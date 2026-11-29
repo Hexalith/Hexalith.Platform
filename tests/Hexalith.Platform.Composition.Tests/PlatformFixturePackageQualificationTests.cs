@@ -18,7 +18,7 @@ public sealed class PlatformFixturePackageQualificationTests
         using HostWorkspace workspace = new();
         Directory.CreateDirectory(Path.Combine(workspace.Host, "bin"));
         Directory.CreateDirectory(Path.Combine(workspace.Host, "obj"));
-        PlatformFixturePackageQualification.HostSources(workspace.Options).Count.ShouldBe(3);
+        PlatformFixturePackageQualification.HostSources(workspace.Options).Count.ShouldBe(5);
 
         string shim = Path.Combine(workspace.Root, "shim");
         Directory.CreateDirectory(shim);
@@ -202,7 +202,7 @@ public sealed class PlatformFixturePackageQualificationTests
             string relative = Path.GetDirectoryName(PlatformEventStoreExtensionBindings.HostProject)!;
             Host = Path.Combine(Root, relative);
             Directory.CreateDirectory(Host);
-            foreach (string name in new[] { "Hexalith.Platform.EventStoreHost.csproj", "Program.cs", "SignedFixtureObservation.cs" })
+            foreach (string name in new[] { "Hexalith.Platform.EventStoreHost.csproj", "FoldersSafeDenialHandler.cs", "PlatformGatewayProtection.cs", "Program.cs", "SignedFixtureObservation.cs" })
                 File.Copy(Path.Combine(PlatformTestRepository.Root, relative, name), Path.Combine(Host, name));
             PlatformPartiesProofFixture.Git(Root, "init", "-q");
             PlatformPartiesProofFixture.Commit(Root);

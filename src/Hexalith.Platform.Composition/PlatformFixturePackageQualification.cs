@@ -146,7 +146,7 @@ internal sealed class PlatformFixturePackageQualification
         string project = PlatformEventStoreExtensionBindings.HostProjectPath(options);
         DirectoryInfo host = new(Path.GetDirectoryName(project)!);
         DirectoryInfo sources = host.Parent!;
-        string[] files = [Path.GetFileName(project), "Program.cs", "SignedFixtureObservation.cs"];
+        string[] files = [Path.GetFileName(project), "FoldersSafeDenialHandler.cs", "PlatformGatewayProtection.cs", "Program.cs", "SignedFixtureObservation.cs"];
         if (!host.Exists || host.LinkTarget is not null || sources.LinkTarget is not null
             || host.EnumerateFiles().Any(file => !files.Contains(file.Name, StringComparer.Ordinal))
             || host.EnumerateDirectories().Any(directory => directory.Name is not ("bin" or "obj") || directory.LinkTarget is not null)
@@ -163,7 +163,7 @@ internal sealed class PlatformFixturePackageQualification
             PlatformPartiesRunProof.RequireCommittedFile(options.PlatformRoot, path);
             bodies.Add(Hash(path));
         }
-        if (bodies[0] != "55fea30c12b61aaf350b9c88fb29b2c40ac881887b23dab757cb57e17d20f7aa") throw Refusal();
+        if (bodies[0] != "1883dbd7af9c9ff0dfe0a863d185b93e4493131108d76d62a77cb943487df39b") throw Refusal();
         return bodies;
     }
 

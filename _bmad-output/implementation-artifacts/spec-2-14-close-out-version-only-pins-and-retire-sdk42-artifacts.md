@@ -20,7 +20,8 @@ context: []
 
 **Decisions (owner, 2026-11-27):**
 - **Suite & profile naming:** Rename `--suite current42`/`base42` to `current`/`base` and `eng/tuple-ci-sdk42-{current,base}-suites.json` to `eng/tuple-ci-{current,base}-suites.json` across `.github/workflows/tuple-ci.yml`, `eng/run_tuple_ci.py`, Python tests, and current operational docs.
-- **Story 3.2 exclusion:** Keep `src/Hexalith.Platform.Composition/PlatformFixturePackageQualification.cs` and `PlatformFixtureToolRelease.cs` untouched as a scoped Story 3.2 signed-fixture exclusion (alongside Story 1.17's `PlatformHostedReferenceMapping`).
+- **Story 3.2 exclusion (renegotiated 2026-11-29):** Keep `PlatformFixtureToolRelease.cs` and `PlatformHostedReferenceMapping` (Story 1.17) untouched; allow updating `PlatformFixturePackageQualification.HostSources` (and `PlatformFixturePackageQualificationTests.cs`) solely to track the committed `src/Hexalith.Platform.EventStoreHost/` files (`FoldersSafeDenialHandler.cs` from `deaff4b5`, `PlatformGatewayProtection.cs` and `<InternalsVisibleTo>` from `7e56ebea`, `.csproj` SHA-256 `1883dbd7af9c9ff0dfe0a863d185b93e4493131108d76d62a77cb943487df39b`).
+- **Builds 6.11.0 tuple-CI count update (renegotiated 2026-11-29):** Update the `current` suite required count from `430` to `431` (group 1 `84 → 85` for `42abf5b2`'s `GatewaySeedSubscriptionTests.cs` addition; total `485 → 486`) across `eng/tuple-ci-current-suites.json`, `eng/run_tuple_ci.py`, Python tests, and `docs/source-releases.md`, and complete exact Release verification (`431/28/27 = 486`, 0 failures, 0 skips) on Builds `6.11.0`.
 - **Closure boundary:** Close Story 2.14 on verified Platform controls, local Release package suites, and recorded Builds 6.9.1 evidence (HXR021 and CS1061 resolved), leaving the `g4-attached-tests:<runId>` HXT006 runtime auth fix to Story 2.10.
 - **Spec size:** Keep one full closeout spec (exceeds the 1,600-token guideline due to the Code Map file inventory).
 
@@ -34,14 +35,14 @@ context: []
 **Never:**
 - Drop unique test coverage or weaken zero-skip / exact required-count checks in `eng/run_tuple_ci.py`.
 - Alter clearly labelled historical records in `README.md`, `docs/`, or `eng/tuple-source-preparation.md`.
-- Edit `PlatformHostedReferenceMapping` (Story 1.17), Story 3.2's `PlatformFixturePackageQualification.cs`/`PlatformFixtureToolRelease.cs`, or pinned infrastructure image digests (`redis`, `falkordb`, `postgres`, `daprd`).
+- Edit `PlatformHostedReferenceMapping` (Story 1.17), `PlatformFixtureToolRelease.cs`, `PlatformFixturePackageQualification.cs` outside `HostSources` (per the 2026-11-29 owner renegotiation), or pinned infrastructure image digests (`redis`, `falkordb`, `postgres`, `daprd`).
 - Pull Story 2.10's `g4-attached-tests:<runId>` HXT006 runtime auth fix or live Docker/Dapr runs into this Story 2.14 closeout.
 
 ## I/O & Edge-Case Matrix
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Unified catalog check | Authenticated Builds 6.9.1 gitlink catalog | `verify_unified_catalog` admits all consumers on one stable cohort (`EventStore 5.6.0`, `Memories 4.1.4`, `Tenants 8.1.1`, `Parties 4.0.1`, `McpCli 3.0.0`) | Fail closed on split or SHA mismatch |
+| Unified catalog check | Authenticated Builds 6.11.0 gitlink catalog | `verify_unified_catalog` admits all consumers on one stable cohort (`EventStore 5.7.0`, `Memories 4.1.5`, `Tenants 8.1.1`, `Parties 4.0.3`, `McpCli 3.0.0`) | Fail closed on split or SHA mismatch |
 | Pin alignment | `verify-platform-pins.py` with authenticated catalog + binding | Checks SHA-256 and `apphost.cs` directly against the unified catalog with no `Sdk42CatalogView` branch | Non-zero exit on drift |
 | NU1109 downgrade control | `eng/test_tuple_collection_graph.py` + `eng/fixtures/builds-6.0.0-Directory.Packages.props` | Downgrade negative control executes and passes | Fails if fixture/control breaks |
 | Tuple suite inventories | `eng/run_tuple_ci.py` + `eng/test_tuple_sdk_suites.py` | Every group passes with exact measured count and zero skips; no duplicate cohort runs twice | Fail closed on count drift or skip |
@@ -70,6 +71,7 @@ Aliases: `E = eng`, `T = tests/Hexalith.Platform.Composition.Tests`.
 - [x] `E/run_tuple_ci.py`, `.github/workflows/tuple-ci.yml`, `E/tuple-ci-sdk42-{current,base}-suites.json` → `E/tuple-ci-{current,base}-suites.json`, `E/test_tuple_{sdk_suites,runtime_context,collectors,collection_graph}.py`, `E/test_builds_{tuple,publication}.py` -- drop dead SDK 4.2 test helpers, rename suites `current42`/`base42` → `current`/`base` and profile files across all synced callers, update base count (`67 → 28`), and clean `test_tuple_collection_graph.py` labels -- aligns CI profiles and controls with the unified catalog.
 - [x] `docs/source-releases.md`, `README.md`, `docs/current-tuple-preparation.md`, `docs/domain-module-enrollment.md`, `E/tuple-source-preparation.md`, `_bmad-output/implementation-artifacts/spec-2-14-retire-sdk42-catalog-views.md` -- update current operational docs for `current`/`base`/`extensions` suites and unified counts (430/28/27) and mark the stale view-slice spec superseded -- keeps docs and tracking accurate.
 - [x] Run all Verification commands locally and record compact results in `## Implementation Notes`.
+- [ ] (Renegotiated 2026-11-29) Update `src/Hexalith.Platform.Composition/PlatformFixturePackageQualification.cs` (`HostSources` only) and `tests/Hexalith.Platform.Composition.Tests/PlatformFixturePackageQualificationTests.cs` for the 5 committed `src/Hexalith.Platform.EventStoreHost/` files (`FoldersSafeDenialHandler.cs`, `PlatformGatewayProtection.cs`, `.csproj` SHA-256 `1883dbd7af9c9ff0dfe0a863d185b93e4493131108d76d62a77cb943487df39b`), update the `current` suite required count (`84 → 85` in `eng/tuple-ci-current-suites.json`, `430 → 431` in `eng/run_tuple_ci.py`, `eng/test_tuple_sdk_suites.py`, `eng/test_tuple_collectors.py`, and `430/485 → 431/486` in `docs/source-releases.md`), run all Verification commands and exact Release package-mode xUnit suites on Builds `6.11.0` (`431/28/27 = 486`, 0 failures, 0 skips), and record the compact Builds `6.11.0` results in `## Implementation Notes`.
 
 **Acceptance Criteria:**
 - Given `eng/`, `.github/workflows/tuple-ci.yml`, and `tests/Hexalith.Platform.Composition.Tests/`, when scanned for dead SDK 4.2 view code or duplicate `PlatformSdk42` test classes, then none remain while genuine historical fixtures and `.csproj` `>= 4.2.0` floors remain intact.
@@ -124,6 +126,7 @@ The Builds 6.9.3 attempt authenticated the tool archive and exact owner source i
 ## Spec Change Log
 
 - 2026-11-28. The maintainer directed that further verification run only on the latest released Builds version. Platform adopted Builds 6.10.0 at `4b7fb065`. Earlier run results document their original inputs.
+- 2026-11-29. On `HEAD` (`2fb644bf`, Builds `6.11.0`), the owner renegotiated scope to fix two post-2.14 Story 3.6 tuple-CI regressions before closeout: (1) update `PlatformFixturePackageQualification.HostSources` and `PlatformFixturePackageQualificationTests.cs` for the committed `src/Hexalith.Platform.EventStoreHost/` additions (`FoldersSafeDenialHandler.cs`, `PlatformGatewayProtection.cs`, `.csproj` SHA-256 `1883dbd7...`), and (2) update the `current` suite required count from `430` to `431` (group 1 `84 → 85`, total `485 → 486`) for `42abf5b2`'s `GatewaySeedSubscriptionTests.cs` addition, then complete exact Release verification (`431/28/27 = 486`) on Builds `6.11.0`.
 
 ## Review Triage Log
 
