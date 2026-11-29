@@ -2,7 +2,7 @@
 title: '2.14 Close out version-only pins and retire residual SDK 4.2 artifacts'
 type: 'refactor'
 created: '2026-11-27'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e51cf194ac1caac65feb233c8c42491a7895518f'
@@ -184,7 +184,8 @@ Rejected:
   - Python controls passed 208/208. Source-release, extension-gate, and extension-release controls passed 86/86, 14/14, and 37/37. The Builds tuple and Platform pin checks passed. The collection-graph test passed the NU1109 negative control, locked restore, and Release build. [Local control logs](../../artifacts/story-2-14-final-tree-2026-11-29/) · [Collection graph receipt](../../artifacts/story-2-14-verification/collection-graph.qlTa57kA/verification.log)
   - Offline owner-lock verification restored the four catalog surfaces and matched all 18 signed owner archives to the committed SHA-512 lock. The literal owner-lock `--check` requires live NuGet registration metadata. The released declaration synchronization check and the EventStore, Tenants, and Memories source and release provenance checks passed using local commits and exact tags. The Builds 6.11.0 adoption changed the version bindings, Builds gitlink, declaration provenance, and generated locks. The identity scan found no release identities in ordinary admission. [Owner lock and provenance](../../artifacts/story-2-14-verification/owner-lock-and-provenance.log) · [Owner checkout](../../artifacts/story-2-14-verification/tuple-owner-checkout.log) · [Adoption and identity scan](../../artifacts/story-2-14-verification/release-adoption-and-owner-identity-scan.log)
   - All three graph audits reported `graph-verified` for 33 projects against EventStore 5.7.0. Both Release package-mode collectors built with zero errors. Composition emitted 10 existing Aspire `AddProject` obsolescence warnings. The signed Builds 6.11.0 archive matched its lock. The restored SDK cohort, collector metadata, and AR-12 expected and loaded content identities passed. Every required xUnit group passed on .NET 11 for **441/28/27 = 496 executions, zero failures, zero skips**. The run used the clean disposable commit `3d4d2c39c593aa592e7c57e2bb7891b70f74b70d`, based on `7ff568d463ade91d9f3817d4b7688c8ce6b933e6` and recorded before the concurrent Story 3.6 source edits. [Release summary](../../artifacts/story-2-14-final-tree-2026-11-29/release-summary.json) · [Artifact identities](../../artifacts/story-2-14-final-tree-2026-11-29/release-artifact-identities.json)
-  - Hosted runs 46228896654 and 46234056121 passed on the earlier revisions recorded in Review Findings. Hosted confirmation for the local patch remains pending under the no-remote-operations boundary.
+  - The enrolled group also passed 10/10 with zero errors, failures, or skips in a fresh Release package-mode build of `74f2c185b0527a7712503f6021b8c18b58265988`, which includes the concurrent Story 3.6 changes. [Combined-tree guard receipt](../../artifacts/story-2-14-final-tree-2026-11-29/combined-guard-summary.json)
+  - Hosted runs 46228896654 and 46234056121 passed on the earlier revisions recorded in Review Findings. Hosted confirmation for the enrolled profile remains pending under the no-remote-operations boundary.
 
 ## Spec Change Log
 
@@ -235,7 +236,7 @@ Iteration 0 delta review (2026-11-29, renegotiated Builds `6.11.0` closeout delt
 | Blind-2 | false | reject | The report records the exact isolated Story 2.14 snapshot and expressly limits its results to that source. The later Story 3.6 changes have their own revision and verification. |
 | Blind-3 | low | reject | `artifacts/` holds workspace-local evidence. The saved verified patch and its parent revision reproduce the tested inputs. A change to evidence custody or to this spec is outside this closeout. |
 | Blind-4 | medium | defer | `7b7cb4aad` added the PKCS directive for NuGet audit. The catalog contains the package, while the explicit verifier inventory omits it. The drift control reproduced the false success. |
-| Blind-5 | low | reject | The synthetic catalog probe does run before SDK setup, from a temporary directory. It evaluates MSBuild properties without building a .NET 11 project. The earlier pre-setup check passed with SDK 10.0.302, and the Release audit ran after SDK setup. |
+| Blind-5 | low | reject | The synthetic catalog probe runs before SDK setup, from a temporary directory. It evaluates MSBuild properties without building a .NET 11 project. The earlier pre-setup check passed with SDK 10.0.302. The final Release audit used the declared .NET 11 SDK. |
 | Blind-6 | medium | defer | The Works tooling change at `dc529e0d6` replaced CLI version execution with signed archive and `.nuspec` checks. Those checks reject altered bytes against the lock, but a newly registered publication could carry CLI metadata inconsistent with its manifest. |
 | Blind-7 | medium | defer | Carried from Blind2-3. The EventStoreHost project lacks an enforced LF checkout, and its fixture hash uses the on-disk bytes. |
 | Blind-8 | medium | defer | `HostWorkspace` copies top-level files and commits them in a test repository. This can normalize source links or omit directories that the real `HostSources` rejects. The fixture's pre-existing copy boundary belongs to Story 3.2. |
