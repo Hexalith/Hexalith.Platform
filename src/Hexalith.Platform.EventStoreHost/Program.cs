@@ -59,16 +59,6 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
-    try { await next(context).ConfigureAwait(false); }
-    catch (Exception ex)
-    {
-        File.AppendAllText("/home/administrator/.gemini/antigravity-cli/brain/d36cf5f8-a82f-45cf-9e8e-9e63f03192dd/scratch/es-ex.log",
-            $"{DateTimeOffset.UtcNow:O} {context.Request.Method} {context.Request.Path}\n{ex}\n---\n");
-        throw;
-    }
-});
-app.Use(async (context, next) =>
-{
     try
     {
         await next(context).ConfigureAwait(false);
