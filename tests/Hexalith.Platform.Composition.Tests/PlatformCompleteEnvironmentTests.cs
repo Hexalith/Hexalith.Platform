@@ -234,8 +234,22 @@ public sealed class PlatformCompleteEnvironmentTests
         gatewayInvocations.ShouldContain(grant => grant.CallerAppId == "projects" && grant.Method == "/api/v1/commands" && grant.HttpMethods.SequenceEqual(new[] { "POST" }));
         gatewayInvocations.ShouldContain(grant => grant.CallerAppId == "projects" && grant.Method == "/api/v1/queries/owner-authority/workload" && grant.HttpMethods.SequenceEqual(new[] { "POST" }));
         gatewayInvocations.ShouldContain(grant => grant.CallerAppId == "projects" && grant.Method == "/api/v1/streams/read/workload" && grant.HttpMethods.SequenceEqual(new[] { "POST" }));
-        dapr.DeclaredInvocations("memories").ShouldContain(grant => grant.CallerAppId == "folders" && grant.Method == "/api/search" && grant.HttpMethods.SequenceEqual(new[] { "GET" }));
-        dapr.DeclaredCallers("memories").ShouldNotContain("folders-workers");
+        // Memories declares no inbound Dapr service-invocation rules; injecting an undeclared grant fails RouteCatalogTopologyValidator.
+        dapr.DeclaredInvocations("memories").ShouldBeEmpty();
+        dapr.DeclaredCallers("memories").ShouldBeEmpty();
+        // Projects uses restrictAuxiliaryToInvocations: true and requires exact route paths rather than /* wildcards.
+        dapr.DeclaredInvocations("projects").Select(grant => grant.Method).Order(StringComparer.Ordinal).ShouldBe(
+        [
+            "/admin/operational-index-metadata",
+            "/process",
+            "/project",
+            "/project/rebuild/part/v1",
+            "/project/rebuild/v1",
+            "/project/v2",
+            "/project/v2/reconcile",
+            "/query",
+            "/replay-state",
+        ]);
 
         // Projects standalone also binds its shared receipt, anonymous-bypass refusal, and channel token without Folders.
         List<PlatformServerBinding> projectsOnly =
@@ -438,6 +452,29 @@ public sealed class PlatformCompleteEnvironmentTests
                 Convert.ToBase64String(projectsProof.ExportSubjectPublicKeyInfo())
                     .ShouldBe(gatewayEnv["Authentication__BoundStreamRead__PublicKeys__projects"].ToString());
             }
+
+            // Verify rendered ACL files for Memories (empty policies) and Projects (exact paths without /* wildcards)
+            // plus direct HTTP Memories:BaseAddress binding on Folders.
+            JsonNode memoriesAcl = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "accesscontrol.memories.yaml"), TestContext.Current.CancellationToken))!;
+            memoriesAcl["spec"]!["accessControl"]!["policies"]!.AsArray().ShouldBeEmpty();
+            JsonNode projectsAcl = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "accesscontrol.projects.yaml"), TestContext.Current.CancellationToken))!;
+            JsonNode projectsPolicy = projectsAcl["spec"]!["accessControl"]!["policies"]!.AsArray().ShouldHaveSingleItem()!;
+            projectsPolicy["appId"]!.GetValue<string>().ShouldBe("eventstore");
+            projectsPolicy["operations"]!.AsArray().Select(op => op!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal).ShouldBe(
+            [
+                "/admin/operational-index-metadata",
+                "/process",
+                "/project",
+                "/project/rebuild/part/v1",
+                "/project/rebuild/v1",
+                "/project/v2",
+                "/project/v2/reconcile",
+                "/query",
+                "/replay-state",
+            ]);
+            Dictionary<string, object> foldersEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "folders"));
+            foldersEnv.ContainsKey("Memories__BaseAddress").ShouldBeTrue();
+            foldersEnv["Memories__BaseAddress"].ShouldBeOfType<EndpointReference>().Resource.Name.ShouldBe("memories");
 
             Dictionary<string, object> conversationsEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "conversations"));
             conversationsEnv["Authentication__WorkloadJwtBearer__Authority"].ShouldBe(issuer);

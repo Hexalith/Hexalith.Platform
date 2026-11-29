@@ -106,11 +106,6 @@ public sealed class PlatformDaprBindings
                 gateway.Add(("projects", "/api/v1/streams/read/workload", ["POST"]));
             }
         }
-        if (appIdsByWorkload.GetValueOrDefault("memories/server") == "memories"
-            && appIdsByWorkload.GetValueOrDefault("folders/domain") == "folders")
-        {
-            result._rules["memories"].Add(("folders", "/api/search", ["GET"]));
-        }
         return result;
     }
 
@@ -257,6 +252,8 @@ public sealed class PlatformDaprBindings
                 {
                     if (appId == "eventstore" && group.Key == "conversations-api")
                         return path == "/api/v1/commands/status" ? path + "/*" : path;
+                    if (appId == "projects" && group.Key == "eventstore")
+                        return path;
                     return operations.Any(other => other.Path != path && other.Path.StartsWith(path.TrimEnd('/') + "/", StringComparison.Ordinal))
                         ? path.TrimEnd('/') + "/*" : path;
                 }

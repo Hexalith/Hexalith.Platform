@@ -594,6 +594,8 @@ public static class PlatformAppModel
                             resource.WithEnvironment("EventStore__CommandGateway__BaseAddress", projects["eventstore"].GetEndpoint("http"));
                         if (hasGateway && server.ResourceId == "conversations")
                             resource.WithEnvironment("Hexalith__Conversations__TenantAccess__GatewayBaseAddress", projects["eventstore"].GetEndpoint("http"));
+                        if (hasMemories && server.ResourceId == "folders")
+                            resource.WithEnvironment("Memories__BaseAddress", projects.TryGetValue("memories", out var memoriesProject) ? memoriesProject.GetEndpoint("http") : containers["memories"].GetEndpoint("http"));
                         if (hasGateway && server.ResourceId == "tenants-api") resource.WithEnvironment("EventStore__GatewayReadiness__BaseAddress", projects["eventstore"].GetEndpoint("http"));
                         if (catalog is not null && server.ResourceId == "parties") resource.WithEnvironment("Tenants__ReadinessBaseAddress", projects.TryGetValue("tenants", out var tenantProject) ? tenantProject.GetEndpoint("http") : containers["tenants"].GetEndpoint("http"));
                     }
