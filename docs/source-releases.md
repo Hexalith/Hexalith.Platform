@@ -9,8 +9,8 @@ Resolution and current execution use only the candidate's shallow Platform
 checkout. The verdict requires all three prerequisites to succeed. Failure,
 cancellation, skip or an absent result refuses release qualification.
 
-The continuing candidate inventories measure **431 current, 28 base and
-27 extension cases: 486 executions**, with explicit positive counts and zero
+The continuing candidate inventories measure **441 current, 28 base and
+27 extension cases across 496 executions**, with explicit positive counts and zero
 skips. All execute through the current NET11 collector. No historical Platform
 checkout, replay profile or companion ref is required. Missing or pending
 counterpart workflows defer; foreign/PR inputs, stale callbacks and changed main

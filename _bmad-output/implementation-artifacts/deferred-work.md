@@ -2950,9 +2950,10 @@ status: open
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
   summary: Cover the package-mode branch of the Folders `Memories__BaseAddress` binding (`containers["memories"]`) with a `PlatformAppModel.Compose` assertion. No longer applies: the 2026-11-29 transport decision removes the binding.
   evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:598` (commit `2ce376fc`). Only the source-mode `CompleteSourceCompositionBindsAllSevenMvpModulesConversationsRealmCatalogAndExtensions` test asserts the binding, and no fixture composes Folders and Memories from released images.
+  status: resolved
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
-  summary: Declare the inbound `folders -> memories GET /api/v1/search` Dapr invocation in `Hexalith.Memories` (catalog bootstrap and `memories.json`) and align `Hexalith.Folders` client search route so local and hosted Dapr graphs can grant Folders context-search calls without failing `RouteCatalogTopologyValidator`.
+  summary: Declare the inbound `folders -> memories GET /api/v1/search` Dapr invocation in `Hexalith.Memories` (catalog bootstrap and `memories.json`) so local and hosted Dapr graphs can grant Folders context-search calls without failing `RouteCatalogTopologyValidator`.
   evidence: `references/Hexalith.Memories/src/Hexalith.Memories.Server/Program.cs:26` currently enrolls empty inbound invocations (`[]`) and `MemoriesRoutes.Search` is `/api/v1/search` (`MemoriesRoutes.cs:67`), so any synthetic `folders -> memories` ACL grant in `PlatformDaprBindings.cs` fails `RouteCatalogTopologyValidator` with `undeclared-acl-operation`, while bypassing Dapr via `Memories__BaseAddress` fails HTTP 401 against `DaprApplicationTokenMiddleware` (`APP_API_TOKEN`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`

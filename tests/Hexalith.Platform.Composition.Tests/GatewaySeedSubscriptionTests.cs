@@ -1,6 +1,11 @@
 extern alias platformseed;
 extern alias buildsseed;
 
+#if HEXALITH_PLATFORM_EXTENSION_SDK
+// Let the real gateway register its Folders handler without requiring a released Folders extension.
+[assembly: Hexalith.EventStore.DomainService.EventStoreExtension("folders", 1)]
+#endif
+
 namespace Hexalith.Platform.Composition.Tests;
 
 using System.Net;
@@ -16,6 +21,8 @@ using Hexalith.EventStore.Extensions;
 using Hexalith.EventStore.Indexes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -94,7 +101,7 @@ public sealed class GatewaySeedSubscriptionTests
         }
     }
 
-    private static WebApplicationFactory<TEntryPoint> CreateFactory<TEntryPoint>(
+    internal static WebApplicationFactory<TEntryPoint> CreateFactory<TEntryPoint>(
         GatewaySeedProtectionInstallation? installation, bool declarative, string environment) where TEntryPoint : class =>
         new WebApplicationFactory<TEntryPoint>().WithWebHostBuilder(builder =>
         {
@@ -180,3 +187,50 @@ public sealed class GatewaySeedSubscriptionTests
         }
     }
 }
+
+#if HEXALITH_PLATFORM_EXTENSION_SDK
+[Collection("Platform file entry")]
+public sealed class PlatformGatewayDenialTests
+{
+    [Fact]
+    public async Task PlatformGatewayReturnsMetadataOnlyWhenFoldersDeniesAnHttpRequest()
+    {
+        using var installation = new GatewaySeedProtectionInstallation();
+        using var environment = new EnvironmentScope(new Dictionary<string, string?>
+        {
+            ["EventStore__Extensions__Packages__0__PackageId"] = typeof(FoldersDenialProbeController).Assembly.GetName().Name!,
+            ["EventStore__Extensions__Packages__0__ExtensionId"] = "folders",
+            ["EventStore__Extensions__Packages__0__ApiMajor"] = "1",
+        });
+        WebApplicationFactory<platformseed::Program> factory = GatewaySeedSubscriptionTests.CreateFactory<platformseed::Program>(installation, true, "Development");
+        await using var factoryLifetime = factory.ConfigureAwait(true);
+        WebApplicationFactory<platformseed::Program> probe = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddControllers().AddApplicationPart(typeof(FoldersDenialProbeController).Assembly)));
+        await using var probeLifetime = probe.ConfigureAwait(true);
+        using HttpClient client = probe.CreateClient();
+        client.DefaultRequestHeaders.Add("dapr-api-token", "seed-channel-token");
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using HttpResponseMessage response = await client.GetAsync("/folders-denial-probe", cancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        JsonElement body = problem.RootElement;
+        body.GetProperty("type").GetString().ShouldBe("https://hexalith.io/problems/authorization_denied");
+        body.GetProperty("status").GetInt32().ShouldBe(403);
+        body.GetProperty("code").GetString().ShouldBe("authorization_denied");
+        body.GetProperty("category").GetString().ShouldBe("authorization_denied");
+        body.GetProperty("retryable").GetBoolean().ShouldBeFalse();
+        body.GetProperty("details").EnumerateObject().ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            detail => detail.Name.ShouldBe("visibility"),
+            detail => detail.Value.GetString().ShouldBe("metadata_only"));
+        body.TryGetProperty("detail", out _).ShouldBeFalse();
+    }
+}
+
+[Authorize(Policy = EventStoreWorkloadAuthenticationDefaults.SidecarChannelPolicy)]
+public sealed class FoldersDenialProbeController : ControllerBase
+{
+    [HttpGet("/folders-denial-probe")]
+    public IActionResult Deny() => throw new Hexalith.EventStore.Server.DomainServices.DomainServiceSafeDenialException(403);
+}
+#endif
