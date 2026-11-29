@@ -252,7 +252,7 @@ public sealed class PlatformDaprBindings
                 {
                     if (appId == "eventstore" && group.Key == "conversations-api")
                         return path == "/api/v1/commands/status" ? path + "/*" : path;
-                    if (appId == "projects" && group.Key == "eventstore")
+                    if (appId == "projects")
                         return path;
                     return operations.Any(other => other.Path != path && other.Path.StartsWith(path.TrimEnd('/') + "/", StringComparison.Ordinal))
                         ? path.TrimEnd('/') + "/*" : path;
@@ -260,8 +260,8 @@ public sealed class PlatformDaprBindings
                 return new
                 {
                     appId = group.Key, @namespace = applicationNamespace, trustDomain, defaultAction = "deny",
-                    // Dapr returns the first populated prefix node. Its single-stage fallback preserves
-                    // a parent's base invocation while letting explicit descendants retain their verbs.
+                    // Dapr returns the first populated prefix node; literal parent grants act as prefix grants
+                    // while explicit descendants retain their verbs, and projects requires exact operation paths.
                     operations = operations.OrderByDescending(operation => operation.Path.Length).ThenBy(operation => operation.Path, StringComparer.Ordinal).Select(operation => new
                     {
                         name = InvocationPath(operation.Path),

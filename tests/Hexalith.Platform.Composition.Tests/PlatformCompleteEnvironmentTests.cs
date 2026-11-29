@@ -200,7 +200,7 @@ public sealed class PlatformCompleteEnvironmentTests
     }
 
     [Fact]
-    public void ProjectsAndFoldersShareReceiptKeepDistinctChannelsAndBindGatewayAndMemoriesAccess()
+    public void ProjectsAndFoldersShareReceiptKeepDistinctChannelsAndBindGatewayAccess()
     {
         var gateway = ReadManifest(Path.Combine(Declarations, "eventstore.json"));
         var memories = ReadManifest(Path.Combine(Declarations, "memories.json"));
@@ -238,7 +238,9 @@ public sealed class PlatformCompleteEnvironmentTests
         dapr.DeclaredInvocations("memories").ShouldBeEmpty();
         dapr.DeclaredCallers("memories").ShouldBeEmpty();
         // Projects uses restrictAuxiliaryToInvocations: true and requires exact route paths rather than /* wildcards.
-        dapr.DeclaredInvocations("projects").Select(grant => grant.Method).Order(StringComparer.Ordinal).ShouldBe(
+        var projectsInvocations = dapr.DeclaredInvocations("projects");
+        projectsInvocations.ShouldAllBe(grant => grant.CallerAppId == "eventstore" && grant.HttpMethods.SequenceEqual(new[] { "POST" }));
+        projectsInvocations.Select(grant => grant.Method).Order(StringComparer.Ordinal).ShouldBe(
         [
             "/admin/operational-index-metadata",
             "/process",
@@ -453,14 +455,20 @@ public sealed class PlatformCompleteEnvironmentTests
                     .ShouldBe(gatewayEnv["Authentication__BoundStreamRead__PublicKeys__projects"].ToString());
             }
 
-            // Verify rendered ACL files for Memories (empty policies) and Projects (exact paths without /* wildcards)
-            // plus direct HTTP Memories:BaseAddress binding on Folders.
+            // Verify rendered ACL files for Memories (deny-by-default empty policies) and Projects (exact POST paths without /* wildcards)
+            // and confirm Folders does not bypass Memories' Dapr sidecar via Memories__BaseAddress.
             JsonNode memoriesAcl = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "accesscontrol.memories.yaml"), TestContext.Current.CancellationToken))!;
+            memoriesAcl["spec"]!["accessControl"]!["defaultAction"]!.GetValue<string>().ShouldBe("deny");
             memoriesAcl["spec"]!["accessControl"]!["policies"]!.AsArray().ShouldBeEmpty();
             JsonNode projectsAcl = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "accesscontrol.projects.yaml"), TestContext.Current.CancellationToken))!;
+            projectsAcl["spec"]!["accessControl"]!["defaultAction"]!.GetValue<string>().ShouldBe("deny");
             JsonNode projectsPolicy = projectsAcl["spec"]!["accessControl"]!["policies"]!.AsArray().ShouldHaveSingleItem()!;
             projectsPolicy["appId"]!.GetValue<string>().ShouldBe("eventstore");
-            projectsPolicy["operations"]!.AsArray().Select(op => op!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal).ShouldBe(
+            projectsPolicy["defaultAction"]!.GetValue<string>().ShouldBe("deny");
+            JsonArray projectsOperations = projectsPolicy["operations"]!.AsArray();
+            projectsOperations.ShouldAllBe(op => op!["action"]!.GetValue<string>() == "allow"
+                && op["httpVerb"]!.AsArray().Select(verb => verb!.GetValue<string>()).SequenceEqual(new[] { "POST" }));
+            projectsOperations.Select(op => op!["name"]!.GetValue<string>()).Order(StringComparer.Ordinal).ShouldBe(
             [
                 "/admin/operational-index-metadata",
                 "/process",
@@ -473,8 +481,7 @@ public sealed class PlatformCompleteEnvironmentTests
                 "/replay-state",
             ]);
             Dictionary<string, object> foldersEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "folders"));
-            foldersEnv.ContainsKey("Memories__BaseAddress").ShouldBeTrue();
-            foldersEnv["Memories__BaseAddress"].ShouldBeOfType<EndpointReference>().Resource.Name.ShouldBe("memories");
+            foldersEnv.ContainsKey("Memories__BaseAddress").ShouldBeFalse();
 
             Dictionary<string, object> conversationsEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "conversations"));
             conversationsEnv["Authentication__WorkloadJwtBearer__Authority"].ShouldBe(issuer);
@@ -492,6 +499,9 @@ public sealed class PlatformCompleteEnvironmentTests
             JsonNode receipt = JsonNode.Parse(await File.ReadAllTextAsync(receiptPath, TestContext.Current.CancellationToken))!;
             receipt["ownerAssemblies"]!.AsArray().Count.ShouldBe(6);
             receipt["adapterAssemblies"]!.AsArray().Count.ShouldBe(6);
+
+            // Actor hosts (/dapr/config) and Folders workers (programmatic /dapr/subscribe) gate daprd discovery on /alive; all other complete-mode servers keep app health checks disabled.
+            AssertCompleteSidecarAppHealthDiscovery(builder);
 
             // Direct Development host with generated realm never schedules symmetric-key gateway startup (verify resolved factory services).
             await using ServiceProvider provider = builder.Services.BuildServiceProvider();
@@ -752,6 +762,34 @@ public sealed class PlatformCompleteEnvironmentTests
         }
     }
 
+    private static void AssertCompleteSidecarAppHealthDiscovery(IDistributedApplicationBuilder builder)
+    {
+        HashSet<string> enabled = new(["eventstore", "folders-workers", "memories-access-telemetry", "parties"], StringComparer.Ordinal);
+        IResource[] servers = builder.Resources.Where(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any()).ToArray();
+        servers.Length.ShouldBe(13);
+        servers.Count(resource => enabled.Contains(resource.Name)).ShouldBe(4);
+        servers.Count(resource => !enabled.Contains(resource.Name)).ShouldBe(9);
+        foreach (IResource server in servers)
+        {
+            DaprSidecarOptions sidecarOptions = server.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar
+                .Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
+            if (enabled.Contains(server.Name))
+            {
+                sidecarOptions.EnableAppHealthCheck.ShouldBe(true);
+                sidecarOptions.AppHealthCheckPath.ShouldBe("/alive");
+                sidecarOptions.AppHealthProbeInterval.ShouldBe(5);
+                sidecarOptions.AppHealthProbeTimeout.ShouldBe(2000);
+            }
+            else
+            {
+                sidecarOptions.EnableAppHealthCheck.ShouldBe(false);
+                sidecarOptions.AppHealthCheckPath.ShouldBeNull();
+                sidecarOptions.AppHealthProbeInterval.ShouldBeNull();
+                sidecarOptions.AppHealthProbeTimeout.ShouldBeNull();
+            }
+        }
+    }
+
     private static async Task<Dictionary<string, object>> EvaluateEnvironmentAsync(IResource resource)
     {
         Dictionary<string, object> values = new(StringComparer.Ordinal);
@@ -812,6 +850,8 @@ public sealed class PlatformCompleteEnvironmentTests
                     "platform-operator.global-administrator", "platform-operator.global-administrators.bootstrap", "platform-operator.global-administrators.read",
                     "platform-operator.tenants.create", "platform-operator.tenants.read",
                 ]);
+
+            AssertCompleteSidecarAppHealthDiscovery(builder);
 
             await using ServiceProvider provider = builder.Services.BuildServiceProvider();
             provider.GetServices<ICompositionOperatorTokenSource>().ShouldHaveSingleItem().ShouldBeOfType<PlatformRealmOperatorTokenSource>();

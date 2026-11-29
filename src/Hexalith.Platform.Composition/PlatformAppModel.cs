@@ -573,13 +573,23 @@ public static class PlatformAppModel
                 {
                     void Attach<T>(IResourceBuilder<T> resource) where T : IResourceWithEnvironment, IResourceWithEndpoints, IResourceWithWaitSupport
                     {
+                        // Under proxied Aspire endpoints, daprd otherwise probes /dapr/config (actor hosts) and
+                        // /dapr/subscribe (folders-workers programmatic subscriptions) while parallel source builds are
+                        // still compiling and drops actor/subscription discovery forever. Excluded for memories because
+                        // Hexalith.Memories.Server tags DaprSidecarHealthCheck with "live", which deadlocks /alive -> daprd.
+                        bool discoverViaAppHealth = server.ResourceId == "folders-workers"
+                            || ((options.CompleteRunner || options.UseGeneratedRealm)
+                                && server.ResourceId is "eventstore" or "memories-access-telemetry" or "parties");
                         resource.WithDaprSidecar(sidecar =>
                         {
                             sidecar.WithOptions(new DaprSidecarOptions { AppId = server.AppId, Config = Path.Combine(rendered, "accesscontrol." + server.AppId + ".yaml"),
                                 ResourcesPaths = hasSubscriptions ? ImmutableHashSet.Create(subscriptionsDirectory) : ImmutableHashSet<string>.Empty,
                                 AppEndpoint = server.ResourceId == "timesheets" ? "internal" : null,
                                 DaprHttpPort = ports.Http, DaprGrpcPort = ports.Grpc, DaprInternalGrpcPort = ports.InternalGrpc, MetricsPort = ports.Metrics,
-                                EnableAppHealthCheck = false,
+                                EnableAppHealthCheck = discoverViaAppHealth,
+                                AppHealthCheckPath = discoverViaAppHealth ? "/alive" : null,
+                                AppHealthProbeInterval = discoverViaAppHealth ? 5 : null,
+                                AppHealthProbeTimeout = discoverViaAppHealth ? 2000 : null,
                                 PlacementHostAddress = placementAddress,
                                 SchedulerHostAddress = schedulerAddress });
                             if (server.ResourceId == "timesheets") sidecar.WithReference(timesheetsReadModels!);
@@ -594,8 +604,6 @@ public static class PlatformAppModel
                             resource.WithEnvironment("EventStore__CommandGateway__BaseAddress", projects["eventstore"].GetEndpoint("http"));
                         if (hasGateway && server.ResourceId == "conversations")
                             resource.WithEnvironment("Hexalith__Conversations__TenantAccess__GatewayBaseAddress", projects["eventstore"].GetEndpoint("http"));
-                        if (hasMemories && server.ResourceId == "folders")
-                            resource.WithEnvironment("Memories__BaseAddress", projects.TryGetValue("memories", out var memoriesProject) ? memoriesProject.GetEndpoint("http") : containers["memories"].GetEndpoint("http"));
                         if (hasGateway && server.ResourceId == "tenants-api") resource.WithEnvironment("EventStore__GatewayReadiness__BaseAddress", projects["eventstore"].GetEndpoint("http"));
                         if (catalog is not null && server.ResourceId == "parties") resource.WithEnvironment("Tenants__ReadinessBaseAddress", projects.TryGetValue("tenants", out var tenantProject) ? tenantProject.GetEndpoint("http") : containers["tenants"].GetEndpoint("http"));
                     }
