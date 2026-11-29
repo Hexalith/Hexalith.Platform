@@ -449,13 +449,19 @@ Infrastructure results, rehearsal or candidate publication alone never satisfy E
 - All **12 epics and 151 stories** (39 done, 12 in-progress, 100 backlog, 19 action items) remain unchanged.
 
 #### Action PLAT-2: Ordered Submodule Pin Advance, Tuple Locks, and Re-Gate
+
+EventStore AD-26 already adopts Kafka as the MVP durable broker. Production promotion requires passing qualification CI on the exact candidate, including all 12 Kafka vectors, Dapr 1.19.2 parity, Story 4.16 append/conflict proof, and Platform Story 4.17 rehearsal, plus explicit maintainer PR approval and merge. [EventStore AD-26](../../references/Hexalith.EventStore/_bmad-output/planning-artifacts/architecture.md#ad-26---production-runs-only-on-a-proven-fail-closed-profile-adopted) · [Platform Story 4.9](epics.md#story-49-ratify-the-hosted-runtime-and-identity-event-contracts)
+
 Once the EventStore alignment PR merges on `main` (and `Hexalith.CiCd` lands `CICD-1`):
 1. Advance Platform's `references/Hexalith.EventStore` gitlink to the merged EventStore commit SHA (direct submodule only; never `--recursive` per `AGENTS.md`).
 2. Commit the gitlink bump first, then regenerate locks in exact order per Platform `AGENTS.md`:
    - `python3 eng/owner_packages_lock.py` (reads `HEAD`, syncs `Declarations/provenance.json`)
    - `python3 -B eng/prepare_tuple_sources.py binding --source "$(git write-tree)" > eng/current-tuple-source.json`
-3. Verify `python3 -B references/Hexalith.EventStore/tools/validate-publication-authority.py evaluate --root references/Hexalith.EventStore` reports truthful `FAIL` with `AD26_NOT_ADOPTED`, `PR_APPROVAL_VERIFICATION_REQUIRED`, and the 7 retained technical prerequisites — and **zero** retired seal/registry codes (`AD26_RATIFICATION_VERIFIER_UNAVAILABLE`, `SEALED_PREDECESSOR_VERIFIER_UNAVAILABLE`, `AUTHENTICATED_DEDICATED_CONSUMPTION_REQUIRED`).
-4. Re-run Platform's implementation readiness re-gate (`bmad-sprint-planning` / readiness check) to close `IR-2026-11-29-1` to **PASS** and refresh `last_updated` in `_bmad-output/implementation-artifacts/sprint-status.yaml` in place.
+3. Run `python3 -B references/Hexalith.EventStore/tools/validate-publication-authority.py evaluate --root references/Hexalith.EventStore`. Verify the v2 evaluator recognizes `[ADOPTED]` and returns `FAIL` offline with `PR_APPROVAL_VERIFICATION_REQUIRED` and the applicable missing technical evidence. Expect zero retired seal or registry refusal codes.
+4. Record the full hosted `Publication authority fixtures` job result and its exact EventStore SHA. **Passed** on `b100b81c756c257dd3b58fe21a465890323d1680`, the pinned EventStore revision containing the merged AD-26 alignment PR and the `CICD-1` workflow repair. [EventStore PR #411](https://github.com/Hexalith/Hexalith.EventStore/pull/411) · [Hosted fixture job](https://github.com/Hexalith/Hexalith.EventStore/actions/runs/46280144410/job/141400239815)
+5. Re-run Platform's implementation readiness check after the hosted fixture job passes on the exact revision and the ordered pin and lock handoff is verified. Record the re-gate result in `implementation-readiness.md` and refresh `last_updated` in `_bmad-output/implementation-artifacts/sprint-status.yaml` in place after a pass.
+
+The Platform gitlink and tuple binding both match the hosted fixture SHA. The readiness log records **PASS** for `IR-2026-11-29-1` and the completed tracker refresh. [Tuple binding](../../eng/current-tuple-source.json) · [Readiness log](implementation-readiness.md#november-29-re-gate-after-hosted-eventstore-fixture-qualification)
 
 ---
 
@@ -472,14 +478,14 @@ Once the EventStore alignment PR merges on `main` (and `Hexalith.CiCd` lands `CI
 2. **`Hexalith.CiCd` Maintainer:**
    - Apply `CICD-1` removing the deleted `test_phase_4_transition.py` step from EventStore's `.github/workflows/publication-authority.yml` so `Publication authority fixtures` runs end-to-end through `check_production_profile_bridge.py`.
 3. **Platform Developer / Product Owner Agent (working in `/home/administrator/projects/hexalith/platform`):**
-   - Execute `PLAT-2`: advance `references/Hexalith.EventStore` gitlink to the merged EventStore commit, regenerate `eng/owner-packages.lock.json` and `eng/current-tuple-source.json` in exact commit order, verify `eng/verify-platform-pins.py` and `tests/catalog-builder/` verifiers, record the closing re-gate (**PASS**) in `_bmad-output/planning-artifacts/implementation-readiness.md`, and refresh `_bmad-output/implementation-artifacts/sprint-status.yaml` `last_updated` in place.
+   - Follow [PLAT-2](#action-plat-2-ordered-submodule-pin-advance-tuple-locks-and-re-gate) for the ordered gitlink and lock handoff. Run `eng/verify-platform-pins.py` and the `tests/catalog-builder/` verifiers. Record the re-gate result when the exact hosted fixture result is available, and refresh the tracker timestamp after a pass.
 
 ### Success Criteria
 - EventStore `epics.md` (Stories 3.19, 3.20, 3.21), `architecture.md` (L375, L379, L585, L590, L598), `epic-3-context.md`, and non-frozen `spec-3-21` consistently mandate EventStore's AD-26 PR + passing qualification CI + maintainer approval path with zero remaining references to Story 9.2 Assurance Control, `owner-role-registry.json`, JSON issue-comment approvals, or 24-hour push windows.
 - `python3 -B tools/tests/test_publication_authority.py`, `tools/tests/test_profile_bridge_build.py`, `tools/tests/check_production_profile_bridge.py`, `tools/tests/test_dapr_broker_qualification.py`, and `scripts/check-committed-files.sh` all pass in EventStore.
-- `python3 -B tools/validate-publication-authority.py evaluate --root <eventstore-root>` exits `1` truthfully with `AD26_NOT_ADOPTED`, `PR_APPROVAL_VERIFICATION_REQUIRED`, `RELEASE_EVIDENCE_CODEC_UNAVAILABLE`, `PROFILE_BUILD_INPUT_PROOF_UNAVAILABLE`, and all 7 retained technical verifiers, and emits **none** of `AD26_RATIFICATION_VERIFIER_UNAVAILABLE`, `SEALED_PREDECESSOR_VERIFIER_UNAVAILABLE`, `CORRECTIVE_AUTHORIZATION_VERIFIER_UNAVAILABLE`, or `AUTHENTICATED_DEDICATED_CONSUMPTION_REQUIRED`.
-- EventStore `.github/workflows/publication-authority.yml` runs green end-to-end after `Hexalith.CiCd` removes line 29.
-- Platform pins the merged EventStore SHA with valid tuple locks, closes `IR-2026-11-29-1` to **PASS** in `implementation-readiness.md`, and preserves all 12 epics / 151 stories in `sprint-status.yaml`.
+- `python3 -B tools/validate-publication-authority.py evaluate --root <eventstore-root>` recognizes the adopted target and exits `1` offline with `PR_APPROVAL_VERIFICATION_REQUIRED`, `RELEASE_EVIDENCE_CODEC_UNAVAILABLE`, `PROFILE_BUILD_INPUT_PROOF_UNAVAILABLE`, and all seven applicable technical refusals. Expect zero retired seal or registry refusal codes.
+- EventStore `.github/workflows/publication-authority.yml` passes end to end on the exact merged revision after `CICD-1`. The hosted result is required to close the readiness re-gate.
+- Platform pins the merged EventStore SHA with valid tuple locks, records the readiness result in `implementation-readiness.md` after the hosted fixture job passes, and preserves all 12 epics and 151 stories in `sprint-status.yaml`.
 
 ---
 
@@ -490,6 +496,6 @@ Once the EventStore alignment PR merges on `main` (and `Hexalith.CiCd` lands `CI
 - **Routed To:**
   1. **EventStore Developer Agent** (`/home/administrator/projects/hexalith/eventstore`) — execute `ES-E1`–`ES-E3`, `ES-A1`–`ES-A2`, `ES-V1`–`ES-V4`, `ES-S1`–`ES-S2`
   2. **`Hexalith.CiCd` Maintainer** — execute `CICD-1` (`.github/workflows/publication-authority.yml` L28–29)
-  3. **Platform Product Owner / Developer Agent** (`/home/administrator/projects/hexalith/platform`) — execute `PLAT-2` (gitlink pin advance, ordered tuple-lock regeneration, readiness re-gate closing `IR-2026-11-29-1` to PASS, in-place `sprint-status.yaml` `last_updated` refresh)
+  3. **Platform Product Owner / Developer Agent** (`/home/administrator/projects/hexalith/platform`) — follow [PLAT-2](#action-plat-2-ordered-submodule-pin-advance-tuple-locks-and-re-gate) for the ordered tuple handoff and fixture-gated readiness check.
 - **`sprint-status.yaml` Disposition:** No structural epic/story changes required (`12` epics / `151` stories unchanged: `39` done, `12` in progress, `100` backlog, `19` action items).
 
