@@ -1,0 +1,301 @@
+{
+  "artifactSha256": {
+    "aggregate": "1c39e11e1c8c95745f5fbbf4c83c294abe1f085046119057768bfdffe8f21240",
+    "objects": {
+      "memories/20261129t163256z/falkordb-data.tar": "445e3e54866f93f2ed9084819e3f3c8398c2342e32f366e7ba19361b5351a268",
+      "memories/20261129t163256z/recovery-manifest.json": "e00c1a3d8fc8e964a425dde20c4b486104ebafdd790b1d9e1ea29ea2fc94b67e",
+      "memories/20261129t163256z/redis-stack-data.tar": "74f973a037241e660809d60b17e51b3c5180151f33843604617945f8b10121b5",
+      "memories/20261129t163256z/telemetry-postgresql.dump.age": "9e66baa5bfa30d7de419c1a3ff2a3572b49c2e82875551ae6af339496ee9cead"
+    }
+  },
+  "capturedAt": "2026-11-29T17:25:28Z",
+  "cleanupProofSha256": "ae533df831e56bf8fafc88276961de003bf659e9cd5d104e937c4ebf297186b4",
+  "dataCutoff": "2026-11-29T17:24:07Z",
+  "evidenceManifestSha256": "f8e59161f930b7d6da8dcd89d3912b5b6fbd3088038090cea866e05eec122198",
+  "expiresAt": "2026-11-30T17:25:28Z",
+  "isolatedTargetIdentity": {
+    "namespace": "recovery-4-0-mem",
+    "namespaceUid": "54c4efcb-d78b-447b-96e5-3ab5e5717b14",
+    "telemetryNamespace": "recovery-4-0-mem-telemetry",
+    "telemetryTargetUids": {
+      "namespace": "21d4de72-4d1d-448a-84e5-3835fe9ae37d",
+      "pv": "949eef8c-8a4e-4332-a1e9-302925da4202",
+      "pvc": "28d2e554-0c0b-43a8-abea-75cd73cb5827",
+      "statefulSet": "6d5595bf-7a77-4ed0-b9a3-76cb885dfd7e"
+    },
+    "topology": "Administrator decision D3 (paired physical stores) plus isolated access-telemetry-postgresql restore",
+    "volumes": [
+      {
+        "claimRefNamespace": "recovery-4-0-mem",
+        "pv": "pvc-b1f209bc-be19-4b89-abd2-57dd42480e18",
+        "pvUid": "710d1257-ddff-4ce4-9590-9eeea3d25dad",
+        "pvc": "data-falkordb-0",
+        "pvcUid": "b1f209bc-be19-4b89-abd2-57dd42480e18",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      },
+      {
+        "claimRefNamespace": "recovery-4-0-mem",
+        "pv": "pvc-cff19c8a-1789-4b6a-b655-ac2a99b3eaa8",
+        "pvUid": "4080d916-4bf4-40db-8e2a-83fb5a5f40a1",
+        "pvc": "data-redis-stack-0",
+        "pvcUid": "cff19c8a-1789-4b6a-b655-ac2a99b3eaa8",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "statefulset",
+        "name": "falkordb",
+        "uid": "7399c426-5437-49f0-ae80-da4288c62918"
+      },
+      {
+        "kind": "statefulset",
+        "name": "redis-stack",
+        "uid": "a78e1f47-571c-4491-a936-ac07a918da44"
+      }
+    ]
+  },
+  "isolationChecks": {
+    "allPvClaimRefsInTargetNamespace": true,
+    "allSourceProbesBlocked": true,
+    "allTargetLocalPathsNew": true,
+    "allTargetPvcUidsNew": true,
+    "defaultDenyOnlyPolicy": true,
+    "kubernetesApiResourceAccessDenied": true,
+    "noHostPathVolumes": true,
+    "noServiceAccountToken": true,
+    "noSourceRbac": true,
+    "podsMountOnlyTargetPvcs": true,
+    "positiveControlsOpen": true
+  },
+  "isolationFinding": "Known cluster finding (kube-proxy IPVS): the API Service VIP can be reachable at TCP level from default-deny namespaces; the host endpoint 192.168.1.30:6443 is probed as a source target, and these pods mount no ServiceAccount token (see memories/isolation.json of run 20260929t124806z).",
+  "measuredRpo": {
+    "basis": "intake paused and drained before telemetry snapshot and BGSAVE; post-restart census equals pre-copy census; telemetry sequences stable",
+    "changesAfterCutoff": 0,
+    "seconds": 364,
+    "sourceObservedAt": "2026-11-29T17:30:10.174873Z",
+    "withinPolicy": true
+  },
+  "offNodeObjectIdentity": [
+    "hexalith-recovery-points/memories/20261129t163256z/falkordb-data.tar?versionId=1795973096719886",
+    "hexalith-recovery-points/memories/20261129t163256z/recovery-manifest.json?versionId=1795973168423994",
+    "hexalith-recovery-points/memories/20261129t163256z/redis-stack-data.tar?versionId=1795973060878627",
+    "hexalith-recovery-points/memories/20261129t163256z/telemetry-postgresql.dump.age?versionId=1795973402215418"
+  ],
+  "operator": "jpiquot@itaneo.com",
+  "policySha256": "b7facaabbf7deb0619c9f4b1171f25e969353d5c31cae91d7d37596f793943a9",
+  "projection": {
+    "classification": "sanitized checksummed summary; signed full record remains in the access-controlled off-node store",
+    "fullRecordSha256": "c744288aa8b63a2b67b9253859683095383f48d86d1187028b9ac3df1b679af5",
+    "recordObjectVersionId": "1795974976725066",
+    "signatureSha256": "73c62d1b8ef8e7b7c557b7033ea26e96b1f2bf40b7326e5deffad3a57d95899e"
+  },
+  "recoveryPointId": "memories-maintenance-copy:20261129t163256z (paired redis-stack + falkordb + access-telemetry-postgresql, window 2026-11-29T17:24:11Z..2026-11-29T17:25:28Z)",
+  "restoredAt": "2026-11-29T17:26:31Z",
+  "schemaVersion": 1,
+  "signatureIdentity": {
+    "keyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "namespace": "hexalith-recovery",
+    "principal": "jpiquot@itaneo.com",
+    "verified": true
+  },
+  "sourceIdentity": {
+    "images": {
+      "access-telemetry-postgresql": "docker.io/library/postgres:18.6-trixie@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+      "falkordb": "falkordb/falkordb:v4.12.0@sha256:7927eb194df0fadf70e2deb6c20c8178743ec92aacd739c790f8a35ce5dee613",
+      "redis-stack": "redis/redis-stack-server:7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a"
+    },
+    "kind": "apps/v1 StatefulSet; Redis/FalkorDB plus telemetry PostgreSQL",
+    "names": [
+      "redis-stack",
+      "falkordb",
+      "access-telemetry-postgresql"
+    ],
+    "namespace": "hexalith-memories",
+    "playbook": "_bmad-output/implementation-artifacts/evidence/epic-4/memories-quiescence-resume-playbook.md@61a7766e4d21a411a02f12edf38cc662d1950b54036a7dc3c09ddc7623ca20d5"
+  },
+  "sourceIncarnation": {
+    "pvcUids": {
+      "data-access-telemetry-postgresql-0": "31258a19-5814-48c5-8209-1d92f2e6f8ed",
+      "data-falkordb-0": "bca95598-d97b-4822-8b1b-ae5d74a2b749",
+      "data-redis-stack-0": "e168aa15-d103-4669-9395-2fcbb05dece6"
+    },
+    "runIdNote": "runIds is the pre-copy incarnation; the approved store stop (D4) restarts both stores, so the live run_id is runIdsAfterCopyRestart",
+    "runIds": {
+      "falkordb": "8024db231ca9b395aa8172c1058857403756b577",
+      "redis": "864ca042354fd67b4e019862a838c99f1f923b68"
+    },
+    "runIdsAfterCopyRestart": {
+      "falkordb": "d62cb5a54a98b3b36b1b8573933d3628ef6564f2",
+      "redis": "2d1397fc3b983dc3fa6c9cbeee3bd68f74c31b06"
+    }
+  },
+  "sourceIndex": {
+    "falkordbGraphs": 0,
+    "lastSave": {
+      "falkordb": "1795973048",
+      "redis": "1795973047"
+    },
+    "redisKeys": 3,
+    "streamLastGeneratedId": "0-0"
+  },
+  "sourceUid": {
+    "access-telemetry-postgresql": "747db81b-04e5-4d22-b747-89d4c6d4d1f4",
+    "falkordb": "3dfd84ae-b4d7-47e8-b7fd-7934782603e6",
+    "redis-stack": "6eb1484c-fe20-4efe-b13e-57245a81324e"
+  },
+  "storageProperties": {
+    "encryption": [
+      {
+        "SSEAlgorithm": "AES256"
+      }
+    ],
+    "keyCustody": "provider-managed keys (Scaleway) plus Administrator SSH key for telemetry age ciphertext",
+    "objectLock": {
+      "ObjectLockEnabled": "Enabled",
+      "Rule": {
+        "DefaultRetention": {
+          "Days": 30,
+          "Mode": "COMPLIANCE"
+        }
+      }
+    },
+    "offNode": true,
+    "provider": {
+      "bucket": "hexalith-recovery-points",
+      "endpoint": "https://s3.fr-par.scw.cloud",
+      "failureDomain": "provider region fr-par; not node1 (192.168.1.30) and not the cluster",
+      "name": "Scaleway Object Storage",
+      "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+      "projectId": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+      "region": "fr-par"
+    },
+    "retentionPolicy": "30d object lock COMPLIANCE; lifecycle expires current versions after 31d",
+    "sourceWriterCanDelete": false,
+    "versioning": "Enabled"
+  },
+  "system": "memories",
+  "telemetryPostgresql": {
+    "artifact": {
+      "bytes": 6285,
+      "key": "memories/20261129t163256z/telemetry-postgresql.dump.age",
+      "sha256": "9e66baa5bfa30d7de419c1a3ff2a3572b49c2e82875551ae6af339496ee9cead",
+      "versionId": "1795973402215418"
+    },
+    "artifactEncrypted": true,
+    "capturedAt": "2026-11-29T17:30:02Z",
+    "checks": {
+      "completeObjectCoverage": true,
+      "independentValidatorReadback": true,
+      "isolatedTarget": true,
+      "quiescedSequencesStable": true,
+      "sameSnapshotDumpAndCanaries": true,
+      "snapshotHolderAliveThroughDump": true,
+      "sourceAndTargetCanariesEqual": true,
+      "sourceFenced": true,
+      "sourceResumedAndHealthy": true,
+      "targetCleanupComplete": true,
+      "targetRolesNoLoginOrSuperuser": true
+    },
+    "evidence": {
+      "capture": {
+        "path": "memories/telemetry/capture.json",
+        "sha256": "96461f1227cec20fd4db1af4431dcab72002a6b5b08eabcd7e0d2ade125cb8ec"
+      },
+      "cleanup": {
+        "path": "memories/telemetry/cleanup.json",
+        "sha256": "722d54fe231cd57cbe1fcbf254dcabf1bba8d11e4df1201853b0d230735f31a7"
+      },
+      "comparison": {
+        "path": "memories/telemetry/comparison.json",
+        "sha256": "82898b6441514706bad43475bd3f271f841944422bada0d13e80968df4544412"
+      },
+      "isolation": {
+        "path": "memories/telemetry/isolation.json",
+        "sha256": "69a38f647b865d76f7bfc1b6aea4176a63d560b57670d13553dc55c052d65a0a"
+      },
+      "restore": {
+        "path": "memories/telemetry/restore.json",
+        "sha256": "17654e35f3e7736eec4b21f11db462b6fd2b87dadd705b6506d42d74116503ac"
+      },
+      "resume": {
+        "path": "memories/telemetry/resume.json",
+        "sha256": "be0985587c40ad919fd34900e8fbf26d1547dd40228946502fb46a8a3568b21b"
+      }
+    },
+    "expiresAt": "2026-11-30T17:30:02Z",
+    "isolatedTargetUids": {
+      "namespace": "21d4de72-4d1d-448a-84e5-3835fe9ae37d",
+      "pv": "949eef8c-8a4e-4332-a1e9-302925da4202",
+      "pvc": "28d2e554-0c0b-43a8-abea-75cd73cb5827",
+      "statefulSet": "6d5595bf-7a77-4ed0-b9a3-76cb885dfd7e"
+    },
+    "measuredRpo": {
+      "seconds": 40,
+      "sourceObservedAt": "2026-11-29T17:30:10.174873Z",
+      "withinPolicy": true
+    },
+    "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "sourceIncarnation": {
+      "containerId": "containerd://824e99aee63a8176e55df6e289aef1c0cb1859316409087b287942ffbb23e613",
+      "imageId": "docker.io/library/postgres@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+      "serverVersionNum": 180006,
+      "systemIdentifier": "7664502814637133851",
+      "timeline": 1
+    },
+    "sourcePodUid": "8b7c2ec7-86e9-4ae9-94b8-51325c934b4e",
+    "sourcePvcUid": "31258a19-5814-48c5-8209-1d92f2e6f8ed",
+    "sourceUid": "747db81b-04e5-4d22-b747-89d4c6d4d1f4"
+  },
+  "validator": "jpiquot@itaneo.com",
+  "verificationChecks": {
+    "consumerRegistry": {
+      "explanation": "Redis loads the AOF on start (appendonly yes); the implicitly created stream consumer is not in the AOF, so a restart shows 0 consumers until the Dapr subscriber reconnects. Durable group fields (name, pending, last-delivered-id, entries-read, lag) are compared instead.",
+      "liveAfterSubscriberReconnect": "1",
+      "postRestartConsumers": "0",
+      "preCopyConsumers": "1"
+    },
+    "falkordb.aofHealthy": true,
+    "falkordb.dbsizeEqual": true,
+    "falkordb.graphsEqual": true,
+    "falkordb.keyListSha256Equal": true,
+    "falkordb.keysEqual": true,
+    "falkordb.newProcess": true,
+    "logicalProof": "zero tenants (D1): no tenant-registry-index in the statestore; no tenant export exists, so verify-backup-recovery.py was NOT run and no verifier pass is claimed",
+    "quiescenceAgeSecondsAtCapture": 1,
+    "quiescenceContractGate": true,
+    "readyAfterResume": {
+      "memories-5c7845f9db-dzkmk": "Healthy",
+      "memories-5c7845f9db-vcbx4": "Healthy"
+    },
+    "reconciliation": {
+      "basis": "zero workflow instances and zero queued messages were captured at quiescence; after resume in-flight=0, pending=0, stream unchanged",
+      "duplicateWork": 0,
+      "inflightAfter": 0,
+      "missingWork": 0,
+      "pendingAfter": "0",
+      "streamLengthUnchanged": true,
+      "workflowsAtQuiescence": []
+    },
+    "recoveryManifestSha256": "e00c1a3d8fc8e964a425dde20c4b486104ebafdd790b1d9e1ea29ea2fc94b67e",
+    "redis.aofHealthy": true,
+    "redis.dbsizeEqual": true,
+    "redis.groupsDurableEqual": true,
+    "redis.keyListSha256Equal": true,
+    "redis.keysEqual": true,
+    "redis.newProcess": true,
+    "redis.reminder_keysEqual": true,
+    "redis.streamEqual": true,
+    "redis.workflow_state_keysEqual": true,
+    "redis.xlenEqual": true,
+    "redis.zcard_inflightEqual": true,
+    "resumeDrainRecheckClean": true,
+    "resumedAt": "2026-11-29T17:43:42Z",
+    "telemetryPostgresql": true,
+    "verifierRun": false
+  },
+  "verificationNote": "data restore, isolation of source services/storage/RBAC, access-telemetry-postgresql restore/comparison and resume checks; zero tenants (D1), so no verifier pass is claimed; recorded finding (not a check): the Kubernetes API Service VIP can be reachable at TCP level from default-deny namespaces (kube-proxy IPVS)",
+  "verificationResult": "pass"
+}

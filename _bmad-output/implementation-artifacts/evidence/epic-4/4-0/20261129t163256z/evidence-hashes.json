@@ -1,0 +1,116 @@
+{
+  "effectiveExecutionDeadline": "2026-11-30T16:00:00Z",
+  "finalSignedRecordReadBackSha256": "6d32242b69918cccd10cf4b8b043f213b91342654fd631d038aef03ddb36b9fd",
+  "gateExpiresAt": "2026-11-30T16:33:07Z",
+  "independentValidation": {
+    "fail": 0,
+    "pass": 112,
+    "skipped": 0,
+    "total": 112
+  },
+  "maintenanceWindowExclusiveEnd": "2026-11-30T16:00:00Z",
+  "manifestLocalFiles": 96,
+  "manifestObjectVersions": 15,
+  "manualChecks": 2,
+  "recoveryId": "20261129t163256z",
+  "schemaVersion": 1,
+  "signedRecords": [
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "policy/recovery-policy.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795972384960257",
+      "retainUntil": "2026-12-29T17:13:04.960000Z",
+      "sha256": "b7facaabbf7deb0619c9f4b1171f25e969353d5c31cae91d7d37596f793943a9",
+      "signatureSha256": "c4909bb507cfefb16daedfc099d7cdee80d8e4e917509cc9bb72a87f038497e0",
+      "signatureVerified": true,
+      "signatureVersionId": "1795972385047434"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "cleanup/restore-target-cleanup.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795974526011869",
+      "retainUntil": "2026-12-29T17:48:46.011000Z",
+      "sha256": "ae533df831e56bf8fafc88276961de003bf659e9cd5d104e937c4ebf297186b4",
+      "signatureSha256": "e5aff081280c1515f7609b2ad93cb4151267fe34ef9f8279f21a2d41b9f89a0d",
+      "signatureVerified": true,
+      "signatureVersionId": "1795974526948705"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "manifest/evidence-manifest.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795974976109061",
+      "retainUntil": "2026-12-29T17:56:16.109000Z",
+      "sha256": "f8e59161f930b7d6da8dcd89d3912b5b6fbd3088038090cea866e05eec122198",
+      "signatureSha256": "2cc97d1bdac8b87a07baa9c3e571d17b82a075bc9332583e820211d2a8905f8d",
+      "signatureVerified": true,
+      "signatureVersionId": "1795974976315364"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "keycloak/keycloak-restore-proof.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795974976385591",
+      "retainUntil": "2026-12-29T17:56:16.385000Z",
+      "sha256": "358809cefb05411751b07ed95fb704dd38e3a370c1f172fdd93cecb34692bfc4",
+      "signatureSha256": "142df67412c2a12b62a0d34395e9a47c58b7cc551bb74ee073329a4409f519b2",
+      "signatureVerified": true,
+      "signatureVersionId": "1795974976493295"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "openbao/openbao-restore-proof.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795974976566040",
+      "retainUntil": "2026-12-29T17:56:16.566000Z",
+      "sha256": "63675d9d99d491f626e56fdd31274c433f6856cba6feee2390321049fc444fda",
+      "signatureSha256": "9fe7cc78d95756f67855549604815e64bf9cf88ebbfcba2c90b78fd5fa248ad3",
+      "signatureVerified": true,
+      "signatureVersionId": "1795974976665228"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "memories/memories-restore-proof.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795974976725066",
+      "retainUntil": "2026-12-29T17:56:16.725000Z",
+      "sha256": "c744288aa8b63a2b67b9253859683095383f48d86d1187028b9ac3df1b679af5",
+      "signatureSha256": "73c62d1b8ef8e7b7c557b7033ea26e96b1f2bf40b7326e5deffad3a57d95899e",
+      "signatureVerified": true,
+      "signatureVersionId": "1795974976852513"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "gate/backup-gate.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795975031231695",
+      "retainUntil": "2026-12-29T17:57:11.231000Z",
+      "sha256": "53a57fdaa8ca386e9ab3bdf5f2e1b7d82aef83b4dce09096b3e36bdc1a158419",
+      "signatureSha256": "5850c9858672c0cfebe01ecc0ddae87656bba4881f5b8e1c703e5c0066798c5b",
+      "signatureVerified": true,
+      "signatureVersionId": "1795975031399966"
+    },
+    {
+      "encryption": "AES256",
+      "objectLockMode": "COMPLIANCE",
+      "path": "validation/validation.json",
+      "readBackMatchesLocal": true,
+      "recordVersionId": "1795975216529167",
+      "retainUntil": "2026-12-29T18:00:16.529000Z",
+      "sha256": "9028fa1a30bdc0d7ab6b7f7ff2767e2a9a7ed5282cbb6ced8daa0232e6e1428d",
+      "signatureSha256": "db7525c6cd17e28ca63bba0ff041ebbc0d1509e3f2300470f58ec72ad3af93e7",
+      "signatureVerified": true,
+      "signatureVersionId": "1795975216868102"
+    }
+  ],
+  "upgradeMutationAuthorized": false
+}

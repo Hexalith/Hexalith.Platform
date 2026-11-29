@@ -1,0 +1,184 @@
+{
+  "artifactSha256": {
+    "aggregate": "a51c32525cf89628bfc7e27f14e75782326154aadb9bfa1b601a4eece41272d1",
+    "pvcRecordedSha256": "a11098c919edb5f2f5b095ad29a8963bd08cf1df47b7a125948724a14dbf2a37",
+    "snapshot": "a11098c919edb5f2f5b095ad29a8963bd08cf1df47b7a125948724a14dbf2a37"
+  },
+  "capturedAt": "2026-11-29T17:18:44Z",
+  "cleanupProofSha256": "ae533df831e56bf8fafc88276961de003bf659e9cd5d104e937c4ebf297186b4",
+  "dataCutoff": "2026-11-29T17:18:35Z",
+  "evidenceManifestSha256": "f8e59161f930b7d6da8dcd89d3912b5b6fbd3088038090cea866e05eec122198",
+  "expiresAt": "2026-11-30T17:18:44Z",
+  "isolatedTargetIdentity": {
+    "namespace": "recovery-4-0-bao",
+    "namespaceUid": "848be104-c356-4dba-976b-b29bc168d80e",
+    "unsealMaterial": "temporary copy of openbao/openbao-seal (approved 2026-09-29), deleted with the namespace",
+    "volumes": [
+      {
+        "claimRefNamespace": "recovery-4-0-bao",
+        "pv": "pvc-f83f6193-e57a-43a8-b592-4e9fd4f495a1",
+        "pvUid": "34fdf253-b9c2-4b9c-b6ed-f0859aa9b800",
+        "pvc": "data-bao-restore-0",
+        "pvcUid": "f83f6193-e57a-43a8-b592-4e9fd4f495a1",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      },
+      {
+        "claimRefNamespace": "recovery-4-0-bao",
+        "pv": "pvc-97d08f33-ae77-4c97-bc08-e164e68e6a82",
+        "pvUid": "95edde50-7ce3-4b41-b316-ff832ba803d8",
+        "pvc": "data-bao-restore-1",
+        "pvcUid": "97d08f33-ae77-4c97-bc08-e164e68e6a82",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      },
+      {
+        "claimRefNamespace": "recovery-4-0-bao",
+        "pv": "pvc-0f8915f7-cb45-49f4-b110-fb614db2a3f8",
+        "pvUid": "beec5e0a-8c9d-40e5-a364-ae620adf85d0",
+        "pvc": "data-bao-restore-2",
+        "pvcUid": "0f8915f7-cb45-49f4-b110-fb614db2a3f8",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "statefulset",
+        "name": "bao-restore",
+        "uid": "528ebe62-4409-4d2e-961c-3f400371cb9b"
+      }
+    ]
+  },
+  "isolationChecks": {
+    "allPvClaimRefsInTargetNamespace": true,
+    "allSourceProbesBlocked": true,
+    "allTargetLocalPathsNew": true,
+    "allTargetPvcUidsNew": true,
+    "defaultDenyPresent": true,
+    "kubernetesApiResourceAccessDenied": true,
+    "noHostPathVolumes": true,
+    "noSourceRbac": true,
+    "podsMountOnlyTargetPvcs": true,
+    "positiveControlsOpen": true,
+    "restrictedPodSecurity": true
+  },
+  "measuredRpo": {
+    "indexDriftAfterCutoff": 0,
+    "seconds": 41,
+    "sourceAppliedIndexAtObservation": 6518,
+    "sourceObservedAt": "2026-11-29T17:19:16Z",
+    "withinPolicy": true
+  },
+  "offNodeObjectIdentity": [
+    "hexalith-recovery-points/openbao/20261129t163256z/openbao-20261129T171835Z.snap?versionId=1795972723883211",
+    "hexalith-recovery-points/openbao/20261129t163256z/openbao-20261129T171835Z.snap.sha256?versionId=1795972723939078"
+  ],
+  "operator": "jpiquot@itaneo.com",
+  "policySha256": "b7facaabbf7deb0619c9f4b1171f25e969353d5c31cae91d7d37596f793943a9",
+  "projection": {
+    "classification": "sanitized checksummed summary; signed full record remains in the access-controlled off-node store",
+    "fullRecordSha256": "63675d9d99d491f626e56fdd31274c433f6856cba6feee2390321049fc444fda",
+    "recordObjectVersionId": "1795974976566040",
+    "signatureSha256": "9fe7cc78d95756f67855549604815e64bf9cf88ebbfcba2c90b78fd5fa248ad3"
+  },
+  "recoveryPointId": "openbao-raft-snapshot:openbao-20261129T171835Z.snap (job openbao-raft-snapshot-4-0-20261129163256 uid fd5ca4ca-a428-49ce-8f61-60dc908e9ac1)",
+  "restoredAt": "2026-11-29T17:20:07Z",
+  "schemaVersion": 1,
+  "signatureIdentity": {
+    "keyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "namespace": "hexalith-recovery",
+    "principal": "jpiquot@itaneo.com",
+    "verified": true
+  },
+  "sourceIdentity": {
+    "image": "quay.io/openbao/openbao:2.6.2@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+    "kind": "apps/v1 StatefulSet",
+    "name": "hexalith-keys",
+    "namespace": "openbao",
+    "raftServers": [
+      {
+        "address": "hexalith-keys-0.hexalith-keys-internal:8201",
+        "leader": false,
+        "node_id": "hexalith-keys-0",
+        "protocol_version": "3",
+        "voter": true
+      },
+      {
+        "address": "hexalith-keys-1.hexalith-keys-internal:8201",
+        "leader": true,
+        "node_id": "hexalith-keys-1",
+        "protocol_version": "3",
+        "voter": true
+      },
+      {
+        "address": "hexalith-keys-2.hexalith-keys-internal:8201",
+        "leader": false,
+        "node_id": "hexalith-keys-2",
+        "protocol_version": "3",
+        "voter": true
+      }
+    ],
+    "readyReplicas": 3
+  },
+  "sourceIncarnation": {
+    "clusterId": "47c0ef18-869d-7b96-edd0-b6006200c9c8",
+    "clusterName": "vault-cluster-a3756bea",
+    "raftTermAtSnapshot": 25
+  },
+  "sourceIndex": {
+    "appliedIndexBeforeSnapshot": 6515,
+    "configurationIndex": 180,
+    "snapshotIndex": 6518
+  },
+  "sourceUid": "df2bbbbe-1fe8-4e0b-a8a6-174bd3287806",
+  "storageProperties": {
+    "encryption": [
+      {
+        "SSEAlgorithm": "AES256"
+      }
+    ],
+    "keyCustody": "provider-managed keys (Scaleway) plus Administrator SSH key for telemetry age ciphertext",
+    "objectLock": {
+      "ObjectLockEnabled": "Enabled",
+      "Rule": {
+        "DefaultRetention": {
+          "Days": 30,
+          "Mode": "COMPLIANCE"
+        }
+      }
+    },
+    "offNode": true,
+    "provider": {
+      "bucket": "hexalith-recovery-points",
+      "endpoint": "https://s3.fr-par.scw.cloud",
+      "failureDomain": "provider region fr-par; not node1 (192.168.1.30) and not the cluster",
+      "name": "Scaleway Object Storage",
+      "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+      "projectId": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+      "region": "fr-par"
+    },
+    "retentionPolicy": "30d object lock COMPLIANCE; lifecycle expires current versions after 31d",
+    "sourceWriterCanDelete": false,
+    "versioning": "Enabled"
+  },
+  "system": "openbao",
+  "validator": "jpiquot@itaneo.com",
+  "verificationChecks": {
+    "allVotersInitializedUnsealed": true,
+    "appliedIndexReachesSnapshotIndex": true,
+    "canaryEntriesReadable": true,
+    "canaryMetadataDigestEqual": true,
+    "clusterIdEqualsSource": true,
+    "kvPathInventoryDigestEqual": true,
+    "mountInventoryDigestEqual": true,
+    "observation": "the active restored node still reported the temporary cluster_name after the forced restore; cluster_id on all voters equals the source",
+    "peerShapeEqual": true,
+    "policyInventoryDigestEqual": true,
+    "restoreHttpStatus": 204,
+    "restoredAppliedIndex": 6523,
+    "singleLeader": true,
+    "snapshotIndex": 6518
+  },
+  "verificationResult": "pass"
+}

@@ -1,0 +1,164 @@
+{
+  "artifactSha256": {
+    "aggregate": "215a4470633eafb7dcaee18fc4495437c0a666b6e29e0a086f72839381295c04",
+    "objects": {
+      "keycloak/keycloak-postgres/base/20261129T171420/backup.info": "d6be11a18fc41cb30b5e085c363884a256684030315c7a500b312135bca51480",
+      "keycloak/keycloak-postgres/base/20261129T171420/data.tar.gz": "7b019a0990607993465ef85bc065149b35241f255e0868fb670fae8717676f08",
+      "keycloak/keycloak-postgres/wals/000000020000004A/000000020000004A0000006E.gz": "301da1d26bc85f4f38e6e7b259e90216f379f62310377dda696de69dc88e3857",
+      "keycloak/keycloak-postgres/wals/000000020000004A/000000020000004A0000006F.gz": "c73b65aae80dc108bcb0cc69ddc5d5d4cccf3c1a19b805530488919da88e8793"
+    }
+  },
+  "capturedAt": "2026-11-29T17:14:32Z",
+  "cleanupProofSha256": "ae533df831e56bf8fafc88276961de003bf659e9cd5d104e937c4ebf297186b4",
+  "dataCutoff": "2026-11-29T17:14:24Z",
+  "evidenceManifestSha256": "f8e59161f930b7d6da8dcd89d3912b5b6fbd3088038090cea866e05eec122198",
+  "expiresAt": "2026-11-30T17:14:32Z",
+  "isolatedTargetIdentity": {
+    "namespace": "recovery-4-0-kc",
+    "namespaceUid": "4116cccf-050f-482c-8372-8033b8de238b",
+    "restoredClusterUid": "046dc2fd-7f66-42f7-8257-d01caf963f6a",
+    "volumes": [
+      {
+        "claimRefNamespace": "recovery-4-0-kc",
+        "pv": "pvc-e5f106be-5e89-4f14-a922-1859a2bc5b17",
+        "pvUid": "6fb82ddc-e5c5-48b0-94fa-981f0efad22a",
+        "pvc": "keycloak-restore-1",
+        "pvcUid": "e5f106be-5e89-4f14-a922-1859a2bc5b17",
+        "reclaimPolicy": "Delete",
+        "storageClass": "openebs-hostpath"
+      }
+    ],
+    "workloads": [
+      {
+        "kind": "deployment",
+        "name": "keycloak-restore-app",
+        "uid": "cc9aa60a-0a99-441c-ad49-4ba375da1b0e"
+      },
+      {
+        "kind": "cluster.postgresql.cnpg.io",
+        "name": "keycloak-restore",
+        "uid": "046dc2fd-7f66-42f7-8257-d01caf963f6a"
+      }
+    ]
+  },
+  "isolationChecks": {
+    "allPvClaimRefsInTargetNamespace": true,
+    "allSourceProbesBlocked": true,
+    "allTargetLocalPathsNew": true,
+    "allTargetPvcUidsNew": true,
+    "defaultDenyPresent": true,
+    "kubernetesApiResourceAccessDenied": true,
+    "noHostPathVolumes": true,
+    "noSourceRbac": true,
+    "podsMountOnlyTargetPvcs": true,
+    "positiveControlsOpen": true,
+    "restrictedPodSecurity": true
+  },
+  "measuredRpo": {
+    "continuousArchiving": "WAL archiving to the same destination stays enabled (archive_timeout 5min)",
+    "lastArchivedWal": "000000020000004A0000006F",
+    "seconds": 13,
+    "sourceLsnAtObservation": "4A/70000000",
+    "sourceObservedAt": "2026-11-29T17:14:37Z",
+    "withinPolicy": true
+  },
+  "offNodeObjectIdentity": [
+    "hexalith-recovery-points/keycloak/keycloak-postgres/base/20261129T171420/backup.info?versionId=1795972465108267",
+    "hexalith-recovery-points/keycloak/keycloak-postgres/base/20261129T171420/data.tar.gz?versionId=1795972464866461",
+    "hexalith-recovery-points/keycloak/keycloak-postgres/wals/000000020000004A/000000020000004A0000006E.gz?versionId=1795972451811495",
+    "hexalith-recovery-points/keycloak/keycloak-postgres/wals/000000020000004A/000000020000004A0000006F.gz?versionId=1795972471947527"
+  ],
+  "operator": "jpiquot@itaneo.com",
+  "policySha256": "b7facaabbf7deb0619c9f4b1171f25e969353d5c31cae91d7d37596f793943a9",
+  "projection": {
+    "classification": "sanitized checksummed summary; signed full record remains in the access-controlled off-node store",
+    "fullRecordSha256": "358809cefb05411751b07ed95fb704dd38e3a370c1f172fdd93cecb34692bfc4",
+    "recordObjectVersionId": "1795974976385591",
+    "signatureSha256": "142df67412c2a12b62a0d34395e9a47c58b7cc551bb74ee073329a4409f519b2"
+  },
+  "recoveryPointId": "cnpg-backup:kc-4-0-20261129t163256z:20261129T171420 (uid 4cc062cc-b80d-4054-866c-54bf3cb98263)",
+  "restoredAt": "2026-11-29T17:15:40Z",
+  "schemaVersion": 1,
+  "signatureIdentity": {
+    "keyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "namespace": "hexalith-recovery",
+    "principal": "jpiquot@itaneo.com",
+    "verified": true
+  },
+  "sourceIdentity": {
+    "image": "docker.io/library/postgres:15.15@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+    "kind": "postgresql.cnpg.io/v1 Cluster",
+    "name": "keycloak-postgres",
+    "namespace": "keycloak",
+    "readyInstances": 2
+  },
+  "sourceIncarnation": {
+    "postgresSystemIdentifier": "7689076343157272595",
+    "timeline": 2
+  },
+  "sourceIndex": {
+    "backupBeginLSN": "4A/6E003310",
+    "backupEndLSN": "4A/6F0063D8",
+    "beginWal": "000000020000004A0000006E",
+    "endWal": "000000020000004A0000006F"
+  },
+  "sourceUid": "56d8d39c-d688-48f2-aa27-a549400352ce",
+  "storageProperties": {
+    "encryption": [
+      {
+        "SSEAlgorithm": "AES256"
+      }
+    ],
+    "keyCustody": "provider-managed keys (Scaleway) plus Administrator SSH key for telemetry age ciphertext",
+    "objectLock": {
+      "ObjectLockEnabled": "Enabled",
+      "Rule": {
+        "DefaultRetention": {
+          "Days": 30,
+          "Mode": "COMPLIANCE"
+        }
+      }
+    },
+    "offNode": true,
+    "provider": {
+      "bucket": "hexalith-recovery-points",
+      "endpoint": "https://s3.fr-par.scw.cloud",
+      "failureDomain": "provider region fr-par; not node1 (192.168.1.30) and not the cluster",
+      "name": "Scaleway Object Storage",
+      "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+      "projectId": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+      "region": "fr-par"
+    },
+    "retentionPolicy": "30d object lock COMPLIANCE; lifecycle expires current versions after 31d",
+    "sourceWriterCanDelete": false,
+    "versioning": "Enabled"
+  },
+  "system": "keycloak",
+  "validator": "jpiquot@itaneo.com",
+  "verificationChecks": {
+    "clusterReady": true,
+    "countsMatch": true,
+    "databaseNamesDigestMatch": true,
+    "keycloakStartedOnRestoredDb": true,
+    "migrationMatch": true,
+    "oidc_clientCountEqualsDb": true,
+    "oidc_clientCredentialsLoginSucceeded": true,
+    "oidc_oidcDiscoveryAndJwksAllRealms": true,
+    "oidc_realmCountEqualsDb": true,
+    "oidc_realmNamesDigestEqualsDb": true,
+    "oidc_roleCountEqualsDb": true,
+    "oidc_tokenRoleClaimsEqualLive": true,
+    "oidc_userCountEqualsDb": true,
+    "realmClientsDigestMatch": true,
+    "realmNamesDigestMatch": true,
+    "realmRolesDigestMatch": true,
+    "sameSystemIdentifier": true,
+    "schemaDigestMatch": true,
+    "serverVersionMatch": true,
+    "systemIdentifierMatch": true,
+    "timelineForkAtBackupEndLsn": true,
+    "timelineHistory": "2\t4A/6F0063D8\treached consistency",
+    "usersPerRealmMatch": true
+  },
+  "verificationResult": "pass"
+}

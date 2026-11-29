@@ -2,7 +2,7 @@
 title: 'Refresh Story 4.0 off-node backups and isolated restores'
 type: 'chore'
 created: '2026-11-29'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '1453709fd54f6a7f8e050caa747649f2229f21bd'
@@ -57,11 +57,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `~/hexalith-recovery-evidence/4-0/runtime/` -- Stage checksum-verified `kubectl` v1.34.12, `age` v1.3.2, and a `uv` Python venv with `boto3` -- Replaces absent host runtime paths.
-- [ ] `~/hexalith-recovery-evidence/4-0/tools-complete-v4/` -- Build pragmatic checksummed toolset from `final-run-tools/` + `access-telemetry-postgresql` capture/restore/validate contract, fixing `memories/census.json` and OpenBao `abortedAttempt` assumptions, and run offline self-test/schema tests -- Satisfies `retire.py:443-558` without Nov-1 bloat.
-- [ ] Cluster (`recovery-4-0-{kc,bao}`, `cnpg-system/cnpg-controller-manager`) -- Delete held restore namespaces, verify 4 PVs and temporary OpenBao seal key absent, and restore `WATCH_NAMESPACE=keycloak,cnpg-system` -- Clears stale 28-day residuals.
-- [ ] `~/hexalith-recovery-evidence/4-0/<new-rid>/` -- Run fresh Story 4.0 cycle: sign policy -> Keycloak, OpenBao, and Memories (Redis + FalkorDB + `access-telemetry-postgresql`) captures & isolated restores -> Memories resume -> cleanup + sign -> manifest & 3 proofs + sign -> gate + sign -> M1/M2 + validator-only `validate` (`dryRun: false`) + sign -- Produces fresh unexpired 4.27/4.1 gate.
-- [ ] `_bmad-output/implementation-artifacts/evidence/epic-4/4-0/<new-rid>/` & `4-0-prove-off-node-backups-and-isolated-restores.md` -- Commit sanitized summary, hash ledger, and proof projections (zero secrets) and update status notes -- Auditable repository evidence.
+- [x] `~/hexalith-recovery-evidence/4-0/runtime/` -- Stage checksum-verified `kubectl` v1.34.12, `age` v1.3.2, and a `uv` Python venv with `boto3` -- Replaces absent host runtime paths.
+- [x] `~/hexalith-recovery-evidence/4-0/tools-complete-v4/` -- Build pragmatic checksummed toolset from `final-run-tools/` + `access-telemetry-postgresql` capture/restore/validate contract, fixing `memories/census.json` and OpenBao `abortedAttempt` assumptions, and run offline self-test/schema tests -- Satisfies `retire.py:443-558` without Nov-1 bloat.
+- [x] Cluster (`recovery-4-0-{kc,bao}`, `cnpg-system/cnpg-controller-manager`) -- Delete held restore namespaces, verify 4 PVs and temporary OpenBao seal key absent, and restore `WATCH_NAMESPACE=keycloak,cnpg-system` -- Clears stale 28-day residuals.
+- [x] `~/hexalith-recovery-evidence/4-0/<new-rid>/` -- Run fresh Story 4.0 cycle: sign policy -> Keycloak, OpenBao, and Memories (Redis + FalkorDB + `access-telemetry-postgresql`) captures & isolated restores -> Memories resume -> cleanup + sign -> manifest & 3 proofs + sign -> gate + sign -> M1/M2 + validator-only `validate` (`dryRun: false`) + sign -- Produces fresh unexpired 4.27/4.1 gate.
+- [x] `_bmad-output/implementation-artifacts/evidence/epic-4/4-0/<new-rid>/` & `4-0-prove-off-node-backups-and-isolated-restores.md` -- Commit sanitized summary, hash ledger, and proof projections (zero secrets) and update status notes -- Auditable repository evidence.
 
 **Acceptance Criteria:**
 - Given `runtime/` and `tools-complete-v4/`, when checksums and offline tests run, then all pass with zero live mutations.
@@ -70,9 +70,41 @@ context:
 
 ## Implementation Notes
 
+- **Recovery ID:** `20261129t163256z` (`~/hexalith-recovery-evidence/4-0/20261129t163256z/`, mode `0700`; gate expires `2026-11-30T16:33:07Z`).
+- **Staged runtime (`~/hexalith-recovery-evidence/4-0/runtime/`):** `kubectl` v1.34.12 (`90b7b905...`), `age` v1.3.2 (`eb7dd1b5...`), `age-keygen` v1.3.2 (`0a0009db...`), `uv` Python 3.12.13 venv with `boto3` 1.44.13.
+- **Toolset (`~/hexalith-recovery-evidence/4-0/tools-complete-v4/`):** 50 checksummed files (`SHA256SUMS` OK, 10/10 offline unit tests passing, covering all 5 I/O & Edge-Case Matrix rows). Key pragmatic adjustments found during live execution and synced back to `tools-complete-v4/`:
+  - `kc_oidc.py`: uses private `kubectl port-forward` to `keycloak/deploy/keycloak` (38080:8080) for live reference claims since Story 4.2 closed public `/realms/master` (HTTP 404).
+  - `s40verify.classify_delete_markers` + `cleanup_check.py`: tolerates lifecycle-purged delete markers (`IsLatest=True`, `nv=None`) under `keycloak/`, `openbao/`, and `memories/` when `noncurrentDays` is enabled (still rejects any premature marker or any marker under `evidence/`).
+  - `sign.sh`: applies `chmod 0600 "$f.sig"` after `ssh-keygen -Y sign` so detached signatures satisfy `retire.py`'s `private_file` mode check (`& 0o077 == 0`).
+  - `telemetry_postgres_adapter.py`: normalizes PostgreSQL default non-public schema ACL `NULL` (`acldefault('n', owner)`) to `[owner=UC/owner]` so restored `access_telemetry` matches source after `pg_dump` omits redundant default ACLs.
+  - `telemetry_run.py`: retries transient Calico CNI pod-termination annotation race (`metadata-cni-status-annotation-invalid`) on volume probe and waits up to 5 s for `ValidatingAdmissionPolicyBinding` informer sync before asserting fence denial.
+- **Verification:** `retire.validate_backup` + `retire.validate_memories_telemetry` and `prepare.inspect_record` all passed directly against the live signed `20261129t163256z` bundle (8/8 signed records, 16/16 verified S3 uploads, 112/112 validator checks, 0 fail/skip, `dryRun: false`).
+- **Sanitized repository evidence:** `_bmad-output/implementation-artifacts/evidence/epic-4/4-0/20261129t163256z/` (`summary.md`, `evidence-hashes.json`, `keycloak-proof-summary.json`, `openbao-proof-summary.json`, `memories-proof-summary.json`, `SHA256SUMS`).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| ID | Verdict | Route | Evidence |
+| --- | --- | --- | --- |
+| BH-01 | false | reject | `git show --stat 862391e4` confirms our Step-1 `epic-4-context.md` refresh was already committed in `862391e4`; the unstaged `epic-4-context.md` diff belongs to concurrent Story 4.8/4.9 work alongside `spec-4-8-*`/`spec-4-9-*`, not Story 4.0's implementation. |
+| BH-02 | medium | patch | Verified `20261129t163256z/tools/SHA256SUMS` fails on 3 mid-run patched scripts (`sign.sh`, `telemetry_postgres_adapter.py`, `telemetry_run.py`; actual executed hashes are in `manifest/evidence-manifest.json`), `tools-complete-v4/test_tools_v4.py` later expanded, and `restore-bao-ca.crt` has mode `0644`. Fix mode to `0600`, fix `bao_target.py`, and disclose divergence in `summary.md`. |
+| BH-03 | low | patch | Verified only truncated 8-char SHA-256 prefixes appear for staged `runtime/` binaries, `tools-complete-v4`, and bucket policy. Commit sanitized `evidence/epic-4/4-0-tools-complete-v4.md` with full 64-char digests. |
+| BH-04 | medium | patch | Verified all 3 proof summaries share Memories' `age` `keyCustody` wording and `summary.md` omits the independent decryption risk of the second `age` recipient (`~/.config/hexalith/agent-readback`). Fix `tools-complete-v4/proofs.py` per-system wording and disclose both recipients and custody risk in `summary.md`. |
+| BH-05 | medium | patch | Verified `validate.py` ran before `validation.json` was signed/uploaded (covering first 7 records) and no `finalSignedRecordReadBackSha256` receipt exists. Perform independent post-upload validator readback + `ssh-keygen -Y verify` for `validation.json`/`.sig`, record receipt digest in `evidence-hashes.json`, clarify `summary.md` (including M1/M2 attribution), and add `.sig` readback verification to `tools-complete-v4/upload_signed.py`. |
+| BH-06 | low | patch | Verified `memories-proof-summary.json` matches the signed proof schema (`retire.py` compliant) while `summary.md` omits telemetry sub-proof expiry (`17:30:02Z`) and `dataCutoff` (`17:29:31Z`). Document telemetry timing/scope clearly in `summary.md`. |
+| BH-07 | medium | patch | Verified maintenance window ends `2026-11-30T16:00:00Z`, 33 min before `gateExpiresAt` (`2026-11-30T16:33:07Z`), with no executor warning. Record `effectiveExecutionDeadline` (`2026-11-30T16:00:00Z`) in `summary.md`, `evidence-hashes.json`, and `4-0`, and clamp `expiresAt` in `tools-complete-v4/gate.py`. |
+| BH-08 | low | patch | Verified `cleanup_check.py` has no `ValidatingAdmissionPolicy` check; admission-fence removal lives in `memories/telemetry/cleanup.json`. Fix attribution in `summary.md` and add VAP/VAPB check to `tools-complete-v4/cleanup_check.py`. |
+| BH-09 | medium | patch | Verified `tools-complete-v4/s40verify.py:254-256` tolerates `(IsLatest=True, nv=None)` delete markers without an age check. Enforce `noncurrentDays` age check and add negative unit test. |
+| BH-10 | low | reject | Fix edits this build's spec (rejected per step-04 rule), and `baseline_commit` (`1453709f`) must remain preserved per step-03 rule. |
+| BH-11 | low | patch | Verified `4-0-prove-off-node-backups-and-isolated-restores.md` `blocks:` omits `4-27-retire-kubesphere-without-changing-workload-data` and `tools-complete-v4/proofs.py` still cites `20260929t124806z`. Patch `4-0` frontmatter and `tools-complete-v4/proofs.py`. |
+| EC-01 | medium | patch | Verified `s40verify.py:254-256` lacks age bound on versionless delete markers; grouped with BH-09. |
+| EC-02 | low | patch | Verified `tools-complete-v4/sign.sh:35-37` skips `chmod 0600` (and symlink check) when `.sig` already exists. Refuse symlink and enforce `chmod 0600` before `continue`. |
+| EC-03 | low | patch | Verified `tools-complete-v4/telemetry_postgres_adapter.py:1014-1016` interpolates schema owner unquoted into default ACL. Apply PostgreSQL identifier quoting when needed. |
+| EC-04 | low | patch | Verified `tools-complete-v4/kc_oidc.py:87-94` indexes `vt["access_token"]` and iterates `realms` without checking HTTP 200 / payload type. Guard both with clear `RuntimeError`. |
+| EC-05 | false | reject | Same concurrent external `epic-4-context.md` edit as BH-01; not caused by Story 4.0's implementation. |
+| EC-06 | high | patch | Verified `cd ~/hexalith-recovery-evidence/4-0/runtime && sha256sum -c SHA256SUMS` fails with 3 missing-file errors because `bin/` prefix was omitted. Fix `runtime/SHA256SUMS` to `bin/kubectl`, `bin/age`, `bin/age-keygen` and verify in `test_tools_v4.py`. |
+| EC-07 | false | reject | Same concurrent external `epic-4-context.md` edit as BH-01; not caused by Story 4.0's implementation. |
 
 ## Verification
 

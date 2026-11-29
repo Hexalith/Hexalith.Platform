@@ -15,6 +15,7 @@ context:
 depends_on: []
 blocks:
   - '4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu'
+  - '4-27-retire-kubesphere-without-changing-workload-data'
 ---
 
 # Story 4.0: Prove off-node backups and isolated restores
@@ -213,6 +214,14 @@ All three isolated restores passed under the approved scope, Memories intake res
 The [sanitized final-run summary](evidence/epic-4/4-0/20261001t061620z/summary.md), [record hash ledger](evidence/epic-4/4-0/20261001t061620z/evidence-hashes.json) and three proof projections retain the required identities, cutoffs, indexes, digests, checks, signature identity and expiry. Signed full records remain outside Git and in the encrypted immutable evidence store. A ninth signed observations supplement clarifies the retained OpenBao proof generator's rehearsal-era aborted-attempt note (no target was aborted in this fresh run) and the fresh Memories census input supplied without changing the checksum-verified tools. No tenant verifier pass is claimed for the approved zero-tenant D1/D3 scope. The previously disclosed API-VIP TCP reachability and inferred OpenEBS host-directory cleanup limitations remain explicit.
 
 Story 4.0 is `done` on this evidence. The backup gate expires at `2026-10-02T06:16:52Z`; Story 4.1 must recheck freshness, source identity, signatures and bindings immediately before any hop. Its remaining node/etcd, maintenance ownership, preflight, compatibility and storage gates still prevent upgrade mutation.
+
+## Fresh operational refresh — 2026-11-29 (`20261129t163256z`)
+
+Ahead of Story 4.27 and Story 4.1 execution, the Administrator authorized a fresh Story 4.0 run on 2026-11-29 (maintenance window ending `2026-11-30T16:00:00Z`), including held-target cleanup of the stopped 2026-11-01 attempt (`recovery-4-0-kc`, `recovery-4-0-bao`, 4 PVs, temporary OpenBao seal-key copy, and CNPG `WATCH_NAMESPACE=keycloak,cnpg-system`). Local runtime binaries (`kubectl` v1.34.12, `age` v1.3.2, `uv` `boto3` venv) and checksummed `tools-complete-v4` (50 files) were staged outside Git under `~/hexalith-recovery-evidence/4-0/`.
+
+Fresh run `20261129t163256z` completed with interactive Administrator SSH signing of all eight records (`jpiquot@itaneo.com`, `SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk`, namespace `hexalith-recovery`). All three systems — Keycloak PostgreSQL (RPO `13 s`, private port-forward OIDC check after Story 4.2), OpenBao (RPO `41 s`, no aborted target attempt), and Memories across all three durable stores (`redis-stack`, `falkordb`, and `access-telemetry-postgresql`, combined RPO `364 s`, telemetry PG RPO `40 s` with `age`-encrypted dump `memories/20261129t163256z/telemetry-postgresql.dump.age`) — passed isolated restore, verification, resume/reconciliation, and target cleanup. Read-only validator validation (`dryRun: false`) passed **112/112 checks with 0 failures and 0 skips** (`manifestObjectsReRead: 15 == manifestObjectsMatching: 15`), M1/M2 manual checks were confirmed by the Administrator, and the live signed bundle passed direct validation against `eng/cluster-management/retire.py` (`validate_backup` + `validate_memories_telemetry`) and `eng/kubernetes-upgrade/prepare.py` (`inspect_record`).
+
+The [sanitized refresh summary](evidence/epic-4/4-0/20261129t163256z/summary.md), [record hash ledger](evidence/epic-4/4-0/20261129t163256z/evidence-hashes.json), [tool/runtime digest inventory](evidence/epic-4/4-0-tools-complete-v4.md), and three proof projections (`keycloak`, `openbao`, `memories`) are committed with zero credentials, tokens, keys, or row payloads. Although `gate/backup-gate.json` expires at `2026-11-30T16:33:07Z` (basis: `policy.preparedAt`), the approved maintenance window ends at **`2026-11-30T16:00:00Z`**, which is the binding effective execution deadline; Story 4.27 and Story 4.1 must recheck freshness, source identities, signatures, and bindings immediately before execution.
 
 ## Review Triage Log
 
