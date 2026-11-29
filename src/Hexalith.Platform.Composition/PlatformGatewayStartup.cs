@@ -6,25 +6,59 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 /// <summary>Runs the existing fresh-store protocol operation concurrently with local resource startup.</summary>
-internal sealed class PlatformGatewayStartup(IServiceProvider services, string runId, string signingKey, string? workspace = null) : BackgroundService
+internal sealed class PlatformGatewayStartup : BackgroundService
 {
+    private readonly IServiceProvider _services;
+    private readonly string _runId;
+    private readonly string _signingKey;
+    private readonly string? _workspace;
+
+    internal PlatformGatewayStartup(
+        IServiceProvider services,
+        string runId,
+        string signingKey,
+        string? workspace = null,
+        ICompositionOperatorTokenSource? tokenSource = null,
+        TimeSpan? activationTimeout = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        if (tokenSource is null && string.IsNullOrWhiteSpace(signingKey))
+            throw new ArgumentException("Gateway writer-protocol cutover requires either an operator token source or a signing key.", nameof(signingKey));
+        if (tokenSource is not null && !string.IsNullOrEmpty(signingKey))
+            throw new ArgumentException("Gateway writer-protocol cutover cannot combine an operator token source with a symmetric signing key.", nameof(signingKey));
+
+        _services = services;
+        _runId = runId;
+        _signingKey = signingKey;
+        _workspace = workspace;
+        TokenSource = tokenSource;
+        ActivationTimeout = activationTimeout ?? TimeSpan.FromMinutes(2);
+    }
+
+    internal ICompositionOperatorTokenSource? TokenSource { get; }
+
+    internal bool UsesSigningKey => TokenSource is null;
+
+    internal TimeSpan ActivationTimeout { get; }
+
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
-            await CompositionWriterProtocolCutover.ActivateAsync(ResolveEndpointAsync, runId, signingKey, stoppingToken).ConfigureAwait(false);
+            await CompositionWriterProtocolCutover.ActivateAsync(ResolveEndpointAsync, _runId, _signingKey, TokenSource, ActivationTimeout, stoppingToken).ConfigureAwait(false);
         }
         catch (Exception failure) when (!stoppingToken.IsCancellationRequested)
         {
-            if (workspace is not null) PlatformCompositionWorkspace.MarkFailed(workspace, failure.Message);
+            if (_workspace is not null) PlatformCompositionWorkspace.MarkFailed(_workspace, failure.Message);
             throw;
         }
     }
 
     private async Task<Uri> ResolveEndpointAsync(CancellationToken cancellationToken)
     {
-        DistributedApplicationModel model = services.GetRequiredService<DistributedApplicationModel>();
+        DistributedApplicationModel model = _services.GetRequiredService<DistributedApplicationModel>();
         IResourceWithEndpoints gateway = model.Resources.OfType<IResourceWithEndpoints>().Single(resource => resource.Name == "eventstore");
         while (true)
         {

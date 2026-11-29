@@ -33,6 +33,7 @@ public static class PlatformLocalProfile
             string key = input.GetProperty("key").GetString()!;
             string scoped = id + "/" + server + "/" + key;
             if (options.UseGeneratedRealm && (key is "Authentication:JwtBearer:SigningKey" or "EventStore:Authentication:SigningKey" or "Jwt:SigningKey"
+                || id == "eventstore" && server == "gateway" && key == "Authentication:DaprInternal:AllowedCallers"
                 || id == "conversations" && server == "domain" && key is "Authentication:WorkloadJwtBearer:Authority"
                     or "Authentication:WorkloadJwtBearer:Issuer" or "EventStore:Authentication:Authority"
                     or "EventStore:Authentication:TokenEndpoint" or "EventStore:Authentication:ClientId"

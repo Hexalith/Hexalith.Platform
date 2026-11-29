@@ -503,12 +503,160 @@ public sealed class PlatformCompleteEnvironmentTests
             // Actor hosts (/dapr/config) and Folders workers (programmatic /dapr/subscribe) gate daprd discovery on /alive; all other complete-mode servers keep app health checks disabled.
             AssertCompleteSidecarAppHealthDiscovery(builder);
 
-            // Direct Development host with generated realm never schedules symmetric-key gateway startup (verify resolved factory services).
+            // Direct Development host with generated realm schedules gateway startup with the realm operator token source (no symmetric signing key).
             await using ServiceProvider provider = builder.Services.BuildServiceProvider();
-            provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldBeEmpty();
+            PlatformGatewayStartup startup = provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+            startup.UsesSigningKey.ShouldBeFalse();
+            startup.TokenSource.ShouldBeOfType<PlatformRealmOperatorTokenSource>().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
+            startup.ActivationTimeout.ShouldBe(TimeSpan.FromMinutes(10));
             // The realm-signed operator token source replaces the runner key for the Builds cutover; without a run plan no task relay exists.
             provider.GetServices<ICompositionOperatorTokenSource>().ShouldHaveSingleItem().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
             provider.GetServices<ICompositionRunPreparation>().ShouldBeEmpty();
+        }
+        finally
+        {
+            if (renderedDirectory is not null && Directory.Exists(renderedDirectory)) Directory.Delete(renderedDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DefaultDevelopmentAppHostAdoptsGeneratedLocalRealmWithSelectedPrincipalsAndRealmCutover()
+    {
+        string[] variables = ["HEXALITH_SOURCE_MAPPING_PATH", "HEXALITH_SOURCE_MAPPING_HASH"];
+        string?[] original = variables.Select(Environment.GetEnvironmentVariable).ToArray();
+        string? renderedDirectory = null;
+        try
+        {
+            foreach (string variable in variables) Environment.SetEnvironmentVariable(variable, null);
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+            {
+                Args = [],
+                AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name,
+                ProjectDirectory = PlatformTestRepository.Root,
+                DisableDashboard = true,
+                AllowUnsecuredTransport = true,
+            });
+            builder.Environment.EnvironmentName = Environments.Development;
+            builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(PlatformTestRepository.Root, "test-dcp-not-started");
+            builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(PlatformTestRepository.Root, "test-dashboard-not-started");
+            foreach (string key in new[]
+            {
+                "Platform:ActiveModule", "Platform:DeclarationPath", "Platform:SourceMapping:Path",
+                "Platform:SourceMapping:Hash", "Platform:Works:Enabled", "Platform:Agents:Enabled", "Platform:Timesheets:Enabled",
+            })
+            {
+                builder.Configuration[key] = null;
+            }
+
+            PlatformAppModel.ComposeEntry(builder);
+
+            ContainerResource keycloak = builder.Resources.OfType<ContainerResource>().Single(resource => resource.Name == "platform-local-realm");
+            string realmMount = keycloak.Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source!;
+            renderedDirectory = Path.GetDirectoryName(realmMount)!;
+
+            // Default Development AppHost composes the 7 reference servers plus the generated local realm.
+            builder.Resources.Where(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any())
+                .Select(resource => resource.Name).Order(StringComparer.Ordinal)
+                .ShouldBe(
+                [
+                    "eventstore", "memories", "memories-access-telemetry", "memories-access-telemetry-clock",
+                    "memories-domain-service", "tenants", "tenants-api",
+                ]);
+
+            JsonNode realm = JsonNode.Parse(await File.ReadAllTextAsync(realmMount, TestContext.Current.CancellationToken))!;
+            realm["clients"]!.AsArray().Select(client => client!["clientId"]!.GetValue<string>()).Order(StringComparer.Ordinal)
+                .ShouldBe(["eventstore", "mcpcli", "memories", PlatformRealmOperator.ClientId, "tenants"]);
+            realm["clients"]!.AsArray().Single(client => client!["clientId"]!.GetValue<string>() == PlatformRealmOperator.ClientId)!
+                ["optionalClientScopes"]!.AsArray().Select(scope => scope!.GetValue<string>())
+                .ShouldBe([PlatformOperatorGrant.GlobalAdministrator.Scope]);
+
+            JsonNode realmInstance = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "realm-instance.json"), TestContext.Current.CancellationToken))!;
+            string issuer = realmInstance["issuer"]!.GetValue<string>();
+            string syntheticTenantId = realmInstance["syntheticTenantId"]!.GetValue<string>();
+            issuer.ShouldEndWith("/realms/hexalith-local");
+            syntheticTenantId.ShouldStartWith("platform-local-");
+
+            Dictionary<string, object> gatewayEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "eventstore"));
+            gatewayEnv["Authentication__JwtBearer__Authority"].ShouldBe(issuer);
+            gatewayEnv["Authentication__JwtBearer__Issuer"].ShouldBe(issuer);
+            gatewayEnv["Authentication__JwtBearer__SigningKey"].ShouldBe(string.Empty);
+            gatewayEnv["Authentication__JwtBearer__AllowInsecureSymmetricKey"].ShouldBe("false");
+            gatewayEnv["Authentication__WorkloadIssuer__ClientId"].ShouldBe("eventstore");
+            gatewayEnv.Where(pair => pair.Key.StartsWith("Authentication__DaprInternal__AllowedCallers__", StringComparison.Ordinal))
+                .Select(pair => pair.Value.ToString()!).Order(StringComparer.Ordinal)
+                .ShouldBe(["memories", "tenants"]);
+
+            Dictionary<string, object> tenantsEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "tenants"));
+            tenantsEnv["Oidc__Authority"].ShouldBe(issuer);
+            tenantsEnv["Jwt__SigningKey"].ShouldBe(string.Empty);
+            tenantsEnv["EventStore__Authentication__SigningKey"].ShouldBe(string.Empty);
+            tenantsEnv["Authentication__WorkloadIssuer__ClientId"].ShouldBe("tenants");
+
+            Dictionary<string, object> memoriesEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "memories"));
+            memoriesEnv["Authentication__JwtBearer__Authority"].ShouldBe(issuer);
+            memoriesEnv["Authentication__WorkloadIssuer__ClientId"].ShouldBe("memories");
+
+            Dictionary<string, object> keycloakEnv = await EvaluateEnvironmentAsync(keycloak);
+            string encodedGrants = keycloakEnv["HEXALITH_LOCAL_REALM_BINDINGS_EVENTSTORE"].ToString()!;
+            string decodedGrants = JsonSerializer.Deserialize<string>('"' + encodedGrants + '"')!;
+            JsonNode[] boundQueryGrants = JsonNode.Parse(decodedGrants)!.AsArray()
+                .Where(grant => grant!["allowQueryAuthorityDigest"]!.GetValue<bool>())
+                .Select(grant => grant!)
+                .ToArray();
+            JsonNode tenantsGrant = boundQueryGrants.ShouldHaveSingleItem();
+            tenantsGrant["audience"]!.GetValue<string>().ShouldBe("tenants");
+            tenantsGrant["bindings"]!["eventstore:bound-tenant"]!.AsArray().Select(node => node!.GetValue<string>()).Order(StringComparer.Ordinal)
+                .ShouldBe(new[] { syntheticTenantId, "system" }.Order(StringComparer.Ordinal));
+
+            await using ServiceProvider provider = builder.Services.BuildServiceProvider();
+            PlatformGatewayStartup startup = provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+            startup.UsesSigningKey.ShouldBeFalse();
+            startup.TokenSource.ShouldBeOfType<PlatformRealmOperatorTokenSource>().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
+            provider.GetServices<ICompositionOperatorTokenSource>().ShouldHaveSingleItem().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
+            provider.GetRequiredService<PlatformCompositionWorkspace>().Dispose();
+        }
+        finally
+        {
+            for (int index = 0; index < variables.Length; index++) Environment.SetEnvironmentVariable(variables[index], original[index]);
+            if (renderedDirectory is not null && Directory.Exists(renderedDirectory)) Directory.Delete(renderedDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task EventStoreOnlyGeneratedRealmSelectsNoUnenrolledDaprInternalCallers()
+    {
+        string root = PlatformTestRepository.Root;
+        string manifest = Path.Combine(PlatformTestRepository.ReferenceRoot(root, "Hexalith.EventStore"), "module", "hexalith.module-manifest.v2.json");
+        SourceMapping resolved = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+        SourceMapping mapping = resolved with { IdentityFindings = [] };
+        string? renderedDirectory = null;
+        try
+        {
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+            {
+                Args = ["--environment", "Development"],
+                DisableDashboard = true,
+            });
+            PlatformAppModel.Compose(builder, new PlatformCompositionOptions
+            {
+                PlatformRoot = root,
+                Mapping = mapping,
+                ActiveModule = "eventstore",
+                DeclarationPaths = [manifest],
+                UseGeneratedRealm = true,
+            });
+            ContainerResource keycloak = builder.Resources.OfType<ContainerResource>().Single(resource => resource.Name == "platform-local-realm");
+            string realmMount = keycloak.Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source!;
+            renderedDirectory = Path.GetDirectoryName(realmMount)!;
+
+            JsonNode realm = JsonNode.Parse(await File.ReadAllTextAsync(realmMount, TestContext.Current.CancellationToken))!;
+            realm["clients"]!.AsArray().Select(client => client!["clientId"]!.GetValue<string>()).Order(StringComparer.Ordinal)
+                .ShouldBe(["eventstore", "mcpcli", PlatformRealmOperator.ClientId]);
+            Dictionary<string, object> gatewayEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "eventstore"));
+            gatewayEnv.Keys.Where(key => key.StartsWith("Authentication__DaprInternal__AllowedCallers__", StringComparison.Ordinal))
+                .ShouldBeEmpty();
         }
         finally
         {

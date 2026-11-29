@@ -78,4 +78,74 @@ public sealed class WriterProtocolStartupTests
         await startup.StopAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
     }
+
+    [Fact]
+    public async Task RealmOperatorTokenSourceActivatesWriterProtocolWithoutSigningKeyAndFailsClosedAsync()
+    {
+        WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        await using WebApplication app = builder.Build();
+        app.Urls.Add("http://127.0.0.1:0");
+        string? observedToken = null;
+        int activated = 0;
+        app.MapGet("/health", () => Results.Json(new
+        {
+            results = new Dictionary<string, object>
+            {
+                ["projection-delivery-writer-protocol"] = new { status = "Unhealthy" },
+                ["dapr-actor-placement"] = new { status = "Healthy" },
+            },
+        }, statusCode: 503));
+        app.MapPost("/api/v1/admin/projections/delivery-writer-protocol/activate", (HttpRequest request) =>
+        {
+            observedToken = request.Headers.Authorization.ToString()["Bearer ".Length..];
+            activated++;
+            return Results.Ok();
+        });
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        Uri endpoint = new(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+
+        IDistributedApplicationBuilder modelBuilder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions { Args = [], AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name, DisableDashboard = true });
+        ExecutableResource gateway = modelBuilder.AddExecutable("eventstore", "dotnet", Environment.CurrentDirectory).WithHttpEndpoint(name: "http").Resource;
+        EndpointAnnotation allocation = gateway.Annotations.OfType<EndpointAnnotation>().Single();
+        allocation.AllocatedEndpoint = new AllocatedEndpoint(allocation, "127.0.0.1", endpoint.Port, EndpointBindingMode.SingleAddress, endpoint.Port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        using ServiceProvider services = new ServiceCollection().AddSingleton(new DistributedApplicationModel([gateway])).BuildServiceProvider();
+
+        // Constructor enforces exclusive selection between operator token source and symmetric signing key.
+        Should.Throw<ArgumentException>(() => new PlatformGatewayStartup(services, "unit-test", string.Empty));
+        Should.Throw<ArgumentException>(() => new PlatformGatewayStartup(services, "unit-test", "UnitTestSigningKeyOfAtLeast32Characters", null,
+            new StubOperatorTokenSource("platform-operator", _ => Task.FromResult("header.payload.sig"))));
+
+        // Operator token source supplies the exact bearer token without any signing key.
+        var tokenSource = new StubOperatorTokenSource("platform-operator", _ => Task.FromResult("realm-issued-operator-jwt"));
+        using (PlatformGatewayStartup startup = new(services, "unit-test", string.Empty, null, tokenSource, TimeSpan.FromSeconds(5)))
+        {
+            startup.UsesSigningKey.ShouldBeFalse();
+            startup.TokenSource.ShouldBe(tokenSource);
+            await startup.StartAsync(TestContext.Current.CancellationToken);
+            await startup.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await startup.StopAsync(TestContext.Current.CancellationToken);
+        }
+        activated.ShouldBe(1);
+        observedToken.ShouldBe("realm-issued-operator-jwt");
+
+        // Refused operator token source fails closed without falling back to a symmetric signing key.
+        var failingSource = new StubOperatorTokenSource("platform-operator", _ => throw new InvalidOperationException("realm refused operator"));
+        using (PlatformGatewayStartup failing = new(services, "unit-test", string.Empty, null, failingSource, TimeSpan.FromSeconds(5)))
+        {
+            await failing.StartAsync(TestContext.Current.CancellationToken);
+            InvalidOperationException failure = await Should.ThrowAsync<InvalidOperationException>(() => failing.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            failure.Message.ShouldBe("cutover-operator-token-unavailable;operator=platform-operator");
+            await failing.StopAsync(TestContext.Current.CancellationToken);
+        }
+        activated.ShouldBe(1);
+        await app.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    private sealed class StubOperatorTokenSource(string operatorName, Func<CancellationToken, Task<string>> create) : ICompositionOperatorTokenSource
+    {
+        public string OperatorName => operatorName;
+
+        public Task<string> CreateGlobalAdministratorTokenAsync(CancellationToken cancellationToken) => create(cancellationToken);
+    }
 }

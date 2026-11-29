@@ -67,7 +67,7 @@ public static class PlatformAppModel
         SourceMapping mapping = mappingPath is null
             ? WorkspaceRootResolver.ResolveAsync(declaration ?? Path.Combine(builder.AppHostDirectory, "hexalith-platform.json"), WorkspaceMode.Source, CancellationToken.None).GetAwaiter().GetResult()
             : SourceMapping.LoadVerified(mappingPath, hash ?? string.Empty);
-        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && active == PlatformDeclarationSet.CompleteModule, EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") });
+        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") });
     }
 
     /// <summary>Composes the key-bearing Builds runner handoff, keeping its package-mode gateway seed.</summary>
@@ -321,6 +321,7 @@ public static class PlatformAppModel
             PlatformLocalRealm.RealmResource? realm = null;
             PlatformLocalRealm.PreparedRealm? preparedRealm = null;
             PlatformRealmOperator? realmOperator = null;
+            PlatformRealmOperatorTokenSource? operatorTokenSource = null;
             if (options.UseGeneratedRealm && hasGateway)
             {
                 string tenant = options.RunPlan?.TenantNamespace ?? "platform-local-" + Guid.NewGuid().ToString("N");
@@ -343,7 +344,8 @@ public static class PlatformAppModel
                 }));
                 // The Builds writer-protocol cutover uses a realm-signed operator token and never falls back to the runner key.
                 realmOperator = new PlatformRealmOperator(new Uri(realm.Authority + "/protocol/openid-connect/token"), preparedRealm.Secret(PlatformRealmOperator.ClientId));
-                builder.Services.AddSingleton<ICompositionOperatorTokenSource>(new PlatformRealmOperatorTokenSource(realmOperator));
+                operatorTokenSource = new PlatformRealmOperatorTokenSource(realmOperator);
+                builder.Services.AddSingleton<ICompositionOperatorTokenSource>(operatorTokenSource);
             }
 #if HEXALITH_PLATFORM_CANONICAL_SCOPES
             if (PlatformOperatorTaskRelay.SelectTask(options.RunPlan) is { } operatorTask)
@@ -675,12 +677,20 @@ public static class PlatformAppModel
                 builder.Services.AddSingleton(_ => new PlatformCompositionWorkspace(rendered));
                 builder.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(services => services.GetRequiredService<PlatformCompositionWorkspace>());
             }
-            if (options.RunPlan is null && !options.UseGeneratedRealm && projects.TryGetValue("eventstore", out IResourceBuilder<ProjectResource>? localGateway))
+            if (options.RunPlan is null && projects.TryGetValue("eventstore", out _))
             {
                 PlatformServerBinding binding = servers.Single(server => server.ResourceId == "eventstore");
                 string runId = "platform-" + Path.GetFileName(rendered);
+                TimeSpan cutoverTimeout = TimeSpan.FromSeconds(CompositionStartupDeadlineResolver.Resolve(declarations, TimeSpan.FromMinutes(10)).TimeoutSeconds);
                 // DCP startup can wait on dependent resources; this operation must start before that wait.
-                builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, binding.Environment["Authentication__JwtBearer__SigningKey"], rendered)));
+                if (options.UseGeneratedRealm)
+                {
+                    builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, string.Empty, rendered, operatorTokenSource!, cutoverTimeout)));
+                }
+                else
+                {
+                    builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, binding.Environment["Authentication__JwtBearer__SigningKey"], rendered, null, cutoverTimeout)));
+                }
             }
         }
         catch (Exception failure)
