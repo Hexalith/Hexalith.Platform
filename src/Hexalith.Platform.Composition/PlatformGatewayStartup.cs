@@ -27,13 +27,16 @@ internal sealed class PlatformGatewayStartup : BackgroundService
             throw new ArgumentException("Gateway writer-protocol cutover requires either an operator token source or a signing key.", nameof(signingKey));
         if (tokenSource is not null && !string.IsNullOrEmpty(signingKey))
             throw new ArgumentException("Gateway writer-protocol cutover cannot combine an operator token source with a symmetric signing key.", nameof(signingKey));
+        TimeSpan timeout = activationTimeout ?? TimeSpan.FromMinutes(2);
+        if (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(activationTimeout), activationTimeout, "Gateway writer-protocol activation timeout must be positive and fit within a timer interval.");
 
         _services = services;
         _runId = runId;
-        _signingKey = signingKey;
+        _signingKey = tokenSource is null ? signingKey : string.Empty;
         _workspace = workspace;
         TokenSource = tokenSource;
-        ActivationTimeout = activationTimeout ?? TimeSpan.FromMinutes(2);
+        ActivationTimeout = timeout;
     }
 
     internal ICompositionOperatorTokenSource? TokenSource { get; }

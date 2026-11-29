@@ -60,14 +60,20 @@ public static class PlatformAppModel
         string? active = builder.Configuration["Platform:ActiveModule"];
         if (active is not null && string.IsNullOrWhiteSpace(active)) throw new InvalidDataException("Platform:ActiveModule: module identity is empty.");
         string? declaration = builder.Configuration["Platform:DeclarationPath"];
+        if (declaration is not null && string.IsNullOrWhiteSpace(declaration)) throw new InvalidDataException("Platform:DeclarationPath: declaration path is empty.");
+        string completeManifest = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, PlatformDeclarationSet.CompleteManifest));
         if (active == PlatformDeclarationSet.CompleteModule && declaration is null)
-            declaration = Path.Combine(builder.AppHostDirectory, PlatformDeclarationSet.CompleteManifest);
+            declaration = completeManifest;
+        bool isCompleteManifest = declaration is not null && string.Equals(
+            Path.GetFullPath(declaration),
+            completeManifest,
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
         string? mappingPath = builder.Configuration["Platform:SourceMapping:Path"] ?? Environment.GetEnvironmentVariable("HEXALITH_SOURCE_MAPPING_PATH");
         string? hash = builder.Configuration["Platform:SourceMapping:Hash"] ?? Environment.GetEnvironmentVariable("HEXALITH_SOURCE_MAPPING_HASH");
         SourceMapping mapping = mappingPath is null
             ? WorkspaceRootResolver.ResolveAsync(declaration ?? Path.Combine(builder.AppHostDirectory, "hexalith-platform.json"), WorkspaceMode.Source, CancellationToken.None).GetAwaiter().GetResult()
             : SourceMapping.LoadVerified(mappingPath, hash ?? string.Empty);
-        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") });
+        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || isCompleteManifest || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") });
     }
 
     /// <summary>Composes the key-bearing Builds runner handoff, keeping its package-mode gateway seed.</summary>
@@ -232,7 +238,7 @@ public static class PlatformAppModel
         var packageLock = options.CompleteRunner && options.Mapping.Mode == WorkspaceMode.Package
             ? PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode)
             : null;
-        if (packageLock is not null && options.UseGeneratedRealm && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
+        if (options.UseGeneratedRealm && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
             throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Complete package startup requires issuer access from the owner container.");
         if (packageLock is null && options.Mapping.Mode == WorkspaceMode.Package && (catalogParticipants.Count > 0 || eventStorePackageTest || options.ActiveModule == "parties" || fixturePackageTest))
         {
@@ -679,16 +685,18 @@ public static class PlatformAppModel
             }
             if (options.RunPlan is null && projects.TryGetValue("eventstore", out _))
             {
-                PlatformServerBinding binding = servers.Single(server => server.ResourceId == "eventstore");
                 string runId = "platform-" + Path.GetFileName(rendered);
                 TimeSpan cutoverTimeout = TimeSpan.FromSeconds(CompositionStartupDeadlineResolver.Resolve(declarations, TimeSpan.FromMinutes(10)).TimeoutSeconds);
                 // DCP startup can wait on dependent resources; this operation must start before that wait.
                 if (options.UseGeneratedRealm)
                 {
-                    builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, string.Empty, rendered, operatorTokenSource!, cutoverTimeout)));
+                    ICompositionOperatorTokenSource tokenSource = operatorTokenSource
+                        ?? throw new InvalidOperationException("eventstore: generated local realm operator token source is unavailable.");
+                    builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, string.Empty, rendered, tokenSource, cutoverTimeout)));
                 }
                 else
                 {
+                    PlatformServerBinding binding = servers.Single(server => server.ResourceId == "eventstore");
                     builder.Services.Insert(0, ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService>(services => new PlatformGatewayStartup(services, runId, binding.Environment["Authentication__JwtBearer__SigningKey"], rendered, null, cutoverTimeout)));
                 }
             }

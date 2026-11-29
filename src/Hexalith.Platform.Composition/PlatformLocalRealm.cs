@@ -89,68 +89,81 @@ internal static class PlatformLocalRealm
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null)
     {
         var contract = PlatformRealmContract.Load();
-        var clients = contract.SelectClients(SelectDevelopmentDeclarations(declarations));
+        var clients = contract.SelectClients(SelectDevelopmentDeclarations(contract, declarations));
         if (gatewayQueryDomains is { Count: > 0 })
             clients = clients.Select(client => client.Id == "eventstore" ? client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] } : client).ToArray();
         return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants);
     }
 
-    /// <summary>Supplies Platform-owned workload principal bindings for enrolled Development owners when the complete selector manifest is absent.</summary>
-    private static IEnumerable<JsonElement> SelectDevelopmentDeclarations(IReadOnlyList<PlatformModuleDeclaration> declarations)
+    /// <summary>Supplies Platform-owned workload principal bindings for enabled Development servers when the complete selector manifest is absent.</summary>
+    private static IEnumerable<JsonElement> SelectDevelopmentDeclarations(PlatformRealmContract contract, IReadOnlyList<PlatformModuleDeclaration> declarations)
     {
-        HashSet<string> modules = new(StringComparer.Ordinal);
+        HashSet<string> enabledAppIds = new(StringComparer.Ordinal);
         HashSet<string> declaredPlatformPrincipals = new(StringComparer.Ordinal);
         List<JsonElement> selected = new(declarations.Count + 1);
         foreach (PlatformModuleDeclaration declaration in declarations)
         {
             selected.Add(declaration.Declaration);
-            string moduleId = PlatformDeclarationSet.Id(declaration.Declaration);
-            modules.Add(moduleId);
-            if (moduleId == PlatformDeclarationSet.CompleteModule
+            JsonElement identity = declaration.Declaration.GetProperty("identity");
+            if (identity.TryGetProperty("servers", out JsonElement servers) && servers.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement server in servers.EnumerateArray())
+                {
+                    if (server.ValueKind == JsonValueKind.Object
+                        && server.TryGetProperty("enabled", out JsonElement enabled) && enabled.ValueKind == JsonValueKind.True
+                        && server.TryGetProperty("appId", out JsonElement appId) && appId.ValueKind == JsonValueKind.String
+                        && appId.GetString() is { Length: > 0 } serverAppId)
+                    {
+                        enabledAppIds.Add(serverAppId);
+                    }
+                }
+            }
+
+            if (PlatformDeclarationSet.Id(declaration.Declaration) == PlatformDeclarationSet.CompleteModule
                 && declaration.Declaration.TryGetProperty("integration", out JsonElement integration)
-                && integration.TryGetProperty("identityNeeds", out JsonElement needs))
+                && integration.ValueKind == JsonValueKind.Object
+                && integration.TryGetProperty("identityNeeds", out JsonElement needs)
+                && needs.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement need in needs.EnumerateArray())
                 {
-                    if (need.TryGetProperty("name", out JsonElement name) && name.GetString() is { Length: > 0 } principalName)
+                    if (need.ValueKind == JsonValueKind.Object
+                        && need.TryGetProperty("applicationPrincipal", out JsonElement applicationPrincipal)
+                        && applicationPrincipal.ValueKind == JsonValueKind.True
+                        && need.TryGetProperty("name", out JsonElement name)
+                        && name.ValueKind == JsonValueKind.String
+                        && name.GetString() is { Length: > 0 } principalName)
+                    {
                         declaredPlatformPrincipals.Add(principalName);
+                    }
                 }
             }
         }
 
-        List<string> missingPrincipals = [];
-        foreach ((string moduleId, string[] principalNames) in new (string, string[])[]
-        {
-            ("folders", ["folders-source", "folders-workers-source"]),
-            ("memories", ["memories-workload"]),
-            ("projects", ["projects-workload"]),
-            ("tenants", ["tenants-workload"]),
-        })
-        {
-            if (!modules.Contains(moduleId)) continue;
-            foreach (string principalName in principalNames)
+        const string platformPrefix = PlatformDeclarationSet.CompleteModule + "/";
+        object[] missingPrincipals = contract.Model.Clients
+            .Where(client => client.Surface == "service"
+                && client.Principal is { } principal
+                && principal.StartsWith(platformPrefix, StringComparison.Ordinal)
+                && enabledAppIds.Contains(client.Id)
+                && !declaredPlatformPrincipals.Contains(principal[platformPrefix.Length..]))
+            .OrderBy(client => client.Id, StringComparer.Ordinal)
+            .Select(client => (object)new
             {
-                if (!declaredPlatformPrincipals.Contains(principalName))
-                    missingPrincipals.Add(principalName);
-            }
-        }
+                name = client.Principal![platformPrefix.Length..],
+                audience = client.PrincipalAudience!,
+                roles = client.Roles,
+                claims = client.Claims.Where(claim => claim != RouteCatalogSurfacePolicy.ClaimType).ToArray(),
+                applicationPrincipal = true,
+            })
+            .ToArray();
 
-        if (missingPrincipals.Count > 0)
+        if (missingPrincipals.Length > 0)
         {
             selected.Add(JsonSerializer.SerializeToElement(new
             {
                 identity = new { moduleId = PlatformDeclarationSet.CompleteModule },
-                integration = new
-                {
-                    identityNeeds = missingPrincipals.Select(name => new
-                    {
-                        name,
-                        audience = "eventstore",
-                        roles = new[] { "invoker" },
-                        claims = new[] { EventStoreWorkloadAuthenticationDefaults.OperationClaimType },
-                        applicationPrincipal = true,
-                    }).ToArray(),
-                },
+                integration = new { identityNeeds = missingPrincipals },
             }));
         }
 
@@ -213,8 +226,15 @@ internal static class PlatformLocalRealm
         }
 
         string import = RenderImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants);
+        string[] gatewayCallers = clients
+            .Where(client => client.Surface == "service"
+                && client.Id is not ("eventstore" or PlatformRealmContract.ConversationsReader or PlatformRealmOperator.ClientId)
+                && client.Audiences.Contains("eventstore", StringComparer.Ordinal))
+            .Select(client => client.Id)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
         return new PreparedRealm(realmUrl, realm.Realm, import, secrets,
-            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains);
+            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers);
     }
 
     private static string RenderImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
@@ -506,7 +526,7 @@ internal static class PlatformLocalRealm
     }
 
     internal sealed class PreparedRealm(Uri url, string name, string import, IReadOnlyDictionary<string, string> secrets,
-        Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains)
+        Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers)
     {
         internal string Import => import;
 
@@ -611,12 +631,12 @@ internal static class PlatformLocalRealm
                 credentials.Add(client, parameter);
             }
 
-            return new RealmResource(keycloak, url.AbsoluteUri, credentials, boundClient?.Id);
+            return new RealmResource(keycloak, url.AbsoluteUri, credentials, boundClient?.Id, gatewayCallers);
         }
     }
 
     internal sealed record RealmResource(IResourceBuilder<ContainerResource> Keycloak, string Authority,
-        IReadOnlyDictionary<string, IResourceBuilder<ParameterResource>> Credentials, string? BoundClient)
+        IReadOnlyDictionary<string, IResourceBuilder<ParameterResource>> Credentials, string? BoundClient, IReadOnlyList<string> GatewayCallers)
     {
         internal void ConfigureDevelopment<T>(IResourceBuilder<T> resource, PlatformServerBinding server, IConfiguration configuration)
             where T : IResourceWithEnvironment, IResourceWithWaitSupport
@@ -629,8 +649,9 @@ internal static class PlatformLocalRealm
             if (Credentials.ContainsKey(server.AppId)) ConfigureWorkloadIssuer(resource, server.AppId, allowBindings: BoundClient == server.AppId);
             if (server.ResourceId == "eventstore")
             {
-                string[] callers = Credentials.Keys
-                    .Where(name => name is "tenants" or "memories" or "folders" or "folders-workers" or "projects")
+                string[] callers = GatewayCallers
+                    .Where(name => Credentials.ContainsKey(name)
+                        && name is not ("eventstore" or PlatformRealmContract.ConversationsReader or PlatformRealmOperator.ClientId))
                     .Order(StringComparer.Ordinal)
                     .ToArray();
                 for (int index = 0; index < callers.Length; index++)

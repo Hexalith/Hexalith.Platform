@@ -396,10 +396,16 @@ public sealed partial class PlatformAppModelTests
             builder.Configuration["Platform:SourceMapping:Hash"] = mapping.ContentHash;
             PlatformAppModel.Compose(builder);
             builder.Resources.Count(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any()).ShouldBe(1);
+            builder.Resources.ShouldNotContain(resource => resource.Name == "platform-local-realm");
             builder.Services.ShouldContain(service => service.ServiceType == typeof(Aspire.Hosting.Lifecycle.IDistributedApplicationEventingSubscriber)
                 && service.ImplementationInstance is PlatformDaprEndpointSubscriber);
+            builder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
             using (ServiceProvider provider = builder.Services.BuildServiceProvider())
+            {
+                using PlatformGatewayStartup startup = builder.Services[0].ImplementationFactory!(provider).ShouldBeOfType<PlatformGatewayStartup>();
+                startup.UsesSigningKey.ShouldBeTrue();
                 provider.GetRequiredService<PlatformCompositionWorkspace>().Dispose();
+            }
 
             IDistributedApplicationBuilder refused = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
             {

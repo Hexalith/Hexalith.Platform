@@ -236,6 +236,8 @@ public sealed partial class PlatformAppModelTests : IDisposable
         builder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
         using ServiceProvider provider = builder.Services.BuildServiceProvider();
         using PlatformGatewayStartup startup = builder.Services[0].ImplementationFactory!(provider).ShouldBeOfType<PlatformGatewayStartup>();
+        startup.UsesSigningKey.ShouldBeTrue();
+        startup.ActivationTimeout.ShouldBe(TimeSpan.FromMinutes(10));
     }
 
     [Fact]

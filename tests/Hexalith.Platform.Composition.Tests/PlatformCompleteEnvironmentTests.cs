@@ -20,6 +20,7 @@ using Microsoft.Extensions.Hosting;
 using Shouldly;
 using YamlDotNet.RepresentationModel;
 
+[Collection("Platform file entry")]
 public sealed class PlatformCompleteEnvironmentTests
 {
     private static readonly string Declarations = Path.Combine(PlatformTestRepository.Root, "src",
@@ -503,9 +504,11 @@ public sealed class PlatformCompleteEnvironmentTests
             // Actor hosts (/dapr/config) and Folders workers (programmatic /dapr/subscribe) gate daprd discovery on /alive; all other complete-mode servers keep app health checks disabled.
             AssertCompleteSidecarAppHealthDiscovery(builder);
 
-            // Direct Development host with generated realm schedules gateway startup with the realm operator token source (no symmetric signing key).
+            // Direct Development host with generated realm schedules gateway startup at index 0 with the realm operator token source (no symmetric signing key).
+            builder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
             await using ServiceProvider provider = builder.Services.BuildServiceProvider();
             PlatformGatewayStartup startup = provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+            provider.GetServices<IHostedService>().First().ShouldBeSameAs(startup);
             startup.UsesSigningKey.ShouldBeFalse();
             startup.TokenSource.ShouldBeOfType<PlatformRealmOperatorTokenSource>().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
             startup.ActivationTimeout.ShouldBe(TimeSpan.FromMinutes(10));
@@ -542,7 +545,8 @@ public sealed class PlatformCompleteEnvironmentTests
             foreach (string key in new[]
             {
                 "Platform:ActiveModule", "Platform:DeclarationPath", "Platform:SourceMapping:Path",
-                "Platform:SourceMapping:Hash", "Platform:Works:Enabled", "Platform:Agents:Enabled", "Platform:Timesheets:Enabled",
+                "Platform:SourceMapping:Hash", "Platform:Hosted:Enabled", "Platform:Works:Enabled",
+                "Platform:Agents:Enabled", "Platform:Timesheets:Enabled",
             })
             {
                 builder.Configuration[key] = null;
@@ -609,12 +613,13 @@ public sealed class PlatformCompleteEnvironmentTests
             tenantsGrant["bindings"]!["eventstore:bound-tenant"]!.AsArray().Select(node => node!.GetValue<string>()).Order(StringComparer.Ordinal)
                 .ShouldBe(new[] { syntheticTenantId, "system" }.Order(StringComparer.Ordinal));
 
+            builder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
             await using ServiceProvider provider = builder.Services.BuildServiceProvider();
             PlatformGatewayStartup startup = provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+            provider.GetServices<IHostedService>().First().ShouldBeSameAs(startup);
             startup.UsesSigningKey.ShouldBeFalse();
             startup.TokenSource.ShouldBeOfType<PlatformRealmOperatorTokenSource>().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
             provider.GetServices<ICompositionOperatorTokenSource>().ShouldHaveSingleItem().OperatorName.ShouldBe(PlatformRealmOperator.ClientId);
-            provider.GetRequiredService<PlatformCompositionWorkspace>().Dispose();
         }
         finally
         {
@@ -662,6 +667,232 @@ public sealed class PlatformCompleteEnvironmentTests
         {
             if (renderedDirectory is not null && Directory.Exists(renderedDirectory)) Directory.Delete(renderedDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void DevelopmentRealmFallbackSelectsEnabledFoldersAndProjectsPrincipalsAndExcludesDisabledServers()
+    {
+        PlatformModuleDeclaration gateway = ReadManifest(Path.Combine(Declarations, "eventstore.json"));
+        PlatformModuleDeclaration foldersDisabledWorkers = new("folders.json", JsonDocument.Parse("""
+            {
+              "identity": {
+                "moduleId": "folders",
+                "servers": [
+                  { "id": "domain", "appId": "folders", "enabled": true },
+                  { "id": "workers", "appId": "folders-workers", "enabled": false }
+                ]
+              }
+            }
+            """).RootElement.Clone());
+        PlatformModuleDeclaration projects = new("projects.json", JsonDocument.Parse("""
+            {
+              "identity": {
+                "moduleId": "projects",
+                "servers": [
+                  { "id": "domain", "appId": "projects", "enabled": true }
+                ]
+              }
+            }
+            """).RootElement.Clone());
+
+        // Without CompleteManifest, only enabled Folders/Projects servers receive Platform workload principals.
+        var disabledWorkersRealm = PlatformLocalRealm.PrepareDevelopment([gateway, foldersDisabledWorkers, projects],
+            PlatformLocalRealmTests.RealmUrl.Port, PlatformLocalRealmTests.SyntheticTenant);
+        JsonNode.Parse(disabledWorkersRealm.Import)!["clients"]!.AsArray()
+            .Select(client => client!["clientId"]!.GetValue<string>()).Order(StringComparer.Ordinal)
+            .ShouldBe(["eventstore", "folders", "mcpcli", "projects"]);
+
+        // Enabling folders-workers adds its client; a non-applicationPrincipal platform entry does not suppress synthesis.
+        PlatformModuleDeclaration foldersAllEnabled = new("folders.json", JsonDocument.Parse("""
+            {
+              "identity": {
+                "moduleId": "folders",
+                "servers": [
+                  { "id": "domain", "appId": "folders", "enabled": true },
+                  { "id": "workers", "appId": "folders-workers", "enabled": true }
+                ]
+              }
+            }
+            """).RootElement.Clone());
+        PlatformModuleDeclaration nonAppPrincipalPlatform = new("platform.json", JsonDocument.Parse("""
+            {
+              "identity": { "moduleId": "platform", "servers": [] },
+              "integration": {
+                "identityNeeds": [
+                  { "name": "folders-source", "audience": "eventstore", "roles": ["invoker"], "claims": ["eventstore:operation"], "applicationPrincipal": false }
+                ]
+              }
+            }
+            """).RootElement.Clone());
+        var allEnabledRealm = PlatformLocalRealm.PrepareDevelopment([gateway, foldersAllEnabled, projects, nonAppPrincipalPlatform],
+            PlatformLocalRealmTests.RealmUrl.Port, PlatformLocalRealmTests.SyntheticTenant);
+        JsonNode.Parse(allEnabledRealm.Import)!["clients"]!.AsArray()
+            .Select(client => client!["clientId"]!.GetValue<string>()).Order(StringComparer.Ordinal)
+            .ShouldBe(["eventstore", "folders", "folders-workers", "mcpcli", "projects"]);
+    }
+
+    [Fact]
+    public async Task FileEntryDeclarationPathHandlesWhitespaceNonCompleteCompleteAndContainerLoopbackRefusal()
+    {
+        string root = PlatformTestRepository.Root;
+        string[] variables = ["HEXALITH_SOURCE_MAPPING_PATH", "HEXALITH_SOURCE_MAPPING_HASH"];
+        string?[] original = variables.Select(Environment.GetEnvironmentVariable).ToArray();
+        string? completeRenderedDirectory = null;
+        string? mappingFile = null;
+        try
+        {
+            foreach (string variable in variables) Environment.SetEnvironmentVariable(variable, null);
+
+            // Whitespace Platform:DeclarationPath refuses before adding resources.
+            IDistributedApplicationBuilder whitespaceBuilder = CreateFileEntryBuilder(root);
+            whitespaceBuilder.Configuration["Platform:DeclarationPath"] = "   ";
+            Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(whitespaceBuilder))
+                .Message.ShouldContain("Platform:DeclarationPath");
+            whitespaceBuilder.Resources.ShouldBeEmpty();
+
+            // Explicit non-complete Platform:DeclarationPath keeps UseGeneratedRealm == false.
+            string eventStoreManifest = Path.Combine(PlatformTestRepository.ReferenceRoot(root, "Hexalith.EventStore"), "module", "hexalith.module-manifest.v2.json");
+            SourceMapping resolvedEventStore = await WorkspaceRootResolver.ResolveAsync(eventStoreManifest, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+            SourceMapping cleanEventStoreMapping = resolvedEventStore with { IdentityFindings = [] };
+            mappingFile = Path.Combine(Path.GetTempPath(), "platform-noncomplete-mapping-" + Guid.NewGuid().ToString("N") + ".json");
+            await File.WriteAllTextAsync(mappingFile, JsonSerializer.Serialize(cleanEventStoreMapping), TestContext.Current.CancellationToken);
+
+            IDistributedApplicationBuilder nonCompleteBuilder = CreateFileEntryBuilder(root);
+            nonCompleteBuilder.Configuration["Platform:DeclarationPath"] = eventStoreManifest;
+            nonCompleteBuilder.Configuration["Platform:SourceMapping:Path"] = mappingFile;
+            nonCompleteBuilder.Configuration["Platform:SourceMapping:Hash"] = cleanEventStoreMapping.ContentHash;
+            PlatformAppModel.Compose(nonCompleteBuilder);
+            nonCompleteBuilder.Resources.ShouldNotContain(resource => resource.Name == "platform-local-realm");
+            nonCompleteBuilder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
+            await using (ServiceProvider nonCompleteProvider = nonCompleteBuilder.Services.BuildServiceProvider())
+            {
+                using PlatformGatewayStartup nonCompleteStartup = nonCompleteBuilder.Services[0].ImplementationFactory!(nonCompleteProvider).ShouldBeOfType<PlatformGatewayStartup>();
+                nonCompleteStartup.UsesSigningKey.ShouldBeTrue();
+                _ = nonCompleteProvider.GetRequiredService<PlatformCompositionWorkspace>();
+            }
+
+            // Explicit Platform:DeclarationPath pointing to CompleteManifest without Platform:ActiveModule enables UseGeneratedRealm.
+            string completeManifestPath = Path.Combine(root, PlatformDeclarationSet.CompleteManifest);
+            SourceMapping resolvedComplete = await WorkspaceRootResolver.ResolveAsync(completeManifestPath, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+            SourceMapping cleanCompleteMapping = resolvedComplete with { IdentityFindings = [] };
+            await File.WriteAllTextAsync(mappingFile, JsonSerializer.Serialize(cleanCompleteMapping), TestContext.Current.CancellationToken);
+
+            IDistributedApplicationBuilder completePathBuilder = CreateFileEntryBuilder(root);
+            completePathBuilder.Configuration["Platform:DeclarationPath"] = completeManifestPath;
+            completePathBuilder.Configuration["Platform:SourceMapping:Path"] = mappingFile;
+            completePathBuilder.Configuration["Platform:SourceMapping:Hash"] = cleanCompleteMapping.ContentHash;
+            PlatformAppModel.Compose(completePathBuilder);
+            ContainerResource keycloak = completePathBuilder.Resources.OfType<ContainerResource>().Single(resource => resource.Name == "platform-local-realm");
+            completeRenderedDirectory = Path.GetDirectoryName(keycloak.Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source!)!;
+            completePathBuilder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
+            await using (ServiceProvider completeProvider = completePathBuilder.Services.BuildServiceProvider())
+            {
+                PlatformGatewayStartup completeStartup = completeProvider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+                completeProvider.GetServices<IHostedService>().First().ShouldBeSameAs(completeStartup);
+                completeStartup.UsesSigningKey.ShouldBeFalse();
+                _ = completeProvider.GetRequiredService<PlatformCompositionWorkspace>();
+            }
+
+            // Non-complete package composition with UseGeneratedRealm refuses container owners on host loopback.
+            using PlatformPackageFixture packageFixture = new(root);
+            IDistributedApplicationBuilder containerLoopbackBuilder = CreateFileEntryBuilder(root);
+            InvalidDataException loopbackRefusal = Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(
+                containerLoopbackBuilder,
+                packageFixture.SourceCatalogOptions with { UseGeneratedRealm = true, CompleteRunner = false }));
+            loopbackRefusal.Message.ShouldContain("host loopback");
+            containerLoopbackBuilder.Resources.ShouldBeEmpty();
+        }
+        finally
+        {
+            for (int index = 0; index < variables.Length; index++) Environment.SetEnvironmentVariable(variables[index], original[index]);
+            if (mappingFile is not null && File.Exists(mappingFile)) File.Delete(mappingFile);
+            if (completeRenderedDirectory is not null && Directory.Exists(completeRenderedDirectory)) Directory.Delete(completeRenderedDirectory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task GatewayStartupActivationTimeoutUsesDeclaredStartupOverride()
+    {
+        string root = PlatformTestRepository.Root;
+        using PlatformOwnerFixture eventStoreFixture = PlatformOwnerFixture.Copy(root, "eventstore");
+        string manifestPath = Path.Combine(eventStoreFixture.Root, "module", "hexalith.module-manifest.v2.json");
+        JsonObject document = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath, TestContext.Current.CancellationToken))!.AsObject();
+        document["modules"]![0]!["lifecycle"]!["startup"] = new JsonObject
+        {
+            ["override"] = new JsonObject
+            {
+                ["timeoutSeconds"] = 900,
+                ["justification"] = "Cold local gateway startup test",
+            },
+        };
+        await File.WriteAllTextAsync(manifestPath, document.ToJsonString(), TestContext.Current.CancellationToken);
+
+        SourceMapping resolved = await WorkspaceRootResolver.ResolveAsync(
+            Path.Combine(PlatformTestRepository.ReferenceRoot(root, "Hexalith.EventStore"), "module", "hexalith.module-manifest.v2.json"),
+            WorkspaceMode.Source,
+            TestContext.Current.CancellationToken);
+        SourceMapping mapping = resolved with
+        {
+            IdentityFindings = [],
+            Entries = resolved.Entries.Select(entry => entry.Identity.Equals("Hexalith.EventStore", StringComparison.OrdinalIgnoreCase)
+                ? entry with { Path = eventStoreFixture.Root }
+                : entry).ToArray(),
+        };
+
+        string? renderedDirectory = null;
+        try
+        {
+            IDistributedApplicationBuilder builder = CreateFileEntryBuilder(root);
+            PlatformAppModel.Compose(builder, new PlatformCompositionOptions
+            {
+                PlatformRoot = root,
+                Mapping = mapping,
+                ActiveModule = "eventstore",
+                DeclarationPaths = [manifestPath],
+                UseGeneratedRealm = true,
+            });
+            ContainerResource keycloak = builder.Resources.OfType<ContainerResource>().Single(resource => resource.Name == "platform-local-realm");
+            renderedDirectory = Path.GetDirectoryName(keycloak.Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source!)!;
+
+            builder.Services[0].ServiceType.ShouldBe(typeof(IHostedService));
+            await using ServiceProvider provider = builder.Services.BuildServiceProvider();
+            PlatformGatewayStartup startup = provider.GetServices<IHostedService>().OfType<PlatformGatewayStartup>().ShouldHaveSingleItem();
+            provider.GetServices<IHostedService>().First().ShouldBeSameAs(startup);
+            startup.UsesSigningKey.ShouldBeFalse();
+            startup.ActivationTimeout.ShouldBe(TimeSpan.FromSeconds(900));
+        }
+        finally
+        {
+            if (renderedDirectory is not null && Directory.Exists(renderedDirectory)) Directory.Delete(renderedDirectory, recursive: true);
+        }
+    }
+
+    private static IDistributedApplicationBuilder CreateFileEntryBuilder(string root)
+    {
+        IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = [],
+            AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name,
+            ProjectDirectory = root,
+            DisableDashboard = true,
+            AllowUnsecuredTransport = true,
+        });
+        builder.Environment.EnvironmentName = Environments.Development;
+        builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(root, "test-dcp-not-started");
+        builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(root, "test-dashboard-not-started");
+        foreach (string key in new[]
+        {
+            "Platform:ActiveModule", "Platform:DeclarationPath", "Platform:SourceMapping:Path",
+            "Platform:SourceMapping:Hash", "Platform:Hosted:Enabled", "Platform:Works:Enabled",
+            "Platform:Agents:Enabled", "Platform:Timesheets:Enabled",
+        })
+        {
+            builder.Configuration[key] = null;
+        }
+
+        return builder;
     }
 
     [Theory]
@@ -795,6 +1026,38 @@ public sealed class PlatformCompleteEnvironmentTests
     }
 
     [Fact]
+    public async Task FoldersOnlyCompositionGatesWorkerDiscoveryWithoutGatingEventStore()
+    {
+        string root = PlatformTestRepository.Root;
+        string completeManifest = Path.Combine(root, PlatformDeclarationSet.CompleteManifest);
+        SourceMapping resolved = await WorkspaceRootResolver.ResolveAsync(completeManifest, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+        resolved.IdentityFindings.ShouldAllBe(finding => finding.RuleId == "HXW010");
+        string foldersRoot = resolved.Entries.Single(entry => entry.Identity == "Hexalith.Folders").Path!;
+        IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = ["--environment", "Development"],
+            DisableDashboard = true,
+        });
+
+        PlatformAppModel.Compose(builder, new PlatformCompositionOptions
+        {
+            PlatformRoot = root,
+            Mapping = resolved with { IdentityFindings = [] },
+            ActiveModule = "folders",
+            DeclarationPaths = [Path.Combine(foldersRoot, "module", "hexalith.module-manifest.v2.json")],
+        });
+        using ServiceProvider cleanup = builder.Services.BuildServiceProvider();
+        _ = cleanup.GetRequiredService<PlatformCompositionWorkspace>();
+
+        DaprSidecarOptions worker = SidecarOptions(builder.Resources.Single(resource => resource.Name == "folders-workers"));
+        worker.EnableAppHealthCheck.ShouldBe(true);
+        worker.AppHealthCheckPath.ShouldBe("/alive");
+        DaprSidecarOptions gateway = SidecarOptions(builder.Resources.Single(resource => resource.Name == "eventstore"));
+        gateway.EnableAppHealthCheck.ShouldBe(false);
+        gateway.AppHealthCheckPath.ShouldBeNull();
+    }
+
+    [Fact]
     public void MultipleDeclaredDeadlinesSelectLargestFiniteOverrideWithOwnerAndReason()
     {
         PlatformModuleDeclaration[] declarations =
@@ -919,8 +1182,7 @@ public sealed class PlatformCompleteEnvironmentTests
         servers.Count(resource => !enabled.Contains(resource.Name)).ShouldBe(9);
         foreach (IResource server in servers)
         {
-            DaprSidecarOptions sidecarOptions = server.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar
-                .Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
+            DaprSidecarOptions sidecarOptions = SidecarOptions(server);
             if (enabled.Contains(server.Name))
             {
                 sidecarOptions.EnableAppHealthCheck.ShouldBe(true);
@@ -937,6 +1199,10 @@ public sealed class PlatformCompleteEnvironmentTests
             }
         }
     }
+
+    private static DaprSidecarOptions SidecarOptions(IResource server) =>
+        server.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar
+            .Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
 
     private static async Task<Dictionary<string, object>> EvaluateEnvironmentAsync(IResource resource)
     {
