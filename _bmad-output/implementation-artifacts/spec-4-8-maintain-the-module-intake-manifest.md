@@ -2,7 +2,7 @@
 title: '4.8 Maintain the module intake manifest'
 type: 'feature'
 created: '2026-11-24'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'c6a573f95589a9c07d1838e2692e493696c470db'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -73,7 +73,7 @@ context:
 
 - The last release per module selects the candidate. A named working baseline stores its exact module versions in `baselineVersions`. Modules first introduced after that baseline contribute their full chains.
 - Tuple CI checks append-only history during source resolution. Pull requests use the target base SHA, pushes use the previous SHA, and manual runs use the candidate's first parent.
-- Live verification admitted the public SHA-pinned reusable-workflow fixture, refused four altered expectations, and returned `attestation-missing` for all 11 seeded module indexes. The [live evidence](evidence/story-4-8/admission.md) records the results. The story remains in progress pending the first successful Hexalith module admission.
+- On 2026-11-24, live verification admitted the public SHA-pinned reusable-workflow fixture, refused four altered expectations, and returned `attestation-missing` for all 11 seeded module indexes. The first Hexalith module admission was pending at the end of this slice. On 2026-11-29, the continuation admitted EventStore 5.7.1. [First-slice evidence](evidence/story-4-8/admission.md#public-attestation), [EventStore live receipt](evidence/story-4-8/admission.md#eventstore-live-verification), [continuation spec](spec-4-8-maintain-the-module-intake-manifest-2.md).
 
 ## Spec Change Log
 

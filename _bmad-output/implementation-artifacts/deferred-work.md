@@ -2614,30 +2614,55 @@ These entries retain or refine existing follow-ups; they do not claim a working 
 
 ## Deferred from Story 4.8
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
-  owner: Hexalith.Builds
-  summary: Attest released module OCI image indexes from the pinned reusable Builds workflow on GitHub-hosted runners.
-  evidence: The four seeded releases have no recorded attestation identity and the Platform intake refuses their images. Emit GitHub build provenance for the released index digest and preserve the caller and pinned signer identity.
+### DW-29: Attest released module OCI image indexes from the pinned reusable Builds workflow on GitHub-hosted runners
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
-  owner: Hexalith.EventStore
-  summary: Adopt Builds image attestation in the EventStore release workflow.
-  evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+origin: Story 4.8 initial intake, 2026-11-24
+location: Hexalith.Builds/.github/workflows/domain-release.yml
+source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
+owner: Hexalith.Builds
+reason: The four seeded releases have no recorded attestation identity and the Platform intake refuses their images. Emit GitHub build provenance for the released index digest and preserve the caller and pinned signer identity.
+status: done 2026-11-29
+resolution: The pinned reusable Builds workflow at `29923b011061347e7f61ece16d59095889bde91a` signed the EventStore 5.7.1 OCI index on a GitHub-hosted runner. The live admission receipt verifies the signer URI and commit. [Admission evidence](evidence/story-4-8/admission.md#eventstore-live-verification).
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
-  owner: Hexalith.Memories
-  summary: Adopt Builds image attestation in the Memories release workflow.
-  evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+### DW-30: Adopt Builds image attestation in the EventStore release workflow
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
-  owner: Hexalith.Parties
-  summary: Adopt Builds image attestation in the Parties release workflow.
-  evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+origin: Story 4.8 initial intake, 2026-11-24
+location: Hexalith.EventStore/.github/workflows/release.yml
+source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
+owner: Hexalith.EventStore
+reason: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+status: done 2026-11-29
+resolution: EventStore 5.7.1 called the pinned Builds workflow from `.github/workflows/release.yml@refs/heads/main`. Platform admitted its released index `sha256:53640586700a83a667faac4c43b6fd52f52fe30cdd38f91defc9e43bc6642088` and refused all four altered identity controls. [Admission evidence](evidence/story-4-8/admission.md#eventstore-live-verification).
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
-  owner: Hexalith.Tenants
-  summary: Adopt Builds image attestation in the Tenants release workflow.
-  evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+### DW-31: Adopt Builds image attestation in the Memories release workflow
+
+origin: Story 4.8 initial intake, 2026-11-24
+location: Hexalith.Memories/.github/workflows/release.yml
+source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
+owner: Hexalith.Memories
+evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+reason: All five Memories 4.1.5 indexes returned `attestation-missing` and HTTP 404 for public build provenance. The append-only 4.1.5 entry retains `attestation: null`, so Story 4.12 requires publishing a newer attested Memories release, appending it to the intake and admitting each released index. [Admission evidence](evidence/story-4-8/admission.md#unattested-release-verification).
+status: open
+
+### DW-32: Adopt Builds image attestation in the Parties release workflow
+
+origin: Story 4.8 initial intake, 2026-11-24
+location: Hexalith.Parties/.github/workflows/release.yml
+source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
+owner: Hexalith.Parties
+evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+reason: All three Parties 4.0.3 indexes returned `attestation-missing` and HTTP 404 for public build provenance. The append-only 4.0.3 entry retains `attestation: null`, so Story 4.12 requires publishing a newer attested Parties release, appending it to the intake and admitting each released index. [Admission evidence](evidence/story-4-8/admission.md#unattested-release-verification).
+status: open
+
+### DW-33: Adopt Builds image attestation in the Tenants release workflow
+
+origin: Story 4.8 initial intake, 2026-11-24
+location: Hexalith.Tenants/.github/workflows/release.yml
+source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
+owner: Hexalith.Tenants
+evidence: After Builds supplies the reusable workflow, publish an attested release and record the protected caller ref, pinned Builds workflow commit, and release evidence for Platform intake. Prove admission of each released index digest.
+reason: Both Tenants 8.1.1 indexes returned `attestation-missing` and HTTP 404 for public build provenance. The append-only 8.1.1 entry retains `attestation: null`, so Story 4.12 requires publishing a newer attested Tenants release, appending it to the intake and admitting each released index. [Admission evidence](evidence/story-4-8/admission.md#unattested-release-verification).
+status: open
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest.md`
   summary: Bind the owner release commit and published module artifact inventory in owner release evidence.
@@ -2762,9 +2787,14 @@ These entries retain or refine existing follow-ups; they do not claim a working 
   summary: Verify the released operator executable before the Builds runner launches it.
   evidence: Platform composition checks existence and required tuple CI compares the release bytes and mode. The later Builds slice owns execution and must preserve that identity at launch.
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md`
-  summary: Reconcile EventStore and Memories intake selections with the deployment candidate.
-  evidence: `eng/module-intake.json` continues to select EventStore 5.4.0 and Memories 4.1.0. The composition catalog binds 5.6.0 and 4.1.1. The pre-existing intake and package selection difference needs deployment qualification.
+### DW-34: Reconcile EventStore and Memories intake selections with the deployment candidate
+
+origin: Story 3.5 intake reconciliation deferral
+location: eng/module-intake.json
+source_spec: `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md`
+reason: `eng/module-intake.json` continues to select EventStore 5.4.0 and Memories 4.1.0. The composition catalog binds 5.6.0 and 4.1.1. The pre-existing intake and package selection difference needs deployment qualification.
+status: done 2026-11-29
+resolution: The current intake selects EventStore 5.7.1, Tenants 8.1.1, Memories 4.1.5 and Parties 4.0.3. All 17 locked packages for those owners match the current intake versions and exact NuGet package bytes. [Intake evidence](evidence/story-4-8/admission.md#hexalith-release-intake-and-admission-2026-11-29).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md`
   summary: Require positive G-1 native test execution and document its exact image prerequisites.
@@ -3005,3 +3035,21 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
   summary: Record hosted tuple confirmation and the live NuGet owner-lock verification for the enrolled Story 2.14 profile.
   evidence: The recorded hosted runs cover earlier sources. The local closeout matched all 18 owner archives to the committed lock, while `eng/owner_packages_lock.py --check` in the hosted tuple job also reads live NuGet registration metadata. Complete the hosted check for the enrolled profile through the normal source qualification process.
+
+## Deferred from Story 4.8 live admission review
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md`
+  summary: Require the release classification chain to account for superseded owner releases before Story 4.12 publication.
+  evidence: The first intake has no working baseline and records selected releases. EventStore 5.5.0, 5.5.1, 5.5.2, 5.6.0 and 5.7.0, Memories 4.1.1 through 4.1.4, and Parties 4.0.2 were published between intake entries and all declared additive. The effective result is additive. Strict SemVer ordering and append-only history preclude inserting older entries later, so publication must establish how it accounts for any complete chain required by the architecture.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md`
+  summary: Re-run image admission against the exact Story 4.12 candidate intake before signing.
+  evidence: Tuple CI runs fixture admission tests and validates manifest structure and history. A newly appended entry with a null identity passes those checks and is refused by admit. The live EventStore receipt is for the selected 5.7.1 entry.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md`
+  summary: Cross-check selected owner lock packages against the intake bytes before Story 4.12 signs the release inventory.
+  evidence: Removing a locked package from a new intake entry passes independent lock and intake checks. The current four releases matched all 17 corresponding lock entries using the same NuGet bytes.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md`
+  summary: Exercise the pinned Tenants API image through the Story 3.6 complete package qualification.
+  evidence: A valid-format wrong digest passes intake schema and history and fails complete package preflight. The current registry index matched the pin in the live inspection, and the existing synthetic tests do not exercise the current package binding.

@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 11-29-2026 18:27
+last_updated: 11-29-2026 19:32
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -193,7 +193,8 @@ development_status:
   4-5-qualify-the-aspire-to-helm-export-with-the-reference-composi: done
   4-6-encode-release-attempt-qualification-and-administrator-recor: done
   4-7-provide-the-staging-attempt-lock-and-promotion-stop-store: done
-  4-8-maintain-the-module-intake-manifest: in-progress
+  # 2026-11-29: EventStore 5.7.1 passed live admission. Story 4.12 requires newer attested Memories, Parties, and Tenants releases.
+  4-8-maintain-the-module-intake-manifest: done
   # 2026-11-29: Reconciled AD-26 PR+CI+maintainer ratification path (custom seals retired) and acyclic convergence of Stories 4.5, 4.16 and 4.17 candidate digests before 4.22. See _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md.
   4-9-ratify-the-hosted-runtime-and-identity-event-contracts: backlog
   4-10-define-the-recovery-hook-contract: done
