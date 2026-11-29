@@ -2944,3 +2944,9 @@ status: open
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
   summary: Record digests for all five committed `src/Hexalith.Platform.EventStoreHost/` files in `eng/test-extension-release/qualify-signed-component.py`'s `fixture225-signed-host-component.json` receipt.
   evidence: `eng/test-extension-release/qualify-signed-component.py:318` currently records only `hostProgramSha256` (`Program.cs`), omitting `Hexalith.Platform.EventStoreHost.csproj`, `FoldersSafeDenialHandler.cs`, `PlatformGatewayProtection.cs`, and `SignedFixtureObservation.cs`.
+
+## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-29)
+
+- source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Cover the package-mode branch of the Folders `Memories__BaseAddress` binding (`containers["memories"]`) with a `PlatformAppModel.Compose` assertion. No longer applies: the 2026-11-29 transport decision removes the binding.
+  evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:598` (commit `2ce376fc`). Only the source-mode `CompleteSourceCompositionBindsAllSevenMvpModulesConversationsRealmCatalogAndExtensions` test asserts the binding, and no fixture composes Folders and Memories from released images.
