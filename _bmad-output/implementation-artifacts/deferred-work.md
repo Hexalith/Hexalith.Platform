@@ -2945,12 +2945,13 @@ status: open
   summary: Record digests for all five committed `src/Hexalith.Platform.EventStoreHost/` files in `eng/test-extension-release/qualify-signed-component.py`'s `fixture225-signed-host-component.json` receipt.
   evidence: `eng/test-extension-release/qualify-signed-component.py:318` currently records only `hostProgramSha256` (`Program.cs`), omitting `Hexalith.Platform.EventStoreHost.csproj`, `FoldersSafeDenialHandler.cs`, `PlatformGatewayProtection.cs`, and `SignedFixtureObservation.cs`.
 
-## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-29)
+## Withdrawn Folders direct-binding coverage (2026-11-29) — RESOLVED
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
   summary: Cover the package-mode branch of the Folders `Memories__BaseAddress` binding (`containers["memories"]`) with a `PlatformAppModel.Compose` assertion. No longer applies: the 2026-11-29 transport decision removes the binding.
   evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:598` (commit `2ce376fc`). Only the source-mode `CompleteSourceCompositionBindsAllSevenMvpModulesConversationsRealmCatalogAndExtensions` test asserts the binding, and no fixture composes Folders and Memories from released images.
-  status: resolved
+
+## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-29)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
   summary: Declare the inbound `folders -> memories GET /api/v1/search` Dapr invocation in `Hexalith.Memories` (catalog bootstrap and `memories.json`) so local and hosted Dapr graphs can grant Folders context-search calls without failing `RouteCatalogTopologyValidator`.
@@ -2998,3 +2999,9 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
   summary: Enroll Story 3.6 operator relay HTTP refusal-propagation coverage in recurring CI.
   evidence: The selected scheduled-task test checks registration and credentials. `GatewayRefusalOrRejectionIsReturnedUnchangedAsync` exercises the upstream refusal's exact status, body, and content type, and the current selectors omit it.
+
+## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Record hosted tuple confirmation and the live NuGet owner-lock verification for the enrolled Story 2.14 profile.
+  evidence: The recorded hosted runs cover earlier sources. The local closeout matched all 18 owner archives to the committed lock, while `eng/owner_packages_lock.py --check` in the hosted tuple job also reads live NuGet registration metadata. Complete the hosted check for the enrolled profile through the normal source qualification process.

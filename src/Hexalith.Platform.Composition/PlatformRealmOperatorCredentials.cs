@@ -12,8 +12,9 @@ using Microsoft.Extensions.Hosting;
 /// <param name="workload">The Tenants workload client and Dapr application identity.</param>
 /// <param name="workloadSecret">The Tenants realm client secret, held only in the AppHost.</param>
 /// <param name="userAudience">The gateway user audience of the shared JWT contract.</param>
+/// <param name="handler">The package run's local-only OIDC transport when required.</param>
 internal sealed class PlatformRealmOperatorCredentials(PlatformRealmOperator realmOperator, string authority, string workload,
-    string workloadSecret, string userAudience) : IPlatformOperatorCredentials
+    string workloadSecret, string userAudience, Func<HttpMessageHandler>? handler = null) : IPlatformOperatorCredentials
 {
     /// <inheritdoc />
     public string OperatorName => PlatformRealmOperator.ClientId;
@@ -48,6 +49,8 @@ internal sealed class PlatformRealmOperatorCredentials(PlatformRealmOperator rea
         services.AddSingleton(environment);
         services.AddLogging();
         services.AddEventStoreWorkloadAssertionIssuer(configuration, options => options.Workload = workload);
+        if (handler is not null)
+            services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(handler));
         var provider = services.BuildServiceProvider();
         await using (provider.ConfigureAwait(false))
         {

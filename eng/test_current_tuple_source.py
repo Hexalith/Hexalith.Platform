@@ -101,6 +101,38 @@ class CurrentTupleSourceTests(unittest.TestCase):
             self.assertNotEqual(item["commit"], self.binding["ownerSources"][name]["sourceRevision"])
         current.verify_package_release_identities(self.root, self.source)
 
+    def test_complete_package_cohort_authenticates_every_owner_and_rejects_partial_cohort(self):
+        for name, repository in current.COMPLETE_PACKAGES.items():
+            if name in self.provenance:
+                continue
+            owner = self.root / "references" / repository
+            if name not in current.OWNERS:
+                self.initialize(owner)
+                self.write(owner, current.MANIFEST, repository.encode())
+                self.git(owner, "tag", "v1.0.0", self.commit(owner))
+            release = self.git(owner, "rev-parse", "v1.0.0")
+            body = subprocess.check_output(["git", "show", release + ":" + current.MANIFEST], cwd=owner)
+            self.provenance[name] = {"repository": repository, "version": "1.0.0", "commit": release,
+                                     "source": current.MANIFEST, "sha256": hashlib.sha256(body).hexdigest()}
+            self.write(self.root, f"src/Hexalith.Platform.Composition/Declarations/{name}.json", body)
+
+        def commit_provenance():
+            self.write(self.root, PROVENANCE, json.dumps(self.provenance).encode())
+            unbound = self.commit(self.root)
+            self.write(self.root, current.BINDING, json.dumps(current.create_binding(self.root, unbound)).encode())
+            return self.commit(self.root)
+
+        complete = commit_provenance()
+        self.assertEqual(current.verify_package_release_identities(self.root, complete)["packages"], self.provenance)
+        owner = self.root / "references" / current.COMPLETE_PACKAGES["projects"]
+        self.git(owner, "tag", "-d", "v1.0.0")
+        with self.assertRaisesRegex(ValueError, "release tag or declaration is unavailable: Hexalith.Projects"):
+            current.verify_package_release_identities(self.root, complete)
+
+        del self.provenance["projects"]
+        with self.assertRaisesRegex(ValueError, "Unsupported current package provenance owners"):
+            current.read_selection(self.root, commit_provenance())
+
     def test_depth_one_platform_checkout_authenticates_independent_owner_releases(self):
         prior = self.git(self.root, "rev-parse", self.source + "^")
         with tempfile.TemporaryDirectory(prefix="shallow-current-platform-") as directory:

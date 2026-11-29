@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Composition;
 
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -9,6 +10,7 @@ using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.EventStore.Contracts.Identity;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 using Client = PlatformRealmContract.Client;
 using RealmContract = PlatformRealmContract.Declaration;
@@ -81,18 +83,20 @@ internal static class PlatformLocalRealm
 
     /// <summary>Prepares the Development realm instance, adding the instance-only local operator when grants are supplied.</summary>
     /// <param name="declarations">The selected module declarations.</param>
-    /// <param name="port">The realm's loopback port.</param>
+    /// <param name="port">The realm's loopback port and, for a container run, its internal port.</param>
     /// <param name="syntheticTenantId">The run's synthetic tenant identifier.</param>
     /// <param name="gatewayQueryDomains">The gateway's bound query domains by audience.</param>
     /// <param name="operatorGrants">The single grants the local operator may request; null renders no operator.</param>
+    /// <param name="containerRunId">The owning Development package run when the realm also serves containers.</param>
     internal static PreparedRealm PrepareDevelopment(IReadOnlyList<PlatformModuleDeclaration> declarations, int port, string syntheticTenantId,
-        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null)
+        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
+        string? containerRunId = null)
     {
         var contract = PlatformRealmContract.Load();
         var clients = contract.SelectClients(SelectDevelopmentDeclarations(contract, declarations));
         if (gatewayQueryDomains is { Count: > 0 })
             clients = clients.Select(client => client.Id == "eventstore" ? client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] } : client).ToArray();
-        return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants);
+        return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants, containerRunId);
     }
 
     /// <summary>Supplies Platform-owned workload principal bindings for enabled Development servers when the complete selector manifest is absent.</summary>
@@ -171,23 +175,28 @@ internal static class PlatformLocalRealm
     }
 
     private static PreparedRealm PrepareLocal(PlatformRealmContract contract, IReadOnlyList<Client> clients, int port, string syntheticTenantId,
-        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null)
+        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
+        string? containerRunId = null)
     {
         var secrets = clients.Where(client => contract.Model.Classes[client.Surface] == "confidential")
             .ToDictionary(client => client.Id, _ => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), StringComparer.Ordinal);
         if (operatorGrants is not null) secrets.Add(PlatformRealmOperator.ClientId, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
-        var realmUrl = new UriBuilder(Uri.UriSchemeHttp, "127.0.0.1", port, "/realms/" + contract.Model.Realm).Uri;
-        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants);
+        string host = containerRunId is null ? "127.0.0.1" : PlatformRealmTransport.Host;
+        var realmUrl = new UriBuilder(Uri.UriSchemeHttp, host, port, "/realms/" + contract.Model.Realm).Uri;
+        var transport = containerRunId is null ? null : new PlatformRealmTransport(containerRunId, realmUrl);
+        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants, transport);
     }
 
     private static PreparedRealm Prepare(PlatformRealmContract contract, IReadOnlyList<Client> clients,
         Uri realmUrl, string syntheticTenantId, IReadOnlyDictionary<string, string> clientSecrets,
-        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null)
+        IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
+        PlatformRealmTransport? transport = null)
     {
         ArgumentNullException.ThrowIfNull(realmUrl);
         ArgumentNullException.ThrowIfNull(clientSecrets);
         RealmContract realm = contract.Model;
-        if (!realmUrl.IsAbsoluteUri || !realmUrl.IsLoopback || realmUrl.Scheme is not ("http" or "https")
+        if (!realmUrl.IsAbsoluteUri || !(realmUrl.IsLoopback || transport is not null && realmUrl.Host == PlatformRealmTransport.Host)
+            || realmUrl.Scheme is not ("http" or "https")
             || realmUrl.AbsolutePath != "/realms/" + realm.Realm || realmUrl.Query.Length != 0
             || realmUrl.Fragment.Length != 0 || realmUrl.UserInfo.Length != 0)
         {
@@ -234,7 +243,7 @@ internal static class PlatformLocalRealm
             .Order(StringComparer.Ordinal)
             .ToArray();
         return new PreparedRealm(realmUrl, realm.Realm, import, secrets,
-            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers);
+            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport);
     }
 
     private static string RenderImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
@@ -526,9 +535,12 @@ internal static class PlatformLocalRealm
     }
 
     internal sealed class PreparedRealm(Uri url, string name, string import, IReadOnlyDictionary<string, string> secrets,
-        Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers)
+        Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers,
+        PlatformRealmTransport? transport)
     {
         internal string Import => import;
+
+        internal PlatformRealmTransport? Transport => transport;
 
         /// <summary>Returns one run-generated confidential client secret. It stays in the AppHost and is never written outside the realm placeholders.</summary>
         internal string Secret(string client) => secrets.TryGetValue(client, out string? secret)
@@ -604,13 +616,26 @@ internal static class PlatformLocalRealm
 
             var keycloak = builder.AddContainer(_resourceName, _repository, _tag)
                 .WithImageRegistry(_registry)
-                .WithHttpEndpoint(port: url.Port, targetPort: 8080, name: "http", isProxied: false)
-                .WithEndpoint("http", endpoint => endpoint.TargetHost = url.Host)
+                .WithHttpEndpoint(port: url.Port, targetPort: transport is null ? 8080 : url.Port, name: "http", isProxied: false)
+                .WithEndpoint("http", endpoint => endpoint.TargetHost = "127.0.0.1")
                 .WithArgs(StartupArguments)
                 .WithBindMount(path, ImportContainerDirectory + Path.GetFileName(path), isReadOnly: true)
                 .WithBindMount(policyPath, PolicyContainerPath, isReadOnly: true)
-                .WithEnvironment("KC_HOSTNAME", url.GetLeftPart(UriPartial.Authority))
-                .WithHttpHealthCheck(url.AbsolutePath + "/.well-known/openid-configuration");
+                .WithEnvironment("KC_HOSTNAME", url.GetLeftPart(UriPartial.Authority));
+            if (transport is null)
+            {
+                keycloak.WithHttpHealthCheck(url.AbsolutePath + "/.well-known/openid-configuration");
+            }
+            else
+            {
+                const string check = _resourceName + "-issuer";
+                builder.Services.AddHealthChecks().AddCheck(check, transport);
+                keycloak.WithContainerName(transport.ContainerName)
+                    .WithContainerNetworkAlias(PlatformRealmTransport.NetworkAlias)
+                    .WithContainerRuntimeArgs("--label", transport.RunLabel)
+                    .WithEnvironment("KC_HTTP_PORT", url.Port.ToString(CultureInfo.InvariantCulture))
+                    .WithHealthCheck(check);
+            }
             if (boundClient is not null)
             {
                 string bindingPath = Path.Combine(workspace, Path.GetFileName(BindingContainerPath));
@@ -642,6 +667,11 @@ internal static class PlatformLocalRealm
             where T : IResourceWithEnvironment, IResourceWithWaitSupport
         {
             ConfigureValidator(resource, configuration, PlatformRealmContract.GatewayUserAudience, server.AppId);
+            if (new Uri(Authority).Host == PlatformRealmTransport.Host)
+            {
+                string bypass = PlatformRealmTransport.BypassProxy(Environment.GetEnvironmentVariable("no_proxy"), Environment.GetEnvironmentVariable("NO_PROXY"));
+                resource.WithEnvironment("no_proxy", bypass).WithEnvironment("NO_PROXY", bypass);
+            }
             resource.WithEnvironment("Authentication__JwtBearer__ValidAlgorithms__0", "RS256")
                 .WithEnvironment("Authentication__Workload__Audience", server.AppId)
                 .WithEnvironment("Authentication__Workload__AllowedCallers__0", "eventstore");

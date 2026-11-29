@@ -88,6 +88,23 @@ class SdkSuiteTests(unittest.TestCase):
         self.assertEqual(binding_groups[0]["filter"], "-method")
         self.assertEqual(binding_groups[0]["requiredCount"], 7)
 
+    def test_current_inventory_enrolls_the_complete_environment_guards(self):
+        profile = json.loads((Path(__file__).parent / "tuple-ci-current-suites.json").read_text())
+        guards = [group for group in profile["groups"] if group.get("purpose") == "complete-environment-sidecar-and-gateway-guards"]
+        self.assertEqual(len(guards), 1)
+        self.assertEqual(guards[0]["filter"], "-method")
+        self.assertEqual(guards[0]["requiredCount"], 10)
+        namespace = "Hexalith.Platform.Composition.Tests."
+        self.assertCountEqual(guards[0]["selectors"], [namespace + method for method in (
+            "PlatformCompleteEnvironmentTests.CompleteSourceCompositionBindsAllSevenMvpModulesConversationsRealmCatalogAndExtensions",
+            "PlatformCompleteEnvironmentTests.CompleteRunWithTheScheduledTenantsTaskRelaysWithRealmCredentialsAsync",
+            "PlatformCompleteEnvironmentTests.ProjectsAndFoldersShareReceiptKeepDistinctChannelsAndBindGatewayAccess",
+            "PlatformCompleteEnvironmentTests.GatewayPreservesTheFoldersDenialShape",
+            "PlatformCompleteEnvironmentTests.FoldersOnlyCompositionGatesWorkerDiscoveryWithoutGatingEventStore",
+            "PlatformAppModelTests.GraphHasSevenDeclaredServersAndNoOptionalOrLegacyHosts",
+            "PlatformGatewayDenialTests.PlatformGatewayReturnsMetadataOnlyWhenFoldersDeniesAnHttpRequest",
+        )])
+
     def test_actual_test_dependency_identity_rejects_missing_source_or_other_sdk(self):
         with tempfile.TemporaryDirectory() as root:
             assembly = Path(root) / "Tests.dll"

@@ -238,8 +238,14 @@ public static class PlatformAppModel
         var packageLock = options.CompleteRunner && options.Mapping.Mode == WorkspaceMode.Package
             ? PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode)
             : null;
+        string? realmContainerRunId = null;
         if (options.UseGeneratedRealm && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
-            throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Complete package startup requires issuer access from the owner container.");
+        {
+            if (packageLock is null || options.RunPlan is not { } packageRun || !CompositionRunPlanFactory.IsRunId(packageRun.RunId))
+                throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Only the complete Development package runner can provide container issuer access.");
+            PlatformRealmTransport.RequireHostResolution();
+            realmContainerRunId = packageRun.RunId;
+        }
         if (packageLock is null && options.Mapping.Mode == WorkspaceMode.Package && (catalogParticipants.Count > 0 || eventStorePackageTest || options.ActiveModule == "parties" || fixturePackageTest))
         {
             servers = PlatformPackageCatalogQualification.Bind(options, declarations, servers, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode);
@@ -326,6 +332,7 @@ public static class PlatformAppModel
             options.RetentionProfile?.Prepare(rendered, localPorts.Redis);
             PlatformLocalRealm.RealmResource? realm = null;
             PlatformLocalRealm.PreparedRealm? preparedRealm = null;
+            Func<HttpMessageHandler>? realmHostHandler = null;
             PlatformRealmOperator? realmOperator = null;
             PlatformRealmOperatorTokenSource? operatorTokenSource = null;
             if (options.UseGeneratedRealm && hasGateway)
@@ -338,9 +345,10 @@ public static class PlatformAppModel
                 if (PlatformOperatorTaskRelay.SelectTask(options.RunPlan) is not null && catalog?.OperatorTask is { } relayBinding)
                     operatorGrants = relayBinding.Grants;
 #endif
-                preparedRealm = PlatformLocalRealm.PrepareDevelopment(declarations, localPorts.EventStoreHttp, tenant, catalog?.GatewayQueryDomains, operatorGrants);
+                preparedRealm = PlatformLocalRealm.PrepareDevelopment(declarations, localPorts.EventStoreHttp, tenant,
+                    catalog?.GatewayQueryDomains, operatorGrants, realmContainerRunId);
                 realm = preparedRealm.AddResource(builder, rendered);
-                if (options.RunPlan is { } realmRun)
+                if (preparedRealm.Transport is null && options.RunPlan is { } realmRun)
                     realm.Keycloak.WithContainerRuntimeArgs("--label", $"{CompositionEnvironment.ContainerRunLabel}={realmRun.RunId}");
                 File.WriteAllBytes(Path.Combine(rendered, "realm-instance.json"), JsonSerializer.SerializeToUtf8Bytes(new
                 {
@@ -349,8 +357,10 @@ public static class PlatformAppModel
                     syntheticTenantId = tenant,
                 }));
                 // The Builds writer-protocol cutover uses a realm-signed operator token and never falls back to the runner key.
-                realmOperator = new PlatformRealmOperator(new Uri(realm.Authority + "/protocol/openid-connect/token"), preparedRealm.Secret(PlatformRealmOperator.ClientId));
-                operatorTokenSource = new PlatformRealmOperatorTokenSource(realmOperator);
+                if (preparedRealm.Transport is { } transport) realmHostHandler = transport.CreateHostHandler;
+                realmOperator = new PlatformRealmOperator(new Uri(realm.Authority + "/protocol/openid-connect/token"),
+                    preparedRealm.Secret(PlatformRealmOperator.ClientId), realmHostHandler);
+                operatorTokenSource = new PlatformRealmOperatorTokenSource(realmOperator, preparedRealm.Transport);
                 builder.Services.AddSingleton<ICompositionOperatorTokenSource>(operatorTokenSource);
             }
 #if HEXALITH_PLATFORM_CANONICAL_SCOPES
@@ -364,7 +374,7 @@ public static class PlatformAppModel
                 if (realmOperator is not null)
                 {
                     credentials = new PlatformRealmOperatorCredentials(realmOperator, realm!.Authority, access.AppId, preparedRealm!.Secret(access.AppId),
-                        PlatformRealmContract.GatewayUserAudience);
+                        PlatformRealmContract.GatewayUserAudience, realmHostHandler);
                 }
                 else
                 {

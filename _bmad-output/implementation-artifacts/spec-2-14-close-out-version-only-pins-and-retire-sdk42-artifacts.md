@@ -158,6 +158,24 @@ Rejected:
 - False. The `CompleteRunner` arm is untested. The only production assignment sets `CompleteRunner` and `UseGeneratedRealm` together (`PlatformAppModel.cs:113`), so the arm cannot be reached alone.
 - Workflow bookkeeping. The stale `2ce376fc` patch checkboxes and the `done` status are fixed by this review: it ticks the two applied patches, and the status follows the review outcome.
 
+#### Review of `e36f6c05..135e7509` (2026-11-29)
+
+- [x] [Review][Patch] Assert the complete metadata-only denial response, including the fixed title and permitted top-level fields [tests/Hexalith.Platform.Composition.Tests/GatewaySeedSubscriptionTests.cs:218].
+- [x] [Review][Patch] Close the withdrawn direct-binding work in a format the deferred-work sweep recognizes [_bmad-output/implementation-artifacts/deferred-work.md:2948].
+- [x] [Review][Patch] Verify the required gateway and sidecar method selectors as well as the current profile count [eng/test_tuple_sdk_suites.py:90].
+- [x] [Review][Patch] Run the full 441/28/27 Release package-mode inventories on the combined Story 2.14 and 3.6 source [Release receipt](../../artifacts/story-2-14-delta-review.y1Ze1A53/release-summary.json).
+- [x] [Review][Defer] Record hosted tuple confirmation and the live NuGet owner-lock verification for the enrolled profile [.github/workflows/tuple-ci.yml:270] — deferred because the existing closeout boundary precludes remote operations and the available hosted receipts cover earlier sources.
+
+Before the patches, the HTTP guard accepted arbitrary top-level properties and an arbitrary `title`. The deferred-work dry run projected the withdrawn binding as open (`DW-636`). The inventory controls passed when an already enrolled single-case test replaced the HTTP guard. The review reconstructed the isolated tree at `3d4d2c39` from its retained patch and confirmed that its composition and test sources differ from `135e7509`. The earlier combined run at `74f2c185` covered ten cases.
+
+After the patches, the HTTP probe passed through the EventStore host pipeline, the inventory control rejected the same-count substitution, and the ledger dry run omitted the withdrawn binding while retaining the Memories search declaration. A clean disposable commit `a877618096e392e35472850b5050de76eaf32b16` used `135e7509` plus these review patches and the recorded direct gitlinks. With signed, lock-verified Builds 6.11.0, both Release package-mode collectors built, all **441 current, 28 base, and 27 extension cases** passed with zero failures and skips, and all three graph audits verified 33 projects. The 12 Python inventory controls passed. The result closes the local story review. Hosted exact-source qualification and the live NuGet owner-lock check remain deferred. [Release receipt](../../artifacts/story-2-14-delta-review.y1Ze1A53/release-summary.json) · [Verified source patch](../../artifacts/story-2-14-delta-review.y1Ze1A53/verified-source.patch) · [Collector identities](../../artifacts/story-2-14-delta-review.y1Ze1A53/collector-identities.json)
+
+##### Rejected
+
+- Low. The retired logger could still write a file and preserve the HTTP response on a machine with its hardcoded directory. The accepted pipeline guard covers the response. A filesystem assertion tied to that retired machine-local path would add a separate control for a path absent from the reviewed host.
+- Low. Aligning the spec frontmatter and sprint status is review workflow bookkeeping. The story remains visible for review in sprint tracking and the workflow synchronizes both statuses after patch disposition.
+- Low. The ignored local receipts are available in this workspace, and the saved patch reconstructs the verified tree. Publishing or committing the review evidence would change the existing evidence retention and require an additional decision.
+
 ## Implementation Notes
 
 - **Catalog & pin cleanup:** Removed dead SDK 4.2 catalog-view verifiers and `PlatformView`/`PartiesView` from `eng/current_catalog_view.py` (retaining `PLATFORM_CONSUMERS`, `require_catalog_body`, `evaluate_views`, `catalog_cohort`, and `verify_unified_catalog`), deleted `eng/fixtures/builds-before-unified-catalog.props` and its `.gitattributes` entry, replaced deleted SDK 4.2 test classes in `eng/test_current_catalog_view.py` with `UnifiedCatalogFaultTests` alongside `UnifiedGitlinkCatalogTests`, and removed the dead `HexalithPlatformSdk42CatalogView` branch and synthetic SDK 4.2 tests from `eng/verify-platform-pins.py` / `eng/test_verify_platform_pins.py`.

@@ -1,0 +1,44 @@
+Local Development package realm transport verification, 2026-11-29
+
+The disposable Platform checkout was 618677bd17782e82a9f7ebe67a21f2a604ce99cf,
+based on 135e75099bbc1bc3260b575097d5dba488af78fd. The Release build used the
+published Builds 6.11.0 tool assemblies and the recorded Builds catalog at
+388e2f73887dbac852fac21cd7f917ef38726eab. The build reported ten existing Aspire
+deprecation warnings and zero errors.
+
+The focused Release run selected PlatformRealmTransportTests,
+PlatformRealmTransportLiveTests and PlatformOperatorRealmLiveTests with
+HEXALITH_PLATFORM_LIVE_SMOKE=1. It passed eight tests, with zero failures and
+zero skips, in 47.051 seconds.
+
+A separate Release run passed all 16 selected controls for missing intake,
+registry digest and manifest mismatches, loaded container identity, and the
+largest finite declared deadline override.
+
+Aspire 17.0.0 ran Keycloak 26.6.4 and verified its loopback-only publication.
+The host and a separate container in the owned Docker network read identical
+discovery documents. Their issuer, JWKS URI and token endpoint matched the same
+canonical authority. An operator token validated with the discovered JWKS and
+exact issuer, RS256 algorithm and gateway audience. Test run
+7d277ba83be744e28e5d09c155e1fd41 finished with an empty Docker run-label query
+and no retained network. The fixture's deadline was two minutes.
+
+The verification covers local realm transport and the existing operator grant
+flow. Full package owner readiness, the live Folders calls and exact-source CI
+qualification still require the released tuple and workload images.
+
+The separate Aspire 17 gateway endpoint fixture injected
+http://aspire.dev.internal:52669 into a container. The pinned Conversations
+owner at b59bd9f9ebc00e622e6d329acf8555c64a355aae requires an HTTPS or literal
+loopback HTTP origin for its EventStore history gateway at startup. Its current
+gateway client would refuse this package-mode origin. The realm transport
+fixture leaves this owner boundary in effect.
+
+Transport file SHA-256 identities
+7869d2865add09c37d7d7a02a6076dad523659594744aaff623c8d02cd767e16  src/Hexalith.Platform.Composition/PlatformAppModel.cs
+e10be9dfc2ddf864160a9d72b0b99862620726eb2b17cb9f11f549b8d2e30994  src/Hexalith.Platform.Composition/PlatformLocalRealm.cs
+c714e3ef8b05534c3847ca256fb616c0f02e4116d988736dcb77da5e41e2101f  src/Hexalith.Platform.Composition/PlatformRealmOperatorCredentials.cs
+ec6778eaa5714082ad020cb8e9cd7c94132084fd3c1e076d7d9189eee45abaa3  src/Hexalith.Platform.Composition/PlatformRealmOperatorTokenSource.cs
+30d23d9f17d87fdff4241ffbddeae845473109c868adafdf251568f08c4382f3  src/Hexalith.Platform.Composition/PlatformRealmTransport.cs
+d41bfa5621dd1f23e9a6304df98218ea72943f0fc9c1c47bc4efc36c5d00dcaf  tests/Hexalith.Platform.Composition.Tests/PlatformRealmTransportTests.cs
+6875e53d1631683d14301386662b506bb0be0710011f860d6668fbed66f120db  tests/Hexalith.Platform.Composition.Tests/PlatformRealmTransportLiveTests.cs

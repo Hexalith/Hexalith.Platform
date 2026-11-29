@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 11-29-2026 09:32
+last_updated: 11-29-2026 10:06
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -157,7 +157,9 @@ development_status:
   # 2026-11-29: applied the six review patches and enrolled 10 guards. Builds 6.11.0 passed 441/28/27 Release cases
   #   (496 total, zero failures or skips) and all three graph audits on the isolated Story 2.14 snapshot. All 10 guards passed again on
   #   74f2c185b0527a7712503f6021b8c18b58265988. Hosted confirmation is pending.
-  2-14-pin-builds-and-owner-modules-by-released-version: review
+  # 2026-11-29: closeout delta review applied four patches. The combined source at a8776180 passed 441/28/27 Release cases
+  #   with zero failures or skips and all three graph audits. Hosted tuple and live owner-lock confirmation remain deferred.
+  2-14-pin-builds-and-owner-modules-by-released-version: done
   epic-2-retrospective: optional
 
   epic-3: in-progress

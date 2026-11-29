@@ -215,7 +215,10 @@ public sealed class PlatformGatewayDenialTests
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
         using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
         JsonElement body = problem.RootElement;
+        body.EnumerateObject().Select(property => property.Name).ShouldBe(
+            ["type", "title", "status", "category", "code", "retryable", "details", "traceId"], ignoreOrder: true);
         body.GetProperty("type").GetString().ShouldBe("https://hexalith.io/problems/authorization_denied");
+        body.GetProperty("title").GetString().ShouldBe("Authorization denied");
         body.GetProperty("status").GetInt32().ShouldBe(403);
         body.GetProperty("code").GetString().ShouldBe("authorization_denied");
         body.GetProperty("category").GetString().ShouldBe("authorization_denied");
@@ -223,7 +226,6 @@ public sealed class PlatformGatewayDenialTests
         body.GetProperty("details").EnumerateObject().ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             detail => detail.Name.ShouldBe("visibility"),
             detail => detail.Value.GetString().ShouldBe("metadata_only"));
-        body.TryGetProperty("detail", out _).ShouldBeFalse();
     }
 }
 
