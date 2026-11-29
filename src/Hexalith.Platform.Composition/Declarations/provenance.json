@@ -1,8 +1,8 @@
 {
   "eventstore": {
     "repository": "Hexalith.EventStore",
-    "version": "5.7.0",
-    "commit": "cf79e5cc2bb695649fbd96f0bfc7bf0ff7ea801e",
+    "version": "5.7.1",
+    "commit": "cc768bd17988dad90b8b2382fb65f1bf5bf26989",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d"
   },
