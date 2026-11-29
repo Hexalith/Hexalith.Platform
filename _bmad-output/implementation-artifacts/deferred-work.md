@@ -2958,3 +2958,15 @@ status: open
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
   summary: Remove the `"live"` tag from `DaprSidecarHealthCheck` in `Hexalith.Memories.Server` so Platform can enable Dapr `--enable-app-health-check --app-health-check-path /alive` discovery gating on `memories` without deadlocking `/alive` against `daprd`.
   evidence: `references/Hexalith.Memories/src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs:178` registers `DaprSidecarHealthCheck` with `tags: ["live", "ready"]`; enabling `EnableAppHealthCheck = true` on `memories` caused a deterministic circular deadlock (`memories /alive` waits for `daprd /v1.0/healthz`, which waits for `memories /alive`) observed in live complete run `43cd36bd674d6a4e0e5f1e20df62de07` (`HXR021`, 32/33 healthy, only `memories` Unhealthy).
+
+## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-29, delta 2ce376fc..c9177c70)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
+  summary: Unverified (medium if true). Extend `/alive` app-health discovery beyond complete and realm runs, or show it is unnecessary there.
+  evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:580` gates `eventstore`, `parties`, and `memories-access-telemetry` only when `CompleteRunner || UseGeneratedRealm`. Non-complete source runs, and AppHost complete runs with Timesheets (where `UseGeneratedRealm` is false), still let those sidecars probe `/dapr/config` while source builds compile. All sidecars ran ungated before `45fd1226`. A cold non-complete source run that checks `eventstore` actor registration settles it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
+  summary: Unverified (medium if true). Gate `memories` on `/alive` once the deferred `"live"`-tag fix in `Hexalith.Memories.Server` is adopted.
+  evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:578` excludes `memories`, which hosts actors and workflows, so its sidecar can still miss `/dapr/config` on a slow source build. Live runs `94c35c33…` and `ec8b9ae5…` both ran Memories workflows. Repeated cold source runs that check `memories` actor registration settle it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
+  summary: Unverified (medium if true). Confirm that each released image under the `/alive` gate maps an anonymous, self-only `/alive` before package-mode acceptance.
+  evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:580,611` applies the gate to containers as well as projects. An authenticated or Dapr-dependent `/alive` in a released image would keep actors and subscriptions inactive. Package-mode complete runs fail closed with `HXP020` today.
