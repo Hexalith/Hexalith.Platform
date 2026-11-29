@@ -227,6 +227,30 @@ Iteration 0 delta review (2026-11-29, renegotiated Builds `6.11.0` closeout delt
 | Blind2-7 | low | reject | Fix edits this build's spec (`Code Map`, Task 4 wording, `Closure boundary`) or historical `deferred-work.md:2916`; rejected per Step 4 rule forbidding spec-edit findings and preserving append-only deferred entries. |
 | Blind2-8 | false | reject | `review_loop_iteration: 0` is correct because no `intent_gap`/`bad_spec` loopback occurred (`false`); remaining items edit this build's spec or reflect the explicit offline no-remote-ops boundary for local submodule tags. |
 
+### Resumed closeout review (2026-11-29)
+
+| ID | Verdict | Route | Evidence |
+| --- | --- | --- | --- |
+| Blind-1 | low | corrected review input | The local Git configuration rendered all 18 gitlinks as commit summaries. The saved review diff now uses `--submodule=short` so the unified patch carries the full object IDs. The scoped patch has no gitlink changes. |
+| Blind-2 | false | reject | The report records the exact isolated Story 2.14 snapshot and expressly limits its results to that source. The later Story 3.6 changes have their own revision and verification. |
+| Blind-3 | low | reject | `artifacts/` holds workspace-local evidence. The saved verified patch and its parent revision reproduce the tested inputs. A change to evidence custody or to this spec is outside this closeout. |
+| Blind-4 | medium | defer | `7b7cb4aad` added the PKCS directive for NuGet audit. The catalog contains the package, while the explicit verifier inventory omits it. The drift control reproduced the false success. |
+| Blind-5 | low | reject | The synthetic catalog probe does run before SDK setup, from a temporary directory. It evaluates MSBuild properties without building a .NET 11 project. The earlier pre-setup check passed with SDK 10.0.302, and the Release audit ran after SDK setup. |
+| Blind-6 | medium | defer | The Works tooling change at `dc529e0d6` replaced CLI version execution with signed archive and `.nuspec` checks. Those checks reject altered bytes against the lock, but a newly registered publication could carry CLI metadata inconsistent with its manifest. |
+| Blind-7 | medium | defer | Carried from Blind2-3. The EventStoreHost project lacks an enforced LF checkout, and its fixture hash uses the on-disk bytes. |
+| Blind-8 | medium | defer | `HostWorkspace` copies top-level files and commits them in a test repository. This can normalize source links or omit directories that the real `HostSources` rejects. The fixture's pre-existing copy boundary belongs to Story 3.2. |
+| Blind-9 | medium | defer | Carried from the Builds 6.9.2 review. The three extension methods already ran twice before the rename. The ten new executions do not overlap another profile. |
+| Blind-10 | low | reject | The Projects owner deliberately fixes the physical state-store name. Completing the existing owner-manifest follow-up requires a configurable binding from Projects. |
+| Blind-11 | medium | defer | The Story 3.6 relay retains the invocation destination before starting its listener or writing the file. Failure can delete an existing ordinary file in the same private run directory. Successful publication also permits replacement. |
+| Blind-12 | low | reject | Carried from Blind-13. The command in this spec needs `PYTHONPATH=eng` from the root. The evidence records that setting. |
+| Edge-1 | medium | defer | The Story 3.6 Development protection exemption tests only `CatalogPath` and the enabled flag. The existing seed test supplies an empty catalog file and no bootstrap directory, then reaches `/dapr/subscribe` without an installation. |
+| Edge-2 | low | defer | The Story 3.6 relay maps missing `statusCode` to `-1`, which enters the poll delay until the 60-second request bound. No failure response is returned until that bound expires. |
+| Edge-3 | medium | defer | The invocation file deletion shares the publication ownership defect in Blind-11. The path guard checks scope and links and permits an existing regular file. |
+| Edge-4 | false | reject | The approved enrollment decision adds the two new cases when applied. The active required totals and final verification agree at 441, 28, and 27. The earlier 431-case entry records its original approval. |
+| VGap-1 | medium | defer | The reproduced PKCS drift and missing inventory entry share Blind-4's root cause in the separate NuGet audit change. |
+| VGap-2 | medium | defer | The tuple profile checks complete composition with the realm flag set and omits the real default AppHost selection tests from Story 3.6. The tests exist and the distinct entry-point coverage can be enrolled there. |
+| VGap-3 | medium | defer | The selected relay case checks registration and realm credentials. The Story 3.6 HTTP refusal-propagation test remains outside the tuple inventories. |
+
 ## Verification
 
 **Commands** (`export PATH="$HOME/.dotnet/tools:$PATH"`):

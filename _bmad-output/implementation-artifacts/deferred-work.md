@@ -2971,3 +2971,30 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-wire-the-complete-local-platform-environment.md`
   summary: Unverified (medium if true). Confirm that each released image under the `/alive` gate maps an anonymous, self-only `/alive` before package-mode acceptance.
   evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs:580,611` applies the gate to containers as well as projects. An authenticated or Dapr-dependent `/alive` in a released image would keep actors and subscriptions inactive. Package-mode complete runs fail closed with `HXP020` today.
+
+## Deferred from: Story 2.14 closeout review (2026-11-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Verify the file AppHost's explicit PKCS pin against the Builds catalog and add a drift case.
+  evidence: `7b7cb4aad` added `System.Security.Cryptography.Pkcs` to `apphost.cs`. It is cataloged but absent from the explicit package inventory in `eng/verify-platform-pins.py`. A disposable test changed the directive to 10.0.0 and the verifier still passed.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Check the packaged Builds CLI's own version and source metadata during artifact preparation.
+  evidence: `dc529e0d6` replaced the CLI's `--version` probe with a signed archive, exact archive lock, `.nuspec` identity, and CLI member inclusion. An inconsistent CLI body inside an otherwise valid publication would pass those checks.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Have the Story 3.2 fixture check the actual EventStoreHost source directory shape before copying it.
+  evidence: `HostWorkspace` copies files and writes a local commit. `HostSources` also checks linked source entries and extra directories, which the copy can hide.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Bind Story 3.6 operator relay cleanup to the invocation file created by that relay.
+  evidence: `PlatformOperatorTaskRelay.PrepareAsync` retains the path before listener startup or file publication. `DisposeAsync` can then delete a pre-existing file, and `WriteInvocationAsync` explicitly permits replacement. Verify a failed preparation preserves another publisher's file.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Tie the Story 3.6 Development gateway protection exemption to a validated runner-owned catalog bootstrap.
+  evidence: `PlatformGatewayProtection` exempts a Development host when `CatalogPath` is nonempty and protection is disabled. The existing seed test uses an empty catalog and no bootstrap directory yet reaches the subscription endpoint without erasure-root protection.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Make the Story 3.6 operator relay reject a malformed bootstrap status response promptly.
+  evidence: Missing `statusCode` becomes `-1` in `PlatformOperatorTaskRelay.Outcome`. A successful HTTP response carrying that value continues polling until the request deadline, then returns a generic 502.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Enroll default and explicit complete Development AppHost realm-selection tests in Story 3.6's recurring CI.
+  evidence: The tuple inventory selects a test that supplies `UseGeneratedRealm` directly. The file-entry tests that assert generated realm selection and OIDC cutover exist and are absent from the three profiles.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Enroll Story 3.6 operator relay HTTP refusal-propagation coverage in recurring CI.
+  evidence: The selected scheduled-task test checks registration and credentials. `GatewayRefusalOrRejectionIsReturnedUnchangedAsync` exercises the upstream refusal's exact status, body, and content type, and the current selectors omit it.
