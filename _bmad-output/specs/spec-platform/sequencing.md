@@ -111,7 +111,7 @@ Spine Owned work, in gate order. The spine holds each row's acceptance boundary.
 | Before hosted use | Story 4.5 qualifies the selected maintained chart on the Parties, EventStore, Tenants and Memories graph. All three application modes contain zero Dapr Components. The environment writer applies the eight reference Components from the baseline/candidate union. Exercise install, upgrade, recovery and removal with the intended identities. | Platform | CAP-6, CAP-10 |
 | First publication | Story 4.12 verifies the published package’s OCI digest and attestation. | Platform and Builds | CAP-6 |
 | Off-site retention | Story 4.13 retrieves the same package by digest from the replica and verifies its attestation for recovery. | Platform and Administrator | CAP-8, CAP-9 |
-| First staging deployment | Shared runtime and profile evidence (EventStore AD-26 PR ratification + canonical profile publication; durable broker, Redis pub/sub excluded). Stories 4.16 and 4.17 qualify pre-ratification candidate inputs supplied by Story 4.5 (`eng/helm-qualification/dapr-<ver>.json`), Builds, Stories 4.14–4.15, EventStore 3.21 (Kafka-only lock) and Platform 4.17 (candidate config). Story 4.9 reconciles those exact passing constituent digests and EventStore's AD-26 ratification PR into the ratified `ProductionProfileV2` inventory consumed by Story 4.22 with zero drift. | EventStore and Platform with consumers | CAP-6–CAP-8, CAP-10 |
+| First staging deployment | Shared runtime and profile evidence under adopted EventStore AD-26. Stories 4.16 and 4.17 qualify candidate inputs supplied by Story 4.5 (`eng/helm-qualification/dapr-<ver>.json`), Builds, Stories 4.14–4.15, EventStore 3.21 (Kafka-only lock) and Platform 4.17 (candidate config). Story 4.9 reconciles the exact passing constituent digests in `ProductionProfileV2` and consumes EventStore 3.19's canonical profile publication with passing qualification CI and exact-subject maintainer PR/release approval. Story 4.22 verifies both profile identities and the evidence-validated server package before staging. | EventStore and Platform with consumers | CAP-6–CAP-8, CAP-10 |
 | First staging deployment | Secrets, identity, network and transport | Platform, Administrator, module owners | CAP-10–CAP-12 |
 | First staging deployment | Staging data restore and takeover fencing | Platform, Builds | Staging reset; CAP-6 and CAP-8 recovery qualification |
 | First staging deployment | Telemetry sink (retention and off-site durability before G2) | Platform | CAP-7–CAP-9 diagnostics |
@@ -170,8 +170,8 @@ Module adoption epics wait for the rows they consume (spine First shared version
 
 **Lifecycle states**
 
-- Staging accepts candidates whose EventStore server package is evidence-validated.
-- A production release attempt requires the server package and the composed `platform/eventstore` image to be release-available (spine Production preconditions 5).
+- Staging accepts candidates whose exact EventStore server package is evidence-validated and whose hosted inputs match Story 4.9's accepted profile and staging binding.
+- A production release attempt requires release-available server and composed `platform/eventstore` subjects, exact-release staging evidence, the matching canonical profile and exact target production binding, and EventStore's applicable technical proofs and authenticated maintainer PR/release approval. Story 6.14 checks these prerequisites under the production lock. The production attempt issues the candidate's `production-promoted` record at rollout under the existing invalidation rule. [AD-26 course correction](../../planning-artifacts/sprint-change-proposal-2026-11-29-ad26-staging-and-promotion.md)
 
 **Staging attempt order** (RRA Staging gate, Staging reset, Empty or degraded production)
 

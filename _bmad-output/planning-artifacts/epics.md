@@ -675,7 +675,7 @@ Deliverables owned outside the Platform-accountable scope, listed so their owner
 | Original-actor and originating-surface attestation (EventStore AD-29 extension) | EventStore | Epic 3 (cross-module steps); Epic 7 | First asynchronous or confirmed cross-module step; FR-12 acceptance |
 | Admission predicate and projection, including the staging lifecycle clause | EventStore | Epic 4 (staging predicate); Epic 7 (projection); Epic 8 (rebuild after restore) | First hosted enrollment |
 | Realm-contract claim names and semantics | EventStore (Platform owns the instance) | Epic 3 (local realm); Epic 4 (staging realm) | Local realm |
-| Profile template, per-release binding split, and AD-26 ratification PR (passing qualification CI + maintainer approval/merge; canonical `deploy/dapr/production-profile.yaml` publication via PR/release review) | EventStore with Platform | Epic 4 (Stories 4.9, 4.17) | First staging deployment (Story 4.22) |
+| Adopted AD-26 target, profile template, per-release binding split and canonical `deploy/dapr/production-profile.yaml` accepted through owner PR/release review with passing exact-input qualification CI | EventStore with Platform | Epic 4 (Stories 4.9, 4.17) | First staging deployment (Story 4.22) |
 | EventStore 4.16 supported append primitive and logical conformance suite | EventStore persistence/3.17/3.21/Test and upstream maintainers; Platform execution and Builds runner integration remain in Platform-accountable work | Epic 2 [PLAT-ES416-QH](../implementation-artifacts/spec-plat-es416-qh-qualification-handoff.md); Epic 3 candidate proof; Platform 4.9 canonical-profile consumption | EventStore persistence/3.17/3.21/Test own supported capability intake, complete writer inventory and AC1–AC11. Platform `PLAT-ES416-QH` owns accepted profile composition, independent actor hosts, bounded controls, observations and cleanup. Builds owns the accepted versioned runner/descriptor/private-channel extension. Full work acceptance and execution readiness remain pending until Q1 receipts and Q2–Q5 criteria pass. No append or final profile credit is inferred. Platform's owner accepted the planning scope on 2026-11-09; Builds acceptance, the eligible executing tuple and qualification remain outstanding. |
 | G3 confirmations: AD-15 retention entries, catalog activation order, expected-generation commit, recovery-point forward generation, production-promoted invalidation and renewal | EventStore | Epic 9 | G3 |
 | Contract amendments (availability, token, actor, profile source, source-mapped Contracts manifest, publication) and test-AppHost migration to the AD-10 descriptor | McpCli | Epic 3 | FR-12 acceptance |
@@ -789,7 +789,7 @@ The publication workflow produces an attested, immutable release: application He
   - Apply publication and operations repository controls before notification or publication consumers need them.
 - **Notes:**
   - The dated exporter probe selected the maintained chart. Story 4.5 qualifies its rendering, tier ownership and isolated lifecycle. Story 4.12 proves the published package OCI digest and attestation. Story 4.13 restores that same digest from the off-site replica.
-  - Hosted runtime qualification is acyclic: Story 4.16 consumes Story 4.5's versioned Dapr candidate lock, the Builds catalog and Stories 4.14–4.15; Story 4.17 consumes EventStore 3.21's versioned Kafka-only lock, Platform's bounded candidate configuration, Builds readback, Story 4.5 runtime parity and (for staging broker proof) Story 4.16's envelope evidence. Story 4.9 reconciles those passing qualification results and EventStore's AD-26 ratification PR into the ratified `ProductionProfileV2` inventory before Story 4.22 deploys the reference release.
+  - Story 4.16 consumes Story 4.5's versioned Dapr candidate lock, the Builds catalog and Stories 4.14–4.15. Story 4.17 consumes EventStore 3.21's versioned Kafka-only lock, Platform's bounded candidate configuration, Builds readback, Story 4.5 runtime parity and, for staging broker proof, Story 4.16's envelope evidence. Story 4.9 reconciles those passing results under the adopted AD-26 target and accepts the `ProductionProfileV2` inventory through EventStore's exact-subject PR/release review before Story 4.22 deploys the reference release. Story 6.14 checks production eligibility separately before rollout. [AD-26 course correction](sprint-change-proposal-2026-11-29-ad26-staging-and-promotion.md)
   - The record encoding, the recovery hook contract and the check-suite contract precede the first publication, because the release record binds their versions.
   - The identity-event capture-lag bound is decided before the staging realm implements bounded event export.
   - The reference composition's critical-flow, E2E and smoke suites have explicit Platform-accountable ownership in this epic and block staging-gate validation.
@@ -2344,15 +2344,15 @@ As a Platform maintainer,
 I want the profile, hosted catalog, secret contract and identity-event capture bound created and ratified,
 So that staging and production share one qualified runtime definition with bounded admission-event propagation.
 
-**Repo:** Hexalith.Platform, with EventStore · **Covers:** AR-11, AR-29, AR-31, AR-56 (shared runtime and profile), AR-62 · **Prerequisites:** the EventStore profile template and per-release binding split, passing candidate qualification inputs from Stories 4.5, 4.16 and 4.17, staging infrastructure/pairing inputs (Stories 4.14, 4.15, 4.18, 4.19 export measurement slice, 4.26/4.28), and EventStore AD-26 ratification via GitHub PR with passing qualification CI and explicit maintainer approval/merge
+**Repo:** Hexalith.Platform, with EventStore · **Covers:** AR-11, AR-29, AR-31, AR-56 (shared runtime and profile), AR-62 · **Prerequisites:** adopted EventStore AD-26, the EventStore profile template and per-release binding split, passing candidate qualification inputs from Stories 4.5, 4.16 and 4.17, and staging infrastructure/pairing inputs (Stories 4.14, 4.15, 4.18, 4.19 export measurement slice, 4.26/4.28)
 
 **Acceptance Criteria:**
 
-**Given** the adopted EventStore `ProductionProfileV2` format, EventStore's AD-26 ratification PR (updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` with passing qualification CI and explicit maintainer approval/merge; custom ratification seals, `owner-role-registry.json` comments, line-range digests and 24-hour push windows retired), and passing candidate qualification outputs from Stories 4.5, 4.16 and 4.17
-**When** the hosted profile inventory is ratified and canonical `deploy/dapr/production-profile.yaml` is published through EventStore Story 3.19 via PR/release review
+**Given** the adopted AD-26 target at the accepted EventStore revision, the adopted `ProductionProfileV2` format, and passing candidate qualification outputs from Stories 4.5, 4.16 and 4.17
+**When** EventStore Story 3.19 publishes and validates complete canonical `deploy/dapr/production-profile.yaml` through PR/release review with passing qualification CI for the hosted inputs bound to the exact subject and explicit maintainer approval
 **Then** it pins the environment-layer and shared-infrastructure providers and topology, including the Dapr control plane with sidecar drop-all-capabilities and the selected qualified broker, and separately pins the deploy toolchain (including the exact Helm version)
 **And** the Dapr and broker entries match by exact version, revision and digest the candidate lock qualified in Story 4.5 (`eng/helm-qualification/dapr-<ver>.json` and chart record), the live runtime identities observed in Story 4.16's staging envelope, and the runtime/broker identities verified in Story 4.17's Kafka-only technical pass and staging broker proof; any drift invalidates affected evidence and blocks ratification until requalified
-**And** the owner v2 codec supplies the invariant infrastructure digest and the exact environment-specific resolved digest. Verify the adopted owner source identities or explicitly accept and qualify a replacement. Record both, the independent composing-inventory coverage and the qualified management/workload pairing
+**And** the owner v2 codec supplies the invariant `infrastructureDigest` and the separately resolved staging `resolvedDigest` for Story 4.22. Verify the adopted owner source identities or explicitly accept and qualify a replacement. Record both digests, the independent composing-inventory coverage and the qualified management/workload pairing
 **And** the exact Helm pin is shared by every executor, supported upstream and qualified against each target Kubernetes version. Link the separate toolchain qualification to Story 4.5's chart evidence. [Helm version support](https://helm.sh/docs/topics/version_skew/)
 
 **Given** the hosted catalog
@@ -2592,7 +2592,7 @@ So that event delivery survives failures, with retention, dead-lettering and bac
 
 **Given** the broker candidates
 **When** one is selected
-**Then** it is not Redis pub/sub (excluded by EventStore AD-26), and the final selection is recorded in Story 4.9's ratified `ProductionProfileV2` inventory and EventStore's AD-26 ratification PR
+**Then** the broker follows EventStore's adopted Kafka target and Story 4.9 records the final selection in the accepted `ProductionProfileV2` inventory. EventStore AD-26 excludes Redis pub/sub
 
 **Given** a Kafka-only successor is proposed on the supported Dapr tuple before Story 4.9 ratifies the hosted inventory (Phase A — disposable hosted 12-vector qualification)
 **When** it enters qualification intake
@@ -2609,8 +2609,8 @@ So that event delivery survives failures, with retention, dead-lettering and bac
 **And** for every declared topic composed in a hosted environment, Platform renders its Subscription with the bound component and dead-letter policy
 
 **Given** passing Phase A and Phase B qualification results
-**When** broker selection and production eligibility are evaluated
-**Then** final broker selection requires: (1) the verified 12/12 Kafka technical pass and matching staging proof bound to the exact Story 4.5 / 4.16 Dapr identities, (2) EventStore AD-26 ratification via a GitHub PR updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` with passing qualification CI evidence and explicit maintainer approval/merge (custom ratification seals retired), and (3) convergence into Story 4.9's ratified `ProductionProfileV2` inventory and EventStore Story 3.19's canonical `deploy/dapr/production-profile.yaml` via PR/release review before Story 4.22. Until all three complete, broker selection remains `null` and production eligibility remains `FAIL`. [Approved Dapr adoption](sprint-change-proposal-2026-11-23.md) · [Approved Kafka-only scope](sprint-change-proposal-2026-11-26-kafka-only.md) · [2026-11-29 reconciliation](sprint-change-proposal-2026-11-29.md)
+**When** Story 4.17 hands off the qualification results
+**Then** Story 4.9 receives the verified 12/12 Kafka pass and matching staging proof bound to the exact Story 4.5 and 4.16 Dapr identities. Selection stays `null` until Story 4.9 accepts the matching inventory and EventStore Story 3.19 publishes the canonical profile via PR/release review. Production eligibility stays `FAIL` until the separate EventStore promotion prerequisites pass. [Approved Dapr adoption](sprint-change-proposal-2026-11-23.md) · [Approved Kafka-only scope](sprint-change-proposal-2026-11-26-kafka-only.md) · [AD-26 course correction](sprint-change-proposal-2026-11-29-ad26-staging-and-promotion.md)
 
 **Owner-accepted bounded local/CI work (2026-11-11):** The owner selected the
 recommended manual hosted workflow for the first Platform configuration candidate.
@@ -2802,9 +2802,9 @@ So that I can use Parties, EventStore, Tenants and Memories in a hosted environm
 
 **Acceptance Criteria:**
 
-**Given** a published release and Story 4.9's ratified `ProductionProfileV2` inventory (binding its exact `infrastructureDigest`, staging `resolvedDigest`, and the matching Dapr and broker constituent digests qualified in Stories 4.5, 4.16 and 4.17)
+**Given** a retained published release, its exact evidence-validated EventStore server package, and Story 4.9's accepted `ProductionProfileV2` inventory (binding its exact `infrastructureDigest`, staging `resolvedDigest`, and the matching Dapr and broker constituent digests qualified in Stories 4.5, 4.16 and 4.17)
 **When** a staging deployment is requested
-**Then** admission verifies the deployment binds Story 4.9's ratified inventory rather than an unratified candidate lock and refuses any drift from the qualified Dapr or broker constituent digests
+**Then** admission verifies the deployment binds Story 4.9's accepted inventory and both profile identities. Refuse an unreviewed candidate lock, missing evidence or drift from a qualified Dapr or broker constituent digest. Admission grants staging authority only
 **And** an environment-layer attempt first applies, forward-only, the objects rendered from the union of the baseline's and the candidate's release records
 **And** a release attempt then takes the lock and a new epoch and runs `helm upgrade` on the retained package by digest, never with `aspire publish` or `aspire deploy`
 
@@ -3643,7 +3643,7 @@ So that a missing condition stops the attempt safely and tells me why.
 2. the release-mode trigger is met;
 3. provenance matches;
 4. the Story 5.11 evaluator confirms both fresh, exact-release staging E2E with the applicable preparation evidence and an independently qualifying complete scan for the pending decision under the adopted vulnerability policy. Apply image-specific expiry and current exception state in both modes.
-5. the EventStore server package and the composed image are release-available;
+5. the exact EventStore server package and composed image are release-available. Verify applicable EventStore 3.19 publication and promotion prerequisites for those subjects, including authenticated maintainer PR/release approval and matching runtime and Kafka qualification, build and publisher, append-protection, restore, component, catalog and workload-issuer evidence;
 6. staging and production infrastructure digests are equal. Verify the candidate's exact owner-resolved production profile from its prepared render and current foundation, and the originating resolved profile of any staging qualification. Check the candidate's qualified sets, compatible realm contract and verified applied environment layer. After a change affecting a working production baseline, require both renewed baseline records for that baseline's current profile. Issue the candidate's production qualification and production-promoted records at rollout;
 7. every included module is enrolled for production, with valid, non-empty readiness and smoke declarations;
 8. the working baseline is ready and its smoke suite passes now, unless Story 6.18 authorizes this specific empty or degraded attempt;
