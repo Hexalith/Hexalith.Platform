@@ -24,7 +24,7 @@ to govern. There is no UX change and no epic resequencing.
 | --- | --- | --- |
 | Platform 4.17 and EventStore 3.21 | Both brokers and all 24 vectors for the successor | A distinct Kafka-only successor must pass all 12 Kafka vectors on the exact supported profile. Retain original Kafka predicates, preservation, independent verification and cleanup controls. |
 | RabbitMQ | Supported release delivery required before the successor attempt | Defer under DW-28. Exclude RabbitMQ from this candidate, its configuration, hosted attempt and eligibility claim. Re-entry requires separate qualification. |
-| Future AD-26 evidence package | The retained, hash-bound preparation package describes the earlier 24-vector plan | Use a Kafka-only technical pass, the existing staging and recovery evidence and the authenticated Architecture and Platform deployment decisions on the exact subject. Retain the earlier package as a record of its original scope. |
+| Future AD-26 evidence package | The retained, hash-bound preparation package describes the earlier 24-vector plan | Use a Kafka-only technical pass, the existing staging, append-protection and recovery evidence, and EventStore's simplified AD-26 ratification PR (updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` with passing qualification CI and explicit maintainer approval/merge; custom ratification seals retired per [2026-11-29 reconciliation](sprint-change-proposal-2026-11-29.md)), followed by canonical `deploy/dapr/production-profile.yaml` publication/validation via PR/release review. Retain the earlier hash-bound preparation package as a historical record of its original scope. |
 
 Candidate-02 keeps its 24-vector denominator, 20/24 result and technical FAIL.
 Its integrity and credited cleanup stand. Broker selection is null and production
@@ -57,3 +57,7 @@ until separately qualified. The Platform and EventStore planning and intake
 records apply that decision. Both implementation stories remain in progress.
 The existing 1.19.2 comparison profile remains preparation evidence. A runnable
 Kafka-only profile still depends on concrete Kafka evidence inputs.
+
+## AD-26 approval reconciliation — 2026-11-29
+
+Pinned EventStore revision `0eaa531ad` retired custom AD-26 ratification seals, `owner-role-registry.json`, JSON issue-comment approvals, line-range digests and 24-hour main-push windows in favor of a GitHub PR with passing qualification CI and explicit maintainer approval/merge (peer review once ≥2 human maintainers exist). All technical qualification gates (12 Kafka vectors, staging envelope, append protection, restore posture) and canonical `deploy/dapr/production-profile.yaml` publication/validation remain binding. See [sprint-change-proposal-2026-11-29.md](sprint-change-proposal-2026-11-29.md).

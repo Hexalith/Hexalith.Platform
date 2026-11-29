@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 11-29-2026 10:06
+last_updated: 11-29-2026 13:10
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -194,6 +194,7 @@ development_status:
   4-6-encode-release-attempt-qualification-and-administrator-recor: done
   4-7-provide-the-staging-attempt-lock-and-promotion-stop-store: done
   4-8-maintain-the-module-intake-manifest: in-progress
+  # 2026-11-29: Reconciled AD-26 PR+CI+maintainer ratification path (custom seals retired) and acyclic convergence of Stories 4.5, 4.16 and 4.17 candidate digests before 4.22. See _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md.
   4-9-ratify-the-hosted-runtime-and-identity-event-contracts: backlog
   4-10-define-the-recovery-hook-contract: done
   4-11-define-the-check-suite-contract-and-own-the-reference-suites: in-progress
@@ -201,7 +202,9 @@ development_status:
   4-13-retain-artifacts-off-the-primary-failure-domain: backlog
   4-14-build-staging-namespaces-storage-and-pod-and-network-isolati: in-progress
   4-15-provide-staging-secrets-through-a-per-environment-openbao-an: backlog
+  # 2026-11-29: Consumes Story 4.5's Dapr candidate lock (eng/helm-qualification/dapr-1.19.2.json), Builds pins and Stories 4.14-4.15 before Story 4.9 ratifies ProductionProfileV2. See _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md.
   4-16-apply-the-staging-dapr-trust-domain-and-runtime-policy: backlog
+  # 2026-11-29: Phase A consumes EventStore 3.21 Kafka-only lock, Platform config, Builds readback and 4.5 parity; Phase B adds 4.16/4.14-4.15/Subscriptions; AD-26 reconciled to PR+CI+maintainer approval/merge before 4.9/4.22. See _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md.
   4-17-select-and-qualify-the-durable-production-broker: in-progress
   # 2026-11-26 owner decision: The successor must pass all 12 Kafka vectors. RabbitMQ is deferred as DW-28. Kafka pressure, rotation, profile admission and dispatch approval are pending. Candidate-02 remains technical FAIL (20/24).
   # 2026-11-26 recheck: EventStore's committed Builds 6.8.5 tool, catalog and prepared profile verified. RabbitMQ release delivery, both Kafka witnesses and capture admission remain open. See docs/implementation/story-4-17-next-candidate-intake.md#1192-hosted-admission-recheck--2026-11-26.
@@ -297,6 +300,7 @@ development_status:
   8-10-restore-keys-and-data-into-quarantine-with-module-recovery-h: backlog
   8-11-rotate-credentials-and-reconcile-production-admission-after: backlog
   8-12-verify-record-the-lost-window-and-reopen-service: backlog
+  # 2026-11-29: Explicitly owns both Memories erasure continuity and G2 AD-9 adapter-boundary conformance (declaration audit, automated containment proof, Redis-to-Dapr migration, hosted binding parity) consumed by Story 8.19. See _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md.
   8-13-preserve-memories-erasure-continuity-through-recovery: backlog
   8-14-prove-the-deputy-s-recovery-capability: backlog
   8-15-operate-the-reduced-recovery-state-after-a-disaster-restore: backlog

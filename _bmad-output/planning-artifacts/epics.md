@@ -675,7 +675,7 @@ Deliverables owned outside the Platform-accountable scope, listed so their owner
 | Original-actor and originating-surface attestation (EventStore AD-29 extension) | EventStore | Epic 3 (cross-module steps); Epic 7 | First asynchronous or confirmed cross-module step; FR-12 acceptance |
 | Admission predicate and projection, including the staging lifecycle clause | EventStore | Epic 4 (staging predicate); Epic 7 (projection); Epic 8 (rebuild after restore) | First hosted enrollment |
 | Realm-contract claim names and semantics | EventStore (Platform owns the instance) | Epic 3 (local realm); Epic 4 (staging realm) | Local realm |
-| Profile template and per-release binding split (EventStore AD-26) | EventStore with Platform | Epic 4 | First staging deployment |
+| Profile template, per-release binding split, and AD-26 ratification PR (passing qualification CI + maintainer approval/merge; canonical `deploy/dapr/production-profile.yaml` publication via PR/release review) | EventStore with Platform | Epic 4 (Stories 4.9, 4.17) | First staging deployment (Story 4.22) |
 | EventStore 4.16 supported append primitive and logical conformance suite | EventStore persistence/3.17/3.21/Test and upstream maintainers; Platform execution and Builds runner integration remain in Platform-accountable work | Epic 2 [PLAT-ES416-QH](../implementation-artifacts/spec-plat-es416-qh-qualification-handoff.md); Epic 3 candidate proof; Platform 4.9 canonical-profile consumption | EventStore persistence/3.17/3.21/Test own supported capability intake, complete writer inventory and AC1–AC11. Platform `PLAT-ES416-QH` owns accepted profile composition, independent actor hosts, bounded controls, observations and cleanup. Builds owns the accepted versioned runner/descriptor/private-channel extension. Full work acceptance and execution readiness remain pending until Q1 receipts and Q2–Q5 criteria pass. No append or final profile credit is inferred. Platform's owner accepted the planning scope on 2026-11-09; Builds acceptance, the eligible executing tuple and qualification remain outstanding. |
 | G3 confirmations: AD-15 retention entries, catalog activation order, expected-generation commit, recovery-point forward generation, production-promoted invalidation and renewal | EventStore | Epic 9 | G3 |
 | Contract amendments (availability, token, actor, profile source, source-mapped Contracts manifest, publication) and test-AppHost migration to the AD-10 descriptor | McpCli | Epic 3 | FR-12 acceptance |
@@ -685,7 +685,7 @@ Deliverables owned outside the Platform-accountable scope, listed so their owner
 | Recovery-hook and fence-hook implementations; authoritative, rebuild-only and erasure inventories; integrity checks | Module owners | Epic 5 (staging reset); Epic 8 (DR) | First staging reset; first AD-12 drill |
 | Synthetic tenant aggregate and creation task; tenant-lifecycle flow review; leftover synthetic-tenant cleanup or reporting | Tenants | Epic 3 (local); Epic 5 (staging E2E); Epic 6 (production synthetic tenant) | Release gate; first production verification |
 | Tombstone mirror and lineage protocol, tenant-key store, per-tenant principals, operator artifact and tombstone-mirror fence hook | Memories with EventStore | Epic 8 key restoration and erasure-continuity stories | Before the first key-restore consumer; G2 |
-| Qualify the Memories AD-9 adapter boundary and migrate remaining direct Redis coordination to Dapr | Memories with EventStore | Epic 8 adapter-conformance story; G2 opening | G2 |
+| Qualify the Memories AD-9 adapter boundary and migrate remaining direct Redis coordination to Dapr | Memories with EventStore | Story 8.13 (Memories erasure continuity and AD-9 conformance); Story 8.19 (G2 opening) | G2 |
 | Idempotency-intent adapters packaged as extension packages | Folders | Epic 3 (local complete environment); Epic 10 (hosted) | Folders joining a composition |
 | Image attestation through Builds `domain-release` or an equivalent attested path | EventStore, Memories | Epic 4 publication workflow | First publication |
 | Record Platform's accepted Folders, Projects and McpCli overrides in their upstream architecture and PRD documents | Folders, Projects and McpCli documentation owners | Recovery and deployment story finalization; final MVP evidence | Before affected recovery/deployment stories are finalized; not an enrollment block |
@@ -789,6 +789,7 @@ The publication workflow produces an attested, immutable release: application He
   - Apply publication and operations repository controls before notification or publication consumers need them.
 - **Notes:**
   - The dated exporter probe selected the maintained chart. Story 4.5 qualifies its rendering, tier ownership and isolated lifecycle. Story 4.12 proves the published package OCI digest and attestation. Story 4.13 restores that same digest from the off-site replica.
+  - Hosted runtime qualification is acyclic: Story 4.16 consumes Story 4.5's versioned Dapr candidate lock, the Builds catalog and Stories 4.14–4.15; Story 4.17 consumes EventStore 3.21's versioned Kafka-only lock, Platform's bounded candidate configuration, Builds readback, Story 4.5 runtime parity and (for staging broker proof) Story 4.16's envelope evidence. Story 4.9 reconciles those passing qualification results and EventStore's AD-26 ratification PR into the ratified `ProductionProfileV2` inventory before Story 4.22 deploys the reference release.
   - The record encoding, the recovery hook contract and the check-suite contract precede the first publication, because the release record binds their versions.
   - The identity-event capture-lag bound is decided before the staging realm implements bounded event export.
   - The reference composition's critical-flow, E2E and smoke suites have explicit Platform-accountable ownership in this epic and block staging-gate validation.
@@ -834,7 +835,7 @@ Administrator or the deputy restores production on prepared capacity within one 
 - **Early independent story:** pull forward Story 8.1's selection, reservation and hardening of the off-site recovery host and provision its store path before Story 6.9. Story 8.1 also procures prepared replacement capacity. Story 8.9 commissioning waits for usable recovery points, the retained artifacts, record store, recovery-point prefix, recovery workflows and custody release path. Make Stories 8.4–8.7 available before the first approved retained-data repair. The deputy is named in Epic 6. Epic 8 proves the deputy's key custody and rehearsed restore.
 - **Policy decision:** the reduced-recovery operating policy — whether automatic promotion may resume before the return to G2 conditions, drill cadence while replacement capacity is consumed, and how staging is re-established.
 - **Notes:** the drill re-verifies backup cadence and retention, availability and recovery-point monitoring, monitor/dead-man silence detection in both directions, actual GitHub delivery, backup-prefix isolation and prior-epoch recovery-hook denial. It reuses the Epic 6 rehearsal harness and its rehearsal-labelled notifications. Story 8.17 integrates the Story 9.2 evaluator with the first and monthly drills after Story 6.23 establishes working production.
-- **Prerequisites:** the Memories tombstone mirror, lineage, tenant-key and fence foundations precede their first key-restore consumer. Erasure continuity and the AD-9 adapter-boundary migration are separate G2 qualifications. Module recovery-hook implementations and Administrator-confirmed recovery inventories also precede the drill.
+- **Prerequisites:** the Memories tombstone mirror, lineage, tenant-key and fence foundations precede their first key-restore consumer. Story 8.13 owns both erasure continuity and the separate G2 Memories AD-9 adapter-boundary conformance and transitional Redis-to-Dapr migration checks. Module recovery-hook implementations and Administrator-confirmed recovery inventories also precede the drill.
 
 ### Epic 9: Promote releases to production automatically (G3)
 Releases with valid compatibility evidence against the current baseline, and a passing shared-infrastructure currency check, promote automatically. The SM-5 rehearsals prove every failure trigger and every recovery, stop and approval rule, including all deputy prohibitions and both accepted/unaccepted cause recurrence rules. They also qualify successful shared-infrastructure execution and forward revert after Epic 8 supplies complete recovery points. A policy change suspends automatic promotion until the affected rehearsals repeat.
@@ -2343,14 +2344,14 @@ As a Platform maintainer,
 I want the profile, hosted catalog, secret contract and identity-event capture bound created and ratified,
 So that staging and production share one qualified runtime definition with bounded admission-event propagation.
 
-**Repo:** Hexalith.Platform, with EventStore · **Covers:** AR-11, AR-29, AR-31, AR-56 (shared runtime and profile), AR-62 · **Prerequisites:** the EventStore profile template and per-release binding split (EventStore AD-26)
+**Repo:** Hexalith.Platform, with EventStore · **Covers:** AR-11, AR-29, AR-31, AR-56 (shared runtime and profile), AR-62 · **Prerequisites:** the EventStore profile template and per-release binding split, passing candidate qualification inputs from Stories 4.5, 4.16 and 4.17, staging infrastructure/pairing inputs (Stories 4.14, 4.15, 4.18, 4.19 export measurement slice, 4.26/4.28), and EventStore AD-26 ratification via GitHub PR with passing qualification CI and explicit maintainer approval/merge
 
 **Acceptance Criteria:**
 
-**Given** the EventStore-ratified profile template
-**When** the profile inventory is created
-**Then** it pins the environment-layer and shared-infrastructure providers and topology, including the Dapr control plane with sidecar drop-all-capabilities, and separately pins the deploy toolchain (including the exact Helm version)
-**And** the Dapr entry records the exact version and digest of the chart, the CRD bytes, the injector, control-plane and sidecar images, the embedded component revision and the configuration submitted for qualification. Bind the Story 4.5 result to these same identities.
+**Given** the adopted EventStore `ProductionProfileV2` format, EventStore's AD-26 ratification PR (updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` with passing qualification CI and explicit maintainer approval/merge; custom ratification seals, `owner-role-registry.json` comments, line-range digests and 24-hour push windows retired), and passing candidate qualification outputs from Stories 4.5, 4.16 and 4.17
+**When** the hosted profile inventory is ratified and canonical `deploy/dapr/production-profile.yaml` is published through EventStore Story 3.19 via PR/release review
+**Then** it pins the environment-layer and shared-infrastructure providers and topology, including the Dapr control plane with sidecar drop-all-capabilities and the selected qualified broker, and separately pins the deploy toolchain (including the exact Helm version)
+**And** the Dapr and broker entries match by exact version, revision and digest the candidate lock qualified in Story 4.5 (`eng/helm-qualification/dapr-<ver>.json` and chart record), the live runtime identities observed in Story 4.16's staging envelope, and the runtime/broker identities verified in Story 4.17's Kafka-only technical pass and staging broker proof; any drift invalidates affected evidence and blocks ratification until requalified
 **And** the owner v2 codec supplies the invariant infrastructure digest and the exact environment-specific resolved digest. Verify the adopted owner source identities or explicitly accept and qualify a replacement. Record both, the independent composing-inventory coverage and the qualified management/workload pairing
 **And** the exact Helm pin is shared by every executor, supported upstream and qualified against each target Kubernetes version. Link the separate toolchain qualification to Story 4.5's chart evidence. [Helm version support](https://helm.sh/docs/topics/version_skew/)
 
@@ -2570,9 +2571,10 @@ So that no staging caller can reach apps outside its declared permissions.
 **When** configured
 **Then** sidecars drop all capabilities
 
-**Given** the Dapr inventory from Story 4.9
+**Given** the pre-ratification Dapr candidate inputs supplied before Story 4.9 ratifies the hosted inventory — specifically Platform Story 4.5's versioned Dapr candidate lock (`eng/helm-qualification/dapr-<ver>.json`, currently `dapr-1.19.2.json`) and chart qualification record (`qualification.json` + canonical CRDs and submitted values), the released Builds catalog CLI/SDK pins (`eng/builds-tuple.json`), and the staging namespaces, Pod Security, NetworkPolicy and OpenBao foundation from Stories 4.14–4.15
 **When** the staging envelope is qualified
-**Then** the evidence binds that inventory and the observed runtime identities to mTLS caller identity, deny-by-default invocation, component scope, the scoped WorkflowAccessPolicy, readiness, restricted sidecar privileges and both restart cases below
+**Then** the evidence binds that candidate lock SHA-256, the Story 4.5 qualification record SHA-256, the observed live cluster Dapr chart, CRD, injector/control-plane/sidecar image and embedded-component digests, and any explicitly recorded staging-specific configuration deltas (such as staging trust domain and persistent Scheduler storage) to mTLS caller identity, deny-by-default invocation, component scope, the scoped WorkflowAccessPolicy, readiness, restricted sidecar privileges and both restart cases below
+**And** these exact observed runtime identities feed Story 4.17's staging broker proof and Story 4.9's ratified inventory; consuming the candidate lock grants no Story 4.9 ratification authority, and any identity drift before Story 4.9 ratification or Story 4.22 requires requalification
 
 **Given** one policy-only update and one HTTPEndpoint-only update
 **When** each is applied within an attempt
@@ -2590,21 +2592,25 @@ So that event delivery survives failures, with retention, dead-lettering and bac
 
 **Given** the broker candidates
 **When** one is selected
-**Then** it is not Redis pub/sub (excluded by EventStore AD-26), and the choice is recorded in the profile inventory
+**Then** it is not Redis pub/sub (excluded by EventStore AD-26), and the final selection is recorded in Story 4.9's ratified `ProductionProfileV2` inventory and EventStore's AD-26 ratification PR
 
-**Given** the selected broker in staging
-**When** qualified
-**Then** at-least-once unordered delivery, message identity, deduplication, dead-letter capture, delivery retention and backlog recovery are each demonstrated
-
-**Given** a declared topic
-**When** composed in a hosted environment
-**Then** Platform renders its Subscription with the bound component and dead-letter policy
-
-**Given** a Kafka-only successor is proposed on the supported Dapr tuple
+**Given** a Kafka-only successor is proposed on the supported Dapr tuple before Story 4.9 ratifies the hosted inventory (Phase A — disposable hosted 12-vector qualification)
 **When** it enters qualification intake
-**Then** EventStore Story 3.21 owns its versioned runtime lock, the source provenance of claimed broker fixes, and the independent verifier. Platform owns the candidate configuration and authorization request.
-**And** intake checks the outstanding Kafka pressure and rotation predicates against the supported inputs before an attempt is allocated. An authorized successor must run and pass all 12 Kafka vectors through the independent verifier. RabbitMQ is deferred until separately qualified.
-**And** broker selection requires the staging proof above and EventStore AD-26 acceptance. [Approved Dapr adoption](sprint-change-proposal-2026-11-23.md) · [Approved Kafka-only scope](sprint-change-proposal-2026-11-26-kafka-only.md)
+**Then** it consumes exact pre-ratification candidate inputs from named suppliers:
+- **EventStore Story 3.21:** the versioned Kafka-only execution profile and runtime lock (`deploy/dapr/qualification/<kafka-profile>.json`), source provenance for claimed Kafka pressure/rotation remedies, and the independent verifier;
+- **Platform Story 4.17:** the hash-bound candidate configuration JSON, frozen dispatch revision/gitlink, and one-attempt execution authorization;
+- **Hexalith.Builds (adopted in EventStore and Platform):** reconciled Builds tool/catalog and .NET SDK package readback;
+- **Platform Story 4.5:** exact Dapr runtime and embedded `components-contrib` parity with `eng/helm-qualification/dapr-<ver>.json`
+**And** intake verifies the outstanding Kafka pressure and rotation predicates against those supported inputs before an attempt is allocated, and an authorized successor must run and pass all 12 Kafka vectors through the independent verifier. RabbitMQ is deferred under DW-28 until separately qualified.
+
+**Given** a verified Phase A 12/12 Kafka technical pass, Story 4.16's staging Dapr envelope evidence (bound to the same Story 4.5 Dapr candidate lock), Stories 4.14–4.15's staging foundation, and Platform Composition's declaration-derived Subscription renderer (Phase B — staging broker qualification)
+**When** the Kafka candidate is qualified in staging before Story 4.9 ratifies the inventory
+**Then** at-least-once unordered delivery, message identity, deduplication, dead-letter capture, delivery retention and backlog recovery are each demonstrated on those exact bound runtime and broker identities
+**And** for every declared topic composed in a hosted environment, Platform renders its Subscription with the bound component and dead-letter policy
+
+**Given** passing Phase A and Phase B qualification results
+**When** broker selection and production eligibility are evaluated
+**Then** final broker selection requires: (1) the verified 12/12 Kafka technical pass and matching staging proof bound to the exact Story 4.5 / 4.16 Dapr identities, (2) EventStore AD-26 ratification via a GitHub PR updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` with passing qualification CI evidence and explicit maintainer approval/merge (custom ratification seals retired), and (3) convergence into Story 4.9's ratified `ProductionProfileV2` inventory and EventStore Story 3.19's canonical `deploy/dapr/production-profile.yaml` via PR/release review before Story 4.22. Until all three complete, broker selection remains `null` and production eligibility remains `FAIL`. [Approved Dapr adoption](sprint-change-proposal-2026-11-23.md) · [Approved Kafka-only scope](sprint-change-proposal-2026-11-26-kafka-only.md) · [2026-11-29 reconciliation](sprint-change-proposal-2026-11-29.md)
 
 **Owner-accepted bounded local/CI work (2026-11-11):** The owner selected the
 recommended manual hosted workflow for the first Platform configuration candidate.
@@ -2796,9 +2802,10 @@ So that I can use Parties, EventStore, Tenants and Memories in a hosted environm
 
 **Acceptance Criteria:**
 
-**Given** a published release
+**Given** a published release and Story 4.9's ratified `ProductionProfileV2` inventory (binding its exact `infrastructureDigest`, staging `resolvedDigest`, and the matching Dapr and broker constituent digests qualified in Stories 4.5, 4.16 and 4.17)
 **When** a staging deployment is requested
-**Then** an environment-layer attempt first applies, forward-only, the objects rendered from the union of the baseline's and the candidate's release records
+**Then** admission verifies the deployment binds Story 4.9's ratified inventory rather than an unratified candidate lock and refuses any drift from the qualified Dapr or broker constituent digests
+**And** an environment-layer attempt first applies, forward-only, the objects rendered from the union of the baseline's and the candidate's release records
 **And** a release attempt then takes the lock and a new epoch and runs `helm upgrade` on the retained package by digest, never with `aspire publish` or `aspire deploy`
 
 **Given** the release attempt
@@ -4552,7 +4559,7 @@ As a Memories tenant,
 I want recovery to keep every erasure I was told had happened,
 So that my erased data or keys never come back after a restore.
 
-**Repo:** Hexalith.Platform, with Memories and EventStore · **Covers:** FR-9, AR-40 (Memories erasure continuity), AR-60 (Memories conformance) · **Prerequisites:** the Memories tombstone mirror and lineage protocol, tenant-key store, per-tenant principals, operator artifact and tombstone-mirror fence hook
+**Repo:** Hexalith.Platform, with Memories and EventStore · **Covers:** FR-9, AR-40 (Memories erasure continuity), AR-60 (Memories conformance) · **Prerequisites:** the Memories tombstone mirror and lineage protocol, tenant-key store, per-tenant principals, operator artifact and tombstone-mirror fence hook; qualification of the named Memories AD-9 adapter boundary and migration of remaining direct Redis coordination to Dapr (Memories with EventStore)
 
 **Acceptance Criteria:**
 
@@ -4573,9 +4580,14 @@ So that my erased data or keys never come back after a restore.
 **When** inspected
 **Then** they are protected by EventStore payload protection
 
-**Given** the remaining direct Redis coordination in Memories
-**When** G2 is evaluated
-**Then** it has migrated to Dapr, as the AD-9 transition requires
+**Given** Memories' named AD-9 adapter exceptions (`memories-falkordb-graph`, `memories-redis-search-vector`, `memories-set-nx-preflight-dedup`) and its remaining transitional direct Redis coordination (`memories-redis-coordination`)
+**When** G2 conformance is evaluated on the exact release candidate
+**Then** a retained, release-bound Memories G2 conformance record (binding exact Memories source revision and package digests, Platform release ID, and verification run references) proves all four checks:
+1. **Declaration and exception audit:** the enrolled `hexalith.module-manifest.v2.json` declares only the three spine-adopted permanent AD-9 exceptions (`transitional: false`) or an exception carrying recorded Administrator acceptance in `ARCHITECTURE-SPINE.md` AD-9, and removes the transitional `memories-redis-coordination` entry;
+2. **Automated adapter-boundary containment proof:** Memories-owned automated architecture/dependency tests run against the exact candidate revision/packages prove that direct provider SDK references (`StackExchange.Redis`, FalkorDB client), native provider queries, and direct connection details exist strictly inside the three named adapter boundaries, with zero direct provider SDK usage or fallback in non-adapter application, domain, handler, or coordination code, and no custom or pluggable Dapr component wrapping a named exception;
+3. **Transitional Redis-to-Dapr migration:** all remaining direct Redis coordination has migrated to Dapr through declared logical roles with passing integration verification;
+4. **Hosted secret and component binding parity:** the rendered hosted composition and `deploy/dapr/openbao-secret-contract.yaml` bind direct Redis/FalkorDB connection credentials solely to the declared surfaces hosting the three named adapters, while every other Memories state, messaging, workflow, and secret operation routes through bound Dapr components
+**And** missing, stale, or mismatched conformance evidence refuses G2 opening in Story 8.19
 
 ### Story 8.14: Prove the deputy's recovery capability
 
@@ -4745,7 +4757,7 @@ So that the first real users arrive at a recoverable, isolated and verified prod
 **When** checked
 **Then** each of these is present:
 - a passed Story 8.17 DR drill, including Memories tombstone and key continuity;
-- Memories conformance, including the migration of its remaining direct Redis coordination to Dapr (Story 8.13);
+- Memories conformance (Story 8.13): the release-bound G2 conformance record proving both containment of the named AD-9 adapter boundaries (declaration audit, automated dependency/boundary-containment proof, no custom Dapr wrapper, hosted secret/component binding parity) and completed migration of transitional direct Redis coordination to Dapr;
 - SM-4 evidence, with the G1 grant's revocation record and denial check;
 - verified recovery access, capacity, deputy alert delivery and response coverage;
 - the reduced-recovery policy record;

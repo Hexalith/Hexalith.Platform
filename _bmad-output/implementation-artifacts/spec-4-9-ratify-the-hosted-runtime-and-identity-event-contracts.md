@@ -66,7 +66,7 @@ Schema/validator construction may precede issue-step qualification. Acceptance s
 - [ ] `deploy/dapr/eventstore-routing-catalog.json` — generate the hosted catalog through Story 3.3 with actual environment bindings; preserve retention entries.
 - [ ] `deploy/dapr/openbao-secret-contract.yaml` — enumerate value-free environment/static/dynamic namespaces and sole writers from owning declarations.
 - [ ] `docs/contracts/identity-event-capture-lag-v1.md` — record the finite policy decision after measurements, including breach notification to Administrator/deputy.
-- [ ] `references/Hexalith.EventStore/deploy/dapr/production-profile.yaml` — publish complete resolved bytes through the owner flow only after qualification and authenticated ratification; no partial substitute.
+- [ ] `references/Hexalith.EventStore/deploy/dapr/production-profile.yaml` — publish complete resolved bytes through the EventStore 3.19 PR/release flow only after passing Stories 4.5, 4.16 and 4.17 qualification (with exact constituent-digest equality) and EventStore's AD-26 ratification PR (passing qualification CI + maintainer approval/merge); no partial substitute.
 - [ ] `_bmad-output/implementation-artifacts/evidence/4-9/` — retain owner-validator refusal/acceptance cases and actual qualified-input/authority references; resume 9.2 only against accepted inputs.
 
 **Acceptance Criteria:**
@@ -78,6 +78,13 @@ Schema/validator construction may precede issue-step qualification. Acceptance s
 ## November 27 architecture handoff
 
 The [hosted-profile delivery order](../planning-artifacts/sprint-change-proposal-2026-11-27.md#hosted-profile-v2-delivery-order) supersedes the historical caller-order note in the adoption evidence. Story 6.14 consumes the ratified owner v2 inventory before the first release, and 8.17 integrates the evaluator afterward. The Story 4.19 isolated export measurement slice can run before this story ratifies the capture-lag bound. Final staging acceptance consumes that bound. Qualify the common Helm pin against each exact target Kubernetes version and bind that proof separately from Story 4.5's chart evidence. [Helm version support](https://helm.sh/docs/topics/version_skew/)
+
+## November 29 readiness reconciliation
+
+The [November 29 sprint change proposal](../planning-artifacts/sprint-change-proposal-2026-11-29.md) supersedes the retired custom AD-26 ratification-seal wording in this spec's historical notes and in `docs/contracts/hosted-profile-binding-v2.md` / `docs/contracts/ad26-preparation/` (whose bytes remain preserved intact as hash-bound historical records, along with this spec's frozen intent block):
+
+- **AD-26 ratification path:** Follows pinned EventStore AD-26 — a GitHub PR updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` carrying passing qualification CI evidence and explicit maintainer approval/merge (peer review once ≥2 human maintainers exist), followed by canonical `deploy/dapr/production-profile.yaml` publication/validation via PR/release review. Custom ratification seals, `owner-role-registry.json` comments, line-range digests and 24-hour push windows are retired. All technical qualification gates remain binding.
+- **Acyclic qualification sequence:** Stories 4.16 and 4.17 consume explicit pre-ratification candidate inputs (Story 4.5's Dapr candidate lock `eng/helm-qualification/dapr-1.19.2.json`, Builds pins, Stories 4.14–4.15, EventStore 3.21's Kafka-only lock and Platform 4.17's candidate configuration) before this story ratifies `ProductionProfileV2`. This story reconciles exact constituent-digest equality across Stories 4.5, 4.16 and 4.17 before Story 4.22 deploys.
 
 ## Implementation Notes
 
@@ -118,5 +125,5 @@ The [hosted-profile delivery order](../planning-artifacts/sprint-change-proposal
 
 ## Verification
 
-- Next, establish actual qualified inventory, hosted catalog and secret-contract inputs, renewal ownership, measured capture-lag policy and authenticated owner publication against the adopted v2 format. Full 4.9 acceptance remains outstanding; this parent is not ready for full implementation.
+- Next, establish actual qualified inventory (reconciling exact constituent digests from Stories 4.5, 4.16 and 4.17), hosted catalog and secret-contract inputs, renewal ownership, measured capture-lag policy, EventStore's AD-26 ratification PR (passing qualification CI + maintainer approval/merge) and owner PR/release publication of `deploy/dapr/production-profile.yaml` against the adopted v2 format. Full 4.9 acceptance remains outstanding; this parent is not ready for full implementation.
 - Validate exact approved-package hashes and preserved intent, dependency paths, JSON parsing and `git diff --check` under `run-with-temp`. These checks establish preparation consistency only.
