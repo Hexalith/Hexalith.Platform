@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 11-28-2026 10:11
+last_updated: 11-29-2026 05:51
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -150,7 +150,9 @@ development_status:
   #   (renamed to current/base/extensions: 430/28/27 = 485 executions); superseded stale 2026-11-20 view-slice spec after Builds 6.9.1 / v2.9.0.
   # 2026-11-28: applied five review patches. Exact Release verification targets only the latest release, Builds 6.10.0, with Parties 4.0.2 at 4b7fb065.
   #   The earlier 6.9.3 build stopped before xUnit. Builds 6.10.0 supplies the PreparedNativeBuild API.
-  2-14-pin-builds-and-owner-modules-by-released-version: in-progress
+  # 2026-11-29: renegotiated Builds 6.11.0 closeout (c83c733b + review patches): updated HostSources (+ tests) for 5 EventStoreHost files and current count 430->431;
+  #   exact Release verification 431/28/27 = 486 executions (0 skips), 208 Python, pins/locks, 86/14/37 Node/ext, 3/3 --audit-only passed; 2 review patches applied, 3 deferred.
+  2-14-pin-builds-and-owner-modules-by-released-version: review
   epic-2-retrospective: optional
 
   epic-3: in-progress

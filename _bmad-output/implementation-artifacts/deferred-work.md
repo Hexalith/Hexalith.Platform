@@ -2934,3 +2934,13 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-create-the-synthetic-tenant-in-the-complete-run.md`
   summary: Unverified (medium if true) — the realm-path Tenants workload assertion carries no tenant or domain binding claims; confirm the gateway accepts it for the bound submit.
   evidence: PlatformRealmOperatorCredentials ignores the domain argument and issues an unbound assertion, while the runner-key path binds tenant and domain. Slice 4's complete live run (which now owns that acceptance) settles it.
+
+- source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Enroll `PlatformGatewayProtectionTests` in the tuple CI suite profiles so package-mode CI verifies the `EXT-PROTECTION-1` refusal matrix alongside `GatewaySeedSubscriptionTests`.
+  evidence: Story 3.6 commit `7e56ebea` added `src/Hexalith.Platform.EventStoreHost/PlatformGatewayProtection.cs` and `tests/Hexalith.Platform.Composition.Tests/PlatformGatewayProtectionTests.cs` (using `<InternalsVisibleTo>`), and `42abf5b2` added the positive Development-exemption test to `GatewaySeedSubscriptionTests`, but `PlatformGatewayProtectionTests` is not selected in `eng/tuple-ci-{current,base,extension}-suites.json`.
+- source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Enforce LF line endings (`text eol=lf` or `-text`) in `.gitattributes` for `src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj` so `core.autocrlf=true` checkouts preserve its SHA-256-pinned bytes.
+  evidence: `PlatformFixturePackageQualification.HostSources` hashes raw on-disk bytes against the LF SHA-256 (`1883dbd7...`), while `.gitattributes:50` sets only whitespace flags without fixing line endings.
+- source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md`
+  summary: Record digests for all five committed `src/Hexalith.Platform.EventStoreHost/` files in `eng/test-extension-release/qualify-signed-component.py`'s `fixture225-signed-host-component.json` receipt.
+  evidence: `eng/test-extension-release/qualify-signed-component.py:318` currently records only `hostProgramSha256` (`Program.cs`), omitting `Hexalith.Platform.EventStoreHost.csproj`, `FoldersSafeDenialHandler.cs`, `PlatformGatewayProtection.cs`, and `SignedFixtureObservation.cs`.

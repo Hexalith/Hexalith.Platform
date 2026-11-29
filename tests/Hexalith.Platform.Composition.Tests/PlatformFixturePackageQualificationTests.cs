@@ -18,7 +18,16 @@ public sealed class PlatformFixturePackageQualificationTests
         using HostWorkspace workspace = new();
         Directory.CreateDirectory(Path.Combine(workspace.Host, "bin"));
         Directory.CreateDirectory(Path.Combine(workspace.Host, "obj"));
-        PlatformFixturePackageQualification.HostSources(workspace.Options).Count.ShouldBe(5);
+        string[] expectedHostFiles =
+        [
+            "Hexalith.Platform.EventStoreHost.csproj",
+            "FoldersSafeDenialHandler.cs",
+            "PlatformGatewayProtection.cs",
+            "Program.cs",
+            "SignedFixtureObservation.cs",
+        ];
+        PlatformFixturePackageQualification.HostSources(workspace.Options).ShouldBe(
+            expectedHostFiles.Select(name => Digest(Path.Combine(workspace.Host, name))).ToArray());
 
         string shim = Path.Combine(workspace.Root, "shim");
         Directory.CreateDirectory(shim);
@@ -202,8 +211,8 @@ public sealed class PlatformFixturePackageQualificationTests
             string relative = Path.GetDirectoryName(PlatformEventStoreExtensionBindings.HostProject)!;
             Host = Path.Combine(Root, relative);
             Directory.CreateDirectory(Host);
-            foreach (string name in new[] { "Hexalith.Platform.EventStoreHost.csproj", "FoldersSafeDenialHandler.cs", "PlatformGatewayProtection.cs", "Program.cs", "SignedFixtureObservation.cs" })
-                File.Copy(Path.Combine(PlatformTestRepository.Root, relative, name), Path.Combine(Host, name));
+            foreach (string sourceFile in Directory.EnumerateFiles(Path.Combine(PlatformTestRepository.Root, relative)))
+                File.Copy(sourceFile, Path.Combine(Host, Path.GetFileName(sourceFile)));
             PlatformPartiesProofFixture.Git(Root, "init", "-q");
             PlatformPartiesProofFixture.Commit(Root);
             Options = new PlatformCompositionOptions
