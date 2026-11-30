@@ -237,6 +237,18 @@ The [unsigned post-retirement checkpoint](evidence/epic-4/4-1/20261130t164500z-p
 
 All **57** top-level upgrade preparation/prerequisite tests pass (plus 25 metadata tests and 49 native node-recovery tests; 131 total). Both hop gates remain closed/unsigned pending fresh Story 4.0 proofs, live Hop 1 `kubeadm upgrade plan` + host cgroup v2 check, pre-hop disposable storage probes, Forgejo 5-orphaned-objects disposition + authenticated smoke expectations, Administrator approval of `MAINTENANCE-V2.md` SHA-256 and extended outage scope, and Administrator-signed `hop-gate-1.34-to-1.35.json`. Story 4.1 remains `in-progress`.
 
+## Signed Hop 1 closeout — 2026-11-30
+
+Attempt `20261130t1740z-hop1` moved `node1` from Kubernetes `v1.34.9` to `v1.35.11`. The signed closeout at `19:12:17Z` records the node Ready and schedulable, all 30 workload PVC bindings preserved, and the approved post-upgrade checks passing. The Administrator signed the exact V2 procedure, full-outage approval in the hop gate, targeted Typha/CoreDNS recovery authorization, and the hop and workload outcomes. The run satisfied the first-hop storage, quiesce, cordon, drain and recovery checks. See the [sanitized closeout and evidence digests](evidence/epic-4/4-1/20261130t1740z-hop1/summary.md).
+
+The first-hop gate used Story 4.0 recovery run `20261130t174204z` with 112 passing checks and independent readback of 15 immutable objects. Story 4.27's accepted post-retirement recovery and the signed runbook verified against the pinned Administrator key. The first-hop gate's evidence deadline was `2026-12-01T16:00:00Z`. Its approval and results apply to the `1.34 → 1.35` hop.
+
+Story 4.1 remains `in-progress` for the Administrator-selected `1.36.x` target. Hop 2 and the signed overall `upgrade-result.json` are outstanding. Before Hop 2, qualify Calico and Velero for 1.36, verify or upgrade OpenEBS LocalPV, collect fresh post-Hop-1 recovery, preflight, compatibility, storage and workload proofs, and obtain a new signed hop gate. Incorporate the reviewed first-hop DNS/CNI and Dapr startup dependencies into the exact procedure for Hop 2. See the [maintenance handoff](../../eng/kubernetes-upgrade/README.md#hop-2-preparation).
+
+## Local Hop 2 preparation
+
+The [unsigned V3 procedure draft](../../eng/kubernetes-upgrade/MAINTENANCE-V3.md) binds the accepted retirement and signed first-hop closeout to the proposed `1.35 → 1.36` procedure. It carries forward the cordoned Typha/CoreDNS recovery ordering, Dapr Sentry/Placement startup dependency, and isolated workload identity-provider dependency. Local verification authenticated both signed first-hop outcome records and the original Story 4.27 acceptance at its signed time. The Hop 2 readiness receipt still requires fresh recovery, compatibility, storage and workload evidence and Administrator approval. Hop 2 remains closed and story status stays `in-progress`.
+
 ## Review Triage Log
 
 | # | Reviewer | Location | Verdict | Route | Evidence |

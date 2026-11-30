@@ -38,9 +38,68 @@ recovery handoff (earliest overall postflight expiry `2026-12-01T16:00:00Z`;
 etcd/node recovery artifacts valid through `2026-12-01T16:21:00Z`), confirms Story 4.0 run
 `20261129t163256z` is expired past `2026-11-30T16:33:07Z`, refreshes upstream
 targets to `v1.35.11` / `v1.36.7`, clears Hop 1 component compatibility, and flags
-Calico (`v3.31.3`) and Velero (`v1.18.1`) upgrade blockers for Hop 2 (`1.36`). All
-hop gates remain closed and unsigned until fresh Story 4.0 proofs, live preflight,
-storage probes, Forgejo/smoke/procedure approvals, and Administrator signing complete.
+Calico (`v3.31.3`) and Velero (`v1.18.1`) upgrade blockers for Hop 2 (`1.36`).
+At that checkpoint both hop gates were closed and unsigned.
+
+The [signed Hop 1 closeout](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1740z-hop1/summary.md)
+records `node1` Ready and schedulable on `v1.35.11`, 30 preserved workload PVC
+bindings, and passing post-upgrade workload checks. The hop used Story 4.0
+recovery run `20261130t174204z`. Its signed gate and recovery record apply to
+Hop 1. The selected `1.36.x` target is still pending.
+
+## Verify retained prerequisite evidence
+
+The default `--story40-bundle` points to the historical preparation checkpoint.
+Select the recovery bundle for the attempt under review. The Administrator
+approved the exact V2 bytes with a detached signature, so pass its signature
+and the `hexalith-upgrade` trust file together. This example audits the retained
+Hop 1 inputs at the timestamp of the signed gate.
+
+```bash
+hop1_evidence="$HOME/hexalith-upgrade-evidence/evidence/epic-4/4-1/20261130t1740z-hop1"
+python3 -B eng/kubernetes-upgrade/verify_prerequisites.py \
+  --story40-bundle "$HOME/hexalith-recovery-evidence/4-0/20261130t174204z" \
+  --procedure-signature "$hop1_evidence/MAINTENANCE-V2.md.sig" \
+  --procedure-trust "$hop1_evidence/allowed_signers" \
+  --now 2026-11-30T18:29:13Z
+```
+
+Use the wall clock for a new prerequisite evaluation. This verifier checks
+local signatures, bindings, freshness, and the supplied component inventory.
+Its report always has `gateState: closed` and `mutationAuthorized: false`.
+Check the operational attempt's signed gate and closeout for execution state.
+
+## Hop 2 preparation
+
+- [MAINTENANCE-V3.md](MAINTENANCE-V3.md) is the unsigned procedure draft for
+  `1.35 → 1.36`. It binds the historical and V2 procedures, the accepted
+  retirement result, and the signed Hop 1 result and workload closeout.
+- Qualify and upgrade Calico and Velero for Kubernetes 1.36. Verify OpenEBS
+  LocalPV compatibility or qualify its upgrade, then repeat the target API,
+  add-on, admission, and storage checks on the resulting inventory.
+- Bind a newly approved procedure to the refreshed inventory. Preserve the signed
+  V2 bytes and include the first-hop recovery findings in the new approval.
+  During the cordoned checks, wait for the Typha endpoints before testing CoreDNS
+  service connectivity and compare the explicit kubeadm DNS image tag with the
+  target plan. During restoration, submit Dapr Sentry before waiting on Placement
+  readiness and bring the isolated workload identity provider up before its
+  dependents. Require every terminal health check after these dependencies are up.
+- Collect fresh post-Hop-1 Story 4.0 backups and restore proofs, independent
+  immutable readback, external-etcd and node recovery, live target preflight,
+  and storage and workload proofs. Obtain a separate signed `1.35 → 1.36` gate
+  before quiescing workloads. Sign the overall upgrade result after the selected
+  target and workload outcomes are verified.
+
+For a Hop 2 readiness receipt, supply `--hop1-closeout "$hop1_evidence"`
+and `--procedure-trust "$hop1_evidence/allowed_signers"`. Supply the fresh
+component inventory with `--components` and the fresh Story 4.0 bundle with
+`--story40-bundle` when available. Check `hop2BlockingReasons` for current
+prerequisites. The verifier checks the original Story 4.27 signatures and
+bindings at the signed retirement closeout time for historical acceptance.
+The next hop still needs current private native access and fresh post-Hop-1
+recovery evidence. For an approved V3, use `--hop2-procedure-signature` with
+the signature covering the exact bytes with `procedure_approved: true`.
+The receipt stays closed even if all local verification checks pass.
 
 ## Retained two-hop preparation
 
@@ -164,4 +223,4 @@ The historical inventory does not establish today's resource versions, health, F
 
 The [approved correction](../../_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-01.md) introduces [qualification and retirement handoff](../cluster-management/README.md): 4.26 qualifies retirement, 4.27 retires KubeSphere, 4.1 clears its full gate and upgrades, then 4.28 qualifies private Rancher. Rancher installation is not an upgrade prerequisite.
 
-Current `MAINTENANCE.md` and its SHA-256 remain the earlier unapproved proposal. After actual retirement, issue a new revision using the remaining workload/controller/admission census, remove obsolete KubeSphere pause/restart steps, preserve the old digest and bind exact new procedure/outage approval. Collect fresh post-retirement etcd/configuration and current qualifying backup/preflight/smoke evidence before opening the signed hop gate. Planning approval does not waive remaining Forgejo, compatibility/admission, authenticated-smoke or recovery requirements.
+`MAINTENANCE.md` and its SHA-256 identify the original proposal. The Administrator approved the exact `MAINTENANCE-V2.md` digest and full outage for Hop 1 after the post-retirement workload, controller, and admission census. The Hop 2 handoff above records the remaining approvals and proofs.

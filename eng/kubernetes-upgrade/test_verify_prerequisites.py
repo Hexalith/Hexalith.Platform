@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_prerequisites as vp
@@ -722,6 +724,77 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             p2_sym = vp.verify_procedures(r2)
             self.assertIn("successor-procedure-missing", p2_sym["blockingReasons"])
 
+    def test_detached_procedure_approval_requires_exact_runbook_and_trust(self) -> None:
+        relative = Path("eng/kubernetes-upgrade")
+        source = Path(__file__).resolve().parents[2] / relative
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, signers, fp = _create_keypair(
+                root, vp.PINNED_ADMIN_PRINCIPAL, "hexalith-upgrade"
+            )
+            (root / relative).mkdir(parents=True)
+            historical = root / relative / "MAINTENANCE.md"
+            successor = root / relative / "MAINTENANCE-V2.md"
+            historical.write_bytes((source / historical.name).read_bytes())
+            approved = (source / successor.name).read_bytes()
+            successor.write_bytes(approved)
+            approval_copy = root / successor.name
+            approval_copy.write_bytes(approved)
+            _sign(key, "hexalith-upgrade", approval_copy)
+            signature = approval_copy.with_suffix(".md.sig")
+
+            def verify():
+                return vp.verify_procedures(
+                    root,
+                    allowed_signers=signers,
+                    expected_fingerprint=fp,
+                    procedure_signature=signature,
+                )
+
+            self.assertTrue(verify()["successorApproved"])
+            self.assertFalse(
+                vp.verify_procedures(root, allowed_signers=signers, procedure_signature=signature)[
+                    "successorApproved"
+                ]
+            )
+
+            report_path = root / "prerequisites.json"
+            missing = root / "no-evidence"
+            with patch.object(
+                vp, "evaluate_all", partial(vp.evaluate_all, expected_fingerprint=fp)
+            ):
+                exit_code = vp.main(
+                    [
+                        "--project-root", str(root),
+                        "--story40-bundle", str(missing),
+                        "--story40-trust", str(missing),
+                        "--story427-accept", str(missing),
+                        "--story427-postflight", str(missing),
+                        "--story427-trust", str(missing),
+                        "--procedure-signature", str(signature),
+                        "--procedure-trust", str(signers),
+                        "--now", "2026-11-30T17:00:00Z",
+                        "--output", str(report_path),
+                    ]
+                )
+            self.assertEqual(exit_code, 0)
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertTrue(report["procedureVerification"]["successorApproved"])
+            self.assertEqual(report["gateState"], "closed")
+            self.assertFalse(report["mutationAuthorized"])
+
+            historical.write_bytes(b"Changed historical proposal\n")
+            self.assertFalse(verify()["successorApproved"])
+            historical.write_bytes((source / historical.name).read_bytes())
+
+            modified = approved.replace(b"procedure_approved: false", b"procedure_approved: true")
+            successor.write_bytes(modified)
+            approval_copy.write_bytes(modified)
+            _sign(key, "hexalith-upgrade", approval_copy)
+            report = verify()
+            self.assertTrue(report["successorSignatureValid"])
+            self.assertFalse(report["successorApproved"])
+
     # ---- Compatibility & semver tests ----
 
     def test_hop_compatibility_and_semver_edge_cases(self) -> None:
@@ -806,6 +879,95 @@ class VerifyPrerequisitesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             vp.evaluate_hop_compatibility("1.37", vp.DEFAULT_POST_RETIREMENT_COMPONENTS)
 
+    def test_hop2_procedure_requires_its_own_approval_and_exact_hop1_lineage(self) -> None:
+        source = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, signers, fp = _create_keypair(
+                root, vp.PINNED_ADMIN_PRINCIPAL, "hexalith-upgrade"
+            )
+            target = root / "eng/kubernetes-upgrade"
+            target.mkdir(parents=True)
+            for name in ("MAINTENANCE.md", "MAINTENANCE-V2.md", "MAINTENANCE-V3.md"):
+                (target / name).write_bytes((source / name).read_bytes())
+            v2 = target / "MAINTENANCE-V2.md"
+            v3 = target / "MAINTENANCE-V3.md"
+            draft = v3.read_bytes()
+
+            def verify(signature: Path) -> dict:
+                return vp.verify_procedures(
+                    root, allowed_signers=signers, expected_fingerprint=fp,
+                    procedure_signature=signature, hop2=True,
+                )
+
+            _sign(key, "hexalith-upgrade", v2)
+            self.assertFalse(verify(Path(f"{v2}.sig"))["successorSignatureValid"])
+            _sign(key, "hexalith-upgrade", v3)
+            v3_signature = Path(f"{v3}.sig")
+            draft_result = verify(v3_signature)
+            self.assertTrue(draft_result["successorSignatureValid"])
+            self.assertFalse(draft_result["successorApproved"])
+
+            approved = draft.replace(b"procedure_approved: false", b"procedure_approved: true")
+            v3.write_bytes(approved)
+            _sign(key, "hexalith-upgrade", v3)
+            self.assertTrue(verify(v3_signature)["successorApproved"])
+
+            v2.write_bytes(v2.read_bytes() + b"\n")
+            self.assertIn(
+                "successor-procedure-missing-hop-1-lineage",
+                verify(v3_signature)["blockingReasons"],
+            )
+
+    def test_hop1_closeout_rejects_resigned_drift_and_future_records(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, signers, fp = _create_keypair(
+                root, vp.PINNED_ADMIN_PRINCIPAL, "hexalith-upgrade"
+            )
+            outcome = root / "minor-hop-1.34-to-1.35.json"
+            health = root / "post-upgrade-health.json"
+            payload = {"recordedAt": "2026-11-30T19:12:17.025721Z"}
+            with (
+                patch.object(vp, "HOP_1_OUTCOME_SHA256", _write_json(outcome, payload)),
+                patch.object(vp, "HOP_1_HEALTH_SHA256", _write_json(health, payload)),
+            ):
+                for path in (outcome, health):
+                    _sign(key, "hexalith-upgrade", path)
+                now = vp.parse_timestamp("2026-11-30T19:12:18Z")
+                earlier = vp.parse_timestamp("2026-11-30T19:12:17Z")
+                self.assertTrue(vp.verify_hop1_closeout(root, signers, now, fp)["passed"])
+                self.assertFalse(vp.verify_hop1_closeout(root, signers, earlier, fp)["passed"])
+
+                _write_json(health, {**payload, "modified": True})
+                _sign(key, "hexalith-upgrade", health)
+                drift = vp.verify_hop1_closeout(root, signers, now, fp)
+                self.assertFalse(drift["passed"])
+                self.assertTrue(drift["records"][health.name]["signatureValid"])
+
+    def test_hop2_historical_retirement_keeps_current_evidence_requirement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, signers, fp = _create_keypair(
+                root, vp.PINNED_ADMIN_PRINCIPAL, "hexalith-retirement"
+            )
+            acceptance, postflight = self._build_story427_bundle(root, key)
+            document = json.loads(acceptance.read_bytes())
+            document["finishedAt"] = "2026-11-30T16:25:32Z"
+            digest = _write_json(acceptance, document)
+            _sign(key, "hexalith-retirement", acceptance)
+            after_expiry = vp.parse_timestamp("2026-12-02T00:00:00Z")
+            with patch.object(vp, "STORY_427_ACCEPTED_RESULT_SHA256", digest):
+                current = vp.verify_story_427(
+                    acceptance, postflight, signers, after_expiry, expected_fingerprint=fp,
+                )
+                historical = vp.verify_story_427(
+                    acceptance, postflight, signers, after_expiry, expected_fingerprint=fp,
+                    historical_acceptance=True,
+                )
+            self.assertFalse(current["passed"])
+            self.assertTrue(historical["passed"], historical["blockingReasons"])
+
     # ---- read_story_status, evaluate_all & CLI main() tests ----
 
     def test_read_story_status_and_evaluate_all_blockers_and_naive_now(self) -> None:
@@ -848,6 +1010,14 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             self.assertFalse(report["mutationAuthorized"])
             self.assertIn("story-4.0-sprint-status:in-progress", report["hop1BlockingReasons"])
             self.assertIn("story-4.27-sprint-status:in-progress", report["hop1BlockingReasons"])
+            self.assertIn("calico-upgrade-required-for-1.36", report["hop2BlockingReasons"])
+            self.assertIn(
+                "current-private-native-access-and-retirement-clearance-required",
+                report["hop2BlockingReasons"],
+            )
+            self.assertIn(
+                "fresh-post-hop-1-component-inventory-required", report["hop2BlockingReasons"]
+            )
 
     def test_cli_main_flags_and_guards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

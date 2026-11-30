@@ -29,9 +29,14 @@ PINNED_ADMIN_KEY_FINGERPRINT = "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TC
 HISTORICAL_MAINTENANCE_SHA256 = (
     "834be8225ca05175e7cbf7c6d4ee35324401c196002002269223b9000a97d8b5"
 )
+DETACHED_APPROVAL_MAINTENANCE_SHA256 = (
+    "da7b0074131c6caea2759e0e4e974f5dbe1414b4b92ec0d773e3ee8e1460f1e7"
+)
 STORY_427_ACCEPTED_RESULT_SHA256 = (
     "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
 )
+HOP_1_OUTCOME_SHA256 = "dc2d66ed33c6586c5526f69e748a040d83b19f75db26c016d1aaa4b8f6fd58fb"
+HOP_1_HEALTH_SHA256 = "a8b9b582557b17386076c92d146dd8001bd2ae84e6ed7f9a73741bdd821fa317"
 
 STORY_40_SIGNED_FILES = (
     "policy/recovery-policy.json",
@@ -487,6 +492,7 @@ def verify_story_427(
     principal: str = PINNED_ADMIN_PRINCIPAL,
     namespace: str = "hexalith-retirement",
     expected_fingerprint: str = PINNED_ADMIN_KEY_FINGERPRINT,
+    historical_acceptance: bool = False,
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
     reasons: list[str] = []
@@ -558,6 +564,19 @@ def verify_story_427(
         else:
             postflight_hashes_complete = False
 
+    accept_doc = parsed_docs.get("accept-result.json", {})
+    if historical_acceptance:
+        finished_at = parse_timestamp(accept_doc.get("finishedAt"))
+        if (
+            all_signatures_valid
+            and records["accept-result.json"].get("sha256") == STORY_427_ACCEPTED_RESULT_SHA256
+            and finished_at is not None
+            and finished_at <= now
+        ):
+            now = finished_at
+        else:
+            reasons.append("story-4.27-pinned-historical-acceptance-invalid")
+
     ret_acc = parsed_docs.get("retirement-acceptance.json", {})
     ret_acc_sha = records.get("retirement-acceptance.json", {}).get("sha256")
     ret_acc_exp = parse_timestamp(ret_acc.get("expiresAt"))
@@ -581,7 +600,6 @@ def verify_story_427(
     if not ret_acceptance_ok:
         reasons.append("story-4.27-retirement-acceptance-invalid-or-expired")
 
-    accept_doc = parsed_docs.get("accept-result.json", {})
     outcome = accept_doc.get("outcome") if isinstance(accept_doc.get("outcome"), dict) else {}
     out_inputs = outcome.get("postflightInputs")
     out_inputs_ok = (
@@ -827,10 +845,13 @@ def verify_procedures(
     namespace: str = "hexalith-upgrade",
     expected_fingerprint: str = PINNED_ADMIN_KEY_FINGERPRINT,
     expected_story427_accept_sha256: str = STORY_427_ACCEPTED_RESULT_SHA256,
+    procedure_signature: Path | None = None,
+    hop2: bool = False,
 ) -> dict[str, Any]:
     reasons: list[str] = []
     hist_path = project_root / "eng/kubernetes-upgrade/MAINTENANCE.md"
-    succ_path = project_root / "eng/kubernetes-upgrade/MAINTENANCE-V2.md"
+    v2_path = hist_path.with_name("MAINTENANCE-V2.md")
+    succ_path = hist_path.with_name("MAINTENANCE-V3.md") if hop2 else v2_path
 
     hist_raw = _read_regular_file(hist_path)
     hist_sha = sha256_bytes(hist_raw) if hist_raw is not None else None
@@ -844,6 +865,7 @@ def verify_procedures(
     succ_binds_s427 = False
     succ_frontmatter_approved = False
     succ_sig_valid = False
+    hop2_lineage_bound = False
 
     if succ_raw is None:
         reasons.append("successor-procedure-missing")
@@ -868,8 +890,21 @@ def verify_procedures(
                 reasons.append("successor-procedure-missing-historical-digest")
             if not succ_binds_s427:
                 reasons.append("successor-procedure-missing-story-4.27-acceptance-digest")
+            if hop2:
+                v2_raw = _read_regular_file(v2_path)
+                hop2_lineage_bound = (
+                    v2_raw is not None
+                    and sha256_bytes(v2_raw) == DETACHED_APPROVAL_MAINTENANCE_SHA256
+                    and fm.get("previous_procedure_sha256") == DETACHED_APPROVAL_MAINTENANCE_SHA256
+                    and fm.get("bound_previous_hop_sha256") == HOP_1_OUTCOME_SHA256
+                    and fm.get("bound_previous_health_sha256") == HOP_1_HEALTH_SHA256
+                    and fm.get("source_minor") == "1.35"
+                    and fm.get("target_minor") == "1.36"
+                )
+                if not hop2_lineage_bound:
+                    reasons.append("successor-procedure-missing-hop-1-lineage")
 
-        sig_path = Path(f"{succ_path}.sig")
+        sig_path = procedure_signature or Path(f"{succ_path}.sig")
         if allowed_signers is not None:
             trust_ok, _ = verify_allowed_signers_fingerprint(
                 allowed_signers, principal, namespace, expected_fingerprint
@@ -879,10 +914,19 @@ def verify_procedures(
                     allowed_signers, principal, namespace, succ_raw, sig_path
                 )
 
+    # An external approval is valid only for the immutable runbook approved in the
+    # incident channel. Keep normal signed-frontmatter approval for later runbooks.
+    if hop2:
+        approval_bound = hop2_lineage_bound and succ_frontmatter_approved
+    else:
+        approval_bound = succ_sha == DETACHED_APPROVAL_MAINTENANCE_SHA256 or (
+            procedure_signature is None and succ_frontmatter_approved
+        )
     succ_approved = (
-        succ_binds_hist
+        hist_preserved
+        and succ_binds_hist
         and succ_binds_s427
-        and succ_frontmatter_approved
+        and approval_bound
         and succ_sig_valid
     )
     if not succ_approved:
@@ -898,6 +942,51 @@ def verify_procedures(
         "successorApproved": succ_approved,
         "blockingReasons": reasons,
     }
+
+
+def verify_hop1_closeout(
+    directory: Path | None,
+    allowed_signers: Path,
+    now: datetime,
+    expected_fingerprint: str = PINNED_ADMIN_KEY_FINGERPRINT,
+) -> dict[str, Any]:
+    now = _require_aware_utc(now)
+    records: dict[str, dict[str, Any]] = {}
+    reasons: list[str] = []
+    if directory is None:
+        reasons.append("signed-hop-1-closeout-directory-required")
+    else:
+        principal = PINNED_ADMIN_PRINCIPAL
+        namespace = "hexalith-upgrade"
+        trust_ok, _ = verify_allowed_signers_fingerprint(
+            allowed_signers, principal, namespace, expected_fingerprint
+        )
+        if not trust_ok:
+            reasons.append("hop-1-closeout-trust-root-invalid")
+        for name, pinned_digest in (
+            ("minor-hop-1.34-to-1.35.json", HOP_1_OUTCOME_SHA256),
+            ("post-upgrade-health.json", HOP_1_HEALTH_SHA256),
+        ):
+            raw = _read_regular_file(directory / name)
+            digest = sha256_bytes(raw) if raw is not None else None
+            signature_valid = False
+            recorded = None
+            if raw is not None:
+                document = _load_json_object(raw)
+                if document is not None:
+                    recorded = parse_timestamp(document.get("recordedAt"))
+                if trust_ok:
+                    signature_valid, _ = verify_ssh_signature_bytes(
+                        allowed_signers, principal, namespace, raw, directory / f"{name}.sig"
+                    )
+            accepted = (
+                signature_valid and digest == pinned_digest
+                and recorded is not None and recorded <= now
+            )
+            if not accepted:
+                reasons.append(f"hop-1-closeout-record-invalid:{name}")
+            records[name] = {"sha256": digest, "signatureValid": signature_valid}
+    return {"passed": not reasons, "records": records, "blockingReasons": reasons}
 
 
 def evaluate_hop_compatibility(
@@ -1082,6 +1171,10 @@ def evaluate_all(
     now: datetime,
     components: dict[str, Any] | None = None,
     expected_fingerprint: str = PINNED_ADMIN_KEY_FINGERPRINT,
+    procedure_signature: Path | None = None,
+    procedure_trust: Path | None = None,
+    hop2_procedure_signature: Path | None = None,
+    hop1_closeout: Path | None = None,
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
     sprint_path = project_root / "_bmad-output/implementation-artifacts/sprint-status.yaml"
@@ -1104,23 +1197,46 @@ def evaluate_all(
     accept_sha = s427_res["records"].get("accept-result.json", {}).get("sha256")
     proc_res = verify_procedures(
         project_root,
-        allowed_signers=story427_trust,
+        allowed_signers=procedure_trust or story427_trust,
         expected_fingerprint=expected_fingerprint,
         expected_story427_accept_sha256=(
             accept_sha if _is_nonempty_str(accept_sha) else STORY_427_ACCEPTED_RESULT_SHA256
         ),
+        procedure_signature=procedure_signature,
+    )
+    hop2_retirement = verify_story_427(
+        story427_accept,
+        story427_postflight,
+        story427_trust,
+        now,
+        expected_fingerprint=expected_fingerprint,
+        historical_acceptance=True,
+    )
+    hop2_proc = verify_procedures(
+        project_root,
+        allowed_signers=procedure_trust or story427_trust,
+        expected_fingerprint=expected_fingerprint,
+        procedure_signature=hop2_procedure_signature,
+        hop2=True,
+    )
+    hop1_closeout_res = verify_hop1_closeout(
+        hop1_closeout,
+        procedure_trust or story427_trust,
+        now,
+        expected_fingerprint=expected_fingerprint,
     )
 
     comp = components if components is not None else dict(DEFAULT_POST_RETIREMENT_COMPONENTS)
     hop1_compat = evaluate_hop_compatibility("1.35", comp)
     hop2_compat = evaluate_hop_compatibility("1.36", comp)
 
-    blocking: list[str] = []
+    common_blocking: list[str] = []
     if s40_status != "done":
-        blocking.append(f"story-4.0-sprint-status:{s40_status}")
+        common_blocking.append(f"story-4.0-sprint-status:{s40_status}")
     if s427_status != "done":
-        blocking.append(f"story-4.27-sprint-status:{s427_status}")
-    blocking.extend(s40_res["blockingReasons"])
+        common_blocking.append(f"story-4.27-sprint-status:{s427_status}")
+    common_blocking.extend(s40_res["blockingReasons"])
+    blocking = common_blocking.copy()
     blocking.extend(s427_res["blockingReasons"])
     blocking.extend(proc_res["blockingReasons"])
     blocking.extend([f"hop-1.35:{r}" for r in hop1_compat["blockingReasons"]])
@@ -1133,6 +1249,21 @@ def evaluate_all(
             "administrator-signed-hop-gate-pending",
         ]
     )
+    hop2_blocking = [
+        *common_blocking,
+        *hop2_retirement["blockingReasons"],
+        *hop2_proc["blockingReasons"],
+        *hop1_closeout_res["blockingReasons"],
+        *hop2_compat["blockingReasons"],
+        "fresh-post-hop-1-story-4.0-recovery-and-independent-readback-required",
+        "current-private-native-access-and-retirement-clearance-required",
+        "fresh-post-hop-1-etcd-isolated-restore-and-node-recovery-required",
+        "live-hop-2-target-preflight-and-complete-api-addon-qualification-required",
+        "fresh-pre-hop-2-storage-and-workload-health-required",
+        "approved-hop-2-outage-owners-and-signed-hop-gate-required",
+    ]
+    if components is None:
+        hop2_blocking.append("fresh-post-hop-1-component-inventory-required")
 
     return {
         "schemaVersion": 1,
@@ -1147,12 +1278,16 @@ def evaluate_all(
         "story40Verification": s40_res,
         "story427Verification": s427_res,
         "procedureVerification": proc_res,
+        "hop1CloseoutVerification": hop1_closeout_res,
+        "hop2Story427HistoricalAcceptanceVerified": hop2_retirement["passed"],
+        "hop2ProcedureVerification": hop2_proc,
         "compatibility": {
             "hop1_1_34_to_1_35": hop1_compat,
             "hop2_1_35_to_1_36": hop2_compat,
         },
         "hop1BlockingReasons": blocking,
         "hop2AdditionalBlockers": hop2_compat["blockingReasons"],
+        "hop2BlockingReasons": hop2_blocking,
     }
 
 
@@ -1201,6 +1336,26 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional ISO-8601 timezone-aware timestamp override for deterministic verification",
     )
+    parser.add_argument(
+        "--procedure-signature",
+        type=Path,
+        help="Detached approval of the pinned MAINTENANCE-V2.md bytes, kept outside Git",
+    )
+    parser.add_argument(
+        "--procedure-trust",
+        type=Path,
+        help="Administrator allowed_signers file for the hexalith-upgrade namespace",
+    )
+    parser.add_argument(
+        "--hop2-procedure-signature",
+        type=Path,
+        help="Detached signature for the exact approved MAINTENANCE-V3.md bytes",
+    )
+    parser.add_argument(
+        "--hop1-closeout",
+        type=Path,
+        help="Local directory containing the signed Hop 1 outcome and workload closeout",
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
 
@@ -1237,6 +1392,10 @@ def main(argv: list[str] | None = None) -> int:
         story427_trust=args.story427_trust,
         now=now,
         components=components,
+        procedure_signature=args.procedure_signature,
+        procedure_trust=args.procedure_trust,
+        hop2_procedure_signature=args.hop2_procedure_signature,
+        hop1_closeout=args.hop1_closeout,
     )
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output is not None:
