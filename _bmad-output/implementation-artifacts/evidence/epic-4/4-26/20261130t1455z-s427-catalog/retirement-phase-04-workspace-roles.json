@@ -1,0 +1,78 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-admin",
+      "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-regular",
+      "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-self-provisioner",
+      "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-viewer",
+      "rbac.authorization.k8s.io/v1/ClusterRole/-/kubesphere:iam:system-workspace:system-workspace-admin",
+      "rbac.authorization.k8s.io/v1/ClusterRole/-/kubesphere:iam:system-workspace:system-workspace-regular",
+      "rbac.authorization.k8s.io/v1/ClusterRole/-/kubesphere:iam:system-workspace:system-workspace-self-provisioner",
+      "rbac.authorization.k8s.io/v1/ClusterRole/-/kubesphere:iam:system-workspace:system-workspace-viewer"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 4,
+  "phase": "workspace-roles",
+  "phaseAllowlistSha256": "602fc99a2ee332b54a81d98d609811c0b6111db1165fc160cd20ef5df8579da3",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-admin",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1222",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "59188937067cd32ef9b4ad14cc4f355e47c1fe612d3115bab244abf4e792a63c",
+      "reviewedResourceVersion": "1222",
+      "strictReviewedResourceVersion": false,
+      "uid": "b0e518bf-abf7-458b-a95a-47bec36cb12c"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-regular",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1234",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "a8cb5c80e63e6c1610e03bbed8e0692db41b8dd35aa3e3b6f41a3052880dc5b7",
+      "reviewedResourceVersion": "1234",
+      "strictReviewedResourceVersion": false,
+      "uid": "228f3d68-d9a4-4a1c-8295-f8bcd908608a"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-self-provisioner",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1244",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "fad7e8d35efdba8bacaaba51eaeb0d5ec4b0dd819bf23fec1a00e78bfe661cde",
+      "reviewedResourceVersion": "1244",
+      "strictReviewedResourceVersion": false,
+      "uid": "c1cdc0dc-01c1-43ec-a9d6-edb6e5bdb63a"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/WorkspaceRole/-/system-workspace-viewer",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1257",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "ee6928bf608ab78a34d8771177ff72c44d306fddfb8051918e9642c2be8a20b5",
+      "reviewedResourceVersion": "1257",
+      "strictReviewedResourceVersion": false,
+      "uid": "8892c3a7-dded-4f11-8422-9f94635570d3"
+    }
+  ],
+  "settled": true
+}

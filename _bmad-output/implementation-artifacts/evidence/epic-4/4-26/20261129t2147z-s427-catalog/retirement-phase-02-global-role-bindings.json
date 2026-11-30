@@ -1,0 +1,88 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/admin",
+      "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/anonymous",
+      "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/authenticated",
+      "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/ks-console",
+      "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/pre-registration",
+      "rbac.authorization.k8s.io/v1/ClusterRoleBinding/-/admin-cluster-admin"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 2,
+  "phase": "global-role-bindings",
+  "phaseAllowlistSha256": "920ea02699b8497aa6a4546ace5f774d4f23d87e64fb8c5934425d8258415a3b",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/admin",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1142",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "b4a74142fc9c25a7e2b80e852c6bee4c249ae39cfad086bd79eae993692e014b",
+      "reviewedResourceVersion": "1142",
+      "strictReviewedResourceVersion": false,
+      "uid": "ef61f9c6-186e-41c5-a4d3-55373b7a517f"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/anonymous",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1155",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "67efa804dd196816ce82cbee12d72482be3e348cd11936ccd9e6ffac5aae911e",
+      "reviewedResourceVersion": "1155",
+      "strictReviewedResourceVersion": false,
+      "uid": "adc17934-196c-4fac-84a5-f7fe80732086"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/authenticated",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1159",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "a9184cb9371fe9ab5214f6386f7b2ec571eeca9954a2bf47ef879ca7270c4399",
+      "reviewedResourceVersion": "1159",
+      "strictReviewedResourceVersion": false,
+      "uid": "221bb71b-adc7-4965-bf74-79bfd1e6f581"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/ks-console",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1165",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "ead5292435fdc0df9c8954c750c6a1175c7f56bdb100b84506d3d6eb401b50f8",
+      "reviewedResourceVersion": "1165",
+      "strictReviewedResourceVersion": false,
+      "uid": "06e18b12-0fa6-4b5a-8b69-fbff0800e3c9"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/GlobalRoleBinding/-/pre-registration",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1139",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "52c18708294b11db681df118bb5b35befbf3db324385094f4ff4d199f9170411",
+      "reviewedResourceVersion": "1139",
+      "strictReviewedResourceVersion": false,
+      "uid": "218d8907-0854-4173-866b-1c18b5434714"
+    }
+  ],
+  "settled": true
+}

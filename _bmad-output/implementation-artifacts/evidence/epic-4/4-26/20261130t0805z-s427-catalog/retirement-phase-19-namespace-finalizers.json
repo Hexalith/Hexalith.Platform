@@ -1,0 +1,81 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "namespace-finalizer",
+  "order": 19,
+  "phase": "namespace-finalizers",
+  "phaseAllowlistSha256": "e504513cd5f312b0890e064c968c7ef4589f4177df8692ab95060af04fd73768",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/kube-system",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1597",
+      "uid": "0010758d-3256-4d96-b0be-71b58a4d25b0"
+    },
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/kubesphere-system",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1428",
+      "uid": "321e95df-f1cc-4641-99bd-ea2b32b4eccd"
+    },
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/kube-public",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1565",
+      "uid": "7f88ae73-c4e4-4cd2-98ed-c17bb744f509"
+    },
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/kube-node-lease",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1536",
+      "uid": "940a2753-360f-42fd-b789-eb0f0be65713"
+    },
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/kubesphere-controls-system",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1478",
+      "uid": "9bec69f4-05f1-4a5c-af38-821d84bf3286"
+    },
+    {
+      "deleteRequested": false,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "object": "v1/Namespace/-/default",
+      "otherFinalizersRetained": [],
+      "outcome": "namespace-retained-named-finalizer-removed",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1505",
+      "uid": "b127f963-a4dc-4c0e-b069-9eb38a55afe0"
+    }
+  ],
+  "settled": true
+}

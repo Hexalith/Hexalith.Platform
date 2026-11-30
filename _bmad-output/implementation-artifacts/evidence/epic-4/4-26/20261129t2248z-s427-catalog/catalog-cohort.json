@@ -1,0 +1,22 @@
+{
+  "applicationPayload": "synthetic metadata only; unreachable loopback URLs",
+  "applicationVersionFinalizer": "application.kubesphere.io/cleanup",
+  "ownerGraph": "Repo -> 27 Applications -> 90 ApplicationVersions",
+  "productionAccepted": false,
+  "retainedCategoryFinalizer": "categories.application.kubesphere.io/finalizer",
+  "schema": "actual chart application.kubesphere.io/v2 CRDs",
+  "sourceCounts": {
+    "Application": 27,
+    "ApplicationVersion": 90,
+    "Category": 1,
+    "Repo": 1
+  },
+  "sourceCredentialsOrValuesImported": false,
+  "sourceInventorySha256": "2e64dbc049673a19e6195ba60d68e0170a45faf2557fbd98f3b33a0eea08bb63",
+  "syntheticCounts": {
+    "Application": 27,
+    "ApplicationVersion": 90,
+    "Category": 1,
+    "Repo": 1
+  }
+}

@@ -1,0 +1,1443 @@
+{
+  "attemptId": "s427-plan-20261130t105106z",
+  "automaticRecoveryPerformed": false,
+  "completedPhases": [],
+  "finishedAt": "2026-11-30T10:52:22Z",
+  "incidentDecisionRequired": false,
+  "mutationRequests": 0,
+  "outcome": {},
+  "productionRetirementAccepted": false,
+  "rawExports": [
+    {
+      "ciphertextSha256": "47eaf1132f183ce47948a8db4a1dbe50d5668790f78c556504b478cd2aa6ed43",
+      "file": "resolved-config-00001.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d56e0fa78fae2b618742ef0f4bcd6f7abb6ea15f21fce8972d16f129b0836ca8",
+      "file": "census-0001-0001-versions.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ab6a2f2e3728be366e9bf857d04cc981a97686357aff73d49d2dd4a13a71f318",
+      "file": "census-0001-0002-native-config.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ff397e254ba7d59dd25ca3d63b8f6a47a4054b2b56c55bd37b083e9864f24ae7",
+      "file": "census-0001-native-credential-custody.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8ec1fecbaab7efe4f19aca1a2260931be3e91e97369f53361e0cb0260f68d67b",
+      "file": "census-0001-0003-core-discovery.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6448ecd61ad3ebb638f66e9923a9466b19a0cbddc4f771dbfc78125c1d70c95b",
+      "file": "census-0001-0004-group-discovery.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "688aaf31a3e874d7baff9e4fa3ae68f3f66ee6ad6bf53e3b633d1bbc197ef29b",
+      "file": "census-0001-0005-discovery-apiregistration-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3ad7517f66d8230cfbef01b8d52e504076d46bd14b580bcd3ca0392b52ec7f74",
+      "file": "census-0001-0006-discovery-apps-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "58283486b5feb0c11c1b4fe322723f9a19090ee2d754bbf717769d7041b66f09",
+      "file": "census-0001-0007-discovery-events-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "aa89fec1dfe79ad080b837d9fd92fcb8043247ff67feb4e63ff217c1af2d9829",
+      "file": "census-0001-0008-discovery-authentication-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0f5e2d418bece1bbfd80aceedeaf415e5e41b62e9a65172eebb80c2b356960b9",
+      "file": "census-0001-0009-discovery-authorization-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1f62111e0c01641e10d89098c84ce31c81cc1d78fcdd3ec43df763ceaf3563a7",
+      "file": "census-0001-0010-discovery-autoscaling-v2.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c6e549c3d4697b2c742ec24d33ee89fd3583e6f41d692e44a448975eb9d0d2bb",
+      "file": "census-0001-0011-discovery-batch-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "29419f7c4a3e9c13369fd519339b649f356e6fe73169154414c011de65081d24",
+      "file": "census-0001-0012-discovery-certificates-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ecd69807cc1579c003f7a3ee07d4c4764c61fb232adc0db41b7f85a77db6f461",
+      "file": "census-0001-0013-discovery-networking-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c058b5b7266494d27b98188e5cfe6b9962c2b1e35e0c6d7d970f58372faedc91",
+      "file": "census-0001-0014-discovery-policy-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8e5fd3d6c406c03b674f03b5bce098549a59184c8429521b4df0d08a9710720a",
+      "file": "census-0001-0015-discovery-rbac-authorization-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b12931c5f47648ba915ceb1ef2d2679b7da80be6636f13c6d5e024491db3d010",
+      "file": "census-0001-0016-discovery-storage-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "354e7ab771c1fd47e9daf18bc2a185867bb8aba61710aa9ba6f5166eb6b89efc",
+      "file": "census-0001-0017-discovery-admissionregistration-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "554eda2933b8800cf69519b702707f103d3ff225fbe0f3a394955d5704727a39",
+      "file": "census-0001-0018-discovery-apiextensions-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4a1d87230f9fe97c11cd2e7ba7d49c00128b273686e183b2e2c67e691a8b1d1e",
+      "file": "census-0001-0019-discovery-scheduling-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4f343800664461f7bf0d50a2142b3ad05d043d4c9ddc994aa1b0d3d2529073cf",
+      "file": "census-0001-0020-discovery-coordination-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e334d99abf8b511da4ac10ae6a82209eef864ae01829c629a1ae0586935f1316",
+      "file": "census-0001-0021-discovery-node-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2391ddffd93040c88f3d014c26a4553d331df398b83c472f76945e189fc59cfb",
+      "file": "census-0001-0022-discovery-discovery-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7017ace791d13685a64880f01d5c8d6b3dfb307f8a0685cdf5b703cfe7ebf1d5",
+      "file": "census-0001-0023-discovery-resource-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f691b47343c159d719385e98a0e72be1e8b417197b12ca0010b434d7881086ce",
+      "file": "census-0001-0024-discovery-flowcontrol-apiserver-k8s-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4aec6db22785f07447f525c1b43d0b87c06e92abac272a91e4f83ec77ff40392",
+      "file": "census-0001-0025-discovery-projectcalico-org-v3.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3347c96bed848dcc178255b15832704d1e255fbf819f4c955b2ab82d50adba83",
+      "file": "census-0001-0026-discovery-acme-cert-manager-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a7e40bca39e120e96acab1e1da0f12deca927f7026ef7328a85c64df90b20e7c",
+      "file": "census-0001-0027-discovery-barmancloud-cnpg-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d0a1c1f43e3a3c10ea890f28c118e17adb5322f64d21a244f6ddd309c8b23950",
+      "file": "census-0001-0028-discovery-cert-manager-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "cfe33c25d3f2df36f901176855c75fe1f13576f22327ad761bea56acacd3c4d4",
+      "file": "census-0001-0029-discovery-crd-projectcalico-org-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9f66db78c0985f091520b7cded39fa3b4deba01e7c410e1d4c87ee2b1bf2ecb4",
+      "file": "census-0001-0030-discovery-operator-tigera-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8fcc8d8df7f9a8b44578b00306ec70bfc4f89657e23e19272d815117161e478a",
+      "file": "census-0001-0031-discovery-postgresql-cnpg-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a4ca66ad644824da8580bc4ed7fb3a1e2da88e3498e162285bb7055aae99ae23",
+      "file": "census-0001-0032-discovery-tenant-kubesphere-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8a534efaae5b52c1b6cc200f87a1714a5825121c0033b9befb930d9a48330e2f",
+      "file": "census-0001-0033-discovery-velero-io-v1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c735318147691166f4d1877627c4bd72d34c50615872ca595130252f6bc659a4",
+      "file": "census-0001-0034-discovery-cluster-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9cfde89a7d55957ba0c332498cc1b9782e0fcbe890400b35f93ce9e221a56ace",
+      "file": "census-0001-0035-discovery-dapr-io-v2alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e174ece562227f921591034b446e2b7235e597541f20a43a52d73f9bd415c126",
+      "file": "census-0001-0036-discovery-extensions-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bc6e42098e932f442225fb33831af3891bfe94adf7dfc6bf780a4952ae1ee6ec",
+      "file": "census-0001-0037-discovery-hub-traefik-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0a3ab0fd0ed389f7639ee451c3bdf996a355a663745929611b747d4102fe6ec2",
+      "file": "census-0001-0038-discovery-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b354d7c8d6ec1b3a77d7d0efdd190b3df8b4c1a6c738f43bbcb0a7cfebf99594",
+      "file": "census-0001-0039-discovery-marketplace-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "cbb441c853843f6f9d2d0a07da65e843af1f93561e086ed38540d2ee42a344b0",
+      "file": "census-0001-0040-discovery-policy-networking-k8s-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a71e6c1cac02b50fafb0c6891b070e000bc95490df8b042d5da42be611f8f9f7",
+      "file": "census-0001-0041-discovery-storage-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "12bb66596b9d9aa9dfa67e39d888bf098b2cd12b5234d1727a3ae3c42aa259c3",
+      "file": "census-0001-0042-discovery-traefik-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a8761cca4708ca56cab65e4dd6eb3e11283c1aae6f1c7c263c91063f530102b0",
+      "file": "census-0001-0043-discovery-gateway-kubesphere-io-v1alpha2.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "20e66298d6d10b7c775083230e9bc21d5838958ab8193ce58372423d351aa053",
+      "file": "census-0001-0044-discovery-iam-kubesphere-io-v1beta1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9dfe5f0a79af2e92ac55af7e4b8367f0752a3699d66952148d2fa8ec95aa2fbf",
+      "file": "census-0001-0045-discovery-quota-kubesphere-io-v1alpha2.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f11830ceb1d430449ffbf03588a9c392fd5c21dae18fafa9e42549d10591eb41",
+      "file": "census-0001-0046-discovery-app-k8s-io-v1beta1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6d22e9d7866ae95c7a2c1e4108601476ce4ff2d834fdab7861fb15f5f2d66c5d",
+      "file": "census-0001-0047-discovery-application-kubesphere-io-v2.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1de7d1de7b32b0fa134493383a8ba2de91fa5d0c95c5a3e14acb510d6fe458d7",
+      "file": "census-0001-0048-discovery-metrics-k8s-io-v1beta1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5357de21e87761b7533a7ce7b4a3692386255ebb25445a4e98cedffbaaf6b8f2",
+      "file": "census-0001-0049-list-v1-configmaps-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ccbbdf062556b7d7555c0b18f488fc31925b3a9e85a929ca0883da417c2e436b",
+      "file": "census-0001-0050-list-v1-endpoints-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7937f1d77f3bfd496903240de8d2b9fd331de160c5b139bec2e608529b993bcb",
+      "file": "census-0001-0051-list-v1-events-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a559dc12e651430554c28f6175b07387c8b88069d762ea3c3cd98107cfb87784",
+      "file": "census-0001-0052-list-v1-limitranges-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1be1750c44cbfe0fbddfc7d8903896865c2564afbc0015eb8e3de133a6cd4446",
+      "file": "census-0001-0053-list-v1-namespaces-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9ad6378a78e4cc99f6f01645d14e3852730b86504777d900282e3811854f3023",
+      "file": "census-0001-0054-list-v1-nodes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fac04b6ecea9a3b7bac13534e30575cf0b3683f750bab0745d696149c1c2cd1b",
+      "file": "census-0001-0055-list-v1-persistentvolumeclaims-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a1a8fd625ac75275c6fdc8956d58bb3dcfa26e682a1b5fb83725db091ebffe4c",
+      "file": "census-0001-0056-list-v1-persistentvolumes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3a2e6d39895bcae7dc0dd36eccdc1e04a3d5e1581af5cade84f370717b1960e6",
+      "file": "census-0001-0057-list-v1-pods-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3024ed9b9d74023c601d955280efc2ac0bc14b1ac578935c8766e7d165f8c8d7",
+      "file": "census-0001-0058-list-v1-podtemplates-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "db77cdebb9c925be916f227f045706c988a06975e7adbbcda369bcb2140adb53",
+      "file": "census-0001-0059-list-v1-replicationcontrollers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "11f606a04db17cf62b02e3cd20286d043681514b132648ab74eec9e0aaa74663",
+      "file": "census-0001-0060-list-v1-resourcequotas-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6f6899268ef91f29620e95aaf299ddabf7a1ac16a91c17364d950d4aa6a2a8df",
+      "file": "census-0001-0061-list-v1-secrets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "684f15fb8fd5a8b523b7a989b13ebb0cde5b20a4ffc7cf338d125e981542f2d0",
+      "file": "census-0001-0062-list-v1-serviceaccounts-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a899f4f7106c88b2f0c1a88a8a6b9407d61eb2b3399c277d3272a23f470aee78",
+      "file": "census-0001-0063-list-v1-services-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8bea74c90390d7646d9f9013445433a4d3a568a2a7b6bf4ca9c713841f1e0d8d",
+      "file": "census-0001-0064-list-apiregistration-k8s-io-v1-apiservices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "14c6bf0b319e835232674b65101bd58ee708ac366b52f8d652ead4807a0e2d32",
+      "file": "census-0001-0065-list-apps-v1-controllerrevisions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d9bc1d067bb94d722529526ce9a5af5eb35a7ada186193d1c73d292858f39d14",
+      "file": "census-0001-0066-list-apps-v1-daemonsets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f2f419ea1dd6311b3cc96db0a18306b48c5d99634ea71b9e4363d0240f5ad088",
+      "file": "census-0001-0067-list-apps-v1-deployments-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e2f16164633aa7b0ed9ed902826aff4db3df6477b62a152665236f6a6b320e0e",
+      "file": "census-0001-0068-list-apps-v1-replicasets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "31e8f6da447c3ce28f71e229594c6be617ad9438cec543aad1d3c9fea9b3ebb4",
+      "file": "census-0001-0069-list-apps-v1-statefulsets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "30e9198bc71050318b9496de7e75e334f8edb374abde5e2c3bcb3a876bab936f",
+      "file": "census-0001-0070-list-events-k8s-io-v1-events-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7d389402a623448db583836102df8f56cf034b7f98cecf8566f1248cd0d3b9ab",
+      "file": "census-0001-0071-list-autoscaling-v2-horizontalpodautoscalers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fbeebddf4b5b93fcdb9ffa674108440224caa461dac21cf091a1a23c7a39dcfa",
+      "file": "census-0001-0072-list-batch-v1-cronjobs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "99310959324fe9f566007898f77acc07e5650de0bd1ea68302b780447a893898",
+      "file": "census-0001-0073-list-batch-v1-jobs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6c2b95582f99be49376fd672f4f62b038fd76aa5e95509ec6bc52573376f9b6b",
+      "file": "census-0001-0074-list-certificates-k8s-io-v1-certificatesigningrequests-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0f3b879b12f4aa462039ab3418a366a3837dca4261ec741db477bd69f453edca",
+      "file": "census-0001-0075-list-networking-k8s-io-v1-ingressclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ae06168ce379692633d095b7e4424deebc9abd0cf823467d96239c0ca6aaaa9d",
+      "file": "census-0001-0076-list-networking-k8s-io-v1-ingresses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ebf895a3eb3e96296a909961de582158226f9fab4de4a9b73f37fcc682b38fdf",
+      "file": "census-0001-0077-list-networking-k8s-io-v1-ipaddresses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "12b25b0dff7ac23402a2478cc7d60ac0a84a699826a910942212b2053c803326",
+      "file": "census-0001-0078-list-networking-k8s-io-v1-networkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4753ff7979cdef9643ae377333902b99f83277dce603ec52cb55a27f7f5657f2",
+      "file": "census-0001-0079-list-networking-k8s-io-v1-servicecidrs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1bbe5f1ad9a573ac0bc15e6fe46037bc381cd4e981445d02b830d4a5a27ec5f1",
+      "file": "census-0001-0080-list-policy-v1-poddisruptionbudgets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4d647c6696c80ece2b99655bdadf186d37b5eeea3af362a820d8c0914501f47f",
+      "file": "census-0001-0081-list-rbac-authorization-k8s-io-v1-clusterrolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "df5562f99b9a08d34d6eb624ed77272965f95fe86c9c99a181e20c17f1bc96a7",
+      "file": "census-0001-0082-list-rbac-authorization-k8s-io-v1-clusterroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "acbc175332f698d29b3e4b4d81ce1cb658987c3fb9e71795e41a02459dbcd50d",
+      "file": "census-0001-0083-list-rbac-authorization-k8s-io-v1-rolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b74e59b623324586224ffa46bffeaada64f117658f318cb44d633d25b8dac25d",
+      "file": "census-0001-0084-list-rbac-authorization-k8s-io-v1-roles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f292bdc8d59ab4dec31da9daf34bb3838480706b11cb4980ef1215ea0044ff0f",
+      "file": "census-0001-0085-list-storage-k8s-io-v1-csidrivers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fea0ec141c2bf453615176bb2cf27783cbdabb755ac1a3aaafdf787df08764bf",
+      "file": "census-0001-0086-list-storage-k8s-io-v1-csinodes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a73fce204726350a7055f8aef8b9a268b4eebd36cceeb3655741a769dd7e6a50",
+      "file": "census-0001-0087-list-storage-k8s-io-v1-csistoragecapacities-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "47af45f023f172392f555d81321a913ed7bdd483713fc6b9af2ef09b78787e4a",
+      "file": "census-0001-0088-list-storage-k8s-io-v1-storageclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8943de2bbba6fbe93a2c366792c6b75afde76f178e8fa853d5f06197ccbca1f0",
+      "file": "census-0001-0089-list-storage-k8s-io-v1-volumeattachments-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7d3470b2fd17c2f04ab67f26b0759c0b3bd630e96a611a3f578e4d3da6ce6569",
+      "file": "census-0001-0090-list-storage-k8s-io-v1-volumeattributesclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c567f199de89f10e72e7ca9fb1dd17b71b3f6df3bfffa180955ca31873bf6333",
+      "file": "census-0001-0091-list-admissionregistration-k8s-io-v1-mutatingwebhookconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c5558496dad180e6018c81b11319ee7566b78249d8a0f973ce9891d766a40455",
+      "file": "census-0001-0092-list-admissionregistration-k8s-io-v1-validatingadmissionpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2c81103f305cf172a53a6ab7c33e89d54252585acbd21a5592297986e007ee06",
+      "file": "census-0001-0093-list-admissionregistration-k8s-io-v1-validatingadmissionpolicybindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "efef4a073bde6888facb2c9f5edf8cae72520daefff07a8e73e86559c242fcd2",
+      "file": "census-0001-0094-list-admissionregistration-k8s-io-v1-validatingwebhookconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "57fc00ece63a59dc751a9b3d496ae4b4ce7ead084cc5e3c5e667f88c54126877",
+      "file": "census-0001-0095-list-apiextensions-k8s-io-v1-customresourcedefinitions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "99336418e894952e3010415c7ee849b2c3e1511305dcd42aa1a643988666c9f1",
+      "file": "census-0001-0096-list-scheduling-k8s-io-v1-priorityclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "79f1f4959fcaa63aaa053ad5ad9e4103c0536c83bd22c7a03628d819047e94c9",
+      "file": "census-0001-0097-list-coordination-k8s-io-v1-leases-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5972dff0fa9c7c49f69b722d56daf0976b86476a773e676c3dad8e6e8422a0b4",
+      "file": "census-0001-0098-list-node-k8s-io-v1-runtimeclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bce3677375d0a135702c3452cfe3e36dd4d6884d3f1dbdcdf27422c85c67f727",
+      "file": "census-0001-0099-list-discovery-k8s-io-v1-endpointslices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7a267fc5e7bc0a214b32b9d135aeb44cc2056e76803f7306fd990abc6456f370",
+      "file": "census-0001-0100-list-resource-k8s-io-v1-deviceclasses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f994bb7cb93abc3af918f88d6ba35e00980dcfb9713c8adb15590b7a73fd245b",
+      "file": "census-0001-0101-list-resource-k8s-io-v1-resourceclaims-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "335a9f9c8a0f68c4277c251555736cd1fccd9acada7dfcc18d0b3463af30f473",
+      "file": "census-0001-0102-list-resource-k8s-io-v1-resourceclaimtemplates-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "acd42636506dd19a43bfdcf234772b440b122d6a10006f668412c9b496949f8e",
+      "file": "census-0001-0103-list-resource-k8s-io-v1-resourceslices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3daa5287a674513b798f595441e56ec487fabb3d53e64eae4ad614cf211f9541",
+      "file": "census-0001-0104-list-flowcontrol-apiserver-k8s-io-v1-flowschemas-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5bcda5cdfd77ee2724c0f380db8b304099efa0c90c922f52e8fca6d29d601b58",
+      "file": "census-0001-0105-list-flowcontrol-apiserver-k8s-io-v1-prioritylevelconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "92fe32436ca74a3f8a7b1dc393450eee3fb495853a4da9b65a74a0c9f8151c81",
+      "file": "census-0001-0106-list-projectcalico-org-v3-bgpconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6ac868290caf42dd5d4ab58063925abefd09a76cfe2da635dd2ce5e34df1f4ef",
+      "file": "census-0001-0107-list-projectcalico-org-v3-bgpfilters-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f12c2995cb3dd70fc987d7d08b564d7cf6a4dc5131322322cc008af7019a380f",
+      "file": "census-0001-0108-list-projectcalico-org-v3-bgppeers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c2c80c4ca37a0cbe01617488582abb176c7696e7f43e4212192f7a1392e207b4",
+      "file": "census-0001-0109-list-projectcalico-org-v3-blockaffinities-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f7dc591a5abfa5f7f8d3f481ff6e5ccf03c699805d2a955b2af06772a7a23b03",
+      "file": "census-0001-0110-list-projectcalico-org-v3-caliconodestatuses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "02257c36dfe025c2338e8616af14f177c45e6fcde521d3e1579844368e5d811b",
+      "file": "census-0001-0111-list-projectcalico-org-v3-clusterinformations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "84f427e94c930fe8fc6078a658f089a3ace0e3fa80ae7d5284eb02136e0cad10",
+      "file": "census-0001-0112-list-projectcalico-org-v3-felixconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3be63d82ed950ec85cf084dc1977c14f522e53b1c1c4886e1c6d39346aed378c",
+      "file": "census-0001-0113-list-projectcalico-org-v3-globalnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bb580f1204d387771c10b8f958c40077b127f37f71b617a5224ed3b06fbddf9d",
+      "file": "census-0001-0114-list-projectcalico-org-v3-globalnetworksets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1e0b5bae0346e9ac14978f98d01205dbe3ed92e1b47bb8a32211551cf4db181f",
+      "file": "census-0001-0115-list-projectcalico-org-v3-hostendpoints-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "52593a92eae8581dfb8963a7448bfdcfa88da82d495273ed03171bcc99f7d917",
+      "file": "census-0001-0116-list-projectcalico-org-v3-ipamconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4350a47c02f3e100ad13a0930f85c0e55840fdbfdf662b6d305c47e1f6d1fb85",
+      "file": "census-0001-0117-list-projectcalico-org-v3-ippools-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2852251bf391b1bd7850c960cc74aa32e03ef9fbcc75b78d6988d3b161e32ab8",
+      "file": "census-0001-0118-list-projectcalico-org-v3-ipreservations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "91b8023ec5d632711279ad4367b25b0ee51248ec31ac812476eaa52af881193f",
+      "file": "census-0001-0119-list-projectcalico-org-v3-kubecontrollersconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7974e8c024f2bbfaf16090e60bbcb3071f258366fec7ac4d242f398008bbd7b0",
+      "file": "census-0001-0120-list-projectcalico-org-v3-networkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6e49bad75c025903f54bd06f2297bfae905fefbb5ce18877e7733efefe05939a",
+      "file": "census-0001-0121-list-projectcalico-org-v3-networksets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ab61a495bde5dabeae071a153fb72f3567a8fa5114ff76493795091e3b10e89d",
+      "file": "census-0001-0122-list-projectcalico-org-v3-profiles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7b39792cce94c22fcdbac6e5006d921af9fe37e24a2ea93ee080e91aab67cee4",
+      "file": "census-0001-0123-list-projectcalico-org-v3-stagedglobalnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6fe2ae676563a1c5eeb3bcf2d6fb5059a7d74d57956cbcd74d9e1af5949b40ea",
+      "file": "census-0001-0124-list-projectcalico-org-v3-stagedkubernetesnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f7c890c146fba08f73abc01000fd2b7f7f64f9ac4b1302c74cd572e6b4d30bfc",
+      "file": "census-0001-0125-list-projectcalico-org-v3-stagednetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c97ba2e0688576f4b5153927120084e00906fb8e60d0a9ff6052c66ec5634311",
+      "file": "census-0001-0126-list-projectcalico-org-v3-tiers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a29bfa8903d65184dd12b276c50a24b335ff6c0039f735187596ac5781d1aca0",
+      "file": "census-0001-0127-list-acme-cert-manager-io-v1-challenges-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f6c1c3398d7b13e4df61699f955f9baef292833039673063ad996776ee1bd4f0",
+      "file": "census-0001-0128-list-acme-cert-manager-io-v1-orders-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c1afcc8e1e752a98864955dd30f90771eac90740c0424ccb122623f0c8ca0fd7",
+      "file": "census-0001-0129-list-barmancloud-cnpg-io-v1-objectstores-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bb9ee91b95b9295fdab73e65a661f141bf0a61c8e8f952da656e3e6c7a094593",
+      "file": "census-0001-0130-list-cert-manager-io-v1-issuers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "be4477869207ea2e018de83187a45c9ac04b7c2e08a756d569c186f590c82cb9",
+      "file": "census-0001-0131-list-cert-manager-io-v1-certificates-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ede2f46812d934ea3b3ba6171ab4f810fc77150849d61d2e010077d538fd084d",
+      "file": "census-0001-0132-list-cert-manager-io-v1-certificaterequests-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "22490fc36abd05b24244d47de4453323432fac820c44d21f527c68ac7f50ca43",
+      "file": "census-0001-0133-list-cert-manager-io-v1-clusterissuers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a3599080181adc4229a2f66197dab1977cff28ca529a869572f9d014f401e4f1",
+      "file": "census-0001-0134-list-crd-projectcalico-org-v1-bgpconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "25ea6a8a40c339ce585df1c936a1fcf52e52b6279ebd702529448a1d37764692",
+      "file": "census-0001-0135-list-crd-projectcalico-org-v1-globalnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7a871cb41440b4db9a0a6533f388338f0a071d977af4743fe2bd38cadfd471e6",
+      "file": "census-0001-0136-list-crd-projectcalico-org-v1-stagedglobalnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fe1abd42191e5cce26cb765207abea776d68db390b7746d12288effaf5356e2f",
+      "file": "census-0001-0137-list-crd-projectcalico-org-v1-felixconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0b4f3303f00f2ddecbe53a22b3459d3a36b4efab1f4d4fdf4435953fce77fde0",
+      "file": "census-0001-0138-list-crd-projectcalico-org-v1-blockaffinities-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3255c2fe0d1b27916cac74a8d9ce51599bb9c053f2d2ebf279e2de78a853659a",
+      "file": "census-0001-0139-list-crd-projectcalico-org-v1-ipamblocks-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "87eef59aca1340c2fbc122a04d41e474bb1d64c97497f5d7880a14f66481ed9e",
+      "file": "census-0001-0140-list-crd-projectcalico-org-v1-ipamhandles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1183774f7a6e015b0c7b8cbf7a6fa9d9bab60f5621d1713bd60536c93e178c80",
+      "file": "census-0001-0141-list-crd-projectcalico-org-v1-ippools-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "71bdaac9972d53967aa3884a38fe595702c607bfa8bfa1a56fc34b4dc5dce590",
+      "file": "census-0001-0142-list-crd-projectcalico-org-v1-ipamconfigs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6d542e9050dfb0997854ded84aa2c653c7a40166f964381706587ed298e1d1fb",
+      "file": "census-0001-0143-list-crd-projectcalico-org-v1-networkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0f355027f32d20df86a877322f0b3cf49d30227d89a80098d826edbfb3194e49",
+      "file": "census-0001-0144-list-crd-projectcalico-org-v1-bgppeers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "113b56d680aa8404b6cf68c378941851956f9fbd22e79cbcb30e001a52b9f445",
+      "file": "census-0001-0145-list-crd-projectcalico-org-v1-caliconodestatuses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1eb94008e2f218bb2d315786f46a55dd44126737a542e3ef6d57ae982c71bdb6",
+      "file": "census-0001-0146-list-crd-projectcalico-org-v1-stagednetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a3b9c2d78283727cb7659a22c456b60e6f60d8f2b4e94bce56e6d96795306ade",
+      "file": "census-0001-0147-list-crd-projectcalico-org-v1-networksets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e0dd0101775c1d1a7a88a43a45179b90e0b0a6e03dd920d647e8b2d3cb6982e9",
+      "file": "census-0001-0148-list-crd-projectcalico-org-v1-stagedkubernetesnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "be5671460a8d80f1a012b7b971cc6da3d1468d36d3b8068075943a35bbbc130f",
+      "file": "census-0001-0149-list-crd-projectcalico-org-v1-hostendpoints-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ec033ee28a38c77cac2d3fae9d6115add1bd67a911cc0627db23d2eb77481c52",
+      "file": "census-0001-0150-list-crd-projectcalico-org-v1-bgpfilters-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "57b4966c52df148aef04baa6d7a17f393b68d58aa56e7e8773b769d127b9fb33",
+      "file": "census-0001-0151-list-crd-projectcalico-org-v1-globalnetworksets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "24ffcb84efd5e5fbf4b7f57797369d350279ff4a2c87fa26f61415def6bbff83",
+      "file": "census-0001-0152-list-crd-projectcalico-org-v1-clusterinformations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4fc03e47841a9a93b84b07b519014d223e54429a0cf18f5337565e980de4df62",
+      "file": "census-0001-0153-list-crd-projectcalico-org-v1-kubecontrollersconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a6fab4273507d083aa01fa2433e30aae98db8e6af5b57dd01b0d33eb86a13109",
+      "file": "census-0001-0154-list-crd-projectcalico-org-v1-tiers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7e33a42a083e70be2d4442cb73fc24bab052fc636e502af1b552e4efd5e783ad",
+      "file": "census-0001-0155-list-crd-projectcalico-org-v1-ipreservations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2045ff9c97f9bbdfa457f91589a008162882c87cfb4c04b4a178641ebe50ac10",
+      "file": "census-0001-0156-list-operator-tigera-io-v1-goldmanes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "19aa76c6ee36bd77aec4e078b867c733bb6af29d02b9efdf9adb6214a64d8192",
+      "file": "census-0001-0157-list-operator-tigera-io-v1-apiservers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "56e1d79fe392a8e42371fe35d2b41203208ef8fa43a15cda9b8f5cccae04df48",
+      "file": "census-0001-0158-list-operator-tigera-io-v1-tigerastatuses-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "26d2371648579ab1b33003169cbb86575c08b7375a3ae98ce2691636469fd128",
+      "file": "census-0001-0159-list-operator-tigera-io-v1-gatewayapis-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "371a6aeb735c27f67023d52c792a611c4c9636eeadf73cb14cc5747a84179f31",
+      "file": "census-0001-0160-list-operator-tigera-io-v1-whiskers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "09c8e6a0a92329ce1d658bf76252a524ceb41ee5f3bae66bcc7dec59fc6d28e8",
+      "file": "census-0001-0161-list-operator-tigera-io-v1-installations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "43a4493061efb45273b8575b76a5e19631c5f8fc7fde2b5cbbb9bc591c778c60",
+      "file": "census-0001-0162-list-operator-tigera-io-v1-managementclusterconnections-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a95ba0eadbc43ad8261ea40e7197031ecc404c76b7562f582c88fffbb0c427e1",
+      "file": "census-0001-0163-list-operator-tigera-io-v1-imagesets-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c6ac9359fea657dc8811f43e53a8169b750fd00fb776cfc82cdd6565625b0479",
+      "file": "census-0001-0164-list-postgresql-cnpg-io-v1-clusterimagecatalogs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3fb0dccd17f7ae014657b755004a3387b6d8b8685cc532ff8b7be17f08a16e0e",
+      "file": "census-0001-0165-list-postgresql-cnpg-io-v1-databases-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "06d1a9b7521f47d5f48749ee2166afb561644bc84a322796906aa46224917a64",
+      "file": "census-0001-0166-list-postgresql-cnpg-io-v1-scheduledbackups-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2c97aa5f8676dd4c6aa7cd4dc0e695561cc17704b8fcdbba7d012c35ce451264",
+      "file": "census-0001-0167-list-postgresql-cnpg-io-v1-publications-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ef8d23b1765194f65790fe541d518ceebf277cf99caac43f17cdc652798e6dd1",
+      "file": "census-0001-0168-list-postgresql-cnpg-io-v1-databaseroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b6a30036598880926b655c257e4804865e99601430f758ccd8a990edd960a578",
+      "file": "census-0001-0169-list-postgresql-cnpg-io-v1-backups-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "58890b170e516a87942493a8896ba0a5ec6da5585cae99947d53f8ca9307e651",
+      "file": "census-0001-0170-list-postgresql-cnpg-io-v1-clusters-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fc732df498a9f419b5e18dede443b386ed3338c33688ba3b18c5d1a8ea5ef3b7",
+      "file": "census-0001-0171-list-postgresql-cnpg-io-v1-poolers-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ded0efd0ec1fb4043025193bc14b68029a38a256d29621e4bfd47e9b7bddf1ab",
+      "file": "census-0001-0172-list-postgresql-cnpg-io-v1-failoverquorums-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "acfbbe220f1f39d33ccb1cc1570cea1523e94ba6d12b22dc73be9e8e73e0863a",
+      "file": "census-0001-0173-list-postgresql-cnpg-io-v1-imagecatalogs-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8eb098ff44038013eaa77c05225afb9d71a7f2c462609bbcc417a59cfcd621c9",
+      "file": "census-0001-0174-list-postgresql-cnpg-io-v1-subscriptions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e82d4bf3abfeadb88858bae3383ace068f60fcde56ffc16a5628255706463304",
+      "file": "census-0001-0175-list-tenant-kubesphere-io-v1-workspaceconfigurations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "feaf7860f50bcfbdb1899ac49d8f2ace8fea615d022521eaaea16d5bf43cca89",
+      "file": "census-0001-0176-list-tenant-kubesphere-io-v1-subnamespaceanchors-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c7bb744b4c655ec34e531ac4dcb30a19980c119db49d9facb155716f775db67c",
+      "file": "census-0001-0177-list-velero-io-v1-schedules-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "58b713b78842b508b32492c4b5d1e79c1f3626f7c0543dc259fc962daa4c57fc",
+      "file": "census-0001-0178-list-velero-io-v1-restores-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "342e6b18d4985c47fd3d2da7565b0dfea1686caadb8584a540ceaeb167c654a7",
+      "file": "census-0001-0179-list-velero-io-v1-downloadrequests-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8f0b17cecfade30ec3cc502271a9aedde71bf5f88d72e7eeccebe6e9ef1a05cc",
+      "file": "census-0001-0180-list-velero-io-v1-deletebackuprequests-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f15a4024baec22053549bb42814105ee85b7766382386bc3186f2d364ca6066e",
+      "file": "census-0001-0181-list-velero-io-v1-podvolumebackups-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bb48cb69c676c953dd7ceb68f003b96b807a0f8602986050f1820b60dea21ea5",
+      "file": "census-0001-0182-list-velero-io-v1-volumesnapshotlocations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "12d30575c06b3f312d02cbdfde032793cbe4a92b5d0ef4798e7fda57af00e4f6",
+      "file": "census-0001-0183-list-velero-io-v1-podvolumerestores-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "11e01c06f460e1317241a5c0a595e0f5d0f6c237e84d3d00a4b9ca4260ddf8d4",
+      "file": "census-0001-0184-list-velero-io-v1-backupstoragelocations-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c17764d082833ed4a167ef05ea24f7b83e03b6c130559ded7c1b0a8912fdf903",
+      "file": "census-0001-0185-list-velero-io-v1-backuprepositories-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "03247d3eb2829b5037e410dbadeb8d2eadc161850788e7f43f95e9804f2ae149",
+      "file": "census-0001-0186-list-velero-io-v1-serverstatusrequests-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "95e24776a5974a6ae819d542902f3776500a221e1c2bec14282d4fec24ded6bd",
+      "file": "census-0001-0187-list-velero-io-v1-backups-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "43d643dfb6896406781efd3bdada13ed3ba8585a427ca146f821b8a5ce52ed47",
+      "file": "census-0001-0188-list-cluster-kubesphere-io-v1alpha1-labels-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d2c7f626af76c43b8859fefe89b4768b14026ee6a6d1067f053806e19153d125",
+      "file": "census-0001-0189-list-cluster-kubesphere-io-v1alpha1-clusters-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "34f364fa7309bc11f852c102f5d9bd9fcbc3a066f1c308856dfd6dbf269dbbdc",
+      "file": "census-0001-0190-list-dapr-io-v2alpha1-subscriptions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1ad8e9604f204deffcd9962f86feab9b2103c1eae62736f4780940bcc483f527",
+      "file": "census-0001-0191-list-extensions-kubesphere-io-v1alpha1-jsbundles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5f40748d0c19b850f7008edb9764e24f2fc10e33d1508decaf962867bdedb7f5",
+      "file": "census-0001-0192-list-extensions-kubesphere-io-v1alpha1-extensionentries-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2f0a268e9d06771b7667f5a2e2bb639f2149ee07a1a51e6433d531b301094b80",
+      "file": "census-0001-0193-list-extensions-kubesphere-io-v1alpha1-apiservices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9a636df9d92a1126a85ab8e0127502cd73b2c62ef4c6a78a3643da022a981208",
+      "file": "census-0001-0194-list-extensions-kubesphere-io-v1alpha1-reverseproxies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "77feda6c837a7359694e8fc0d32dcdf8f6cb68dbb69f656cd90701358a9ab587",
+      "file": "census-0001-0195-list-hub-traefik-io-v1alpha1-apiplans-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8853ac9674be24e1a6ce1f2987e79792d5b26220652d818d143922060eda40fd",
+      "file": "census-0001-0196-list-hub-traefik-io-v1alpha1-apiportals-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "da0983c47edda1343ba2ed427e1a9c828f5c2c3166dbe9071e3d994e941ecfbd",
+      "file": "census-0001-0197-list-hub-traefik-io-v1alpha1-apiratelimits-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6c0a71e700cd2a8efa69309a8e3eff984e828eb02308116a61ba8c6dd18ce561",
+      "file": "census-0001-0198-list-hub-traefik-io-v1alpha1-apiversions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "060fc068b421fbc8dcbd2c9c5190121ee4c84733470cc5115b42a1cca919feda",
+      "file": "census-0001-0199-list-hub-traefik-io-v1alpha1-apiauths-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f418b9092a122b7c2368b669bbddb2af1ea60b4827451f3a11f300f2a19debd9",
+      "file": "census-0001-0200-list-hub-traefik-io-v1alpha1-managedapplications-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e6e5d48d015fb57593f92670c76748d824ade312b68a908a9af4d4e4bafdaad7",
+      "file": "census-0001-0201-list-hub-traefik-io-v1alpha1-apiportalauths-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "43e61cfcea7d1a1a4e7b51db404139ee47c51b1b3a132305a2ce7c9afa6f9b4d",
+      "file": "census-0001-0202-list-hub-traefik-io-v1alpha1-apis-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c051efda796b48738c86c762b7e9820a021830bd3dfaecd54f4c7d93c8fa82b5",
+      "file": "census-0001-0203-list-hub-traefik-io-v1alpha1-accesscontrolpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a495d85f8eb149e5ac3f9bd846038d252eb15c74933a314a3f9dec8d700fc5c4",
+      "file": "census-0001-0204-list-hub-traefik-io-v1alpha1-apibundles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "59805de2bfbf07a083ff17ba00c35250f18d4caa11d1de5e9bca1a0f689f2641",
+      "file": "census-0001-0205-list-hub-traefik-io-v1alpha1-uplinks-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9d61248e0e39f41fda83e7c433be50af2749c9892220c8fc70b486c8661b6067",
+      "file": "census-0001-0206-list-hub-traefik-io-v1alpha1-aiservices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e77eb338f32e0f647183d7b67d6198717f83b342ad5ee405fa3f5f26df0e820a",
+      "file": "census-0001-0207-list-hub-traefik-io-v1alpha1-apicatalogitems-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8af24d7b8f34822beb7b84b42f93688a065f07687c349a57efb42f42a77e68ae",
+      "file": "census-0001-0208-list-hub-traefik-io-v1alpha1-contentitems-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fbc7922f66189f514959ebaf9b874a5647aafa63846a25c9bae0253a9926e5d2",
+      "file": "census-0001-0209-list-hub-traefik-io-v1alpha1-managedsubscriptions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d56ab9a2d2bb43b123f6ef3ec1536d522304ad876148de2f435eb70870f62a5e",
+      "file": "census-0001-0210-list-kubesphere-io-v1alpha1-installplans-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "cfb909946bd646633e7ab7695942e2d45694379feeb0dd6581d6133f362929ec",
+      "file": "census-0001-0211-list-kubesphere-io-v1alpha1-extensions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "68224bfa136197c6f844f4a0bb847d84ba8b61397b21182e9d6bf3b85eb7a5d8",
+      "file": "census-0001-0212-list-kubesphere-io-v1alpha1-serviceaccounts-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "9e2f0415ed4a9887928336f834441edfb6ac7de6cc1772c146a19e475d9c70a3",
+      "file": "census-0001-0213-list-kubesphere-io-v1alpha1-repositories-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ccb59a0dde6e657533d72d728229b106d4b82d3ff8278ed57971873bee64e997",
+      "file": "census-0001-0214-list-kubesphere-io-v1alpha1-categories-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5e267458ba0bd449852570c33dfcc54c6aa4fd4fb5f4d431c0e4e53eb01fce79",
+      "file": "census-0001-0215-list-kubesphere-io-v1alpha1-extensionversions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bfac6b4e479389ae4db7c5ad465d7818d6272b16017cc5f71bf1b84ca5810647",
+      "file": "census-0001-0216-list-marketplace-kubesphere-io-v1alpha1-subscriptions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0adc5d3dd184390507a946bd009b47cb2038f6a4e4c606fd0a297ec62b5495e7",
+      "file": "census-0001-0217-list-policy-networking-k8s-io-v1alpha1-baselineadminnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4f85c99d2f11c01a152968177f11e5baa06fecd1a967bf2fc365582efc37a729",
+      "file": "census-0001-0218-list-policy-networking-k8s-io-v1alpha1-adminnetworkpolicies-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "97ff2e82dfc11f08bd824a637e3553b862e94544615bbf3028e0af91b3887927",
+      "file": "census-0001-0219-list-storage-kubesphere-io-v1alpha1-storageclasscapabilities-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6e63cb40f799f63451c1b4d1b34c09f1f2c15799dd5152849a3e63849e81a9d2",
+      "file": "census-0001-0220-list-storage-kubesphere-io-v1alpha1-provisionercapabilities-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3eda3d97caf0aa456a79f2c060855dde3b712609a0e1dea6432a67a815c09be9",
+      "file": "census-0001-0221-list-traefik-io-v1alpha1-serverstransporttcps-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "226b69eab5198f4d6a1223db250cae6aefae955426d23b7d959db776b2973df0",
+      "file": "census-0001-0222-list-traefik-io-v1alpha1-ingressroutetcps-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "da9d6a37ba24b0352bca659ab7ce6f5b66879620892060a546699f689caff378",
+      "file": "census-0001-0223-list-traefik-io-v1alpha1-middlewares-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "56d25cefcb74486ca5bb866cc5f519f896dfeec4c493911151f4f63f7b0b62f9",
+      "file": "census-0001-0224-list-traefik-io-v1alpha1-middlewaretcps-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bde9bf01fb6f2815669aba38d4f2a3a63483715207e477fc64c224caff23553c",
+      "file": "census-0001-0225-list-traefik-io-v1alpha1-tlsstores-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bf64cf93eeded9154ffecdbd3fb83d00dc2cb67d5c85b85605f00ea774638197",
+      "file": "census-0001-0226-list-traefik-io-v1alpha1-serverstransports-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ced86c393a4c7eabea9f3983ff7ae94c3397f35830700372e04c21065a3ed326",
+      "file": "census-0001-0227-list-traefik-io-v1alpha1-traefikservices-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d402a0254005dd5a14d96cc51d21d3c8f81cfa62caae3a71664b564b7a63f0ff",
+      "file": "census-0001-0228-list-traefik-io-v1alpha1-ingressroutes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b0cb84dcb47b188caef7b00edd18db5bc18cc80d1cedabee10f4d1402b2b34a4",
+      "file": "census-0001-0229-list-traefik-io-v1alpha1-ingressrouteudps-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8fc633d3a0b037036af2e3c6424686fb6b963046ba13dce3b7baa502873f62a7",
+      "file": "census-0001-0230-list-traefik-io-v1alpha1-tlsoptions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "c7b04398222b78f746d6340e0326b7fd012402d6d8f30ad29fc90efab6f4dff4",
+      "file": "census-0001-0231-list-gateway-kubesphere-io-v1alpha2-ingressclassscopes-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "93fcbdfbcd50c640ff6b20033cd2337e21b6de149e4bba6b003e417be5745727",
+      "file": "census-0001-0232-list-iam-kubesphere-io-v1beta1-clusterroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d69193d45adf432f6fcc77540404383c7c59b33e9315d8d6c2e7dd12806adb6b",
+      "file": "census-0001-0233-list-iam-kubesphere-io-v1beta1-rolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6d6ede3c09b2e53af83b31f1eae3eba8f9150c952986423047cfa94c10d083e9",
+      "file": "census-0001-0234-list-iam-kubesphere-io-v1beta1-groupbindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a8a4c20a6211c079fe03abdaf011b2a53f0e458c5ec1e32b71057f50700b4cdf",
+      "file": "census-0001-0235-list-iam-kubesphere-io-v1beta1-builtinroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5b00172cd7b7ca7c3c201cd6b1ad4dfc8dd7ba9d7f2b707d0d2baf7c169b9fa3",
+      "file": "census-0001-0236-list-iam-kubesphere-io-v1beta1-groups-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e4670fb068b50988ed01a01171607523e98c0871c5923eca2beae765dab5c643",
+      "file": "census-0001-0237-list-iam-kubesphere-io-v1beta1-users-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f691c63a76af7211d0da8c596e4002d133038074b6b0e36013aa863ce307b822",
+      "file": "census-0001-0238-list-iam-kubesphere-io-v1beta1-roles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8a771099bf66dbfd605ab3899bdaea0ec01aac33c80edee4729dd316ee90c00b",
+      "file": "census-0001-0239-list-iam-kubesphere-io-v1beta1-globalrolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "4146b225706da9422069a2d3e27cdaf4f5dffdb8417edb442544e233ac85fcd0",
+      "file": "census-0001-0240-list-iam-kubesphere-io-v1beta1-categories-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5501be298bc604b04cb6760329ac8fdd0941ddda95577d25f9f9403ac0e27116",
+      "file": "census-0001-0241-list-iam-kubesphere-io-v1beta1-globalroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "ead7424011c66f2ead815a59af8ef750ab06f6e73aabc6bc2b152d257b5f453a",
+      "file": "census-0001-0242-list-iam-kubesphere-io-v1beta1-workspacerolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b4a848f81045038456d22b3478f07eb50f92afbb2f110e5910ea4d179ed009ee",
+      "file": "census-0001-0243-list-iam-kubesphere-io-v1beta1-clusterrolebindings-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bf6c19ed6c09d5219ef33c5ded93f750e4652976b829271545aa6192d00a073a",
+      "file": "census-0001-0244-list-iam-kubesphere-io-v1beta1-roletemplates-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d6021557fabc0b6c059660e8ee2752841fe1de3fc6b80a8b33ee31b4214b53c4",
+      "file": "census-0001-0245-list-iam-kubesphere-io-v1beta1-workspaceroles-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2b31d6631b233f3c0c8d0caedf259562e400e888541fdd9120a578b50c6811a9",
+      "file": "census-0001-0246-list-iam-kubesphere-io-v1beta1-loginrecords-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "73d69ece3d74cfe4a852a97a161e765516a0186a76ba62bd3c72b79e78941381",
+      "file": "census-0001-0247-list-quota-kubesphere-io-v1alpha2-resourcequotas-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b90dc07e8a955f0adc468242b1f8fd9e1692a2a8646cbb674d6eabbb7622d80f",
+      "file": "census-0001-0248-list-app-k8s-io-v1beta1-applications-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "b30532ffb70c2234fc8f544926b49cefa39dbf76239db211eecad0389d4911d4",
+      "file": "census-0001-0249-list-application-kubesphere-io-v2-applicationreleases-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "052354ed1d92831d45a3c7cac2aba4dba0197d25d080c9fe4a8eda69d9dc6dc0",
+      "file": "census-0001-0250-list-application-kubesphere-io-v2-applications-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "3f76e1a6df17b8a857d5dab41333b5dba680870075f822c4eb788cc0361caa0a",
+      "file": "census-0001-0251-list-application-kubesphere-io-v2-categories-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "6aedfa76cfe6b188da5386b9e0810adbabdf127e91847c1038b76053f7ea08bb",
+      "file": "census-0001-0252-list-application-kubesphere-io-v2-repos-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "702f1234a20fc40fd0541771fe163a8ac5486194440110322e9ee11ea9a0f435",
+      "file": "census-0001-0253-list-application-kubesphere-io-v2-applicationversions-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fb361bc1c7c1e52d07dfb0240ab61defa32b6f8bb931852ed969dec247458556",
+      "file": "census-0001-0254-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2dc18a8788293eb303e2dec6eaa4e710ca03e21d4dbd7a278885e82303f842b2",
+      "file": "census-0001-0255-crd-list-components-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "42309070921e8108f352e92f973111e730b4e8863ad5ba6c147d26428f17fc3b",
+      "file": "census-0001-0256-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5f3c6d33b5e3d4b1d95a83f37f89880b419f1e4d84d2f92ca8029810c232ec69",
+      "file": "census-0001-0257-crd-list-configurations-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "627506978581e2cdc02ca95a6fc03b025bdbd59d5b2d6fc0320e3bbece3139d2",
+      "file": "census-0001-0258-crd-discovery-velero-io-v2alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "d6d814247b3774b0704fa7da5941018a5eaa3df3357c9b180d2949021d93a88c",
+      "file": "census-0001-0259-crd-list-datadownloads-velero-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "caa58671fe1aed338a348cdd759832c39f8c644bd65384120aab75f4828221ae",
+      "file": "census-0001-0260-crd-discovery-velero-io-v2alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8f5e38362af30c00872b526c47a1bfba5825cf2502d959e52924d2ddcb829e8c",
+      "file": "census-0001-0261-crd-list-datauploads-velero-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "7d9e271213ecb62027a68b5bc984a1423e988d39b282479d1b1f944a4d69a8b5",
+      "file": "census-0001-0262-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "87c324d20512a5fe8768046f2f74425bf0f6ef6f5861d501f36905ff74b9dc76",
+      "file": "census-0001-0263-crd-list-httpendpoints-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "2ef1b1a4d3308a6fdc3458aa41bd00a3438a3f718ba75bef60c52823514415b5",
+      "file": "census-0001-0264-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "fe5ed2a88fba5b4c052e00f4e2a40eddc39cd074bcbca13ea4289732c58e4871",
+      "file": "census-0001-0265-crd-list-mcpservers-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "75728f82f796b59fdee487ca4e4e342137fd41b9aa2c84f5d519134b8ecca275",
+      "file": "census-0001-0266-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "25313e02f1a0d4e372686337012ed46c72fada416f97f8ab759cd1bf70a8ec59",
+      "file": "census-0001-0267-crd-list-resiliencies-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a23c8b715495c8c5211a3e9277cfd6a8d0de4433d08d72718b125293abd8d84f",
+      "file": "census-0001-0268-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "a0903cf0c00591dbc9a490f5ec9c6a381c4be4d711e65e20f9ab87359a5eb91f",
+      "file": "census-0001-0269-crd-list-workflowaccesspolicies-dapr-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "aa3ada861f1488987bd5b2da9d0e51f1a104e4208507c2966320f3d86da13744",
+      "file": "census-0001-0270-crd-discovery-tenant-kubesphere-io-v1beta1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "340dd2ad417a1bc3653b6d56e92d406f17a310732f212f60ded8a2138de43fc2",
+      "file": "census-0001-0271-crd-list-workspaces-tenant-kubesphere-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "30d081e1a2b4a3d58507b2dfc5bc74d958b7ebdf25bd3417a40e4be61265e007",
+      "file": "census-0001-0272-crd-discovery-tenant-kubesphere-io-v1beta1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "1c27a133d8664bae042e1c2943df1d9b6034c807730e3d7c7c5fe25afcb149e5",
+      "file": "census-0001-0273-crd-list-workspacetemplates-tenant-kubesphere-io-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "cf76a98970d881a8b4a7d8366c87f19da922cd30366f73b89fd44077d816b422",
+      "file": "census-0001-0274-helm-releases-1.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "8d28439dc30a9b5ab4f1b59d4734b89a882d38f3ec535672ff30e900cf96e743",
+      "file": "census-0001-0275-helm-values-ks-core.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "21be51c0704e6e8df9220be4b1bf98e86f876f65bbd300e82d07231e54826a3d",
+      "file": "census-0001-0276-helm-manifest-ks-core.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "f25ab9b015838ca2b6e17970a32ae375258becca4109d7b0dcb9f9a17d2b28b2",
+      "file": "census-0001-0277-helm-hooks-ks-core.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "79d62a34404e9e67f34ea2ea5a2a93bebebe4b15ddd615c539ac0107b9a85bef",
+      "file": "census-0001-inventory.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "96377cdb52b3cab7b8d09bf5a55c12e4bd15cab24bf3b4a424a34baaff263075",
+      "file": "census-0001-access.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "5f53eb9554cd051fced891e4b4afa7a8eefd7368fcf3c86d30bc9b6d028695ee",
+      "file": "census-0001-capabilities.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "0d9fe3b09ae7ddb0b569c04f996907ba4bb018e94f4d030f49c6fc1ad1df4922",
+      "file": "census-0001-retirement-allowlist.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "bba21892dded8b1edf33eb4c8713fb7ce8d6a39efdcd492b7bda72d1667743fa",
+      "file": "census-0001-diagnostic-views.age",
+      "readbackVerified": true
+    },
+    {
+      "ciphertextSha256": "e867a81e369c7fd625dc5d28fe8f6e7a9aefe78bb9062762b470fa334eeb52a8",
+      "file": "failure-diagnostics.age",
+      "readbackVerified": true
+    }
+  ],
+  "reasonCode": "receipt-signing-failed",
+  "schemaVersion": 1,
+  "startedAt": "2026-11-30T10:51:07Z",
+  "state": "failed-closed",
+  "story": "4.27",
+  "upgradeGate": "closed"
+}

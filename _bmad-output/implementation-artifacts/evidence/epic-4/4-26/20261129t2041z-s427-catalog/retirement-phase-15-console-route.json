@@ -1,0 +1,76 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "acme.cert-manager.io/v1/Order/kubesphere-system/kubesphere-console-letsencrypt-1-synthetic",
+      "cert-manager.io/v1/Certificate/kubesphere-system/kubesphere-console-letsencrypt",
+      "cert-manager.io/v1/CertificateRequest/kubesphere-system/kubesphere-console-letsencrypt-1",
+      "coordination.k8s.io/v1/Lease/kubesphere-system/ks-controller-manager-leader-election",
+      "networking.k8s.io/v1/Ingress/kubesphere-system/kubesphere-console",
+      "v1/Secret/kubesphere-system/kubesphere-console-letsencrypt-tls"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 15,
+  "phase": "console-route",
+  "phaseAllowlistSha256": "a15461f7cd3f6e244c4045783cfef707017e1c5d01f175409644065ef66eb509",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "cert-manager.io/v1/Certificate/kubesphere-system/kubesphere-console-letsencrypt",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "2645",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "b3643b7c128e4ee3f3677ef528f60ce6660b22da8ba201f5f859297b28fc756e",
+      "reviewedResourceVersion": "2645",
+      "strictReviewedResourceVersion": false,
+      "uid": "93a6a003-806a-4dce-9167-42560a288a08"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "networking.k8s.io/v1/Ingress/kubesphere-system/kubesphere-console",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "2678",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "4ae2eb77ee75f2bcdf8437bee3b9c60b56e44db45023219ae51578b920b7346e",
+      "reviewedResourceVersion": "2678",
+      "strictReviewedResourceVersion": false,
+      "uid": "aad6d151-d776-4cfa-92ca-91fd1d212b11"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "coordination.k8s.io/v1/Lease/kubesphere-system/ks-controller-manager-leader-election",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "5122",
+      "resourceVersionChangedSinceReview": true,
+      "reviewedProjectionSha256": "cccbc9b14e551a052b92ca703a6c39c744d754aee02f4c387372e235fb44f34b",
+      "reviewedResourceVersion": "2881",
+      "strictReviewedResourceVersion": false,
+      "uid": "d6ae2dd9-3214-44f9-9d82-d432707760dc"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "v1/Secret/kubesphere-system/kubesphere-console-letsencrypt-tls",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "2672",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "0666b9b1290a269cc984e00f2c13d23ed5c3e251c2953acd72d2b22cf4ec8d4f",
+      "reviewedResourceVersion": "2672",
+      "strictReviewedResourceVersion": false,
+      "uid": "13b5c79f-b80b-4bf2-b0ad-be852b24312d"
+    }
+  ],
+  "settled": true
+}

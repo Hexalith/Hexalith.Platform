@@ -1,0 +1,36 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "iam.kubesphere.io/v1beta1/ClusterRoleBinding/-/admin-cluster-admin",
+      "rbac.authorization.k8s.io/v1/ClusterRoleBinding/-/kubesphere:iam:admin-cluster-admin"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 5,
+  "phase": "kubesphere-cluster-role-bindings",
+  "phaseAllowlistSha256": "e96c1de554ab1a87f7a18fd24076e77244d3ed15b40e241614673a4ae3ceb9f1",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/ClusterRoleBinding/-/admin-cluster-admin",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1421",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "98277012bf231d18df0fb692e87097c5ba3f7ac17071a3c3901c46d87f7df185",
+      "reviewedResourceVersion": "1421",
+      "strictReviewedResourceVersion": false,
+      "uid": "506e1033-cc97-40c0-b23e-4a29e4b21131"
+    }
+  ],
+  "settled": true
+}

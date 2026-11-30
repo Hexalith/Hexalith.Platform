@@ -1,0 +1,203 @@
+{
+  "actions": [
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-2",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "785",
+      "uid": "0b9909b5-c7d5-49a3-93bf-f61438d32e5f"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-3",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "793",
+      "uid": "3ae5683c-1f0a-4f3f-b2a0-6ba4f3c8f0bd"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-4",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "801",
+      "uid": "4f4c5c7d-d43a-4d64-b989-27a1ae4a6107"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-1",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "779",
+      "uid": "68391cc0-a692-4067-b4a7-e6cc62f62647"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-7",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "822",
+      "uid": "cb79510a-7c0b-4392-b7c0-9e80a611d7fa"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-6",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "815",
+      "uid": "e4835a1e-af4c-4382-8b76-b1b7b981fd29"
+    },
+    {
+      "action": "remove-named-finalizer",
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizer": "kubesphere.io/cascading-deletion",
+      "finalizers": [
+        "kubesphere.io/cascading-deletion",
+        "qualification.hexalith.io/retain"
+      ],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {
+        "kubesphere.io/workspace": "synthetic-keep"
+      },
+      "name": "s426-residue-5",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "propagation": "Foreground",
+      "resourceVersion": "807",
+      "uid": "e84af15c-bd5a-4b23-8334-5c683a3a5ca3"
+    }
+  ],
+  "namespaceDeletionExpected": false,
+  "phases": [
+    {
+      "controllersRunning": false,
+      "expected": [],
+      "expectedModified": [
+        "0b9909b5-c7d5-49a3-93bf-f61438d32e5f",
+        "3ae5683c-1f0a-4f3f-b2a0-6ba4f3c8f0bd",
+        "4f4c5c7d-d43a-4d64-b989-27a1ae4a6107",
+        "68391cc0-a692-4067-b4a7-e6cc62f62647",
+        "cb79510a-7c0b-4392-b7c0-9e80a611d7fa",
+        "e4835a1e-af4c-4382-8b76-b1b7b981fd29",
+        "e84af15c-bd5a-4b23-8334-5c683a3a5ca3"
+      ],
+      "managerAbsentRequired": true,
+      "mode": "namespace-finalizer",
+      "namedFinalizer": "kubesphere.io/cascading-deletion",
+      "order": 19,
+      "phase": "namespace-finalizers",
+      "roots": [
+        "0b9909b5-c7d5-49a3-93bf-f61438d32e5f",
+        "3ae5683c-1f0a-4f3f-b2a0-6ba4f3c8f0bd",
+        "4f4c5c7d-d43a-4d64-b989-27a1ae4a6107",
+        "68391cc0-a692-4067-b4a7-e6cc62f62647",
+        "cb79510a-7c0b-4392-b7c0-9e80a611d7fa",
+        "e4835a1e-af4c-4382-8b76-b1b7b981fd29",
+        "e84af15c-bd5a-4b23-8334-5c683a3a5ca3"
+      ]
+    }
+  ],
+  "productionAccepted": false
+}

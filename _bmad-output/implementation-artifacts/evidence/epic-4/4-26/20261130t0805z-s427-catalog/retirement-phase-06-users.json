@@ -1,0 +1,36 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "iam.kubesphere.io/v1beta1/User/-/admin",
+      "v1/Secret/kubesphere-system/kubeconfig-admin"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 6,
+  "phase": "users",
+  "phaseAllowlistSha256": "89bda5d2da29bf4979760df4c82a45e26b724557a0a9b586271c411698a4dfff",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "iam.kubesphere.io/v1beta1/User/-/admin",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "3550",
+      "resourceVersionChangedSinceReview": true,
+      "reviewedProjectionSha256": "29f6e70d2c656dcb632398b01ac8f4febece261738b36eee6d08a09af701a66e",
+      "reviewedResourceVersion": "1392",
+      "strictReviewedResourceVersion": false,
+      "uid": "d3404d23-e4c0-44ea-a80b-bd11066cda4d"
+    }
+  ],
+  "settled": true
+}

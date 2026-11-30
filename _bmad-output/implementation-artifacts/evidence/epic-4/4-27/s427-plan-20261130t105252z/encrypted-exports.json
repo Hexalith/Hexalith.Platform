@@ -1,0 +1,4572 @@
+{
+  "attemptId": "s427-plan-20261130t105252z",
+  "encryption": "age",
+  "exports": [
+    {
+      "ciphertextBytes": 8593,
+      "ciphertextSha256": "8c53974e300a0c4997970211a9c136c245fa888f50a4366ed22711981fe532a7",
+      "file": "resolved-config-00001.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1414,
+      "ciphertextSha256": "35e3fd0b5735c1b6e541f28e2267b22cd07e252b406bfdb80962ce62b6af5b9b",
+      "file": "census-0001-0001-versions.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 8294,
+      "ciphertextSha256": "76f8491d834c917cdb419e2b687fbb9924586bb285a18db51bdc248d00bea3b0",
+      "file": "census-0001-0002-native-config.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 457,
+      "ciphertextSha256": "f7bd64e6a7c3065e07f290532e23411ee740111b501627c329c61495bc5cab55",
+      "file": "census-0001-native-credential-custody.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 9038,
+      "ciphertextSha256": "9f21368417382a806ee7ad07283e50296545a1a11db33dd5bfbff7c607345b78",
+      "file": "census-0001-0003-core-discovery.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 11530,
+      "ciphertextSha256": "a7d0dcf70b5096c938637218f4e90e6eb2c5aeaaf04c2e6e4f5181c8e494adcc",
+      "file": "census-0001-0004-group-discovery.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1006,
+      "ciphertextSha256": "113b76fd025517c0b47c70afc8ba25b2980adfcc8d5b6f8f29df34bd3ef9db51",
+      "file": "census-0001-0005-discovery-apiregistration-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3394,
+      "ciphertextSha256": "36479fa2c6cdf195aa299b834b27b63d110ef485f54c07a88965bb2b9b0e17dd",
+      "file": "census-0001-0006-discovery-apps-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 798,
+      "ciphertextSha256": "7c6cf9df95e7451ce78377d5d6141978b5f0e384868fec68c2064f6911bbdf92",
+      "file": "census-0001-0007-discovery-events-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 846,
+      "ciphertextSha256": "d4299f77540362cb2836b8dbb74d77ffba8b0d7302b709717b0a171f0dbcaf6c",
+      "file": "census-0001-0008-discovery-authentication-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1294,
+      "ciphertextSha256": "4b34ad70ebd7bb1179d8140cd879f2e0b9c5919bf848f5ac8635385ba011a7e0",
+      "file": "census-0001-0009-discovery-authorization-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1090,
+      "ciphertextSha256": "0d14f45abaa9d7b88dfdc4f3fe3ed95f3008c2f33fc8035649cdb1802c78f76b",
+      "file": "census-0001-0010-discovery-autoscaling-v2.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1394,
+      "ciphertextSha256": "c992cf498836b957c610619e700f30455ae357c20874564a0ae4598be01810cc",
+      "file": "census-0001-0011-discovery-batch-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1290,
+      "ciphertextSha256": "7dec9d351f292c256c8d6872d28980bf01ecc844a3d38b7b83a624c1da407d9d",
+      "file": "census-0001-0012-discovery-certificates-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2334,
+      "ciphertextSha256": "d42715f1151c9419eca4f6a5a93da70aca8d749804bbdc7d18674a340d4cc805",
+      "file": "census-0001-0013-discovery-networking-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1030,
+      "ciphertextSha256": "922b551917bac224c353b070e79fbed14061ba484abbbd6d642c06ec09f626aa",
+      "file": "census-0001-0014-discovery-policy-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1666,
+      "ciphertextSha256": "26b90a33544e648840b46608915aeaf44ffa68de7ae0a45dfa2bda4796f0529f",
+      "file": "census-0001-0015-discovery-rbac-authorization-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2526,
+      "ciphertextSha256": "861109d06ebb5e801ef3ca1509146caf2a14d5b6c32b342c9cc31865c7513246",
+      "file": "census-0001-0016-discovery-storage-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2330,
+      "ciphertextSha256": "6681cba3738a07079fd0880b452249989161be92d7e67856ec8389f1591b7d4a",
+      "file": "census-0001-0017-discovery-admissionregistration-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1134,
+      "ciphertextSha256": "4233b2286de17d5801015afe8dd63e6537163299a1c83935d0052ea8c35a647b",
+      "file": "census-0001-0018-discovery-apiextensions-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 838,
+      "ciphertextSha256": "8b9b4fb13be965e645b1fa525d2e8758cc9a47952f40d474f8ef3047ddc4ed71",
+      "file": "census-0001-0019-discovery-scheduling-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 778,
+      "ciphertextSha256": "a75f1ec9949905bc95b9167c07796c6ad483d0545640a82e09af4f6075f1399a",
+      "file": "census-0001-0020-discovery-coordination-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 798,
+      "ciphertextSha256": "0885fcbd2c7e185b83ec0110135612f82aa9b20d5f721d994657f06f7b38a23a",
+      "file": "census-0001-0021-discovery-node-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 806,
+      "ciphertextSha256": "424ac63bb73e6285065d363db2105ef30644ed78b37ba852e238ad38f86dcca8",
+      "file": "census-0001-0022-discovery-discovery-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1878,
+      "ciphertextSha256": "ebc730a96570720f91e832156c805f0486d21f9d4fc90c5ad1e6653fc6429573",
+      "file": "census-0001-0023-discovery-resource-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1522,
+      "ciphertextSha256": "fb2e456966d482080904aba2c4eaad4f3129409ae1b1b33b036637995581a094",
+      "file": "census-0001-0024-discovery-flowcontrol-apiserver-k8s-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 6678,
+      "ciphertextSha256": "e4b9393be1bcc01b0669ffd5e57b75b6d52339773c0cecebae480709c7dbc873",
+      "file": "census-0001-0025-discovery-projectcalico-org-v3.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1490,
+      "ciphertextSha256": "17391e0458e92b65e3982e5eeddc2392d8c8111a2abda82462f7f039a3f0e1f2",
+      "file": "census-0001-0026-discovery-acme-cert-manager-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 966,
+      "ciphertextSha256": "a2f7b238194bb4422e2892ceaefcc678467f6d811296e4ed367f0ab064c2afed",
+      "file": "census-0001-0027-discovery-barmancloud-cnpg-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2618,
+      "ciphertextSha256": "6bc567ca5295cfc5532a2eaa44dfdd9de79c3f4780697752190ba7da9d0999a2",
+      "file": "census-0001-0028-discovery-cert-manager-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 7114,
+      "ciphertextSha256": "7d76211fc869ffb294401849cd2c5c1969d301180ccc01f604da708f8693e17f",
+      "file": "census-0001-0029-discovery-crd-projectcalico-org-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3978,
+      "ciphertextSha256": "b43eaefc11fb4abed68ab8f6d62fef08759642113cbe2a13b46cda1a2059d70d",
+      "file": "census-0001-0030-discovery-operator-tigera-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 5470,
+      "ciphertextSha256": "da434d15ba919de49bbd0e1c2f7e459182dad22f18e120e3aafe37956bc906e2",
+      "file": "census-0001-0031-discovery-postgresql-cnpg-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1598,
+      "ciphertextSha256": "8eb75851d7801fc494946c493c76ef1316af5a55dc37be5b49d1ed8b3c261597",
+      "file": "census-0001-0032-discovery-tenant-kubesphere-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3886,
+      "ciphertextSha256": "70a4334c7a2d2014f58ec7aac6457e150040fbd5159830aef5d19793b29ece76",
+      "file": "census-0001-0033-discovery-velero-io-v1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1062,
+      "ciphertextSha256": "666f02c7c1d3644c657b6cfd3481d2ad75f5ede98a7e81c31f539699fd399f1b",
+      "file": "census-0001-0034-discovery-cluster-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 798,
+      "ciphertextSha256": "2f6151321ae864066a0c258af754efaa78120a6682dee348542a668dc52af2fd",
+      "file": "census-0001-0035-discovery-dapr-io-v2alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1678,
+      "ciphertextSha256": "3a036ce1fc0d4561ccac500db9c554377dbc7f3bc2a690920b6c215f43510f3a",
+      "file": "census-0001-0036-discovery-extensions-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 6706,
+      "ciphertextSha256": "715b72ff4d08f5a85b3f17542f7a1ae68e86a67f92be1d225683645475a4d191",
+      "file": "census-0001-0037-discovery-hub-traefik-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2426,
+      "ciphertextSha256": "77d69d45f5d38134bb7d7029bac09ae56ffd19dae9bceec022eb8cb054bc3d66",
+      "file": "census-0001-0038-discovery-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 862,
+      "ciphertextSha256": "2ba403a77e7590d88363ca4161b253af77aa4e8f7105b7fa130e048eef7161a5",
+      "file": "census-0001-0039-discovery-marketplace-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1638,
+      "ciphertextSha256": "3a7127cec19d733f2fcb57c6c035953574ec9fb63223a8b88f2e7d1692fc10af",
+      "file": "census-0001-0040-discovery-policy-networking-k8s-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1186,
+      "ciphertextSha256": "8f7feb40b38277d6615bd4668605f6f6f298e313c62d93a291c0bd7bcbbe1206",
+      "file": "census-0001-0041-discovery-storage-kubesphere-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3438,
+      "ciphertextSha256": "dffa051af89ecb79962890a8b3b42c063759e1c3c6e03cc20a999d75fd7e25a4",
+      "file": "census-0001-0042-discovery-traefik-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 838,
+      "ciphertextSha256": "4610257fb0b3eadb36181352d65fc910d7db681a14649c5aeff302f7a3f28844",
+      "file": "census-0001-0043-discovery-gateway-kubesphere-io-v1alpha2.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 5234,
+      "ciphertextSha256": "b983c3ef32ebf093dd22fa3b80eb62650c5521137ade224a6d3c185252ccd880",
+      "file": "census-0001-0044-discovery-iam-kubesphere-io-v1beta1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1018,
+      "ciphertextSha256": "b4d28b83c6347853a4ab77670848a07d4c8bfd9f2647ab0663cefa4ef17f0577",
+      "file": "census-0001-0045-discovery-quota-kubesphere-io-v1alpha2.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1014,
+      "ciphertextSha256": "bd6557535d31f7adffef79578388e0011fc707fddf2cc7544baa62a26fc151f5",
+      "file": "census-0001-0046-discovery-app-k8s-io-v1beta1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2950,
+      "ciphertextSha256": "3c7140a1fdb7d923b2d698ece3b4ccf19ba8842fae5f928bb695e647db9e1f89",
+      "file": "census-0001-0047-discovery-application-kubesphere-io-v2.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 778,
+      "ciphertextSha256": "d28346e8058b49d232d274019bc560232a1a213ea06d8b825a0236244d4f2eee",
+      "file": "census-0001-0048-discovery-metrics-k8s-io-v1beta1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 642398,
+      "ciphertextSha256": "11feddb659eafcd61a68ff38528edd4aab755090443e2b6240ab416427433066",
+      "file": "census-0001-0049-list-v1-configmaps-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 107330,
+      "ciphertextSha256": "8a9e230d5b279877544878d25003f7964922c01cb690070cfa0ca219a9943264",
+      "file": "census-0001-0050-list-v1-endpoints-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 67142,
+      "ciphertextSha256": "852105dfb5d9b9fcc2aaeb1aa11dcb9a336c4a19763431e7bb23d2477ce7aaa7",
+      "file": "census-0001-0051-list-v1-events-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 518,
+      "ciphertextSha256": "f040e04fbb26496c4bac6a20bdda4be084041a2491ba2eede6989b32449bc8f7",
+      "file": "census-0001-0052-list-v1-limitranges-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 37590,
+      "ciphertextSha256": "e48ba712ad65808df1e137da6dd6ea56bf58fbc42d89c35f53d66343ece5b73a",
+      "file": "census-0001-0053-list-v1-namespaces-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 17626,
+      "ciphertextSha256": "cffbf8eefc62dc2a9284147a2b1c976526e85973e1bae5323e8a710bd88416af",
+      "file": "census-0001-0054-list-v1-nodes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 86546,
+      "ciphertextSha256": "24918eb889e7057a7255fdb92565649252ba4fc517a507df6c6cf60be266c59e",
+      "file": "census-0001-0055-list-v1-persistentvolumeclaims-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 88690,
+      "ciphertextSha256": "a18503d164ea2645a45ea8adc89d749540ac2934e5d0f6a9622e79e04b38516f",
+      "file": "census-0001-0056-list-v1-persistentvolumes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1652014,
+      "ciphertextSha256": "9b2fdc3bcc56e2b5cd4956271e00eca67e32078007683e02eb8ce62dd22663d5",
+      "file": "census-0001-0057-list-v1-pods-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 518,
+      "ciphertextSha256": "e63885d63e335bf18297fde80303837131d7b043420e0a9b91f22d616a39b482",
+      "file": "census-0001-0058-list-v1-podtemplates-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 530,
+      "ciphertextSha256": "d6835846fe8b180736faa8e45472bf90318058543a8d261c4df42edf9519a148",
+      "file": "census-0001-0059-list-v1-replicationcontrollers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 522,
+      "ciphertextSha256": "ea59d9dd313a6e80b4621633a2bcb30d9db53bc3c595e578644a25ff13cc0ea5",
+      "file": "census-0001-0060-list-v1-resourcequotas-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 9426518,
+      "ciphertextSha256": "430ecc6b34cd7eb06a8865e85e7450df1f4caebb44c6d303a46a3bfb138d5e94",
+      "file": "census-0001-0061-list-v1-secrets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 67726,
+      "ciphertextSha256": "ca3a1875220470e5b3df001d0038c2ecab507607b170a43633b8a0703184a2a1",
+      "file": "census-0001-0062-list-v1-serviceaccounts-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 150098,
+      "ciphertextSha256": "2b08c121eebc85f65fb2ccad124e16c639f1b397d25eea08a875713de7836746",
+      "file": "census-0001-0063-list-v1-services-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 66578,
+      "ciphertextSha256": "dc0dca2c09ba51cc1cd777a35c3bb701a672594f48666f082aab3a644eb87214",
+      "file": "census-0001-0064-list-apiregistration-k8s-io-v1-apiservices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 377714,
+      "ciphertextSha256": "92ba05bbc3e5919dbaad338b5f01dbb567277e876d4f60d5ca9873c01ebf3f70",
+      "file": "census-0001-0065-list-apps-v1-controllerrevisions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 59086,
+      "ciphertextSha256": "c11360c27e251c9b9a59a1e1b845b4a9989a7b8063551078c0b0e9943c98f410",
+      "file": "census-0001-0066-list-apps-v1-daemonsets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 515490,
+      "ciphertextSha256": "ea85bb5b66e6811800b5db00514b196a205686cbe0e7c1188d35d11fc3eef3ab",
+      "file": "census-0001-0067-list-apps-v1-deployments-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1713842,
+      "ciphertextSha256": "da1611407757b411f1729ef2d5f271ce5013e362d15d8f975b48b84de86f3ef1",
+      "file": "census-0001-0068-list-apps-v1-replicasets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 118630,
+      "ciphertextSha256": "8139e71dbeb6f9c5384fcb7a7cbdc7ae4f6a4dc20d8a85a301b09e39b57b716d",
+      "file": "census-0001-0069-list-apps-v1-statefulsets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 68210,
+      "ciphertextSha256": "5b7f9a618708768c994196f4f49bafbc509e0d19460065bf29cee57ddb9c15f5",
+      "file": "census-0001-0070-list-events-k8s-io-v1-events-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 550,
+      "ciphertextSha256": "044d973c3984303e9b26be4d21c33fbad80adcac9d22824209d2577bc9cf6896",
+      "file": "census-0001-0071-list-autoscaling-v2-horizontalpodautoscalers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 29242,
+      "ciphertextSha256": "d17055a7e40d3e6c70050fafb6ef3a34fd66a6e69c30fb2bccf020210780d087",
+      "file": "census-0001-0072-list-batch-v1-cronjobs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 345558,
+      "ciphertextSha256": "a96b7825b249c7e9ef2e50a1daafd04d5c2356a3e4153f101bc9daf96077476e",
+      "file": "census-0001-0073-list-batch-v1-jobs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "9f829956c2139f5d650b107857881b467606d12de2c38a485a7900f5a4aa4834",
+      "file": "census-0001-0074-list-certificates-k8s-io-v1-certificatesigningrequests-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1566,
+      "ciphertextSha256": "3157420830c6f6aa74cecb2c5bbe3fcc29186ae1c2670855a73ca5faa20ba8d6",
+      "file": "census-0001-0075-list-networking-k8s-io-v1-ingressclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 20402,
+      "ciphertextSha256": "fc739ff0ef990c263f48b3d8b7408c3cad4a2942e03ef8ca03839c44ffb62629",
+      "file": "census-0001-0076-list-networking-k8s-io-v1-ingresses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 51102,
+      "ciphertextSha256": "e832bcdc9b3f6e8465fe6bb820d753aa0eebc424bff6a376e68c96533d330bcd",
+      "file": "census-0001-0077-list-networking-k8s-io-v1-ipaddresses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 53726,
+      "ciphertextSha256": "6001c896b88479d82d233f0d306841808ce456c76bc6ce2f83c94d3e7fc066ec",
+      "file": "census-0001-0078-list-networking-k8s-io-v1-networkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2490,
+      "ciphertextSha256": "f2f6ec2351a12356c55091677ba5e6b56632f4f7cd38da82e8c48b448f05b305",
+      "file": "census-0001-0079-list-networking-k8s-io-v1-servicecidrs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 29162,
+      "ciphertextSha256": "fc169c1d0ae593fdeca54eafd269ab324632fedc812b6dd535afcd95bf5f6663",
+      "file": "census-0001-0080-list-policy-v1-poddisruptionbudgets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 122566,
+      "ciphertextSha256": "234e4e4c7da64d2e5545d66b97e587a82b505afaf127ba014f511f8299399e9b",
+      "file": "census-0001-0081-list-rbac-authorization-k8s-io-v1-clusterrolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 217406,
+      "ciphertextSha256": "fa900b1ee1378ba77780ce52581645cc1ee5574cf15b3572ea635ca84c2093cb",
+      "file": "census-0001-0082-list-rbac-authorization-k8s-io-v1-clusterroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 67386,
+      "ciphertextSha256": "7883a11faee700830f0184f0017f1c0dd49795ddf756dfb5d711d36bad8d36c3",
+      "file": "census-0001-0083-list-rbac-authorization-k8s-io-v1-rolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 60290,
+      "ciphertextSha256": "db42ac9d4869b0534a05cdeb51e2d834afcfdde9f216f44d7914fce909be7f0d",
+      "file": "census-0001-0084-list-rbac-authorization-k8s-io-v1-roles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 534,
+      "ciphertextSha256": "cefe7c9c3f04a7e84e0bfe35039d5d5da5e2bd4f65c0efaefd0775294263eda4",
+      "file": "census-0001-0085-list-storage-k8s-io-v1-csidrivers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1678,
+      "ciphertextSha256": "6eb9ae3f3bf89cd016d0c09908e26689517d11131dd51c096d785ab093fedc46",
+      "file": "census-0001-0086-list-storage-k8s-io-v1-csinodes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 546,
+      "ciphertextSha256": "3eb2c75beafca80bdfbfb2e076dc59e714559b4d6e05d41fac3c9d9ada7254d0",
+      "file": "census-0001-0087-list-storage-k8s-io-v1-csistoragecapacities-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 4910,
+      "ciphertextSha256": "5daa9357ccd2a1ce87cbf784bc350858faaf16579aa1c62aad8fcd2262803cb0",
+      "file": "census-0001-0088-list-storage-k8s-io-v1-storageclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 546,
+      "ciphertextSha256": "94e7c6a824e8b4169a53d910dda26724100d6ff5a40da9142f35e159d7a5d39a",
+      "file": "census-0001-0089-list-storage-k8s-io-v1-volumeattachments-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 550,
+      "ciphertextSha256": "12c832ee394a16a01c4c8f2c1c35dd454d69fcd08a7a58d121510ae25da3af89",
+      "file": "census-0001-0090-list-storage-k8s-io-v1-volumeattributesclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 43966,
+      "ciphertextSha256": "b14c4c636aab2672646f9b1ad9e8f831d01375386049f2e1a19330f0b71c9587",
+      "file": "census-0001-0091-list-admissionregistration-k8s-io-v1-mutatingwebhookconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "3e61f265bbf8489ad17b6b5eb77d6e6aeff1bd8f5963f5e0d0425d2164602ec8",
+      "file": "census-0001-0092-list-admissionregistration-k8s-io-v1-validatingadmissionpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 586,
+      "ciphertextSha256": "ed148015c39b6bc8198de45bf02a892d4d413c35a01641527003e556de5571a9",
+      "file": "census-0001-0093-list-admissionregistration-k8s-io-v1-validatingadmissionpolicybindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 70310,
+      "ciphertextSha256": "3e21cba0d6414b1c573e30c29f5bc0fa37c5b0753bfe0605b683c03f9a907d95",
+      "file": "census-0001-0094-list-admissionregistration-k8s-io-v1-validatingwebhookconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 4612694,
+      "ciphertextSha256": "a3e342b455c637d1705c31216fe089a4ce0daf612a134a7a8450bf6d67ec628a",
+      "file": "census-0001-0095-list-apiextensions-k8s-io-v1-customresourcedefinitions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2062,
+      "ciphertextSha256": "7695e03742834173ec74de49787b16f6c5d3dd13ab31a27a39c2dfd6a1acdb04",
+      "file": "census-0001-0096-list-scheduling-k8s-io-v1-priorityclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 13934,
+      "ciphertextSha256": "4f9e3dd2b50bf7590dcee05d7cf24db8d0db1b11d3cac15523f69f350ed414ea",
+      "file": "census-0001-0097-list-coordination-k8s-io-v1-leases-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 534,
+      "ciphertextSha256": "ff3c353bd1cbbd8a695677a0c7e29ab05bbd96986cb675f11500947dfe07ba87",
+      "file": "census-0001-0098-list-node-k8s-io-v1-runtimeclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 163058,
+      "ciphertextSha256": "a4d347d26dfe3de45c333b0340ebcbb084f362d2520fe36de8a6d4ca6ba7b3dd",
+      "file": "census-0001-0099-list-discovery-k8s-io-v1-endpointslices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 538,
+      "ciphertextSha256": "42201354c9ccd19a72657f68fe1864bcad84a4b7a5ba832769dc92ac0cb4487f",
+      "file": "census-0001-0100-list-resource-k8s-io-v1-deviceclasses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 542,
+      "ciphertextSha256": "9b7776b8c490437490582acc62fd5957bfe188265e3311745c98939a4db6dfe9",
+      "file": "census-0001-0101-list-resource-k8s-io-v1-resourceclaims-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "080800268b1838c75f4cb9dd02399fc4a4dfb97325cee7a86b0e61d4ed3fd9ff",
+      "file": "census-0001-0102-list-resource-k8s-io-v1-resourceclaimtemplates-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 542,
+      "ciphertextSha256": "6447bd340777cc1e4eb8cfe57857d09749a40890c26968f64739bedc2121f22b",
+      "file": "census-0001-0103-list-resource-k8s-io-v1-resourceslices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 24702,
+      "ciphertextSha256": "7863f97584467e438fe51a57afce6146bdd1ab06e72ef25e4c72bca4943b9051",
+      "file": "census-0001-0104-list-flowcontrol-apiserver-k8s-io-v1-flowschemas-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 9926,
+      "ciphertextSha256": "92053c9b90aa028333ec535b9ea7c8ac20b3158a6df0bd2e61bc283401c41302",
+      "file": "census-0001-0105-list-flowcontrol-apiserver-k8s-io-v1-prioritylevelconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 550,
+      "ciphertextSha256": "27ab76145357520e1342e48ae3110f8befa0d2c6ec2953e8c58736342b2895ea",
+      "file": "census-0001-0106-list-projectcalico-org-v3-bgpconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 538,
+      "ciphertextSha256": "700bae0f53af31da9c2af525d9126b4d6a61d2633533d6f47e2f7d9737e17354",
+      "file": "census-0001-0107-list-projectcalico-org-v3-bgpfilters-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 538,
+      "ciphertextSha256": "fa5dbc9b7e848ac8c6208c99145b5bdf078b02d0084eb09518f8775ed6172f9d",
+      "file": "census-0001-0108-list-projectcalico-org-v3-bgppeers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1794,
+      "ciphertextSha256": "b6844508388c9ce9ee5c18bf8175ec9baf735df7def898e1643f6308f44c6508",
+      "file": "census-0001-0109-list-projectcalico-org-v3-blockaffinities-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 550,
+      "ciphertextSha256": "32e713dbce2ea496d2e36548722b7ca2061e5efeb530a96e83da1b126d9560aa",
+      "file": "census-0001-0110-list-projectcalico-org-v3-caliconodestatuses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1038,
+      "ciphertextSha256": "36225fdb57f026a8d68344acc93718654d015923316405096637d68bbfb28897",
+      "file": "census-0001-0111-list-projectcalico-org-v3-clusterinformations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2238,
+      "ciphertextSha256": "748d13f096fa09904818ef628bbc5aa74688242b89220fa045b549bc549a6d55",
+      "file": "census-0001-0112-list-projectcalico-org-v3-felixconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "2ac3c35704ed8cad08e63213f3f798c8e7991215b1bb81d3cf32dbd83d890cd9",
+      "file": "census-0001-0113-list-projectcalico-org-v3-globalnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 550,
+      "ciphertextSha256": "d876c177531be5f28ec3cfafcc90393cb761bc730356a8cdff97149701649f2e",
+      "file": "census-0001-0114-list-projectcalico-org-v3-globalnetworksets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 542,
+      "ciphertextSha256": "d23784c775f2674b82e95aa8627d0a8059c994f355c95af9a37f505ec8e7d4f7",
+      "file": "census-0001-0115-list-projectcalico-org-v3-hostendpoints-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 866,
+      "ciphertextSha256": "0b78ae079afec7b0bd5fc97998445c1d00afdbb1658b7f8d4af3206e687b51f2",
+      "file": "census-0001-0116-list-projectcalico-org-v3-ipamconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1174,
+      "ciphertextSha256": "310f84572abbf4b29cd5f83a8cdaa8bace6f1446a99d0ec246e9b1bea62743e8",
+      "file": "census-0001-0117-list-projectcalico-org-v3-ippools-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 546,
+      "ciphertextSha256": "913734321cc34e6dc8ec120d7e2f17b64a032a1999eef288d8f2053c00d15973",
+      "file": "census-0001-0118-list-projectcalico-org-v3-ipreservations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2078,
+      "ciphertextSha256": "f5db9d346d01108156381cbc1a50e6e844790a15ef375d4500575d2128a35a95",
+      "file": "census-0001-0119-list-projectcalico-org-v3-kubecontrollersconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 546,
+      "ciphertextSha256": "0d97cd4f321a56267060671d3f68dcceadcf39bf064faefc31c8b16df735a847",
+      "file": "census-0001-0120-list-projectcalico-org-v3-networkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 542,
+      "ciphertextSha256": "05100ccf5373775fc39657c1dcd7d4253b0c9a9312f50ef5070e0c34cc89dd8e",
+      "file": "census-0001-0121-list-projectcalico-org-v3-networksets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 70442,
+      "ciphertextSha256": "df87ee9b5e748e33296f849769e50fe678685e67b4922279806e76685bdd7784",
+      "file": "census-0001-0122-list-projectcalico-org-v3-profiles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "9fc94a21f7606c68d1650874264c53155482b141b341601fbc04e83230a21d7d",
+      "file": "census-0001-0123-list-projectcalico-org-v3-stagedglobalnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "f362979be70216e742bd6934cc9412143e07dadc7417938d88ea323351715b04",
+      "file": "census-0001-0124-list-projectcalico-org-v3-stagedkubernetesnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "72c542c8f9fdc4c6bf1145fb8e10aca83ed6597601ef0d9c032f3349f62fbeb5",
+      "file": "census-0001-0125-list-projectcalico-org-v3-stagednetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1538,
+      "ciphertextSha256": "5af2dfd6bb432238e7b5766c0564550e4a6cacc774783c1cac399283f38f2491",
+      "file": "census-0001-0126-list-projectcalico-org-v3-tiers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "cccf4af225acce0b9d968ae447fbde4ba4959c1abc2d2b950b26375d1e5ed906",
+      "file": "census-0001-0127-list-acme-cert-manager-io-v1-challenges-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 130710,
+      "ciphertextSha256": "631671a2f36a15246cbdac97be81a04a4c176d2163affe61fa8485c87b1a58f5",
+      "file": "census-0001-0128-list-acme-cert-manager-io-v1-orders-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 4050,
+      "ciphertextSha256": "9734c2d616ff829a09fc2cfc30020bee0e071481b7be8adafb76058830ec3625",
+      "file": "census-0001-0129-list-barmancloud-cnpg-io-v1-objectstores-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 12758,
+      "ciphertextSha256": "db021db0f76b79ab2bcfe1c4f10ebe05912f3f22f44337d43a9ee32428e06304",
+      "file": "census-0001-0130-list-cert-manager-io-v1-issuers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 52042,
+      "ciphertextSha256": "263d642aa0f5469cc9f3a8940ca713ab3a0615b18def359086c2143b8dd5ff74",
+      "file": "census-0001-0131-list-cert-manager-io-v1-certificates-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 193170,
+      "ciphertextSha256": "8fa425e88c390f27f3df0a38110b8b1867b3531e05c9f8708ef4a947b1912cee",
+      "file": "census-0001-0132-list-cert-manager-io-v1-certificaterequests-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 11510,
+      "ciphertextSha256": "17a4415ca1c8f7d31c926be89a8d1866aa8c95cf2fae6e08ec83ddab8471c7d2",
+      "file": "census-0001-0133-list-cert-manager-io-v1-clusterissuers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "86977f061998320f8b9ebb879e503536d44bd681ff3ca473f08b7b40855ee8a2",
+      "file": "census-0001-0134-list-crd-projectcalico-org-v1-bgpconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 578,
+      "ciphertextSha256": "9c14b196ecb67fe9f17a9249bab84e85aff1e3755f8409f701319c7abf911f47",
+      "file": "census-0001-0135-list-crd-projectcalico-org-v1-globalnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 586,
+      "ciphertextSha256": "4192da5b781ec832eee1725850873482d33f556de3a95f0610f44c00dd7b03b2",
+      "file": "census-0001-0136-list-crd-projectcalico-org-v1-stagedglobalnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2266,
+      "ciphertextSha256": "e33a7d0d9cd196b8dbfa3c3339ca7ce982ca519b39c0f0e8414f3de12bab9cf9",
+      "file": "census-0001-0137-list-crd-projectcalico-org-v1-felixconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3906,
+      "ciphertextSha256": "45ddc2a9c827f8a6b5cb0030375a926239b1c73586cc40cccfd99dc47ea2611c",
+      "file": "census-0001-0138-list-crd-projectcalico-org-v1-blockaffinities-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 30666,
+      "ciphertextSha256": "30d2ef354a9de50a91a63934243515a2eec0e205eb1f3fef491489b437682d58",
+      "file": "census-0001-0139-list-crd-projectcalico-org-v1-ipamblocks-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 75642,
+      "ciphertextSha256": "44b1dedeab9766fcc8d1a1458b5b9efe5a5e06f5a46203a080967a96cbd69955",
+      "file": "census-0001-0140-list-crd-projectcalico-org-v1-ipamhandles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2106,
+      "ciphertextSha256": "ae0755d8b2601db2c50385617f82786746a6c28ef4cfe186200f8460700e7b5b",
+      "file": "census-0001-0141-list-crd-projectcalico-org-v1-ippools-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1454,
+      "ciphertextSha256": "0dbdb76a85276804bb5dd8ef1affc585e63a10bc7c8907ce4269d574faeea6a1",
+      "file": "census-0001-0142-list-crd-projectcalico-org-v1-ipamconfigs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 570,
+      "ciphertextSha256": "97bb4c267a05660cf7da2449796227fd86094acf50533dd6b7458576a6204eaa",
+      "file": "census-0001-0143-list-crd-projectcalico-org-v1-networkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "e868cae262731e97d2147e8373b5b9f60deb5838a99c52fbbaaeabc4a266ee84",
+      "file": "census-0001-0144-list-crd-projectcalico-org-v1-bgppeers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "e487d417d80b44e338badec78fb89c635462ab36b0a8b2ae6e56e77a90e74df3",
+      "file": "census-0001-0145-list-crd-projectcalico-org-v1-caliconodestatuses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 578,
+      "ciphertextSha256": "c76c2399c719191da0907ff9229dd0d4a79cdb680284708d2e7a5625af06081c",
+      "file": "census-0001-0146-list-crd-projectcalico-org-v1-stagednetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "f630e0a9c54df3cf8678625284ef237f639894cc02e6f4084d74e4b32a2453ee",
+      "file": "census-0001-0147-list-crd-projectcalico-org-v1-networksets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 590,
+      "ciphertextSha256": "3228f7004a859ae135824483909bbc39bcc4993b713dae5ed946350df10d1d2e",
+      "file": "census-0001-0148-list-crd-projectcalico-org-v1-stagedkubernetesnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "5b6358903d99a46881a33543ff434bee150a62e797cfdb086a8eec3a592c4945",
+      "file": "census-0001-0149-list-crd-projectcalico-org-v1-hostendpoints-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "1c95ba6e5985066d5ba00e31d27faa604b938790521d2eba7da46e1c2ba61b61",
+      "file": "census-0001-0150-list-crd-projectcalico-org-v1-bgpfilters-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "017a29329ec679d70cafe05a3bfe7d60983485a8f582a35907c98f6a3696da85",
+      "file": "census-0001-0151-list-crd-projectcalico-org-v1-globalnetworksets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1678,
+      "ciphertextSha256": "82fb3b615c6f8b056131a01aa663e2a92c8275fbe0f78109d9e68b89835044b9",
+      "file": "census-0001-0152-list-crd-projectcalico-org-v1-clusterinformations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3854,
+      "ciphertextSha256": "17170e43e39834482ced8764019ad0bf0e8c8c43e78fe6f32506504f22ccd8b9",
+      "file": "census-0001-0153-list-crd-projectcalico-org-v1-kubecontrollersconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3226,
+      "ciphertextSha256": "7c312913a8a55652558fe2dd9d8f3a9753b78f6fd6290b4d1dfdc6353ede4d69",
+      "file": "census-0001-0154-list-crd-projectcalico-org-v1-tiers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 570,
+      "ciphertextSha256": "d551c320b410a7c2352693e29477e4214c7bacdcc707f0e573f6043a9ecc18f4",
+      "file": "census-0001-0155-list-crd-projectcalico-org-v1-ipreservations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1514,
+      "ciphertextSha256": "580535acba0a0259153bf4392581b3be6a8c71207bb32e05ee9bf85d5d42fe5a",
+      "file": "census-0001-0156-list-operator-tigera-io-v1-goldmanes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2550,
+      "ciphertextSha256": "87f24265ce7deb06db14a3667477002d446222d8968da052565711419b289385",
+      "file": "census-0001-0157-list-operator-tigera-io-v1-apiservers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 8266,
+      "ciphertextSha256": "22a2c592a960955205c8d729f298820e05b18459acd23e576d72650718116347",
+      "file": "census-0001-0158-list-operator-tigera-io-v1-tigerastatuses-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "3ea9844b854cc55a9ecbbda0f1dfe65b900cec2f8ed3b6984f7ab585d176adb3",
+      "file": "census-0001-0159-list-operator-tigera-io-v1-gatewayapis-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1786,
+      "ciphertextSha256": "97623dbb301aeed53fdadc10affe4123043a9f0ffd56903cf35fefaf18a8b36b",
+      "file": "census-0001-0160-list-operator-tigera-io-v1-whiskers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 8466,
+      "ciphertextSha256": "c2b6b911533967bb6a40b00f7c8fd118efda79888d4711c45357acfa6999f896",
+      "file": "census-0001-0161-list-operator-tigera-io-v1-installations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 582,
+      "ciphertextSha256": "773872184b10c0bb22f1e60f42b52b16ce011ca05be790ac0e8944c55ace38dd",
+      "file": "census-0001-0162-list-operator-tigera-io-v1-managementclusterconnections-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "17aef0682d848f6e14aa7e61115d583d89da646108fb127be9a7b23cce02e83f",
+      "file": "census-0001-0163-list-operator-tigera-io-v1-imagesets-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "7ff37034d0d3e2c68e57c13fb43a5bef73176b150b775cca556907cb37c9efc2",
+      "file": "census-0001-0164-list-postgresql-cnpg-io-v1-clusterimagecatalogs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "a9d3aa2c773b64d7bf1316a05f40e15b14ef163749b1fbbfd06f1042fabf28f4",
+      "file": "census-0001-0165-list-postgresql-cnpg-io-v1-databases-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3658,
+      "ciphertextSha256": "be77a14a6b01fdf61c30819d638876efdb1323c4b37e55dc09b4dc126ff07deb",
+      "file": "census-0001-0166-list-postgresql-cnpg-io-v1-scheduledbackups-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "887783789668a38115091ab3c8ad8a337299d31ad64955afe15398cb5110b118",
+      "file": "census-0001-0167-list-postgresql-cnpg-io-v1-publications-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "7f7721b9fb4635e0fdb99e822e1dd58551fb19355dbd9d872cdb24a190bf6751",
+      "file": "census-0001-0168-list-postgresql-cnpg-io-v1-databaseroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 138134,
+      "ciphertextSha256": "e241cb889db564c782a1de965e218863a992c9ffd59a0466f71ec88d798d3c79",
+      "file": "census-0001-0169-list-postgresql-cnpg-io-v1-backups-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 17938,
+      "ciphertextSha256": "6d5ecc1e0785baf3c22fac65376fbbae522911d4c1c34c3f8694175589b7f24d",
+      "file": "census-0001-0170-list-postgresql-cnpg-io-v1-clusters-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "f9654dff53fa13e21c9b7b551e7ad5af0453113ca68f5392934284ad14acff58",
+      "file": "census-0001-0171-list-postgresql-cnpg-io-v1-poolers-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "2e330dd02504f0db7e439ae99199856e89ff989a2419b3fe3d3a36fefc0f964c",
+      "file": "census-0001-0172-list-postgresql-cnpg-io-v1-failoverquorums-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "3fa36c0160f9ae7cd286e6086ac7d772584b211ce10f004b276225ee064dd020",
+      "file": "census-0001-0173-list-postgresql-cnpg-io-v1-imagecatalogs-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "7da81ba76012379530a7c054d9a165d0e4fed2e88f65f4078f54f171f0134fcc",
+      "file": "census-0001-0174-list-postgresql-cnpg-io-v1-subscriptions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 578,
+      "ciphertextSha256": "ea23419f1d7403ba875cc80588d98498e2c4a139b883a4d3d36bdb3d3b92bf26",
+      "file": "census-0001-0175-list-tenant-kubesphere-io-v1-workspaceconfigurations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "e5b727090ce3a042404927022731bf1f71e6b1b78fd0a85fbde06d30bff4a41a",
+      "file": "census-0001-0176-list-tenant-kubesphere-io-v1-subnamespaceanchors-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3290,
+      "ciphertextSha256": "6dd520cebd3e4c96e8d0e85a3e48f1431165cae77a264934a21b5a32cfb23772",
+      "file": "census-0001-0177-list-velero-io-v1-schedules-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3686,
+      "ciphertextSha256": "eb1a9aeabf52ee4b162ff74c7f4a83e67e1658e20bca1a33b899f8310759e6ee",
+      "file": "census-0001-0178-list-velero-io-v1-restores-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "237cbdeebe909fd47e91099c61a105af6e017e0eb9d79330832dcccc8b27b28a",
+      "file": "census-0001-0179-list-velero-io-v1-downloadrequests-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "b4294f65722acbc16cd735a95427ba1a4ab3d7f9842bf88d4c463bba71e27c65",
+      "file": "census-0001-0180-list-velero-io-v1-deletebackuprequests-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 626094,
+      "ciphertextSha256": "004d8b74c4ec2543b49981976ac9acffce98e028ee87453e21b123d68b60f07d",
+      "file": "census-0001-0181-list-velero-io-v1-podvolumebackups-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "36f2ab8ec6b5cb7f026cf4857446e31d28b6e0375527673716a02e8ec9dd7aa3",
+      "file": "census-0001-0182-list-velero-io-v1-volumesnapshotlocations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 15218,
+      "ciphertextSha256": "625b668f2682d153e14ec280bad546db461b1f4841159f7aec2deab18da9011e",
+      "file": "census-0001-0183-list-velero-io-v1-podvolumerestores-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 3238,
+      "ciphertextSha256": "e58c30876354b102bddf1f0dd66cbf51e019f17e4bb558b5945005d9e6b4da91",
+      "file": "census-0001-0184-list-velero-io-v1-backupstoragelocations-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 4486,
+      "ciphertextSha256": "c29699b7bab8c8537c7795d2931417affe841f4852d2002cf7b9368cc56b3a39",
+      "file": "census-0001-0185-list-velero-io-v1-backuprepositories-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "40a140606d36a20277fa76f3e922e8b644ae387f5ee6900a918cf9ea2ecca819",
+      "file": "census-0001-0186-list-velero-io-v1-serverstatusrequests-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 658286,
+      "ciphertextSha256": "844959fdfab7637f77839c5cb810888ebbb7e0fd33ec6629347c8283750cf68c",
+      "file": "census-0001-0187-list-velero-io-v1-backups-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "f959b2d5fd9ce4c3ecdb420644d54ce2cdca6ba7268d278601e17604c82bad9c",
+      "file": "census-0001-0188-list-cluster-kubesphere-io-v1alpha1-labels-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 8354,
+      "ciphertextSha256": "5fc69047fa58c424aa293c5b2caef2574cea3aa2d3ff462db9d1f17a7d44bd13",
+      "file": "census-0001-0189-list-cluster-kubesphere-io-v1alpha1-clusters-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "1f81bec9e28572e803b15729bbbfd874a5d4f6db625f70fcd59e01d2b1abba9d",
+      "file": "census-0001-0190-list-dapr-io-v2alpha1-subscriptions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "598b172aec5a9f7a16fa1ff01914ce0d5bd43633497ab1244302b74ecd69d2bf",
+      "file": "census-0001-0191-list-extensions-kubesphere-io-v1alpha1-jsbundles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 582,
+      "ciphertextSha256": "e29168d5a69a89d87ccae33f4e66a3718a3dca9ed6a13e05169a364218c663b4",
+      "file": "census-0001-0192-list-extensions-kubesphere-io-v1alpha1-extensionentries-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 578,
+      "ciphertextSha256": "8e351ba9246114c9af7621f8b03d58ae51f00910c52c1dd57543dc535a152d6b",
+      "file": "census-0001-0193-list-extensions-kubesphere-io-v1alpha1-apiservices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 578,
+      "ciphertextSha256": "019186e58e0d9d672ca239691d320e665e3fa9fcb83ea54dcacd18c6c7f94d99",
+      "file": "census-0001-0194-list-extensions-kubesphere-io-v1alpha1-reverseproxies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "59dcbd9fc474af8217e62d8c6a21855def336b38e0b0d5a083c96b709d5c07b9",
+      "file": "census-0001-0195-list-hub-traefik-io-v1alpha1-apiplans-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "ae85c88a14a773d376c982227874ac3da4d46137de592ee43e113c6e0768fbae",
+      "file": "census-0001-0196-list-hub-traefik-io-v1alpha1-apiportals-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "007f770b34b87abcce321e267c211cd7059b7b120a760b7d1a7357a9baaac38b",
+      "file": "census-0001-0197-list-hub-traefik-io-v1alpha1-apiratelimits-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "28c45df129d04e52ce3abc713161542152055441f0bd3aea79c4b7812bc2128e",
+      "file": "census-0001-0198-list-hub-traefik-io-v1alpha1-apiversions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "1faaa1e4129d57bc5fd3e82f551f3d8ba07187a855f07c9f2b284972accc404c",
+      "file": "census-0001-0199-list-hub-traefik-io-v1alpha1-apiauths-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "413e10f25ad3015dbcc2447f29b3a7d84bfa52a3694b43b78a0112932f9547dd",
+      "file": "census-0001-0200-list-hub-traefik-io-v1alpha1-managedapplications-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "52372467fd7117b3f9c15566aa385f0df49f4554cd60d4da0e1436a94f34c4c9",
+      "file": "census-0001-0201-list-hub-traefik-io-v1alpha1-apiportalauths-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "729ad3b50c7ae24ee38db2b47e3e0dbda9044cc7e7e29bd14aba94a30948d980",
+      "file": "census-0001-0202-list-hub-traefik-io-v1alpha1-apis-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "3260230b020580b9cf67fbbd58d43ecd58f1d20f2b47f07bf2c625b56be6c440",
+      "file": "census-0001-0203-list-hub-traefik-io-v1alpha1-accesscontrolpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "6e2f6ce8a933f0ac4069f3f434a4cf48e895842382295bb2546520eba1cf4f84",
+      "file": "census-0001-0204-list-hub-traefik-io-v1alpha1-apibundles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "7848ccd721d528aa5af0065db324f8073233450b926cd0502e23689b3928aff0",
+      "file": "census-0001-0205-list-hub-traefik-io-v1alpha1-uplinks-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "48b3c5cbc0ce1c1d8fc8c6ac629242b8e56a4035341ce016fa063afc20661642",
+      "file": "census-0001-0206-list-hub-traefik-io-v1alpha1-aiservices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 570,
+      "ciphertextSha256": "730713d394aa4572fa5db6827b042f27d8426a92b98aecca27d6f1c23e3a0fc6",
+      "file": "census-0001-0207-list-hub-traefik-io-v1alpha1-apicatalogitems-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "ab7bbf1ef819de015e3abfb42d39a0a3c2957590c2e270cebd673068d1d41eb6",
+      "file": "census-0001-0208-list-hub-traefik-io-v1alpha1-contentitems-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "4b2076e93ef4b6029efff5424b19b1cb05086316f24f0d8c3a4ba37391406f21",
+      "file": "census-0001-0209-list-hub-traefik-io-v1alpha1-managedsubscriptions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "178bfa899e5485669a30754263c266ea56a63fdc5848629412ba55ae7a9bda3e",
+      "file": "census-0001-0210-list-kubesphere-io-v1alpha1-installplans-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1791886,
+      "ciphertextSha256": "7e30bf3e557a56c9e8769fed973cc0f6cfc7a87db63af857c34c127cbc482482",
+      "file": "census-0001-0211-list-kubesphere-io-v1alpha1-extensions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2086,
+      "ciphertextSha256": "d7100a997931c5ba0823673930cf719bc69ac1bcc6764360f9333e60f8875b38",
+      "file": "census-0001-0212-list-kubesphere-io-v1alpha1-serviceaccounts-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 4250,
+      "ciphertextSha256": "696a7e2a153dd301674d8f38910695b91a877900b1b8c6d37c1d8f6242c1fe64",
+      "file": "census-0001-0213-list-kubesphere-io-v1alpha1-repositories-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 16446,
+      "ciphertextSha256": "32bee64acda93c7a30816f8ab6f24d8f542e5d4ca6f95141086e26375861b5c0",
+      "file": "census-0001-0214-list-kubesphere-io-v1alpha1-categories-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2460698,
+      "ciphertextSha256": "3d21639b913d86ebcffe1b870f4fb6e5448ba85c09473ff403d7f81594fe4335",
+      "file": "census-0001-0215-list-kubesphere-io-v1alpha1-extensionversions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 582,
+      "ciphertextSha256": "24a1994d81ab78bc05882c0b61db5ab92d052e72c6a8630ec01723190cac7787",
+      "file": "census-0001-0216-list-marketplace-kubesphere-io-v1alpha1-subscriptions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 598,
+      "ciphertextSha256": "baf85cedd70fba4ae7bd502d4f96674bd5d21585924797d1adb818791424e779",
+      "file": "census-0001-0217-list-policy-networking-k8s-io-v1alpha1-baselineadminnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 586,
+      "ciphertextSha256": "d8a36ad4e1ec0ac194597b50c2587d142bb937de0833b06a221343e71843ce41",
+      "file": "census-0001-0218-list-policy-networking-k8s-io-v1alpha1-adminnetworkpolicies-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 590,
+      "ciphertextSha256": "d55066588e9ffd98b4d61b7030603c72f4d845fd5d67ab0156f0a280b6dd0dda",
+      "file": "census-0001-0219-list-storage-kubesphere-io-v1alpha1-storageclasscapabilities-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 586,
+      "ciphertextSha256": "374e14cb5fc7da696c9a4feed8e827f59d69c21351f3d3401bcdc97f47a583df",
+      "file": "census-0001-0220-list-storage-kubesphere-io-v1alpha1-provisionercapabilities-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 570,
+      "ciphertextSha256": "2162cd10abf19a76e0b4c040e478ba960998d1821afbc5be8f6092fd98418650",
+      "file": "census-0001-0221-list-traefik-io-v1alpha1-serverstransporttcps-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 5050,
+      "ciphertextSha256": "0a694783da10f0162a34d22dc1fd165eb4843cca2337f338c82ae192092a5cfb",
+      "file": "census-0001-0222-list-traefik-io-v1alpha1-ingressroutetcps-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 7998,
+      "ciphertextSha256": "5ccd2428cfbebfd33ebdeba2e6629471cc30e4786a64655c0e650f674850bcaf",
+      "file": "census-0001-0223-list-traefik-io-v1alpha1-middlewares-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2370,
+      "ciphertextSha256": "3dcb9cc19be26e4fb6e36b560fc72e53724137351a96492cfe317520ee0848a0",
+      "file": "census-0001-0224-list-traefik-io-v1alpha1-middlewaretcps-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "fda15c985d36a00371a3689d48dedf8a06156e9ef30305e0d19fc35b69350ac6",
+      "file": "census-0001-0225-list-traefik-io-v1alpha1-tlsstores-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "403d51002e9484baa907d0c318f37d66d84f8423d2f39599dd576d9a9dd39818",
+      "file": "census-0001-0226-list-traefik-io-v1alpha1-serverstransports-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 562,
+      "ciphertextSha256": "d097d5117072e7f306041d68845cfccba25159f38f2075e11d27b5574c184002",
+      "file": "census-0001-0227-list-traefik-io-v1alpha1-traefikservices-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 7638,
+      "ciphertextSha256": "2715d28ba872bf687d81b2c9337ab66fb5852104548c9e8592d5a2203e6e74dd",
+      "file": "census-0001-0228-list-traefik-io-v1alpha1-ingressroutes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "485f26cad50ed8c3eac69f156e2548d29c1d1db8760585f5a95dc4e6ad85befe",
+      "file": "census-0001-0229-list-traefik-io-v1alpha1-ingressrouteudps-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "7a7450682bcbb82a873acbae634f80abf6dd0ca593366c98220614ab99a0dcf8",
+      "file": "census-0001-0230-list-traefik-io-v1alpha1-tlsoptions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 582,
+      "ciphertextSha256": "c79ae044fa1fdb134f1e17d44f65d37cb8e9af16557b8eca2921ac845ec60566",
+      "file": "census-0001-0231-list-gateway-kubesphere-io-v1alpha2-ingressclassscopes-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 7314,
+      "ciphertextSha256": "55b0c952a005561630791f0a830d50dcbf6bbac8e8fb414962726b16aa85aac6",
+      "file": "census-0001-0232-list-iam-kubesphere-io-v1beta1-clusterroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "b8075f72fb5e2b8ef998a0deecf22132fb1aba6d8b56c957178e4e793fe55103",
+      "file": "census-0001-0233-list-iam-kubesphere-io-v1beta1-rolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 570,
+      "ciphertextSha256": "91c6484000b5b582e94d1068914847b8e5ee608511dd70026f32f2404a5a2df2",
+      "file": "census-0001-0234-list-iam-kubesphere-io-v1beta1-groupbindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 19314,
+      "ciphertextSha256": "5502e0dcee2e911db44feb3a4985ad91cf5663a3215f8d4dd8f80560328dba60",
+      "file": "census-0001-0235-list-iam-kubesphere-io-v1beta1-builtinroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "2ea2ac2c8df5be782b1ad6fbc3b413e8476137567faa1089793cc0f90ff1ec93",
+      "file": "census-0001-0236-list-iam-kubesphere-io-v1beta1-groups-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 6338,
+      "ciphertextSha256": "9b86ae31cb4c6c41b1f9adee2fea03b3812fe848a342f678801741b9020732fb",
+      "file": "census-0001-0237-list-iam-kubesphere-io-v1beta1-users-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 11242,
+      "ciphertextSha256": "312261c74f18aed34741a37f81df3f848c14fa9ee259bf58a413fb47f07aa9cf",
+      "file": "census-0001-0238-list-iam-kubesphere-io-v1beta1-roles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 10570,
+      "ciphertextSha256": "3c010e734491a04dc84fe099f09437c9251a46852844688857d81f48397cb0b6",
+      "file": "census-0001-0239-list-iam-kubesphere-io-v1beta1-globalrolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 28022,
+      "ciphertextSha256": "85ae7189d7a1812ff7520078e7500dfb2f5e82fe871fe8493135cb4be843bf4c",
+      "file": "census-0001-0240-list-iam-kubesphere-io-v1beta1-categories-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 19018,
+      "ciphertextSha256": "f98594d88df6e59a420c49ebef1a7e9a427897cd84b159f67e7d9001db4aabe4",
+      "file": "census-0001-0241-list-iam-kubesphere-io-v1beta1-globalroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2386,
+      "ciphertextSha256": "7208bb0d46f89d945a0198b012cbc6576f1a3613074082bd49dda0dea6bc3970",
+      "file": "census-0001-0242-list-iam-kubesphere-io-v1beta1-workspacerolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1650,
+      "ciphertextSha256": "c9400559176d3c3532a425320502f27a3c043b587c130022ce2de093c21fd7f4",
+      "file": "census-0001-0243-list-iam-kubesphere-io-v1beta1-clusterrolebindings-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 153486,
+      "ciphertextSha256": "2be1eea961a3fbf418a9c98a8e42e3fb120ca84204ba27571522ca4e1b0203ac",
+      "file": "census-0001-0244-list-iam-kubesphere-io-v1beta1-roletemplates-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 14014,
+      "ciphertextSha256": "aad150a986616b09440765b8e561f823f8f22e61519c5a3c44bff99a1344d784",
+      "file": "census-0001-0245-list-iam-kubesphere-io-v1beta1-workspaceroles-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "ddc8a7f068f6aa2b0c660a921e1d91c011602a32b1e3b3c6bb8b68041d88bc2b",
+      "file": "census-0001-0246-list-iam-kubesphere-io-v1beta1-loginrecords-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 574,
+      "ciphertextSha256": "8fb65742983d0bc96d41c785cd34c2306edffa3bc4e381b5766a642417380e72",
+      "file": "census-0001-0247-list-quota-kubesphere-io-v1alpha2-resourcequotas-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "2a818512b2033dff632b6eb435adb80347246930179cfa7e80979aa4f01dcfc5",
+      "file": "census-0001-0248-list-app-k8s-io-v1beta1-applications-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 582,
+      "ciphertextSha256": "eb8ef82bf6b999945ecc59815d8725e70c6a0027f843bbf6b861812a4d60e0dd",
+      "file": "census-0001-0249-list-application-kubesphere-io-v2-applicationreleases-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 85054,
+      "ciphertextSha256": "b77523c618aaa6cb43eae7b941cb26d5436defbdc719f8360fb00d9014bae35c",
+      "file": "census-0001-0250-list-application-kubesphere-io-v2-applications-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1382,
+      "ciphertextSha256": "bba908f82d23f29685fbe333feedcbca7dbb925f44c202ae5ef77d6a780e1aee",
+      "file": "census-0001-0251-list-application-kubesphere-io-v2-categories-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2578,
+      "ciphertextSha256": "ca1209997230705c304ba32e15c7d6e5af79d848a991326647bca276883a1ef7",
+      "file": "census-0001-0252-list-application-kubesphere-io-v2-repos-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 291006,
+      "ciphertextSha256": "77131589a0d91838ffe4efe69b3755b75338605a0b0279380c8088d990e0051c",
+      "file": "census-0001-0253-list-application-kubesphere-io-v2-applicationversions-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "9c99ec2a4ab8f195c7dda271032d1d379757ca69c86937a036f60d2c5777b5c9",
+      "file": "census-0001-0254-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 27210,
+      "ciphertextSha256": "f96c480cfaf2ec9bfb76560892bd870c043e118dda320230a47b11b3e049ee1c",
+      "file": "census-0001-0255-crd-list-components-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "7d486fc8725e88fa71171fc527909e26a990b0aea574ee48ec6795db0b1cb578",
+      "file": "census-0001-0256-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 24086,
+      "ciphertextSha256": "7dcbb321ce0dc1a6ed3139bcb3998064dd493ef80d84ccb6dabe2fc186fb5761",
+      "file": "census-0001-0257-crd-list-configurations-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1082,
+      "ciphertextSha256": "7cd88282ec4d23424a2d544296bdf363d50037f0a6e99ea937137477c0b0f616",
+      "file": "census-0001-0258-crd-discovery-velero-io-v2alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "33e424d2e674afe4416701a17bc59537578fb557af4e6a2d5dd5f6930ecc5a80",
+      "file": "census-0001-0259-crd-list-datadownloads-velero-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1082,
+      "ciphertextSha256": "07ca2c8c8e586e8184f01bc0babbcacd0c468e6e1789b8d98c083cbd25221adc",
+      "file": "census-0001-0260-crd-discovery-velero-io-v2alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "82c14405c3b266f69a927ee56cdbefe9a4e4f6382f4dc3e687308dbd34df7246",
+      "file": "census-0001-0261-crd-list-datauploads-velero-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "8b1107680cc5c4655fadf93c90dc7ebb11a1e96303f91718a5a9800d99a756b6",
+      "file": "census-0001-0262-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 558,
+      "ciphertextSha256": "39cbd5faec93adaeaa837b3789ccfd907587fffa578aa67a4b1c063505d9b302",
+      "file": "census-0001-0263-crd-list-httpendpoints-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "f1ba7aa435df8d5e350e12c33cd2715509e8ce46fdc1ef4a2a61386937ce7785",
+      "file": "census-0001-0264-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "55e1ffb196ae7a84ea6a0e476678cfe6280591c30d32d0c93e912697d92c3d3d",
+      "file": "census-0001-0265-crd-list-mcpservers-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "6e371ca48d99771867afc4b11fcfa06c33018d935dff46fccfea770feb7cb5cd",
+      "file": "census-0001-0266-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 554,
+      "ciphertextSha256": "5d81c30b0d1973fced809f0b76229e5fc9a6a015b67d86c184e4fde66fd71c78",
+      "file": "census-0001-0267-crd-list-resiliencies-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2534,
+      "ciphertextSha256": "4018b4486a4da0172c45908f48fdda7fc1b3adad97013988c96a377a5b80b376",
+      "file": "census-0001-0268-crd-discovery-dapr-io-v1alpha1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 566,
+      "ciphertextSha256": "e0f3bf4613cc0244dea94e00cff8aeaf1c5f0bb812a19176109cefaf1fe70e51",
+      "file": "census-0001-0269-crd-list-workflowaccesspolicies-dapr-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1178,
+      "ciphertextSha256": "be81dfc237e82664d01559a6e6fe4db30e804f1afda7de70c90b8d1d01640800",
+      "file": "census-0001-0270-crd-discovery-tenant-kubesphere-io-v1beta1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1630,
+      "ciphertextSha256": "99df76eb7c6d24253a3c5c8cf1b4b8278954419c0f8ae99ee8b0d9b4b5483af1",
+      "file": "census-0001-0271-crd-list-workspaces-tenant-kubesphere-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1178,
+      "ciphertextSha256": "7c5824afd05b4a4be8de8e38f313d34aa13294a1adcf5c3436ebe6579dce61b1",
+      "file": "census-0001-0272-crd-discovery-tenant-kubesphere-io-v1beta1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2674,
+      "ciphertextSha256": "23a44830409c9777d7b6938846c758af87b3e4df8234074c271cbc37c6d9b778",
+      "file": "census-0001-0273-crd-list-workspacetemplates-tenant-kubesphere-io-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 2374,
+      "ciphertextSha256": "f71e36253fed59bab273195d37f827bfaa29059be0e6f4aed606ad793824afe5",
+      "file": "census-0001-0274-helm-releases-1.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 9882,
+      "ciphertextSha256": "8e336dba4dc3c80ec349a254e0f928c2bcbca85395c093c54f0dc2c7251c7a0d",
+      "file": "census-0001-0275-helm-values-ks-core.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 221194,
+      "ciphertextSha256": "34daa6a8574d25fb60b37224d5b05002bcefc55db23bd07ae6756928d6fd4316",
+      "file": "census-0001-0276-helm-manifest-ks-core.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 12126,
+      "ciphertextSha256": "5d506cc656304915c04e369730a955d6d9b4e0fe55f6460b3dd659d7b0f86bbe",
+      "file": "census-0001-0277-helm-hooks-ks-core.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 1748105,
+      "ciphertextSha256": "e6995051e849cc338e84b6981a8094c844e8b501d27c5d408f6ede8fde1822c2",
+      "file": "census-0001-inventory.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 766,
+      "ciphertextSha256": "c0d80d8ae863fd3254efe24d00e42aec0f539aaf0ce4a67e6c6c9cada470fca2",
+      "file": "census-0001-access.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 449296,
+      "ciphertextSha256": "dfe555336a4c79eb456d55ca9258f4a511b78bb18c692efc2a9edb7d63a7c74c",
+      "file": "census-0001-capabilities.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 64325,
+      "ciphertextSha256": "3a975594c3f177a9de6f07d0b5130b2fdbe76aa54e0f2b4140320a005b9cf558",
+      "file": "census-0001-retirement-allowlist.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 737,
+      "ciphertextSha256": "ad14b0949f180fa6770989d68410326895482c0f483bb76c146f2225235cd845",
+      "file": "census-0001-diagnostic-views.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    },
+    {
+      "ciphertextBytes": 30573988,
+      "ciphertextSha256": "fd490839c1b7c1032890a9fed415c0d091e5c6f37e9700e7b5faa0b86a452943",
+      "file": "reviewed-before-inventory.age",
+      "readbackVerified": true,
+      "recipientStanzas": [
+        {
+          "tag": "8XlNQg",
+          "type": "ssh-ed25519"
+        },
+        {
+          "tag": "Xg/FRQ",
+          "type": "ssh-ed25519"
+        }
+      ]
+    }
+  ],
+  "independentReadbackVerified": false,
+  "offNodeCustodyAccepted": false,
+  "plaintextDigests": "private-export-digests.json (private custody only)",
+  "readbackScope": "agent-held second recipient; does not prove off-node custody",
+  "readbackVerified": true,
+  "schemaVersion": 1
+}

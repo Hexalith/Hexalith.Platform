@@ -1,0 +1,64 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "tenant.kubesphere.io/v1beta1/Workspace/-/system-workspace",
+      "tenant.kubesphere.io/v1beta1/WorkspaceTemplate/-/system-workspace"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "named-finalizer",
+  "order": 18,
+  "phase": "system-workspace-finalizers",
+  "phaseAllowlistSha256": "6b8e23e145e9b79109e21c9f16e44c734419e0d891148b5aa87180ee6c2575a4",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "intervention": {
+        "conflictRetries": 0,
+        "finalizer": "kubesphere.io/cascading-deletion",
+        "otherFinalizersRetained": [],
+        "outcome": "named-finalizer-removed",
+        "privateFullContentVerified": true,
+        "resourceVersion": "53539125"
+      },
+      "object": "tenant.kubesphere.io/v1beta1/Workspace/-/system-workspace",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "6761",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "7e12a6c383c0264566e9ab1650710e0333c6a572102278fd756a7deb128d617a",
+      "reviewedResourceVersion": "6761",
+      "strictReviewedResourceVersion": false,
+      "uid": "f8d1645e-0f26-466d-b7f1-7ad717a65613"
+    },
+    {
+      "conflictRetries": 0,
+      "intervention": {
+        "conflictRetries": 0,
+        "finalizer": "kubesphere.io/cascading-deletion",
+        "otherFinalizersRetained": [],
+        "outcome": "named-finalizer-removed",
+        "privateFullContentVerified": true,
+        "resourceVersion": "53539197"
+      },
+      "object": "tenant.kubesphere.io/v1beta1/WorkspaceTemplate/-/system-workspace",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "6745",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "79e1294206030ba0c90e8d4d3471bc6d9928ae8038de3510ea8ee27ce8269fcd",
+      "reviewedResourceVersion": "6745",
+      "strictReviewedResourceVersion": false,
+      "uid": "9502bbd1-8230-4345-9613-5f9327a3865c"
+    }
+  ],
+  "settled": true
+}

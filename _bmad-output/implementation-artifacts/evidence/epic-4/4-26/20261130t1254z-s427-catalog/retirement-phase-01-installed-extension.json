@@ -1,0 +1,46 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "apps/v1/Deployment/kubesphere-system/ks-console-embed",
+      "apps/v1/ReplicaSet/kubesphere-system/ks-console-embed-675c98bc58",
+      "batch/v1/Job/kubesphere-system/helm-install-ks-console-embed-2stn6h",
+      "discovery.k8s.io/v1/EndpointSlice/kubesphere-system/ks-console-embed-tlkhb",
+      "extensions.kubesphere.io/v1alpha1/ReverseProxy/-/io.kubesphere.console.embed",
+      "kubesphere.io/v1alpha1/InstallPlan/-/ks-console-embed",
+      "v1/ConfigMap/kubesphere-system/helm-install-ks-console-embed-2stn6h",
+      "v1/Endpoints/kubesphere-system/ks-console-embed",
+      "v1/Pod/kubesphere-system/helm-install-ks-console-embed-2stn6h-6wm6m",
+      "v1/Pod/kubesphere-system/ks-console-embed-675c98bc58-gspf7",
+      "v1/Secret/kubesphere-system/sh.helm.release.v1.ks-console-embed.v1",
+      "v1/Service/kubesphere-system/ks-console-embed"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "controller-lifecycle",
+  "order": 1,
+  "phase": "installed-extension",
+  "phaseAllowlistSha256": "4e8797bed2a6f8b4ab814ffbbe0d5ad20a2ded63e9e242dae9b3fa5dcf98598a",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "kubesphere.io/v1alpha1/InstallPlan/-/ks-console-embed",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1755",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "f4e149179bc9b850d78ef90d36fdcbcc4e2ab688c658cb7e3d333c3bb9661311",
+      "reviewedResourceVersion": "1755",
+      "strictReviewedResourceVersion": false,
+      "uid": "d77e8631-707b-43ea-8aae-9d974c1c79af"
+    }
+  ],
+  "settled": true
+}

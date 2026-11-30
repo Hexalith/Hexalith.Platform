@@ -1,0 +1,30 @@
+{
+  "actions": [
+    {
+      "action": "delete",
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "name": "s426-managed",
+      "namespace": "s426-management",
+      "order": 1,
+      "propagation": "Foreground",
+      "resourceVersion": "1906",
+      "uid": "ee39de62-dfca-47e0-865a-8129a03c6327"
+    },
+    {
+      "action": "delete",
+      "apiVersion": "qualification.hexalith.io/v1",
+      "kind": "Workspace",
+      "name": "s426-owner",
+      "namespace": null,
+      "order": 2,
+      "propagation": "Foreground",
+      "resourceVersion": "1897",
+      "uid": "22bdcf1f-33b4-44d5-8c5e-770e9c7c0b62"
+    }
+  ],
+  "productionActions": [],
+  "scope": "synthetic fixture only",
+  "scriptSha256": "474c2192ad5d967a85530559632957043595e782588a9d277b53ee143c73e4eb",
+  "sourceInventorySha256": "2e64dbc049673a19e6195ba60d68e0170a45faf2557fbd98f3b33a0eea08bb63"
+}

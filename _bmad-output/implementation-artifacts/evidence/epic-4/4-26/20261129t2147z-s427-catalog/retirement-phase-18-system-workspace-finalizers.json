@@ -1,0 +1,64 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "tenant.kubesphere.io/v1beta1/Workspace/-/system-workspace",
+      "tenant.kubesphere.io/v1beta1/WorkspaceTemplate/-/system-workspace"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "named-finalizer",
+  "order": 18,
+  "phase": "system-workspace-finalizers",
+  "phaseAllowlistSha256": "d5eb97cfd001780cfc2572fb51e006bc163b0a3e0bf30207f43f379c9a676bbf",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "intervention": {
+        "conflictRetries": 0,
+        "finalizer": "kubesphere.io/cascading-deletion",
+        "otherFinalizersRetained": [],
+        "outcome": "named-finalizer-removed",
+        "privateFullContentVerified": true,
+        "resourceVersion": "6905"
+      },
+      "object": "tenant.kubesphere.io/v1beta1/Workspace/-/system-workspace",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1289",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "2a4f11e52b502b010b4307e6083b7b7768fc6bd640baf737bdce667974f00e49",
+      "reviewedResourceVersion": "1289",
+      "strictReviewedResourceVersion": false,
+      "uid": "06c38e2a-baa3-421e-ae3b-a2c245daa41f"
+    },
+    {
+      "conflictRetries": 0,
+      "intervention": {
+        "conflictRetries": 0,
+        "finalizer": "kubesphere.io/cascading-deletion",
+        "otherFinalizersRetained": [],
+        "outcome": "named-finalizer-removed",
+        "privateFullContentVerified": true,
+        "resourceVersion": "6923"
+      },
+      "object": "tenant.kubesphere.io/v1beta1/WorkspaceTemplate/-/system-workspace",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1272",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "e3f7432fd938d763dbabe65697223ac67f375fda65c72cfff2d96a74f5db92bb",
+      "reviewedResourceVersion": "1272",
+      "strictReviewedResourceVersion": false,
+      "uid": "47b116e5-cf67-4eac-864b-8570fb88d09c"
+    }
+  ],
+  "settled": true
+}

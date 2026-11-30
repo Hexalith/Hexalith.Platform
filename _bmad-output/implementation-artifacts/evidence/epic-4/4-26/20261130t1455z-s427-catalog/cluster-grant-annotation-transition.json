@@ -1,0 +1,20 @@
+{
+  "allMatchingReviewedBindingsRetired": true,
+  "clearToEmptyStringWithKeyRetained": true,
+  "clusterBindingRetirementPhaseCompleted": true,
+  "otherDesiredContentChangesAccepted": false,
+  "phase": "users",
+  "privateReadbackExport": "cluster-grant-annotation-transition.age",
+  "productionAccepted": false,
+  "transitions": [
+    {
+      "bindingUids": [
+        "8890fd50-fce5-42c0-80b3-d398cb194faa"
+      ],
+      "field": "metadata.annotations.iam.kubesphere.io/granted-clusters",
+      "nativeUserReadCount": 2,
+      "uid": "c3664656-da29-403e-8c80-9b7f4100c947"
+    }
+  ],
+  "twoNativeReadsStable": true
+}

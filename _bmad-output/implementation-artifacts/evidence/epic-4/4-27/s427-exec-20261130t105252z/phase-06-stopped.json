@@ -1,0 +1,7 @@
+{
+  "incidentDecisionRequired": true,
+  "mutationRequests": 11,
+  "phase": "users",
+  "state": "stopped",
+  "upgradeGate": "closed"
+}

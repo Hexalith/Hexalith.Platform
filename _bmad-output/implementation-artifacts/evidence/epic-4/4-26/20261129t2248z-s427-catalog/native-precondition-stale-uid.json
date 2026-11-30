@@ -1,0 +1,18 @@
+{
+  "afterObjectSha256": "160d11957949806bc2c301c34b4c579a123f16c9c003cf39124a5fdc056d9792",
+  "beforeObjectSha256": "160d11957949806bc2c301c34b4c579a123f16c9c003cf39124a5fdc056d9792",
+  "currentIdentity": {
+    "resourceVersion": "1969",
+    "uid": "1787c29f-e3fe-43e0-bb99-b09c16709a72"
+  },
+  "nativeConflictConfirmed": true,
+  "nativeStatusCode": 409,
+  "precondition": "uid",
+  "productionAccepted": false,
+  "scope": "fresh synthetic fixture only",
+  "snapshotIdentity": {
+    "resourceVersion": "1949",
+    "uid": "67de2e39-db68-442d-b5ac-8443ec1948bb"
+  },
+  "uidAndContentUnchanged": true
+}

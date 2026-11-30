@@ -1,0 +1,7 @@
+{
+  "incidentDecisionRequired": true,
+  "mutationRequests": 1,
+  "phase": "installed-extension",
+  "state": "stopped",
+  "upgradeGate": "closed"
+}

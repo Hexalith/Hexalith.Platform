@@ -1,0 +1,119 @@
+{
+  "catalogAndControllerRetirementPhasesCompleted": true,
+  "extensionsAbsent": true,
+  "managerWorkloadsAndPodsAbsent": true,
+  "phase": "remaining-release-objects",
+  "productionAccepted": false,
+  "transitions": [
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "ai-machine-learning",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-2897a439-89de-4786-8c08-aaeaa1782a9f.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "2897a439-89de-4786-8c08-aaeaa1782a9f"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "computing",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-a1ba8bfc-d2f5-4e42-878d-ca90a07f23ea.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "a1ba8bfc-d2f5-4e42-878d-ca90a07f23ea"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "database",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-6abd18af-ae07-4dae-ac3a-ce671b4d8775.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "6abd18af-ae07-4dae-ac3a-ce671b4d8775"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "deepseek",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-1ede4b43-e5f3-439c-be99-4c45105be24c.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "1ede4b43-e5f3-439c-be99-4c45105be24c"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "dev-tools",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-9aa31d5c-79d0-42f3-a6fc-1160331d934d.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "9aa31d5c-79d0-42f3-a6fc-1160331d934d"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "integration-delivery",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-788a652d-c565-4e7e-a4d1-1d4555fb193e.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "788a652d-c565-4e7e-a4d1-1d4555fb193e"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "networking",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-dd0ff228-cb40-42ff-b075-9a7c386f64e6.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "dd0ff228-cb40-42ff-b075-9a7c386f64e6"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "observability",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-f88e3852-82db-4e96-9637-ec5e746b5414.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "f88e3852-82db-4e96-9637-ec5e746b5414"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "security",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-06c864e3-68b1-4eef-94e8-6947740451be.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "06c864e3-68b1-4eef-94e8-6947740451be"
+    },
+    {
+      "currentCountZero": true,
+      "field": "metadata.annotations.kubesphere.io/count",
+      "name": "storage",
+      "otherDesiredContentChangesAccepted": false,
+      "privateReadbackExport": "category-count-transition-1a69458b-e6dc-473b-84a1-6749f000bc06.age",
+      "reviewedExtensionMembersRetired": true,
+      "reviewedExtensionMembershipMatchesCount": true,
+      "twoNativeReadsStable": true,
+      "uid": "1a69458b-e6dc-473b-84a1-6749f000bc06"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "absenceSamples": [
+    {
+      "quotaAbsent": true,
+      "templateAbsent": true,
+      "workspaceAbsent": true
+    },
+    {
+      "quotaAbsent": true,
+      "templateAbsent": true,
+      "workspaceAbsent": true
+    }
+  ],
+  "name": "io.kubesphere.license.quota.v3.workspace.6cd2348f-28f6-42fc-8164-06b5842d35cd",
+  "namespace": "kubesphere-system",
+  "parentsAbsentBeforeCapture": [
+    true,
+    true
+  ],
+  "parentsAbsentBeforeRequest": [
+    true,
+    true
+  ],
+  "productionAccepted": false,
+  "request": {
+    "conflictRetries": 0,
+    "outcome": "native-delete-accepted",
+    "privateFullContentVerified": true,
+    "resourceVersion": "2387",
+    "resourceVersionChangedSinceReview": false,
+    "reviewedProjectionSha256": "c6de1139b66044c3de8cf18bc6db79b62a935f84d8a472e2570712a7a077ee60",
+    "reviewedResourceVersion": "2387",
+    "strictReviewedResourceVersion": false
+  },
+  "reviewedResourceVersion": "2387",
+  "scope": "exact synthetic workspace-probe quota Secret only, before fixture baseline/snapshot",
+  "state": "passed-synthetic-only-cleanup",
+  "templateUid": "6cd2348f-28f6-42fc-8164-06b5842d35cd",
+  "uid": "346e31d6-06af-4835-a246-f55e9e4d30bf"
+}

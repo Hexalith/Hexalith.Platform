@@ -1,0 +1,4803 @@
+{
+  "failedStep": "local-vendor-image",
+  "noFinalizersStripped": true,
+  "productionAccepted": false,
+  "resources": [
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "resourceVersion": "24",
+      "uid": "083c7367-30e0-48a5-9bd2-e1f7f7fb31c3"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {},
+      "name": "kube-node-lease",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "resourceVersion": "33",
+      "uid": "835fb40e-d02d-4a37-8419-a51b9c1c4488"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {},
+      "name": "kube-public",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "resourceVersion": "17",
+      "uid": "9555699d-1a36-4912-868e-03fa2da3e5ee"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {},
+      "name": "kube-system",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "resourceVersion": "5",
+      "uid": "5e2e0519-3631-4b89-8cd3-df332da6511b"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Namespace",
+      "managementLabels": {},
+      "name": "local-path-storage",
+      "namespace": null,
+      "namespaceFinalizers": [
+        "kubernetes"
+      ],
+      "owners": [],
+      "resourceVersion": "482",
+      "uid": "32c639de-8ff1-45de-aa6a-aaae81d2efa4"
+    },
+    {
+      "apiVersion": "storage.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "StorageClass",
+      "managementLabels": {},
+      "name": "standard",
+      "namespace": null,
+      "owners": [],
+      "provisioner": "rancher.io/local-path",
+      "reclaimPolicy": "Delete",
+      "resourceVersion": "492",
+      "storagePropertiesSha256": "1f746d9c56b0ce4448d7b18a20d7317d3d4634118849e1bf7c6359761838841b",
+      "uid": "41382536-bd02-477a-a900-9901e2f9d966",
+      "volumeBindingMode": "WaitForFirstConsumer"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "claims": [],
+      "configMapReferences": [
+        "coredns"
+      ],
+      "configReferences": [
+        "coredns"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [],
+      "images": [
+        "registry.k8s.io/coredns/coredns:v1.13.1"
+      ],
+      "kind": "Deployment",
+      "managementLabels": {},
+      "name": "coredns",
+      "namespace": "kube-system",
+      "owners": [],
+      "replicas": 2,
+      "resourceVersion": "543",
+      "secretReferences": [],
+      "serviceAccount": "coredns",
+      "uid": "b59007c0-ca64-46d2-899b-377494e65bed"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "claims": [],
+      "configMapReferences": [
+        "local-path-config"
+      ],
+      "configReferences": [
+        "local-path-config"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [],
+      "images": [
+        "docker.io/kindest/local-path-provisioner:v20251212-v0.29.0-alpha-105-g20ccfc88"
+      ],
+      "kind": "Deployment",
+      "managementLabels": {},
+      "name": "local-path-provisioner",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "replicas": 1,
+      "resourceVersion": "548",
+      "secretReferences": [],
+      "serviceAccount": "local-path-provisioner-service-account",
+      "uid": "1d600529-7918-46ab-a500-c98c8bed0c70"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ReplicaSet",
+      "managementLabels": {},
+      "name": "coredns-7d764666f9",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "name": "coredns",
+          "uid": "b59007c0-ca64-46d2-899b-377494e65bed"
+        }
+      ],
+      "resourceVersion": "542",
+      "uid": "ff1e1b17-4610-43da-b3d5-b3ae31d164a7"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ReplicaSet",
+      "managementLabels": {},
+      "name": "local-path-provisioner-67b8995b4b",
+      "namespace": "local-path-storage",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "name": "local-path-provisioner",
+          "uid": "1d600529-7918-46ab-a500-c98c8bed0c70"
+        }
+      ],
+      "resourceVersion": "547",
+      "uid": "8c4dce1c-051e-4e15-a579-e9661177f23d"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "claims": [],
+      "configMapReferences": [],
+      "configReferences": [],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [],
+      "images": [
+        "docker.io/kindest/kindnetd:v20251212-v0.29.0-alpha-105-g20ccfc88"
+      ],
+      "kind": "DaemonSet",
+      "managementLabels": {},
+      "name": "kindnet",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "473",
+      "secretReferences": [],
+      "serviceAccount": "kindnet",
+      "uid": "6d47f29c-c3a5-4431-bbac-d3d1ef364597"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "claims": [],
+      "configMapReferences": [
+        "kube-proxy"
+      ],
+      "configReferences": [
+        "kube-proxy"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [],
+      "images": [
+        "registry.k8s.io/kube-proxy:v1.35.0"
+      ],
+      "kind": "DaemonSet",
+      "managementLabels": {},
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "417",
+      "secretReferences": [],
+      "serviceAccount": "kube-proxy",
+      "uid": "69f87f67-9860-4f4c-91c8-3dee582b8c93"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [
+        "coredns",
+        "kube-root-ca.crt"
+      ],
+      "configReferences": [
+        "coredns",
+        "kube-root-ca.crt"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139"
+      ],
+      "images": [
+        "registry.k8s.io/coredns/coredns:v1.13.1"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "coredns-7d764666f9-4nlvk",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "ReplicaSet",
+          "name": "coredns-7d764666f9",
+          "uid": "ff1e1b17-4610-43da-b3d5-b3ae31d164a7"
+        }
+      ],
+      "resourceVersion": "538",
+      "secretReferences": [],
+      "serviceAccount": "coredns",
+      "uid": "2f6d88c5-bcd6-46f4-a8f3-e17d3866b580"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [
+        "coredns",
+        "kube-root-ca.crt"
+      ],
+      "configReferences": [
+        "coredns",
+        "kube-root-ca.crt"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:aa5e3ebc0dfed0566805186b9e47110d8f9122291d8bad1497e78873ad291139"
+      ],
+      "images": [
+        "registry.k8s.io/coredns/coredns:v1.13.1"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "coredns-7d764666f9-kfdd9",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "ReplicaSet",
+          "name": "coredns-7d764666f9",
+          "uid": "ff1e1b17-4610-43da-b3d5-b3ae31d164a7"
+        }
+      ],
+      "resourceVersion": "533",
+      "secretReferences": [],
+      "serviceAccount": "coredns",
+      "uid": "64cce0ae-4394-4d9e-8edf-9e2b0fd587c1"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [],
+      "configReferences": [],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:0a108f7189562e99793bdecab61fdf1a7c9d913af3385de9da17fb9d6ff430e2"
+      ],
+      "images": [
+        "registry.k8s.io/etcd:3.6.6-0"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "etcd-s426-117139f18782-control-plane",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Node",
+          "name": "s426-117139f18782-control-plane",
+          "uid": "151d32de-d39b-4a26-82c3-e84e4e04e0c6"
+        }
+      ],
+      "resourceVersion": "435",
+      "secretReferences": [],
+      "serviceAccount": null,
+      "uid": "793e9a89-bec7-4608-96ef-20108c6126ab"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [
+        "kube-root-ca.crt"
+      ],
+      "configReferences": [
+        "kube-root-ca.crt"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:4921d7a6dffa922dd679732ba4797085c4f39e9a53bee8b6fdb1d463e8571251"
+      ],
+      "images": [
+        "docker.io/kindest/kindnetd:v20251212-v0.29.0-alpha-105-g20ccfc88"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "kindnet-5gjg7",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "DaemonSet",
+          "name": "kindnet",
+          "uid": "6d47f29c-c3a5-4431-bbac-d3d1ef364597"
+        }
+      ],
+      "resourceVersion": "472",
+      "secretReferences": [],
+      "serviceAccount": "kindnet",
+      "uid": "f050331e-1447-4fab-8a75-25902fe17265"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [],
+      "configReferences": [],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:5c6acd67e9cd10eb60a246cd233db251ef62ea97e6572f897e873f0cb648f499"
+      ],
+      "images": [
+        "registry.k8s.io/kube-apiserver:v1.35.0"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "kube-apiserver-s426-117139f18782-control-plane",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Node",
+          "name": "s426-117139f18782-control-plane",
+          "uid": "151d32de-d39b-4a26-82c3-e84e4e04e0c6"
+        }
+      ],
+      "resourceVersion": "429",
+      "secretReferences": [],
+      "serviceAccount": null,
+      "uid": "4cc6a5a4-789b-47b9-bc87-7dd007562d3c"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [],
+      "configReferences": [],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:2c9a4b058bd7e6ec479c38f9e8a1dac2f5ee5b0a3ebda6dfac968e8720229508"
+      ],
+      "images": [
+        "registry.k8s.io/kube-controller-manager:v1.35.0"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "kube-controller-manager-s426-117139f18782-control-plane",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Node",
+          "name": "s426-117139f18782-control-plane",
+          "uid": "151d32de-d39b-4a26-82c3-e84e4e04e0c6"
+        }
+      ],
+      "resourceVersion": "425",
+      "secretReferences": [],
+      "serviceAccount": null,
+      "uid": "e1fff408-0825-43ea-a34e-67c81b212887"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [
+        "kube-proxy",
+        "kube-root-ca.crt"
+      ],
+      "configReferences": [
+        "kube-proxy",
+        "kube-root-ca.crt"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:32652ff1bbe6b6df16a3dc621fcad4e6e185a2852bffc5847aab79e36c54bfb8"
+      ],
+      "images": [
+        "registry.k8s.io/kube-proxy:v1.35.0"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "kube-proxy-dxxqm",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "DaemonSet",
+          "name": "kube-proxy",
+          "uid": "69f87f67-9860-4f4c-91c8-3dee582b8c93"
+        }
+      ],
+      "resourceVersion": "416",
+      "secretReferences": [],
+      "serviceAccount": "kube-proxy",
+      "uid": "e4cc8fba-6c97-4e9b-b4fe-1eba126e433a"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [],
+      "configReferences": [],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:550794e3b12ac21ec7fd940bdfb45f7c8dae3c52acd8c70e580b882de20c3dcc"
+      ],
+      "images": [
+        "registry.k8s.io/kube-scheduler:v1.35.0"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "kube-scheduler-s426-117139f18782-control-plane",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Node",
+          "name": "s426-117139f18782-control-plane",
+          "uid": "151d32de-d39b-4a26-82c3-e84e4e04e0c6"
+        }
+      ],
+      "resourceVersion": "439",
+      "secretReferences": [],
+      "serviceAccount": null,
+      "uid": "41d911ae-0ddc-47f9-b33e-67a810366720"
+    },
+    {
+      "apiVersion": "v1",
+      "claims": [],
+      "configMapReferences": [
+        "kube-root-ca.crt",
+        "local-path-config"
+      ],
+      "configReferences": [
+        "kube-root-ca.crt",
+        "local-path-config"
+      ],
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "imageIds": [
+        "sha256:65232e320e58be04174ff3748f9f317c23e505e33cf26d398feaea1c2584881c"
+      ],
+      "images": [
+        "docker.io/kindest/local-path-provisioner:v20251212-v0.29.0-alpha-105-g20ccfc88"
+      ],
+      "kind": "Pod",
+      "managementLabels": {},
+      "name": "local-path-provisioner-67b8995b4b-zgwwz",
+      "namespace": "local-path-storage",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "ReplicaSet",
+          "name": "local-path-provisioner-67b8995b4b",
+          "uid": "8c4dce1c-051e-4e15-a579-e9661177f23d"
+        }
+      ],
+      "resourceVersion": "546",
+      "secretReferences": [],
+      "serviceAccount": "local-path-provisioner-service-account",
+      "uid": "7f93c1ab-4b41-41a3-a4aa-6df560e7c079"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Service",
+      "managementLabels": {},
+      "name": "kubernetes",
+      "namespace": "default",
+      "owners": [],
+      "resourceVersion": "235",
+      "uid": "3eeff280-db73-437d-8c90-a9276856cbdc"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Service",
+      "managementLabels": {},
+      "name": "kube-dns",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "276",
+      "uid": "48a2ca19-88b2-4c28-9c0e-53c901980206"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Endpoints",
+      "managementLabels": {},
+      "name": "kubernetes",
+      "namespace": "default",
+      "owners": [],
+      "resourceVersion": "237",
+      "uid": "c18404e0-e742-41a4-a23b-17d33ed25143"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Endpoints",
+      "managementLabels": {},
+      "name": "kube-dns",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "541",
+      "uid": "f8415cd7-3056-4839-bea3-727905fbb1be"
+    },
+    {
+      "apiVersion": "discovery.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "EndpointSlice",
+      "managementLabels": {},
+      "name": "kubernetes",
+      "namespace": "default",
+      "owners": [],
+      "resourceVersion": "238",
+      "uid": "01819caa-5b0c-4f21-b051-55ef8dc3b9ac"
+    },
+    {
+      "apiVersion": "discovery.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "EndpointSlice",
+      "managementLabels": {},
+      "name": "kube-dns-m8cc2",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "name": "kube-dns",
+          "uid": "48a2ca19-88b2-4c28-9c0e-53c901980206"
+        }
+      ],
+      "resourceVersion": "540",
+      "uid": "c0427433-03cc-4ec8-9cb4-2d8cf8f3d4bf"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-root-ca.crt",
+      "namespace": "default",
+      "owners": [],
+      "resourceVersion": "367",
+      "uid": "bc733f41-0b84-4e96-a11e-d146fecc0c39"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-root-ca.crt",
+      "namespace": "kube-node-lease",
+      "owners": [],
+      "resourceVersion": "364",
+      "uid": "f6b91f64-9686-478c-b20c-5ecfe1e3c5f7"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "cluster-info",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "370",
+      "uid": "ec76cb77-84a2-48a7-aa14-ccf6f9b44287"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-root-ca.crt",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "365",
+      "uid": "722777c5-f2a7-4ec3-b59f-0edec72754c9"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "coredns",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "261",
+      "uid": "f90dcb77-92ad-4420-a7b8-10eea9e5908f"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "extension-apiserver-authentication",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "27",
+      "uid": "7e630b21-3660-4726-9037-9d2ebf7e02cb"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-apiserver-legacy-service-account-token-tracking",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "31",
+      "uid": "ecea060a-0570-47ec-b049-a212b280b68e"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "278",
+      "uid": "ef58bb57-8c33-47c9-b193-0c2c9aebc6f0"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-root-ca.crt",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "366",
+      "uid": "552e2845-7e31-465f-8c88-013860e2b97e"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kubeadm-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "240",
+      "uid": "b2f96cdb-4659-4548-b012-6a058c404666"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kubelet-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "243",
+      "uid": "a5052431-ed49-4215-8ce3-58bf52add6e6"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "kube-root-ca.crt",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "483",
+      "uid": "32486a68-599c-40f1-b30e-a68a0a7f71a5"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ConfigMap",
+      "managementLabels": {},
+      "name": "local-path-config",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "498",
+      "uid": "a70ebe72-4adf-4198-8623-0b55c4d64339"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Secret",
+      "managementLabels": {},
+      "name": "bootstrap-token-abcdef",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "249",
+      "serviceAccountReference": null,
+      "uid": "62e6b496-4c6d-41fd-9449-58484a8fcc47"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": "default",
+      "owners": [],
+      "resourceVersion": "393",
+      "uid": "81939597-acb7-4f00-81fd-469f40052da2"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": "kube-node-lease",
+      "owners": [],
+      "resourceVersion": "389",
+      "uid": "789c646d-a1d8-481c-b0c3-55280b8612c1"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "390",
+      "uid": "86031bdd-94ff-4a7c-bfb6-4110b5f22be8"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "attachdetach-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "311",
+      "uid": "0eeaa9f8-3054-4b42-b4b1-628d1a8e13cd"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "bootstrap-signer",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "319",
+      "uid": "9bc11251-6e2a-4308-827e-0114ca0c45f3"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "certificate-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "334",
+      "uid": "717bd75b-415b-4603-ba7b-3b9eb9116375"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "clusterrole-aggregation-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "338",
+      "uid": "53deed9e-749c-483f-aca4-c392abfaf820"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "coredns",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "271",
+      "uid": "0f4d381b-4ee9-476f-8115-20da609e1dbd"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "cronjob-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "314",
+      "uid": "32e2da40-f7b0-4820-bd4f-6cd70057cb30"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "daemon-set-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "323",
+      "uid": "36d7e35c-a86b-4b8f-a66b-f5ba503685f4"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "392",
+      "uid": "7e94a364-0cb9-4232-9d73-d9fce6b9e363"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "deployment-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "331",
+      "uid": "5cc7d309-4b52-432a-91b9-ceda7872f174"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "disruption-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "310",
+      "uid": "d73b20ad-9f90-4904-acc1-dca63b84754f"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "endpoint-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "307",
+      "uid": "2e6d4b4b-c00e-44c6-a37e-4ba4d489b09c"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "endpointslice-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "344",
+      "uid": "3c5ce138-225d-428e-9a63-e3ead6d77229"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "endpointslicemirroring-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "352",
+      "uid": "ba617648-8598-474c-867b-dc4139129ef5"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "ephemeral-volume-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "340",
+      "uid": "164db296-a933-4b89-8ebf-5ede5420b56b"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "expand-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "300",
+      "uid": "db6472b2-8afd-47ad-9997-f97d741bd6cc"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "generic-garbage-collector",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "309",
+      "uid": "770d049c-ffc6-4bda-bdb9-248a27b9b290"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "horizontal-pod-autoscaler",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "324",
+      "uid": "e0cbdc1d-3206-44a4-838b-2a2f31859ecb"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "job-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "346",
+      "uid": "3686d064-6915-41a4-8d66-8cedab02a005"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "kindnet",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "455",
+      "uid": "73913312-01ae-4bde-8c96-5a46d0f1de86"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "281",
+      "uid": "9f2dd2dd-4c5f-4562-800e-af268353c930"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "legacy-service-account-token-cleaner",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "351",
+      "uid": "2b463212-c836-4356-9f08-8d176160bacc"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "namespace-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "355",
+      "uid": "642806c7-4cfc-4b19-a3cd-5ecee1e8e670"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "node-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "312",
+      "uid": "0bca956c-e0c4-4f5d-adca-3fa3cb3808c7"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "persistent-volume-binder",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "336",
+      "uid": "52a8f091-9f3f-4e5f-b48e-331756c070c6"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "pod-garbage-collector",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "308",
+      "uid": "de015237-b4b5-4543-b99d-e26dec714a02"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "pv-protection-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "348",
+      "uid": "2a2b2155-2dcc-4e82-b27b-f0ae18ec8e88"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "pvc-protection-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "339",
+      "uid": "2125bc82-ad02-4e95-839c-2b80e46e3acd"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "replicaset-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "306",
+      "uid": "524bf823-0a4d-44c8-9c21-fe32d0e8a946"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "replication-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "330",
+      "uid": "c86d7476-cbaa-48b9-b420-dbdb330e0790"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "resource-claim-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "341",
+      "uid": "fd05b1df-b29c-46be-ace4-dd0740074122"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "resourcequota-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "354",
+      "uid": "8d812a96-74a5-49c0-8627-bc3dc6d41dc5"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "root-ca-cert-publisher",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "316",
+      "uid": "d1cc8f44-24c6-47f2-b752-f99dd9fb8525"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "service-account-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "345",
+      "uid": "e4a596ba-fc14-4aa2-b4cc-f738b8fb2aac"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "service-cidrs-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "317",
+      "uid": "ae53ed85-8e49-457b-96a4-fcd5c19c7211"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "statefulset-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "347",
+      "uid": "86ee372a-fbe5-43cc-8432-2aaf7da66d15"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "token-cleaner",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "335",
+      "uid": "d0b2f720-e7e7-4c12-b2a2-183500a1875e"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "ttl-after-finished-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "349",
+      "uid": "ec513e5b-2219-4333-809d-6d9e94e6f2a4"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "ttl-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "328",
+      "uid": "df004d11-6fa0-448c-b549-e37e9baba617"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "validatingadmissionpolicy-status-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "302",
+      "uid": "ecfb3422-0a6a-4fc6-a260-08fb1a6f1a1f"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "volumeattributesclass-protection-controller",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "343",
+      "uid": "677f7033-25c1-4ad1-8645-1820b25b34e2"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "default",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "484",
+      "uid": "7deac8e8-c328-40dc-bbb8-a3afa446457c"
+    },
+    {
+      "apiVersion": "v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ServiceAccount",
+      "managementLabels": {},
+      "name": "local-path-provisioner-service-account",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "485",
+      "uid": "91780beb-ac2d-4f92-9cd6-1a11ad5e94b6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "kubeadm:bootstrap-signer-clusterinfo",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "259",
+      "uid": "a41faeec-20c0-4c8c-a827-04e8fdca001f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system:controller:bootstrap-signer",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "226",
+      "uid": "5bc8e288-f746-439b-979f-746e00418e98"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "extension-apiserver-authentication-reader",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "220",
+      "uid": "d05be752-a74e-4f86-b6cd-eedc1cb67e15"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "304",
+      "uid": "1071e577-ac2c-4fc9-88e5-ed9f8062d81c"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "kubeadm:kubelet-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "244",
+      "uid": "b67a3455-4834-4b18-a42d-69d7b93295b2"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "kubeadm:nodes-kubeadm-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "241",
+      "uid": "fcd48108-e646-4ea5-a8b3-4290be20b220"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system::leader-locking-kube-controller-manager",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "224",
+      "uid": "b9459ae7-4647-4b8d-8f1c-c2c88416762f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system::leader-locking-kube-scheduler",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "225",
+      "uid": "4afed6d6-a2cd-46ab-9ffb-339b003017fa"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system:controller:bootstrap-signer",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "221",
+      "uid": "74f87243-163c-46ce-8f2d-f6b27d2c9f00"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system:controller:cloud-provider",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "222",
+      "uid": "838c6045-a47a-42d1-bccc-c86854cbd1c2"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "system:controller:token-cleaner",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "223",
+      "uid": "69d77ba9-834f-4b05-a765-b2ce10c2f946"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Role",
+      "managementLabels": {},
+      "name": "local-path-provisioner-role",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "486",
+      "uid": "ed17bd7b-e53e-4904-bb69-f5816552165d"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:bootstrap-signer-clusterinfo",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "260",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "kubeadm:bootstrap-signer-clusterinfo",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:anonymous",
+          "namespace": null
+        }
+      ],
+      "uid": "2e15b47c-2075-4dfa-865e-5e0f73d20995"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:bootstrap-signer",
+      "namespace": "kube-public",
+      "owners": [],
+      "resourceVersion": "233",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system:controller:bootstrap-signer",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "bootstrap-signer",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "a08bb681-b5d5-4b5f-a5b4-004764e59737"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "313",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "kube-proxy",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        }
+      ],
+      "uid": "a64582d3-4644-4cd3-8ea0-4cbbb1c83052"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:kubelet-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "246",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "kubeadm:kubelet-config",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:nodes",
+          "namespace": null
+        },
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        }
+      ],
+      "uid": "3970922e-71d6-43a5-8a26-f83ef2d86015"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:nodes-kubeadm-config",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "242",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "kubeadm:nodes-kubeadm-config",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        },
+        {
+          "kind": "Group",
+          "name": "system:nodes",
+          "namespace": null
+        }
+      ],
+      "uid": "44d2901c-6916-4bc1-8a31-857e6fd9713e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system::extension-apiserver-authentication-reader",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "227",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "extension-apiserver-authentication-reader",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-controller-manager",
+          "namespace": null
+        },
+        {
+          "kind": "User",
+          "name": "system:kube-scheduler",
+          "namespace": null
+        }
+      ],
+      "uid": "6b14f9de-3741-43da-beb9-4f08efd3ba58"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system::leader-locking-kube-controller-manager",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "228",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system::leader-locking-kube-controller-manager",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-controller-manager",
+          "namespace": null
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "kube-controller-manager",
+          "namespace": "kube-system"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "leader-election-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "56cb0a52-5de9-4da8-afcc-276473b87084"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system::leader-locking-kube-scheduler",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "229",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system::leader-locking-kube-scheduler",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-scheduler",
+          "namespace": null
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "kube-scheduler",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "7ae321a4-53f0-434c-9aa1-480aab4eb289"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:bootstrap-signer",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "230",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system:controller:bootstrap-signer",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "bootstrap-signer",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "be00a177-e1cf-4306-967b-2f84d56cf293"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:cloud-provider",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "231",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system:controller:cloud-provider",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "cloud-provider",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "8e87970a-1637-4d04-91e6-fab1727ec930"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:token-cleaner",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "232",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "system:controller:token-cleaner",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "token-cleaner",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "8335d45a-9a96-44ec-bb6c-d1389a548732"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "RoleBinding",
+      "managementLabels": {},
+      "name": "local-path-provisioner-bind",
+      "namespace": "local-path-storage",
+      "owners": [],
+      "resourceVersion": "488",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "Role",
+        "name": "local-path-provisioner-role",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "local-path-provisioner-service-account",
+          "namespace": "local-path-storage"
+        }
+      ],
+      "uid": "db38dfaf-4dde-4b1c-b1d9-8416c0368490"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "admin",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "381",
+      "uid": "33a9cb9b-5fe2-4257-b2f9-52428525630e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "cluster-admin",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "66",
+      "uid": "b8ea108c-26dc-415f-8b38-3820d2b9da3c"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "edit",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "379",
+      "uid": "ddb52f91-636a-4401-a292-2c460b66b2cf"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "kindnet",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "453",
+      "uid": "91c0a808-99ec-4ea5-aa5f-b7c34febf828"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "kubeadm:get-nodes",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "251",
+      "uid": "aa2a4d6c-7b74-49c8-946a-34ff6545a0b8"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "local-path-provisioner-role",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "487",
+      "uid": "232ca018-b32a-403a-991b-006ef992ce89"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:aggregate-to-admin",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "74",
+      "uid": "a69cdc11-9325-4b9b-b8f4-baa45a9d93e9"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:aggregate-to-edit",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "75",
+      "uid": "0245d6a3-a37b-4cee-a12c-7246456c3976"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:aggregate-to-view",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "76",
+      "uid": "be8c1d56-058e-4eb6-bac7-c078aafa7f30"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:auth-delegator",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "81",
+      "uid": "3ff02fa8-ef85-4b6a-87ee-1713b6c7a148"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:basic-user",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "69",
+      "uid": "6c060f14-72a8-4a1a-b14a-f5b38b9f1487"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:certificatesigningrequests:nodeclient",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "86",
+      "uid": "747fe24d-1d7d-4733-9b2f-a195f4e10dad"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:certificatesigningrequests:selfnodeclient",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "87",
+      "uid": "5b198f4d-8275-4e69-a106-896c8e45c81e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:kube-apiserver-client-approver",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "91",
+      "uid": "3e44160d-b4fa-4c1d-a528-d5ec0e2bdcb4"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:kube-apiserver-client-kubelet-approver",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "92",
+      "uid": "8e5c997b-6de0-4d5e-a621-3a938bc02d59"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:kubelet-serving-approver",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "90",
+      "uid": "9a9bb8e9-b730-46a3-9814-37a021757265"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:certificates.k8s.io:legacy-unknown-approver",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "89",
+      "uid": "ecfdb64d-fc2d-4fcb-b350-9089fc0ca3c9"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:attachdetach-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "97",
+      "uid": "817c3e86-5841-4338-b136-d5db19996d5f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:certificate-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "140",
+      "uid": "0d781c7f-8246-4cac-b94c-85fc43b1ec18"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:clusterrole-aggregation-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "98",
+      "uid": "d7e07bb9-a3c3-43f4-9dbb-ef31f0ece3aa"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:cronjob-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "99",
+      "uid": "c7acd988-81c2-41a0-8a50-32eba3a99773"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:daemon-set-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "100",
+      "uid": "560c75ca-ad34-4460-b144-1bc23e9461c7"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:deployment-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "101",
+      "uid": "ff101881-36c5-46ad-be07-5b94416cd116"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:disruption-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "102",
+      "uid": "60ac2880-2618-41bf-b9b1-5406d74c099d"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:endpoint-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "103",
+      "uid": "d0e11e68-d210-49c4-af08-84834f75a6e0"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:endpointslice-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "104",
+      "uid": "11640075-fa82-4afa-b11f-1944aa5eb431"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:endpointslicemirroring-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "105",
+      "uid": "31a8ab25-f308-4579-ad1f-a687667791dd"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:ephemeral-volume-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "107",
+      "uid": "a40e5159-3fbe-4e53-991f-c78809893646"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:expand-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "106",
+      "uid": "bea8a1d5-df42-4054-a427-6b0f56a7f222"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:generic-garbage-collector",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "109",
+      "uid": "8a790592-d385-4180-a3de-6db7c0c1ae40"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:horizontal-pod-autoscaler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "110",
+      "uid": "cb4458d7-d8b2-4be2-a409-864305b3dca0"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:job-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "111",
+      "uid": "5eb9951e-c405-4118-a7f2-fa3a1dc0184b"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:legacy-service-account-token-cleaner",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "154",
+      "uid": "4fcc6722-00b5-486b-ada6-547da1477fb6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:namespace-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "113",
+      "uid": "cdc9ad57-6279-453e-9087-d5a8a6735a87"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:node-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "115",
+      "uid": "9c02ad53-88b9-4a17-af94-4e589af0bf40"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:persistent-volume-binder",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "117",
+      "uid": "83c01144-5961-4c7b-bf2d-ebb905ddf940"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:pod-garbage-collector",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "119",
+      "uid": "3d2080d0-da9a-4031-8753-04a245c843a9"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:pv-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "144",
+      "uid": "3fb3dcb9-2312-49ca-8de0-d5359a6caacf"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:pvc-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "142",
+      "uid": "169c068f-ca81-4721-bbca-edf050d4f3a6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:replicaset-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "121",
+      "uid": "cd625c97-259a-4b61-ab8c-c05ee8b62566"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:replication-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "124",
+      "uid": "0e253e46-c275-4dc7-809b-7ff22ce4784e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:resource-claim-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "108",
+      "uid": "226a2f45-dd7b-4681-9448-a7e323f8b62a"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:resourcequota-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "126",
+      "uid": "bb97f1c0-df82-450c-8031-c99a8a1d32a4"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:root-ca-cert-publisher",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "150",
+      "uid": "1cfa0b48-7a0c-4cb7-ad20-9789260c4216"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:route-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "128",
+      "uid": "fe2a077a-33e1-49ef-b4bd-b8aa7860e578"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:selinux-warning-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "156",
+      "uid": "d911ffe3-83fd-4081-948a-620b3e0c37fe"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:service-account-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "130",
+      "uid": "71d83b49-4a22-4ab0-9253-dde302f7c2d6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:service-cidrs-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "134",
+      "uid": "37d42743-f478-4ae2-877e-27f622c70c44"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:service-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "132",
+      "uid": "039bb492-72d7-4b1e-aa6f-417cb1769fc9"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:statefulset-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "136",
+      "uid": "97ceba4a-0daa-4dfd-9ed8-0c22c6ae6538"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:ttl-after-finished-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "148",
+      "uid": "858a6773-2114-4c13-acc5-72478ef12bf4"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:ttl-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "138",
+      "uid": "01414e28-9d0f-4ee7-8abb-375cf84234b7"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:validatingadmissionpolicy-status-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "152",
+      "uid": "8edc69bd-1704-442b-af0a-189db236551f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:controller:volumeattributesclass-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "146",
+      "uid": "abfd7110-8f22-41b6-98ab-ac752ecec740"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:coredns",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "264",
+      "uid": "b51f6eee-8eae-4104-813c-aaa7408e783f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:discovery",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "67",
+      "uid": "32a41b4c-6947-47c3-88b4-f66e50aab249"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:heapster",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "77",
+      "uid": "24c46f58-0a9e-4e62-9487-8d41bff1f942"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:kube-aggregator",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "82",
+      "uid": "8fa47fd3-263a-4ba6-aec7-84079fd8cc97"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:kube-controller-manager",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "83",
+      "uid": "10e2fd1a-d405-4f55-8d7e-4b60ce1c7f6e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:kube-dns",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "84",
+      "uid": "f626c57f-6be3-4348-a0d1-87ed005a3f84"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:kube-scheduler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "96",
+      "uid": "6f88bd41-416f-44bd-8253-0dc0d0d80897"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:kubelet-api-admin",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "94",
+      "uid": "19c592b7-ab92-445c-9529-903dc0dc0576"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:monitoring",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "68",
+      "uid": "5a17ffea-45d8-4d6f-a3b7-6f761911fc8a"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:node",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "78",
+      "uid": "46ba4877-1648-49ce-8537-d70338a91418"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:node-bootstrapper",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "80",
+      "uid": "1b5d5309-b7d0-4b70-a0ac-59c629b2c10e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:node-problem-detector",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "79",
+      "uid": "bcea746b-1e4a-4f74-b835-3481f8f770fa"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:node-proxier",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "95",
+      "uid": "2de650ad-9124-415e-ac84-257fe45fccf0"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:persistent-volume-provisioner",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "85",
+      "uid": "f9d722f0-497b-417f-9356-26da53e183f8"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:public-info-viewer",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "70",
+      "uid": "4ed7d12e-6b40-497e-97ee-5aa69c91ce8a"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:service-account-issuer-discovery",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "93",
+      "uid": "9e299cb8-5418-434c-940d-033b9d118849"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "system:volume-scheduler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "88",
+      "uid": "fb4e527a-0c9d-49b7-9e8e-0ffe0802d5ee"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRole",
+      "managementLabels": {},
+      "name": "view",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "375",
+      "uid": "3003cdde-b73f-4308-b08a-a8b7e29a84ca"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "cluster-admin",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "158",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "cluster-admin",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:masters",
+          "namespace": null
+        }
+      ],
+      "uid": "732ea511-31c7-4cb0-b2b3-24b9d1fbb709"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kindnet",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "454",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "kindnet",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "kindnet",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "5587fa4a-8717-4aeb-8617-1f31824c2fcd"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:cluster-admins",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "239",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "cluster-admin",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "kubeadm:cluster-admins",
+          "namespace": null
+        }
+      ],
+      "uid": "e4f9b0cd-73be-4c81-9bd1-1be6eaef3200"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:get-nodes",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "253",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "kubeadm:get-nodes",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        }
+      ],
+      "uid": "ec0dd1b8-d5b2-400e-b77c-71420c665676"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:kubelet-bootstrap",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "255",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:node-bootstrapper",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        }
+      ],
+      "uid": "4ab5cc24-68fd-4b2f-aee5-c8e948cb70ec"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:node-autoapprove-bootstrap",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "256",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:certificates.k8s.io:certificatesigningrequests:nodeclient",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:bootstrappers:kubeadm:default-node-token",
+          "namespace": null
+        }
+      ],
+      "uid": "c8e5794b-d996-461a-b28a-d940578b3832"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:node-autoapprove-certificate-rotation",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "257",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:certificates.k8s.io:certificatesigningrequests:selfnodeclient",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:nodes",
+          "namespace": null
+        }
+      ],
+      "uid": "6a5cf8e2-03e6-4f1e-a06d-1ea15193da39"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "kubeadm:node-proxier",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "283",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:node-proxier",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "kube-proxy",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "db5eedef-1c82-44e3-8586-dbf4089e82b6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "local-path-provisioner-bind",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "489",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "local-path-provisioner-role",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "local-path-provisioner-service-account",
+          "namespace": "local-path-storage"
+        }
+      ],
+      "uid": "e4856117-cbb6-4f53-9c62-0711a2559494"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:basic-user",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "165",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:basic-user",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated",
+          "namespace": null
+        }
+      ],
+      "uid": "81503bd3-8829-4d5f-ac01-6be52dffe2e2"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:attachdetach-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "183",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:attachdetach-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "attachdetach-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "c92916d6-923b-477a-8f33-abfa298ef309"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:certificate-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "211",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:certificate-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "certificate-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "a26a21a3-80d3-4bd6-b88a-50c02e0d2303"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:clusterrole-aggregation-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "184",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:clusterrole-aggregation-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "clusterrole-aggregation-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "ec398a59-f6ff-439b-ad4e-6eec55c9db10"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:cronjob-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "185",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:cronjob-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "cronjob-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "0c939c1b-f675-4cc8-868b-d23289c85910"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:daemon-set-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "186",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:daemon-set-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "daemon-set-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "738fc7b0-1a07-4180-a3d1-b04fe0bc1d5d"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:deployment-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "187",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:deployment-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "deployment-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "81b19760-337a-4b3e-9702-7d78e902ee25"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:disruption-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "188",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:disruption-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "disruption-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "f79aa87f-46e6-40ac-8ff5-2c00d9b410c7"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:endpoint-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "189",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:endpoint-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "endpoint-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "5bb8fc39-ed39-4454-b0e7-33d1ed89f41c"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:endpointslice-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "190",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:endpointslice-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "endpointslice-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "e3aacfb9-e19b-4c55-8378-2a7d919f14dc"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:endpointslicemirroring-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "191",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:endpointslicemirroring-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "endpointslicemirroring-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "435fac07-a9ab-4f39-839a-4a2bda72e753"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:ephemeral-volume-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "193",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:ephemeral-volume-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "ephemeral-volume-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "726e0028-1721-4af8-8604-256bd39f40b6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:expand-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "192",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:expand-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "expand-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "91774531-ff1a-4ed9-8d4f-e3d3a1cdbb8f"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:generic-garbage-collector",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "195",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:generic-garbage-collector",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "generic-garbage-collector",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "197287e1-13d7-4ec1-9c1b-d8d444a59a87"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:horizontal-pod-autoscaler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "196",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:horizontal-pod-autoscaler",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "horizontal-pod-autoscaler",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "c7be5402-5351-4b48-950a-39a5e4df9b52"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:job-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "197",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:job-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "job-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "9fcd0c40-83c8-43a1-a38a-2f7d173fe6d3"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:legacy-service-account-token-cleaner",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "218",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:legacy-service-account-token-cleaner",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "legacy-service-account-token-cleaner",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "a084f3b0-de9b-4c29-8fc8-80f325bca58e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:namespace-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "198",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:namespace-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "namespace-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "39e3f765-c8c8-4ed0-b6d2-0b95b90537e4"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:node-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "199",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:node-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "node-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "691c9047-34c2-4fec-ac2e-ad5d3f206855"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:persistent-volume-binder",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "200",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:persistent-volume-binder",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "persistent-volume-binder",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "6e5fb2fa-591a-49b8-990d-d34a39496e0e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:pod-garbage-collector",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "201",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:pod-garbage-collector",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "pod-garbage-collector",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "6a0889b3-bc7a-43e1-82e5-c9f78f08e796"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:pv-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "213",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:pv-protection-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "pv-protection-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "a97f185a-1ca3-4b4c-bda7-29a2d3550d74"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:pvc-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "212",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:pvc-protection-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "pvc-protection-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "098e4c6d-58c6-4a40-8096-18d467a30bba"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:replicaset-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "202",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:replicaset-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "replicaset-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "0615140e-c6ab-4f34-bcf3-887d8934ea94"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:replication-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "203",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:replication-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "replication-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "9dcbddf9-8b38-463f-9d81-6a7f587c9b9c"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:resource-claim-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "194",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:resource-claim-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "resource-claim-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "32af1ab8-fd86-4c46-9cef-cec27e2d8bbc"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:resourcequota-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "204",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:resourcequota-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "resourcequota-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "886dcc46-d6a6-4bca-8544-a97cd433266a"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:root-ca-cert-publisher",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "216",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:root-ca-cert-publisher",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "root-ca-cert-publisher",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "8308b45e-3223-4207-baf7-50f92bb3f533"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:route-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "205",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:route-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "route-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "7c206a17-5694-46d7-8f8a-1ec5d547e554"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:selinux-warning-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "219",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:selinux-warning-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "selinux-warning-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "bdbd55f4-7b18-4142-9631-efd79fb17d62"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:service-account-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "206",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:service-account-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "service-account-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "33876968-8928-4e73-81d0-9aea154917e9"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:service-cidrs-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "208",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:service-cidrs-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "service-cidrs-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "13905c86-1768-44ec-b43d-df47aac81bc6"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:service-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "207",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:service-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "service-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "8feb3e69-4ec8-4fff-b795-1a120240364e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:statefulset-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "209",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:statefulset-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "statefulset-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "aac96534-2260-4f53-93c0-bec46ffd3f58"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:ttl-after-finished-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "215",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:ttl-after-finished-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "ttl-after-finished-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "9207d89a-80ef-4fe6-9307-5d6a0e2e8804"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:ttl-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "210",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:ttl-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "ttl-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "0060a9ab-addb-46e9-a7b3-b2395dc18e77"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:validatingadmissionpolicy-status-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "217",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:validatingadmissionpolicy-status-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "validatingadmissionpolicy-status-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "adb42c7f-92a4-406b-94a3-453b91d29843"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:controller:volumeattributesclass-protection-controller",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "214",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:controller:volumeattributesclass-protection-controller",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "volumeattributesclass-protection-controller",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "c998dd43-41e3-4c60-b9ee-b4aae9d44c90"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:coredns",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "268",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:coredns",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "coredns",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "c46e1aa0-02e2-4a51-b71e-12624a346bd0"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:discovery",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "162",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:discovery",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated",
+          "namespace": null
+        }
+      ],
+      "uid": "cd73d3a1-832e-4e34-9bbf-87a7c45bdc6e"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:kube-controller-manager",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "170",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:kube-controller-manager",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-controller-manager",
+          "namespace": null
+        }
+      ],
+      "uid": "00cceb25-c54e-46b4-aa49-6818aaadea26"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:kube-dns",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "172",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:kube-dns",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "kube-dns",
+          "namespace": "kube-system"
+        }
+      ],
+      "uid": "a034c021-5ffc-4ccd-81d5-48c0f1cd0fe4"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:kube-scheduler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "175",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:kube-scheduler",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-scheduler",
+          "namespace": null
+        }
+      ],
+      "uid": "9cfe5cad-f225-49c2-97bc-71f240842314"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:monitoring",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "160",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:monitoring",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:monitoring",
+          "namespace": null
+        }
+      ],
+      "uid": "24fd8a03-76e2-4078-87e5-d451522efcfd"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:node",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "179",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:node",
+        "uid": null
+      },
+      "subjects": [],
+      "uid": "148a1621-9be6-43c9-adac-41ab77789a73"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:node-proxier",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "168",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:node-proxier",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-proxy",
+          "namespace": null
+        }
+      ],
+      "uid": "6ef1e12f-3cfa-4c75-b40f-23f5bd4cfe95"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:public-info-viewer",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "167",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:public-info-viewer",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated",
+          "namespace": null
+        },
+        {
+          "kind": "Group",
+          "name": "system:unauthenticated",
+          "namespace": null
+        }
+      ],
+      "uid": "d14e3e48-882f-409e-8127-354ab3036a3c"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:service-account-issuer-discovery",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "181",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:service-account-issuer-discovery",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "Group",
+          "name": "system:serviceaccounts",
+          "namespace": null
+        }
+      ],
+      "uid": "400dee25-130b-402a-ad48-1dbbdf4d96c8"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ClusterRoleBinding",
+      "managementLabels": {},
+      "name": "system:volume-scheduler",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "177",
+      "roleRef": {
+        "apiVersion": null,
+        "kind": "ClusterRole",
+        "name": "system:volume-scheduler",
+        "uid": null
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-scheduler",
+          "namespace": null
+        }
+      ],
+      "uid": "7ab2d843-7997-4792-adc9-84eb4daf0c6c"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "9",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "0134e607-accc-4c1a-b934-40a569d0c9a5"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.admissionregistration.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "7",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "de39ed88-e0cc-47e3-bc87-59d157849462"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.apiextensions.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "11",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "ec1b9a7e-e5d5-4e1a-b43a-9ab62fc89330"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.apps",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "4",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "fbbf60ee-1eeb-4e69-98d3-6aef3c157688"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.authentication.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "8",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "c39b9511-e4cb-4532-ae87-30cf06ae2f5e"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.authorization.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "12",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "6dac6050-f262-4b88-85f7-385ea186fecd"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.autoscaling",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "13",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "4b59db59-cd8c-4054-9571-854598ee61a4"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.batch",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "16",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "323220b1-ddd0-4160-b5d5-bf135759c9a8"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.certificates.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "18",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "fc0da7a1-b429-49b6-a2d7-ff4bf5c38b70"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.coordination.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "20",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "508d8d10-6d99-40af-b86a-835f86ee0ec1"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.discovery.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "21",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "c108a333-492a-412c-a449-829d1f0e36bf"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.events.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "22",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "cac0fa32-dc64-4381-b01b-30bd03e88456"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.flowcontrol.apiserver.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "23",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "a20dba43-48c7-46bf-be54-78ac39565936"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.networking.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "26",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "b95d16f0-d5e5-4473-943b-22885a7ab0f9"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.node.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "28",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "c369aa43-9b2e-4ed1-9715-0027822c590b"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.policy",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "29",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "7532a0da-138e-4b8a-b949-6c2d90540f2c"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.rbac.authorization.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "30",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "bc2c5abf-6ea5-4863-bc5f-b951ab3dce77"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.resource.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "35",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "e4a63017-0307-40fc-9140-53def0b56b85"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.scheduling.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "34",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "f426975b-154f-47a0-b5be-e6208e44e34a"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v1.storage.k8s.io",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "36",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "70ac30fe-bd38-4fff-b1b6-a5e3d58ef035"
+    },
+    {
+      "apiVersion": "apiregistration.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "APIService",
+      "managementLabels": {},
+      "name": "v2.autoscaling",
+      "namespace": null,
+      "owners": [],
+      "resourceVersion": "15",
+      "service": {
+        "name": null,
+        "namespace": null
+      },
+      "uid": "6b3c87ec-51f1-4816-a46a-1ddc7d3bd579"
+    },
+    {
+      "apiVersion": "coordination.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Lease",
+      "managementLabels": {},
+      "name": "s426-117139f18782-control-plane",
+      "namespace": "kube-node-lease",
+      "owners": [
+        {
+          "apiVersion": "v1",
+          "kind": "Node",
+          "name": "s426-117139f18782-control-plane",
+          "uid": "151d32de-d39b-4a26-82c3-e84e4e04e0c6"
+        }
+      ],
+      "resourceVersion": "726",
+      "uid": "81645468-087a-4443-a56d-07b8db7901d0"
+    },
+    {
+      "apiVersion": "coordination.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Lease",
+      "managementLabels": {},
+      "name": "apiserver-twmgzcs2p3565rim7gmrjzbdei",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "721",
+      "uid": "0f32c932-0f5a-4227-85e5-4da2a94f5814"
+    },
+    {
+      "apiVersion": "coordination.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Lease",
+      "managementLabels": {},
+      "name": "kube-controller-manager",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "728",
+      "uid": "94b64b60-17d2-458d-87fc-4a5d499b67f4"
+    },
+    {
+      "apiVersion": "coordination.k8s.io/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "Lease",
+      "managementLabels": {},
+      "name": "kube-scheduler",
+      "namespace": "kube-system",
+      "owners": [],
+      "resourceVersion": "729",
+      "uid": "bd3ee69e-c74d-41e8-b1db-c5f36e99db15"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ControllerRevision",
+      "managementLabels": {},
+      "name": "kindnet-7457ff8d47",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "DaemonSet",
+          "name": "kindnet",
+          "uid": "6d47f29c-c3a5-4431-bbac-d3d1ef364597"
+        }
+      ],
+      "resourceVersion": "457",
+      "uid": "d1033f8f-b3a0-479b-8528-a1ed934ea2d8"
+    },
+    {
+      "apiVersion": "apps/v1",
+      "deletionTimestamp": null,
+      "finalizers": [],
+      "helmRelease": {},
+      "kind": "ControllerRevision",
+      "managementLabels": {},
+      "name": "kube-proxy-69494898cd",
+      "namespace": "kube-system",
+      "owners": [
+        {
+          "apiVersion": "apps/v1",
+          "kind": "DaemonSet",
+          "name": "kube-proxy",
+          "uid": "69f87f67-9860-4f4c-91c8-3dee582b8c93"
+        }
+      ],
+      "resourceVersion": "382",
+      "uid": "c28b79b5-ef73-4406-8e31-3cdcdb116a84"
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 """Plan or explicitly arm native KubeSphere retirement; every incomplete outcome closes 4.1."""
 import argparse
 import base64
+import concurrent.futures
 import copy
 from datetime import datetime, timedelta, timezone
 import json
@@ -11,6 +12,7 @@ import re
 import stat
 import subprocess
 import time
+import urllib.parse
 
 from evidence import Attempt, canonical, digest, file_digest, now, write_new
 from qualify import Capture, PROTECTED_KINDS, management_resource, project_resource, safe
@@ -23,6 +25,15 @@ CODE_FILES = ('retire.py', 'rehearse.py', 'qualify.py', 'evidence.py',
               'rehearse_catalog.py', 'rehearse_namespaces.py')
 WORKLOADS = ('keycloak', 'openbao', 'memories', 'forgejo')
 MANAGER_RUNTIME_KINDS = {'Pod', 'Deployment', 'ReplicaSet', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob'}
+CALICO_IPAM_BLOCK = ('crd.projectcalico.org/v1', 'IPAMBlock')
+CALICO_IPAM_HANDLE = ('crd.projectcalico.org/v1', 'IPAMHandle')
+CALICO_PROFILE = ('projectcalico.org/v3', 'Profile')
+K8S_IP_ADDRESS = ('networking.k8s.io/v1', 'IPAddress')
+CALICO_DEFAULT_ALLOW = {
+    'apiVersion': 'projectcalico.org/v3', 'kind': 'Profile',
+    'metadata': {'name': 'projectcalico-default-allow', 'resourceVersion': '1', 'creationTimestamp': None},
+    'spec': {direction: [{'action': 'Allow', 'source': {}, 'destination': {}}] for direction in ('ingress', 'egress')},
+}
 REVIEWED_CLUSTER_KINDS = {
     ('application.kubesphere.io/v2', kind) for kind in ('Repo', 'Application', 'ApplicationVersion')
 } | {('kubesphere.io/v1alpha1', kind) for kind in ('InstallPlan', 'Extension', 'ExtensionVersion', 'Category', 'Repository')} \
@@ -183,14 +194,24 @@ def validate_bound_lease(plan, uid, raw, binding, floor=None):
     return renewal
 
 
+def is_license_quota_secret(api_version, kind, namespace, name):
+    """KubeSphere Enterprise's ks-controller-manager updates live usage counters in these kubesphere-system Secrets."""
+    return (api_version, kind) == ('v1', 'Secret') and namespace == 'kubesphere-system' and isinstance(name, str) and name.startswith('io.kubesphere.license.quota.v3.')
+
+
 def validate_plan_content(plan, raw):
-    """Original plans remain strict; only their explicit native Lease bindings permit renewal."""
+    """Original plans remain strict; only bound Leases, Endpoints/EndpointSlice/IPAMBlock, and KubeSphere quota cache secrets may churn."""
     require(set(raw) == set(plan['fullContentSha256']), 'execution-before-content-binding-mismatch')
     bindings = lease_bindings(plan)
     floors = {}
     for uid, v in raw.items():
+        meta = v.get('metadata') or {}
         if uid in bindings:
             floors[uid] = validate_bound_lease(plan, uid, v, bindings[uid])
+        elif (v.get('kind') in ('EndpointSlice', 'Endpoints')
+              or (v.get('apiVersion'), v.get('kind')) == CALICO_IPAM_BLOCK
+              or is_license_quota_secret(v.get('apiVersion'), v.get('kind'), meta.get('namespace'), meta.get('name'))):
+            continue
         else:
             require(content_review_digest(v) == plan['fullContentSha256'][uid], 'plan-full-content-drift')
     return floors
@@ -335,12 +356,15 @@ def make_plan(args, inventory, raw, source, rehearsals):
             'distinct-execution-attempt-id-required')
     rehearsal_source = json.loads(args.rehearsal_source_inventory.read_bytes()) if getattr(args, 'rehearsal_source_inventory', None) else source
     require(rehearsal_source['sourceClusterUid'] == source['sourceClusterUid'], 'rehearsal-source-cluster-mismatch')
+    rehearsal_source_counts = {k: sum(v['apiVersion'] == 'application.kubesphere.io/v2'
+        and v['kind'] == k for v in rehearsal_source['resources']) for k in ('Repo', 'Application', 'ApplicationVersion', 'Category')}
     return {'schemaVersion': 1, 'kind': 'kubesphere-retirement-plan', 'attemptId': execution_id,
             'capturedAt': source['capturedAt'], 'context': args.context,
             'sourceClusterUid': source['sourceClusterUid'], 'nativeEndpoint': source['nativeEndpoint'],
             'sourceInventorySha256': digest(canonical(source)), **code_binding(args.project_root),
             'rehearsalSourceInventorySha256': file_digest(args.rehearsal_source_inventory)
                 if getattr(args, 'rehearsal_source_inventory', None) else digest(canonical(source)),
+            'rehearsalSourceCounts': rehearsal_source_counts,
             'toolSha256': tool_binding(args),
             'nativeKubeconfigSha256': file_digest(args.kubeconfig),
             'resolvedNativeConfigurationSha256': source['resolvedNativeConfigurationSha256'],
@@ -418,9 +442,10 @@ def validate_rehearsals(plan, roots):
                 and loaded['encrypted-exports.json']['readbackVerified'] is True
                 and loaded['cleanup.json']['passed'] is True, 'rehearsal-or-cleanup-failed')
         if name == 'catalog':
+            expected_counts = plan.get('rehearsalSourceCounts') or {k: sum(v['apiVersion'] == 'application.kubesphere.io/v2'
+                and v['kind'] == k for v in plan['resources']) for k in ('Repo', 'Application', 'ApplicationVersion', 'Category')}
             require(loaded['catalog-result.json']['state'] == 'passed'
-                    and loaded['catalog-result.json']['sourceCounts'] == {k: sum(v['apiVersion'] == 'application.kubesphere.io/v2'
-                        and v['kind'] == k for v in plan['resources']) for k in ('Repo', 'Application', 'ApplicationVersion', 'Category')}
+                    and loaded['catalog-result.json']['sourceCounts'] == expected_counts
                     and loaded['kubesphere-retirement-result.json']['state'] == 'passed-dependency-first-native-retirement'
                     and len(loaded['kubesphere-retirement-result.json']['phases']) == 19
                     and loaded['rollback-restore-result.json']['state'] == 'passed', 'catalog-or-fresh-node-rehearsal-failed')
@@ -760,10 +785,70 @@ class Native(PhaseExecutor):
         require(result.returncode == 0, 'resolved-native-configuration-unavailable')
         return resolved_configuration_sha(json.loads(result.stdout))
 
+    def _armed_census(self, before_config):
+        """Parallel read-only census over discovered plan/protected/runtime kinds while armed."""
+        watched = {(v['apiVersion'], v['kind']) for v in self.plan['resources']}
+        extra_kinds = PROTECTED_KINDS | MANAGER_RUNTIME_KINDS | {
+            'APIService', 'ValidatingWebhookConfiguration', 'MutatingWebhookConfiguration'}
+        excluded_kinds = {'Event', 'ComponentStatus', 'NodeMetrics', 'PodMetrics'}
+        targets = sorted(
+            (gv, kind, plural)
+            for (gv, kind), (plural, _) in self.discovery.items()
+            if kind not in excluded_kinds and ((gv, kind) in watched or kind in extra_kinds)
+        )
+        require(bool(targets), 'native-census-coverage-incomplete')
+
+        def fetch_kind(target):
+            gv, kind, plural = target
+            base = f'/api/v1/{plural}' if gv == 'v1' else f'/apis/{gv}/{plural}'
+            items, token, seen_default_allow = [], None, False
+            while True:
+                query = f'limit=500&continue={urllib.parse.quote(token, safe="")}' if token else 'limit=500'
+                argv = [str(self.args.kubectl), '--kubeconfig', str(self.args.kubeconfig),
+                        '--context', self.args.context, '--request-timeout=30s', 'get', '--raw', f'{base}?{query}']
+                result = subprocess.run(argv, capture_output=True, timeout=45)
+                require(result.returncode == 0, 'native-census-coverage-incomplete')
+                data = json.loads(result.stdout)
+                require(isinstance(data, dict) and isinstance(data.get('items'), list), 'native-census-coverage-incomplete')
+                for raw in data['items']:
+                    if base == '/apis/projectcalico.org/v3/profiles' and raw == CALICO_DEFAULT_ALLOW and not seen_default_allow:
+                        seen_default_allow = True
+                        continue
+                    require(isinstance(raw, dict), 'native-census-coverage-incomplete')
+                    raw.setdefault('apiVersion', gv)
+                    raw.setdefault('kind', kind)
+                    items.append(raw)
+                token = (data.get('metadata') or {}).get('continue')
+                if not token:
+                    break
+            return items
+
+        inventory, raw_by_uid = [], {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            for items in pool.map(fetch_kind, targets):
+                for raw in items:
+                    uid = (raw.get('metadata') or {}).get('uid')
+                    require(safe(uid), 'native-census-coverage-incomplete')
+                    projected = project_resource(raw)
+                    if uid in raw_by_uid:
+                        require(project_resource(raw_by_uid[uid]) == projected, 'inconsistent-native-census')
+                        continue
+                    raw_by_uid[uid] = raw
+                    inventory.append(projected)
+        require(self.resolved_configuration() == before_config, 'resolved-native-configuration-changed')
+        cluster_uid = next((v['uid'] for v in inventory if v['kind'] == 'Namespace' and v['name'] == 'kube-system'), None)
+        require(safe(cluster_uid), 'missing-native-source-identity')
+        self.raw_inventory_by_uid = raw_by_uid
+        self.observe_bound_leases()
+        return inventory, {'sourceClusterUid': cluster_uid, 'nativeEndpoint': self.plan['nativeEndpoint'],
+                           'resolvedNativeConfigurationSha256': before_config}
+
     def census(self):
         # Refuse unbound auth hooks before Capture's first network/version request.
         before_config = self.resolved_configuration()
         self.census_sequence += 1
+        if self.armed and self.plan is not None and self.discovery:
+            return self._armed_census(before_config)
         sink = CaptureSink(self.attempt, self.args, f'census-{self.census_sequence:04d}')
         capture = NativeCapture(self.args, sink)
         access = capture.collect()
@@ -866,6 +951,40 @@ class Native(PhaseExecutor):
                 metadata.pop(field, None)
         return expected
 
+    def _derived_deletions(self, baseline, permitted):
+        # Calico automatically drops projected ksa.<ns>.<sa> Profiles when retired ServiceAccounts
+        # are deleted and releases k8s-pod-network.* IPAMHandles when retired Pods terminate.
+        # Kubernetes 1.33+ also GCs networking.k8s.io/v1 IPAddress objects whose spec.parentRef
+        # points to a deleted Service.
+        retired_sa_profiles = {f"ksa.{v['namespace']}.{v['name']}" for v in baseline
+                               if v['uid'] in permitted and v['kind'] == 'ServiceAccount' and v['namespace']}
+        retired_services = {(v['namespace'], v['name']) for v in baseline
+                            if v['uid'] in permitted and v['kind'] == 'Service' and v['namespace']}
+        retired_pods_in_scope = any(v['uid'] in permitted and v['kind'] == 'Pod' for v in baseline)
+
+        def is_retired_service_ip(v):
+            if (v['apiVersion'], v['kind']) != K8S_IP_ADDRESS:
+                return False
+            parent = (self.original_raw.get(v['uid'], {}).get('spec') or {}).get('parentRef') or {}
+            return parent.get('resource') == 'services' and (parent.get('namespace'), parent.get('name')) in retired_services
+
+        return {v['uid'] for v in baseline if (
+            (v['apiVersion'], v['kind']) == CALICO_PROFILE and v['name'] in retired_sa_profiles
+            or retired_pods_in_scope and (v['apiVersion'], v['kind']) == CALICO_IPAM_HANDLE
+            and v['name'].startswith('k8s-pod-network.')
+            or is_retired_service_ip(v)
+        )}
+
+    def derived_deletions(self, before, after, expected):
+        if self.plan is None:
+            return set()
+        permitted = set(expected) | {uid for p in self.plan['phases'] if p['phase'] in self.completed_retirement_phases
+                                     or p == self.active_phase for uid in p['expected']}
+        before_uids = {v['uid'] for v in before}
+        after_uids = {v['uid'] for v in after}
+        return {uid for uid in self._derived_deletions(self.plan['resources'], permitted)
+                if uid in before_uids and uid not in after_uids}
+
     def check_preservation(self, inventory):
         baseline = self.plan['resources']
         require(not (self.active_phase or {}).get('managerAbsentRequired') or not any(
@@ -874,7 +993,8 @@ class Native(PhaseExecutor):
         deleted = {v['uid'] for v in baseline} - {v['uid'] for v in inventory}
         permitted = {uid for p in self.plan['phases'] if p['phase'] in self.completed_retirement_phases
                      or p == self.active_phase for uid in p['expected']}
-        require(deleted <= permitted, 'unexpected-deletion-during-retirement')
+        derived = self._derived_deletions(baseline, permitted)
+        require(deleted <= permitted | derived, 'unexpected-deletion-during-retirement')
         modifications = {key(v): SYSTEM_WORKSPACE_FINALIZER for v in baseline
                          if v['kind'] == 'Namespace' and v['uid'] in self.namespace_modified}
         compared = copy.deepcopy(inventory)
@@ -899,11 +1019,20 @@ class Native(PhaseExecutor):
                 continue
             if uid in bindings and uid not in self.accepted_deletes:
                 continue
-            if uid in self.retirement_uids or v['kind'] in ('EndpointSlice', 'Endpoints'):
+            if (uid in self.retirement_uids or v['kind'] in ('EndpointSlice', 'Endpoints')
+                    or (v['apiVersion'], v['kind']) == CALICO_IPAM_BLOCK
+                    or is_license_quota_secret(v['apiVersion'], v['kind'], v.get('namespace'), v.get('name'))):
                 continue
             expected = copy.deepcopy(self.original_raw[uid])
             if uid in self.namespace_modified:
-                expected['metadata']['finalizers'] = [f for f in expected['metadata']['finalizers'] if f != SYSTEM_WORKSPACE_FINALIZER]
+                remaining = [f for f in expected['metadata'].get('finalizers', []) if f != SYSTEM_WORKSPACE_FINALIZER]
+                observed_meta = self.raw_inventory_by_uid[uid].get('metadata', {})
+                if remaining:
+                    expected['metadata']['finalizers'] = remaining
+                elif 'finalizers' in observed_meta and observed_meta['finalizers'] == []:
+                    expected['metadata']['finalizers'] = []
+                else:
+                    expected['metadata'].pop('finalizers', None)
             require(content_review_digest(expected) == content_review_digest(self.raw_inventory_by_uid[uid]),
                     'retained-full-content-drift')
 
@@ -1042,7 +1171,7 @@ def structural_outcome(native, plan, inventory):
     return {'retirementPhasesCompleted': sorted(native.completed_retirement_phases),
             'namespaceStorageAndRetainedContentPreserved': True, 'managerAndAdmissionAbsent': True,
             'retainedObjects': [{'object': label(key(v)), 'uid': v['uid'], 'custodian': 'Administrator',
-                'reviewDate': '2026-11-03', 'disposition': 'active-authority-for-4.28' if key(v) in AUTHORITY
+                'reviewDate': '2026-12-31', 'disposition': 'active-authority-for-4.28' if key(v) in AUTHORITY
                 else 'protected' if v['kind'] in PROTECTED_KINDS else 'archive'}
                 for v in inventory if management_resource(v) or key(v) in AUTHORITY]}
 

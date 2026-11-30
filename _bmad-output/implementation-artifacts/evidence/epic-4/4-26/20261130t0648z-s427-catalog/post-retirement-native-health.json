@@ -1,0 +1,33 @@
+{
+  "completedManagerJobResidue": [],
+  "completedManagerPodResidue": [],
+  "managerRuntimeRemaining": [],
+  "namespaceLifecycle": {
+    "conflictRetries": 0,
+    "outcome": "native-delete-accepted",
+    "privateFullContentVerified": false,
+    "resourceVersion": "7053",
+    "resourceVersionChangedSinceReview": false,
+    "reviewedProjectionSha256": "54cfeeb7c6a62a50db0f1386aa127f83fb163ca4c793d861984e24e3bab16d72",
+    "reviewedResourceVersion": "7053",
+    "strictReviewedResourceVersion": true
+  },
+  "nativeConfigMapDeletionCompleted": true,
+  "nativeConfigMapWriteDelete": {
+    "conflictRetries": 0,
+    "outcome": "native-delete-accepted",
+    "privateFullContentVerified": false,
+    "resourceVersion": "7032",
+    "resourceVersionChangedSinceReview": false,
+    "reviewedProjectionSha256": "0eabef5b62d4c7cbb12cb00dc67a3237131abc6c10ea1bbf6ce9e1bd3c2e1454",
+    "reviewedResourceVersion": "7032",
+    "strictReviewedResourceVersion": true
+  },
+  "newNamespaceDeletionCompleted": true,
+  "newNamespaceFinalizers": [],
+  "newNamespaceManagementLabels": {},
+  "productionAccepted": false,
+  "scope": "fresh fixture only",
+  "staleAdmissionOrApiServiceReferences": [],
+  "staleRouteBackends": []
+}

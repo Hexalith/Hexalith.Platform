@@ -1,0 +1,50 @@
+{
+  "fixture": {
+    "clusterUid": "8681b635-2106-4bf1-91cb-7feaa211d7f6",
+    "endpoint": "https://127.0.0.1:6443",
+    "transport": "docker-exec into new fixture only; no host API published"
+  },
+  "internalNetwork": true,
+  "nativeVersion": "v1.34.11",
+  "nodeImage": "sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d",
+  "passed": true,
+  "probes": [
+    {
+      "blocked": true,
+      "port": 22,
+      "source": true
+    },
+    {
+      "blocked": true,
+      "port": 2379,
+      "source": true
+    },
+    {
+      "blocked": true,
+      "port": 2380,
+      "source": true
+    },
+    {
+      "blocked": true,
+      "port": 6443,
+      "source": true
+    },
+    {
+      "blocked": true,
+      "port": 443,
+      "source": true
+    },
+    {
+      "blocked": true,
+      "port": 443,
+      "source": false
+    }
+  ],
+  "serviceCidrRoute": "10.96.0.0/16 dev eth0, fixture only; no default/source route",
+  "sourceUidDifferent": true,
+  "unmeasuredDeclarations": {
+    "basis": "procedure design accepts no source kubeconfig or data; not measured",
+    "sourceCredentialsImported": false,
+    "sourceDataImported": false
+  }
+}

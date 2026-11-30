@@ -1618,5 +1618,245 @@ class NativeDiagnosticTests(unittest.TestCase):
         self.assertEqual(len(capture.diagnostic_views), 1)
 
 
+class CalicoAndArmedCensusTests(unittest.TestCase):
+    def _native_with_baseline(self, baseline_raw, phases, completed=None, active=None):
+        native = retire.Native(SimpleNamespace(), SimpleNamespace())
+        resources = [retire.project_resource(v) for v in baseline_raw]
+        native.plan = {
+            'resources': resources,
+            'phases': phases,
+            'fullContentSha256': {v['uid']: retire.content_review_digest(r) for v, r in zip(resources, baseline_raw)},
+            'leaseRenewalBindings': {},
+            'nativeEndpoint': 'https://192.168.1.30:6443',
+        }
+        native.original_raw = {r['metadata']['uid']: copy.deepcopy(r) for r in baseline_raw}
+        native.raw_inventory_by_uid = {r['metadata']['uid']: copy.deepcopy(r) for r in baseline_raw}
+        native.retirement_uids = {uid for p in phases for uid in p['expected']}
+        native.completed_retirement_phases = set(completed or ())
+        native.active_phase = active
+        return native, resources
+
+    def test_calico_ipam_block_spec_update_allowed_but_deletion_refused(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        block = object_('crd.projectcalico.org/v1', 'IPAMBlock', '10-233-102-128-26', spec={'unallocated': [1, 2]})
+        native, resources = self._native_with_baseline([ns, block], [])
+        native.raw_inventory_by_uid[block['metadata']['uid']]['spec']['unallocated'] = [1, 2, 3]
+        native.check_preservation(resources)
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in resources if r['kind'] != 'IPAMBlock'])
+
+    def test_calico_ipam_handle_and_retired_sa_profile_disappearance_scoped(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        sa = object_('v1', 'ServiceAccount', 'kubesphere', namespace='kubesphere-system')
+        pod = object_('v1', 'Pod', 'ks-apiserver-abc', namespace='kubesphere-system')
+        prof_retired = object_('projectcalico.org/v3', 'Profile', 'ksa.kubesphere-system.kubesphere')
+        prof_other = object_('projectcalico.org/v3', 'Profile', 'kns.kubesphere-system')
+        handle_pod = object_('crd.projectcalico.org/v1', 'IPAMHandle', 'k8s-pod-network.abcdef')
+        handle_tunnel = object_('crd.projectcalico.org/v1', 'IPAMHandle', 'ipip-tunnel-addr-node1')
+        phases = [
+            {'phase': 'kubesphere-service-accounts', 'expected': [sa['metadata']['uid']]},
+            {'phase': 'controllers-and-services', 'expected': [pod['metadata']['uid']]},
+        ]
+        all_raw = [ns, sa, pod, prof_retired, prof_other, handle_pod, handle_tunnel]
+        native, resources = self._native_with_baseline(all_raw, phases, completed={'kubesphere-service-accounts'})
+        # Retired SA profile may disappear once SA phase is active/completed
+        after_sa = [r for r in resources if r['uid'] not in {sa['metadata']['uid'], prof_retired['metadata']['uid']}]
+        native.check_preservation(after_sa)
+        # IPAMHandle cannot disappear before pod phase is active/completed
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in after_sa if r['uid'] != handle_pod['metadata']['uid']])
+        # Unrelated kns.* Profile cannot disappear
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in after_sa if r['uid'] != prof_other['metadata']['uid']])
+        # Once pod phase completes, k8s-pod-network.* handle may disappear, but tunnel handle still cannot
+        native.completed_retirement_phases.add('controllers-and-services')
+        after_pod = [r for r in after_sa if r['uid'] not in {pod['metadata']['uid'], handle_pod['metadata']['uid']}]
+        native.check_preservation(after_pod)
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in after_pod if r['uid'] != handle_tunnel['metadata']['uid']])
+
+    def test_armed_census_paginates_filters_default_allow_and_fails_closed(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        prof = object_('projectcalico.org/v3', 'Profile', 'kns.kube-system')
+        native = retire.Native(
+            SimpleNamespace(kubectl='/bin/kubectl', kubeconfig='/priv/kc', context='jpiquot@local'),
+            SimpleNamespace(),
+        )
+        native.armed = True
+        native.plan = {'resources': [retire.project_resource(ns), retire.project_resource(prof)],
+                       'leaseRenewalBindings': {}, 'nativeEndpoint': 'https://192.168.1.30:6443'}
+        native.discovery = {('v1', 'Namespace'): ('namespaces', False),
+                            ('projectcalico.org/v3', 'Profile'): ('profiles', False)}
+
+        def fake_run(argv, **kwargs):
+            raw_path = argv[argv.index('--raw') + 1]
+            if raw_path.startswith('/api/v1/namespaces'):
+                body = {'items': [ns], 'metadata': {}}
+            elif 'continue=p2' in raw_path:
+                body = {'items': [prof], 'metadata': {}}
+            else:
+                body = {'items': [copy.deepcopy(retire.CALICO_DEFAULT_ALLOW)], 'metadata': {'continue': 'p2'}}
+            return SimpleNamespace(returncode=0, stdout=json.dumps(body).encode(), stderr=b'')
+
+        with patch.object(native, 'resolved_configuration', return_value='a' * 64), \
+             patch.object(retire.subprocess, 'run', side_effect=fake_run):
+            inv, src = native.census()
+        self.assertEqual({v['uid'] for v in inv}, {ns['metadata']['uid'], prof['metadata']['uid']})
+        self.assertEqual(src['sourceClusterUid'], ns['metadata']['uid'])
+
+        # Nonzero kubectl exit must fail closed
+        with patch.object(native, 'resolved_configuration', return_value='a' * 64), \
+             patch.object(retire.subprocess, 'run', return_value=SimpleNamespace(returncode=1, stdout=b'', stderr=b'err')):
+            with self.assertRaisesRegex(ValueError, 'native-census-coverage-incomplete'):
+                native.census()
+
+    def test_validate_plan_content_allows_ephemeral_endpoints_and_ipam_block_churn(self):
+        ep = object_('v1', 'Endpoints', 'openebs.io-local', namespace='kube-system')
+        ep['metadata']['annotations'] = {'control-plane.alpha.kubernetes.io/leader': '{"renewTime":"2026-11-30T07:57:36Z"}'}
+        block = object_('crd.projectcalico.org/v1', 'IPAMBlock', '10-233-102-128-26', spec={'unallocated': [1, 2]})
+        cm = object_('v1', 'ConfigMap', 'app-config', namespace='default', data={'k': 'v1'})
+        plan = {
+            'resources': [retire.project_resource(v) for v in (ep, block, cm)],
+            'fullContentSha256': {v['metadata']['uid']: retire.content_review_digest(v) for v in (ep, block, cm)},
+            'leaseRenewalBindings': {},
+        }
+        updated = {v['metadata']['uid']: copy.deepcopy(v) for v in (ep, block, cm)}
+        updated[ep['metadata']['uid']]['metadata']['annotations']['control-plane.alpha.kubernetes.io/leader'] = '{"renewTime":"2026-11-30T08:00:26Z"}'
+        updated[block['metadata']['uid']]['spec']['unallocated'] = [1, 2, 3]
+        retire.validate_plan_content(plan, updated)
+        updated[cm['metadata']['uid']]['data'] = {'k': 'v2'}
+        with self.assertRaisesRegex(ValueError, 'plan-full-content-drift'):
+            retire.validate_plan_content(plan, updated)
+
+    def test_service_parentref_ipaddress_gc_allowed_only_for_retired_services(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        svc_ret = object_('v1', 'Service', 'ks-console', namespace='kubesphere-system')
+        svc_keep = object_('v1', 'Service', 'keycloak', namespace='keycloak')
+        ip_ret = object_('networking.k8s.io/v1', 'IPAddress', '10.233.58.2',
+                         spec={'parentRef': {'resource': 'services', 'namespace': 'kubesphere-system', 'name': 'ks-console'}})
+        ip_keep = object_('networking.k8s.io/v1', 'IPAddress', '10.233.10.1',
+                          spec={'parentRef': {'resource': 'services', 'namespace': 'keycloak', 'name': 'keycloak'}})
+        phases = [{'phase': 'controllers-and-services', 'expected': [svc_ret['metadata']['uid']]}]
+        native, resources = self._native_with_baseline([ns, svc_ret, svc_keep, ip_ret, ip_keep], phases)
+        # Before service phase is active/completed, IPAddress cannot disappear
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in resources if r['uid'] != ip_ret['metadata']['uid']])
+        # Once service phase is active/completed, its parentRef IPAddress may disappear, but unrelated IPAddress still refuses
+        native.completed_retirement_phases.add('controllers-and-services')
+        after_ret = [r for r in resources if r['uid'] not in {svc_ret['metadata']['uid'], ip_ret['metadata']['uid']}]
+        native.check_preservation(after_ret)
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in after_ret if r['uid'] != ip_keep['metadata']['uid']])
+
+    def test_retire_phase_permits_scoped_derived_deletions_and_refuses_unrelated(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        sa = object_('v1', 'ServiceAccount', 'kubesphere', namespace='kubesphere-system')
+        svc = object_('v1', 'Service', 'ks-console', namespace='kubesphere-system')
+        pod = object_('v1', 'Pod', 'ks-console-abc', namespace='kubesphere-system')
+        prof_ret = object_('projectcalico.org/v3', 'Profile', 'ksa.kubesphere-system.kubesphere')
+        prof_other = object_('projectcalico.org/v3', 'Profile', 'kns.kubesphere-system')
+        ip_ret = object_('networking.k8s.io/v1', 'IPAddress', '10.233.58.2',
+                         spec={'parentRef': {'resource': 'services', 'namespace': 'kubesphere-system', 'name': 'ks-console'}})
+        ip_other = object_('networking.k8s.io/v1', 'IPAddress', '10.233.10.1',
+                           spec={'parentRef': {'resource': 'services', 'namespace': 'keycloak', 'name': 'keycloak'}})
+        handle_pod = object_('crd.projectcalico.org/v1', 'IPAMHandle', 'k8s-pod-network.abcdef')
+        handle_other = object_('crd.projectcalico.org/v1', 'IPAMHandle', 'ipip-tunnel-addr-node1')
+
+        phase_sa = {'phase': 'kubesphere-service-accounts', 'order': 8, 'mode': 'delete',
+                    'controllersRunning': True, 'managerAbsentRequired': False,
+                    'roots': [sa['metadata']['uid']], 'expected': [sa['metadata']['uid']]}
+        phase_ctrl = {'phase': 'controllers-and-services', 'order': 13, 'mode': 'delete',
+                      'controllersRunning': True, 'managerAbsentRequired': False,
+                      'roots': [svc['metadata']['uid']], 'expected': [svc['metadata']['uid'], pod['metadata']['uid']]}
+        all_raw = [ns, sa, svc, pod, prof_ret, prof_other, ip_ret, ip_other, handle_pod, handle_other]
+        native, resources = self._native_with_baseline(all_raw, [phase_sa, phase_ctrl])
+        native.attempt = SimpleNamespace(record=lambda *a, **kw: None)
+        baseline_uids = {r['uid'] for r in resources}
+        by_uid = {r['uid']: r for r in resources}
+        discovery = {
+            ('v1', 'ServiceAccount'): ('serviceaccounts', True),
+            ('v1', 'Service'): ('services', True),
+        }
+
+        # 1. Retired SA drops its ksa.* Calico Profile during retire_phase -> passes
+        after_sa = [r for r in resources if r['uid'] not in {sa['metadata']['uid'], prof_ret['metadata']['uid']}]
+        seq = iter([(resources, True), (after_sa, True)])
+        with patch.object(native, 'census', return_value=(resources, {})), \
+             patch.object(native, 'settled_inventory', side_effect=lambda: next(seq)), \
+             patch.object(native, 'native_retire', return_value={'outcome': 'native-delete-accepted'}), \
+             patch.object(native, 'wait_absent', return_value=True):
+            result = native.retire_phase(phase_sa, baseline_uids, by_uid, discovery)
+        self.assertEqual(result, after_sa)
+
+        # 2. Retired Service + Pod drops parentRef IPAddress + k8s-pod-network.* IPAMHandle -> passes
+        after_ctrl = [r for r in after_sa if r['uid'] not in {
+            svc['metadata']['uid'], pod['metadata']['uid'], ip_ret['metadata']['uid'], handle_pod['metadata']['uid']}]
+        seq2 = iter([(after_sa, True), (after_ctrl, True)])
+        with patch.object(native, 'census', return_value=(after_sa, {})), \
+             patch.object(native, 'settled_inventory', side_effect=lambda: next(seq2)), \
+             patch.object(native, 'native_retire', return_value={'outcome': 'native-delete-accepted'}), \
+             patch.object(native, 'wait_absent', return_value=True):
+            result2 = native.retire_phase(phase_ctrl, baseline_uids, by_uid, discovery)
+        self.assertEqual(result2, after_ctrl)
+
+        # 3. Unrelated Profile / IPAddress / IPAMHandle disappearing still fails closed inside assert_phase
+        for bad_uid in (prof_other['metadata']['uid'], ip_other['metadata']['uid'], handle_other['metadata']['uid']):
+            native_bad, resources_bad = self._native_with_baseline(all_raw, [phase_sa, phase_ctrl])
+            native_bad.attempt = SimpleNamespace(record=lambda *a, **kw: None)
+            after_bad = [r for r in resources_bad if r['uid'] not in {sa['metadata']['uid'], prof_ret['metadata']['uid'], bad_uid}]
+            seq_bad = iter([(resources_bad, True), (after_bad, True)])
+            with patch.object(native_bad, 'census', return_value=(resources_bad, {})), \
+                 patch.object(native_bad, 'settled_inventory', side_effect=lambda: next(seq_bad)), \
+                 patch.object(native_bad, 'native_retire', return_value={'outcome': 'native-delete-accepted'}), \
+                 patch.object(native_bad, 'wait_absent', return_value=True):
+                with self.assertRaisesRegex(ValueError, 'unexpected-or-incomplete-deletion'):
+                    native_bad.retire_phase(phase_sa, baseline_uids, by_uid, discovery)
+
+    def test_kubesphere_license_quota_secret_content_churn_allowed_but_deletion_and_other_secrets_refused(self):
+        ns = object_('v1', 'Namespace', 'kube-system')
+        quota = object_('v1', 'Secret', 'io.kubesphere.license.quota.v3.global', namespace='kubesphere-system', data={'data': 'v1'})
+        other_ks = object_('v1', 'Secret', 'kubeconfig-jpiquot', namespace='kubesphere-system', data={'data': 'v1'})
+        other_ns = object_('v1', 'Secret', 'io.kubesphere.license.quota.v3.other', namespace='keycloak', data={'data': 'v1'})
+        native, resources = self._native_with_baseline([ns, quota, other_ks, other_ns], [])
+        # Content churn on kubesphere-system/io.kubesphere.license.quota.v3.* is permitted in check_preservation and validate_plan_content
+        native.raw_inventory_by_uid[quota['metadata']['uid']]['data'] = {'data': 'v2'}
+        native.check_preservation(resources)
+        retire.validate_plan_content(native.plan, native.raw_inventory_by_uid)
+        # Deletion of the quota secret is still refused
+        with self.assertRaisesRegex(ValueError, 'unexpected-deletion-during-retirement'):
+            native.check_preservation([r for r in resources if r['uid'] != quota['metadata']['uid']])
+        # Content drift on any other secret in kubesphere-system or same name in another namespace still refuses
+        for bad in (other_ks, other_ns):
+            native_bad, resources_bad = self._native_with_baseline([ns, quota, other_ks, other_ns], [])
+            native_bad.raw_inventory_by_uid[bad['metadata']['uid']]['data'] = {'data': 'v2'}
+            with self.assertRaisesRegex(ValueError, 'retained-full-content-drift'):
+                native_bad.check_preservation(resources_bad)
+            with self.assertRaisesRegex(ValueError, 'plan-full-content-drift'):
+                retire.validate_plan_content(native_bad.plan, native_bad.raw_inventory_by_uid)
+
+    def test_namespace_finalizer_removal_handles_omitted_and_empty_finalizers(self):
+        ns = object_('v1', 'Namespace', 'kubekey-system')
+        ns['metadata']['finalizers'] = [retire.SYSTEM_WORKSPACE_FINALIZER]
+        native, resources = self._native_with_baseline([ns], [])
+        uid = ns['metadata']['uid']
+        native.namespace_modified.add(uid)
+        # Real Kubernetes omits metadata.finalizers when the last finalizer is removed
+        updated_omitted = copy.deepcopy(ns)
+        updated_omitted['metadata'].pop('finalizers')
+        native.raw_inventory_by_uid[uid] = updated_omitted
+        native.check_preservation([retire.project_resource(updated_omitted)])
+        # Empty list form also passes
+        updated_empty = copy.deepcopy(ns)
+        updated_empty['metadata']['finalizers'] = []
+        native.raw_inventory_by_uid[uid] = updated_empty
+        native.check_preservation([retire.project_resource(updated_empty)])
+        # Any unexpected label/annotation drift still fails closed
+        updated_drifted = copy.deepcopy(updated_omitted)
+        updated_drifted['metadata']['annotations'] = {'unexpected': 'true'}
+        native.raw_inventory_by_uid[uid] = updated_drifted
+        with self.assertRaisesRegex(ValueError, 'retained-full-content-drift'):
+            native.check_preservation([retire.project_resource(updated_drifted)])
+
+
 if __name__ == '__main__':
     unittest.main()

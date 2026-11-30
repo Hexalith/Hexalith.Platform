@@ -724,6 +724,10 @@ class PhaseExecutor:
                 'otherFinalizersRetained': updated['metadata']['finalizers'], 'deleteRequested': False,
                 'privateFullContentVerified': content_verified}
 
+    def derived_deletions(self, before, after, expected):
+        """Runtime-derived GC objects (overridden in production) permitted to disappear alongside expected."""
+        return set()
+
     def retire_phase(self, phase, baseline, by_uid, resources):
         name, expected = phase['phase'], set(phase['expected'])
         before, settled = self.settled_inventory()
@@ -865,7 +869,8 @@ class PhaseExecutor:
             requests.append({'object': label(key(by_uid[uid])), 'uid': uid, **outcome})
         complete = self.wait_absent(expected, 300 if phase['controllersRunning'] else 180)
         after, settled = self.settled_inventory()
-        delta = phase_delta(baseline, before, after, expected)
+        effective_expected = expected | self.derived_deletions(before, after, expected)
+        delta = phase_delta(baseline, before, after, effective_expected)
         record = {'phase': name, 'order': phase['order'], 'mode': phase['mode'], 'controllersRunning': phase['controllersRunning'],
                   'requests': requests, 'expectedAbsentWithinTimeout': complete, 'settled': settled, 'delta': delta,
                   'phaseAllowlistSha256': digest(canonical(phase)), 'licensedApplicationWritesUsed': False, 'productionAccepted': False}
@@ -875,7 +880,7 @@ class PhaseExecutor:
         if not settled:
             raise ValueError('fixture-state-did-not-settle-after-' + name)
         modifications = {key(by_uid[uid]): phase['namedFinalizer'] for uid in phase.get('expectedModified', [])}
-        assert_phase(baseline, before, after, expected, modifications)
+        assert_phase(baseline, before, after, effective_expected, modifications)
         if name == 'global-role-bindings':
             transitions = role_annotation_transitions(self.reviewed_raw_by_uid, self.raw_inventory_by_uid,
                                                       expected, self.retirement_uids)

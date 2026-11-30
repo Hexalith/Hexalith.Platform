@@ -1,0 +1,9 @@
+{
+  "diagnostics": "encrypted exports",
+  "failureStep": "rollback-retired-node-cleanup",
+  "productionAccepted": false,
+  "reason": "isolation, fixture command, drift or preservation failed",
+  "reasonCode": "rollback-baseline-or-datastore-identity-mismatch",
+  "sourceUnchanged": "unmeasured declaration; the fixture holds no source credentials",
+  "state": "failed-closed"
+}

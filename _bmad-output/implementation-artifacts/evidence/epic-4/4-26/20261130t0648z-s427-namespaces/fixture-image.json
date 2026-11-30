@@ -1,0 +1,7 @@
+{
+  "baseImage": "sha256:44e222ee2132dab25ff87301682f89eb82c7880ea3a1bf543bfe9708fd08d67d",
+  "change": "internal-network DNS rewrite uses node IP; no default route or external network added",
+  "derivedImage": "sha256:625434c8601c9d1ff766561dced74be657cb6627ae56d928d6bf4af714fd6590",
+  "fencedEntrypointSha256": "e4d420252cccace15fb86c548e037646be820cd03722e15178bf81bc43c4c3ea",
+  "originalEntrypointSha256": "d9fce9a15f585727d51417225d548ffc301e1ff77a7517ead472e5e91873a1eb"
+}

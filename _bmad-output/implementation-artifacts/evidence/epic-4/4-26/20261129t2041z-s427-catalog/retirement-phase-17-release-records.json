@@ -1,0 +1,35 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "v1/Secret/kubesphere-system/sh.helm.release.v1.ks-core.v1"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 17,
+  "phase": "release-records",
+  "phaseAllowlistSha256": "482532f5491d7dc612be0338b7f2eb7418b4da5a80a5fea1fdf3091091973c9e",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "v1/Secret/kubesphere-system/sh.helm.release.v1.ks-core.v1",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1865",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "9cbd5c5bd404ba3322760a0ed84dbc36d8c17dda1a98153c54a654e39fc7cb61",
+      "reviewedResourceVersion": "1865",
+      "strictReviewedResourceVersion": false,
+      "uid": "3aebc0af-be6b-49be-a4a2-1265370ec1e9"
+    }
+  ],
+  "settled": true
+}

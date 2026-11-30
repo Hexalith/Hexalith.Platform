@@ -1,0 +1,13 @@
+{
+  "otherDesiredContentChangesAccepted": false,
+  "phase": "global-role-bindings",
+  "privateReadbackExport": "global-role-annotation-transition.age",
+  "productionAccepted": false,
+  "transitions": [
+    {
+      "bindingUid": "e627da6f-ef79-44f4-8f54-95942f54dd96",
+      "field": "metadata.annotations.iam.kubesphere.io/globalrole",
+      "uid": "16a57194-0ef3-47fc-8d9d-731b069e1175"
+    }
+  ]
+}

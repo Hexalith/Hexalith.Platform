@@ -1,0 +1,42 @@
+{
+  "controllersRunning": true,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "kubesphere.io/v1alpha1/Extension/-/ks-console-embed",
+      "kubesphere.io/v1alpha1/ExtensionVersion/-/ks-console-embed-1.2.0"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 9,
+  "phase": "catalog-extension",
+  "phaseAllowlistSha256": "65c13644271634e644a97b2ba08deefe9aa28c18a89a20cdb27746e9656afaf5",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "kubesphere.io/v1alpha1/Extension/-/ks-console-embed",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "2986",
+      "resourceVersionChangedSinceReview": true,
+      "reviewedProjectionSha256": "90469dd56cc828f716ebf5ae8b3f3693a691ba6eb7da78b95c79cf73d577aab5",
+      "reviewedResourceVersion": "1823",
+      "strictReviewedResourceVersion": false,
+      "uid": "3ee85534-e69d-4961-8e65-22e2deac7bc2"
+    },
+    {
+      "conflictRetries": 0,
+      "object": "kubesphere.io/v1alpha1/ExtensionVersion/-/ks-console-embed-1.2.0",
+      "outcome": "absent-before-request",
+      "uid": "34f34e21-4a9d-460f-836e-e66d08d8d1e9"
+    }
+  ],
+  "settled": true
+}

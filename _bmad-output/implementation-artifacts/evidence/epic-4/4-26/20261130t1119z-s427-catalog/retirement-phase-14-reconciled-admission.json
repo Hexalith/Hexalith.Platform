@@ -1,0 +1,35 @@
+{
+  "controllersRunning": false,
+  "delta": {
+    "additions": [],
+    "expectedRemovals": [
+      "admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration/-/validator.license.kubesphere.io"
+    ],
+    "recreated": [],
+    "retainedExpected": [],
+    "transientRemovals": [],
+    "unexpectedRemovals": []
+  },
+  "expectedAbsentWithinTimeout": true,
+  "licensedApplicationWritesUsed": false,
+  "mode": "delete",
+  "order": 14,
+  "phase": "reconciled-admission",
+  "phaseAllowlistSha256": "9da63689b3f9459c7ca83fe1087a8c946b38d6c46091d0e31da69ecaea0c4458",
+  "productionAccepted": false,
+  "requests": [
+    {
+      "conflictRetries": 0,
+      "object": "admissionregistration.k8s.io/v1/ValidatingWebhookConfiguration/-/validator.license.kubesphere.io",
+      "outcome": "native-delete-accepted",
+      "privateFullContentVerified": true,
+      "resourceVersion": "1180",
+      "resourceVersionChangedSinceReview": false,
+      "reviewedProjectionSha256": "611ee9761e566c868bcc879a018af17b8d942f2933e592caa3c98f05b581b3de",
+      "reviewedResourceVersion": "1180",
+      "strictReviewedResourceVersion": false,
+      "uid": "3da7d890-f9b0-449a-8e37-4c0fdb3bf04d"
+    }
+  ],
+  "settled": true
+}

@@ -1,0 +1,7 @@
+{
+  "incidentDecisionRequired": true,
+  "mutationRequests": 171,
+  "phase": "namespace-finalizers",
+  "state": "stopped",
+  "upgradeGate": "closed"
+}

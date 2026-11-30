@@ -1,0 +1,9 @@
+{
+  "approvalSha256": "d833ff989ef770646c0d9df318b2492f1b193c15efe72ff335b5b2f65317ff57",
+  "attemptId": "s427-exec-20261130t105252z",
+  "capturedAt": "2026-11-30T10:57:43Z",
+  "planSha256": "d3e78d475c547da9e266c5cd9e488527eea00e543a03be3efbd7b8a001085785",
+  "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "state": "accepted-for-this-attempt",
+  "upgradeGate": "closed"
+}

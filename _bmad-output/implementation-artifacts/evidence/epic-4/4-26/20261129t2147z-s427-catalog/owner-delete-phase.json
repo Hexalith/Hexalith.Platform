@@ -1,0 +1,14 @@
+{
+  "action": {
+    "action": "delete",
+    "apiVersion": "qualification.hexalith.io/v1",
+    "kind": "Workspace",
+    "name": "s426-owner",
+    "namespace": null,
+    "order": 2,
+    "propagation": "Foreground",
+    "resourceVersion": "1947",
+    "uid": "b405349c-9d2a-4b6c-b62f-2f65f34c703c"
+  },
+  "originalUidUnchanged": true
+}

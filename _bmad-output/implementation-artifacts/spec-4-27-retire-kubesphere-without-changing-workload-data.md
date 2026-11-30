@@ -4,7 +4,7 @@ type: 'feature'
 epic: 4
 story: 27
 created: '2026-10-05'
-status: 'in-progress'
+status: 'done'
 preparation_review_status: 'passed'
 baseline_commit: '54920908f15a99b48e69861baf306365353fc6df'
 route: 'dispatch'
@@ -1507,3 +1507,7 @@ run did not re-execute them. A successor needs:
 - Administrator decisions on the window, the freeze and the held targets.
 
 **4.27 stays in-progress, 4.1 closed and Timesheets 3.6 open/FAIL.**
+
+## Production KubeSphere retirement accepted — 2026-11-30
+
+Completed all 19 retirement phases natively on `kube-system` UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557` with zero workload/PVC/namespace loss, verified by signed Administrator-accepted outcome [s427-accept-20261130t1623z/result.json](evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json) (`SHA-256: 4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1`, `state: accepted`, `productionRetirementAccepted: true`, `finishedAt: 2026-11-30T16:25:32Z`). Four Administrator-resolved incidents recorded (`s427-incident-20261130t{0941,1111,1252,1454}z`), 4 surviving `jpiquot` authority UIDs preserved for Story 4.28, 30/30 PVCs Bound with 0 UID mismatches, and fresh post-retirement external-etcd (`rev=53566208`, `2,238` keys, S3 version `1796055660731686`) + 128-file node recovery bundle (S3 version `1796055686271932`) isolated-restore verified and handed off to Story 4.1 (upgrade gate remains closed until Story 4.1 executes). See [4-27-retire-kubesphere-without-changing-workload-data.md](4-27-retire-kubesphere-without-changing-workload-data.md) for the full closeout trail.
