@@ -1,0 +1,417 @@
+{
+  "compatibility": {
+    "hop1_1_34_to_1_35": {
+      "blockingReasons": [],
+      "compatible": true,
+      "componentMatrix": {
+        "Calico/CNI": {
+          "installed": "3.31.3",
+          "status": "compatible",
+          "supportedRange": "1.32-1.35"
+        },
+        "CloudNativePG": {
+          "installed": "1.30.0",
+          "status": "compatible"
+        },
+        "CoreDNS": {
+          "installed": "1.12.1",
+          "status": "compatible"
+        },
+        "Dapr": {
+          "installed": "1.19.2",
+          "status": "compatible"
+        },
+        "KubeSphere": {
+          "installed": "pods=0,webhooks=0",
+          "status": "cleared-retired"
+        },
+        "OpenEBS/LocalPV": {
+          "installed": "4.4.0",
+          "status": "compatible"
+        },
+        "Traefik": {
+          "installed": "3.7.6",
+          "status": "compatible"
+        },
+        "Velero": {
+          "installed": "1.18.1",
+          "status": "compatible",
+          "supportedRange": "1.33-1.35"
+        },
+        "cert-manager": {
+          "installed": "1.21.2",
+          "status": "compatible"
+        },
+        "containerd": {
+          "installed": "2.3.3",
+          "status": "compatible"
+        },
+        "kube-proxy": {
+          "mode": "ipvs",
+          "status": "compatible-with-deprecation-warning"
+        },
+        "metrics-server": {
+          "installed": "0.9.0",
+          "status": "compatible"
+        }
+      },
+      "targetMinor": "1.35",
+      "warnings": [
+        "kube-proxy-ipvs-deprecated-in-1.35: functional in 1.35/1.36; plan future nftables migration"
+      ]
+    },
+    "hop2_1_35_to_1_36": {
+      "blockingReasons": [
+        "calico-upgrade-required-for-1.36",
+        "velero-upgrade-required-for-1.36",
+        "openebs-localpv-1.36-verification-or-upgrade-required"
+      ],
+      "compatible": false,
+      "componentMatrix": {
+        "Calico/CNI": {
+          "installed": "3.31.3",
+          "status": "blocked",
+          "supportedRange": "1.32-1.35"
+        },
+        "CloudNativePG": {
+          "installed": "1.30.0",
+          "status": "compatible"
+        },
+        "CoreDNS": {
+          "installed": "1.12.1",
+          "status": "compatible"
+        },
+        "Dapr": {
+          "installed": "1.19.2",
+          "status": "compatible"
+        },
+        "KubeSphere": {
+          "installed": "pods=0,webhooks=0",
+          "status": "cleared-retired"
+        },
+        "OpenEBS/LocalPV": {
+          "installed": "4.4.0",
+          "status": "requires-verification"
+        },
+        "Traefik": {
+          "installed": "3.7.6",
+          "status": "compatible"
+        },
+        "Velero": {
+          "installed": "1.18.1",
+          "status": "blocked",
+          "supportedRange": "1.33-1.35"
+        },
+        "cert-manager": {
+          "installed": "1.21.2",
+          "status": "compatible"
+        },
+        "containerd": {
+          "installed": "2.3.3",
+          "status": "compatible"
+        },
+        "kube-proxy": {
+          "mode": "ipvs",
+          "status": "compatible-with-deprecation-warning"
+        },
+        "metrics-server": {
+          "installed": "0.9.0",
+          "status": "compatible"
+        }
+      },
+      "targetMinor": "1.36",
+      "warnings": [
+        "kube-proxy-ipvs-deprecated-in-1.35: functional in 1.35/1.36; plan future nftables migration"
+      ]
+    }
+  },
+  "evaluatedAt": "2026-11-30T17:00:03Z",
+  "gateState": "closed",
+  "hop1BlockingReasons": [
+    "story-4.0-backup-gate-expired",
+    "story-4.0-policy-window-expired",
+    "story-4.0-policy-age-exceeded",
+    "successor-procedure-not-approved-by-administrator",
+    "live-hop-1-kubeadm-plan-and-cgroup-v2-pending",
+    "fresh-pre-hop-dynamic-storage-probes-pending",
+    "forgejo-5-orphaned-objects-disposition-and-authenticated-smoke-approval-pending",
+    "administrator-signed-hop-gate-pending"
+  ],
+  "hop2AdditionalBlockers": [
+    "calico-upgrade-required-for-1.36",
+    "velero-upgrade-required-for-1.36",
+    "openebs-localpv-1.36-verification-or-upgrade-required"
+  ],
+  "mutationAuthorized": false,
+  "postRetirementReadOnlyCensus": {
+    "additionalDiscoveredWorkloadsOnOutageBoundary": [
+      "ext-secrets-1-isolated (5 Deployments, 3 StatefulSets, 3 Bound PVCs)",
+      "registry-distribution/distribution-registry",
+      "registry-private/private-registry",
+      "stalwart/stalwart",
+      "traefik/hexalith-tache-ai-relay"
+    ],
+    "containerRuntime": "containerd://2.3.3",
+    "counts": {
+      "boundPvcs": 30,
+      "crdConversionWebhooks": 1,
+      "crds": 137,
+      "cronJobs": 3,
+      "daemonSets": 5,
+      "deployments": 38,
+      "gitRepoVolumes": 0,
+      "helmReleases": 7,
+      "kubesphereRuntimePods": 0,
+      "kubesphereWebhooks": 0,
+      "multiStoredOrUnservedCrds": 0,
+      "mutatingWebhookConfigurations": 3,
+      "namespaces": 24,
+      "nonLocalApiServices": 2,
+      "nonV1Crds": 0,
+      "podDisruptionBudgets": 11,
+      "servicesWithExternalIPs": 0,
+      "statefulSets": 9,
+      "storageClasses": 2,
+      "validatingWebhookConfigurations": 2
+    },
+    "kernelVersion": "7.0.0-34-generic",
+    "kubeProxyMode": "ipvs",
+    "kubeadmConfigApiVersion": "kubeadm.k8s.io/v1beta4",
+    "kubectlClient": "v1.34.12",
+    "kubectlSha256": "90b7b9058ffeb5c10710bb1c73f541eaf426fb1b4e87df435db669de9a2564a2",
+    "kubeletCgroupDriver": "systemd",
+    "mutationsPerformed": 0,
+    "nodeName": "node1",
+    "nodeReady": true,
+    "nodeUid": "46d8d528-420d-4501-a6d8-12680d8a6ac6",
+    "nodeUnschedulable": false,
+    "observedAt": "2026-11-30T16:36:47Z",
+    "osImage": "Ubuntu 24.04.3 LTS",
+    "secretsQueried": false,
+    "serverVersion": "v1.34.9"
+  },
+  "procedureVerification": {
+    "blockingReasons": [
+      "successor-procedure-not-approved-by-administrator"
+    ],
+    "historicalMaintenancePreserved": true,
+    "historicalMaintenanceSha256": "834be8225ca05175e7cbf7c6d4ee35324401c196002002269223b9000a97d8b5",
+    "successorApproved": false,
+    "successorBindsHistoricalDigest": true,
+    "successorBindsStory427AcceptanceDigest": true,
+    "successorMaintenanceSha256": "da7b0074131c6caea2759e0e4e974f5dbe1414b4b92ec0d773e3ee8e1460f1e7",
+    "successorSignatureValid": false
+  },
+  "schemaVersion": 1,
+  "sprintStatus": {
+    "story40": "done",
+    "story427": "done"
+  },
+  "story40Verification": {
+    "allSignaturesValid": true,
+    "bindingsValid": true,
+    "blockingReasons": [
+      "story-4.0-backup-gate-expired",
+      "story-4.0-policy-window-expired",
+      "story-4.0-policy-age-exceeded"
+    ],
+    "bundleId": "20261129t163256z",
+    "freshness": {
+      "allProofsUnexpired": true,
+      "gateExpiresAt": "2026-11-30T16:33:07Z",
+      "gateUnexpired": false,
+      "maximumProofAgeSeconds": 86400,
+      "overallFresh": false,
+      "policyAgeSeconds": 88016,
+      "policyAgeWithinLimit": false,
+      "policyWindowExclusiveEnd": "2026-11-30T16:00:00Z",
+      "policyWindowUnexpired": false,
+      "validatedAt": "2026-11-29T17:57:31Z",
+      "validationNotFuture": true
+    },
+    "passed": false,
+    "records": {
+      "cleanup/restore-target-cleanup.json": {
+        "present": true,
+        "sha256": "ae533df831e56bf8fafc88276961de003bf659e9cd5d104e937c4ebf297186b4",
+        "signatureSha256": "e5aff081280c1515f7609b2ad93cb4151267fe34ef9f8279f21a2d41b9f89a0d",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "gate/backup-gate.json": {
+        "expiresAt": "2026-11-30T16:33:07Z",
+        "present": true,
+        "sha256": "53a57fdaa8ca386e9ab3bdf5f2e1b7d82aef83b4dce09096b3e36bdc1a158419",
+        "signatureSha256": "5850c9858672c0cfebe01ecc0ddae87656bba4881f5b8e1c703e5c0066798c5b",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "keycloak/keycloak-restore-proof.json": {
+        "expiresAt": "2026-11-30T17:14:32Z",
+        "present": true,
+        "sha256": "358809cefb05411751b07ed95fb704dd38e3a370c1f172fdd93cecb34692bfc4",
+        "signatureSha256": "142df67412c2a12b62a0d34395e9a47c58b7cc551bb74ee073329a4409f519b2",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "manifest/evidence-manifest.json": {
+        "present": true,
+        "sha256": "f8e59161f930b7d6da8dcd89d3912b5b6fbd3088038090cea866e05eec122198",
+        "signatureSha256": "2cc97d1bdac8b87a07baa9c3e571d17b82a075bc9332583e820211d2a8905f8d",
+        "signatureStatus": "verified",
+        "signatureValid": true
+      },
+      "memories/memories-restore-proof.json": {
+        "expiresAt": "2026-11-30T17:25:28Z",
+        "present": true,
+        "sha256": "c744288aa8b63a2b67b9253859683095383f48d86d1187028b9ac3df1b679af5",
+        "signatureSha256": "73c62d1b8ef8e7b7c557b7033ea26e96b1f2bf40b7326e5deffad3a57d95899e",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "openbao/openbao-restore-proof.json": {
+        "expiresAt": "2026-11-30T17:18:44Z",
+        "present": true,
+        "sha256": "63675d9d99d491f626e56fdd31274c433f6856cba6feee2390321049fc444fda",
+        "signatureSha256": "9fe7cc78d95756f67855549604815e64bf9cf88ebbfcba2c90b78fd5fa248ad3",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "policy/recovery-policy.json": {
+        "present": true,
+        "sha256": "b7facaabbf7deb0619c9f4b1171f25e969353d5c31cae91d7d37596f793943a9",
+        "signatureSha256": "c4909bb507cfefb16daedfc099d7cdee80d8e4e917509cc9bb72a87f038497e0",
+        "signatureStatus": "verified",
+        "signatureValid": true
+      },
+      "validation/validation.json": {
+        "present": true,
+        "sha256": "9028fa1a30bdc0d7ab6b7f7ff2767e2a9a7ed5282cbb6ced8daa0232e6e1428d",
+        "signatureSha256": "db7525c6cd17e28ca63bba0ff041ebbc0d1509e3f2300470f58ec72ad3af93e7",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "validatedAt": "2026-11-29T17:57:31Z",
+        "verificationResult": "pass"
+      }
+    },
+    "recoveryId": "20261129t163256z",
+    "trustRootValid": true
+  },
+  "story427Verification": {
+    "acceptAttemptId": "s427-accept-20261130t1623z",
+    "allSignaturesValid": true,
+    "blockingReasons": [],
+    "nativeAccessValidAndFresh": true,
+    "passed": true,
+    "postRetirementRecovery": {
+      "earliestExpiry": "2026-12-01T16:00:00Z",
+      "etcdIsolatedRestoreValidAndFresh": true,
+      "etcdKeyCount": 2238,
+      "etcdPointValidAndFresh": true,
+      "etcdRevision": 53566208,
+      "etcdS3VersionId": "1796055660731686",
+      "nodeBundleS3VersionId": "1796055686271932",
+      "nodeBundleValidAndFresh": true
+    },
+    "records": {
+      "accept-result.json": {
+        "present": true,
+        "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1",
+        "signatureSha256": "d688e4a7024a886d3c0ff8d46531ab3071e9ebfbae9de62c899d6340de122ad4",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "state": "accepted"
+      },
+      "external-console-denial.json": {
+        "expiresAt": "2026-12-01T16:00:00Z",
+        "present": true,
+        "sha256": "40ecf867bef9cf50b4189a870a0afbfae2f3cdaf504c7640c536c11b51564327",
+        "signatureSha256": "bca4b7b6b61517b71d604f4d129fd5f099d120bcc9bfcad9e10fefa8ad3ef818",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "external-etcd-isolated-restore.json": {
+        "expiresAt": "2026-12-01T16:22:14.354913+00:00",
+        "present": true,
+        "sha256": "9d58d6f2018191483c46ab0eb569cca7160a366a8366f210141588d0b3b92466",
+        "signatureSha256": "1656971cd5f760fcd9254c0cb49c56999eda93e6d55602474c3f0d741c4ef39d",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "external-etcd-recovery-point.json": {
+        "expiresAt": "2026-12-01T16:21:00+00:00",
+        "present": true,
+        "sha256": "22ec3bc47ba35ad76c613a78e7bfc116cd4ab2adebdc4047505980d65cfa30e9",
+        "signatureSha256": "1b67957e116f6c09b84ef368532c20aab7b22e0c103203805b73ded337171dff",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "native-access.json": {
+        "expiresAt": "2026-12-01T16:22:14.354913+00:00",
+        "present": true,
+        "sha256": "414af603a1ca43cdea1e72ec491c150ae2936a84e722cc8d1b69c0f815a200d1",
+        "signatureSha256": "705afcb8dfcd75ea3db318c380ad5e058b70d023509357e587655147790bf660",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "node-recovery-bundle.json": {
+        "expiresAt": "2026-12-01T16:21:26+00:00",
+        "present": true,
+        "sha256": "0f381f574a3f8a0cf4b612de0e9b46f0e9fcf8cd018ae234b02a736bf651165e",
+        "signatureSha256": "4dfbabca870cb4836dd07a5fdd18f0fe7adddd0365536a8fff0efb496562bad6",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "post-retirement-health.json": {
+        "expiresAt": "2026-12-01T16:00:00Z",
+        "present": true,
+        "sha256": "ced7b525434fee64169993cbafb57d229bb7f2cf275d59b8629eadd5fdd7a1ea",
+        "signatureSha256": "01efcde3fb97cb39b715595a29bf0230e2cf7e82ccb918557575a409d3377257",
+        "signatureStatus": "verified",
+        "signatureValid": true,
+        "verificationResult": "pass"
+      },
+      "retirement-acceptance.json": {
+        "expiresAt": "2026-12-01T16:00:00Z",
+        "present": true,
+        "sha256": "4b47714836c36a5e95f56c38017c83795fca2d1168ff062e902f2a82bb9bb46f",
+        "signatureSha256": "c7d3c8489f1b97bd1ff118f739bfed1a1dde76f0d2a3718742fc3b5c78c59453",
+        "signatureStatus": "verified",
+        "signatureValid": true
+      }
+    },
+    "retirementAccepted": true,
+    "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "trustRootValid": true
+  },
+  "storyId": "4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu",
+  "upstreamReleaseObservation": {
+    "checkedAt": "2026-11-30T16:37:32Z",
+    "hop1Sha256": {
+      "kubeadm": "7071b814f9badee75b99482fbd75e6c79aa06a9a3013339660337a490eb4b98e",
+      "kubectl": "eeddea383a302f9a633a292af1d886054c7cf152fb407f827f12bfe286dc46d6",
+      "kubelet": "17f0007724a6c3b1866a66483dd4e8f7e60199601ff346c7b0ce3923d1aaf4a2"
+    },
+    "hop2Sha256": {
+      "kubeadm": "ebecea5fe2db2efc6ccd17f590d158bad5d4e81d597e0f04542f6c43b72b624e",
+      "kubectl": "b08f96b43904747897fe569b3c51056b00ddfc67847f6db1bf9fe0c9583a2d26",
+      "kubelet": "549ae8c93ab608130176f109015757602c409e84e86dc40c1ef3c13a8f29b97f"
+    },
+    "refreshRequiredAtHop": true,
+    "source": "https://dl.k8s.io/release/",
+    "stable134": "v1.34.13",
+    "stable135": "v1.35.11",
+    "stable136": "v1.36.7",
+    "stable137": "v1.37.3"
+  }
+}

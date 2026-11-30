@@ -29,6 +29,19 @@ historical maintenance and all eight retained signed recovery records/signatures
 are unchanged. No operational proof, cryptographic acceptance or remote readback
 was refreshed, and every actual upgrade task remains incomplete.
 
+The [2026-11-30 post-retirement preparation](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t164500z-post-retirement-preparation/summary.md)
+adds the read-only cryptographic prerequisite verifier (`verify_prerequisites.py`)
+and the proposed two-hop post-retirement successor procedure ([MAINTENANCE-V2.md](MAINTENANCE-V2.md)),
+preserving historical [MAINTENANCE.md](MAINTENANCE.md) byte-for-byte. It verifies
+Story 4.27's 8/8 `hexalith-retirement` signatures and post-retirement etcd/node
+recovery handoff (earliest overall postflight expiry `2026-12-01T16:00:00Z`;
+etcd/node recovery artifacts valid through `2026-12-01T16:21:00Z`), confirms Story 4.0 run
+`20261129t163256z` is expired past `2026-11-30T16:33:07Z`, refreshes upstream
+targets to `v1.35.11` / `v1.36.7`, clears Hop 1 component compatibility, and flags
+Calico (`v3.31.3`) and Velero (`v1.18.1`) upgrade blockers for Hop 2 (`1.36`). All
+hop gates remain closed and unsigned until fresh Story 4.0 proofs, live preflight,
+storage probes, Forgejo/smoke/procedure approvals, and Administrator signing complete.
+
 ## Retained two-hop preparation
 
 The recorder reads `workloadHop.tag` and `workloadTarget.tag` from the
