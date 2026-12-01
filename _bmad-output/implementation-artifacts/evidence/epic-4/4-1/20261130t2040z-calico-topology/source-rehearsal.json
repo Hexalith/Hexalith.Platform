@@ -1,0 +1,39 @@
+{
+  "bgpPeers": 0,
+  "birdReadinessPassed": true,
+  "calicoFrom": "v3.31.3",
+  "calicoTo": "v3.32.4",
+  "clusterRole": "source",
+  "coreDnsAndCalicoAggregatedApiAvailable": true,
+  "egressServiceDuringRollout": {
+    "failed": 0,
+    "successful": 70
+  },
+  "firstTargetAttempt": "Stopped before Calico on an early kube-proxy startup-log check. Target API and kubelet v1.36.7, ConfigMap IPVS and DaemonSet Ready were observed.",
+  "guestKernel": "6.8.0-147-generic",
+  "ipipTunnelDevice": "tunl0",
+  "ipvsKernelServiceEntryVerified": true,
+  "isolatedClusterAndVmCleanupVerified": true,
+  "kubelet": "v1.35.11",
+  "kubernetesApiServer": "v1.35.11",
+  "observedTyphaRollout": {
+    "replicas": 1,
+    "status": {
+      "readyReplicas": 1,
+      "unavailableReplicas": null,
+      "updatedReplicas": 1
+    },
+    "strategy": {
+      "rollingUpdate": {
+        "maxSurge": "100%",
+        "maxUnavailable": 1
+      },
+      "type": "RollingUpdate"
+    }
+  },
+  "runtime": "isolated kind nodes inside disposable Ubuntu VM",
+  "syntheticIngressPolicyAllowDenyAllowPassed": true,
+  "tigeraOperatorTo": "v1.42.8",
+  "typhaHeldAtSourceUntilNodeRollout": true,
+  "typhaReadyAtTarget": true
+}

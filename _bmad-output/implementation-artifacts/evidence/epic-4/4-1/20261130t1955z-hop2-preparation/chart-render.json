@@ -1,0 +1,2192 @@
+{
+  "crd.projectcalico.org.v1-v3.32.4.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {
+      "apiservers.operator.tigera.io": {
+        "v1": "33b285801c4631ed4329ee8cac247033005178185f01cd1fa3ef44d9be595028"
+      },
+      "bgpconfigurations.crd.projectcalico.org": {
+        "v1": "95ceea6c136b7a1d14630c7afda5c46e7d5497dfc78b930391438daa8e1a098b"
+      },
+      "bgpfilters.crd.projectcalico.org": {
+        "v1": "4fb35051d4578e7da51228ade481db5ea83af5c3096eeb04ad0d1d55bbce6537"
+      },
+      "bgppeers.crd.projectcalico.org": {
+        "v1": "61c4deca9a27f50c3f50dc961af17a753063f1da058d8abc6d1b9d79cc7e0f37"
+      },
+      "blockaffinities.crd.projectcalico.org": {
+        "v1": "3e88dbce31d5c8b12018a55bd7b564a6235505281b9bfb62d063866fc35551d0"
+      },
+      "caliconodestatuses.crd.projectcalico.org": {
+        "v1": "8651bba6c16014c389882ca080f640f0045b0718f91786a5845697c4d4b85381"
+      },
+      "clusterinformations.crd.projectcalico.org": {
+        "v1": "f340b0402de18a81f103b990b4f92640572fcaab65e79ce8b8909f55e57c94b9"
+      },
+      "clusternetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha2": "7ce1ae5e11bbfcca2b210903e0ddd2364a6b89ddcb09f23468bbd6229fc945bf"
+      },
+      "felixconfigurations.crd.projectcalico.org": {
+        "v1": "1f0aa7d0bb5bd104b50ddbe34b9c202d1734c1cdc51fc51746e7c007251ecb81"
+      },
+      "gatewayapis.operator.tigera.io": {
+        "v1": "a057461db76051004f0083db3521a6f1ea9ce96d67971498d47e96f36d635a5f"
+      },
+      "globalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "b0481b091fe561bff496ab80f899cf9c17e72f741004c0a7699f7d9edfb08ae8"
+      },
+      "globalnetworksets.crd.projectcalico.org": {
+        "v1": "328011419b596baaa97396816395c6801b6462d72d8908244c0428f7d9b5dbae"
+      },
+      "goldmanes.operator.tigera.io": {
+        "v1": "41b7960e4d0a463c7b3da84bebfd6e505b52b1eaf969b7ec5e86c7d2442882ce"
+      },
+      "hostendpoints.crd.projectcalico.org": {
+        "v1": "91f887c6dd160b31c95b7c3ccdbe46a2a4ccdeac1f8a35d5e48950bc776806ce"
+      },
+      "imagesets.operator.tigera.io": {
+        "v1": "f8db45c2c897ee8d624c83b4bebcd9e46793715549a04fe9c1002fd5151e4e9e"
+      },
+      "installations.operator.tigera.io": {
+        "v1": "84dabc57be16876ad4011b163b75e3bc616c2e7b813a122a88a81c6b95e8560d"
+      },
+      "ipamblocks.crd.projectcalico.org": {
+        "v1": "308d851168764432a789649cdbdf5d9c7243ea19d4651be6faa01996542245bd"
+      },
+      "ipamconfigs.crd.projectcalico.org": {
+        "v1": "44da1d30aa1e953651f1969f31ce49ada2a383f910a21d59b7d9582578a3b6c2"
+      },
+      "ipamhandles.crd.projectcalico.org": {
+        "v1": "08e067d43d66d75bffcfb6700f38e865648a280cbf0a61a02fa6c08841fb62b7"
+      },
+      "ippools.crd.projectcalico.org": {
+        "v1": "59706acebd9ab8670a59293b86130fea5c321757c599b69fa972aee0379fc3dc"
+      },
+      "ipreservations.crd.projectcalico.org": {
+        "v1": "012ce7d640d326edf5ee124b6bdd9f17ab6293586b9428f289f21710191ccf23"
+      },
+      "istios.operator.tigera.io": {
+        "v1": "e5c5ff7ae3931856340bec4f275c65ae0b09ee5d86fc9ea3fe540af4daaf9e2e"
+      },
+      "kubecontrollersconfigurations.crd.projectcalico.org": {
+        "v1": "1e0218d3e928edba976268223984a6f1f45d149bd939ea5c620b7dff11ab8584"
+      },
+      "managementclusterconnections.operator.tigera.io": {
+        "v1": "6388565a23bc075516abbb1182bbe8a8a2878759cb463bdda023066867a4266d"
+      },
+      "networkpolicies.crd.projectcalico.org": {
+        "v1": "40ac65c75d99772ea20db9b8fded495be4ea01b2a93ddd82a461e6238ddbac9c"
+      },
+      "networksets.crd.projectcalico.org": {
+        "v1": "328011419b596baaa97396816395c6801b6462d72d8908244c0428f7d9b5dbae"
+      },
+      "stagedglobalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "2be2ad0310929200bd607b0dd22524b2c8069aebefb0f955d869ec9a891b541c"
+      },
+      "stagedkubernetesnetworkpolicies.crd.projectcalico.org": {
+        "v1": "94ef81a9e4a9e985c77e7c376df472aa410bc68f1310aac184a05dc6f039ff57"
+      },
+      "stagednetworkpolicies.crd.projectcalico.org": {
+        "v1": "48442929f01aaaa9d44fef244cdd2a798fa69c7ebfa50b7e919f2b892d74fd4a"
+      },
+      "tiers.crd.projectcalico.org": {
+        "v1": "02dbfaad9511a8dd3b6c4a4f889e2767143475b52bae6a057452da1be0457593"
+      },
+      "tigerastatuses.operator.tigera.io": {
+        "v1": "2ee6d23047159c0648c08fea9050fe013134c0136c4a57892effb4873fef2e30"
+      },
+      "whiskers.operator.tigera.io": {
+        "v1": "acefbb7fe2a1e03e1f3a5b29ab69a1d67b5f4e37acce560fcebfd7569a9b522f"
+      }
+    },
+    "images": [],
+    "objects": [
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "apiservers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpfilters.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgppeers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "blockaffinities.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "caliconodestatuses.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusterinformations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusternetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "felixconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "gatewayapis.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "goldmanes.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "hostendpoints.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "imagesets.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "installations.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamblocks.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamconfigs.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamhandles.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ippools.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipreservations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "istios.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "kubecontrollersconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "managementclusterconnections.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedglobalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedkubernetesnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagednetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tiers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tigerastatuses.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "whiskers.operator.tigera.io"
+      }
+    ],
+    "renderSha256": "4d03d2f286c8a3876d2652072ebda1b3559867911e76e3d317fd373266ea5689"
+  },
+  "crd.projectcalico.org.v1-v3.32.4.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {
+      "apiservers.operator.tigera.io": {
+        "v1": "33b285801c4631ed4329ee8cac247033005178185f01cd1fa3ef44d9be595028"
+      },
+      "bgpconfigurations.crd.projectcalico.org": {
+        "v1": "95ceea6c136b7a1d14630c7afda5c46e7d5497dfc78b930391438daa8e1a098b"
+      },
+      "bgpfilters.crd.projectcalico.org": {
+        "v1": "4fb35051d4578e7da51228ade481db5ea83af5c3096eeb04ad0d1d55bbce6537"
+      },
+      "bgppeers.crd.projectcalico.org": {
+        "v1": "61c4deca9a27f50c3f50dc961af17a753063f1da058d8abc6d1b9d79cc7e0f37"
+      },
+      "blockaffinities.crd.projectcalico.org": {
+        "v1": "3e88dbce31d5c8b12018a55bd7b564a6235505281b9bfb62d063866fc35551d0"
+      },
+      "caliconodestatuses.crd.projectcalico.org": {
+        "v1": "8651bba6c16014c389882ca080f640f0045b0718f91786a5845697c4d4b85381"
+      },
+      "clusterinformations.crd.projectcalico.org": {
+        "v1": "f340b0402de18a81f103b990b4f92640572fcaab65e79ce8b8909f55e57c94b9"
+      },
+      "clusternetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha2": "7ce1ae5e11bbfcca2b210903e0ddd2364a6b89ddcb09f23468bbd6229fc945bf"
+      },
+      "felixconfigurations.crd.projectcalico.org": {
+        "v1": "1f0aa7d0bb5bd104b50ddbe34b9c202d1734c1cdc51fc51746e7c007251ecb81"
+      },
+      "gatewayapis.operator.tigera.io": {
+        "v1": "a057461db76051004f0083db3521a6f1ea9ce96d67971498d47e96f36d635a5f"
+      },
+      "globalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "b0481b091fe561bff496ab80f899cf9c17e72f741004c0a7699f7d9edfb08ae8"
+      },
+      "globalnetworksets.crd.projectcalico.org": {
+        "v1": "328011419b596baaa97396816395c6801b6462d72d8908244c0428f7d9b5dbae"
+      },
+      "goldmanes.operator.tigera.io": {
+        "v1": "41b7960e4d0a463c7b3da84bebfd6e505b52b1eaf969b7ec5e86c7d2442882ce"
+      },
+      "hostendpoints.crd.projectcalico.org": {
+        "v1": "91f887c6dd160b31c95b7c3ccdbe46a2a4ccdeac1f8a35d5e48950bc776806ce"
+      },
+      "imagesets.operator.tigera.io": {
+        "v1": "f8db45c2c897ee8d624c83b4bebcd9e46793715549a04fe9c1002fd5151e4e9e"
+      },
+      "installations.operator.tigera.io": {
+        "v1": "84dabc57be16876ad4011b163b75e3bc616c2e7b813a122a88a81c6b95e8560d"
+      },
+      "ipamblocks.crd.projectcalico.org": {
+        "v1": "308d851168764432a789649cdbdf5d9c7243ea19d4651be6faa01996542245bd"
+      },
+      "ipamconfigs.crd.projectcalico.org": {
+        "v1": "44da1d30aa1e953651f1969f31ce49ada2a383f910a21d59b7d9582578a3b6c2"
+      },
+      "ipamhandles.crd.projectcalico.org": {
+        "v1": "08e067d43d66d75bffcfb6700f38e865648a280cbf0a61a02fa6c08841fb62b7"
+      },
+      "ippools.crd.projectcalico.org": {
+        "v1": "59706acebd9ab8670a59293b86130fea5c321757c599b69fa972aee0379fc3dc"
+      },
+      "ipreservations.crd.projectcalico.org": {
+        "v1": "012ce7d640d326edf5ee124b6bdd9f17ab6293586b9428f289f21710191ccf23"
+      },
+      "istios.operator.tigera.io": {
+        "v1": "e5c5ff7ae3931856340bec4f275c65ae0b09ee5d86fc9ea3fe540af4daaf9e2e"
+      },
+      "kubecontrollersconfigurations.crd.projectcalico.org": {
+        "v1": "1e0218d3e928edba976268223984a6f1f45d149bd939ea5c620b7dff11ab8584"
+      },
+      "managementclusterconnections.operator.tigera.io": {
+        "v1": "6388565a23bc075516abbb1182bbe8a8a2878759cb463bdda023066867a4266d"
+      },
+      "networkpolicies.crd.projectcalico.org": {
+        "v1": "40ac65c75d99772ea20db9b8fded495be4ea01b2a93ddd82a461e6238ddbac9c"
+      },
+      "networksets.crd.projectcalico.org": {
+        "v1": "328011419b596baaa97396816395c6801b6462d72d8908244c0428f7d9b5dbae"
+      },
+      "stagedglobalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "2be2ad0310929200bd607b0dd22524b2c8069aebefb0f955d869ec9a891b541c"
+      },
+      "stagedkubernetesnetworkpolicies.crd.projectcalico.org": {
+        "v1": "94ef81a9e4a9e985c77e7c376df472aa410bc68f1310aac184a05dc6f039ff57"
+      },
+      "stagednetworkpolicies.crd.projectcalico.org": {
+        "v1": "48442929f01aaaa9d44fef244cdd2a798fa69c7ebfa50b7e919f2b892d74fd4a"
+      },
+      "tiers.crd.projectcalico.org": {
+        "v1": "02dbfaad9511a8dd3b6c4a4f889e2767143475b52bae6a057452da1be0457593"
+      },
+      "tigerastatuses.operator.tigera.io": {
+        "v1": "2ee6d23047159c0648c08fea9050fe013134c0136c4a57892effb4873fef2e30"
+      },
+      "whiskers.operator.tigera.io": {
+        "v1": "acefbb7fe2a1e03e1f3a5b29ab69a1d67b5f4e37acce560fcebfd7569a9b522f"
+      }
+    },
+    "images": [],
+    "objects": [
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "apiservers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpfilters.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgppeers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "blockaffinities.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "caliconodestatuses.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusterinformations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusternetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "felixconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "gatewayapis.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "goldmanes.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "hostendpoints.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "imagesets.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "installations.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamblocks.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamconfigs.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamhandles.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ippools.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipreservations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "istios.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "kubecontrollersconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "managementclusterconnections.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedglobalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedkubernetesnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagednetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tiers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tigerastatuses.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "whiskers.operator.tigera.io"
+      }
+    ],
+    "renderSha256": "4d03d2f286c8a3876d2652072ebda1b3559867911e76e3d317fd373266ea5689"
+  },
+  "localpv-provisioner-4.4.0.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "docker.io/openebs/provisioner-localpv:4.4.0"
+    ],
+    "objects": [
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "name": "openebs-hostpath"
+      }
+    ],
+    "renderSha256": "c03fa797b6c4d49f7f226bd017425c1b33305438b0d1a1ddca11bd7ca36f1b7e"
+  },
+  "localpv-provisioner-4.4.0.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "docker.io/openebs/provisioner-localpv:4.4.0"
+    ],
+    "objects": [
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "name": "openebs-hostpath"
+      }
+    ],
+    "renderSha256": "c03fa797b6c4d49f7f226bd017425c1b33305438b0d1a1ddca11bd7ca36f1b7e"
+  },
+  "localpv-provisioner-4.6.0.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "docker.io/openebs/provisioner-localpv:4.6.0"
+    ],
+    "objects": [
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "name": "openebs-hostpath"
+      }
+    ],
+    "renderSha256": "07e5eb330650ca3242fecad10256ba9221c23be9d3b6ec54c29ba3f3dd985167"
+  },
+  "localpv-provisioner-4.6.0.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "docker.io/openebs/provisioner-localpv:4.6.0"
+    ],
+    "objects": [
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "localpv-provisioner"
+      },
+      {
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "name": "openebs-hostpath"
+      }
+    ],
+    "renderSha256": "07e5eb330650ca3242fecad10256ba9221c23be9d3b6ec54c29ba3f3dd985167"
+  },
+  "tigera-operator-v3.31.3.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {
+      "adminnetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha1": "9fbc382f9d723d7dc9f08c7509fefa78e9e11d106ca1e8d6ae04147740e1cb60"
+      },
+      "apiservers.operator.tigera.io": {
+        "v1": "65ba4f1a135fd166b258bbbb8e40c0215f3ec9eebf21b07aeab7751b3bc935c2"
+      },
+      "baselineadminnetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha1": "db54093c0763c110cacca06d73f0f4e4f47498ec6c885daac85f0cf16807c019"
+      },
+      "bgpconfigurations.crd.projectcalico.org": {
+        "v1": "390ce2d8fb9bb502a8a7a951e40ad95ec11235762f9c5df03ba93eb0c2d943f1"
+      },
+      "bgpfilters.crd.projectcalico.org": {
+        "v1": "6c686c04b1615b07dc546274c9a7434a047b15394bad6821b057ae643a55a634"
+      },
+      "bgppeers.crd.projectcalico.org": {
+        "v1": "c7614d98ea7f6cc63a9526b7baf027f7e0382d8322e2494f58a46b138d17b78a"
+      },
+      "blockaffinities.crd.projectcalico.org": {
+        "v1": "3e88dbce31d5c8b12018a55bd7b564a6235505281b9bfb62d063866fc35551d0"
+      },
+      "caliconodestatuses.crd.projectcalico.org": {
+        "v1": "01c0841254943dfc419682d0a933415d8082d0e8735d68721797b50a060ff1e9"
+      },
+      "clusterinformations.crd.projectcalico.org": {
+        "v1": "f340b0402de18a81f103b990b4f92640572fcaab65e79ce8b8909f55e57c94b9"
+      },
+      "felixconfigurations.crd.projectcalico.org": {
+        "v1": "71faee6b75bc88cf6a57b65f8438ccb069b54cd1b648ed84e677b0cb831afd38"
+      },
+      "gatewayapis.operator.tigera.io": {
+        "v1": "e9697382e9f7ae83b62b8a94ba9fcf80c335211739ea52d0758dae596f8caabb"
+      },
+      "globalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "7645e0dd5478f9a1240d659779e3f7fb2fb0facaf21f6ad35418d2a0aea0ac0e"
+      },
+      "globalnetworksets.crd.projectcalico.org": {
+        "v1": "647c78f06e367a5ee0a97879dc25a931017fb84d16cd48c8b927a7d920ccfb10"
+      },
+      "goldmanes.operator.tigera.io": {
+        "v1": "2c87c2e41971d4f820c9f05e85c32dcc62544295e404f65fae2459bf5c348925"
+      },
+      "hostendpoints.crd.projectcalico.org": {
+        "v1": "6eb3d06a98f3046dc3b8e0409af4d948f033399d244d8062d6389b08db11272f"
+      },
+      "imagesets.operator.tigera.io": {
+        "v1": "f8db45c2c897ee8d624c83b4bebcd9e46793715549a04fe9c1002fd5151e4e9e"
+      },
+      "installations.operator.tigera.io": {
+        "v1": "2e561d96cccf23a5bb16d1cfc07e0a97b38e350f204f125ac968cd790cf6e26b"
+      },
+      "ipamblocks.crd.projectcalico.org": {
+        "v1": "69cbac53ab8c251eb42c88f45a9b879af864e77b4d9467b7e7e0e4ec2ea995af"
+      },
+      "ipamconfigs.crd.projectcalico.org": {
+        "v1": "eb7a713dd5ec8201691c1f2fb7265a9a570358c7b9fbe0416c823e218479c312"
+      },
+      "ipamhandles.crd.projectcalico.org": {
+        "v1": "08e067d43d66d75bffcfb6700f38e865648a280cbf0a61a02fa6c08841fb62b7"
+      },
+      "ippools.crd.projectcalico.org": {
+        "v1": "84879acbda52a35afe85e8861dc8a33d11abfe429ec7ff3f0f10116e85c7266e"
+      },
+      "ipreservations.crd.projectcalico.org": {
+        "v1": "4fe48484ae5b1264ff846f722cfde94e92576334d66e50d5f31beb18973c7939"
+      },
+      "kubecontrollersconfigurations.crd.projectcalico.org": {
+        "v1": "cca86d3a38eb31e4b47e89d19ef471d207f63472cc197e8d9fb21926f573264b"
+      },
+      "managementclusterconnections.operator.tigera.io": {
+        "v1": "5f1d0470ce9319a126b70f56ad045f34cded23f92553481422601bdc529f8ea6"
+      },
+      "networkpolicies.crd.projectcalico.org": {
+        "v1": "7c3669c7149d1c8e7e84cd0128afd1ef4d76da1653871aa0c0b8359681845eb2"
+      },
+      "networksets.crd.projectcalico.org": {
+        "v1": "647c78f06e367a5ee0a97879dc25a931017fb84d16cd48c8b927a7d920ccfb10"
+      },
+      "stagedglobalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "154738591aad601603a51fcfb50d1f09941647517e4adf38befdce74989cd054"
+      },
+      "stagedkubernetesnetworkpolicies.crd.projectcalico.org": {
+        "v1": "941f66f9a508f6089cfef4fe09079d2898dc6cf0f5b60eb3762590b20099006a"
+      },
+      "stagednetworkpolicies.crd.projectcalico.org": {
+        "v1": "c224b563736ab756683860aaa846f59f28195f95b1b320b948579a04cb1e1deb"
+      },
+      "tiers.crd.projectcalico.org": {
+        "v1": "d11b42b1a628f287d72916574249a6203ae9701dd5e408ecae943f58dda88f19"
+      },
+      "tigerastatuses.operator.tigera.io": {
+        "v1": "2ee6d23047159c0648c08fea9050fe013134c0136c4a57892effb4873fef2e30"
+      },
+      "whiskers.operator.tigera.io": {
+        "v1": "f7e9969fb3db0b11d7400361f6c00bb575dadf6ebd7fb04996760dd7c978a50e"
+      }
+    },
+    "images": [
+      "quay.io/tigera/operator:v1.40.3"
+    ],
+    "objects": [
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "APIServer",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "adminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "apiservers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "baselineadminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpfilters.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgppeers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "blockaffinities.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "caliconodestatuses.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusterinformations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "felixconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "gatewayapis.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "goldmanes.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "hostendpoints.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "imagesets.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "installations.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamblocks.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamconfigs.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamhandles.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ippools.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipreservations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "kubecontrollersconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "managementclusterconnections.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedglobalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedkubernetesnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagednetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tiers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tigerastatuses.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "whiskers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Goldmane",
+        "name": "default"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Installation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "tigera-operator-uninstall"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Whisker",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "922444e2545d3512b5b952564a6bdbbe045c98bd29bfee2a0d1bcd4cf3ba95ad"
+  },
+  "tigera-operator-v3.31.3.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {
+      "adminnetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha1": "9fbc382f9d723d7dc9f08c7509fefa78e9e11d106ca1e8d6ae04147740e1cb60"
+      },
+      "apiservers.operator.tigera.io": {
+        "v1": "65ba4f1a135fd166b258bbbb8e40c0215f3ec9eebf21b07aeab7751b3bc935c2"
+      },
+      "baselineadminnetworkpolicies.policy.networking.k8s.io": {
+        "v1alpha1": "db54093c0763c110cacca06d73f0f4e4f47498ec6c885daac85f0cf16807c019"
+      },
+      "bgpconfigurations.crd.projectcalico.org": {
+        "v1": "390ce2d8fb9bb502a8a7a951e40ad95ec11235762f9c5df03ba93eb0c2d943f1"
+      },
+      "bgpfilters.crd.projectcalico.org": {
+        "v1": "6c686c04b1615b07dc546274c9a7434a047b15394bad6821b057ae643a55a634"
+      },
+      "bgppeers.crd.projectcalico.org": {
+        "v1": "c7614d98ea7f6cc63a9526b7baf027f7e0382d8322e2494f58a46b138d17b78a"
+      },
+      "blockaffinities.crd.projectcalico.org": {
+        "v1": "3e88dbce31d5c8b12018a55bd7b564a6235505281b9bfb62d063866fc35551d0"
+      },
+      "caliconodestatuses.crd.projectcalico.org": {
+        "v1": "01c0841254943dfc419682d0a933415d8082d0e8735d68721797b50a060ff1e9"
+      },
+      "clusterinformations.crd.projectcalico.org": {
+        "v1": "f340b0402de18a81f103b990b4f92640572fcaab65e79ce8b8909f55e57c94b9"
+      },
+      "felixconfigurations.crd.projectcalico.org": {
+        "v1": "71faee6b75bc88cf6a57b65f8438ccb069b54cd1b648ed84e677b0cb831afd38"
+      },
+      "gatewayapis.operator.tigera.io": {
+        "v1": "e9697382e9f7ae83b62b8a94ba9fcf80c335211739ea52d0758dae596f8caabb"
+      },
+      "globalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "7645e0dd5478f9a1240d659779e3f7fb2fb0facaf21f6ad35418d2a0aea0ac0e"
+      },
+      "globalnetworksets.crd.projectcalico.org": {
+        "v1": "647c78f06e367a5ee0a97879dc25a931017fb84d16cd48c8b927a7d920ccfb10"
+      },
+      "goldmanes.operator.tigera.io": {
+        "v1": "2c87c2e41971d4f820c9f05e85c32dcc62544295e404f65fae2459bf5c348925"
+      },
+      "hostendpoints.crd.projectcalico.org": {
+        "v1": "6eb3d06a98f3046dc3b8e0409af4d948f033399d244d8062d6389b08db11272f"
+      },
+      "imagesets.operator.tigera.io": {
+        "v1": "f8db45c2c897ee8d624c83b4bebcd9e46793715549a04fe9c1002fd5151e4e9e"
+      },
+      "installations.operator.tigera.io": {
+        "v1": "2e561d96cccf23a5bb16d1cfc07e0a97b38e350f204f125ac968cd790cf6e26b"
+      },
+      "ipamblocks.crd.projectcalico.org": {
+        "v1": "69cbac53ab8c251eb42c88f45a9b879af864e77b4d9467b7e7e0e4ec2ea995af"
+      },
+      "ipamconfigs.crd.projectcalico.org": {
+        "v1": "eb7a713dd5ec8201691c1f2fb7265a9a570358c7b9fbe0416c823e218479c312"
+      },
+      "ipamhandles.crd.projectcalico.org": {
+        "v1": "08e067d43d66d75bffcfb6700f38e865648a280cbf0a61a02fa6c08841fb62b7"
+      },
+      "ippools.crd.projectcalico.org": {
+        "v1": "84879acbda52a35afe85e8861dc8a33d11abfe429ec7ff3f0f10116e85c7266e"
+      },
+      "ipreservations.crd.projectcalico.org": {
+        "v1": "4fe48484ae5b1264ff846f722cfde94e92576334d66e50d5f31beb18973c7939"
+      },
+      "kubecontrollersconfigurations.crd.projectcalico.org": {
+        "v1": "cca86d3a38eb31e4b47e89d19ef471d207f63472cc197e8d9fb21926f573264b"
+      },
+      "managementclusterconnections.operator.tigera.io": {
+        "v1": "5f1d0470ce9319a126b70f56ad045f34cded23f92553481422601bdc529f8ea6"
+      },
+      "networkpolicies.crd.projectcalico.org": {
+        "v1": "7c3669c7149d1c8e7e84cd0128afd1ef4d76da1653871aa0c0b8359681845eb2"
+      },
+      "networksets.crd.projectcalico.org": {
+        "v1": "647c78f06e367a5ee0a97879dc25a931017fb84d16cd48c8b927a7d920ccfb10"
+      },
+      "stagedglobalnetworkpolicies.crd.projectcalico.org": {
+        "v1": "154738591aad601603a51fcfb50d1f09941647517e4adf38befdce74989cd054"
+      },
+      "stagedkubernetesnetworkpolicies.crd.projectcalico.org": {
+        "v1": "941f66f9a508f6089cfef4fe09079d2898dc6cf0f5b60eb3762590b20099006a"
+      },
+      "stagednetworkpolicies.crd.projectcalico.org": {
+        "v1": "c224b563736ab756683860aaa846f59f28195f95b1b320b948579a04cb1e1deb"
+      },
+      "tiers.crd.projectcalico.org": {
+        "v1": "d11b42b1a628f287d72916574249a6203ae9701dd5e408ecae943f58dda88f19"
+      },
+      "tigerastatuses.operator.tigera.io": {
+        "v1": "2ee6d23047159c0648c08fea9050fe013134c0136c4a57892effb4873fef2e30"
+      },
+      "whiskers.operator.tigera.io": {
+        "v1": "f7e9969fb3db0b11d7400361f6c00bb575dadf6ebd7fb04996760dd7c978a50e"
+      }
+    },
+    "images": [
+      "quay.io/tigera/operator:v1.40.3"
+    ],
+    "objects": [
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "APIServer",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "adminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "apiservers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "baselineadminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgpfilters.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "bgppeers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "blockaffinities.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "caliconodestatuses.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "clusterinformations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "felixconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "gatewayapis.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "globalnetworksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "goldmanes.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "hostendpoints.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "imagesets.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "installations.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamblocks.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamconfigs.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipamhandles.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ippools.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "ipreservations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "kubecontrollersconfigurations.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "managementclusterconnections.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "networksets.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedglobalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagedkubernetesnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "stagednetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tiers.crd.projectcalico.org"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "tigerastatuses.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "whiskers.operator.tigera.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Goldmane",
+        "name": "default"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Installation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "tigera-operator-uninstall"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Whisker",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "922444e2545d3512b5b952564a6bdbbe045c98bd29bfee2a0d1bcd4cf3ba95ad"
+  },
+  "tigera-operator-v3.32.4.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "quay.io/tigera/operator:v1.42.8"
+    ],
+    "objects": [
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "APIServer",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Goldmane",
+        "name": "default"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Installation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "tigera-operator-uninstall"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Whisker",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "63be20abd818d0a50602970a1b0ba512f5a34a386547a880374ee07b766a85d2"
+  },
+  "tigera-operator-v3.32.4.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {},
+    "images": [
+      "quay.io/tigera/operator:v1.42.8"
+    ],
+    "objects": [
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "APIServer",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Goldmane",
+        "name": "default"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Installation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "tigera-operator-uninstall"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "tigera-operator-secrets"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "tigera-operator"
+      },
+      {
+        "apiVersion": "operator.tigera.io/v1",
+        "kind": "Whisker",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "63be20abd818d0a50602970a1b0ba512f5a34a386547a880374ee07b766a85d2"
+  },
+  "velero-12.1.0.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {
+      "backuprepositories.velero.io": {
+        "v1": "378cc60ab49ff653a1a19c472eb243de58682e6b8c6c90eeb2430dfd71291e3b"
+      },
+      "backups.velero.io": {
+        "v1": "c1d1747477358b1b5eb6e24e21b169129b22e76813e625723d3c4287daf6788e"
+      },
+      "backupstoragelocations.velero.io": {
+        "v1": "75e1605c327e9d5aaafe56db03186fc2b5d37761ff40faffd04fee62b385cc17"
+      },
+      "datadownloads.velero.io": {
+        "v2alpha1": "e5f21aa33fd0a796dbb549a9d3f22e294f0a0058fdd9d3147a6eb010f638724d"
+      },
+      "datauploads.velero.io": {
+        "v2alpha1": "704951c47991126d11cb3fb27100be7fafc78e40bd5d5e3d5c141377f868dd6b"
+      },
+      "deletebackuprequests.velero.io": {
+        "v1": "d6efaae3f41a4e2f80454d57f9ba2713edf4d0f6b8f0eea10d4c4881777e22a6"
+      },
+      "downloadrequests.velero.io": {
+        "v1": "0fc080c8235c4536540081c40f0e3e09002bba8e64c052fede14f8da2487a5eb"
+      },
+      "podvolumebackups.velero.io": {
+        "v1": "c89b4bffe1ed21bc9e2641a16af4b96ef670c60b23e610e841db0f6b34ec190d"
+      },
+      "podvolumerestores.velero.io": {
+        "v1": "a1e2cb0918f7ffb2e41544a6946ec4df2f72e45cf371a5d13126b8fb318a06ad"
+      },
+      "restores.velero.io": {
+        "v1": "2fc763ba1c5d68048acc97298d3a526c68a7ef9a7b42c66e0dba2a3e1af74d19"
+      },
+      "schedules.velero.io": {
+        "v1": "2d27bcf1bee80dfd7aa5f8a909a676a19f7f82a995d398fc9861e9f6f3e78cf8"
+      },
+      "serverstatusrequests.velero.io": {
+        "v1": "c5e924718cebcc7637247aee90eb7a3305aaeaff2caa1e4bc79a28817dbf734f"
+      },
+      "volumesnapshotlocations.velero.io": {
+        "v1": "494b8ece6eef970eaae010caab33d6d67007e4a3914ad21072823c9c8d498873"
+      }
+    },
+    "images": [
+      "docker.io/velero/velero:v1.18.1"
+    ],
+    "objects": [
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "BackupStorageLocation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "name": "velero-repo-maintenance"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backuprepositories.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backupstoragelocations.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datadownloads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datauploads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "deletebackuprequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "downloadrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumebackups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumerestores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "restores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "schedules.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "serverstatusrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "volumesnapshotlocations.velero.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "DaemonSet",
+        "name": "node-agent"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Service",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server-upgrade-crds"
+      },
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "VolumeSnapshotLocation",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "3889ec31d2c765e24959b98b0568dc5c6ca1ca703aaf20864793bcadfee522a0"
+  },
+  "velero-12.1.0.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {
+      "backuprepositories.velero.io": {
+        "v1": "378cc60ab49ff653a1a19c472eb243de58682e6b8c6c90eeb2430dfd71291e3b"
+      },
+      "backups.velero.io": {
+        "v1": "c1d1747477358b1b5eb6e24e21b169129b22e76813e625723d3c4287daf6788e"
+      },
+      "backupstoragelocations.velero.io": {
+        "v1": "75e1605c327e9d5aaafe56db03186fc2b5d37761ff40faffd04fee62b385cc17"
+      },
+      "datadownloads.velero.io": {
+        "v2alpha1": "e5f21aa33fd0a796dbb549a9d3f22e294f0a0058fdd9d3147a6eb010f638724d"
+      },
+      "datauploads.velero.io": {
+        "v2alpha1": "704951c47991126d11cb3fb27100be7fafc78e40bd5d5e3d5c141377f868dd6b"
+      },
+      "deletebackuprequests.velero.io": {
+        "v1": "d6efaae3f41a4e2f80454d57f9ba2713edf4d0f6b8f0eea10d4c4881777e22a6"
+      },
+      "downloadrequests.velero.io": {
+        "v1": "0fc080c8235c4536540081c40f0e3e09002bba8e64c052fede14f8da2487a5eb"
+      },
+      "podvolumebackups.velero.io": {
+        "v1": "c89b4bffe1ed21bc9e2641a16af4b96ef670c60b23e610e841db0f6b34ec190d"
+      },
+      "podvolumerestores.velero.io": {
+        "v1": "a1e2cb0918f7ffb2e41544a6946ec4df2f72e45cf371a5d13126b8fb318a06ad"
+      },
+      "restores.velero.io": {
+        "v1": "2fc763ba1c5d68048acc97298d3a526c68a7ef9a7b42c66e0dba2a3e1af74d19"
+      },
+      "schedules.velero.io": {
+        "v1": "2d27bcf1bee80dfd7aa5f8a909a676a19f7f82a995d398fc9861e9f6f3e78cf8"
+      },
+      "serverstatusrequests.velero.io": {
+        "v1": "c5e924718cebcc7637247aee90eb7a3305aaeaff2caa1e4bc79a28817dbf734f"
+      },
+      "volumesnapshotlocations.velero.io": {
+        "v1": "494b8ece6eef970eaae010caab33d6d67007e4a3914ad21072823c9c8d498873"
+      }
+    },
+    "images": [
+      "docker.io/velero/velero:v1.18.1"
+    ],
+    "objects": [
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "BackupStorageLocation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "name": "velero-repo-maintenance"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backuprepositories.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backupstoragelocations.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datadownloads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datauploads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "deletebackuprequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "downloadrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumebackups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumerestores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "restores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "schedules.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "serverstatusrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "volumesnapshotlocations.velero.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "DaemonSet",
+        "name": "node-agent"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Service",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server-upgrade-crds"
+      },
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "VolumeSnapshotLocation",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "3889ec31d2c765e24959b98b0568dc5c6ca1ca703aaf20864793bcadfee522a0"
+  },
+  "velero-12.2.5.tgz.v1.35.11.yaml": {
+    "crdSchemaHashes": {
+      "backuprepositories.velero.io": {
+        "v1": "378cc60ab49ff653a1a19c472eb243de58682e6b8c6c90eeb2430dfd71291e3b"
+      },
+      "backups.velero.io": {
+        "v1": "c1d1747477358b1b5eb6e24e21b169129b22e76813e625723d3c4287daf6788e"
+      },
+      "backupstoragelocations.velero.io": {
+        "v1": "75e1605c327e9d5aaafe56db03186fc2b5d37761ff40faffd04fee62b385cc17"
+      },
+      "datadownloads.velero.io": {
+        "v2alpha1": "e5f21aa33fd0a796dbb549a9d3f22e294f0a0058fdd9d3147a6eb010f638724d"
+      },
+      "datauploads.velero.io": {
+        "v2alpha1": "704951c47991126d11cb3fb27100be7fafc78e40bd5d5e3d5c141377f868dd6b"
+      },
+      "deletebackuprequests.velero.io": {
+        "v1": "d6efaae3f41a4e2f80454d57f9ba2713edf4d0f6b8f0eea10d4c4881777e22a6"
+      },
+      "downloadrequests.velero.io": {
+        "v1": "0fc080c8235c4536540081c40f0e3e09002bba8e64c052fede14f8da2487a5eb"
+      },
+      "podvolumebackups.velero.io": {
+        "v1": "c89b4bffe1ed21bc9e2641a16af4b96ef670c60b23e610e841db0f6b34ec190d"
+      },
+      "podvolumerestores.velero.io": {
+        "v1": "a1e2cb0918f7ffb2e41544a6946ec4df2f72e45cf371a5d13126b8fb318a06ad"
+      },
+      "restores.velero.io": {
+        "v1": "2fc763ba1c5d68048acc97298d3a526c68a7ef9a7b42c66e0dba2a3e1af74d19"
+      },
+      "schedules.velero.io": {
+        "v1": "2d27bcf1bee80dfd7aa5f8a909a676a19f7f82a995d398fc9861e9f6f3e78cf8"
+      },
+      "serverstatusrequests.velero.io": {
+        "v1": "c5e924718cebcc7637247aee90eb7a3305aaeaff2caa1e4bc79a28817dbf734f"
+      },
+      "volumesnapshotlocations.velero.io": {
+        "v1": "494b8ece6eef970eaae010caab33d6d67007e4a3914ad21072823c9c8d498873"
+      }
+    },
+    "images": [
+      "docker.io/velero/velero:v1.18.2"
+    ],
+    "objects": [
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "BackupStorageLocation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "name": "velero-repo-maintenance"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backuprepositories.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backupstoragelocations.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datadownloads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datauploads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "deletebackuprequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "downloadrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumebackups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumerestores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "restores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "schedules.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "serverstatusrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "volumesnapshotlocations.velero.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "DaemonSet",
+        "name": "node-agent"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Service",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server-upgrade-crds"
+      },
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "VolumeSnapshotLocation",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "71bf5047b8aeb2c1ed1a3f7677ea601f6ffc956a0c33f0dde9a1bbfa06b2bba5"
+  },
+  "velero-12.2.5.tgz.v1.36.7.yaml": {
+    "crdSchemaHashes": {
+      "backuprepositories.velero.io": {
+        "v1": "378cc60ab49ff653a1a19c472eb243de58682e6b8c6c90eeb2430dfd71291e3b"
+      },
+      "backups.velero.io": {
+        "v1": "c1d1747477358b1b5eb6e24e21b169129b22e76813e625723d3c4287daf6788e"
+      },
+      "backupstoragelocations.velero.io": {
+        "v1": "75e1605c327e9d5aaafe56db03186fc2b5d37761ff40faffd04fee62b385cc17"
+      },
+      "datadownloads.velero.io": {
+        "v2alpha1": "e5f21aa33fd0a796dbb549a9d3f22e294f0a0058fdd9d3147a6eb010f638724d"
+      },
+      "datauploads.velero.io": {
+        "v2alpha1": "704951c47991126d11cb3fb27100be7fafc78e40bd5d5e3d5c141377f868dd6b"
+      },
+      "deletebackuprequests.velero.io": {
+        "v1": "d6efaae3f41a4e2f80454d57f9ba2713edf4d0f6b8f0eea10d4c4881777e22a6"
+      },
+      "downloadrequests.velero.io": {
+        "v1": "0fc080c8235c4536540081c40f0e3e09002bba8e64c052fede14f8da2487a5eb"
+      },
+      "podvolumebackups.velero.io": {
+        "v1": "c89b4bffe1ed21bc9e2641a16af4b96ef670c60b23e610e841db0f6b34ec190d"
+      },
+      "podvolumerestores.velero.io": {
+        "v1": "a1e2cb0918f7ffb2e41544a6946ec4df2f72e45cf371a5d13126b8fb318a06ad"
+      },
+      "restores.velero.io": {
+        "v1": "2fc763ba1c5d68048acc97298d3a526c68a7ef9a7b42c66e0dba2a3e1af74d19"
+      },
+      "schedules.velero.io": {
+        "v1": "2d27bcf1bee80dfd7aa5f8a909a676a19f7f82a995d398fc9861e9f6f3e78cf8"
+      },
+      "serverstatusrequests.velero.io": {
+        "v1": "c5e924718cebcc7637247aee90eb7a3305aaeaff2caa1e4bc79a28817dbf734f"
+      },
+      "volumesnapshotlocations.velero.io": {
+        "v1": "494b8ece6eef970eaae010caab33d6d67007e4a3914ad21072823c9c8d498873"
+      }
+    },
+    "images": [
+      "docker.io/velero/velero:v1.18.2"
+    ],
+    "objects": [
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "BackupStorageLocation",
+        "name": "default"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRole",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "ClusterRoleBinding",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ConfigMap",
+        "name": "velero-repo-maintenance"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backuprepositories.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "backupstoragelocations.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datadownloads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "datauploads.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "deletebackuprequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "downloadrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumebackups.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "podvolumerestores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "restores.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "schedules.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "serverstatusrequests.velero.io"
+      },
+      {
+        "apiVersion": "apiextensions.k8s.io/v1",
+        "kind": "CustomResourceDefinition",
+        "name": "volumesnapshotlocations.velero.io"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "DaemonSet",
+        "name": "node-agent"
+      },
+      {
+        "apiVersion": "apps/v1",
+        "kind": "Deployment",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "name": "velero-upgrade-crds"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "Role",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "rbac.authorization.k8s.io/v1",
+        "kind": "RoleBinding",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "Service",
+        "name": "velero"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server"
+      },
+      {
+        "apiVersion": "v1",
+        "kind": "ServiceAccount",
+        "name": "velero-server-upgrade-crds"
+      },
+      {
+        "apiVersion": "velero.io/v1",
+        "kind": "VolumeSnapshotLocation",
+        "name": "default"
+      }
+    ],
+    "renderSha256": "71bf5047b8aeb2c1ed1a3f7677ea601f6ffc956a0c33f0dde9a1bbfa06b2bba5"
+  }
+}

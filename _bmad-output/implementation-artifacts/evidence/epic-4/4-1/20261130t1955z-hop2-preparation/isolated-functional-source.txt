@@ -1,0 +1,39 @@
+kubeadm: OK
+kubelet: OK
+kubectl: OK
+sha256:657f010a66dbe46c40f3ea5cf0c565f33dadac6c9d9f01aaf7c31178fbf0d789
+"v1.35.11"
+"v1.35.11"
+namespace/velero created
+deployment.apps/synthetic-s3 created
+service/synthetic-s3 created
+job.batch/create-synthetic-bucket created
+docker.io/openebs/provisioner-localpv@sha256:a9f0aa574700379fd56f7597be4493fab1bd2423e8a5eaca4eeafd377763e9df
+Delete: scheduled provision, write, independent pod read, reclaim and provider path absence passed.
+Retain: scheduled provision, write, independent pod read, reclaim and provider path absence passed.
+Waiting for deployment "synthetic-s3" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment spec update to be observed...
+Waiting for deployment spec update to be observed...
+Waiting for deployment "synthetic-s3" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+deployment "synthetic-s3" successfully rolled out
+job.batch/create-synthetic-bucket condition met
+backupstoragelocation.velero.io/synthetic condition met
+backup.velero.io/synthetic created
+backup.velero.io/synthetic condition met
+[
+  {
+    "phase": "Completed",
+    "uploader": "kopia"
+  }
+]
+restore.velero.io/synthetic-restore created
+restore.velero.io/synthetic-restore condition met
+pod/fixture condition met
+Defaulted container "proof" out of: proof, restore-wait (init)
+Velero Kopia backup, renamed-namespace restore and independent file read passed against an isolated Moto S3 endpoint.
+Deleting cluster "hx41-proofs-source-1130" ...
+Deleted nodes: ["hx41-proofs-source-1130-control-plane"]
+Cleanup verified

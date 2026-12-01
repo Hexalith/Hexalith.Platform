@@ -1,0 +1,17 @@
+gpgv: Signature made Sat Oct 17 22:23:48 2026 CEST
+gpgv:                using RSA key D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81
+gpgv: Good signature from "UEC Image Automatic Signing Key <cdimage@ubuntu.com>"
+kind v0.31.0 go1.25.5 linux/amd64
+input/tigera-operator-v3.31.3.tgz: OK
+input/tigera-operator-v3.32.4.tgz: OK
+input/crd.projectcalico.org.v1-v3.32.4.tgz: OK
+input/v1.35.11/kubelet: OK
+input/v1.35.11/kubectl: OK
+input/v1.36.7/kubeadm: OK
+input/v1.35.11/kubeadm: OK
+input/v1.36.7/kubectl: OK
+input/v1.36.7/kubelet: OK
+base.qcow2: OK
+Image resized.
+cat: vm.pid: Permission denied
+Failed bootstrap VM stopped and verified absent.

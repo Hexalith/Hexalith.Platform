@@ -1,0 +1,71 @@
+sha256:657f010a66dbe46c40f3ea5cf0c565f33dadac6c9d9f01aaf7c31178fbf0d789
+"v1.35.11"
+"v1.35.11"
+Release "calico" does not exist. Installing it now.
+NAME: calico
+LAST DEPLOYED: Mon Nov 30 21:09:20 2026
+NAMESPACE: tigera-operator
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+node/hx41-calico-source-1130-control-plane condition met
+deployment "calico-typha" successfully rolled out
+deployment.apps/calico-typha annotated
+Release "calico" has been upgraded. Happy Helming!
+NAME: calico
+LAST DEPLOYED: Mon Nov 30 21:10:30 2026
+NAMESPACE: tigera-operator
+STATUS: deployed
+REVISION: 2
+TEST SUITE: None
+Waiting for deployment "tigera-operator" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "tigera-operator" rollout to finish: 1 old replicas are pending termination...
+deployment "tigera-operator" successfully rolled out
+node/hx41-calico-source-1130-control-plane condition met
+false
+false
+false
+false
+false
+false
+false
+false
+false
+false
+true
+true
+Waiting for daemon set "calico-node" rollout to finish: 0 of 1 updated pods are available...
+daemon set "calico-node" successfully rolled out
+true
+deployment.apps/calico-typha annotated
+true
+true
+Waiting for deployment "calico-typha" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "calico-typha" rollout to finish: 0 of 1 updated replicas are available...
+deployment "calico-typha" successfully rolled out
+apiservice.apiregistration.k8s.io/v3.projectcalico.org condition met
+deployment "coredns" successfully rolled out
+true
+quay.io/calico/apiserver@sha256:0d84946410fb6a1f6faa1b685be82023742d2d54349cd064d2f905124524742b
+quay.io/calico/apiserver@sha256:0d84946410fb6a1f6faa1b685be82023742d2d54349cd064d2f905124524742b
+quay.io/calico/kube-controllers@sha256:6f95752c620858ae76c48f0a078788b7481fe3ab5a8be5140836621beb9d8b06
+quay.io/calico/node@sha256:3487797085dbb163652640249d5e9e8d1fe85f3d87e53e839586741684a21da0
+quay.io/calico/typha@sha256:fd28a050bd9a3a597c2c510326b45e8c062de36b5ac911fa53e7d750df75170e
+quay.io/calico/goldmane@sha256:b23ccc1b4cd7bde9be76902439c7ecedaa95628a20cc646553429be1ceb85fb9
+quay.io/calico/whisker@sha256:bc7280ea9618350bf664966a02a3f0e06831fd7e2187fab459ef1b033950d5b8
+quay.io/calico/whisker-backend@sha256:785ad4b727954d4fa6ec2129f3a7097c864a109717f027d6098ab0dad149c9a9
+namespace/hx41-net created
+deployment.apps/server created
+service/server exposed
+pod/client created
+Waiting for deployment "server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "server" successfully rolled out
+pod/client condition met
+networkpolicy.networking.k8s.io/deny created
+wget: download timed out
+command terminated with exit code 1
+networkpolicy.networking.k8s.io/allow created
+Calico runtime service DNS and ingress allow/deny/allow passed on isolated VXLAN/iptables topology.
+Deleting cluster "hx41-calico-source-1130" ...
+Deleted nodes: ["hx41-calico-source-1130-control-plane"]
+Cleanup verified

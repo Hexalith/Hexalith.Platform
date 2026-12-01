@@ -1,0 +1,20 @@
+kubeadm: OK
+kubelet: OK
+kubectl: OK
+sha256:364638adee04435d734114ff91cd564b5722d79283de2909565c9a4af1fd9969
+"v1.36.7"
+"v1.36.7"
+namespace/velero created
+docker.io/velero/velero-plugin-for-aws@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750
+docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f
+docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f
+backupstoragelocation.velero.io/synthetic condition met
+backup.velero.io/scw-cross-patch
+true
+restore.velero.io/scw-cross-patch created
+restore.velero.io/scw-cross-patch condition met
+pod/fixture condition met
+PASS: independently read the original PVC bytes after restoring on Kubernetes v1.36.7 from the dedicated Scaleway bucket.
+Deleting cluster "hx41-scw-target" ...
+Deleted nodes: ["hx41-scw-target-control-plane"]
+Local cleanup verified

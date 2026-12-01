@@ -521,6 +521,49 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             self.assertIn("story-4.0-signature-failed:gate/backup-gate.json", res["blockingReasons"])
             self.assertIn("story-4.0-malformed:gate/backup-gate.json", res["blockingReasons"])
 
+    def test_story40_authenticates_only_the_pinned_signer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            principal = vp.PINNED_ADMIN_PRINCIPAL
+            namespace = "hexalith-recovery"
+            key, signers, fp = _create_keypair(root, principal, namespace)
+            other, _, _ = _create_keypair(root, principal, namespace, name="other")
+            other_type, other_key, *_ = Path(f"{other}.pub").read_text(encoding="utf-8").split()
+            trusted_entry = signers.read_text(encoding="utf-8")
+            bundle = self._build_story40_bundle(root, key)
+            gate = bundle / "gate/backup-gate.json"
+            now = datetime(2026, 11, 30, 17, tzinfo=timezone.utc)
+            for other_entry in (
+                f'* namespaces="{namespace}" {other_type} {other_key}',
+                f'{principal} namespaces="hexalith-*" {other_type} {other_key}',
+            ):
+                with self.subTest(entry=other_entry.split()[0]):
+                    signers.write_text(f"{trusted_entry}{other_entry}\n", encoding="utf-8")
+                    _sign(key, namespace, gate)
+                    trusted = vp.verify_story_40(bundle, signers, now, expected_fingerprint=fp)
+                    self.assertTrue(trusted["passed"], trusted["blockingReasons"])
+
+                    _sign(other, namespace, gate)
+                    rejected = vp.verify_story_40(bundle, signers, now, expected_fingerprint=fp)
+                    self.assertTrue(rejected["trustRootValid"])
+                    self.assertFalse(rejected["passed"])
+                    self.assertIn(
+                        "story-4.0-signature-failed:gate/backup-gate.json",
+                        rejected["blockingReasons"],
+                    )
+
+            for certificate_option in ("cert-authority", "Cert-Authority"):
+                with self.subTest(certificate_option=certificate_option):
+                    signers.write_text(
+                        trusted_entry.replace(" namespaces=", f" {certificate_option},namespaces="),
+                        encoding="utf-8",
+                    )
+                    pinned_signers, reason = vp.read_pinned_allowed_signers(
+                        signers, principal, namespace, fp
+                    )
+                    self.assertIsNone(pinned_signers)
+                    self.assertEqual("trust-root-certificate-authority-not-permitted", reason)
+
     # ---- Story 4.27 tests ----
 
     def test_story427_verified_and_earliest_expiry_includes_all_seven_postflight_records(self) -> None:

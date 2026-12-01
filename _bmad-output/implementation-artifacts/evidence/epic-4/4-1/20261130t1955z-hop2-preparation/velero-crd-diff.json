@@ -1,0 +1,110 @@
+{
+  "crds": {
+    "backuprepositories.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "fe2ab0f561d19903b53fc1e9c557e4b8d9f1fc97a850e6b20287d21a0889d03f",
+      "versionSchemaSha256": {
+        "v1": "dfbd7ef793e9c0bc25aed6ddb4aa2e15ca4377f863311783e3643dc68e00adcb"
+      }
+    },
+    "backups.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "f304f18540d3776bd0909e24050dfd8289b5dde8a386d9ba4e99cbe59b39ce6b",
+      "versionSchemaSha256": {
+        "v1": "d64b795e3fb15d7b58e1d081970e90d7026c11faa48e3e096795d04fd09fdfb9"
+      }
+    },
+    "backupstoragelocations.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": false,
+      "sourceFileSha256": "b63be9b0ba1a9bb8ca6f1b808b4e4376da6884b6b78b1d2ae24d5ca6378524af",
+      "versionSchemaSha256": {
+        "v1": "75e1605c327e9d5aaafe56db03186fc2b5d37761ff40faffd04fee62b385cc17"
+      }
+    },
+    "datadownloads.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "67dbf308d3523263dab8960fc1bc8f6e19f7f94df77a072c964b074810148037",
+      "versionSchemaSha256": {
+        "v2alpha1": "9a2db6dca70a2f6319af07114aa1b6b98bffb25e961a59ba7d25010223b48a4b"
+      }
+    },
+    "datauploads.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "822193d554196c6eadaef1b3777d84680f9e1476254310a599d87d0e30f0772e",
+      "versionSchemaSha256": {
+        "v2alpha1": "58d6fe274afdee586b7d6ee63fd48802e237a736f8eb01d37acaa6f32c89d640"
+      }
+    },
+    "deletebackuprequests.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": false,
+      "sourceFileSha256": "df645a235d80070dd4a3a0814d37f289cf3a56a12c31439322bd0b4ffc25dddb",
+      "versionSchemaSha256": {
+        "v1": "d6efaae3f41a4e2f80454d57f9ba2713edf4d0f6b8f0eea10d4c4881777e22a6"
+      }
+    },
+    "downloadrequests.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "9a9c47073de64221433b3df6b6191ad6c54b9defe53249ea2fea298c2e6a390e",
+      "versionSchemaSha256": {
+        "v1": "deb601fd07fe951b2575a5048c131d13bfe66a925e2e61fc524c02557747fc66"
+      }
+    },
+    "podvolumebackups.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "24d8001838a7739ce720cca6eccb9476eeb15157d0f50e1bc70b092f56f97485",
+      "versionSchemaSha256": {
+        "v1": "8b9ebb36191bddf533247bdb5af1cfb89c24788b54936848ee7317c24eacf7cb"
+      }
+    },
+    "podvolumerestores.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "14a47421f9bed17080380e1f50ed9ccd663aecfc38b68c967c1e4763cb193747",
+      "versionSchemaSha256": {
+        "v1": "905f1edc2079ac6e54fa22e2e448e47372a014a16f53671ae431289245d458d6"
+      }
+    },
+    "restores.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "a15b8ce0e65a3c3118a4851a94c9b4c7cde300723a8ff81e4e51390e2c57e669",
+      "versionSchemaSha256": {
+        "v1": "9b914b765707082f0eed5928c6968ffd3c24bffe966fbcb47d89298cf4d9ae6c"
+      }
+    },
+    "schedules.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": true,
+      "sourceFileSha256": "f8cc0129c3631277000ce583348e62f9a9ca23fad7042f67741060e70c9c606c",
+      "versionSchemaSha256": {
+        "v1": "dc15f02526ebd8b0b662bb2256f12bccfba5075e25877aee2cc5b5af247d20d0"
+      }
+    },
+    "serverstatusrequests.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": false,
+      "sourceFileSha256": "1c37a0503d257959757488dc63b998c4bbaabfdf4c32e4a69d05dea4d72ef0f9",
+      "versionSchemaSha256": {
+        "v1": "c5e924718cebcc7637247aee90eb7a3305aaeaff2caa1e4bc79a28817dbf734f"
+      }
+    },
+    "volumesnapshotlocations.velero.io": {
+      "apiVersion": "apiextensions.k8s.io/v1",
+      "changedFromLiveChart": false,
+      "sourceFileSha256": "b2da234f198471c2e92063ec0402431f82e30fe19774f4cef6e495f519720d46",
+      "versionSchemaSha256": {
+        "v1": "494b8ece6eef970eaae010caab33d6d67007e4a3914ad21072823c9c8d498873"
+      }
+    }
+  },
+  "sameCrdsAsLiveChart": true,
+  "source": "https://github.com/velero-io/velero/tree/v1.19.0/config/crd"
+}

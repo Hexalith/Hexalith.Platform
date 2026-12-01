@@ -66,17 +66,26 @@ python3 -B eng/kubernetes-upgrade/verify_prerequisites.py \
 
 Use the wall clock for a new prerequisite evaluation. This verifier checks
 local signatures, bindings, freshness, and the supplied component inventory.
+It passes only the namespace-scoped entries for the pinned Administrator key
+to OpenSSH and verifies the same signature bytes it hashes for the receipt.
 Its report always has `gateState: closed` and `mutationAuthorized: false`.
 Check the operational attempt's signed gate and closeout for execution state.
 
 ## Hop 2 preparation
 
+- [2026-11-30 Hop 2 qualification](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1955z-hop2-preparation/summary.md) confirms the live `v1.35.11` source and selects `v1.36.7` for the next window. It records the exact package and image identities, isolated Calico, Velero and OpenEBS evidence, the draft add-on approval and the fresh proof plan.
+- [Isolated qualification follow-up](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2020z-hop2-rehearsal/summary.md) records the dedicated Scaleway bucket, versioned provider checks and Velero cross-version CRD and restore evidence.
+- [Calico topology rehearsal](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2040z-calico-topology/summary.md) records both exact Kubernetes patches with IPIP/BGP and IPVS, the source Typha hold and continuity samples, and the offline render against the production Helm values.
+- [Production signing preparation](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2050z-production-signing-preparation/summary.md) records the Velero candidate render and the exact manifest, baseline and recovery inputs each add-on decision needs.
+- [Add-on approval drafts](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2106z-addon-approval/summary.md) propose December 2 windows of 19:00–20:15 UTC for Calico and 20:15–21:30 UTC for Velero, conditional on Calico passing postflight. The drafts are unsigned. The retained metadata census found 177 Kopia uploads and zero retained Restic repository versions. Recheck that disposition at the approved Velero preflight.
+- [Calico production approval packet](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md) binds the exact manifests, image digests, CRD ownership and order, current `node1` baseline, and postflight and recovery decisions. The Administrator signed conditional approval for the December 2 slot and acknowledged ownership of all roles. The execution gate remains closed pending recovery qualification, scheduling and preflight.
 - [MAINTENANCE-V3.md](MAINTENANCE-V3.md) is the unsigned procedure draft for
   `1.35 → 1.36`. It binds the historical and V2 procedures, the accepted
   retirement result, and the signed Hop 1 result and workload closeout.
-- Qualify and upgrade Calico and Velero for Kubernetes 1.36. Verify OpenEBS
-  LocalPV compatibility or qualify its upgrade, then repeat the target API,
-  add-on, admission, and storage checks on the resulting inventory.
+- Apply the separately approved Calico and Velero changes on Kubernetes 1.35
+  and record their postflight. The isolated OpenEBS LocalPV 4.4.0 results support
+  the proposed retain decision. Record the approved disposition and repeat the
+  target API, add-on, admission, and storage checks on the resulting inventory.
 - Bind a newly approved procedure to the refreshed inventory. Preserve the signed
   V2 bytes and include the first-hop recovery findings in the new approval.
   During the cordoned checks, wait for the Typha endpoints before testing CoreDNS

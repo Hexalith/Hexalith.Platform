@@ -1,0 +1,44 @@
+{
+  "evaluatedAt": "2026-11-30T20:15:32Z",
+  "hop1CloseoutVerification": {
+    "blockingReasons": [],
+    "passed": true,
+    "records": {
+      "minor-hop-1.34-to-1.35.json": {
+        "sha256": "dc2d66ed33c6586c5526f69e748a040d83b19f75db26c016d1aaa4b8f6fd58fb",
+        "signatureValid": true
+      },
+      "post-upgrade-health.json": {
+        "sha256": "a8b9b582557b17386076c92d146dd8001bd2ae84e6ed7f9a73741bdd821fa317",
+        "signatureValid": true
+      }
+    }
+  },
+  "hop2Story427HistoricalAcceptanceVerified": true,
+  "hop2ProcedureVerification": {
+    "blockingReasons": [
+      "successor-procedure-not-approved-by-administrator"
+    ],
+    "historicalMaintenancePreserved": true,
+    "historicalMaintenanceSha256": "834be8225ca05175e7cbf7c6d4ee35324401c196002002269223b9000a97d8b5",
+    "successorApproved": false,
+    "successorBindsHistoricalDigest": true,
+    "successorBindsStory427AcceptanceDigest": true,
+    "successorMaintenanceSha256": "4bcfa059224dce6d94ac6d666e06c4282e322f8d75a0a27715b09458a3227f7b",
+    "successorSignatureValid": false
+  },
+  "hop2BlockingReasons": [
+    "successor-procedure-not-approved-by-administrator",
+    "calico-upgrade-required-for-1.36",
+    "velero-upgrade-required-for-1.36",
+    "openebs-localpv-1.36-verification-or-upgrade-required",
+    "fresh-post-hop-1-story-4.0-recovery-and-independent-readback-required",
+    "current-private-native-access-and-retirement-clearance-required",
+    "fresh-post-hop-1-etcd-isolated-restore-and-node-recovery-required",
+    "live-hop-2-target-preflight-and-complete-api-addon-qualification-required",
+    "fresh-pre-hop-2-storage-and-workload-health-required",
+    "approved-hop-2-outage-owners-and-signed-hop-gate-required"
+  ],
+  "gateState": "closed",
+  "mutationAuthorized": false
+}

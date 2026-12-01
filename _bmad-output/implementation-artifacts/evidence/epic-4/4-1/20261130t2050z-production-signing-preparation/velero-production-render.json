@@ -1,0 +1,89 @@
+{
+  "candidateValuesSha256": "124075bae898354d6828eaa2ffc231d9b0bb04f028a7f8e956f2cd75bc44be4e",
+  "crdSource": "upstream v1.19.0; client-side apply before Helm upgrade; packaged CRD hook disabled",
+  "liveSafeServerArgs": [
+    "server",
+    "--uploader-type=kopia",
+    "--default-backup-storage-location=scaleway-kube-green",
+    "--default-backup-ttl=720h",
+    "--default-volumes-to-fs-backup",
+    "--repo-maintenance-job-configmap=velero-repo-maintenance"
+  ],
+  "patches": {
+    "v1.35.11": {
+      "addedObjectApis": [],
+      "backupLocationSpecPreserved": true,
+      "candidateManifestSha256": "acf9b4d5d3e7dee682f6ee77f159998aaac61d42e26892f7991a470a87a222fb",
+      "candidateSafeServerArgs": [
+        "server",
+        "--uploader-type=kopia",
+        "--default-backup-storage-location=scaleway-kube-green",
+        "--default-backup-ttl=720h",
+        "--default-volumes-to-fs-backup",
+        "--repo-maintenance-job-configmap=velero-repo-maintenance"
+      ],
+      "nodeAgentImages": [
+        {
+          "image": "docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f",
+          "name": "node-agent"
+        }
+      ],
+      "omittedObjectApis": [
+        "batch/v1/Job/velero-upgrade-crds",
+        "rbac.authorization.k8s.io/v1/ClusterRole/velero-upgrade-crds",
+        "rbac.authorization.k8s.io/v1/ClusterRoleBinding/velero-upgrade-crds",
+        "v1/ServiceAccount/velero-server-upgrade-crds"
+      ],
+      "serverAndPluginImages": [
+        {
+          "image": "docker.io/velero/velero-plugin-for-aws@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750",
+          "name": "velero-plugin-for-aws"
+        },
+        {
+          "image": "docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f",
+          "name": "velero"
+        }
+      ],
+      "sourceManifestSha256": "bb23e4407495584aa87fcd29413a7914f55dbf41e7685f33ab46b3fe7eae1e74"
+    },
+    "v1.36.7": {
+      "addedObjectApis": [],
+      "backupLocationSpecPreserved": true,
+      "candidateManifestSha256": "acf9b4d5d3e7dee682f6ee77f159998aaac61d42e26892f7991a470a87a222fb",
+      "candidateSafeServerArgs": [
+        "server",
+        "--uploader-type=kopia",
+        "--default-backup-storage-location=scaleway-kube-green",
+        "--default-backup-ttl=720h",
+        "--default-volumes-to-fs-backup",
+        "--repo-maintenance-job-configmap=velero-repo-maintenance"
+      ],
+      "nodeAgentImages": [
+        {
+          "image": "docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f",
+          "name": "node-agent"
+        }
+      ],
+      "omittedObjectApis": [
+        "batch/v1/Job/velero-upgrade-crds",
+        "rbac.authorization.k8s.io/v1/ClusterRole/velero-upgrade-crds",
+        "rbac.authorization.k8s.io/v1/ClusterRoleBinding/velero-upgrade-crds",
+        "v1/ServiceAccount/velero-server-upgrade-crds"
+      ],
+      "serverAndPluginImages": [
+        {
+          "image": "docker.io/velero/velero-plugin-for-aws@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750",
+          "name": "velero-plugin-for-aws"
+        },
+        {
+          "image": "docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f",
+          "name": "velero"
+        }
+      ],
+      "sourceManifestSha256": "bb23e4407495584aa87fcd29413a7914f55dbf41e7685f33ab46b3fe7eae1e74"
+    }
+  },
+  "recordedAt": "2026-11-30T21:05:10+00:00",
+  "scope": "read-only Helm values and offline rendered candidate",
+  "sourceValuesSha256": "a7a59cf95616ab15f2f313d5915ea2ab2352845573460cc60f1b03a131ccada3"
+}

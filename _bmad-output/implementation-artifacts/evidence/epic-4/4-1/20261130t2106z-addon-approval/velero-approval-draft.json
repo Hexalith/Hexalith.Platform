@@ -1,0 +1,54 @@
+{
+  "approvalIntent": "owner approved in conversation and delegated selection of the proposed window",
+  "assignedRoles": {
+    "approver": "Administrator",
+    "executionOperator": "Codex under Administrator supervision (proposed)",
+    "incidentCommander": "Administrator",
+    "recoveryDecisionOwner": "Administrator"
+  },
+  "change": "velero",
+  "commonPending": [
+    "final exact change manifests and pre-change baseline",
+    "tested accountable recovery decision",
+    "affected workload-owner acknowledgements",
+    "signature from pinned Administrator key"
+  ],
+  "evidence": [
+    {
+      "path": "../20261130t2050z-production-signing-preparation/velero-production-render.json",
+      "sha256": "3107a58a7e4413a94298c815b4255d75b0e4d4b42fa815f0f690d855ecd629ab"
+    },
+    {
+      "path": "../20261130t2020z-hop2-rehearsal/scaleway-velero-backup-readback.json",
+      "sha256": "dae91a972bf8cba03ef989a79c5aba4dcf96e2e5a32d436d8cfeed167643195e"
+    },
+    {
+      "path": "../20261130t2106z-addon-approval/production-velero-metadata.json",
+      "sha256": "ba5357d7f5c599eea4e5c0aadbacae14f2f1d5eb1a66ff1eb05a5910c875e9a5"
+    }
+  ],
+  "exclusiveEndUtc": "2026-12-02T21:30:00Z",
+  "gateState": "closed",
+  "incidentChannel": "this ChatGPT/Codex conversation (proposed)",
+  "mutationAuthorized": false,
+  "productionCluster": "node1",
+  "proposedRecoveryBoundary": "On failure stop further changes, leave the schedule paused, retain production backups and repository metadata, and hand control to the Administrator for a tested restoration of service with compatible CRDs and repository access.",
+  "requiresCalicoPostflightBeforeStart": true,
+  "sharedEvidence": [
+    {
+      "path": "../20261130t1955z-hop2-preparation/registry-digests.tsv",
+      "sha256": "1b41aa6e82e3cfd2f29a69145222a199b9ef154407bf167e9d17abd7a9d54dd7"
+    },
+    {
+      "path": "../20261130t1955z-hop2-preparation/chart-digests.tsv",
+      "sha256": "0b4d7cb4fc1495b177532ea1059729752798ad31e657c2eb9cd361b2d52c5d54"
+    }
+  ],
+  "signed": false,
+  "sourceKubernetes": "v1.35.11",
+  "startUtc": "2026-12-02T20:15:00Z",
+  "status": "draft",
+  "story": "4.1",
+  "target": "Velero v1.19.0 with AWS plugin v1.15.0",
+  "targetHopKubernetes": "v1.36.7"
+}

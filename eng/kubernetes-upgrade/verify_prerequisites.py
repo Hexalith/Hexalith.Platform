@@ -13,9 +13,9 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shlex
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from typing import Any
 
 
@@ -195,88 +195,77 @@ def _ssh_public_key_fingerprint(key_type: str, key_b64: str) -> str | None:
     return parts[1] if len(parts) >= 2 and parts[1].startswith("SHA256:") else None
 
 
-def verify_allowed_signers_fingerprint(
+def read_pinned_allowed_signers(
     allowed_signers: Path,
     principal: str,
     namespace: str,
     expected_fingerprint: str,
-) -> tuple[bool, str]:
+) -> tuple[bytes | None, str]:
     raw = _read_regular_file(allowed_signers)
     if raw is None:
-        return False, "trust-root-missing-or-symlink"
+        return None, "trust-root-missing-or-symlink"
     try:
         lines = raw.decode("utf-8").splitlines()
     except UnicodeError:
-        return False, "trust-root-invalid-encoding"
+        return None, "trust-root-invalid-encoding"
 
-    matched = 0
+    # OpenSSH can also match wildcard entries. Give it only the entries checked here.
+    matched: list[str] = []
     for line in lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        try:
-            tokens = shlex.split(stripped)
-        except ValueError:
-            return False, "trust-root-malformed-line"
+        tokens = stripped.split(None, 4)
         if len(tokens) < 3:
-            return False, "trust-root-malformed-line"
+            return None, "trust-root-malformed-line"
         principals = tokens[0].split(",")
         if principal not in principals:
             continue
-        idx = 1
-        namespaces_opt: list[str] | None = None
-        while idx < len(tokens) and "=" in tokens[idx] and not tokens[idx].startswith(("ssh-", "sk-", "ecdsa-")):
-            opt = tokens[idx]
-            if opt.startswith("namespaces="):
-                namespaces_opt = opt.split("=", 1)[1].split(",")
-            idx += 1
-        if idx + 1 >= len(tokens):
-            return False, "trust-root-missing-key"
-        if namespaces_opt is not None and namespace not in namespaces_opt:
+        options = tokens[1]
+        namespace_option = re.search(r'(?:^|,)namespaces="([^"]+)"(?=,|$)', options)
+        if namespace_option is None:
+            return None, "trust-root-missing-namespaces-constraint"
+        if namespace not in namespace_option.group(1).split(","):
             continue
-        if namespaces_opt is None:
-            return False, "trust-root-missing-namespaces-constraint"
-        key_type, key_b64 = tokens[idx], tokens[idx + 1]
+        if re.search(r"(?:^|,)cert-authority(?=,|$)", options, re.IGNORECASE | re.ASCII):
+            return None, "trust-root-certificate-authority-not-permitted"
+        if len(tokens) < 4:
+            return None, "trust-root-missing-key"
+        _, _, key_type, key_b64 = tokens[:4]
         fp = _ssh_public_key_fingerprint(key_type, key_b64)
         if fp != expected_fingerprint:
-            return False, "trust-root-fingerprint-mismatch"
-        matched += 1
+            return None, "trust-root-fingerprint-mismatch"
+        matched.append(" ".join(tokens[:4]))
 
-    if matched == 0:
-        return False, "trust-root-no-matching-entry"
-    return True, "verified"
+    if not matched:
+        return None, "trust-root-no-matching-entry"
+    return ("\n".join(matched) + "\n").encode("utf-8"), "verified"
 
 
 def verify_ssh_signature_bytes(
-    allowed_signers: Path,
+    pinned_signers: bytes,
     principal: str,
     namespace: str,
     payload_bytes: bytes,
-    sig_path: Path,
+    signature: bytes | None,
 ) -> tuple[bool, str]:
-    if allowed_signers.is_symlink() or not allowed_signers.is_file():
-        return False, "missing-or-symlink:allowed_signers"
-    if sig_path.is_symlink() or not sig_path.is_file():
-        return False, f"missing-or-symlink:{sig_path.name}"
+    if signature is None:
+        return False, "signature-missing-or-unreadable"
     try:
-        proc = subprocess.run(
-            [
-                "ssh-keygen",
-                "-Y",
-                "verify",
-                "-f",
-                str(allowed_signers),
-                "-I",
-                principal,
-                "-n",
-                namespace,
-                "-s",
-                str(sig_path),
-            ],
-            input=payload_bytes,
-            capture_output=True,
-            timeout=15,
-        )
+        with TemporaryDirectory(prefix="hexalith-upgrade-verify-") as temporary:
+            allowed_signers = Path(temporary) / "allowed_signers"
+            sig_path = Path(temporary) / "evidence.sig"
+            allowed_signers.write_bytes(pinned_signers)
+            sig_path.write_bytes(signature)
+            proc = subprocess.run(
+                [
+                    "ssh-keygen", "-Y", "verify", "-f", str(allowed_signers),
+                    "-I", principal, "-n", namespace, "-s", str(sig_path),
+                ],
+                input=payload_bytes,
+                capture_output=True,
+                timeout=15,
+            )
     except (OSError, subprocess.SubprocessError) as exc:
         return False, f"ssh-keygen-error:{type(exc).__name__}"
     if proc.returncode != 0:
@@ -294,9 +283,10 @@ def verify_story_40(
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
     reasons: list[str] = []
-    trust_ok, trust_msg = verify_allowed_signers_fingerprint(
+    pinned_signers, trust_msg = read_pinned_allowed_signers(
         allowed_signers, principal, namespace, expected_fingerprint
     )
+    trust_ok = pinned_signers is not None
     if not trust_ok:
         reasons.append(f"story-4.0-trust-root-invalid:{trust_msg}")
 
@@ -325,9 +315,9 @@ def verify_story_40(
         entry["sha256"] = sha256_bytes(raw)
         if sig_raw is not None:
             entry["signatureSha256"] = sha256_bytes(sig_raw)
-        if trust_ok:
+        if pinned_signers is not None:
             sig_ok, sig_msg = verify_ssh_signature_bytes(
-                allowed_signers, principal, namespace, raw, sig_path
+                pinned_signers, principal, namespace, raw, sig_raw
             )
         else:
             sig_ok, sig_msg = False, f"trust-root-rejected:{trust_msg}"
@@ -496,9 +486,10 @@ def verify_story_427(
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
     reasons: list[str] = []
-    trust_ok, trust_msg = verify_allowed_signers_fingerprint(
+    pinned_signers, trust_msg = read_pinned_allowed_signers(
         allowed_signers, principal, namespace, expected_fingerprint
     )
+    trust_ok = pinned_signers is not None
     if not trust_ok:
         reasons.append(f"story-4.27-trust-root-invalid:{trust_msg}")
 
@@ -530,9 +521,9 @@ def verify_story_427(
         entry["sha256"] = sha256_bytes(raw)
         if sig_raw is not None:
             entry["signatureSha256"] = sha256_bytes(sig_raw)
-        if trust_ok:
+        if pinned_signers is not None:
             sig_ok, sig_msg = verify_ssh_signature_bytes(
-                allowed_signers, principal, namespace, raw, sig_path
+                pinned_signers, principal, namespace, raw, sig_raw
             )
         else:
             sig_ok, sig_msg = False, f"trust-root-rejected:{trust_msg}"
@@ -906,12 +897,12 @@ def verify_procedures(
 
         sig_path = procedure_signature or Path(f"{succ_path}.sig")
         if allowed_signers is not None:
-            trust_ok, _ = verify_allowed_signers_fingerprint(
+            pinned_signers, _ = read_pinned_allowed_signers(
                 allowed_signers, principal, namespace, expected_fingerprint
             )
-            if trust_ok:
+            if pinned_signers is not None:
                 succ_sig_valid, _ = verify_ssh_signature_bytes(
-                    allowed_signers, principal, namespace, succ_raw, sig_path
+                    pinned_signers, principal, namespace, succ_raw, _read_regular_file(sig_path)
                 )
 
     # An external approval is valid only for the immutable runbook approved in the
@@ -958,10 +949,10 @@ def verify_hop1_closeout(
     else:
         principal = PINNED_ADMIN_PRINCIPAL
         namespace = "hexalith-upgrade"
-        trust_ok, _ = verify_allowed_signers_fingerprint(
+        pinned_signers, _ = read_pinned_allowed_signers(
             allowed_signers, principal, namespace, expected_fingerprint
         )
-        if not trust_ok:
+        if pinned_signers is None:
             reasons.append("hop-1-closeout-trust-root-invalid")
         for name, pinned_digest in (
             ("minor-hop-1.34-to-1.35.json", HOP_1_OUTCOME_SHA256),
@@ -975,9 +966,10 @@ def verify_hop1_closeout(
                 document = _load_json_object(raw)
                 if document is not None:
                     recorded = parse_timestamp(document.get("recordedAt"))
-                if trust_ok:
+                if pinned_signers is not None:
                     signature_valid, _ = verify_ssh_signature_bytes(
-                        allowed_signers, principal, namespace, raw, directory / f"{name}.sig"
+                        pinned_signers, principal, namespace, raw,
+                        _read_regular_file(directory / f"{name}.sig"),
                     )
             accepted = (
                 signature_valid and digest == pinned_digest

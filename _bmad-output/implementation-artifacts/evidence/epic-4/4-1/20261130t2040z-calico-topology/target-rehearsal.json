@@ -1,0 +1,17 @@
+{
+  "bgpPeers": 0,
+  "birdReadinessPassed": true,
+  "calico": "v3.32.4",
+  "clusterRole": "target",
+  "coreDnsAndCalicoAggregatedApiAvailable": true,
+  "guestKernel": "6.8.0-147-generic",
+  "ipipTunnelDevice": "tunl0",
+  "ipvsKernelServiceEntryVerified": true,
+  "isolatedClusterAndVmCleanupVerified": true,
+  "kubelet": "v1.36.7",
+  "kubernetesApiServer": "v1.36.7",
+  "runtime": "isolated kind nodes inside disposable Ubuntu VM",
+  "syntheticIngressPolicyAllowDenyAllowPassed": true,
+  "tigeraOperator": "v1.42.8",
+  "typhaRolloutPassed": true
+}

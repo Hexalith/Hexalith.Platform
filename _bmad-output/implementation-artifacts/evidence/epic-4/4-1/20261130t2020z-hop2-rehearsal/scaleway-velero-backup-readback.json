@@ -1,0 +1,159 @@
+{
+  "bucket": "hexalith-valero-backups-qua",
+  "checkedAt": "2026-11-30T20:35:54+00:00",
+  "objects": [
+    {
+      "bytes": 27,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-itemoperations.json.gz",
+      "sha256": "d05c86eca11db89e32b982040ed1adf321a02f1985a8b8cb483479f63bdcedfb",
+      "version": "1796070906464789"
+    },
+    {
+      "bytes": 4188,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-logs.gz",
+      "sha256": "8f1f62c70a587dad391e3c8c020625071545bca34f74b8aee7ed6be3cefce9ac",
+      "version": "1796070903127616"
+    },
+    {
+      "bytes": 872,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-podvolumebackups.json.gz",
+      "sha256": "11402141e88d28b5494913bbf1de924dac8987ed098ef9aee9933cd14a1ea679",
+      "version": "1796070905547544"
+    },
+    {
+      "bytes": 273,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-resource-list.json.gz",
+      "sha256": "91fd04109efa49f0abe1cb4b4481867049583c2aee6a55364b19a10a81e9d480",
+      "version": "1796070906722908"
+    },
+    {
+      "bytes": 49,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-results.gz",
+      "sha256": "826d4e97e362777095f8bb8f0107070ca07a9ec8cb453aadea48875e84acac0c",
+      "version": "1796070904274377"
+    },
+    {
+      "bytes": 404,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-volumeinfo.json.gz",
+      "sha256": "ea228f186286c52fffb7ee52da1837dc9ddb9fd3ff788c8fa4c4156b3cc5410a",
+      "version": "1796070904695533"
+    },
+    {
+      "bytes": 29,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch-volumesnapshots.json.gz",
+      "sha256": "d72ce67d377ff56fa9d3f85067986ec0fbb3551525419a726f07658f058cbf9b",
+      "version": "1796070906093855"
+    },
+    {
+      "bytes": 5841,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/scw-cross-patch.tar.gz",
+      "sha256": "d6ce31d0456d9d0b6792abfc5d4371678d2cd0fd876f3625ae5ebebdd16c55e2",
+      "version": "1796070903900680"
+    },
+    {
+      "bytes": 3411,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/velero-backup.json",
+      "sha256": "1b9f34142701427b3c6dee3601cc311f8471e0cb8e38fa3b8ffc99fa0e4b940c",
+      "version": "1796070907400738"
+    },
+    {
+      "bytes": 3171,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/backups/scw-cross-patch/velero-backup.json",
+      "sha256": "ba6e0ed2a3cd48e24f35539367296b1f153f0beeaa281815d1d3c26c6da8e117",
+      "version": "1796070903521694"
+    },
+    {
+      "bytes": 689,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/_log_20261130203444_3f1d_1796070885_1796070886_1_92153f6c71af88ed6cdd7217e6492bd2",
+      "sha256": "f36f1080331d33f83cd8357624dac07e9c9d6ac3bc0f9be2689393eea8d1fdd4",
+      "version": "1796070886389055"
+    },
+    {
+      "bytes": 1106,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/_log_20261130203451_841f_1796070892_1796070895_1_ab52985f1e57729116d9d6847ca9b5a7",
+      "sha256": "fa5dda562ff421b05d91637a8157c4081ecb79fc0f8eea123864c83250892194",
+      "version": "1796070896045075"
+    },
+    {
+      "bytes": 30,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/kopia.blobcfg",
+      "sha256": "f931d951c7dfede4faec343279e391946693a0656e7834332aca3701c01d8e95",
+      "version": "1796070882165215"
+    },
+    {
+      "bytes": 1135,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/kopia.repository",
+      "sha256": "0c106ca5f25d4de7d608cf48571c2d881763e37222e95a26335460f7ad180bca",
+      "version": "1796070882676227"
+    },
+    {
+      "bytes": 4298,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/pc0e0e0e089456c673611e666b611398c-s9f262e996bab1e51147",
+      "sha256": "d0826ac5e9c9e9895571588d8def96ff6ef35ecc860f203c92c693022c3d72ea",
+      "version": "1796070894179313"
+    },
+    {
+      "bytes": 4331,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/q823ad48ae65b399802df3a744f5c8c33-s9f262e996bab1e51147",
+      "sha256": "221da7aa18e533351635dbb2f2d2e20e868a9a878d62d6e9288c4e08e72a4d41",
+      "version": "1796070894567276"
+    },
+    {
+      "bytes": 4298,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/qa1bc7145ad978c34a840e156969defdb-s93819977f15de135147",
+      "sha256": "836bb1f20a0f5d0876507fa335ad438da49f9c94a8fdef57e04237c9ea43e7f9",
+      "version": "1796070885668465"
+    },
+    {
+      "bytes": 4298,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/qd40d503a6b59aceeac7406979a31c3c0-s72d4a7590d3e0cd3147",
+      "sha256": "4bf6370577f71b64cc7182ac9baecf157a73843efe5019d1bfbc5838ff2145d4",
+      "version": "1796070892542698"
+    },
+    {
+      "bytes": 194,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/s43999036f6fc045b8fefc186128da011-s9f262e996bab1e51147",
+      "sha256": "ad666c9212bc619b18aa45e6e8791da284817e10a3e18cb96de1f198122751b2",
+      "version": "1796070893815413"
+    },
+    {
+      "bytes": 194,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/s761375d4c5a30b434cc76fa0d63f77ef-s93819977f15de135147",
+      "sha256": "2afecd3ed16b4836249722b5eae681f04d152d4b4551afaea0f3d659b2bbd907",
+      "version": "1796070885445034"
+    },
+    {
+      "bytes": 194,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/s97c6c5f4631a2a99c989cf0a5a5f1510-s72d4a7590d3e0cd3147",
+      "sha256": "372b06690e80d8bde296a0543a8fccd8bef294139228542870c8e5b51139bcca",
+      "version": "1796070892451075"
+    },
+    {
+      "bytes": 59,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/udmrepo.Repository",
+      "sha256": "90ed1f5b33134d2a68b0761e6e99458c2d50e86da34d873aa201a5127fe144e2",
+      "version": "1796070886855198"
+    },
+    {
+      "bytes": 268,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/xn0_7b408fbc6f5a62a74e1e73ac34a4f08b-s9f262e996bab1e51147-c1",
+      "sha256": "7d99d8ffa12fc035c069105b129ac9ee57a7110e18d145cf3dc39ba5d8af292b",
+      "version": "1796070894979117"
+    },
+    {
+      "bytes": 143,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/xn0_964f60b0ecca200d0657a1fb8de35819-s72d4a7590d3e0cd3147-c1",
+      "sha256": "5704ad6024218cab48f4f9fac0a47e4461512c0f0e8b56b8c8b875a6f2f9220c",
+      "version": "1796070893046765"
+    },
+    {
+      "bytes": 143,
+      "key": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/kopia/hx41-fixture/xn0_a035fda7611893923e9c97d07ac66d58-s93819977f15de135147-c1",
+      "sha256": "aa4ec93fe04b5b6087f87ee685c1703e535243235ca492885e128f7b7c0732e6",
+      "version": "1796070886011003"
+    }
+  ],
+  "prefix": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/",
+  "separateIdentityReadback": true,
+  "versionedAes256": true
+}

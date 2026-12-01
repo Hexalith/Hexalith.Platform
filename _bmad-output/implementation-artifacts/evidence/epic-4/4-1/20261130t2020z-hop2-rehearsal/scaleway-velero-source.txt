@@ -1,0 +1,26 @@
+kubeadm: OK
+kubelet: OK
+kubectl: OK
+sha256:b41af3d4f0ecff1af2a1e01ae73861e7eb7ff29d5590fae97be6908b0881383f
+"v1.35.11"
+"v1.35.11"
+namespace/velero created
+docker.io/velero/velero-plugin-for-aws@sha256:0751144c1c8e52d52c48717fbd13ad5a3061e612ae4d7ad744a946cd5b139d1a
+docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab
+docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab
+backupstoragelocation.velero.io/synthetic condition met
+namespace/hx41-fixture created
+persistentvolumeclaim/data created
+pod/fixture created
+pod/fixture condition met
+backup.velero.io/scw-cross-patch created
+backup.velero.io/scw-cross-patch condition met
+[
+  {
+    "phase": "Completed",
+    "uploader": "kopia"
+  }
+]
+Deleting cluster "hx41-scw-source" ...
+Deleted nodes: ["hx41-scw-source-control-plane"]
+Local cleanup verified

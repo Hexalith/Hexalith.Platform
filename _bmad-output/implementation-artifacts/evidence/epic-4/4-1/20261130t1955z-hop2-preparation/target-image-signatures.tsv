@@ -1,0 +1,4 @@
+registry.k8s.io/kube-apiserver@sha256:cf44a1d6e7ba77f40b8da0efd33f7de0b4adb5e519bba67d553542a12d45b6c6	verified image signature
+registry.k8s.io/kube-controller-manager@sha256:3c98b248dbb649ddd420d11281158a1c4ed8037fc88e8ca5d52d582f8718ddcf	verified image signature
+registry.k8s.io/kube-scheduler@sha256:740ab45d9f481f29744beaa0452f311e3a2bf53db248cfa639b5f5af2353dcfc	verified image signature
+registry.k8s.io/kube-proxy@sha256:17f94a2a5cc35e8fc7c3272ea1f55dc281ff963156dec3f76fd9764d30967838	verified image signature

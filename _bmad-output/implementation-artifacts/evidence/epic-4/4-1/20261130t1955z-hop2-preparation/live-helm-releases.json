@@ -1,0 +1,26 @@
+[
+  {
+    "name": "calico",
+    "namespace": "tigera-operator",
+    "revision": "1",
+    "chart": "tigera-operator-v3.31.3",
+    "app_version": "v3.31.3",
+    "status": "deployed"
+  },
+  {
+    "name": "localpv-provisioner",
+    "namespace": "kube-system",
+    "revision": "1",
+    "chart": "localpv-provisioner-4.4.0",
+    "app_version": "4.4.0",
+    "status": "deployed"
+  },
+  {
+    "name": "velero",
+    "namespace": "velero",
+    "revision": "3",
+    "chart": "velero-12.1.0",
+    "app_version": "1.18.1",
+    "status": "deployed"
+  }
+]

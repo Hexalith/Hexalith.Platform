@@ -1,0 +1,28 @@
+{
+  "acl": "owner-only",
+  "bucket": "hexalith-valero-backups-qua",
+  "bucketPolicySha256": "7616b42bcf3a3fdb8b19520a96b287e3d14fbcfe69ac6698ef52536a69ffae32",
+  "defaultEncryption": "AES256",
+  "endpoint": "https://s3.fr-par.scw.cloud",
+  "independentVersionReadbackPassed": true,
+  "prefix": "qualification/story-4-1/20261130t2020z/",
+  "productionBucketChanged": false,
+  "productionClusterChanged": false,
+  "project": "hexalith-velero-qualification",
+  "projectId": "75f48303-c3da-4bf4-b45b-c216d670e624",
+  "providerCanaryCleanupPassed": true,
+  "providerCanarySha256": "474acb4ec1e26ac663fa915bc914f9a608ffca75fef530f6ba01bc6045fdc7d2",
+  "providerCanaryVersion": "1796070660671076",
+  "region": "fr-par",
+  "runnerApplication": "hexalith-velero-qualification-runner",
+  "runnerApplicationId": "d1235f4d-f1dd-40d7-9a8e-031b68c49420",
+  "runnerExpiresAt": "2026-12-01T20:31:00Z",
+  "runnerPolicyId": "15949626-ad17-4e5e-b24a-4996e1e3f78a",
+  "runnerProjectPermissionSets": [
+    "ObjectStorageBucketsRead",
+    "ObjectStorageObjectsDelete",
+    "ObjectStorageObjectsRead",
+    "ObjectStorageObjectsWrite"
+  ],
+  "versioning": "Enabled"
+}

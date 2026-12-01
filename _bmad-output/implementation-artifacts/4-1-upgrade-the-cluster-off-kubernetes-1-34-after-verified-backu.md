@@ -249,6 +249,18 @@ Story 4.1 remains `in-progress` for the Administrator-selected `1.36.x` target. 
 
 The [unsigned V3 procedure draft](../../eng/kubernetes-upgrade/MAINTENANCE-V3.md) binds the accepted retirement and signed first-hop closeout to the proposed `1.35 → 1.36` procedure. It carries forward the cordoned Typha/CoreDNS recovery ordering, Dapr Sentry/Placement startup dependency, and isolated workload identity-provider dependency. Local verification authenticated both signed first-hop outcome records and the original Story 4.27 acceptance at its signed time. The Hop 2 readiness receipt still requires fresh recovery, compatibility, storage and workload evidence and Administrator approval. Hop 2 remains closed and story status stays `in-progress`.
 
+## Hop 2 qualification checkpoint
+
+The [2026-11-30 qualification packet](evidence/epic-4/4-1/20261130t1955z-hop2-preparation/summary.md) matches the live `v1.35.11` node and cluster identity to signed evidence and selects `v1.36.7` with verified artifacts. Isolated tests passed on both exact patches for Calico `v3.32.4`, Velero `v1.19.0` with AWS plugin `v1.15.0`, and installed OpenEBS LocalPV `4.4.0`. The historical Velero backup disposition, effective manifests, the direct host preflight, and fresh proofs require follow-up. The add-on decisions and V3 hop approval are pending.
+
+The [isolated qualification follow-up](evidence/epic-4/4-1/20261130t2020z-hop2-rehearsal/summary.md) records the Velero CRD apply rehearsal and recovery on `v1.36.7` with Velero `v1.19.0` from a `v1.35.11` / Velero `v1.18.1` Kopia backup in the dedicated Scaleway bucket.
+
+The [Calico topology rehearsal](evidence/epic-4/4-1/20261130t2040z-calico-topology/summary.md) passed IPIP/BGP and IPVS checks on both exact patches. The `v1.35.11` rollout used the Typha hold and all 70 sampled Service requests succeeded. Its offline render records the CRD and default changes that the approved production manifests must cover.
+
+The [production signing packet](evidence/epic-4/4-1/20261130t2050z-production-signing-preparation/summary.md) and [approval drafts](evidence/epic-4/4-1/20261130t2106z-addon-approval/summary.md) record the Velero candidate render, the retained Kopia history and the proposed December 2 add-on windows. The separate Calico and Velero decisions still need the exact manifests, rechecked baselines, tested recovery decisions and Administrator signatures. A passing Calico postflight is required before Velero starts.
+
+A local recheck authenticated the retained Story 4.0 evidence and exact V2 approval at the first-hop gate time, then authenticated the signed first-hop closeout and historical Story 4.27 acceptance at the current time. All six checksum ledgers from first-hop closeout through the add-on approval drafts passed. The verifier now restricts SSH verification to the pinned Administrator key. Hop 2 remains closed pending add-on postflight, fresh recovery, live preflight, compatibility, storage and workload proofs, and signed V3 and Hop 2 approval.
+
 ## Review Triage Log
 
 | # | Reviewer | Location | Verdict | Route | Evidence |

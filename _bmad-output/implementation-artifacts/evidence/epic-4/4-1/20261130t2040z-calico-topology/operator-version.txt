@@ -1,0 +1,2 @@
+Operator: v1.42.8
+Calico: v3.32.4

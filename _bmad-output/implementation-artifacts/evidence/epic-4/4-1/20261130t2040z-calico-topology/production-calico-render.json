@@ -1,0 +1,96 @@
+{
+  "collectedAt": "2026-11-30T20:44:15+00:00",
+  "liveNetworkShape": {
+    "bgp": "Enabled",
+    "currentImageSet": null,
+    "dataplane": "Iptables",
+    "encapsulation": [
+      "IPIP"
+    ],
+    "registry": "docker.io"
+  },
+  "namespace": "tigera-operator",
+  "patches": {
+    "v1.35.11": {
+      "addedObjectApis": [
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/clusternetworkpolicies.policy.networking.k8s.io",
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/istios.operator.tigera.io"
+      ],
+      "calicoApiServerObjectRetained": true,
+      "candidateAdmissionPolicyOrWebhookKinds": [],
+      "candidateManifestSha256": {
+        "candidate-crds.v1.35.11.yaml": "4d03d2f286c8a3876d2652072ebda1b3559867911e76e3d317fd373266ea5689",
+        "tigera-operator-v3.32.4.tgz.v1.35.11.yaml": "c03f8fbdbecb7487b0122643d79f73afd3a3a8c2fee395285111cc7fd4291daa"
+      },
+      "helmInstallationChangedTopLevelFields": [
+        "controlPlaneNodeSelector",
+        "controlPlaneReplicas",
+        "controlPlaneTolerations",
+        "nonPrivileged"
+      ],
+      "omittedObjectApis": [
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/adminnetworkpolicies.policy.networking.k8s.io",
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/baselineadminnetworkpolicies.policy.networking.k8s.io"
+      ],
+      "operatorImages": {
+        "candidate": "quay.io/tigera/operator:v1.42.8",
+        "source": "quay.io/tigera/operator:v1.40.3"
+      },
+      "sourceManifestSha256": {
+        "tigera-operator-v3.31.3.tgz.v1.35.11.yaml": "b6dee02bc019a01e4cc65be25072cde04c890dde4388a2c306dc371da2d67d4f"
+      }
+    },
+    "v1.36.7": {
+      "addedObjectApis": [
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/clusternetworkpolicies.policy.networking.k8s.io",
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/istios.operator.tigera.io"
+      ],
+      "calicoApiServerObjectRetained": true,
+      "candidateAdmissionPolicyOrWebhookKinds": [],
+      "candidateManifestSha256": {
+        "candidate-crds.v1.36.7.yaml": "4d03d2f286c8a3876d2652072ebda1b3559867911e76e3d317fd373266ea5689",
+        "tigera-operator-v3.32.4.tgz.v1.36.7.yaml": "c03f8fbdbecb7487b0122643d79f73afd3a3a8c2fee395285111cc7fd4291daa"
+      },
+      "helmInstallationChangedTopLevelFields": [
+        "controlPlaneNodeSelector",
+        "controlPlaneReplicas",
+        "controlPlaneTolerations",
+        "nonPrivileged"
+      ],
+      "omittedObjectApis": [
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/adminnetworkpolicies.policy.networking.k8s.io",
+        "apiextensions.k8s.io/v1/CustomResourceDefinition/baselineadminnetworkpolicies.policy.networking.k8s.io"
+      ],
+      "operatorImages": {
+        "candidate": "quay.io/tigera/operator:v1.42.8",
+        "source": "quay.io/tigera/operator:v1.40.3"
+      },
+      "sourceManifestSha256": {
+        "tigera-operator-v3.31.3.tgz.v1.36.7.yaml": "b6dee02bc019a01e4cc65be25072cde04c890dde4388a2c306dc371da2d67d4f"
+      }
+    }
+  },
+  "releaseValuesSha256": "a99fec13dea43e81d91bac05702f8b457092f9b6bbfbf083760964d891b382ad",
+  "renderedInstallationDefaultChanges": {
+    "candidate": {
+      "controlPlaneNodeSelector": {},
+      "controlPlaneReplicas": 2,
+      "controlPlaneTolerations": [],
+      "nonPrivileged": "Disabled"
+    },
+    "live": {
+      "controlPlaneNodeSelector": null,
+      "controlPlaneReplicas": 2,
+      "controlPlaneTolerations": null,
+      "nonPrivileged": "Disabled"
+    },
+    "source": {
+      "controlPlaneNodeSelector": null,
+      "controlPlaneReplicas": null,
+      "controlPlaneTolerations": null,
+      "nonPrivileged": null
+    }
+  },
+  "scope": "read-only Helm values and offline template renders without admission or mutation",
+  "sourceRelease": "calico"
+}

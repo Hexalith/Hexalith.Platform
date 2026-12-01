@@ -1,0 +1,41 @@
+{
+  "calicoSettings": {
+    "bgp": "Enabled",
+    "cni": "Calico",
+    "dataplane": "Iptables",
+    "ipam": "Calico",
+    "poolEncapsulations": [
+      "IPIP"
+    ],
+    "variant": "Calico"
+  },
+  "checkedAt": "2026-11-30T20:13:19+00:00",
+  "externalEtcdApiReadiness": [
+    "[+]etcd ok",
+    "[+]etcd-readiness ok"
+  ],
+  "identity": {
+    "clusterMatchesSignedRetirement": true,
+    "nodeMatchesSignedHop1": true
+  },
+  "kubeProxyMode": "ipvs",
+  "kubeadmConfiguration": {
+    "apiVersion": "kubeadm.k8s.io/v1beta4",
+    "dns": {
+      "imageRepository": "registry.k8s.io/coredns",
+      "imageTag": "v1.13.1"
+    },
+    "externalEtcd": true,
+    "kubernetesVersion": "v1.35.11"
+  },
+  "kubeletCgroupDriver": "systemd",
+  "liveGitRepoVolumeUses": 0,
+  "liveServicesWithExternalIPs": 0,
+  "openebsHelper": "docker.io/openebs/linux-utils:4.3.0",
+  "veleroFlags": [
+    "--uploader-type=kopia",
+    "--default-backup-ttl=720h",
+    "--default-volumes-to-fs-backup",
+    "--repo-maintenance-job-configmap=velero-repo-maintenance"
+  ]
+}

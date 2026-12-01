@@ -1,0 +1,5879 @@
+{
+  "cnpg": [
+    {
+      "imageName": "docker.io/library/postgres:15.15@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+      "instances": 2,
+      "kind": "Cluster",
+      "name": "keycloak-postgres",
+      "namespace": "keycloak",
+      "phase": "Cluster in healthy state",
+      "readyInstances": 2,
+      "uidSha256": "54dbabb66d72eb4c156c57e8f2a0cc3d20c8fe3221aa43162a3f5d6ce133ff5d"
+    }
+  ],
+  "collectedAt": "2026-11-30T19:58:22+00:00",
+  "context": "jpiquot@local",
+  "controllers": [
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/apiserver:v3.31.3",
+          "name": "calico-apiserver"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "calico-apiserver",
+      "namespace": "calico-system",
+      "replicas": 2,
+      "status": {
+        "availableReplicas": 2,
+        "readyReplicas": 2
+      },
+      "uidSha256": "e53752405d0fa734371e879edff8736e14d4ff84351d9af994cc433d8a444312"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/kube-controllers:v3.31.3",
+          "name": "calico-kube-controllers"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "calico-kube-controllers",
+      "namespace": "calico-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "edb67efd206d593f038ccb075d6ec6a6b5b92223fa0bae1d1c4554d7bfd8c5bf"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/typha:v3.31.3",
+          "name": "calico-typha"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "calico-typha",
+      "namespace": "calico-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "991a573abfb8de225ed395448297b4d64780d250035ac07c419dcdd27b5baef0"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/goldmane:v3.31.3",
+          "name": "goldmane"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "goldmane",
+      "namespace": "calico-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "c7c137673cb914598f61c22ec6350492d50d8fcd4527474a04b21784d8ad65a9"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/whisker:v3.31.3",
+          "name": "whisker"
+        },
+        {
+          "image": "docker.io/calico/whisker-backend:v3.31.3",
+          "name": "whisker-backend"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "whisker",
+      "namespace": "calico-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "d65680997260678d4468b61b1ca529af42c35daa1f33dc63bd3370e90a291574"
+    },
+    {
+      "appVersion": "v1.21.2",
+      "chart": "cert-manager-v1.21.2",
+      "helmRelease": "cert-manager",
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-controller:v1.21.2@sha256:70f532fd9cfde0b09d55687200942399d89838bc2d5d5b45152eb799a15912b8",
+          "name": "cert-manager-controller"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "cert-manager",
+      "namespace": "cert-manager",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "145bd929ff3354c3a8d92759290330a18bbdc52a8147da55948d532d063d52b9"
+    },
+    {
+      "appVersion": "v1.21.2",
+      "chart": "cert-manager-v1.21.2",
+      "helmRelease": "cert-manager",
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-cainjector:v1.21.2@sha256:c85268c64f2e0e76684bf5fe8906caff34b82523561c6affe0fae3546bd87562",
+          "name": "cert-manager-cainjector"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "cert-manager-cainjector",
+      "namespace": "cert-manager",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "e4e50969338c2c6efeb2ef9b619a1e450f810b7e42676865f0f7ae584b6b4a52"
+    },
+    {
+      "appVersion": "v1.21.2",
+      "chart": "cert-manager-v1.21.2",
+      "helmRelease": "cert-manager",
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-webhook:v1.21.2@sha256:a60e2dac46dbb8a7f3df95c54ce941012f54c2fe022f0ee55aaa1ab40ed957ae",
+          "name": "cert-manager-webhook"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "cert-manager-webhook",
+      "namespace": "cert-manager",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "3f85d71d9574318cf77580ee2ef94769bfb8d9e68d72797b9a7c3694bcd99a98"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.15.0@sha256:563c680fe7fda3466ca2b1f55a1397ed2ddc9e760360107dd7724f1959c1a536",
+          "name": "barman-cloud"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "barman-cloud",
+      "namespace": "cnpg-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "ee4444e2b6cd93a28e368e20ec02e7a1b51d33e99ebbc4e3196f04d542e20a64"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "ghcr.io/cloudnative-pg/cloudnative-pg:1.30.0@sha256:a2701eb97cdd2a34b1fdb2cb51987f544b706e40bec72ae7146cd8580efefebb",
+          "name": "manager"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "cnpg-controller-manager",
+      "namespace": "cnpg-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "56c0b5649f603d3702d04d8419e87ba0da2aca5009fc016c7422cccd67ca8667"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [
+        {
+          "image": "ghcr.io/dapr/operator:1.19.2",
+          "name": "dapr-operator"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "dapr-operator",
+      "namespace": "dapr-system",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "56edf699597b9a7f3c7e0adaa456f5d4178e2f8e5380e659637596c18952fcd6"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [
+        {
+          "image": "ghcr.io/dapr/sentry:1.19.2",
+          "name": "dapr-sentry"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "dapr-sentry",
+      "namespace": "dapr-system",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "6bf826b1baf4ec7f394c76d8329683d0c8f98ba70cb11d2a84de943995814199"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [
+        {
+          "image": "ghcr.io/dapr/injector:1.19.2",
+          "name": "dapr-sidecar-injector"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "dapr-sidecar-injector",
+      "namespace": "dapr-system",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "30f2183cf3965e5879696a142d08b452794f4fda0e0125d44f97b7e2ca377403"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/ext-secrets-1-eventstore@sha256:7cc365ff65351070e7156fef2ab858ff26a05943985b532b838b33ffc39878c1",
+          "name": "eventstore"
+        },
+        {
+          "image": "ghcr.io/dapr/daprd:1.18.1",
+          "name": "daprd"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "eventstore",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "80fb140521f0daf4722a939460419dff330af4a81d0caea731bb6df8b81bd614"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/ext-secrets-1-custody@sha256:864428d5dc8405b7b1f1f450102ebe6ecd311a27ab9fd0b57e386c7391ddfc64",
+          "name": "custody"
+        },
+        {
+          "image": "ghcr.io/dapr/daprd:1.19.2@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "ext-secrets-1-custody",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "ac265451ed2180dcdf4d091e8ec955dcaf6058f72bfff1d1dc1f266b0b3e297b"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/ext-secrets-1-inventory@sha256:ee870e6be7b043268e8452a9fa65aa16424146d33cb34f4dc39c052a1cc34b8e",
+          "name": "inventory"
+        },
+        {
+          "image": "ghcr.io/dapr/daprd:1.19.2@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "inventory",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "42bc0534f4ae414a9de238126442f1952d7e30ed57963031c69b4af8ba5fc6c3"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+          "name": "registry-idp"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "registry-idp",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "cbf83ecc6d2825f24fb4b44cbb7e958b10de1db95fa4db4b907e787d23579685"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/ext-secrets-1-tenants@sha256:d2e67a06bacf9f88e30270cb5f47a8de8bc6b568d3bcf1b5831eb908cdf8fd0b",
+          "name": "tenants"
+        },
+        {
+          "image": "ghcr.io/dapr/daprd:1.18.1",
+          "name": "daprd"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "tenants",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "cdf08066958a7ee181be11679a40747fdb21d1693c0ffed63ad2862bbdd4d527"
+    },
+    {
+      "appVersion": "12.13.2",
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "workspace-init"
+        },
+        {
+          "image": "data.forgejo.org/forgejo/runner@sha256:eb6e7bc21973382d261e6eb883dbd27b8cb56939d33a3bfd79a1352b7f9a33a0",
+          "name": "runner"
+        },
+        {
+          "image": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "dind"
+        },
+        {
+          "image": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "docker-gc"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "forgejo-runner",
+      "namespace": "forgejo-runner",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "1aa77b102ca37cc1814685da2b85b5eae90bdd87d30089a8db846fa6064709ad"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "codeberg.org/forgejo/forgejo:16.0.5@sha256:cf5f5ae6acf2ababca0ee3d255705b83a47f35b25e07fc931d694d60664053fe",
+          "name": "forgejo"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "forgejo",
+      "namespace": "forgejo",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "a4f5b37df7d90303bcf1f1c4a087ce4925058bbc27bcf03d357de47f4b32495e"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/memories@sha256:71e49b6e806ec2fa7c221e58600ba02115693923db05915663396be01b1c042c",
+          "name": "memories"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "memories",
+      "namespace": "hexalith-memories",
+      "replicas": 2,
+      "status": {
+        "availableReplicas": 2,
+        "readyReplicas": 2
+      },
+      "uidSha256": "c095094cb75f5d4ec449a7f37cded0653dfb978711e4f4b3bb2c16bacb59a0bb"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/memories-access-telemetry@sha256:b3790e08c0091dfb723f6819e4706a6b1ef36a051b8c4afe38f5e362c5bdf8ea",
+          "name": "lifecycle"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "memories-access-telemetry",
+      "namespace": "hexalith-memories",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "1ce63805627861249f82ae36f409675e20c2651b3ac1765d4b511af3f81c4d7f"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/memories-access-telemetry-clock@sha256:50413b716ca051fad7c4d68119527a1fc5f64c566eea22827769fd85d9de4c70",
+          "name": "clock"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "memories-access-telemetry-clock",
+      "namespace": "hexalith-memories",
+      "replicas": 0,
+      "status": {},
+      "uidSha256": "b0c0da67e5a79eca4ff62895cbe2c46bb942af5ff24931256e171ffb779f86ea"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/memories-mcp@sha256:4d5cd738a89fdca71b7202d7661cecea8bab6b6e45d4fe505670cf7287205bb7",
+          "name": "memories-mcp"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "memories-mcp",
+      "namespace": "hexalith-memories",
+      "replicas": 2,
+      "status": {
+        "availableReplicas": 2,
+        "readyReplicas": 2
+      },
+      "uidSha256": "5a4d692f2bb50f64d585b8be0f7c2f23def8ccdfdc93ea9a118846ffb3435711"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+          "name": "keycloak"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "keycloak",
+      "namespace": "keycloak",
+      "replicas": 2,
+      "status": {
+        "availableReplicas": 2,
+        "readyReplicas": 2
+      },
+      "uidSha256": "4b86099ff7c09bda0eeda6cc0a61e341b5ef0a42db9534994c72b729173c435e"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+          "name": "postgres"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "postgres",
+      "namespace": "keycloak",
+      "replicas": 0,
+      "status": {},
+      "uidSha256": "956e6f4bacf1b36cacb4de1d5cf0ba970cba1ed3c10085cfa4ba94228c0231a5"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.k8s.io/coredns/coredns:v1.13.1",
+          "name": "coredns"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "coredns",
+      "namespace": "kube-system",
+      "replicas": 2,
+      "status": {
+        "availableReplicas": 2,
+        "readyReplicas": 2
+      },
+      "uidSha256": "f7e4c8dc51a4a0e18524fe6de1608d28436bdf381600b29e5dc1380298f557fe"
+    },
+    {
+      "appVersion": null,
+      "chart": "localpv-provisioner-4.4.0",
+      "helmRelease": "localpv-provisioner",
+      "images": [
+        {
+          "image": "docker.io/openebs/provisioner-localpv:4.4.0",
+          "name": "localpv-provisioner"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "localpv-provisioner",
+      "namespace": "kube-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "c0e1d14ab35a7c1d1af2a50f4879c1f1e03dd6c6e2607b3bc1276705a8871da2"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.k8s.io/metrics-server/metrics-server:v0.9.0@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+          "name": "metrics-server"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "metrics-server",
+      "namespace": "kube-system",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "d23e1a72923ce15569e3122b4e8c4e3c931f30928f633076a1ff65a214a957c6"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/envoyproxy/envoy@sha256:caa5b411be1633b90023592a34a7e010c933d6e60206c758f631485e53006865",
+          "name": "envoy"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "envoy-gateway",
+      "namespace": "llm",
+      "replicas": 0,
+      "status": {},
+      "uidSha256": "ac7e7a852d0249fff5b10be34568d10f09c8e6e69f3bdb1e5be58e99bd109c63"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+          "name": "healthz"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "llm-healthz",
+      "namespace": "llm",
+      "replicas": 0,
+      "status": {},
+      "uidSha256": "eb44af0f4fbfd03bbe451dc40fe8f3b0b6818fe239867ab5fc7bec3f70f0317f"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/ollama/ollama@sha256:05ab093b257a54318fba39293f1640d53b507d1edec8fa6ca2d3e1817c02e53b",
+          "name": "ollama"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "ollama",
+      "namespace": "llm",
+      "replicas": 0,
+      "status": {},
+      "uidSha256": "692ea422dcda03250c168b3c54f0f8c374bc99d470cd048ed0d324779d6b6246"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "ghcr.io/project-zot/zot-linux-amd64@sha256:95a837a0afacf5b7edc0c92493f04beee6891989b8d2fd50a00cf65a1e6d4fd5",
+          "name": "zot"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "distribution-registry",
+      "namespace": "registry-distribution",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "70d055bc0afbb4c52ecb1cfb38b1dc2da440b0f7f3c6fab0ec71f0095040e16c"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "ghcr.io/project-zot/zot-linux-amd64@sha256:95a837a0afacf5b7edc0c92493f04beee6891989b8d2fd50a00cf65a1e6d4fd5",
+          "name": "zot"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "private-registry",
+      "namespace": "registry-private",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "5c4a88c5d271f8fa50d21e493e34242bd21d8f602e3b97eac55fe58016861e76"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/stalwartlabs/stalwart:v0.16.23@sha256:be215678796691bc39bdda918ecc50d14a9032a099a1d1950e51950aec7e2592",
+          "name": "stalwart"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "stalwart",
+      "namespace": "stalwart",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "3a72ebca96c864e95ba5c1e85e405e97f4fae97145fff8cc38574527efd6909f"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": "calico",
+      "images": [
+        {
+          "image": "quay.io/tigera/operator:v1.40.3",
+          "name": "tigera-operator"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "tigera-operator",
+      "namespace": "tigera-operator",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "7ba13ac905aa42dbc07db18f8c990ca7ab23da7f40f44f88e538c620abfd995d"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/traefik:v3.7.13@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0",
+          "name": "traefik"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "hexalith-tache-ai-relay",
+      "namespace": "traefik",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "b267aa53dea4518b7c7ab27b1c5dbd9fe3551fc8434f2503009f9f440546b9ed"
+    },
+    {
+      "appVersion": "1.18.1",
+      "chart": "velero-12.1.0",
+      "helmRelease": "velero",
+      "images": [
+        {
+          "image": "docker.io/velero/velero-plugin-for-aws:v1.14.2",
+          "name": "velero-plugin-for-aws"
+        },
+        {
+          "image": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "velero"
+        }
+      ],
+      "kind": "Deployment",
+      "name": "velero",
+      "namespace": "velero",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "d447766eee89eeb7d30d1c4bb86da0b06c1c97cef78f0093fc20a3107790cce3"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [
+        {
+          "image": "ghcr.io/dapr/placement:1.19.2",
+          "name": "dapr-placement-server"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "dapr-placement-server",
+      "namespace": "dapr-system",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "b86b1996f79f988cb8b1b1e2c301ed310871f1645b3473f66ee6666d2a081168"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [
+        {
+          "image": "ghcr.io/dapr/scheduler:1.19.2",
+          "name": "dapr-scheduler-server"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "dapr-scheduler-server",
+      "namespace": "dapr-system",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "8b68a0ec506b2302906c4c3db890ec14eb313b79579790f7dbbab40e352723f0"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.hexalith.com/ext-secrets-1-hmac-authority@sha256:ea2017a757192bb4e6bafe59b2a558a9a9e9671dc3f9f844fd243a6718bc8bfa",
+          "name": "authority"
+        },
+        {
+          "image": "ghcr.io/dapr/daprd:1.19.2@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "ext-secrets-1-hmac-authority",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "fe447e4122a0a3e677d38ae86e567245aee1cb0ba3d65bdac5cff01bb905221f"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/postgres:18.6-trixie@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+          "name": "registry-idp-db"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "registry-idp-db",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "e2dc82b7eaed75720789ede3674acec1fb050a53c1315003d65d55934e4f12f3"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "redis/redis-stack-server:7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a",
+          "name": "registry-state"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "registry-state",
+      "namespace": "ext-secrets-1-isolated",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "a4fa0faadcf1ccd921940355298b541da6c184ff398da0a60b155512598d2475"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/library/postgres:18.6-trixie@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+          "name": "postgresql"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "access-telemetry-postgresql",
+      "namespace": "hexalith-memories",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "83e1530b9d31b5926eee879bb91fe8d2c79ada995e3101a09e519c014f5e2ec5"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "falkordb/falkordb:v4.12.0@sha256:7927eb194df0fadf70e2deb6c20c8178743ec92aacd739c790f8a35ce5dee613",
+          "name": "falkordb"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "falkordb",
+      "namespace": "hexalith-memories",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "836cf062d44ad9caaeab838eab9af72cbd49f0346665c15572cb7893be5a010b"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "redis/redis-stack-server:7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a",
+          "name": "redis"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "redis-stack",
+      "namespace": "hexalith-memories",
+      "replicas": 1,
+      "status": {
+        "availableReplicas": 1,
+        "readyReplicas": 1
+      },
+      "uidSha256": "4523d30b49995e5a7c2c20f1e5460ea2525b008c16c194a4581442b377b405bc"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": "hexalith-keys",
+      "images": [
+        {
+          "image": "quay.io/openbao/openbao:2.6.2@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+          "name": "openbao"
+        }
+      ],
+      "kind": "StatefulSet",
+      "name": "hexalith-keys",
+      "namespace": "openbao",
+      "replicas": 3,
+      "status": {
+        "availableReplicas": 3,
+        "readyReplicas": 3
+      },
+      "uidSha256": "38a103e60475785b9a6a5c53577c2e30e39b2498ddb4cce3de536a27e4bd2396"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/calico/pod2daemon-flexvol:v3.31.3",
+          "name": "flexvol-driver"
+        },
+        {
+          "image": "docker.io/calico/node:v3.31.3",
+          "name": "ebpf-bootstrap"
+        },
+        {
+          "image": "docker.io/calico/cni:v3.31.3",
+          "name": "install-cni"
+        },
+        {
+          "image": "docker.io/calico/node:v3.31.3",
+          "name": "calico-node"
+        }
+      ],
+      "kind": "DaemonSet",
+      "name": "calico-node",
+      "namespace": "calico-system",
+      "status": {
+        "desiredNumberScheduled": 1,
+        "numberReady": 1
+      },
+      "uidSha256": "55e70b03ef9b013f809cb1b6a808134a531be2c9602663adf7fa89313266aa31"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.k8s.io/kube-proxy:v1.35.11",
+          "name": "kube-proxy"
+        }
+      ],
+      "kind": "DaemonSet",
+      "name": "kube-proxy",
+      "namespace": "kube-system",
+      "status": {
+        "desiredNumberScheduled": 1,
+        "numberReady": 1
+      },
+      "uidSha256": "4d90c57770122b7ad6cc8decf3c32f7281d8260b4ba8048cdb9b99b2329bbe9e"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "registry.k8s.io/dns/k8s-dns-node-cache:1.26.4",
+          "name": "node-cache"
+        }
+      ],
+      "kind": "DaemonSet",
+      "name": "nodelocaldns",
+      "namespace": "kube-system",
+      "status": {
+        "desiredNumberScheduled": 1,
+        "numberReady": 1
+      },
+      "uidSha256": "512fa5e925e59f0a21aa5d1120b31d6b26233b2d212966e11fceb741a6e603c7"
+    },
+    {
+      "appVersion": null,
+      "chart": "traefik-41.0.2",
+      "helmRelease": "traefik",
+      "images": [
+        {
+          "image": "docker.io/library/traefik@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0",
+          "name": "traefik"
+        }
+      ],
+      "kind": "DaemonSet",
+      "name": "traefik",
+      "namespace": "traefik",
+      "status": {
+        "desiredNumberScheduled": 1,
+        "numberReady": 1
+      },
+      "uidSha256": "cd58e86f1d55205126a8b26b66ea7bf8c2fb0cec7c907293badffa947f284b92"
+    },
+    {
+      "appVersion": "1.18.1",
+      "chart": "velero-12.1.0",
+      "helmRelease": "velero",
+      "images": [
+        {
+          "image": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "node-agent"
+        }
+      ],
+      "kind": "DaemonSet",
+      "name": "node-agent",
+      "namespace": "velero",
+      "status": {
+        "desiredNumberScheduled": 1,
+        "numberReady": 1
+      },
+      "uidSha256": "15861c835b2e74dc400525b24a159b751fedaeac45af7bb09c5d8fb78ef55343"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/alpine/k8s:1.34.9@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3",
+          "name": "reloader"
+        }
+      ],
+      "kind": "CronJob",
+      "name": "postgresql-tls-reloader",
+      "namespace": "hexalith-memories",
+      "schedule": "23 * * * *",
+      "status": {},
+      "suspend": false,
+      "uidSha256": "54807fd3d23a78054817d36833ca27fb53ef64c1e24d0d1fa826efdde3a53900"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "quay.io/openbao/openbao:2.6.2@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+          "name": "snapshot"
+        }
+      ],
+      "kind": "CronJob",
+      "name": "openbao-raft-snapshot",
+      "namespace": "openbao",
+      "schedule": "30 0 * * *",
+      "status": {},
+      "suspend": false,
+      "uidSha256": "561a6ad0265831972e893f7b5ec8ccc28b39f243cccd0aa87f1d0f31705ec6ca"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [
+        {
+          "image": "docker.io/alpine/k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3",
+          "name": "reloader"
+        }
+      ],
+      "kind": "CronJob",
+      "name": "stalwart-tls-reloader",
+      "namespace": "stalwart",
+      "schedule": "17 * * * *",
+      "status": {},
+      "suspend": false,
+      "uidSha256": "28376483982db20c036c63d3b834c4791dced87fa2f47332c1131bb802b5ff25"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": 1,
+      "name": "calico-apiserver",
+      "namespace": "calico-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "c9dc79644ec496117e3fabfc8f0e22cfa91b528a3b4a077eca9068294bc8ab54"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": 1,
+      "name": "calico-typha",
+      "namespace": "calico-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "a9846ebf0fd1d6ca55029aed8853127656c407b187c7ff80e11076b408d2782a"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": "25%",
+      "name": "dapr-operator-disruption-budget",
+      "namespace": "dapr-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "b5c1a6549d54df3878b5e3e4297ec565ded880e1210fe36426ebd2ce76c7010b"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": "25%",
+      "name": "dapr-placement-server-disruption-budget",
+      "namespace": "dapr-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "2789ddaf7b0623cc3b2ce44112ae7ab4df342985a54b2c8c3531feee6498d09b"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": "25%",
+      "name": "dapr-scheduler-server-disruption-budget",
+      "namespace": "dapr-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "5f2a43250b5eb5539c873cafed246d4825702fe26ec67befdeeb8fae503b8d64"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": "25%",
+      "name": "dapr-sentry-budget",
+      "namespace": "dapr-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "e9eee2c295f6c09a3411a2d8e65ba64e3a12b019a165177eb6a6ebc54d551ace"
+    },
+    {
+      "appVersion": "1.19.2",
+      "chart": null,
+      "helmRelease": "dapr",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": "25%",
+      "name": "dapr-sidecar-injector-disruption-budget",
+      "namespace": "dapr-system",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "e7788688f8540a903e32062b0830256f1c5bd6812396e6684b98a07a5739025d"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "minAvailable": 1,
+      "name": "access-telemetry-postgresql",
+      "namespace": "hexalith-memories",
+      "status": {
+        "disruptionsAllowed": 0
+      },
+      "uidSha256": "e9efcb4af1400be131aceb08b95f14349582e3a31e490b3b2b6d78b164179c91"
+    },
+    {
+      "appVersion": null,
+      "chart": null,
+      "helmRelease": null,
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "minAvailable": 1,
+      "name": "keycloak",
+      "namespace": "keycloak",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "9b5de721dcc8ba20768af6bb3a35b094cea2e11c16d59f96bfd18d6e7eaf215e"
+    },
+    {
+      "appVersion": "15",
+      "chart": null,
+      "helmRelease": null,
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "minAvailable": 1,
+      "name": "keycloak-postgres-primary",
+      "namespace": "keycloak",
+      "status": {
+        "disruptionsAllowed": 0
+      },
+      "uidSha256": "d445f9327ee188d385e986167987069777b326f869e05785e43f9add6fe5e995"
+    },
+    {
+      "appVersion": null,
+      "chart": "openbao-0.29.5",
+      "helmRelease": "hexalith-keys",
+      "images": [],
+      "kind": "PodDisruptionBudget",
+      "maxUnavailable": 1,
+      "name": "hexalith-keys",
+      "namespace": "openbao",
+      "status": {
+        "disruptionsAllowed": 1
+      },
+      "uidSha256": "05ff14ab26419cf482538b8001b131aded27d22d21fbe983c3b5e967ac73672f"
+    }
+  ],
+  "crds": [
+    {
+      "conversion": "None",
+      "name": "accesscontrolpolicies.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "adminnetworkpolicies.policy.networking.k8s.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "aiservices.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiauths.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apibundles.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apicatalogitems.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiplans.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiportalauths.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiportals.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiratelimits.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apis.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiservers.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiservices.extensions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "apiversions.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "applicationreleases.application.kubesphere.io",
+      "storedVersions": [
+        "v2"
+      ],
+      "versions": [
+        {
+          "name": "v2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "applications.app.k8s.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "applications.application.kubesphere.io",
+      "storedVersions": [
+        "v2"
+      ],
+      "versions": [
+        {
+          "name": "v2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "applicationversions.application.kubesphere.io",
+      "storedVersions": [
+        "v2"
+      ],
+      "versions": [
+        {
+          "name": "v2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "backuprepositories.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "backups.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "backups.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "backupstoragelocations.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "baselineadminnetworkpolicies.policy.networking.k8s.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "bgpconfigurations.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "bgpfilters.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "bgppeers.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "blockaffinities.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "builtinroles.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "caliconodestatuses.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "categories.application.kubesphere.io",
+      "storedVersions": [
+        "v2"
+      ],
+      "versions": [
+        {
+          "name": "v2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "categories.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "categories.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "certificaterequests.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "certificates.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "challenges.acme.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusterimagecatalogs.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusterinformations.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusterissuers.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusterrolebindings.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusterroles.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusters.cluster.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "clusters.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "components.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "configurations.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "contentitems.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "databaseroles.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "databases.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "datadownloads.velero.io",
+      "storedVersions": [
+        "v2alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v2alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "datauploads.velero.io",
+      "storedVersions": [
+        "v2alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v2alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "deletebackuprequests.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "downloadrequests.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "extensionentries.extensions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "extensions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "extensionversions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "failoverquorums.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "felixconfigurations.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "gatewayapis.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "globalnetworkpolicies.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "globalnetworksets.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "globalrolebindings.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "globalroles.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "goldmanes.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "groupbindings.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "groups.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "hostendpoints.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "httpendpoints.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "imagecatalogs.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "imagesets.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ingressclassscopes.gateway.kubesphere.io",
+      "storedVersions": [
+        "v1alpha2"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ingressroutes.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ingressroutetcps.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ingressrouteudps.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "installations.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "installplans.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ipamblocks.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ipamconfigs.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ipamhandles.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ippools.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "ipreservations.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "issuers.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "jsbundles.extensions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "kubecontrollersconfigurations.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "labels.cluster.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "loginrecords.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "managedapplications.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "managedsubscriptions.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "managementclusterconnections.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "mcpservers.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "middlewares.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "middlewaretcps.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "networkpolicies.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "networksets.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "objectstores.barmancloud.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "orders.acme.cert-manager.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "podvolumebackups.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "podvolumerestores.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "poolers.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "provisionercapabilities.storage.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "publications.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "repos.application.kubesphere.io",
+      "storedVersions": [
+        "v2"
+      ],
+      "versions": [
+        {
+          "name": "v2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "repositories.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "resiliencies.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "resourcequotas.quota.kubesphere.io",
+      "storedVersions": [
+        "v1alpha2"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "restores.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "reverseproxies.extensions.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "rolebindings.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "roles.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "roletemplates.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "scheduledbackups.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "schedules.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "serverstatusrequests.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "serverstransports.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "serverstransporttcps.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "serviceaccounts.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "stagedglobalnetworkpolicies.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "stagedkubernetesnetworkpolicies.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "stagednetworkpolicies.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "storageclasscapabilities.storage.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "subnamespaceanchors.tenant.kubesphere.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "Webhook",
+      "name": "subscriptions.dapr.io",
+      "storedVersions": [
+        "v2alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v2alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "subscriptions.marketplace.kubesphere.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "subscriptions.postgresql.cnpg.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "tiers.crd.projectcalico.org",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "tigerastatuses.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "tlsoptions.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "tlsstores.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "traefikservices.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "uplinks.hub.traefik.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "users.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "volumesnapshotlocations.velero.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "whiskers.operator.tigera.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workflowaccesspolicies.dapr.io",
+      "storedVersions": [
+        "v1alpha1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workspaceconfigurations.tenant.kubesphere.io",
+      "storedVersions": [
+        "v1"
+      ],
+      "versions": [
+        {
+          "name": "v1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workspacerolebindings.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workspaceroles.iam.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workspaces.tenant.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    },
+    {
+      "conversion": "None",
+      "name": "workspacetemplates.tenant.kubesphere.io",
+      "storedVersions": [
+        "v1beta1"
+      ],
+      "versions": [
+        {
+          "name": "v1alpha2",
+          "served": true,
+          "storage": false
+        },
+        {
+          "name": "v1beta1",
+          "served": true,
+          "storage": true
+        }
+      ]
+    }
+  ],
+  "externalApiServices": [
+    {
+      "available": "True",
+      "name": "v1beta1.metrics.k8s.io",
+      "service": {
+        "name": "metrics-server",
+        "namespace": "kube-system",
+        "port": 443
+      }
+    },
+    {
+      "available": "True",
+      "name": "v3.projectcalico.org",
+      "service": {
+        "name": "calico-api",
+        "namespace": "calico-system",
+        "port": 443
+      }
+    }
+  ],
+  "namespaces": [
+    {
+      "kind": "Namespace",
+      "name": "calico-system",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/enforce": "privileged",
+        "pod-security.kubernetes.io/enforce-version": "latest"
+      },
+      "uidSha256": "d24f824213001c5f01a460fbd032c9ee7dd6a31c146cd8ff51700cf5e31e0af5"
+    },
+    {
+      "kind": "Namespace",
+      "name": "cert-manager",
+      "podSecurityLabels": {},
+      "uidSha256": "f9ae906100dc85a0812872fee4a5d3913d84c7511112d5506371cf47fc91f211"
+    },
+    {
+      "kind": "Namespace",
+      "name": "cnpg-system",
+      "podSecurityLabels": {},
+      "uidSha256": "c0f2f173cc6b5151415d1d4ca1f4b7b0b737ce56f4e4888f2495bf5fae933fb2"
+    },
+    {
+      "kind": "Namespace",
+      "name": "dapr-system",
+      "podSecurityLabels": {},
+      "uidSha256": "e07ff852c7bc1fe326602516cbbe9898b5f1dd7f680a36794688677f60dd5b0d"
+    },
+    {
+      "kind": "Namespace",
+      "name": "default",
+      "podSecurityLabels": {},
+      "uidSha256": "53b147829c17a8e0fcc6c76482597037bb0843e277e9ecf6f79617dbc6c1c46a"
+    },
+    {
+      "kind": "Namespace",
+      "name": "ext-secrets-1-isolated",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/audit": "restricted",
+        "pod-security.kubernetes.io/audit-version": "latest",
+        "pod-security.kubernetes.io/enforce": "restricted",
+        "pod-security.kubernetes.io/enforce-version": "latest",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/warn-version": "latest"
+      },
+      "uidSha256": "aa69773fc99c93b96c9233408603a0abcba02e694a443eee904b2464c8925304"
+    },
+    {
+      "kind": "Namespace",
+      "name": "forgejo",
+      "podSecurityLabels": {},
+      "uidSha256": "cffc0fd9f4235c55115f230e08829479aa798ce846e6bc4ab5f91ea137c19ae6"
+    },
+    {
+      "kind": "Namespace",
+      "name": "forgejo-runner",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/enforce": "privileged"
+      },
+      "uidSha256": "3551e1dd145802709bb65ced9e446c922c323892cd1a986dc141fd695ef778b2"
+    },
+    {
+      "kind": "Namespace",
+      "name": "hexalith-memories",
+      "podSecurityLabels": {},
+      "uidSha256": "f02c15b9cb29d3ff893c751b57d7b5bee645f9909d51af5ba5b80f5068856549"
+    },
+    {
+      "kind": "Namespace",
+      "name": "keycloak",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/audit": "restricted",
+        "pod-security.kubernetes.io/audit-version": "v1.34",
+        "pod-security.kubernetes.io/enforce": "restricted",
+        "pod-security.kubernetes.io/enforce-version": "v1.34",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/warn-version": "v1.34"
+      },
+      "uidSha256": "386ebfdb59b0bfee3cdc3239bb9e4ad191cebc19999f0b2a8c757ba1ea029abf"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kube-node-lease",
+      "podSecurityLabels": {},
+      "uidSha256": "ff922ef38e668e02d41af7ea826602ec21e0c870d1fd101ecc724297f8ea667e"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kube-public",
+      "podSecurityLabels": {},
+      "uidSha256": "863d144f56a5c552316890b360e4d43509857b21662b216f833f4f691bdcfdb4"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kube-system",
+      "podSecurityLabels": {},
+      "uidSha256": "d336174a5497dc177a5d123cbd1fe43330e66a443b56eb00e48d0ebcc74a75b4"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kubekey-system",
+      "podSecurityLabels": {},
+      "uidSha256": "1002d0afa809663ced97cf4a6b8b2f95dc26684248821d6a3a65b0bcbe1ba45b"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kubesphere-controls-system",
+      "podSecurityLabels": {},
+      "uidSha256": "afd9dbea0c6501444374fc0bd727b6a21d6772a3f022bb0e508d57983c837b88"
+    },
+    {
+      "kind": "Namespace",
+      "name": "kubesphere-system",
+      "podSecurityLabels": {},
+      "uidSha256": "1e7ff21fc02df78eeca4fa358aee3decc999438eb636b7e46976e5b20c23295a"
+    },
+    {
+      "kind": "Namespace",
+      "name": "llm",
+      "podSecurityLabels": {},
+      "uidSha256": "719399fbb77f6c4f127a66ea93ba9c9bbacabebf066912b492a855f462569f9e"
+    },
+    {
+      "kind": "Namespace",
+      "name": "openbao",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/audit": "restricted",
+        "pod-security.kubernetes.io/audit-version": "latest",
+        "pod-security.kubernetes.io/enforce": "restricted",
+        "pod-security.kubernetes.io/enforce-version": "latest",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/warn-version": "latest"
+      },
+      "uidSha256": "6aa03aaaaab5b64802ea6f7b2c9e0958977c63aa6824268b995c124b484ea5ba"
+    },
+    {
+      "kind": "Namespace",
+      "name": "registry-distribution",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/audit": "restricted",
+        "pod-security.kubernetes.io/audit-version": "v1.34",
+        "pod-security.kubernetes.io/enforce": "baseline",
+        "pod-security.kubernetes.io/enforce-version": "v1.34",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/warn-version": "v1.34"
+      },
+      "uidSha256": "de694d3876e9fadf1c556603283676e4a116ab902d346727e809b8428f3bf226"
+    },
+    {
+      "kind": "Namespace",
+      "name": "registry-private",
+      "podSecurityLabels": {
+        "pod-security.kubernetes.io/audit": "restricted",
+        "pod-security.kubernetes.io/audit-version": "v1.34",
+        "pod-security.kubernetes.io/enforce": "baseline",
+        "pod-security.kubernetes.io/enforce-version": "v1.34",
+        "pod-security.kubernetes.io/warn": "restricted",
+        "pod-security.kubernetes.io/warn-version": "v1.34"
+      },
+      "uidSha256": "5ce815d9d93aba4055c527a250a206191ff3c297fd40e623fb217a2cc6e2dcb6"
+    },
+    {
+      "kind": "Namespace",
+      "name": "stalwart",
+      "podSecurityLabels": {},
+      "uidSha256": "6ecc3b08dd493cfb86ea03a5b4403db24990feedcc8532d9c8de871ebc73ea6e"
+    },
+    {
+      "kind": "Namespace",
+      "name": "tigera-operator",
+      "podSecurityLabels": {},
+      "uidSha256": "74a83a4fdf10e7619829bda5e91d9e0aff0f4392a5e8fbf8541777f22a2f371d"
+    },
+    {
+      "kind": "Namespace",
+      "name": "traefik",
+      "podSecurityLabels": {},
+      "uidSha256": "7028d2e60776aae579c16d2165c1d2e3bdc79bc9cbe438b82b54f5669cdc1187"
+    },
+    {
+      "kind": "Namespace",
+      "name": "velero",
+      "podSecurityLabels": {},
+      "uidSha256": "4d1b0dfebec61dde19437660f41ef6460afd8fbd2e963dda81f4376de03c4523"
+    }
+  ],
+  "networkPolicies": {
+    "byKindAndVersion": {
+      "networking.k8s.io/v1/NetworkPolicy": 22
+    },
+    "specSha256": "bd7f7be91d57030697b0274234ef3803a16da5619749bb1e13c4050d491e6a26"
+  },
+  "nodes": [
+    {
+      "architecture": "amd64",
+      "conditions": [
+        {
+          "status": "False",
+          "type": "NetworkUnavailable"
+        },
+        {
+          "status": "False",
+          "type": "MemoryPressure"
+        },
+        {
+          "status": "False",
+          "type": "DiskPressure"
+        },
+        {
+          "status": "False",
+          "type": "PIDPressure"
+        },
+        {
+          "status": "True",
+          "type": "Ready"
+        }
+      ],
+      "containerRuntimeVersion": "containerd://2.3.3",
+      "kernelVersion": "7.0.0-34-generic",
+      "kind": "Node",
+      "kubeletVersion": "v1.35.11",
+      "name": "node1",
+      "osImage": "Ubuntu 24.04.3 LTS",
+      "uidSha256": "ee9ab9a38af5581b6b47782a58d01d3d88e75b91b759c7bcac2a79037e08d7b4",
+      "unschedulable": false
+    }
+  ],
+  "pods": [
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/apiserver:v3.31.3",
+          "imageID": "docker.io/calico/apiserver@sha256:740642fe6b5387c6d538c47e2105fa79998ed7f0a8ecda430cfd88c4bdaa8fee",
+          "name": "calico-apiserver",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "calico-apiserver-5497f697fb-x4nqq",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "calico-apiserver-5497f697fb"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "0e05b895581f026201b7d7a8370461e977e20fabd6c3f5f4ec51a78d38186ecb"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/apiserver:v3.31.3",
+          "imageID": "docker.io/calico/apiserver@sha256:740642fe6b5387c6d538c47e2105fa79998ed7f0a8ecda430cfd88c4bdaa8fee",
+          "name": "calico-apiserver",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "calico-apiserver-5497f697fb-x7dtl",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "calico-apiserver-5497f697fb"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "8e2c144e64e9ef4b3ff9317358212a493f527b2e4cf82d4247f7e38123869ea5"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/kube-controllers:v3.31.3",
+          "imageID": "docker.io/calico/kube-controllers@sha256:3470040e0995deb6f6e23245a5149c9db1fc698a8a49da376cabe8dece62a0dd",
+          "name": "calico-kube-controllers",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "calico-kube-controllers-64f84946d-7h7nc",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "calico-kube-controllers-64f84946d"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "f89913555f5a09dcf95d3efd242f5741a1cf2941f0862524c128c0d9e6fb2464"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/pod2daemon-flexvol:v3.31.3",
+          "imageID": "docker.io/calico/pod2daemon-flexvol@sha256:c1169251352c2757f7ede15dd7dde2b122183556f897921aea94538607569ec7",
+          "name": "flexvol-driver",
+          "ready": true,
+          "restartCount": 15
+        },
+        {
+          "image": "docker.io/calico/node:v3.31.3",
+          "imageID": "docker.io/calico/node@sha256:f2339c4ff3a57228cbc39a1f67ab81abded1997d843e0e0b1e86664c7c4eb6c0",
+          "name": "ebpf-bootstrap",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "docker.io/calico/cni:v3.31.3",
+          "imageID": "docker.io/calico/cni@sha256:a6ddb6d00a53f98c5392eb3b525cf00af10cace1f6ca9414230ff652e6700e78",
+          "name": "install-cni",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "docker.io/calico/node:v3.31.3",
+          "imageID": "docker.io/calico/node@sha256:f2339c4ff3a57228cbc39a1f67ab81abded1997d843e0e0b1e86664c7c4eb6c0",
+          "name": "calico-node",
+          "ready": true,
+          "restartCount": 15
+        }
+      ],
+      "kind": "Pod",
+      "name": "calico-node-8swc5",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "DaemonSet",
+          "name": "calico-node"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "5a9c30a57d926b3765247d7205d961096fbb9c7cc3627b834c0332ffaf888ccd"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/typha:v3.31.3",
+          "imageID": "docker.io/calico/typha@sha256:4936ba9f6e77cd8f87f224ff4c57690849d8debd23e69630d6acc7e56b878db9",
+          "name": "calico-typha",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "calico-typha-774c8dc76-6dxdc",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "calico-typha-774c8dc76"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "eef822f56c64281fb9b87df875965cf20abb553cb22f09d2c3c8f4361f89b413"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/goldmane:v3.31.3",
+          "imageID": "docker.io/calico/goldmane@sha256:62316a0ff76734e2026ca79246b02a6578b62ac63f442cbb54ecb55a76f17164",
+          "name": "goldmane",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "goldmane-7449f766bd-p77n2",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "goldmane-7449f766bd"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "88912ad38a555a9444b5fab00471d81fa8e0845e4855d3102fa7f7ce46977bd7"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/calico/whisker:v3.31.3",
+          "imageID": "docker.io/calico/whisker@sha256:3a388b567fff5cc31c64399d4af0fd03d2f4d243ef26e6f6b77a49386dbadeca",
+          "name": "whisker",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "docker.io/calico/whisker-backend:v3.31.3",
+          "imageID": "docker.io/calico/whisker-backend@sha256:79d17c50c648d003721e6ca0a5f8eb5b4df1becc25bce272525b0565c06935ef",
+          "name": "whisker-backend",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "whisker-6c7f4c4844-pzggc",
+      "namespace": "calico-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "whisker-6c7f4c4844"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "e5fe618cfdc37def7a0da352bf7f30133160a8de6ff080e86e999517059275d2"
+    },
+    {
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-controller:v1.21.2",
+          "imageID": "quay.io/jetstack/cert-manager-controller@sha256:70f532fd9cfde0b09d55687200942399d89838bc2d5d5b45152eb799a15912b8",
+          "name": "cert-manager-controller",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "cert-manager-58b9ddb94b-gqs46",
+      "namespace": "cert-manager",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "cert-manager-58b9ddb94b"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "82727d0fe3c2edf660f6cfa47be04301b05ba2910f1c3ce01416f12fa1cb342b"
+    },
+    {
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-cainjector:v1.21.2",
+          "imageID": "quay.io/jetstack/cert-manager-cainjector@sha256:c85268c64f2e0e76684bf5fe8906caff34b82523561c6affe0fae3546bd87562",
+          "name": "cert-manager-cainjector",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "cert-manager-cainjector-7f8cd56994-cj8t5",
+      "namespace": "cert-manager",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "cert-manager-cainjector-7f8cd56994"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "e4ed89c13261e6a253dcb9728f4171e5c578a31e0f8d0428b8eb35843d39534d"
+    },
+    {
+      "images": [
+        {
+          "image": "quay.io/jetstack/cert-manager-webhook:v1.21.2",
+          "imageID": "quay.io/jetstack/cert-manager-webhook@sha256:a60e2dac46dbb8a7f3df95c54ce941012f54c2fe022f0ee55aaa1ab40ed957ae",
+          "name": "cert-manager-webhook",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "cert-manager-webhook-54797cd4c8-k6xkb",
+      "namespace": "cert-manager",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "cert-manager-webhook-54797cd4c8"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "a9a22f3451dc07169d1cf5295f43b36d929e1e5fec91098c8adb551e9d380c04"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:4fb4cdd4a0e52c814c59452459c3c580b1d14b39a4438230cd7cc60786df43f5",
+          "imageID": "ghcr.io/cloudnative-pg/plugin-barman-cloud@sha256:563c680fe7fda3466ca2b1f55a1397ed2ddc9e760360107dd7724f1959c1a536",
+          "name": "barman-cloud",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "barman-cloud-54568989bf-9fptl",
+      "namespace": "cnpg-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "barman-cloud-54568989bf"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "9919fcf64d410ed93da2b39a49621a796bbb87cd6956160cff751cd195454edc"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:534de67cf62da3fb91c3a686520e233b031b8ef31c12ff18c60737d7e371e234",
+          "imageID": "ghcr.io/cloudnative-pg/cloudnative-pg@sha256:a2701eb97cdd2a34b1fdb2cb51987f544b706e40bec72ae7146cd8580efefebb",
+          "name": "manager",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "cnpg-controller-manager-5d78fcc98c-5jc2s",
+      "namespace": "cnpg-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "cnpg-controller-manager-5d78fcc98c"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "35c2c8b587938fa764d06e6e8b1e8846be7e248704b7c1f394d163052076e36b"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/operator:1.19.2",
+          "imageID": "ghcr.io/dapr/operator@sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+          "name": "dapr-operator",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-operator-65cc8c8dc4-hqtt2",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-operator-65cc8c8dc4"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "aa86d9684dacc977b264e73e3d861995b58566d71d39fd168e08e01f08ee7ea7"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/operator:1.19.2",
+          "imageID": "ghcr.io/dapr/operator@sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+          "name": "dapr-operator",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-operator-65cc8c8dc4-sfxs7",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-operator-65cc8c8dc4"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "559ff4563b935c4e0a1d2b5fff13bad197eed166127bca01f4b8ea764b6d9673"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/operator:1.19.2",
+          "imageID": "ghcr.io/dapr/operator@sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+          "name": "dapr-operator",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-operator-65cc8c8dc4-ssmx7",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-operator-65cc8c8dc4"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "d818e6ed8169e63d46b3bc848afb39693a1ee26c678ff8755d7eeabc8db765c9"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/placement:1.19.2",
+          "imageID": "ghcr.io/dapr/placement@sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+          "name": "dapr-placement-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-placement-server-0",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-placement-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "81ea90b2be995e46f2a9d1461d9639e552599845f8d44786435834ae5bc38a03"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/placement:1.19.2",
+          "imageID": "ghcr.io/dapr/placement@sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+          "name": "dapr-placement-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-placement-server-1",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-placement-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "c42b10ebbcdd8440ee14f8cc9bf07e707997a7f9387411ce5fb50618171161c5"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/placement:1.19.2",
+          "imageID": "ghcr.io/dapr/placement@sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+          "name": "dapr-placement-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-placement-server-2",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-placement-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "be48f712ed461c88d81191c66a00c759f6bc5527b3c64bb7fc5e3a4bd2ec2b91"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/scheduler:1.19.2",
+          "imageID": "ghcr.io/dapr/scheduler@sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0",
+          "name": "dapr-scheduler-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-scheduler-server-0",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-scheduler-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "8b2bacc9e19146e648497387330aff248330628c2bb6300657f14074f1d8867e"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/scheduler:1.19.2",
+          "imageID": "ghcr.io/dapr/scheduler@sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0",
+          "name": "dapr-scheduler-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-scheduler-server-1",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-scheduler-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "8d8d88e346cfe827ec4661dd04b9fc5c713b2617d6a91555f5cd9a1b8be02ec5"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/scheduler:1.19.2",
+          "imageID": "ghcr.io/dapr/scheduler@sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0",
+          "name": "dapr-scheduler-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-scheduler-server-2",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "dapr-scheduler-server"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "56536027ae7f3fa8ff7102272968a6ac46f79ec723399364dbc51952ae9d3ab0"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/sentry:1.19.2",
+          "imageID": "ghcr.io/dapr/sentry@sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7",
+          "name": "dapr-sentry",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sentry-5fd8c6d9b7-7r5w6",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sentry-5fd8c6d9b7"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "dd8f703ed5fb4de902b1f4ecf6c38163d77f95dceab44f69791184e356d4c38c"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/sentry:1.19.2",
+          "imageID": "ghcr.io/dapr/sentry@sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7",
+          "name": "dapr-sentry",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sentry-5fd8c6d9b7-b2wrw",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sentry-5fd8c6d9b7"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "d5f0c48042facf6d8886b15fed1e8537dbe2c6b412e7b3ffd7baa115f4f9ad4e"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/sentry:1.19.2",
+          "imageID": "ghcr.io/dapr/sentry@sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7",
+          "name": "dapr-sentry",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sentry-5fd8c6d9b7-kxfs7",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sentry-5fd8c6d9b7"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "7cec20c4a577ae52f66d61c2fea491b8caaab16470752505ca0cd54315564b40"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/injector:1.19.2",
+          "imageID": "ghcr.io/dapr/injector@sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+          "name": "dapr-sidecar-injector",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sidecar-injector-84d7789cd9-9qtwb",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sidecar-injector-84d7789cd9"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "3c105a11f7f68fc360b9b9ec212ceb00d22c2d612b13a67415b9e602fc0e43e9"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/injector:1.19.2",
+          "imageID": "ghcr.io/dapr/injector@sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+          "name": "dapr-sidecar-injector",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sidecar-injector-84d7789cd9-xfptb",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sidecar-injector-84d7789cd9"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "7166ccbd1533d102eb58654fae4bcd06827501ffb62831281bb6da654c251ab8"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/injector:1.19.2",
+          "imageID": "ghcr.io/dapr/injector@sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+          "name": "dapr-sidecar-injector",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "dapr-sidecar-injector-84d7789cd9-zw9vf",
+      "namespace": "dapr-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "dapr-sidecar-injector-84d7789cd9"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "69222accd74e02551fb1b8e95c1598363b4506a29b46b85fba9534fbaa72395a"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/daprd:1.18.1",
+          "imageID": "ghcr.io/dapr/daprd@sha256:b7f7d296f01f0b4b82bf3c5f087ecf26165ce08caf3e87f94b8c72b9e11873f8",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:e022af2b1aa244eb3cf84535c5c4143ed4d29a9ea092f8efaae425fd07bdaf17",
+          "imageID": "registry.hexalith.com/ext-secrets-1-eventstore@sha256:7cc365ff65351070e7156fef2ab858ff26a05943985b532b838b33ffc39878c1",
+          "name": "eventstore",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "eventstore-6d7977bff8-rxlm2",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "eventstore-6d7977bff8"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "f94de075135ef7653738e32279ff61a503400e511e4de6fceaf5ae67df921138"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:04ba99ac0bb3bea13364b36295669fac8d30f76dbc50088f1b28f63c712e09f0",
+          "imageID": "registry.hexalith.com/ext-secrets-1-custody@sha256:864428d5dc8405b7b1f1f450102ebe6ecd311a27ab9fd0b57e386c7391ddfc64",
+          "name": "custody",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "ext-secrets-1-custody-7444774b76-4cw4d",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "ext-secrets-1-custody-7444774b76"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "f60a2e92cb4e4cf781bc1e6a53ab9869f773041e651eb7d8795216c0a6dd98d1"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:4726b11c51a29587e71251ba9062a2eb75d41f5414ad55296a38ff7fcab75149",
+          "imageID": "registry.hexalith.com/ext-secrets-1-hmac-authority@sha256:ea2017a757192bb4e6bafe59b2a558a9a9e9671dc3f9f844fd243a6718bc8bfa",
+          "name": "authority",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "ext-secrets-1-hmac-authority-0",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "ext-secrets-1-hmac-authority"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "352c88c1b881d50d1f6e41bfbc393afb17ade80ec3fdf5b3c2345b2938801332"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:f9ecfd4b63dcdfe8b117d3532b6b63e1abe3962c42410f32b61cb1b3840e9ee8",
+          "imageID": "registry.hexalith.com/ext-secrets-1-inventory@sha256:ee870e6be7b043268e8452a9fa65aa16424146d33cb34f4dc39c052a1cc34b8e",
+          "name": "inventory",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "inventory-84f8976485-mcvds",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "inventory-84f8976485"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "961060de9fe55babb1cfc790b66cfc2e669940743931afbece846d15d6a1066a"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:b2f3e1b85071d17a1da8d2cbcc54707853d19c74ae027071789ea1bb12b3ec89",
+          "imageID": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+          "name": "registry-idp",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "registry-idp-6b4dd6984b-cbfnv",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "registry-idp-6b4dd6984b"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "7ee3764bc05be438af712473455fc801c2650ca85bc0d69e1d9457f43e230223"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:662db3da228c2ea2649b3ae04db4b4479e85fea5979f6a917a7f6d5cb1e7ec39",
+          "imageID": "docker.io/library/postgres@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+          "name": "registry-idp-db",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "registry-idp-db-0",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "registry-idp-db"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "ef176bd0193ca948e782334875d44da62106496e7f9c2a5b4b1cc489b9cc4543"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:3b02c41b1595ea458314b605f2641f18b5b0fef67a2c954a9ee78f16a4b44d62",
+          "imageID": "docker.io/redis/redis-stack-server@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a",
+          "name": "registry-state",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "registry-state-0",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "registry-state"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "f92d25007be8d3c83e5eaf0827644876e5f412d0dec8f8dd880118d531f85955"
+    },
+    {
+      "images": [
+        {
+          "image": "ghcr.io/dapr/daprd:1.18.1",
+          "imageID": "ghcr.io/dapr/daprd@sha256:b7f7d296f01f0b4b82bf3c5f087ecf26165ce08caf3e87f94b8c72b9e11873f8",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:dfab9ae721188b9a18c5aa920460fdc0ffd10f9bb62e8fcc87eefac3b29f27e6",
+          "imageID": "registry.hexalith.com/ext-secrets-1-tenants@sha256:d2e67a06bacf9f88e30270cb5f47a8de8bc6b568d3bcf1b5831eb908cdf8fd0b",
+          "name": "tenants",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "tenants-59c976998-fcxwk",
+      "namespace": "ext-secrets-1-isolated",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "tenants-59c976998"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "c4b6f72ae5575909f327756cf3c0c38c3060a81ab8e8fde9a6905135d64f378b"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:4b92aec0c15d05febbe77f3edb3998401504c8d7e40b19b8a466d34940378966",
+          "imageID": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "workspace-init",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:4b92aec0c15d05febbe77f3edb3998401504c8d7e40b19b8a466d34940378966",
+          "imageID": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "dind",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:4b92aec0c15d05febbe77f3edb3998401504c8d7e40b19b8a466d34940378966",
+          "imageID": "docker.io/library/docker@sha256:084e385b0c9b7ab35d5a46dfedd033721448c000dbec71adcf13da8a9e71baa8",
+          "name": "docker-gc",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:f240054d8aceff2ca0f85a72585bf6e8a26ae360a16cb65a2e38f78933bb83e6",
+          "imageID": "data.forgejo.org/forgejo/runner@sha256:eb6e7bc21973382d261e6eb883dbd27b8cb56939d33a3bfd79a1352b7f9a33a0",
+          "name": "runner",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "forgejo-runner-bc8b8dfc5-tml9f",
+      "namespace": "forgejo-runner",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "forgejo-runner-bc8b8dfc5"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "2970241a4f19f0e0a704fab4729bbfe843af1f2fb8f787bfbf8f6741498704ef"
+    },
+    {
+      "images": [
+        {
+          "image": "codeberg.org/forgejo/forgejo:16.0.5",
+          "imageID": "codeberg.org/forgejo/forgejo@sha256:cf5f5ae6acf2ababca0ee3d255705b83a47f35b25e07fc931d694d60664053fe",
+          "name": "forgejo",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "forgejo-7995c56876-l6944",
+      "namespace": "forgejo",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "forgejo-7995c56876"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "3903d92dbd37aed5c410e99c63ef4ec2658719f715e35bcfb49052b203739ac3"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:662db3da228c2ea2649b3ae04db4b4479e85fea5979f6a917a7f6d5cb1e7ec39",
+          "imageID": "docker.io/library/postgres@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722",
+          "name": "postgresql",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "access-telemetry-postgresql-0",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "access-telemetry-postgresql"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "461e1509d59538a33e68e7745aa8c3b1246efa4bd1b16f321c6292c24c34df3d"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:84c1b3d340196ff55f9aa2a9a02c53d166fd4dbea97790326b2838c560760ca0",
+          "imageID": "docker.io/falkordb/falkordb@sha256:7927eb194df0fadf70e2deb6c20c8178743ec92aacd739c790f8a35ce5dee613",
+          "name": "falkordb",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "falkordb-0",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "falkordb"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "edadf39065be68d816661b126799d988ab4848a52e872f4d70360280629f3fba"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:c68e099f4beefcdd008de4d1dbdc70b3fc1c84ba2481b2c40c8d519eeaa4fa5f",
+          "imageID": "registry.hexalith.com/memories@sha256:71e49b6e806ec2fa7c221e58600ba02115693923db05915663396be01b1c042c",
+          "name": "memories",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "memories-5c7845f9db-4jpn5",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "memories-5c7845f9db"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "a000f329a9a489315516b598837782fbb41e63dc3af4f953dc333aae00390380"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:c68e099f4beefcdd008de4d1dbdc70b3fc1c84ba2481b2c40c8d519eeaa4fa5f",
+          "imageID": "registry.hexalith.com/memories@sha256:71e49b6e806ec2fa7c221e58600ba02115693923db05915663396be01b1c042c",
+          "name": "memories",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "memories-5c7845f9db-mtckt",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "memories-5c7845f9db"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "041d91406fb62dc353fb4eb802bbe15322673010546c6a2472d90920e10b72f4"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "docker.io/library/memories-access-telemetry:2.15.2-c1.114e8186",
+          "imageID": "registry.hexalith.com/memories-access-telemetry@sha256:b3790e08c0091dfb723f6819e4706a6b1ef36a051b8c4afe38f5e362c5bdf8ea",
+          "name": "lifecycle",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "memories-access-telemetry-6557bfc95d-jvb4g",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "memories-access-telemetry-6557bfc95d"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "4a5cfe5f5250b4d18b93b5adee77efc7669802f72d886e52fdfd53f9127f7e52"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:b5bfedb9f5e277636f724063edf4a8bb8623fcb0ea9779fff96c3dd9049c47f0",
+          "imageID": "registry.hexalith.com/memories-mcp@sha256:4d5cd738a89fdca71b7202d7661cecea8bab6b6e45d4fe505670cf7287205bb7",
+          "name": "memories-mcp",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "memories-mcp-75685d5c84-4jggr",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "memories-mcp-75685d5c84"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "ec6a459843a205bfef211bb4dac9b4b05850e06f9c7a47d7d4cf8435bae45f6a"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:50efca227be24a091984312d8b73614401c1e23844e6da86e1aa7e649fc7f3ad",
+          "imageID": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+          "name": "daprd",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:b5bfedb9f5e277636f724063edf4a8bb8623fcb0ea9779fff96c3dd9049c47f0",
+          "imageID": "registry.hexalith.com/memories-mcp@sha256:4d5cd738a89fdca71b7202d7661cecea8bab6b6e45d4fe505670cf7287205bb7",
+          "name": "memories-mcp",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "memories-mcp-75685d5c84-5nqbd",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "memories-mcp-75685d5c84"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "26a6f6c2cb51295397b08a2edb6a81edb0657aec541bacafcbe10f5aba84fc4c"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/alpine/k8s:1.34.9",
+          "imageID": "docker.io/alpine/k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3",
+          "name": "reloader",
+          "ready": false,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "postgresql-tls-reloader-29934443-gp4c5",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Job",
+          "name": "postgresql-tls-reloader-29934443"
+        }
+      ],
+      "phase": "Succeeded",
+      "uidSha256": "90ab7ca60ba8fcce34c37284023b7c9148953dfc04eed453f52f5cf43cb05043"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:3b02c41b1595ea458314b605f2641f18b5b0fef67a2c954a9ee78f16a4b44d62",
+          "imageID": "docker.io/redis/redis-stack-server@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a",
+          "name": "redis",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "redis-stack-0",
+      "namespace": "hexalith-memories",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "redis-stack"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "9239cfd53972b6bd3184b7fe3a06362b2dcf79cd7f2049eb38648147633bc554"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:b2f3e1b85071d17a1da8d2cbcc54707853d19c74ae027071789ea1bb12b3ec89",
+          "imageID": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+          "name": "keycloak",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "keycloak-6875d766ff-4sxsp",
+      "namespace": "keycloak",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "keycloak-6875d766ff"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "990f97194919c81c67f1e7ab93ad3bcc3dd7f9371e2f7ddb58e7998a7ba6fed5"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:b2f3e1b85071d17a1da8d2cbcc54707853d19c74ae027071789ea1bb12b3ec89",
+          "imageID": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+          "name": "keycloak",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "keycloak-6875d766ff-qkztm",
+      "namespace": "keycloak",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "keycloak-6875d766ff"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "7c932b452e36ebdb5f90acaaef884943c5f6c1253dd303f2c911c6446d6e5eda"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:534de67cf62da3fb91c3a686520e233b031b8ef31c12ff18c60737d7e371e234",
+          "imageID": "ghcr.io/cloudnative-pg/cloudnative-pg@sha256:a2701eb97cdd2a34b1fdb2cb51987f544b706e40bec72ae7146cd8580efefebb",
+          "name": "bootstrap-controller",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:d86ef4a8ae6b8e7d5cb1ec46faf300a8459788c04d2cf7e2b39319dc11df8e3d",
+          "imageID": "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar@sha256:06c78deca670525daa35fb1e5323159092785d11cf87b86217bdd5c679a41a84",
+          "name": "plugin-barman-cloud",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:7a1c59bcd56a11f9f93a5c2fa7d0b2fa86b936ce7a3f9f2d70576f8ba77efcd0",
+          "imageID": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+          "name": "postgres",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "keycloak-postgres-1",
+      "namespace": "keycloak",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Cluster",
+          "name": "keycloak-postgres"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "d6ccebec94c3fdf70124f84342100bcd7b90ba0e51f462e8ff02557d5b73a9a5"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:534de67cf62da3fb91c3a686520e233b031b8ef31c12ff18c60737d7e371e234",
+          "imageID": "ghcr.io/cloudnative-pg/cloudnative-pg@sha256:a2701eb97cdd2a34b1fdb2cb51987f544b706e40bec72ae7146cd8580efefebb",
+          "name": "bootstrap-controller",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:d86ef4a8ae6b8e7d5cb1ec46faf300a8459788c04d2cf7e2b39319dc11df8e3d",
+          "imageID": "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar@sha256:06c78deca670525daa35fb1e5323159092785d11cf87b86217bdd5c679a41a84",
+          "name": "plugin-barman-cloud",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "sha256:7a1c59bcd56a11f9f93a5c2fa7d0b2fa86b936ce7a3f9f2d70576f8ba77efcd0",
+          "imageID": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+          "name": "postgres",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "keycloak-postgres-2",
+      "namespace": "keycloak",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Cluster",
+          "name": "keycloak-postgres"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "c921df3f09834e1112d8fec414a1e2598b2d8b634d73f8ed1fff89da533f300f"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/coredns/coredns:v1.13.1",
+          "imageID": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6",
+          "name": "coredns",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "coredns-7d764666f9-nqm6q",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "coredns-7d764666f9"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "a6b9ee4ed422584e45fa5c652209234107b29346899564e39defd40a863a37c1"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/coredns/coredns:v1.13.1",
+          "imageID": "registry.k8s.io/coredns/coredns@sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6",
+          "name": "coredns",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "coredns-7d764666f9-zt7mc",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "coredns-7d764666f9"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "c1330a3c36102965d49b9c9ca047b47bcd4f979de684f6938d8d7978970f148c"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/kube-apiserver:v1.35.11",
+          "imageID": "registry.k8s.io/kube-apiserver@sha256:5b67a2a63ade27ca775f900af63ac3a69ac67c165df6bda818ef8e55b121fdda",
+          "name": "kube-apiserver",
+          "ready": true,
+          "restartCount": 2
+        }
+      ],
+      "kind": "Pod",
+      "name": "kube-apiserver-node1",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Node",
+          "name": "node1"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "078df6dd6f1680f1e6ea0491267df09dbace77d67b771aae8b8b39f5c7837fdd"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/kube-controller-manager:v1.35.11",
+          "imageID": "registry.k8s.io/kube-controller-manager@sha256:e75df09addc04427924331d9c02a2a4a1e720ecb7a0fbca097ced8b20d1f6976",
+          "name": "kube-controller-manager",
+          "ready": true,
+          "restartCount": 2
+        }
+      ],
+      "kind": "Pod",
+      "name": "kube-controller-manager-node1",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Node",
+          "name": "node1"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "e2948ee33df0ecf43cf693636b6a512fea1ebd5c1c3fd62392b1de07f30f505b"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/kube-proxy:v1.35.11",
+          "imageID": "registry.k8s.io/kube-proxy@sha256:794c7cad637b4c9dc882ae1b74b0c5dd2a73149fcc3a4aa8abeea56090644648",
+          "name": "kube-proxy",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "kube-proxy-4blsv",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "DaemonSet",
+          "name": "kube-proxy"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "277cb0ee31d77a0907f5920bcd9ce375a5be699452cf717e3dd7d7dc05b3cc45"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/kube-scheduler:v1.35.11",
+          "imageID": "registry.k8s.io/kube-scheduler@sha256:76a9f62f0dd3b1ba56161a52e95d0fd360a67a3f143231e007292e53c9495550",
+          "name": "kube-scheduler",
+          "ready": true,
+          "restartCount": 2
+        }
+      ],
+      "kind": "Pod",
+      "name": "kube-scheduler-node1",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Node",
+          "name": "node1"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "eda72b29f4fdc1cd398d24013f367c034388a61b891ee5555bcd14471ca4e426"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/openebs/provisioner-localpv:4.4.0",
+          "imageID": "docker.io/openebs/provisioner-localpv@sha256:a9f0aa574700379fd56f7597be4493fab1bd2423e8a5eaca4eeafd377763e9df",
+          "name": "localpv-provisioner",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "localpv-provisioner-69bbbc59bf-csbr9",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "localpv-provisioner-69bbbc59bf"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "226dcad537ff4356445e1ebeb1df7eb314a5f540b53abd56599165a62ae5491a"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:d7b01abacd67fcd2cd2f61b87cb46c850c4f090e77d3d5ae0878b9894e0fcd0f",
+          "imageID": "registry.k8s.io/metrics-server/metrics-server@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0",
+          "name": "metrics-server",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "metrics-server-5bc456dd79-s9hn8",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "metrics-server-5bc456dd79"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "9d484177dd7fd8bb727a5aa8383312a8612cf16345c3c95b8f6eaf03cf5f26cd"
+    },
+    {
+      "images": [
+        {
+          "image": "registry.k8s.io/dns/k8s-dns-node-cache:1.26.4",
+          "imageID": "registry.k8s.io/dns/k8s-dns-node-cache@sha256:ab52729d7292fbdf764f21daa7b8ba89fd985ac43cec0a13d035a6942d4c1be8",
+          "name": "node-cache",
+          "ready": true,
+          "restartCount": 15
+        }
+      ],
+      "kind": "Pod",
+      "name": "nodelocaldns-l6v88",
+      "namespace": "kube-system",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "DaemonSet",
+          "name": "nodelocaldns"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "f39da0d6448a59011544256e5252f0d8c3136f6f686068bba55f5f73b6c56601"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:9f75be0ab4714bfb80349632dbeea5f9eb4e941bcd131d0c9abb8f5ba228a3ee",
+          "imageID": "quay.io/openbao/openbao@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+          "name": "openbao",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "hexalith-keys-0",
+      "namespace": "openbao",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "hexalith-keys"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "ca1f33a9b7db272b67d3b1fab80b156fd5aa8c236df4ba1c15498a35959d84f5"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:9f75be0ab4714bfb80349632dbeea5f9eb4e941bcd131d0c9abb8f5ba228a3ee",
+          "imageID": "quay.io/openbao/openbao@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+          "name": "openbao",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "hexalith-keys-1",
+      "namespace": "openbao",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "hexalith-keys"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "3a8fdc68f818f9e6f055274a4abb7fc538e04218f8931db6d2f53e27ec2e8f95"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:9f75be0ab4714bfb80349632dbeea5f9eb4e941bcd131d0c9abb8f5ba228a3ee",
+          "imageID": "quay.io/openbao/openbao@sha256:11fd73a2102cda9c55d5d881a8c3210303146a7ec1e8ac76f526e175c6d24641",
+          "name": "openbao",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "hexalith-keys-2",
+      "namespace": "openbao",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "StatefulSet",
+          "name": "hexalith-keys"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "1af4f69b69bd3aaa505b092bb24f4f7cef482963adf39c2ee4a2a85f97fd9a2b"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:2d7fee5603dfd88b2b90cffd07e6b97e6d7ba5e3d6bd5472e66b23bd5ad59114",
+          "imageID": "ghcr.io/project-zot/zot-linux-amd64@sha256:95a837a0afacf5b7edc0c92493f04beee6891989b8d2fd50a00cf65a1e6d4fd5",
+          "name": "zot",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "distribution-registry-5458fc84f8-jq2w8",
+      "namespace": "registry-distribution",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "distribution-registry-5458fc84f8"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "be5ef51f15d39355d707d6f3d9df9779fcded54cb4eb60cde08905bd7f71c472"
+    },
+    {
+      "images": [
+        {
+          "image": "sha256:2d7fee5603dfd88b2b90cffd07e6b97e6d7ba5e3d6bd5472e66b23bd5ad59114",
+          "imageID": "ghcr.io/project-zot/zot-linux-amd64@sha256:95a837a0afacf5b7edc0c92493f04beee6891989b8d2fd50a00cf65a1e6d4fd5",
+          "name": "zot",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "private-registry-58bfc64f6-j95rf",
+      "namespace": "registry-private",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "private-registry-58bfc64f6"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "9f8e4219b5f36930938982767926bf1a295c39f845dbcf8c60385eae2b52827e"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/stalwartlabs/stalwart:v0.16.23",
+          "imageID": "docker.io/stalwartlabs/stalwart@sha256:be215678796691bc39bdda918ecc50d14a9032a099a1d1950e51950aec7e2592",
+          "name": "stalwart",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "stalwart-847b9d796c-6bvfv",
+      "namespace": "stalwart",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "stalwart-847b9d796c"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "2433d10a4cb6c7e548b8f90ff119a47c515e63275447fcf00a3f3f06ef9b13bd"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/alpine/k8s:1.34.9",
+          "imageID": "docker.io/alpine/k8s@sha256:72c921a10c53ab749674e828ad12b776d006481c852bba7dd89e149ceed666f3",
+          "name": "reloader",
+          "ready": false,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "stalwart-tls-reloader-29934437-tn4xr",
+      "namespace": "stalwart",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Job",
+          "name": "stalwart-tls-reloader-29934437"
+        }
+      ],
+      "phase": "Succeeded",
+      "uidSha256": "ea7e12c1f3d6a338af8f19ec18cdb60fae48518f99d33f0d2e244b67e6ca9837"
+    },
+    {
+      "images": [
+        {
+          "image": "quay.io/tigera/operator:v1.40.3",
+          "imageID": "quay.io/tigera/operator@sha256:3b1a6762e1f3fae8490773b8f06ddd1e6775850febbece4d6002416f39adc670",
+          "name": "tigera-operator",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "tigera-operator-85979684d8-7756f",
+      "namespace": "tigera-operator",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "tigera-operator-85979684d8"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "ca8ed5b9a974a12672f82f6177864da3dbc14d1cedd83559d1032f009c1acf91"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/library/traefik:v3.7.13",
+          "imageID": "docker.io/library/traefik@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0",
+          "name": "traefik",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "hexalith-tache-ai-relay-78df5dbc99-ddtxf",
+      "namespace": "traefik",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "hexalith-tache-ai-relay-78df5dbc99"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "2ebbe7408b4b1cf3c928b4f98f1789f907196bf6365bab12b8c9dccc54e6e4f1"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/library/traefik:v3.7.13",
+          "imageID": "docker.io/library/traefik@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0",
+          "name": "traefik",
+          "ready": true,
+          "restartCount": 11
+        }
+      ],
+      "kind": "Pod",
+      "name": "traefik-x8j6k",
+      "namespace": "traefik",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "DaemonSet",
+          "name": "traefik"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "c271a025c57773a6e8e0ad22546ab5d60e98e93c260208ff320e777d7adf618a"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/velero/velero:v1.18.3",
+          "imageID": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "velero-repo-maintenance-container",
+          "ready": false,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "forgejo-scaleway-kube-green-kopia-maintain-job-179606580852tsvp",
+      "namespace": "velero",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Job",
+          "name": "forgejo-scaleway-kube-green-kopia-maintain-job-1796065808529"
+        }
+      ],
+      "phase": "Succeeded",
+      "uidSha256": "907f6dd78deb3f5ceeca11dc93cdc8bdce811fb107482dbd70ad8408c0a0d92d"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/velero/velero:v1.18.3",
+          "imageID": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "node-agent",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "node-agent-g5dnl",
+      "namespace": "velero",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "DaemonSet",
+          "name": "node-agent"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "e094264bdf5d55dfe348258f83c32a97fa3c71fa3af206d99bf385a71e5e8179"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/velero/velero:v1.18.3",
+          "imageID": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "velero-repo-maintenance-container",
+          "ready": false,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "repo-maintain-job-1796065814553-8zkqh",
+      "namespace": "velero",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "Job",
+          "name": "repo-maintain-job-1796065814553"
+        }
+      ],
+      "phase": "Succeeded",
+      "uidSha256": "2d5265e814d110816bd6fbadf9f62fa6e78acbf4120e24045fae17b99d6fc8cf"
+    },
+    {
+      "images": [
+        {
+          "image": "docker.io/velero/velero-plugin-for-aws:v1.14.2",
+          "imageID": "docker.io/velero/velero-plugin-for-aws@sha256:0751144c1c8e52d52c48717fbd13ad5a3061e612ae4d7ad744a946cd5b139d1a",
+          "name": "velero-plugin-for-aws",
+          "ready": true,
+          "restartCount": 0
+        },
+        {
+          "image": "docker.io/velero/velero:v1.18.3",
+          "imageID": "docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab",
+          "name": "velero",
+          "ready": true,
+          "restartCount": 0
+        }
+      ],
+      "kind": "Pod",
+      "name": "velero-67fbcf7dbc-z876w",
+      "namespace": "velero",
+      "node": "node1",
+      "owners": [
+        {
+          "kind": "ReplicaSet",
+          "name": "velero-67fbcf7dbc"
+        }
+      ],
+      "phase": "Running",
+      "uidSha256": "12e4fb9177b87a5d328ab82d75bc87964ced3c8d22be1039a7e09a251941f3a4"
+    }
+  ],
+  "pvcBindings": {
+    "claimRefUidMatches": 30,
+    "count": 30,
+    "hashFields": [
+      "namespace",
+      "claimName",
+      "claimUid",
+      "class",
+      "pvName",
+      "pvUid",
+      "pvClaimRefUid",
+      "phase"
+    ],
+    "perClassPhase": {
+      "openebs-hostpath-retain/Bound": 19,
+      "openebs-hostpath/Bound": 11
+    },
+    "sha256": "20268686c11cafffc57c718366fdcfc9978ddb6395c8d69f3d0054734dd53709"
+  },
+  "readyz": "ok",
+  "recentWarningCounts": {
+    "ClusterIssuer/ErrInitIssuer": 2,
+    "Issuer/ErrInitIssuer": 2,
+    "Pod/FailedScheduling": 1,
+    "Pod/Unhealthy": 31
+  },
+  "requestedDeprecatedApis": [
+    "apiserver_requested_deprecated_apis{group=\"\",removed_release=\"\",resource=\"endpoints\",subresource=\"\",version=\"v1\"} 1"
+  ],
+  "retirementAndRancher": {
+    "ingressOrServiceNamesMatching": [],
+    "podNamesMatching": [],
+    "retainedKubeSphereCrds": [
+      "apiservices.extensions.kubesphere.io",
+      "applicationreleases.application.kubesphere.io",
+      "applications.application.kubesphere.io",
+      "applicationversions.application.kubesphere.io",
+      "builtinroles.iam.kubesphere.io",
+      "categories.application.kubesphere.io",
+      "categories.iam.kubesphere.io",
+      "categories.kubesphere.io",
+      "clusterrolebindings.iam.kubesphere.io",
+      "clusterroles.iam.kubesphere.io",
+      "clusters.cluster.kubesphere.io",
+      "extensionentries.extensions.kubesphere.io",
+      "extensions.kubesphere.io",
+      "extensionversions.kubesphere.io",
+      "globalrolebindings.iam.kubesphere.io",
+      "globalroles.iam.kubesphere.io",
+      "groupbindings.iam.kubesphere.io",
+      "groups.iam.kubesphere.io",
+      "ingressclassscopes.gateway.kubesphere.io",
+      "installplans.kubesphere.io",
+      "jsbundles.extensions.kubesphere.io",
+      "labels.cluster.kubesphere.io",
+      "loginrecords.iam.kubesphere.io",
+      "provisionercapabilities.storage.kubesphere.io",
+      "repos.application.kubesphere.io",
+      "repositories.kubesphere.io",
+      "resourcequotas.quota.kubesphere.io",
+      "reverseproxies.extensions.kubesphere.io",
+      "rolebindings.iam.kubesphere.io",
+      "roles.iam.kubesphere.io",
+      "roletemplates.iam.kubesphere.io",
+      "serviceaccounts.kubesphere.io",
+      "storageclasscapabilities.storage.kubesphere.io",
+      "subnamespaceanchors.tenant.kubesphere.io",
+      "subscriptions.marketplace.kubesphere.io",
+      "users.iam.kubesphere.io",
+      "workspaceconfigurations.tenant.kubesphere.io",
+      "workspacerolebindings.iam.kubesphere.io",
+      "workspaceroles.iam.kubesphere.io",
+      "workspaces.tenant.kubesphere.io",
+      "workspacetemplates.tenant.kubesphere.io"
+    ]
+  },
+  "storageClasses": [
+    {
+      "default": false,
+      "kind": "StorageClass",
+      "name": "openebs-hostpath",
+      "provisioner": "openebs.io/local",
+      "reclaimPolicy": "Delete",
+      "uidSha256": "80ddb46357fbb47a608f6d23646f95cd6d6237589c5966a8d102c76c89a28269",
+      "volumeBindingMode": "WaitForFirstConsumer"
+    },
+    {
+      "default": true,
+      "kind": "StorageClass",
+      "name": "openebs-hostpath-retain",
+      "provisioner": "openebs.io/local",
+      "reclaimPolicy": "Retain",
+      "uidSha256": "d39dd8cdbe42794de3871f1bbd66e2087e2e5679bb98900c170d7c54e04f297a",
+      "volumeBindingMode": "WaitForFirstConsumer"
+    }
+  ],
+  "velero": {
+    "Backup/Completed/": 169,
+    "BackupRepository/Ready/kopia": 2,
+    "BackupStorageLocation/Available/": 1,
+    "PodVolumeBackup/Completed/kopia": 177,
+    "Schedule/Enabled/": 1
+  },
+  "versions": {
+    "clientVersion": {
+      "buildDate": "2026-05-12T09:54:35Z",
+      "compiler": "gc",
+      "gitCommit": "756939600b9a7180fc2df6550a4585b638875e67",
+      "gitTreeState": "clean",
+      "gitVersion": "v1.36.1",
+      "goVersion": "go1.26.2",
+      "major": "1",
+      "minor": "36",
+      "platform": "linux/amd64"
+    },
+    "kustomizeVersion": "v5.8.1",
+    "serverVersion": {
+      "buildDate": "2026-11-25T10:41:13Z",
+      "compiler": "gc",
+      "emulationMajor": "1",
+      "emulationMinor": "35",
+      "gitCommit": "42b327bab2956b1f7dc113805ac73065e6a7866e",
+      "gitTreeState": "clean",
+      "gitVersion": "v1.35.11",
+      "goVersion": "go1.26.11",
+      "major": "1",
+      "minCompatibilityMajor": "1",
+      "minCompatibilityMinor": "34",
+      "minor": "35",
+      "platform": "linux/amd64"
+    }
+  },
+  "webhooks": [
+    {
+      "hooks": [
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "webhook.cert-manager.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "cert-manager.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE"
+              ],
+              "resources": [
+                "certificaterequests"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cert-manager-webhook",
+            "namespace": "cert-manager"
+          },
+          "sideEffects": "None"
+        }
+      ],
+      "kind": "MutatingWebhookConfiguration",
+      "name": "cert-manager-webhook"
+    },
+    {
+      "hooks": [
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "mbackup.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "backups"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "mcluster.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "clusters"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "mdatabase.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "databases"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "mscheduledbackup.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "scheduledbackups"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        }
+      ],
+      "kind": "MutatingWebhookConfiguration",
+      "name": "cnpg-mutating-webhook-configuration"
+    },
+    {
+      "hooks": [
+        {
+          "admissionReviewVersions": [
+            "v1",
+            "v1beta1"
+          ],
+          "failurePolicy": "Ignore",
+          "name": "sidecar-injector.dapr.io",
+          "rules": [
+            {
+              "apiGroups": [
+                ""
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE"
+              ],
+              "resources": [
+                "pods"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "dapr-sidecar-injector",
+            "namespace": "dapr-system"
+          },
+          "sideEffects": "None"
+        }
+      ],
+      "kind": "MutatingWebhookConfiguration",
+      "name": "dapr-sidecar-injector"
+    },
+    {
+      "hooks": [
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "webhook.cert-manager.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "cert-manager.io",
+                "acme.cert-manager.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "*/*"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cert-manager-webhook",
+            "namespace": "cert-manager"
+          },
+          "sideEffects": "None"
+        }
+      ],
+      "kind": "ValidatingWebhookConfiguration",
+      "name": "cert-manager-webhook"
+    },
+    {
+      "hooks": [
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "vbackup.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "backups"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "vcluster.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "clusters"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "vdatabase.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "databases"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "vpooler.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "poolers"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        },
+        {
+          "admissionReviewVersions": [
+            "v1"
+          ],
+          "failurePolicy": "Fail",
+          "name": "vscheduledbackup.cnpg.io",
+          "rules": [
+            {
+              "apiGroups": [
+                "postgresql.cnpg.io"
+              ],
+              "apiVersions": [
+                "v1"
+              ],
+              "operations": [
+                "CREATE",
+                "UPDATE"
+              ],
+              "resources": [
+                "scheduledbackups"
+              ],
+              "scope": "*"
+            }
+          ],
+          "service": {
+            "name": "cnpg-webhook-service",
+            "namespace": "cnpg-system"
+          },
+          "sideEffects": "None"
+        }
+      ],
+      "kind": "ValidatingWebhookConfiguration",
+      "name": "cnpg-validating-webhook-configuration"
+    }
+  ]
+}

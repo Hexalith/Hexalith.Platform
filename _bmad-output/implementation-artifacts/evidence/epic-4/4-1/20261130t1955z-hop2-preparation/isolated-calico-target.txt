@@ -1,0 +1,46 @@
+sha256:3436afe898f90dfb0b69d3d020e4a0826028a04505d21a54a7ea0234b3023430
+"v1.36.7"
+"v1.36.7"
+Release "calico" does not exist. Installing it now.
+NAME: calico
+LAST DEPLOYED: Mon Nov 30 21:09:24 2026
+NAMESPACE: tigera-operator
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+Waiting for deployment "tigera-operator" rollout to finish: 0 of 1 updated replicas are available...
+deployment "tigera-operator" successfully rolled out
+node/hx41-calico-target-1130-control-plane condition met
+true
+true
+Waiting for daemon set "calico-node" rollout to finish: 0 of 1 updated pods are available...
+daemon set "calico-node" successfully rolled out
+true
+true
+deployment "calico-typha" successfully rolled out
+apiservice.apiregistration.k8s.io/v3.projectcalico.org condition met
+deployment "coredns" successfully rolled out
+true
+quay.io/calico/apiserver@sha256:0d84946410fb6a1f6faa1b685be82023742d2d54349cd064d2f905124524742b
+quay.io/calico/apiserver@sha256:0d84946410fb6a1f6faa1b685be82023742d2d54349cd064d2f905124524742b
+quay.io/calico/kube-controllers@sha256:6f95752c620858ae76c48f0a078788b7481fe3ab5a8be5140836621beb9d8b06
+quay.io/calico/node@sha256:3487797085dbb163652640249d5e9e8d1fe85f3d87e53e839586741684a21da0
+quay.io/calico/typha@sha256:fd28a050bd9a3a597c2c510326b45e8c062de36b5ac911fa53e7d750df75170e
+quay.io/calico/goldmane@sha256:b23ccc1b4cd7bde9be76902439c7ecedaa95628a20cc646553429be1ceb85fb9
+
+
+namespace/hx41-net created
+deployment.apps/server created
+service/server exposed
+pod/client created
+Waiting for deployment "server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "server" successfully rolled out
+pod/client condition met
+networkpolicy.networking.k8s.io/deny created
+wget: download timed out
+command terminated with exit code 1
+networkpolicy.networking.k8s.io/allow created
+Calico runtime service DNS and ingress allow/deny/allow passed on isolated VXLAN/iptables topology.
+Deleting cluster "hx41-calico-target-1130" ...
+Deleted nodes: ["hx41-calico-target-1130-control-plane"]
+Cleanup verified

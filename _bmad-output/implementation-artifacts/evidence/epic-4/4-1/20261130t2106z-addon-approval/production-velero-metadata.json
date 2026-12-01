@@ -1,0 +1,22 @@
+{
+  "backupLocation": "scaleway-kube-green",
+  "bucket": "hexalith-velero-backups",
+  "currentBackupDirectories": 169,
+  "currentBackupDirectoriesWithoutMetadata": 0,
+  "currentBackupMetadata": 169,
+  "currentPodVolumeMetadata": 169,
+  "defaultFsBackupWithoutVolumeIndex": 0,
+  "hasCurrentResticRepositoryObjects": false,
+  "legacyResticFlagCount": 0,
+  "metadataLedgerSha256": "35f97c2b6f777472f0c21190dfb46691c91c9a6aceed1ff1e25d8c2a9394bc83",
+  "method": "read-only lists and conditional GETs of Velero backup and pod-volume JSON metadata only",
+  "noncurrentBackupMetadataVersions": 0,
+  "observedAt": "2026-11-30T21:07:26+00:00",
+  "productionMutations": 0,
+  "retainedResticRepositoryVersions": 0,
+  "retainedVersionListing": "complete",
+  "versioning": "no enabled or suspended status returned",
+  "volumeUploaderCounts": {
+    "kopia": 177
+  }
+}

@@ -1,0 +1,70 @@
+velero-12.1.0.tgz: OK
+velero-12.2.5.tgz: OK
+localpv-provisioner-4.4.0.tgz: OK
+kubeadm: OK
+kubelet: OK
+kubectl: OK
+sha256:f1ae190c61053fdce3770f45a1e95fc3fc58a3e7be912e1a33c24e561a8e3a9a
+"v1.35.11"
+namespace/velero created
+namespace/hx41-fixture created
+deployment.apps/synthetic-s3 created
+deployment.apps/synthetic-s3 env updated
+service/synthetic-s3 exposed
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "synthetic-s3" rollout to finish: 1 old replicas are pending termination...
+deployment "synthetic-s3" successfully rolled out
+pod/bucket-setup created
+pod/bucket-setup condition met
+persistentvolumeclaim/data created
+pod/fixture created
+pod/fixture condition met
+docker.io/velero/velero-plugin-for-aws@sha256:0751144c1c8e52d52c48717fbd13ad5a3061e612ae4d7ad744a946cd5b139d1a
+docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab
+docker.io/velero/velero@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab
+backupstoragelocation.velero.io/synthetic condition met
+backup.velero.io/velero-118-seed created
+backup.velero.io/velero-118-seed condition met
+[
+  {
+    "phase": "Completed",
+    "uploader": "kopia"
+  }
+]
+Warning: resource customresourcedefinitions/backuprepositories.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/backuprepositories.velero.io configured
+Warning: resource customresourcedefinitions/backups.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/backups.velero.io configured
+Warning: resource customresourcedefinitions/backupstoragelocations.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/backupstoragelocations.velero.io configured
+Warning: resource customresourcedefinitions/deletebackuprequests.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/deletebackuprequests.velero.io configured
+Warning: resource customresourcedefinitions/downloadrequests.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/downloadrequests.velero.io configured
+Warning: resource customresourcedefinitions/podvolumebackups.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/podvolumebackups.velero.io configured
+Warning: resource customresourcedefinitions/podvolumerestores.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/podvolumerestores.velero.io configured
+Warning: resource customresourcedefinitions/restores.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/restores.velero.io configured
+Warning: resource customresourcedefinitions/schedules.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/schedules.velero.io configured
+Warning: resource customresourcedefinitions/serverstatusrequests.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/serverstatusrequests.velero.io configured
+Warning: resource customresourcedefinitions/volumesnapshotlocations.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/volumesnapshotlocations.velero.io configured
+Warning: resource customresourcedefinitions/datadownloads.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/datadownloads.velero.io configured
+Warning: resource customresourcedefinitions/datauploads.velero.io is missing the kubectl.kubernetes.io/last-applied-configuration annotation which is required by kubectl apply. kubectl apply should only be used on resources created declaratively by either kubectl create --save-config or kubectl apply. The missing annotation will be patched automatically.
+customresourcedefinition.apiextensions.k8s.io/datauploads.velero.io configured
+docker.io/velero/velero-plugin-for-aws@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750
+docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f
+docker.io/velero/velero@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f
+restore.velero.io/read-118-with-119 created
+restore.velero.io/read-118-with-119 condition met
+pod/fixture condition met
+PASS: Velero 1.18.1 with AWS plugin 1.14.2 created a Kopia backup. Velero 1.19.0 with plugin 1.15.0 recovered the original bytes into a different namespace on exact Kubernetes v1.35.11 using isolated Moto S3.
+Deleting cluster "hx41-velero-csa" ...
+Deleted nodes: ["hx41-velero-csa-control-plane"]
+Cleanup verified

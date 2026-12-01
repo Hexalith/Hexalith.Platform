@@ -1,0 +1,9 @@
+{
+  "bucket": "hexalith-valero-backups-qua",
+  "bucketCurrentObjectCount": 0,
+  "bucketRetained": true,
+  "exactPrefixEmpty": true,
+  "prefix": "qualification/story-4-1/20261130t2020z/scaleway-cross-patch/",
+  "recordedAt": "2026-11-30T20:37:18+00:00",
+  "removedFixtureVersionsAndDeleteMarkers": 34
+}
