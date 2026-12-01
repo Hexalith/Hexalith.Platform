@@ -1,0 +1,246 @@
+{
+  "approvalGranted": false,
+  "capacity": {
+    "allocatableCpu": "16",
+    "allocatableEphemeralStorage": "64Gi",
+    "allocatableMemory": "32Gi",
+    "compositionEvidence": null,
+    "stagingUsableStorage": "110Gi"
+  },
+  "decisionProvenance": {
+    "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; capacity and compatibility are unqualified.",
+    "date": "2026-11-02",
+    "instruction": "apply recommended",
+    "scope": "Additive offline definitions only; no operational authorization",
+    "source": "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md"
+  },
+  "dependencies": {
+    "4.1": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261201t170922z-calico-production-kernel-replay/summary.md",
+        "sha256": "11e6969d306fa4efafd5fa5b3765126ec998ad3bdd636b430924fbbc74b55770"
+      }
+    },
+    "4.2": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md",
+        "sha256": "1ff9bddcd25738c88651d2328124470b3d867092cd4b6cb5f6a2803cee4118d9"
+      }
+    },
+    "4.27": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json",
+        "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+      }
+    },
+    "4.28": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-28-deploy-rancher-and-register-the-existing-cluster.md",
+        "sha256": "bcb2f33c7b438d535888df8045a8503b01d0f9f87b47634357c9246c116f5ba1"
+      }
+    },
+    "4.3": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md",
+        "sha256": "46d38d2dee6dd0ddbbdb8d63555bd0e15d1642d0d41622a8ff64c06057035145"
+      }
+    }
+  },
+  "identities": {
+    "administrator": "hexalith-admin-2026",
+    "applicationDeploy": "hexalith-staging-app",
+    "environmentLayer": "hexalith-staging-env",
+    "observer": "hexalith-staging-observer",
+    "qualificationEvidence": null,
+    "sharedInfrastructure": "hexalith-staging-shared"
+  },
+  "kind": "staging-foundation-offline-candidate-v1",
+  "limitRange": {
+    "defaultLimitCpu": "500m",
+    "defaultLimitEphemeralStorage": "256Mi",
+    "defaultLimitMemory": "512Mi",
+    "defaultRequestCpu": "100m",
+    "defaultRequestEphemeralStorage": "64Mi",
+    "defaultRequestMemory": "128Mi",
+    "pvcMaxStorage": "50Gi",
+    "pvcMinStorage": "1Gi"
+  },
+  "liveAcceptance": false,
+  "liveAuthorization": null,
+  "network": {
+    "additionalFlows": [],
+    "cni": "Calico",
+    "dataServices": [
+      {
+        "clientPodLabels": {
+          "app.kubernetes.io/name": "timesheets"
+        },
+        "name": "timesheets-readmodels-redis",
+        "nativeTlsRequired": true,
+        "podLabels": {
+          "app.kubernetes.io/name": "timesheets-readmodels-redis"
+        },
+        "providerContractEvidence": {
+          "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md",
+          "sha256": "b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e"
+        },
+        "tlsPort": 6379
+      },
+      {
+        "clientPodLabels": {
+          "hexalith.com/catalog-client": "true"
+        },
+        "name": "eventstore-catalog-redis",
+        "nativeTlsRequired": true,
+        "podLabels": {
+          "app.kubernetes.io/name": "eventstore-catalog-redis"
+        },
+        "providerContractEvidence": {
+          "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md",
+          "sha256": "b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e"
+        },
+        "tlsPort": 6379
+      }
+    ],
+    "dns": {
+      "peers": null,
+      "qualificationEvidence": null,
+      "resolverAddresses": [
+        "169.254.25.10"
+      ]
+    },
+    "flowReview": {
+      "backup": "Not applicable for pod-to-pod staging traffic; off-host storage recovery uses the sole-operator off-host custody path outside staging network policies.",
+      "custody": "Not applicable for in-staging pod-to-pod traffic; certificates and secrets are delivered through Story 4.15 external boundaries under separately owned policy bytes.",
+      "ha": "Not applicable on single-node cluster node1 with single-replica staging data services; no Sentinel, Raft, or quorum traffic.",
+      "monitoring": "Deferred to Story 4.21 (per-environment telemetry sink); no in-staging scrape or collector flow permitted at foundation bootstrap.",
+      "replication": "Not applicable for single-replica staging Redis StatefulSets; no inter-pod replication traffic inside hexalith-staging-data."
+    },
+    "flowReviewEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/network-flow-review-approval.md",
+      "sha256": "ea40bf117d9f0d64192ee54bb0c70dd22a3411287149c3b684ca08f41efa8e39"
+    },
+    "qualificationEvidence": null
+  },
+  "priority": {
+    "productionClassName": "hexalith-production",
+    "productionEvidence": null,
+    "productionValue": 1000,
+    "stagingValue": -1000
+  },
+  "probe": {
+    "image": null,
+    "imageQualificationEvidence": null
+  },
+  "quotas": {
+    "application": {
+      "limitsCpu": "8",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "0",
+      "pods": "30",
+      "requestsCpu": "4",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "0"
+    },
+    "data": {
+      "limitsCpu": "8",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "12",
+      "pods": "20",
+      "requestsCpu": "4",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "100Gi"
+    }
+  },
+  "rbac": {
+    "applicationPackageResources": [
+      {
+        "apiGroup": "",
+        "resources": [
+          "configmaps",
+          "services"
+        ]
+      },
+      {
+        "apiGroup": "apps",
+        "resources": [
+          "deployments"
+        ]
+      },
+      {
+        "apiGroup": "gateway.networking.k8s.io",
+        "resources": [
+          "httproutes"
+        ]
+      }
+    ],
+    "environmentConfigMaps": [
+      "data-service-tls-contract"
+    ],
+    "inventoryEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/rbac-inventory-approval.md",
+      "sha256": "5d29661ef52adf91e433f791bf5ed9024bc3001052aed7831b3a912d0e5ddb47"
+    },
+    "providerResources": []
+  },
+  "storage": {
+    "administrator": "hexalith-admin-2026",
+    "backingDevice": null,
+    "basePath": "/var/lib/hexalith-staging-localpv",
+    "binderPrincipal": "system:serviceaccount:kube-system:persistent-volume-binder",
+    "compatibilityEvidence": null,
+    "custodyEvidence": null,
+    "custodyMode": "sole-operator-off-host",
+    "encryptionEvidence": null,
+    "filesystem": "xfs",
+    "mountOptions": [
+      "prjquota"
+    ],
+    "parameters": {},
+    "productionBackingDevice": null,
+    "productionBasePath": "/var/openebs/local",
+    "productionStorageClassName": "openebs-hostpath-retain",
+    "projectQuota": {
+      "data": {
+        "hardLimitGrace": "0",
+        "softLimitGrace": "0"
+      },
+      "enabled": "true",
+      "name": "XFSQuota"
+    },
+    "provisioner": "openebs.io/local",
+    "provisionerPrincipal": "system:serviceaccount:kube-system:localpv-provisioner",
+    "reclaimPolicy": "Retain",
+    "recoveryAuthority": "scaleway:iam:app/hexalith-staging-recovery",
+    "stagingStorageClassName": "hexalith-staging",
+    "volumeBindingMode": "WaitForFirstConsumer"
+  },
+  "target": {
+    "attemptId": "ts68-dec-20261201t235236z",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "jpiquot@local",
+    "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+    "expiresAt": "2026-12-02T00:07:36Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/target-observation.json",
+      "sha256": "390112dfa76916bd1ce94cc1377d3d83492e5ad1d82ccecc814290ca40b880f7"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-01T23:52:36Z",
+    "server": "https://192.168.1.30:6443"
+  }
+}

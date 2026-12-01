@@ -1,0 +1,45 @@
+{
+  "approvalGranted": false,
+  "candidateRendererSha256": "f8cae2e0fdfc336e2ee13e8ccfddc04143814fc5bd740fd22cd8f52e18d72133",
+  "clusterMutationPerformed": false,
+  "firstStageManifestRendered": false,
+  "foundationLiveAcceptance": false,
+  "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
+  "probeImageLocalQualification": {
+    "blockingDefect": "BusyBox 1.37.0 timeout invoked via candidate_probe.py's 'exec timeout -s KILL' runs as PID 1 and fails to kill httpd/sleep on deadline",
+    "qualified": false
+  },
+  "serverDryRunPerformed": false,
+  "soleOperatorAssessment": {
+    "allDependencySourceBytesValid": true,
+    "assessExit": 2,
+    "manifestDirectoryCreated": false,
+    "planExit": 2,
+    "refusalCountAfterExpiry": 14,
+    "refusalCountInWindow": 13,
+    "remainingProblems": [
+      "storage.backingDevice: required non-placeholder str",
+      "storage.productionBackingDevice: required non-placeholder str",
+      "storage.compatibilityEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "storage.encryptionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "storage.custodyEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "priority.productionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "identities.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "network.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "network.dns.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "capacity.compositionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "probe.imageQualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+      "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable",
+      "probe.image: required non-placeholder str"
+    ],
+    "renderExit": 2,
+    "replayedAtObservationTimeByteMatch": true,
+    "staleAndExpiredTargetRefusedAfterWindow": true,
+    "unacceptedDependencyStories": [
+      "4.1",
+      "4.3",
+      "4.28"
+    ]
+  },
+  "timesheetsStory68Qualification": "pending"
+}

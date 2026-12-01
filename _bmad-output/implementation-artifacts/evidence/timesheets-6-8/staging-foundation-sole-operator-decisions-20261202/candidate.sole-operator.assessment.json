@@ -1,0 +1,68 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "approvalGranted": false,
+  "dependencies": [
+    {
+      "acceptedForLiveApply": false,
+      "claimedAccepted": false,
+      "problems": [],
+      "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+      "sourceBytesValid": true,
+      "story": "4.1"
+    },
+    {
+      "acceptedForLiveApply": false,
+      "claimedAccepted": true,
+      "problems": [],
+      "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+      "sourceBytesValid": true,
+      "story": "4.2"
+    },
+    {
+      "acceptedForLiveApply": false,
+      "claimedAccepted": false,
+      "problems": [],
+      "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+      "sourceBytesValid": true,
+      "story": "4.3"
+    },
+    {
+      "acceptedForLiveApply": false,
+      "claimedAccepted": true,
+      "problems": [],
+      "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+      "sourceBytesValid": true,
+      "story": "4.27"
+    },
+    {
+      "acceptedForLiveApply": false,
+      "claimedAccepted": false,
+      "problems": [],
+      "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+      "sourceBytesValid": true,
+      "story": "4.28"
+    }
+  ],
+  "evidenceAuthenticated": false,
+  "kind": "staging-foundation-offline-assessment-v1",
+  "liveAcceptance": false,
+  "namespaceCreationQualified": false,
+  "offlineComplete": false,
+  "parentStoryStatus": "in-progress",
+  "problems": [
+    "storage.backingDevice: required non-placeholder str",
+    "storage.productionBackingDevice: required non-placeholder str",
+    "storage.compatibilityEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "storage.encryptionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "storage.custodyEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "priority.productionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "identities.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "network.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "network.dns.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "capacity.compositionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "probe.imageQualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
+    "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable",
+    "probe.image: required non-placeholder str"
+  ],
+  "status": "BLOCKED_NOT_FOR_EXECUTION"
+}

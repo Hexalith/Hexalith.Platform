@@ -1,0 +1,42 @@
+{
+  "kind": "timesheets-6-8-sole-operator-decisions-provenance-v1",
+  "newlyResolvedFieldsCount": 26,
+  "ownerDecisionRecords": {
+    "networkFlowReviewApproval": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/network-flow-review-approval.md",
+      "sha256": "ea40bf117d9f0d64192ee54bb0c70dd22a3411287149c3b684ca08f41efa8e39"
+    },
+    "probeImageQualificationFinding": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification-finding.json",
+      "sha256": "84b70690112ca79691532059212583976c8961f24359913c0b6ab170de7f4424"
+    },
+    "rbacInventoryApproval": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/rbac-inventory-approval.md",
+      "sha256": "5d29661ef52adf91e433f791bf5ed9024bc3001052aed7831b3a912d0e5ddb47"
+    },
+    "stagingRedisTlsProviderContract": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md",
+      "sha256": "b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e"
+    },
+    "summary": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/owner-decisions-summary.md",
+      "sha256": "23c5f9e061e839daef31c2e5988e832aa477065d8f2e6329a5e6f64608fcd82f"
+    }
+  },
+  "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
+  "remainingSubstantiveRefusalsCount": 13,
+  "secureLocalCredentialReferences": {
+    "inventoryReadOnlyContext": "~/.kube/config (context jpiquot@local; public cert SHA-256 fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00)",
+    "plannedStageKubeconfigDirectory": "~/.config/hexalith-staging-foundation/ (mode 0700/0600 outside repo; certs pending)",
+    "story40ScalewayRecoveryEnvFiles": "~/.config/hexalith-recovery/{admin,writer,validator}.env (mode 0600)"
+  },
+  "startingInputs": {
+    "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/candidate.sole-operator.inputs.json",
+    "sha256": "294b15d0a9189d77f9ca8e7bff38a3b8660815f2d4010c67fa89e4530b5dd9d6"
+  },
+  "updatedInputs": {
+    "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/candidate.sole-operator.inputs.json",
+    "sha256": "35cab3a762088b8c3b686b83474e8301b6318a12756229b02d9ee73dd02ee331"
+  },
+  "userInstruction": "apply recommended (2026-12-02)"
+}

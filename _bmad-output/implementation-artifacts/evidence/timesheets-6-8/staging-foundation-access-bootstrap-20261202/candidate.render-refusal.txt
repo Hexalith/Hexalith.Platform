@@ -1,0 +1,40 @@
+refused: storage.productionStorageClassName: required non-placeholder str
+refused: priority.productionClassName: required non-placeholder str
+refused: storage.basePath: required non-placeholder str
+refused: storage.productionBasePath: required non-placeholder str
+refused: storage.backingDevice: required non-placeholder str
+refused: storage.productionBackingDevice: required non-placeholder str
+refused: storage.administrator: required non-placeholder str
+refused: storage.recoveryAuthority: required non-placeholder str
+refused: identities.administrator: required non-placeholder str
+refused: identities.sharedInfrastructure: required non-placeholder str
+refused: identities.environmentLayer: required non-placeholder str
+refused: identities.applicationDeploy: required non-placeholder str
+refused: identities.observer: required non-placeholder str
+refused: storage.compatibilityEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: storage.encryptionEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: storage.custodyEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: priority.productionEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: identities.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: rbac.inventoryEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: network.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: network.dns.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: network.flowReviewEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: capacity.compositionEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: probe.imageQualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)
+refused: rbac.providerResources: explicit reviewed resource inventory required; no provider CRD is inferred
+refused: rbac.applicationPackageResources: explicit reviewed resource inventory required; no provider CRD is inferred
+refused: target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required
+refused: network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable
+refused: network.dataServices: required non-placeholder list
+refused: network.additionalFlows: explicit reviewed list required (empty only with flowReview reasons)
+refused: network.flowReview.replication: required non-placeholder str
+refused: network.flowReview.ha: required non-placeholder str
+refused: network.flowReview.monitoring: required non-placeholder str
+refused: network.flowReview.backup: required non-placeholder str
+refused: network.flowReview.custody: required non-placeholder str
+refused: capacity.allocatableCpu: required non-placeholder str
+refused: capacity.allocatableMemory: required non-placeholder str
+refused: capacity.allocatableEphemeralStorage: required non-placeholder str
+refused: capacity.stagingUsableStorage: required non-placeholder str
+refused: probe.image: required non-placeholder str

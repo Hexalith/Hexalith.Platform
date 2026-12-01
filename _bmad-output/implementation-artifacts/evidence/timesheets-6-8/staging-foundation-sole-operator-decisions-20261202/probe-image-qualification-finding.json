@@ -1,0 +1,46 @@
+{
+  "checks": {
+    "httpdAndNcProbe": {
+      "observed": "httpd -f -p 8080 -h /tmp + timeout -s KILL 5 nc -z -w 3 returned UP=connected DOWN=blocked (exit 0)",
+      "passed": true
+    },
+    "nonPid1TimeoutVerification": {
+      "observed": "Keeping sh as PID 1 ('timeout -s KILL 2 httpd -f -p 8080 -h /tmp; exit $?') terminated httpd with SIGKILL (rc=137) in 2.49s, and 'timeout -s KILL 2 sh -c \"exec sleep 8\"; exit $?' terminated with SIGKILL (rc=137) in 2.32s.",
+      "passed": true
+    },
+    "nonRootIdentityAndScratch": {
+      "observed": "UID=65532 GID=65532 ROOTFS=read-only; /tmp/scratch-ok owned 65532:65532",
+      "passed": true
+    },
+    "pastDeadlineExits124": {
+      "observed": "candidate_probe.deadline_command with past epoch exited 124 in 0.412s",
+      "passed": true
+    },
+    "pid1ExecTimeoutDeadline": {
+      "observed": "BusyBox 1.37.0 timeout invoked via candidate_probe.py's 'exec timeout -s KILL \"$remaining\" \"$@\"' runs as container PID 1; BusyBox timeout execs the target in PID 1 and forks a watchdog child that sends SIGKILL to PID 1, which Linux ignores inside the PID namespace. Result: 'sh -c \"sleep 8\"' ran full 8.39s and exited 0; 'httpd -f' hung until externally removed.",
+      "passed": false
+    },
+    "utcDateEpoch": {
+      "observed": "date -u +%s returned integer UTC epoch (exit 0)",
+      "passed": true
+    }
+  },
+  "containerSecurity": {
+    "capDrop": [
+      "ALL"
+    ],
+    "network": "none",
+    "noNewPrivileges": true,
+    "readOnlyRootFilesystem": true,
+    "tmpfsMount": "/tmp (16m, mode 1777)",
+    "user": "65532:65532"
+  },
+  "kind": "staging-foundation-probe-image-local-qualification-v1",
+  "liveClusterClockAndPullQualified": false,
+  "qualified": false,
+  "remediationOptions": [
+    "Option A (Recommended): Change eng/staging-foundation/candidate_probe.py line 125 from 'exec timeout -s KILL \"$remaining\" \"$@\"' to 'timeout -s KILL \"$remaining\" \"$@\"; exit $?' (plus unit test) and re-qualify docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478.",
+    "Option B: Keep candidate_probe.py unchanged and supply a digest-pinned image with GNU coreutils timeout (which forks the target as PID != 1) alongside sh/date/httpd/nc."
+  ],
+  "testedImage": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478"
+}

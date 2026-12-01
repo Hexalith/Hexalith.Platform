@@ -1,0 +1,83 @@
+{
+  "allDependencySourceBytesValid": true,
+  "approvalGranted": false,
+  "candidateRendererSha256": "f8cae2e0fdfc336e2ee13e8ccfddc04143814fc5bd740fd22cd8f52e18d72133",
+  "clusterContactPerformed": false,
+  "clusterMutationPerformed": false,
+  "firstStageManifestRendered": false,
+  "firstStagePlanEmitted": false,
+  "firstStageScope": {
+    "applicationRoleBound": false,
+    "custodyMode": "sole-operator-off-host",
+    "manifest": "00-access-cluster.yaml",
+    "objects": [
+      {
+        "kind": "ClusterRole",
+        "name": "staging-shared-deploy"
+      },
+      {
+        "kind": "ClusterRoleBinding",
+        "name": "staging-shared-deploy"
+      },
+      {
+        "kind": "ClusterRole",
+        "name": "staging-verification-observer"
+      },
+      {
+        "kind": "ClusterRoleBinding",
+        "name": "staging-verification-observer"
+      }
+    ],
+    "stageId": "access-bootstrap"
+  },
+  "foundationLiveAcceptance": false,
+  "kind": "timesheets-6-8-access-bootstrap-packet-verification-v1",
+  "offlineInputAudit": {
+    "additionalFieldsFilledOffline": 0,
+    "assessExit": 2,
+    "atObservationByteMatchWithPriorSoleOperatorPrep": true,
+    "expiredTargetRefusalAtLiveClock": true,
+    "remainingSubstantiveMissingCount": 39,
+    "renderExit": 2,
+    "renderOutputDirectoryCreated": false,
+    "startingMissingCount": 39,
+    "totalLiveClockRefusalCount": 40
+  },
+  "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
+  "priorEvidenceLedgersVerified": [
+    "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-20261201/SHA256SUMS",
+    "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-continuation-20261201/SHA256SUMS",
+    "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-reconciliation-20261201/SHA256SUMS",
+    "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/SHA256SUMS"
+  ],
+  "serverDryRunPerformed": false,
+  "sixFoundationPinsVerified": true,
+  "storyStatusPreserved": {
+    "platformStory414": "in-progress",
+    "timesheetsLaunchDecision": "FAIL",
+    "timesheetsStory68": "backlog"
+  },
+  "testSuites": {
+    "eng/staging-foundation": {
+      "failed": 0,
+      "passed": 110,
+      "skipped": 0
+    },
+    "eng/staging-secrets": {
+      "failed": 0,
+      "passed": 48,
+      "skipped": 0
+    },
+    "eng/timesheets-deployment": {
+      "failed": 0,
+      "passed": 48,
+      "skipReason": "helm binary not on PATH in offline shell; no network download performed",
+      "skipped": 24
+    }
+  },
+  "unacceptedDependencyStories": [
+    "4.1",
+    "4.3",
+    "4.28"
+  ]
+}
