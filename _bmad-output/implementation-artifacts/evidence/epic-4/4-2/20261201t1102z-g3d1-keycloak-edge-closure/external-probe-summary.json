@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "story": "4.2",
+  "reviewItem": "G3-D1",
+  "attemptId": "20261201t1102z-g3d1-keycloak-edge-closure",
+  "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "classification": "sanitized live Keycloak edge-closure mutation and re-verification summary",
+  "authority": "Administrator direct chat approval ('approve', 2026-12-01) following review of exact forward/rollback diffs",
+  "privateEvidenceLocation": "dedicated owner-only evidence custody outside Git; exact path held by operator",
+  "privateRecordSha256": {
+    "pre-mutation-baseline.json": "2636cf44789b62c61bd5ea4aee3b788195d8b6d948c79de9070f2290f85d2e65",
+    "keycloak-ingress-routes.yaml": "5ecd6774050830ac43d3036bcfbc2c121630f34b67301886d3c7b20a9cff9ef1",
+    "mutation-record.json": "6eb23a856a41df7453eeeed0838d76bae9950c5315c39ca7254398ee162352a3",
+    "oidc-pre.json": "116648446c6d2271b707b3b9243b8fbcc755d3901d671ef2594c11dfa30d756e",
+    "oidc-post.json": "0305cc7941298e2283cffb25280e19f68cf2c67aa251af0e38c1b6d54a6dd7ba",
+    "external-closure-probes.json": "a8990838954e99dd5725d4fd0dee772d0e4306ea3003badf6cc5d5c62746f911",
+    "supplemental-edge-checks.json": "07657f4be1d2050bfd10bdeb6eae2ba51bd96adbe99bebb03389c77b1539c16b",
+    "backup/traefik-daemonset.json": "6516d344c2ca78f6d611c16c0620117398623ff96ca1b90ce8d72e72fcaf9bad",
+    "backup/keycloak-ingress.json": "765c34bb27af50a26cceeb1b789345afc42399d972e9a95f8fff1dc006e80337",
+    "backup/keycloak-reset-rate-limit.json": "62ddc1a3b864c91b9dbbbcc583ac18bec6a4df97a57069f5eaeb6c146378cfe3",
+    "backup/keycloak-service.json": "86bd71125c1944dd476bc39454014f3215c125435e95ef47f1a7a65bf2527a7b"
+  },
+  "preMutationBaseline": {
+    "capturedAt": "2026-12-01T11:02:15.680296+00:00",
+    "driftDetected": false,
+    "resources": {
+      "traefik": {
+        "uid": "ed2da1ec-13a1-4b4e-b941-35bfb06597dc",
+        "resourceVersion": "22466679",
+        "generation": 5
+      },
+      "keycloak-ingress": {
+        "uid": "34608abc-9b13-483b-9bb8-7f35d97115cf",
+        "resourceVersion": "27897125",
+        "generation": 3
+      },
+      "keycloak-reset-rate-limit": {
+        "uid": "4907a06a-ff44-418c-b5fb-4d9880b2b136",
+        "resourceVersion": "22082273",
+        "generation": 1
+      },
+      "keycloak-service": {
+        "uid": "0ac9cd04-9d7e-41ed-8ac7-5a74ca659fd0",
+        "resourceVersion": "12902031",
+        "generation": null
+      }
+    }
+  },
+  "mutation": {
+    "capturedAt": "2026-12-01T11:02:50.304790+00:00",
+    "manifestSha256": "5ecd6774050830ac43d3036bcfbc2c121630f34b67301886d3c7b20a9cff9ef1",
+    "traefikDaemonSetUnchanged": true,
+    "deletedIngresses": [
+      {
+        "name": "keycloak-ingress",
+        "uid": "34608abc-9b13-483b-9bb8-7f35d97115cf",
+        "resourceVersion": "27897125"
+      },
+      {
+        "name": "keycloak-reset-rate-limit",
+        "uid": "4907a06a-ff44-418c-b5fb-4d9880b2b136",
+        "resourceVersion": "22082273"
+      }
+    ],
+    "activeKeycloakRoutingObjects": [
+      {
+        "kind": "IngressRoute",
+        "name": "keycloak-public-http",
+        "uid": "bb75f0a7-c1d7-42bf-895a-606142071497",
+        "resourceVersion": "53903951"
+      },
+      {
+        "kind": "IngressRoute",
+        "name": "keycloak-public-https",
+        "uid": "9630a478-a423-4e73-b044-18939b3c7ccd",
+        "resourceVersion": "53903950"
+      },
+      {
+        "kind": "Middleware",
+        "name": "keycloak-https-redirect",
+        "uid": "08e70f86-3d89-47cd-ad5d-e4ee3c5ccbff",
+        "resourceVersion": "53903948"
+      },
+      {
+        "kind": "Middleware",
+        "name": "keycloak-reset-rate-limit",
+        "uid": "a00a693e-e3b8-44ef-92d1-ad7b8ce3dddb",
+        "resourceVersion": "53903949"
+      },
+      {
+        "kind": "ServersTransport",
+        "name": "keycloak-transport",
+        "uid": "22161e07-37b5-4787-8200-660b9c2d8308",
+        "resourceVersion": "53903947"
+      }
+    ]
+  },
+  "capturedAt": "2026-12-01T11:03:08.033343+00:00",
+  "vantage": "LAN client via public IP 82.67.127.189 (hairpin)",
+  "publicDns": {
+    "auth.tache.ai": {
+      "status": {
+        "A": 0,
+        "AAAA": 0
+      },
+      "hasAnswer": {
+        "A": true,
+        "AAAA": false
+      },
+      "A": [
+        "82.67.127.189"
+      ],
+      "AAAA": []
+    },
+    "kube.hexalith.com": {
+      "status": {
+        "A": 3,
+        "AAAA": 3
+      },
+      "hasAnswer": {
+        "A": false,
+        "AAAA": false
+      },
+      "A": [],
+      "AAAA": []
+    }
+  },
+  "publicDnsMatches": true,
+  "positiveControl": {
+    "path": "/realms/tache/.well-known/openid-configuration",
+    "status": 200,
+    "pass": true
+  },
+  "probeCount": 240,
+  "verdictCounts": {
+    "not-routed": 240
+  },
+  "notClosed": [],
+  "previouslyOpenPathsNowClosed": [
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    }
+  ],
+  "masterOidcDiscoveryAndJwks": [
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    }
+  ],
+  "supplementalChecks": {
+    "capturedAt": "2026-12-01T11:03:30.979836+00:00",
+    "extraAdversarialProbeCount": 32,
+    "extraAdversarialAllNotRouted": true,
+    "traefikErrorLogCount": 0,
+    "registryV2Status": 401
+  },
+  "publicOidc": {
+    "pre": {
+      "capturedAt": "2026-12-01T11:02:17.138859+00:00",
+      "pass": true,
+      "checks": [
+        {
+          "name": "discovery",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "jwks",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "token-endpoint-routed",
+          "status": 405,
+          "pass": true
+        },
+        {
+          "name": "zot-login-start",
+          "status": 302,
+          "pass": true
+        },
+        {
+          "name": "zot-broker-handoff",
+          "status": 303,
+          "pass": true
+        },
+        {
+          "name": "zot-broker-callback-routed",
+          "status": 400,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-start",
+          "status": 307,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-page",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-assets",
+          "status": [
+            200
+          ],
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-post-invalid-user",
+          "status": 200,
+          "pass": true
+        }
+      ]
+    },
+    "post": {
+      "capturedAt": "2026-12-01T11:03:08.580408+00:00",
+      "pass": true,
+      "checks": [
+        {
+          "name": "discovery",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "jwks",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "token-endpoint-routed",
+          "status": 405,
+          "pass": true
+        },
+        {
+          "name": "zot-login-start",
+          "status": 302,
+          "pass": true
+        },
+        {
+          "name": "zot-broker-handoff",
+          "status": 303,
+          "pass": true
+        },
+        {
+          "name": "zot-broker-callback-routed",
+          "status": 400,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-start",
+          "status": 307,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-page",
+          "status": 200,
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-assets",
+          "status": [
+            200
+          ],
+          "pass": true
+        },
+        {
+          "name": "forgejo-login-post-invalid-user",
+          "status": 200,
+          "pass": true
+        }
+      ]
+    }
+  },
+  "ac3DnsAbsencePass": true,
+  "ac2ExternalProbePass": true,
+  "publicOidcRegressionPass": true,
+  "result": "pass",
+  "notes": [
+    "Moved auth.tache.ai public routing from nginx-public Ingresses (keycloak-ingress, keycloak-reset-rate-limit) to route-scoped Traefik traefik.io/v1alpha1 CRDs (ServersTransport/keycloak-transport, Middleware/keycloak-https-redirect, Middleware/keycloak-reset-rate-limit, IngressRoute/keycloak-public-https, IngressRoute/keycloak-public-http).",
+    "Existing Group 1 G1-D2 closure criteria in eng/admin-exposure/live/external_probe.py were kept completely unchanged.",
+    "All 240 external probes returned Traefik not-routed 404 (notClosed: 0, pass: true), including all 8 previously failing /realms/tache/..%2F* probes and /realms/master discovery/JWKS probes.",
+    "All 10 public tache OIDC regression checks (discovery, JWKS, token routing, Zot Microsoft broker handoff/callback, Forgejo login page/assets/invalid-login refusal) passed before and after cutover.",
+    "DaemonSet/traefik and all non-Keycloak routes remained unmodified with zero Traefik error logs."
+  ]
+}
