@@ -73,7 +73,7 @@ def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_
         context = ssl.create_default_context(cafile=str(cert))
         issuer = base + "/realms/component"
         try:
-            command("docker", "run", "--detach", "--rm", "--name", name, "--label", "hexalith.component.fixture=" + fixture.owner_token, "--user", f"{os.getuid()}:{os.getgid()}", "--publish", f"127.0.0.1:{port}:8443",
+            command("docker", "run", "--detach", "--rm", "--name", name, "--label", "hexalith.component.fixture=" + fixture.owner_token, "--user", f"{os.getuid()}:0", "--publish", f"127.0.0.1:{port}:8443",
                     "--env", "KC_BOOTSTRAP_ADMIN_USERNAME=component-admin", "--env", "KC_BOOTSTRAP_ADMIN_PASSWORD=" + admin_secret,
                     "--volume", f"{jar}:/opt/keycloak/providers/workload-binding.jar:ro",
                     "--volume", f"{directory}:/component:ro", "--volume", f"{directory / 'realm.json'}:/opt/keycloak/data/import/component-realm.json:ro",
