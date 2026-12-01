@@ -3167,3 +3167,16 @@ status: open
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-completion.md`
   summary: Clamp `DaprHmacCurrentTrust.ReadAsync` timeout budget to validated `configuration.CallTimeout` instead of hardcoded 30 seconds.
   evidence: Verified in `src/Hexalith.Platform.Secrets.Inventory/DaprHmacCurrentTrust.cs:19` where `budget.CancelAfter(TimeSpan.FromSeconds(30))` ignores shorter configured `CallTimeout` values when invoked directly outside `CurrentInventoryAuthority`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-ext-host-1.md`
+  summary: Replace in-process `PlatformTrustedCommandProofLedger` with a cross-process Dapr-backed EventStore Gateway proof reader and enroll `Hexalith.Agents.EventStore` into `Hexalith.Platform.EventStoreHost`.
+  evidence: Verified in Step 4 review (BH-1, ECH-27) that `PlatformTrustedCommandProofLedger` is in-process and `AgentsHostComposition` composes sibling `Hexalith.EventStore.csproj`; multi-process Gateway proof transport requires admitting `Hexalith.Agents.EventStore` into `eng/owner-packages.lock.json` and installing the `OQ-5.4-1` Dapr proof authority without violating `Hexalith.Platform.EventStoreHost.csproj` fixture hashing.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-ext-host-1.md`
+  summary: Wire a live HTTP `IAgentsClient` implementation into `Hexalith.Platform.Agents.UiHost` using `Agents:Server:BaseUrl` once `Hexalith.Agents.Client` ships an HTTP client.
+  evidence: Verified in Step 4 review (BH-8, VG-O4, ECH-25) that `../agents/src/Hexalith.Agents.Client` currently provides only `AgentsClient.Unavailable()` and server-side `WithProviderCatalog(...)`, so `UiHost` remains fail-closed on `AgentsClient.Unavailable()` until the owner module provides an HTTP client.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-ext-host-1.md`
+  summary: Add live HTTP/Dapr ingress middleware populating `AsyncLocalAgentsTrustedEnvelopeContextAccessor` for incoming `Hexalith.Platform.Agents.Host` requests once the installed `EXT-SECRETS-1` / `OQ-5.4-1` ingress transport header profile is enrolled.
+  evidence: Verified in Step 4 review (BH-5) that `Program.cs` starts fail-closed with no live envelope-header extraction middleware because the installed `192.168.1.30` ingress profile and trust anchors are deferred under Decision 1A.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-ext-host-1.md`
+  summary: Switch `Hexalith.Platform.Agents.{Host,UiHost,Host.Tests}.csproj` from sibling `$(HexalithAgentsRoot)` project references to NuGet package references in Release mode once `Hexalith.Agents.*` packages enter `eng/owner-packages.lock.json`.
+  evidence: Verified in Step 4 review (BH-12) that `verify_full.py --configuration Release` stamps `dependencyMode: public-packages` while the opt-in Agents wrapper projects still reference sibling `../agents` source under Decision 2A/3A.

@@ -340,12 +340,28 @@ public static class AgentsHostComposition
         }
     }
 
+    private static readonly string[] DevelopmentInfraResources =
+    [
+        "redis",
+        "dapr-sentry",
+        "dapr-placement-mtls",
+        "dapr-scheduler-mtls",
+        "statestore",
+        "pubsub",
+        "configstore",
+    ];
+
     private static void ComposePlatformDevelopmentTopology(
         IDistributedApplicationBuilder builder,
         AgentsDeploymentProfileModel profile,
         List<(string Resource, string Project, AcceptedLaunchArtifactLease? Lease)> projects,
         Action<IResourceBuilder<ProjectResource>, string> configureCommon)
     {
+        if (DevelopmentInfraResources.Any(name => builder.Resources.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))))
+        {
+            throw new InvalidOperationException("An intended Agents infrastructure resource name is already registered.");
+        }
+
         string platformRoot = Path.GetFullPath(builder.AppHostDirectory);
         string[] checkouts =
         [
@@ -366,185 +382,219 @@ public static class AgentsHostComposition
         string placementAddress = "localhost:" + placementPort.ToString(CultureInfo.InvariantCulture);
         string schedulerAddress = "localhost:" + schedulerPort.ToString(CultureInfo.InvariantCulture);
 
-        CompositionWorkspace.CreatePrivateDirectory(workspace);
-        builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(workspace));
-
-        string sentryConfigPath = Path.Combine(workspace, "sentry.yaml");
-        File.WriteAllText(sentryConfigPath, RenderSentryConfiguration());
-
-        string stateStoreDir = Path.Combine(workspace, "components", "statestore");
-        string pubSubDir = Path.Combine(workspace, "components", "pubsub");
-        string configStoreDir = Path.Combine(workspace, "components", "configstore");
-        string subscriptionsDir = Path.Combine(workspace, "subscriptions");
-        foreach (string dir in new[] { stateStoreDir, pubSubDir, configStoreDir, subscriptionsDir })
+        string? certificates = null;
+        try
         {
-            CompositionWorkspace.CreatePrivateDirectory(dir);
-        }
+            CompositionWorkspace.CreatePrivateDirectory(workspace);
+            builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(workspace));
 
-        string stateStorePath = Path.Combine(stateStoreDir, "statestore.yaml");
-        string pubSubPath = Path.Combine(pubSubDir, "pubsub.yaml");
-        string configStorePath = Path.Combine(configStoreDir, "configstore.yaml");
-        File.WriteAllText(stateStorePath, RenderRedisStateStore(redisPort));
-        File.WriteAllText(pubSubPath, RenderRedisPubSub(redisPort));
-        File.WriteAllText(configStorePath, RenderRedisConfigStore(redisPort));
-        File.WriteAllText(Path.Combine(subscriptionsDir, "subscription.agents.events.yaml"), RenderAgentsDeclarativeSubscriptions());
+            string sentryConfigPath = Path.Combine(workspace, "sentry.yaml");
+            File.WriteAllText(sentryConfigPath, RenderSentryConfiguration());
 
-        Dictionary<string, string> aclPaths = RenderPerReceiverAccessControl(workspace, sentryAddress);
-        string schedulerData = Path.Combine(workspace, "scheduler-data");
-        string redisData = Path.Combine(workspace, "redis-data");
-        CompositionWorkspace.CreatePrivateDirectory(schedulerData);
-        CompositionWorkspace.CreatePrivateDirectory(redisData);
-
-        var (sentry, certificates) = DaprSelfHostedMtls.AddSentry(builder, sentryConfigPath, platformRoot, workspace, sentryPort, checkoutRoots: checkouts);
-        if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
-        {
-            builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(certificates));
-        }
-
-        string[] redisReference = CompositionToolchainPins.RedisImageReference.Split('@', 2);
-        int colon = redisReference[0].LastIndexOf(':');
-        IResourceBuilder<ContainerResource> redis = builder.AddContainer("redis", redisReference[0][..colon], redisReference[0][(colon + 1)..])
-            .WithImageSHA256(redisReference[1]["sha256:".Length..])
-            .WithBindMount(redisData, "/data")
-            .WithArgs("redis-server", "--appendonly", "yes", "--dir", "/data")
-            .WithEndpoint(port: redisPort, targetPort: 6379, name: "tcp", scheme: "tcp", isProxied: false);
-        if (DaprSelfHostedMtls.ResolveContainerUser() is { } redisUser)
-        {
-            redis.WithContainerRuntimeArgs("--user", redisUser);
-        }
-
-        PlatformRedisHealthCheck.Attach(builder, redis);
-
-        var (placement, scheduler) = DaprSelfHostedMtls.AddControlPlane(builder, sentry, certificates, schedulerData, placementPort, schedulerPort);
-
-        IResourceBuilder<IDaprComponentResource> stateStore = builder.AddDaprComponent("statestore", "state.redis", new DaprComponentOptions { LocalPath = stateStorePath });
-        IResourceBuilder<IDaprComponentResource> pubSub = builder.AddDaprComponent("pubsub", "pubsub.redis", new DaprComponentOptions { LocalPath = pubSubPath });
-        IResourceBuilder<IDaprComponentResource> configStore = builder.AddDaprComponent("configstore", "configuration.redis", new DaprComponentOptions { LocalPath = configStorePath });
-
-        string daprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        Dictionary<string, IResourceBuilder<ProjectResource>> added = new(StringComparer.Ordinal);
-        int sidecarIndex = 0;
-
-        foreach (var entry in projects)
-        {
-            IResourceBuilder<ProjectResource> resource = builder.AddProject(entry.Resource, entry.Project, launchProfileName: null)
-                .WithHttpEndpoint(name: "http")
-                .WithHttpHealthCheck("/alive")
-                .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName)
-                .WithEnvironment("Dapr__DeclarativeSubscriptions", "true");
-            configureCommon(resource, entry.Resource);
-
-            CompositionDaprSidecarPorts daprPorts = ports.ModuleDapr[sidecarIndex++];
-            DaprSidecarOptions sidecarOptions = new()
+            string stateStoreDir = Path.Combine(workspace, "components", "statestore");
+            string pubSubDir = Path.Combine(workspace, "components", "pubsub");
+            string configStoreDir = Path.Combine(workspace, "components", "configstore");
+            string subscriptionsDir = Path.Combine(workspace, "subscriptions");
+            foreach (string dir in new[] { stateStoreDir, pubSubDir, configStoreDir, subscriptionsDir })
             {
-                AppId = entry.Resource,
-                Config = aclPaths[entry.Resource],
-                RuntimePath = daprHome,
-                EnableAppHealthCheck = true,
-                AppHealthCheckPath = "/alive",
-                PlacementHostAddress = placementAddress,
-                SchedulerHostAddress = schedulerAddress,
-                DaprHttpPort = daprPorts.Http,
-                DaprGrpcPort = daprPorts.Grpc,
-                DaprInternalGrpcPort = daprPorts.InternalGrpc,
-                MetricsPort = daprPorts.Metrics,
-            };
-            if (entry.Resource == "agents")
-            {
-                sidecarOptions = sidecarOptions with { ResourcesPaths = ImmutableHashSet.Create(StringComparer.Ordinal, subscriptionsDir) };
+                CompositionWorkspace.CreatePrivateDirectory(dir);
             }
 
-            resource.WithDaprSidecar(sidecar =>
+            string stateStorePath = Path.Combine(stateStoreDir, "statestore.yaml");
+            string pubSubPath = Path.Combine(pubSubDir, "pubsub.yaml");
+            string configStorePath = Path.Combine(configStoreDir, "configstore.yaml");
+            File.WriteAllText(stateStorePath, RenderRedisStateStore(redisPort));
+            File.WriteAllText(pubSubPath, RenderRedisPubSub(redisPort));
+            File.WriteAllText(configStorePath, RenderRedisConfigStore(redisPort));
+            File.WriteAllText(Path.Combine(subscriptionsDir, "subscription.agents.events.yaml"), RenderAgentsDeclarativeSubscriptions());
+
+            Dictionary<string, string> aclPaths = RenderPerReceiverAccessControl(workspace, sentryAddress);
+            string schedulerData = Path.Combine(workspace, "scheduler-data");
+            string redisData = Path.Combine(workspace, "redis-data");
+            CompositionWorkspace.CreatePrivateDirectory(schedulerData);
+            CompositionWorkspace.CreatePrivateDirectory(redisData);
+
+            (IResourceBuilder<ContainerResource> sentry, certificates) = DaprSelfHostedMtls.AddSentry(builder, sentryConfigPath, platformRoot, workspace, sentryPort, checkoutRoots: checkouts);
+            if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
             {
-                sidecar.WithOptions(sidecarOptions);
+                string capturedCertificates = certificates;
+                builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(capturedCertificates));
+            }
 
-                if (entry.Resource != "agents-ui")
+            string[] redisReference = CompositionToolchainPins.RedisImageReference.Split('@', 2);
+            int colon = redisReference[0].LastIndexOf(':');
+            IResourceBuilder<ContainerResource> redis = builder.AddContainer("redis", redisReference[0][..colon], redisReference[0][(colon + 1)..])
+                .WithImageSHA256(redisReference[1]["sha256:".Length..])
+                .WithBindMount(redisData, "/data")
+                .WithArgs("redis-server", "--appendonly", "yes", "--dir", "/data")
+                .WithEndpoint(port: redisPort, targetPort: 6379, name: "tcp", scheme: "tcp", isProxied: false);
+            if (DaprSelfHostedMtls.ResolveContainerUser() is { } redisUser)
+            {
+                redis.WithContainerRuntimeArgs("--user", redisUser);
+            }
+
+            PlatformRedisHealthCheck.Attach(builder, redis);
+
+            var (placement, scheduler) = DaprSelfHostedMtls.AddControlPlane(builder, sentry, certificates, schedulerData, placementPort, schedulerPort);
+
+            IResourceBuilder<IDaprComponentResource> stateStore = builder.AddDaprComponent("statestore", "state.redis", new DaprComponentOptions { LocalPath = stateStorePath });
+            IResourceBuilder<IDaprComponentResource> pubSub = builder.AddDaprComponent("pubsub", "pubsub.redis", new DaprComponentOptions { LocalPath = pubSubPath });
+            IResourceBuilder<IDaprComponentResource> configStore = builder.AddDaprComponent("configstore", "configuration.redis", new DaprComponentOptions { LocalPath = configStorePath });
+
+            string daprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            Dictionary<string, IResourceBuilder<ProjectResource>> added = new(StringComparer.Ordinal);
+            int sidecarIndex = 0;
+
+            foreach (var entry in projects)
+            {
+                IResourceBuilder<ProjectResource> resource = builder.AddProject(entry.Resource, entry.Project, launchProfileName: null)
+                    .WithHttpEndpoint(name: "http")
+                    .WithHttpHealthCheck("/alive")
+                    .WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName)
+                    .WithEnvironment("Dapr__DeclarativeSubscriptions", "true");
+                configureCommon(resource, entry.Resource);
+
+                CompositionDaprSidecarPorts daprPorts = ports.ModuleDapr[sidecarIndex++];
+                DaprSidecarOptions sidecarOptions = new()
                 {
-                    sidecar.WithReference(stateStore).WithReference(pubSub);
+                    AppId = entry.Resource,
+                    Config = aclPaths[entry.Resource],
+                    RuntimePath = daprHome,
+                    EnableAppHealthCheck = true,
+                    AppHealthCheckPath = "/alive",
+                    PlacementHostAddress = placementAddress,
+                    SchedulerHostAddress = schedulerAddress,
+                    DaprHttpPort = daprPorts.Http,
+                    DaprGrpcPort = daprPorts.Grpc,
+                    DaprInternalGrpcPort = daprPorts.InternalGrpc,
+                    MetricsPort = daprPorts.Metrics,
+                };
+                if (entry.Resource == "agents")
+                {
+                    sidecarOptions = sidecarOptions with { ResourcesPaths = ImmutableHashSet.Create(StringComparer.Ordinal, subscriptionsDir) };
                 }
 
-                if (entry.Resource is "eventstore" or "agents")
+                resource.WithDaprSidecar(sidecar =>
                 {
-                    sidecar.WithReference(configStore);
-                }
-            });
+                    sidecar.WithOptions(sidecarOptions);
 
-            IDaprSidecarResource sidecarResource = resource.Resource.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar;
-            DaprSelfHostedMtls.ConfigureSidecar(resource, sidecarResource, sentry, certificates, placement, scheduler);
-            resource.WaitFor(redis);
-            added.Add(entry.Resource, resource);
+                    if (entry.Resource != "agents-ui")
+                    {
+                        sidecar.WithReference(stateStore).WithReference(pubSub);
+                    }
+
+                    if (entry.Resource is "eventstore" or "agents")
+                    {
+                        sidecar.WithReference(configStore);
+                    }
+                });
+
+                IDaprSidecarResource sidecarResource = resource.Resource.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar;
+                DaprSelfHostedMtls.ConfigureSidecar(resource, sidecarResource, sentry, certificates, placement, scheduler);
+                resource.WaitFor(redis);
+                added.Add(entry.Resource, resource);
+            }
+
+            IResourceBuilder<ProjectResource> eventStore = added["eventstore"];
+            IResourceBuilder<ProjectResource> tenants = added["tenants"];
+            IResourceBuilder<ProjectResource> tenantsApi = added["tenants-api"];
+            IResourceBuilder<ProjectResource> parties = added["parties"];
+            IResourceBuilder<ProjectResource> conversations = added["conversations"];
+            IResourceBuilder<ProjectResource> agents = added["agents"];
+            IResourceBuilder<ProjectResource> agentsUi = added["agents-ui"];
+
+            // Wire EventStore gateway domain-service registrations for Agents domains and allowed Dapr callers.
+            eventStore.WithEnvironment("Authentication__DaprInternal__AllowedCallers__0", "agents")
+                .WithEnvironment("Authentication__DaprInternal__AllowedCallers__1", "tenants")
+                .WithEnvironment("Authentication__DaprInternal__AllowedCallers__2", "parties")
+                .WithEnvironment("Authentication__DaprInternal__AllowedCallers__3", "conversations")
+                .WithEnvironment("Authentication__DaprInternal__AllowedCallers__4", "tenants-api")
+                .WithEnvironment("EventStore__Publisher__DeadLetterTopicPrefix", "commanddeadletter");
+            foreach (string domain in AgentsDomains)
+            {
+                string key = "wildcard_" + domain.Replace('-', '_') + "_v1";
+                eventStore
+                    .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__AppId", "agents")
+                    .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__MethodName", "process")
+                    .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__TenantId", "*")
+                    .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__Domain", domain)
+                    .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__Version", "v1")
+                    .WithEnvironment($"EventStore__Publisher__TopicOverrides__{domain}", domain + ".events");
+            }
+
+            string resolvedAgentsRoot = Path.GetFullPath(profile.Services["agents"], platformRoot);
+            bool workflowOptIn = bool.TryParse(builder.Configuration["Platform:Agents:Workflow:Enabled"], out bool wf) && wf;
+            string providerRef = builder.Configuration["Platform:Agents:Provider:AdapterReference"] ?? "uncommitted:EXT-PROVIDER-1";
+            string safetyRef = builder.Configuration["Platform:Agents:Safety:AdapterReference"] ?? "uncommitted:EXT-SAFETY-1";
+
+            // Wire Agents DomainService host (Platform.Agents.Host) to EventStore, Parties, Conversations, Tenants, Workflow, Provider/Safety/Protection.
+            agents
+                .WithReference(eventStore)
+                .WithReference(parties)
+                .WithReference(conversations)
+                .WithReference(tenantsApi)
+                .WithReference(tenants)
+                .WithEnvironment("HexalithAgentsRoot", resolvedAgentsRoot)
+                .WithEnvironment("Agents__EventStore__BaseUrl", eventStore.GetEndpoint("http"))
+                .WithEnvironment("Agents__EventStore__AppId", "eventstore")
+                .WithEnvironment("Parties__BaseUrl", parties.GetEndpoint("http"))
+                .WithEnvironment("Conversations__BaseUrl", conversations.GetEndpoint("http"))
+                .WithEnvironment("Tenants__BaseUrl", tenantsApi.GetEndpoint("http"))
+                .WithEnvironment("Agents__ReadModel__StateStoreName", "statestore")
+                .WithEnvironment("Agents__Dapr__PubSubName", "pubsub")
+                .WithEnvironment("Agents__Dapr__ConfigStoreName", "configstore")
+                .WithEnvironment("Agents__Workflow__Enabled", workflowOptIn ? "true" : "false")
+                .WithEnvironment("Agents__Provider__AdapterReference", providerRef)
+                .WithEnvironment("Agents__Safety__AdapterReference", safetyRef)
+                .WithEnvironment("Agents__Protection__Fr34__Enabled", "true")
+                .WithEnvironment("Agents__Host__CompositionMode", "PlatformExtHost1");
+
+            // Wire runnable FrontComposer Agents UI host (Platform.Agents.UiHost) to Agents Server and EventStore Gateway.
+            agentsUi
+                .WithReference(agents)
+                .WithReference(eventStore)
+                .WithEnvironment("HexalithAgentsRoot", resolvedAgentsRoot)
+                .WithEnvironment("Agents__Server__BaseUrl", agents.GetEndpoint("http"))
+                .WithEnvironment("Agents__EventStore__BaseUrl", eventStore.GetEndpoint("http"))
+                .WithEnvironment("Agents__UiHost__CompositionMode", "PlatformFrontComposer");
+            if (!string.IsNullOrWhiteSpace(builder.Configuration["Platform:Agents:Setup:AgentId"]))
+            {
+                agentsUi.WithEnvironment("Agents__Ui__AgentId", builder.Configuration["Platform:Agents:Setup:AgentId"]!);
+            }
+
+            // Wire Tenants API readiness to EventStore gateway HTTP health endpoint (no invocation permission required).
+            tenantsApi.WithEnvironment("EventStore__GatewayReadiness__BaseAddress", eventStore.GetEndpoint("http"));
+
+            builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(
+                new PlatformDaprEndpointSubscriber([], certificates, "127.0.0.1:" + sentryPort.ToString(CultureInfo.InvariantCulture), workspace));
         }
-
-        IResourceBuilder<ProjectResource> eventStore = added["eventstore"];
-        IResourceBuilder<ProjectResource> tenants = added["tenants"];
-        IResourceBuilder<ProjectResource> tenantsApi = added["tenants-api"];
-        IResourceBuilder<ProjectResource> parties = added["parties"];
-        IResourceBuilder<ProjectResource> conversations = added["conversations"];
-        IResourceBuilder<ProjectResource> agents = added["agents"];
-        IResourceBuilder<ProjectResource> agentsUi = added["agents-ui"];
-
-        // Wire EventStore gateway domain-service registrations for Agents domains and allowed Dapr callers.
-        eventStore.WithEnvironment("Authentication__DaprInternal__AllowedCallers__0", "agents")
-            .WithEnvironment("Authentication__DaprInternal__AllowedCallers__1", "tenants")
-            .WithEnvironment("Authentication__DaprInternal__AllowedCallers__2", "parties")
-            .WithEnvironment("Authentication__DaprInternal__AllowedCallers__3", "conversations")
-            .WithEnvironment("EventStore__Publisher__DeadLetterTopicPrefix", "commanddeadletter");
-        foreach (string domain in AgentsDomains)
+        catch
         {
-            string key = "wildcard_" + domain.Replace('-', '_') + "_v1";
-            eventStore
-                .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__AppId", "agents")
-                .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__MethodName", "process")
-                .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__TenantId", "*")
-                .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__Domain", domain)
-                .WithEnvironment($"EventStore__DomainServices__Registrations__{key}__Version", "v1");
+            TryDeleteDirectory(workspace);
+            if (!string.IsNullOrWhiteSpace(certificates))
+            {
+                TryDeleteDirectory(certificates);
+            }
+
+            throw;
         }
+    }
 
-        string resolvedAgentsRoot = Path.GetFullPath(profile.Services["agents"], platformRoot);
-        bool workflowOptIn = bool.TryParse(builder.Configuration["Platform:Agents:Workflow:Enabled"], out bool wf) && wf;
-        string providerRef = builder.Configuration["Platform:Agents:Provider:AdapterReference"] ?? "uncommitted:EXT-PROVIDER-1";
-        string safetyRef = builder.Configuration["Platform:Agents:Safety:AdapterReference"] ?? "uncommitted:EXT-SAFETY-1";
-
-        // Wire Agents DomainService host (Platform.Agents.Host) to EventStore, Parties, Conversations, Tenants, Workflow, Provider/Safety/Protection.
-        agents
-            .WithReference(eventStore)
-            .WithReference(parties)
-            .WithReference(conversations)
-            .WithReference(tenantsApi)
-            .WithReference(tenants)
-            .WithEnvironment("HexalithAgentsRoot", resolvedAgentsRoot)
-            .WithEnvironment("Agents__EventStore__BaseUrl", eventStore.GetEndpoint("http"))
-            .WithEnvironment("Agents__EventStore__AppId", "eventstore")
-            .WithEnvironment("Parties__BaseUrl", parties.GetEndpoint("http"))
-            .WithEnvironment("Conversations__BaseUrl", conversations.GetEndpoint("http"))
-            .WithEnvironment("Tenants__BaseUrl", tenantsApi.GetEndpoint("http"))
-            .WithEnvironment("Agents__Dapr__StateStoreName", "statestore")
-            .WithEnvironment("Agents__Dapr__PubSubName", "pubsub")
-            .WithEnvironment("Agents__Dapr__ConfigStoreName", "configstore")
-            .WithEnvironment("Agents__Workflow__Enabled", workflowOptIn ? "true" : "false")
-            .WithEnvironment("Agents__Provider__AdapterReference", providerRef)
-            .WithEnvironment("Agents__Safety__AdapterReference", safetyRef)
-            .WithEnvironment("Agents__Protection__Fr34__Enabled", "true")
-            .WithEnvironment("Agents__Host__CompositionMode", "PlatformExtHost1");
-
-        // Wire runnable FrontComposer Agents UI host (Platform.Agents.UiHost) to Agents Server and EventStore Gateway.
-        agentsUi
-            .WithReference(agents)
-            .WithReference(eventStore)
-            .WithEnvironment("HexalithAgentsRoot", resolvedAgentsRoot)
-            .WithEnvironment("Agents__Server__BaseUrl", agents.GetEndpoint("http"))
-            .WithEnvironment("Agents__EventStore__BaseUrl", eventStore.GetEndpoint("http"))
-            .WithEnvironment("Agents__UiHost__CompositionMode", "PlatformFrontComposer");
-        if (!string.IsNullOrWhiteSpace(builder.Configuration["Platform:Agents:Setup:AgentId"]))
+    private static void TryDeleteDirectory(string path)
+    {
+        try
         {
-            agentsUi.WithEnvironment("Agents__Ui__AgentId", builder.Configuration["Platform:Agents:Setup:AgentId"]!);
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
         }
-
-        // Wire Tenants API readiness to EventStore gateway HTTP health endpoint (no invocation permission required).
-        tenantsApi.WithEnvironment("EventStore__GatewayReadiness__BaseAddress", eventStore.GetEndpoint("http"));
-
-        builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(
-            new PlatformDaprEndpointSubscriber([], certificates, "127.0.0.1:" + sentryPort.ToString(CultureInfo.InvariantCulture), workspace));
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     private static string RenderSentryConfiguration() =>
@@ -662,6 +712,7 @@ public static class AgentsHostComposition
             ["eventstore"] = ("eventstore",
             [
                 ("agents", "/api/v1/commands", "POST"),
+                ("agents", "/api/v1/commands/status/*", "GET"),
                 ("agents", "/api/v1/queries", "POST"),
                 ("tenants", "/api/v1/commands", "POST"),
                 ("tenants", "/api/v1/queries", "POST"),
@@ -676,8 +727,9 @@ public static class AgentsHostComposition
             [
                 ("eventstore", "/process", "POST"),
                 ("eventstore", "/query", "POST"),
-                ("agents-ui", "/api/v1/agents/*", "GET"),
-                ("agents-ui", "/api/v1/agents/*", "POST"),
+                ("agents-ui", "/api/v1/agents/**", "GET"),
+                ("agents-ui", "/api/v1/agents/**", "POST"),
+                ("agents-ui", "/api/v1/agents/**", "PUT"),
             ]),
             ["tenants"] = ("tenants",
             [
@@ -785,9 +837,28 @@ public static class AgentsHostComposition
         ArgumentNullException.ThrowIfNull(envelope);
         ArgumentNullException.ThrowIfNull(expected);
         ArgumentNullException.ThrowIfNull(construct);
-        bool ready = true;
-        TrustedEnvelopeResult verified = await verifier.VerifyForAdmissionAsync(envelope, expected, async token => ready = await spool.IsReadyAsync(token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-        if (!ready)
+        bool ready = false;
+        bool probeFailed = false;
+        TrustedEnvelopeResult verified = await verifier.VerifyForAdmissionAsync(
+            envelope,
+            expected,
+            async token =>
+            {
+                try
+                {
+                    ready = await spool.IsReadyAsync(token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    ready = false;
+                }
+
+                probeFailed = !ready;
+                return ready;
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (probeFailed || (verified.Status == CustodyStatus.Succeeded && !ready))
         {
             return AgentsAdmissionResult.Blocked("SecurityAuditUnavailable");
         }

@@ -250,6 +250,8 @@ public sealed class PlatformCurrentApproverEvidenceSource(
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(tenantId)
+            || source is null
+            || source.Kind is ApproverPolicySourceKind.Unknown or ApproverPolicySourceKind.Caller
             || (_availability.Check("EXT-HOST-1") ?? _availability.Check("EXT-PARTIES-1")) is not null)
         {
             return [];
@@ -278,13 +280,15 @@ public sealed class PlatformCurrentApproverEvidenceSource(
             return [];
         }
 
-        List<CurrentApproverEvidence> verified = [];
+        List<CurrentApproverEvidence> verified = new(raw.Count);
         foreach (CurrentApproverEvidence candidate in raw)
         {
-            if (IsValidCandidate(candidate, tenantId, source, sourceConversationId, started, now))
+            if (!IsValidCandidate(candidate, tenantId, source, sourceConversationId, started, now))
             {
-                verified.Add(candidate);
+                return [];
             }
+
+            verified.Add(candidate);
         }
 
         return verified;
@@ -308,10 +312,27 @@ public sealed class PlatformCurrentApproverEvidenceSource(
         DateTimeOffset now = _clock.GetUtcNow();
         foreach (CurrentApproverEvidence candidate in candidates)
         {
-            if (candidate?.Actor is null
+            if (candidate is null
+                || candidate.Source is null
+                || candidate.Source.Kind is ApproverPolicySourceKind.Unknown or ApproverPolicySourceKind.Caller
+                || candidate.Actor is null
                 || !string.Equals(candidate.Actor.TenantId, tenantId, StringComparison.Ordinal)
-                || candidate.Actor.ValidUntil <= now
-                || candidate.Actor.ValidUntil.Offset != TimeSpan.Zero)
+                || string.IsNullOrWhiteSpace(candidate.Actor.Subject)
+                || string.IsNullOrWhiteSpace(candidate.Actor.ActorId)
+                || string.IsNullOrWhiteSpace(candidate.Actor.PartyId)
+                || candidate.Actor.BindingVersion <= 0
+                || candidate.Actor.SourcePosition <= 0
+                || candidate.Actor.ObservedAt == default
+                || candidate.Actor.ObservedAt.Offset != TimeSpan.Zero
+                || candidate.Actor.ObservedAt > now
+                || candidate.Actor.ValidUntil.Offset != TimeSpan.Zero
+                || candidate.Actor.ValidUntil <= now)
+            {
+                return false;
+            }
+
+            if (candidate.Source.Kind == ApproverPolicySourceKind.ConversationOwner
+                && _availability.Check("EXT-CONV-AI-1") is not null)
             {
                 return false;
             }
@@ -405,7 +426,9 @@ public sealed class PlatformAgentInteractionAuditAuthority(
 
         if (backendGrant is not null)
         {
-            return backendGrant.Target == target && backendGrant.Validity?.IsCurrent == true
+            return backendGrant.Target == target
+                && backendGrant.Audience != AgentAuditAudience.Unknown
+                && backendGrant.Validity?.IsCurrent == true
                 ? backendGrant
                 : null;
         }
@@ -432,9 +455,21 @@ public sealed class PlatformAgentInteractionAuditAuthority(
         }
 
         bool active = false;
-        bool hasOpsRole = false;
+        HashSet<string> activeOpsRoles = new(StringComparer.Ordinal);
         foreach (TenantAuthorityEvent item in tenant.Events)
         {
+            if (item.Role is not ("TenantActive"
+                or "TenantAdmin"
+                or "GlobalAdmin"
+                or "Agents.Administrator"
+                or "Agents.PlatformOperator"
+                or "Agents.Approver"
+                or "Agents.Operator"
+                or "Agents.AuditOperator"))
+            {
+                return null;
+            }
+
             if (item.Role == "TenantActive")
             {
                 active = item.Granted;
@@ -442,16 +477,35 @@ public sealed class PlatformAgentInteractionAuditAuthority(
             else if (string.Equals(item.ActorId, actor.ActorId, StringComparison.Ordinal)
                 && item.Role is "Agents.Administrator" or "Agents.Operator" or "Agents.AuditOperator" or "Agents.PlatformOperator")
             {
-                hasOpsRole = item.Granted && (item.PartyId is null || string.Equals(item.PartyId, actor.PartyId, StringComparison.Ordinal));
+                if (item.Granted)
+                {
+                    if (item.PartyId is null || string.Equals(item.PartyId, actor.PartyId, StringComparison.Ordinal))
+                    {
+                        activeOpsRoles.Add(item.Role);
+                    }
+                    else
+                    {
+                        activeOpsRoles.Remove(item.Role);
+                    }
+                }
+                else if (item.PartyId is null || string.Equals(item.PartyId, actor.PartyId, StringComparison.Ordinal))
+                {
+                    activeOpsRoles.Remove(item.Role);
+                }
             }
         }
 
-        if (!active || !hasOpsRole)
+        if (!active || activeOpsRoles.Count == 0)
         {
             return null;
         }
 
         DateTimeOffset now = _clock.GetUtcNow();
+        if (now < actor.ObservedAt || now < tenant.ObservedAt)
+        {
+            return null;
+        }
+
         DateTimeOffset earliest = actor.ValidUntil < tenant.ValidUntil ? actor.ValidUntil : tenant.ValidUntil;
         if (earliest <= now || earliest.Offset != TimeSpan.Zero)
         {

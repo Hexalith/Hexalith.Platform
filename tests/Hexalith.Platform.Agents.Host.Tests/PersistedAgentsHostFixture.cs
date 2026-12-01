@@ -144,9 +144,9 @@ internal sealed class PersistedAgentsHostFixture : IDisposable
         return backup;
     }
 
-    public void RestoreSpoolFromDirectory(string backup)
+    public void RestoreReplayAndSpoolFromDirectory(string backup)
     {
-        foreach (string file in new[] { SpoolFilePath, SpoolAuthorityFilePath })
+        foreach (string file in new[] { ReplayFilePath, SpoolFilePath, SpoolAuthorityFilePath })
         {
             string source = Path.Combine(backup, Path.GetFileName(file));
             if (File.Exists(source))

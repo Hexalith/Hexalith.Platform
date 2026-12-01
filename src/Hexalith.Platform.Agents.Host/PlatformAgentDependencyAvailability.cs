@@ -50,7 +50,11 @@ public sealed class ConfiguredInstalledAvailabilityStore : IPlatformInstalledAva
         foreach (PlatformInstalledAvailabilityRecord record in records)
         {
             ArgumentNullException.ThrowIfNull(record);
-            _records[record.RecordId] = record;
+            ArgumentException.ThrowIfNullOrWhiteSpace(record.RecordId);
+            if (!_records.TryAdd(record.RecordId, record))
+            {
+                throw new ArgumentException($"Duplicate availability record id '{record.RecordId}'.", nameof(records));
+            }
         }
     }
 
@@ -92,14 +96,18 @@ public sealed class PlatformAgentDependencyAvailability(
         }
 
         DateTimeOffset now = _clock.GetUtcNow();
-        if (record.EvidenceObservedAt is { } observed
-            && (observed.Offset != TimeSpan.Zero || observed > now))
+        if (record.EvidenceObservedAt is not { } observed
+            || observed == default
+            || observed.Offset != TimeSpan.Zero
+            || observed > now)
         {
             return new DependencyNotAvailable(recordId);
         }
 
-        if (record.EvidenceValidUntil is { } validUntil
-            && (validUntil.Offset != TimeSpan.Zero || validUntil <= now))
+        if (record.EvidenceValidUntil is not { } validUntil
+            || validUntil == default
+            || validUntil.Offset != TimeSpan.Zero
+            || validUntil <= now)
         {
             return new DependencyNotAvailable(recordId);
         }

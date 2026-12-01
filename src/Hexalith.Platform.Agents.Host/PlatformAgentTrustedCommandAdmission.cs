@@ -3,6 +3,7 @@ namespace Hexalith.Platform.Agents.Host;
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Hexalith.Agents.EventStore;
 using Hexalith.Agents.Server.Ports;
@@ -101,6 +102,7 @@ public sealed class PlatformTrustedCommandProofLedger(TimeProvider clock)
             intent.AggregateId,
             intent.CommandType,
             intent.MessageId,
+            intent.CorrelationId,
             verifiedEnvelope.DeliveryNonce,
             verifiedEnvelope.Identity.Issuer,
             verifiedEnvelope.SigningKeyVersion,
@@ -115,6 +117,7 @@ public sealed class PlatformTrustedCommandProofLedger(TimeProvider clock)
     internal bool Verify(SubmitCommandRequest command, string key, string value)
     {
         if (command.Extensions is null
+            || command.Payload.ValueKind == JsonValueKind.Undefined
             || !command.Extensions.TryGetValue(PlatformAgentTrustedCommandAdmission.ProofIdExtensionKey, out string? proofId)
             || string.IsNullOrWhiteSpace(proofId)
             || !command.Extensions.TryGetValue(PlatformAgentTrustedCommandAdmission.DeliveryNonceExtensionKey, out string? deliveryNonce)
@@ -131,12 +134,18 @@ public sealed class PlatformTrustedCommandProofLedger(TimeProvider clock)
             return false;
         }
 
+        string commandPayloadSha256 = Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(command.Payload.GetRawText())));
+
         if (!string.Equals(receipt.TenantId, command.Tenant, StringComparison.Ordinal)
             || !string.Equals(receipt.Domain, command.Domain, StringComparison.Ordinal)
             || !string.Equals(receipt.AggregateId, command.AggregateId, StringComparison.Ordinal)
             || !string.Equals(receipt.CommandType, command.CommandType, StringComparison.Ordinal)
             || !string.Equals(receipt.MessageId, command.MessageId, StringComparison.Ordinal)
-            || !string.Equals(receipt.DeliveryNonce, deliveryNonce, StringComparison.Ordinal))
+            || !string.Equals(receipt.CorrelationId, command.CorrelationId, StringComparison.Ordinal)
+            || !string.Equals(receipt.MessageId, command.IdempotencyKey, StringComparison.Ordinal)
+            || !string.Equals(receipt.DeliveryNonce, deliveryNonce, StringComparison.Ordinal)
+            || !string.Equals(receipt.PayloadSha256, commandPayloadSha256, StringComparison.Ordinal))
         {
             return false;
         }
@@ -163,6 +172,7 @@ public sealed class PlatformTrustedCommandProofLedger(TimeProvider clock)
         string AggregateId,
         string CommandType,
         string MessageId,
+        string CorrelationId,
         string DeliveryNonce,
         string Issuer,
         string SigningKeyVersion,
@@ -223,13 +233,17 @@ public sealed class PlatformAgentTrustedCommandAdmission(
         intent.Authority?.ThrowIfNotCurrent();
 
         PlatformTrustedEnvelopeContext? context = _contextAccessor.GetContext(intent);
-        if (context is null)
+        if (context is null
+            || context.Envelope is null
+            || context.ExpectedIdentity is null
+            || context.UntrustedFields is null)
         {
             throw new AgentDependencyNotAvailableException("EXT-HOST-1");
         }
 
         byte[] payload = intent.Payload;
-        string payloadSha256 = Convert.ToHexStringLower(SHA256.HashData(payload));
+        byte[] normalizedPayload = payload.Length == 0 ? "{}"u8.ToArray() : payload;
+        string payloadSha256 = Convert.ToHexStringLower(SHA256.HashData(normalizedPayload));
 
         // Ensure the independently supplied expected identity matches the exact immutable command intent.
         if (!MatchesIntent(intent, context.ExpectedIdentity, payloadSha256))
@@ -250,14 +264,29 @@ public sealed class PlatformAgentTrustedCommandAdmission(
             throw new AgentsTrustedCommandDeniedException("scope-mismatch", mismatchDenial);
         }
 
-        bool spoolReady = true;
+        bool spoolReady = false;
+        bool spoolProbeFailed = false;
         TrustedEnvelopeResult verified = await _verifier.VerifyForAdmissionAsync(
             context.Envelope,
             context.ExpectedIdentity,
-            async token => spoolReady = await _spoolReadinessProbe(token).ConfigureAwait(false),
+            async token =>
+            {
+                try
+                {
+                    spoolReady = await _spoolReadinessProbe(token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    spoolReady = false;
+                }
+
+                spoolProbeFailed = !spoolReady;
+                return spoolReady;
+            },
             cancellationToken).ConfigureAwait(false);
 
-        if (!spoolReady)
+        if (spoolProbeFailed || (verified.Status == CustodyStatus.Succeeded && !spoolReady))
         {
             throw new SecurityAuditUnavailableException();
         }
@@ -270,10 +299,14 @@ public sealed class PlatformAgentTrustedCommandAdmission(
                 ? "replay-conflict"
                 : verified.Status switch
                 {
-                    CustodyStatus.InvalidTag => "invalid-tag",
+                    CustodyStatus.InvalidTag or CustodyStatus.UnknownKey => "invalid-tag",
                     CustodyStatus.ScopeMismatch => "scope-mismatch",
-                    CustodyStatus.StaleProfile => "stale-authority",
-                    CustodyStatus.Denied => "unknown-principal",
+                    CustodyStatus.StaleProfile
+                        or CustodyStatus.Expired
+                        or CustodyStatus.FutureIssued
+                        or CustodyStatus.RevokedKey
+                        or CustodyStatus.OutsideKeyWindow => "stale-authority",
+                    CustodyStatus.Denied => "unavailable-owner",
                     _ => "unavailable-owner",
                 };
 
@@ -296,7 +329,9 @@ public sealed class PlatformAgentTrustedCommandAdmission(
         intent.Authority?.ThrowIfNotCurrent();
         cancellationToken.ThrowIfCancellationRequested();
 
-        Dictionary<string, string> extensions = intent.Extensions ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string> extensions = intent.Extensions is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : new Dictionary<string, string>(intent.Extensions, StringComparer.Ordinal);
         extensions[DeliveryNonceExtensionKey] = verified.Envelope.DeliveryNonce;
         extensions[IssuerExtensionKey] = verified.Envelope.Identity.Issuer;
         extensions[ProfileVersionExtensionKey] = verified.Envelope.Identity.ProfileVersion;
@@ -322,14 +357,50 @@ public sealed class PlatformAgentTrustedCommandAdmission(
     }
 
     private static bool MatchesIntent(AgentCommandIntent intent, TrustedEnvelopeIdentity expected, string payloadSha256)
-        => string.Equals(expected.TargetTenantId, intent.TenantId, StringComparison.Ordinal)
+    {
+        if (intent.Extensions is not null
+            && intent.Extensions.Keys.Any(static key => key.StartsWith("trust:", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(intent.Domain)
+            || expected.IdempotencyTuple is not { Count: 4 }
+            || !string.Equals(expected.IdempotencyTuple[0], intent.TenantId, StringComparison.Ordinal)
+            || !string.Equals(expected.IdempotencyTuple[1], intent.Domain, StringComparison.Ordinal)
+            || !string.Equals(expected.IdempotencyTuple[2], intent.AggregateId, StringComparison.Ordinal)
+            || !string.Equals(expected.IdempotencyTuple[3], intent.MessageId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        TrustedPrincipal? principal = expected.Principal;
+        if (principal is null || string.IsNullOrWhiteSpace(intent.UserId))
+        {
+            return false;
+        }
+
+        bool userMatches = principal.Kind switch
+        {
+            TrustedPrincipalKind.User or TrustedPrincipalKind.Administrator or TrustedPrincipalKind.Platform =>
+                string.Equals(principal.HumanActorId, intent.UserId, StringComparison.Ordinal),
+            TrustedPrincipalKind.Workflow =>
+                string.Equals(principal.WorkflowInstanceId, intent.UserId, StringComparison.Ordinal)
+                || (!string.IsNullOrWhiteSpace(principal.OnBehalfOfPartyId)
+                    && string.Equals(principal.OnBehalfOfPartyId, intent.UserId, StringComparison.Ordinal)),
+            _ => false,
+        };
+
+        return userMatches
+            && string.Equals(expected.TargetTenantId, intent.TenantId, StringComparison.Ordinal)
             && string.Equals(expected.TargetResource, intent.AggregateId, StringComparison.Ordinal)
             && string.Equals(expected.OperationFamily, intent.CommandType, StringComparison.Ordinal)
             && string.Equals(expected.LogicalCommandId, intent.MessageId, StringComparison.Ordinal)
             && string.Equals(expected.CorrelationId, intent.CorrelationId, StringComparison.Ordinal)
             && string.Equals(expected.CausationId, intent.CausationId ?? string.Empty, StringComparison.Ordinal)
             && !string.IsNullOrWhiteSpace(expected.PayloadFingerprint)
-            && !string.IsNullOrWhiteSpace(payloadSha256);
+            && string.Equals(expected.PayloadFingerprint, payloadSha256, StringComparison.Ordinal);
+    }
 }
 
 /// <summary>
@@ -365,10 +436,12 @@ public sealed class PlatformAgentsTrustedCommandProofReader(
             return false;
         }
 
-        // Proof-id itself is verified against the ledger without circularly requiring proof-id to be inside pre-proof extensions.
+        // Proof-id itself is verified against both the command extension and the ledger without circularly requiring proof-id inside pre-proof extensions.
         if (string.Equals(key, PlatformAgentTrustedCommandAdmission.ProofIdExtensionKey, StringComparison.Ordinal))
         {
             return command.Extensions is not null
+                && command.Extensions.TryGetValue(PlatformAgentTrustedCommandAdmission.ProofIdExtensionKey, out string? actualProofId)
+                && string.Equals(actualProofId, value, StringComparison.Ordinal)
                 && command.Extensions.TryGetValue(PlatformAgentTrustedCommandAdmission.DeliveryNonceExtensionKey, out string? nonce)
                 && !string.IsNullOrWhiteSpace(nonce)
                 && _proofLedger.Verify(command, PlatformAgentTrustedCommandAdmission.DeliveryNonceExtensionKey, nonce);

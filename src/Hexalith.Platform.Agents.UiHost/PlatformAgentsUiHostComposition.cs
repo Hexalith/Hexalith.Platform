@@ -1,15 +1,20 @@
 namespace Hexalith.Platform.Agents.UiHost;
 
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using Hexalith.Agents.Client;
 using Hexalith.Agents.UI;
 using Hexalith.Agents.UI.Composition;
 using Hexalith.FrontComposer.Shell.Components.Layout;
 using Hexalith.FrontComposer.Shell.Extensions;
 using Hexalith.Platform.Agents.UiHost.BundleVerification;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary>
@@ -19,6 +24,9 @@ using Microsoft.FluentUI.AspNetCore.Components;
 /// </summary>
 public static class PlatformAgentsUiHostComposition
 {
+    /// <summary>Default fail-closed authentication scheme registered when no external scheme is configured.</summary>
+    public const string FailClosedAuthenticationScheme = "PlatformAgentsUiFailClosed";
+
     /// <summary>The five Agents authorization policies enforced by the FrontComposer UI host.</summary>
     public static IReadOnlyList<string> RequiredPolicies { get; } =
     [
@@ -53,7 +61,8 @@ public static class PlatformAgentsUiHostComposition
         services.AddHttpClient();
         services.AddFluentUIComponents();
         services.AddHttpContextAccessor();
-        services.AddHealthChecks();
+        services.AddHealthChecks()
+            .AddCheck("agents-ui-host", static () => HealthCheckResult.Healthy("Agents UI host ready."), tags: ["ready"]);
 
         services.AddHexalithFrontComposerQuickstart(options =>
             options.ScanAssemblies(typeof(AgentsFrontComposerDomain).Assembly));
@@ -64,7 +73,12 @@ public static class PlatformAgentsUiHostComposition
 
         services.AddHexalithDomain<AgentsFrontComposerDomain>();
 
-        services.AddAuthentication();
+        services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme ??= FailClosedAuthenticationScheme;
+            options.DefaultChallengeScheme ??= FailClosedAuthenticationScheme;
+            options.DefaultForbidScheme ??= FailClosedAuthenticationScheme;
+        }).AddScheme<AuthenticationSchemeOptions, FailClosedAuthenticationHandler>(FailClosedAuthenticationScheme, static _ => { });
         services.AddAuthorization(AddAgentsAuthorizationPolicies);
 
         // Fail-closed default client when no live server gateway binding is supplied.
@@ -115,20 +129,35 @@ public static class PlatformAgentsUiHostComposition
 
     internal static void VerifyConfiguredBundleImmutability(IConfiguration configuration)
     {
+        string? bundleRoot = configuration["Agents:Bundle:Root"];
         string? manifestPath = configuration["Agents:Bundle:ManifestPath"];
-        if (string.IsNullOrWhiteSpace(manifestPath))
+        if (string.IsNullOrWhiteSpace(bundleRoot) && string.IsNullOrWhiteSpace(manifestPath))
         {
             return;
         }
 
-        string bundleRoot = configuration["Agents:Bundle:Root"] ?? AppContext.BaseDirectory;
-        string manifestJson = File.ReadAllText(manifestPath);
+        if (string.IsNullOrWhiteSpace(bundleRoot) || string.IsNullOrWhiteSpace(manifestPath))
+        {
+            throw new InvalidDataException("Agents UI bundle immutability verification requires both Agents:Bundle:Root and Agents:Bundle:ManifestPath.");
+        }
+
+        string manifestJson = AgentsBundleImmutabilityVerifier.ReadManifestFile(manifestPath);
         _ = AgentsBundleImmutabilityVerifier.Verify(bundleRoot, manifestJson);
     }
 
     private static bool HasExactRole(ClaimsPrincipal user, string requiredRole)
-        => user.Identity?.IsAuthenticated == true
-            && user.Claims.Any(claim =>
+        => user.Identities.Any(identity =>
+            identity.IsAuthenticated
+            && identity.Claims.Any(claim =>
                 claim.Type is ClaimTypes.Role or "role" or "roles"
-                && string.Equals(claim.Value, requiredRole, StringComparison.Ordinal));
+                && string.Equals(claim.Value, requiredRole, StringComparison.Ordinal)));
+
+    private sealed class FailClosedAuthenticationHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+            => Task.FromResult(AuthenticateResult.NoResult());
+    }
 }

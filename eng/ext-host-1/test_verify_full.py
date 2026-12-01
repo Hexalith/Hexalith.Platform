@@ -34,8 +34,9 @@ class VerifyFullTests(unittest.TestCase):
             root = Path(temp) / "platform"
             guard = root.parent / "Hexalith.EventStore/tests/Hexalith.EventStore.Server.Tests"
             custody = root / "tests/Hexalith.Platform.Custody.Tests"
+            agents_host = root / "tests/Hexalith.Platform.Agents.Host.Tests"
             library = root / "src/Library"
-            for folder in (guard, custody, library):
+            for folder in (guard, custody, agents_host, library):
                 folder.mkdir(parents=True)
             props = root / "shared.props"
             props.write_text("<Project />")
@@ -52,7 +53,7 @@ class VerifyFullTests(unittest.TestCase):
             hook.start()
             self.addCleanup(hook.stop)
             # A plain MSBuild fixture keeps this test independent of package restore.
-            for folder in (guard, custody, library):
+            for folder in (guard, custody, agents_host, library):
                 reference = ('<ProjectReference Include="../../src/Library/Library.csproj" />'
                              if folder == custody else "")
                 (folder / (folder.name + ".csproj")).write_text(
@@ -62,13 +63,13 @@ class VerifyFullTests(unittest.TestCase):
                     '<PublishedTenantQuerySelectorFixture Include="' + str(published) + '" />' +
                     reference + '</ItemGroup><Target Name="GetTargetPath" />'
                     '<Import Project="$(CustomAfterMicrosoftCommonTargets)" /></Project>')
-            for folder in (guard, custody, library):
+            for folder in (guard, custody, agents_host, library):
                 (folder / "Cell.cs").write_text("class Original {}")
             baseline = verify.component_inputs(root, "Debug")
             (root / "notes.txt").write_text("unrelated")
             self.assertEqual(baseline, verify.component_inputs(root, "Debug"))
-            for path in (custody / "Cell.cs", guard / "Cell.cs", library / "Cell.cs", custody / "new.json", binary,
-                         published, custom_source, props):
+            for path in (custody / "Cell.cs", guard / "Cell.cs", agents_host / "Cell.cs", library / "Cell.cs",
+                         custody / "new.json", binary, published, custom_source, props):
                 with self.subTest(path=path):
                     original = path.read_bytes() if path.exists() else None
                     path.write_bytes(b"<Project><!-- changed --></Project>" if path == props else b"changed")
@@ -80,6 +81,10 @@ class VerifyFullTests(unittest.TestCase):
             binary.unlink()
             with self.assertRaises(FileNotFoundError):
                 verify.component_inputs(root, "Debug")
+            binary.write_bytes(b"original reference")
+            (agents_host / "Hexalith.Platform.Agents.Host.Tests.csproj").unlink()
+            with self.assertRaisesRegex(ValueError, "Missing required EXT-HOST-1 suite project"):
+                verify.component_inputs(root, "Debug")
 
     @unittest.skipUnless(shutil.which("dotnet"), "The compiler settings control requires the .NET SDK")
     def test_replay_fingerprint_binds_compiler_options_and_effective_global_json(self):
@@ -88,8 +93,9 @@ class VerifyFullTests(unittest.TestCase):
             root = base / "platform"
             guard = base / "Hexalith.EventStore/tests/Hexalith.EventStore.Server.Tests"
             custody = root / "tests/Hexalith.Platform.Custody.Tests"
+            agents_host = root / "tests/Hexalith.Platform.Agents.Host.Tests"
             major = subprocess.check_output(["dotnet", "--version"], text=True).split(".", 1)[0]
-            for directory in (guard, custody):
+            for directory in (guard, custody, agents_host):
                 directory.mkdir(parents=True)
                 (directory / (directory.name + ".csproj")).write_text(
                     '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net' + major +
@@ -103,6 +109,32 @@ class VerifyFullTests(unittest.TestCase):
                 self.assertNotEqual(baseline, verify.component_inputs(root, "Debug"))
             config.write_text(json.dumps({"test": {"runner": "Microsoft.Testing.Platform"}}))
             self.assertNotEqual(baseline, verify.component_inputs(root, "Debug"))
+
+    def test_suite_command_uses_mtp_flags_version_suffix_and_explicit_prebuilt(self):
+        project = Path("/tmp/Hexalith.Platform.Agents.Host.Tests.csproj")
+        results = Path("/tmp/results")
+        debug_cmd = verify.suite_command(project, "FullyQualifiedName~ClassA|FullyQualifiedName~ClassB", results, "Debug")
+        self.assertEqual(debug_cmd[:4], ["dotnet", "test", "--project", str(project)])
+        self.assertNotIn("--no-build", debug_cmd)
+        self.assertIn("-p:VersionSuffix=ext-host-1", debug_cmd)
+        self.assertIn("--", debug_cmd)
+        mtp_args = debug_cmd[debug_cmd.index("--") + 1:]
+        self.assertEqual(mtp_args, [
+            "--filter-class", "*ClassA*",
+            "--filter-class", "*ClassB*",
+            "--results-directory", str(results),
+            "--report-xunit-trx",
+            "--report-xunit-trx-filename", "results.trx",
+        ])
+
+        prebuilt_cmd = verify.suite_command(project, "FullyQualifiedName~ClassA", results, "Debug", prebuilt=True)
+        self.assertIn("--no-build", prebuilt_cmd)
+
+        release_cmd = verify.suite_command(project, "FullyQualifiedName~ClassA", results, "Release", prebuilt=False)
+        self.assertNotIn("--no-build", release_cmd)
+        self.assertNotIn("-p:VersionSuffix=ext-host-1", release_cmd)
+        self.assertIn("-p:UseHexalithProjectReferences=false", release_cmd)
+        self.assertIn("-p:UseNuGetDeps=true", release_cmd)
 
     def test_failed_build_preserves_project_command_and_diagnostics(self):
         with tempfile.TemporaryDirectory() as temp:

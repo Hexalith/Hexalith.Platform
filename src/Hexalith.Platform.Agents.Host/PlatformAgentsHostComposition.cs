@@ -10,11 +10,14 @@ using Hexalith.Agents.Server.Application.AgentInteractions;
 using Hexalith.Agents.Server.Application.Agents;
 using Hexalith.Agents.Server.Composition;
 using Hexalith.Agents.Server.Ports;
+using Hexalith.Agents.Server.Projections;
 using Hexalith.EventStore.Client.Gateway;
 using Hexalith.EventStore.Client.Registration;
+using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Security;
 using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
+using Hexalith.Parties.Client.Extensions;
 using Hexalith.Platform.Composition;
 using Hexalith.Platform.Custody;
 using Hexalith.Platform.Secrets.Runtime;
@@ -48,9 +51,14 @@ public static class PlatformAgentsHostComposition
         PlatformAgentsPrivateHostHandles? privateHandles = null,
         AgentsOwningProcessInstallation? owningProcessInstallation = null,
         DaprClient? owningProcessDaprClient = null,
-        IGovernanceScopeGuard? installedPrivateGuard = null)
+        IGovernanceScopeGuard? installedPrivateGuard = null,
+        IAgentDependencyAvailability? availability = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        if (owningProcessInstallation is not null && privateHandles is not null)
+        {
+            throw new InvalidOperationException("Cannot supply both owningProcessInstallation and privateHandles.");
+        }
 
         VerifyConfiguredBundleImmutability(builder.Configuration);
 
@@ -65,7 +73,7 @@ public static class PlatformAgentsHostComposition
 
         ConfigureHumanAuthentication(builder);
         RegisterAgentsOrchestratorsAndDefaults(builder.Services, builder.Configuration);
-        RegisterPlatformAuthorityPorts(builder.Services);
+        RegisterPlatformAuthorityPorts(builder.Services, availability);
 
         if (owningProcessInstallation is not null)
         {
@@ -79,19 +87,71 @@ public static class PlatformAgentsHostComposition
                 owningProcessInstallation,
                 installedPrivateGuard,
                 TimeProvider.System);
-        }
 
-        if (privateHandles is not null)
+            builder.Services.TryAddSingleton<IAgentsTrustedEnvelopeContextAccessor, AsyncLocalAgentsTrustedEnvelopeContextAccessor>();
+            builder.Services.TryAddSingleton<PlatformTrustedCommandProofLedger>();
+            builder.Services.Replace(ServiceDescriptor.Singleton<IAgentTrustedCommandAdmission>(provider =>
+            {
+                Func<CancellationToken, Task<bool>> readinessProbe = async ct =>
+                {
+                    HealthCheckServiceOptions options = provider.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
+                    HealthCheckRegistration? spoolCheck = options.Registrations.FirstOrDefault(
+                        static registration => string.Equals(registration.Name, "agents-security-audit", StringComparison.Ordinal));
+                    if (spoolCheck is null)
+                    {
+                        return false;
+                    }
+
+                    HealthCheckResult result = await spoolCheck.Factory(provider)
+                        .CheckHealthAsync(new HealthCheckContext { Registration = spoolCheck }, ct)
+                        .ConfigureAwait(false);
+                    return result.Status == HealthStatus.Healthy;
+                };
+
+                return new PlatformAgentTrustedCommandAdmission(
+                    provider.GetRequiredService<TrustedEnvelopeReplayVerifier>(),
+                    provider.GetRequiredService<PlatformSecurityDenialRecorder>(),
+                    readinessProbe,
+                    provider.GetRequiredService<IAgentsTrustedEnvelopeContextAccessor>(),
+                    provider.GetRequiredService<IAgentDependencyAvailability>(),
+                    provider.GetRequiredService<PlatformTrustedCommandProofLedger>());
+            }));
+
+            builder.Services.Replace(ServiceDescriptor.Singleton<IAgentsTrustedCommandProofReader>(provider =>
+                new PlatformAgentsTrustedCommandProofReader(
+                    provider.GetRequiredService<PlatformTrustedCommandProofLedger>(),
+                    "agents")));
+        }
+        else if (privateHandles is not null)
         {
             builder.Services.AddPlatformAgentsPrivateCapabilities(privateHandles);
+        }
+        else
+        {
+            ReplaceHealthCheck(
+                builder.Services,
+                "agents-security-audit",
+                new HealthCheckRegistration(
+                    "agents-security-audit",
+                    static _ => new FailClosedReadinessCheck("DependencyNotAvailable: EXT-HOST-1 security-audit-spool."),
+                    failureStatus: null,
+                    tags: ["ready"]));
+            ReplaceHealthCheck(
+                builder.Services,
+                "agents-protection-fr34",
+                new HealthCheckRegistration(
+                    "agents-protection-fr34",
+                    static _ => new FailClosedReadinessCheck("DependencyNotAvailable: EXT-PROTECTION-1 FR-34."),
+                    failureStatus: null,
+                    tags: ["ready"]));
         }
 
         if (builder.Configuration.GetValue<bool>("Agents:Workflow:Enabled"))
         {
-            // Explicit opt-in only; AddAgentsInteractionWorkflow enforces OD-DAPR-SECURITY-1 fail-closed.
-            using ServiceProvider probe = builder.Services.BuildServiceProvider();
-            IAgentDependencyAvailability availability = probe.GetRequiredService<IAgentDependencyAvailability>();
-            builder.Services.AddAgentsInteractionWorkflow(availability);
+            // Explicit opt-in only; resolve availability without building a temporary ServiceProvider.
+            IAgentDependencyAvailability resolvedAvailability = availability
+                ?? ResolveAvailabilityWithoutServiceProvider(builder.Services);
+            builder.Services.AddAgentsInteractionWorkflow(resolvedAvailability);
         }
 
         return builder;
@@ -134,13 +194,39 @@ public static class PlatformAgentsHostComposition
                 provider.GetRequiredService<PlatformTrustedCommandProofLedger>(),
                 "agents")));
 
-        IHealthChecksBuilder health = services.AddHealthChecks()
-            .AddCheck("agents-security-audit", new PrivateSpoolReadinessCheck(readinessProbe), tags: ["ready"]);
+        services.AddHealthChecks();
+        ReplaceHealthCheck(
+            services,
+            "agents-security-audit",
+            new HealthCheckRegistration(
+                "agents-security-audit",
+                _ => new PrivateSpoolReadinessCheck(readinessProbe),
+                failureStatus: null,
+                tags: ["ready"]));
 
         if (handles.Fr34Gate is { } gate)
         {
             services.AddSingleton(gate);
-            health.AddCheck("agents-protection-fr34", new PrivateFr34ReadinessCheck(gate), tags: ["ready"]);
+            services.AddHostedService<Fr34ProtectionStartupGate>();
+            ReplaceHealthCheck(
+                services,
+                "agents-protection-fr34",
+                new HealthCheckRegistration(
+                    "agents-protection-fr34",
+                    _ => new PrivateFr34ReadinessCheck(gate),
+                    failureStatus: null,
+                    tags: ["ready"]));
+        }
+        else
+        {
+            ReplaceHealthCheck(
+                services,
+                "agents-protection-fr34",
+                new HealthCheckRegistration(
+                    "agents-protection-fr34",
+                    static _ => new FailClosedReadinessCheck("DependencyNotAvailable: EXT-PROTECTION-1 FR-34."),
+                    failureStatus: null,
+                    tags: ["ready"]));
         }
 
         return services;
@@ -175,15 +261,53 @@ public static class PlatformAgentsHostComposition
 
     internal static void VerifyConfiguredBundleImmutability(IConfiguration configuration)
     {
+        string? bundleRoot = configuration["Agents:Bundle:Root"];
         string? manifestPath = configuration["Agents:Bundle:ManifestPath"];
-        if (string.IsNullOrWhiteSpace(manifestPath))
+        if (string.IsNullOrWhiteSpace(bundleRoot) && string.IsNullOrWhiteSpace(manifestPath))
         {
             return;
         }
 
-        string bundleRoot = configuration["Agents:Bundle:Root"] ?? AppContext.BaseDirectory;
-        string manifestJson = File.ReadAllText(manifestPath);
+        if (string.IsNullOrWhiteSpace(bundleRoot) || string.IsNullOrWhiteSpace(manifestPath))
+        {
+            throw new InvalidDataException("Agents bundle immutability verification requires both Agents:Bundle:Root and Agents:Bundle:ManifestPath.");
+        }
+
+        string manifestJson = AgentsBundleImmutabilityVerifier.ReadManifestFile(manifestPath);
         _ = AgentsBundleImmutabilityVerifier.Verify(bundleRoot, manifestJson);
+    }
+
+    private static IAgentDependencyAvailability ResolveAvailabilityWithoutServiceProvider(IServiceCollection services)
+    {
+        if (services.LastOrDefault(static d => d.ServiceType == typeof(IAgentDependencyAvailability))?.ImplementationInstance is IAgentDependencyAvailability existing)
+        {
+            return existing;
+        }
+
+        IPlatformInstalledAvailabilityStore store =
+            services.LastOrDefault(static d => d.ServiceType == typeof(IPlatformInstalledAvailabilityStore))?.ImplementationInstance as IPlatformInstalledAvailabilityStore
+            ?? new FailClosedInstalledAvailabilityStore();
+        TimeProvider clock =
+            services.LastOrDefault(static d => d.ServiceType == typeof(TimeProvider))?.ImplementationInstance as TimeProvider
+            ?? TimeProvider.System;
+        return new PlatformAgentDependencyAvailability(store, clock);
+    }
+
+    private static void ReplaceHealthCheck(IServiceCollection services, string name, HealthCheckRegistration registration)
+    {
+        services.AddHealthChecks();
+        services.Configure<HealthCheckServiceOptions>(options =>
+        {
+            HealthCheckRegistration[] prior = options.Registrations
+                .Where(existing => string.Equals(existing.Name, name, StringComparison.Ordinal))
+                .ToArray();
+            foreach (HealthCheckRegistration existing in prior)
+            {
+                options.Registrations.Remove(existing);
+            }
+
+            options.Registrations.Add(registration);
+        });
     }
 
     private static void ConfigureHumanAuthentication(WebApplicationBuilder builder)
@@ -209,11 +333,19 @@ public static class PlatformAgentsHostComposition
 
     private static void RegisterAgentsOrchestratorsAndDefaults(IServiceCollection services, IConfiguration configuration)
     {
+        services.Configure<AgentSetupReadModelOptions>(configuration.GetSection(AgentSetupReadModelOptions.SectionName));
+        services.Configure<ProviderCatalogReadModelOptions>(configuration.GetSection(ProviderCatalogReadModelOptions.SectionName));
+
+        if (configuration.GetSection("Parties").Exists())
+        {
+            services.AddPartiesClient(configuration);
+        }
+
+        services.TryAddScoped<IAgentPartyDirectory, PartiesAgentPartyDirectory>();
         services.TryAddSingleton<IAgentCommandIdentityFactory, AgentCommandIdentityFactory>();
         services.TryAddSingleton<IAgentAdministrationContextProvider, HttpAgentAdministrationContextProvider>();
         services.TryAddSingleton<IAgentAuditGovernanceReadinessProvider, AgentAuditGovernanceReadinessProvider>();
         services.TryAddSingleton<IAgentCommandDispatcher, DeferredAgentCommandDispatcher>();
-        services.TryAddSingleton<IAgentCommandStatusReader, DeferredAgentCommandStatusReader>();
         services.TryAddSingleton<IProviderCatalogReader, DeferredProviderCatalogReader>();
         services.TryAddSingleton<IAgentConfigurationSnapshotReader, DeferredAgentConfigurationSnapshotReader>();
         services.TryAddSingleton<IConversationAccessReader, DeferredConversationAccessReader>();
@@ -237,6 +369,7 @@ public static class PlatformAgentsHostComposition
         services.TryAddSingleton(AgentsClient.Unavailable().ProviderCatalog);
         services.TryAddSingleton<IAgentsClient>(_ => AgentsClient.Unavailable());
 
+        services.AddScoped<AgentPartyIdentityOrchestrator>();
         services.AddScoped<AgentProviderSelectionOrchestrator>();
         services.AddScoped<AgentActivationProviderRevalidation>();
         services.AddScoped<AgentResponseModeOrchestrator>();
@@ -257,6 +390,9 @@ public static class PlatformAgentsHostComposition
         services.AddScoped<AgentInteractionProposalRejectionOrchestrator>();
         services.AddScoped<AgentInteractionProposalAbandonmentOrchestrator>();
         services.AddScoped<AgentInteractionProposalExpiryOrchestrator>();
+        services.AddScoped<AutomaticInteractionIntakeOrchestrator>();
+        services.AddScoped<InteractionOutboxRecoveryOrchestrator>();
+        services.AddScoped<AutomaticInteractionStepOrchestrator>();
 
         string? baseUrl = configuration["Agents:EventStore:BaseUrl"];
         string? appId = configuration["Agents:EventStore:AppId"];
@@ -266,21 +402,33 @@ public static class PlatformAgentsHostComposition
             && (baseAddress.Scheme == Uri.UriSchemeHttp || baseAddress.Scheme == Uri.UriSchemeHttps))
         {
             string? daprApiToken = configuration["Agents:EventStore:DaprApiToken"];
-            _ = services
+            IHttpClientBuilder gatewayBuilder = services
                 .AddEventStoreGatewayClient(options => options.BaseAddress = baseAddress)
                 .AddEventStoreDaprServiceInvocation(appId, daprApiToken);
+
+            services.TryAddScoped<IAgentCommandStatusReader>(provider => new PlatformEventStoreAgentCommandStatusReader(domain =>
+                new EventStoreGatewayClient(
+                    provider.GetRequiredService<IHttpClientFactory>().CreateClient(gatewayBuilder.Name),
+                    provider.GetRequiredService<IOptions<EventStoreGatewayClientOptions>>(),
+                    new PlatformCommandStatusWorkloadAssertionSource(
+                        provider.GetService<IEventStoreGatewayWorkloadAssertionSource>(),
+                        domain))));
 
             services.Replace(ServiceDescriptor.Singleton<IAgentCommandDispatcher, EventStoreAgentCommandDispatcher>());
             services.Replace(ServiceDescriptor.Scoped<IAgentAdministrationOperations, EventStoreAgentAdministrationOperations>());
             services.Replace(ServiceDescriptor.Scoped<IProviderCatalogOperations, EventStoreProviderCatalogOperations>());
-            services.Replace(ServiceDescriptor.Singleton<IProviderCatalogReader, ProjectedProviderCatalogReader>());
+            services.Replace(ServiceDescriptor.Scoped<IProviderCatalogReader, ProjectedProviderCatalogReader>());
             services.Replace(ServiceDescriptor.Scoped<IAgentsClient>(provider => AgentsClient.WithProviderCatalog(
                 provider.GetRequiredService<IProviderCatalogOperations>(),
                 provider.GetRequiredService<IAgentAdministrationOperations>())));
         }
+        else
+        {
+            services.TryAddSingleton<IAgentCommandStatusReader, DeferredAgentCommandStatusReader>();
+        }
     }
 
-    private static void RegisterPlatformAuthorityPorts(IServiceCollection services)
+    private static void RegisterPlatformAuthorityPorts(IServiceCollection services, IAgentDependencyAvailability? availability)
     {
         services.TryAddSingleton<IPlatformInstalledAvailabilityStore, FailClosedInstalledAvailabilityStore>();
         services.TryAddSingleton<IPlatformTenantAuthorityBackend, UnavailablePlatformTenantAuthorityBackend>();
@@ -288,7 +436,15 @@ public static class PlatformAgentsHostComposition
         services.TryAddSingleton<IPlatformApproverEvidenceBackend, UnavailablePlatformApproverEvidenceBackend>();
         services.TryAddSingleton<IPlatformAuditAuthorizationBackend, UnavailablePlatformAuditAuthorizationBackend>();
 
-        services.Replace(ServiceDescriptor.Singleton<IAgentDependencyAvailability, PlatformAgentDependencyAvailability>());
+        if (availability is not null)
+        {
+            services.Replace(ServiceDescriptor.Singleton(availability));
+        }
+        else
+        {
+            services.Replace(ServiceDescriptor.Singleton<IAgentDependencyAvailability, PlatformAgentDependencyAvailability>());
+        }
+
         services.Replace(ServiceDescriptor.Singleton<ICurrentTenantAuthoritySource, PlatformCurrentTenantAuthoritySource>());
         services.Replace(ServiceDescriptor.Singleton<ICurrentHumanActorSource, PlatformCurrentHumanActorSource>());
         services.Replace(ServiceDescriptor.Singleton<ICurrentApproverEvidenceSource, PlatformCurrentApproverEvidenceSource>());
@@ -296,6 +452,12 @@ public static class PlatformAgentsHostComposition
         services.Replace(ServiceDescriptor.Singleton<ITenantAccessReader, ProjectedTenantAccessReader>());
         services.Replace(ServiceDescriptor.Singleton<IApproverPolicyResolver, ProjectedApproverPolicyResolver>());
         services.TryAddSingleton<IAgentTrustedCommandAdmission, UnavailableAgentTrustedCommandAdmission>();
+    }
+
+    private sealed class FailClosedReadinessCheck(string description) : IHealthCheck
+    {
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+            => Task.FromResult(HealthCheckResult.Unhealthy(description));
     }
 
     private sealed class PrivateSpoolReadinessCheck(Func<CancellationToken, Task<bool>> probe) : IHealthCheck
@@ -312,5 +474,84 @@ public static class PlatformAgentsHostComposition
             => await gate.EvaluateAsync(cancellationToken).ConfigureAwait(false)
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("DependencyNotAvailable: EXT-PROTECTION-1 FR-34.");
+    }
+
+    private sealed class PlatformCommandStatusWorkloadAssertionSource(
+        IEventStoreGatewayWorkloadAssertionSource? source,
+        string domain) : IEventStoreGatewayWorkloadAssertionSource
+    {
+        public ValueTask<string?> IssueAsync(string operation, string tenant, CancellationToken cancellationToken)
+            => IssueAsync(operation, tenant, domain, cancellationToken);
+
+        public ValueTask<string?> IssueAsync(string operation, string tenant, string requestedDomain, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return source is not null
+                && operation == EventStoreGatewayWorkloadOperations.CommandStatus
+                && string.Equals(domain, requestedDomain, StringComparison.Ordinal)
+                ? source.IssueAsync(operation, tenant, domain, cancellationToken)
+                : ValueTask.FromResult<string?>(null);
+        }
+    }
+
+    private sealed class PlatformEventStoreAgentCommandStatusReader(
+        Func<string, IEventStoreGatewayClient> gatewayFactory) : IAgentCommandStatusReader
+    {
+        public bool SupportsScope(string tenantId, string domain)
+            => !string.IsNullOrWhiteSpace(tenantId)
+                && !string.IsNullOrWhiteSpace(domain)
+                && !string.Equals(tenantId, "system", StringComparison.Ordinal);
+
+        public Task<bool?> WasRejectedAsync(string messageId, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            return Task.FromResult<bool?>(null);
+        }
+
+        public async Task<bool?> WasRejectedAsync(string tenantId, string domain, string messageId, string correlationId, CancellationToken ct)
+        {
+            CommandStatusQueryResponse? status = await ReadAsync(tenantId, domain, messageId, correlationId, ct).ConfigureAwait(false);
+            return status?.IsRejected is true ? true : null;
+        }
+
+        public async Task<CommandStatusQueryResponse?> ReadAsync(
+            string tenantId,
+            string domain,
+            string messageId,
+            string? correlationId,
+            CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(tenantId)
+                || string.IsNullOrWhiteSpace(domain)
+                || string.IsNullOrWhiteSpace(messageId)
+                || (correlationId is not null && string.IsNullOrWhiteSpace(correlationId)))
+            {
+                return null;
+            }
+
+            try
+            {
+                CommandStatusQueryResponse? status = await gatewayFactory(domain)
+                    .GetWorkloadCommandStatusAsync(tenantId, messageId, ct)
+                    .ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                return status is not null
+                    && string.Equals(status.TenantId, tenantId, StringComparison.Ordinal)
+                    && string.Equals(status.Domain, domain, StringComparison.Ordinal)
+                    && string.Equals(status.MessageId, messageId, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(status.CorrelationId)
+                    && (correlationId is null || string.Equals(status.CorrelationId, correlationId, StringComparison.Ordinal))
+                    && Enum.IsDefined((CommandStatus)status.StatusCode)
+                    && string.Equals(Enum.GetName((CommandStatus)status.StatusCode), status.Status, StringComparison.Ordinal)
+                    ? status
+                    : null;
+            }
+            catch (Exception)
+            {
+                ct.ThrowIfCancellationRequested();
+                return null;
+            }
+        }
     }
 }

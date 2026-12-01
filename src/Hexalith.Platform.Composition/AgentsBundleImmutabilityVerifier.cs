@@ -87,6 +87,47 @@ public static partial class AgentsBundleImmutabilityVerifier
         return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
+    /// <summary>Reads a bundle manifest file with symlink rejection and strict size bounds (&lt;= 2 MiB).</summary>
+    public static string ReadManifestFile(string manifestPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
+        string fullPath = Path.GetFullPath(manifestPath);
+        if (!File.Exists(fullPath))
+        {
+            throw new FileNotFoundException("Agents bundle manifest file does not exist.", fullPath);
+        }
+
+        FileAttributes attributes = File.GetAttributes(fullPath);
+        if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
+        {
+            throw new InvalidDataException("Agents bundle manifest path must be a regular non-symlink file.");
+        }
+
+        using FileStream stream = new(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using MemoryStream buffer = new();
+        byte[] chunk = new byte[16384];
+        int total = 0;
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+        {
+            total += read;
+            if (total > MaxManifestBytes)
+            {
+                throw new InvalidDataException("Agents bundle manifest exceeds the maximum allowed size.");
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        if (total == 0)
+        {
+            throw new InvalidDataException("Agents bundle manifest file is empty.");
+        }
+
+        UTF8Encoding utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+        return utf8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+    }
+
     /// <summary>Parses a bundle manifest strictly, rejecting duplicate keys, unknown properties, or invalid digests.</summary>
     public static AgentsBundleManifest ParseManifest(string manifestJson)
     {
@@ -109,20 +150,17 @@ public static partial class AgentsBundleImmutabilityVerifier
             throw new InvalidDataException("Agents bundle manifest has missing or unknown root properties.");
         }
 
-        string protocol = root.GetProperty("protocol").GetString() ?? string.Empty;
+        string protocol = RequireString(root, "protocol");
         if (!string.Equals(protocol, Protocol, StringComparison.Ordinal))
         {
             throw new InvalidDataException("Agents bundle manifest protocol is unsupported.");
         }
 
-        string bundleName = root.GetProperty("bundleName").GetString() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(bundleName) || bundleName != bundleName.Trim() || bundleName.Length > 256)
-        {
-            throw new InvalidDataException("Agents bundle manifest bundleName is invalid.");
-        }
+        string bundleName = RequireString(root, "bundleName");
+        ValidateBundleName(bundleName);
 
-        string entryPoint = NormalizeRelativePath(root.GetProperty("entryPoint").GetString() ?? string.Empty);
-        string manifestSha256 = root.GetProperty("manifestSha256").GetString() ?? string.Empty;
+        string entryPoint = NormalizeRelativePath(RequireString(root, "entryPoint"));
+        string manifestSha256 = RequireString(root, "manifestSha256");
         if (!Sha256Pattern().IsMatch(manifestSha256))
         {
             throw new InvalidDataException("Agents bundle manifest digest is invalid.");
@@ -150,18 +188,21 @@ public static partial class AgentsBundleImmutabilityVerifier
                 throw new InvalidDataException("Agents bundle manifest contains an invalid file entry.");
             }
 
-            string path = NormalizeRelativePath(item.GetProperty("path").GetString() ?? string.Empty);
+            string path = NormalizeRelativePath(RequireString(item, "path"));
             if (!seen.Add(path))
             {
                 throw new InvalidDataException("Agents bundle manifest contains duplicate file entries.");
             }
 
-            if (!item.GetProperty("bytes").TryGetInt64(out long bytes) || bytes is < 0 or > MaxFileBytes)
+            JsonElement bytesElement = item.GetProperty("bytes");
+            if (bytesElement.ValueKind != JsonValueKind.Number
+                || !bytesElement.TryGetInt64(out long bytes)
+                || bytes is < 0 or > MaxFileBytes)
             {
                 throw new InvalidDataException("Agents bundle manifest contains an out-of-range file size.");
             }
 
-            string sha256 = item.GetProperty("sha256").GetString() ?? string.Empty;
+            string sha256 = RequireString(item, "sha256");
             if (!Sha256Pattern().IsMatch(sha256))
             {
                 throw new InvalidDataException("Agents bundle manifest contains an invalid file SHA-256 digest.");
@@ -206,11 +247,32 @@ public static partial class AgentsBundleImmutabilityVerifier
             throw new InvalidDataException("Agents bundle verification requires protocol " + Protocol + ".");
         }
 
+        ValidateBundleName(manifest.BundleName);
+        if (manifest.Files is null)
+        {
+            throw new InvalidDataException("Agents bundle manifest files list is required.");
+        }
+
+        if (manifest.ManifestSha256 is null || !Sha256Pattern().IsMatch(manifest.ManifestSha256))
+        {
+            throw new InvalidDataException("Agents bundle manifest digest is invalid.");
+        }
+
         string fullRoot = ValidateBundleDirectory(bundleRoot);
         string normalizedEntry = NormalizeRelativePath(manifest.EntryPoint);
         Dictionary<string, AgentsBundleFileDigest> expected = new(StringComparer.Ordinal);
         foreach (AgentsBundleFileDigest item in manifest.Files)
         {
+            if (expected.Count >= MaxFiles)
+            {
+                throw new InvalidDataException("Agents bundle manifest exceeds the maximum file inventory.");
+            }
+
+            if (item is null || item.Sha256 is null)
+            {
+                throw new InvalidDataException("Agents bundle manifest contains an invalid file entry.");
+            }
+
             string normalized = NormalizeRelativePath(item.RelativePath);
             if (!Sha256Pattern().IsMatch(item.Sha256) || item.Bytes is < 0 or > MaxFileBytes || !expected.TryAdd(normalized, item with { RelativePath = normalized }))
             {
@@ -315,22 +377,46 @@ public static partial class AgentsBundleImmutabilityVerifier
 
             string relative = NormalizeRelativePath(Path.GetRelativePath(bundleRoot, entry));
             using FileStream stream = new(entry, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (stream.Length > MaxFileBytes)
-            {
-                throw new InvalidDataException($"Agents bundle file exceeds the maximum allowed size: '{relative}'.");
-            }
-
             using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             byte[] buffer = new byte[65536];
+            long totalBytes = 0;
             int read;
             while ((read = stream.Read(buffer)) > 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                totalBytes += read;
+                if (totalBytes > MaxFileBytes)
+                {
+                    throw new InvalidDataException($"Agents bundle file exceeds the maximum allowed size: '{relative}'.");
+                }
+
                 hash.AppendData(buffer, 0, read);
             }
 
             string digest = Convert.ToHexStringLower(hash.GetHashAndReset());
-            results.Add(relative, new AgentsBundleFileDigest(relative, stream.Length, digest));
+            results.Add(relative, new AgentsBundleFileDigest(relative, totalBytes, digest));
+        }
+    }
+
+    private static string RequireString(JsonElement parent, string propertyName)
+    {
+        JsonElement value = parent.GetProperty(propertyName);
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            throw new InvalidDataException($"Agents bundle manifest property '{propertyName}' must be a string.");
+        }
+
+        return value.GetString() ?? string.Empty;
+    }
+
+    private static void ValidateBundleName(string? bundleName)
+    {
+        if (string.IsNullOrWhiteSpace(bundleName)
+            || bundleName != bundleName.Trim()
+            || bundleName.Length > 256
+            || bundleName.Contains('\0', StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("Agents bundle manifest bundleName is invalid.");
         }
     }
 

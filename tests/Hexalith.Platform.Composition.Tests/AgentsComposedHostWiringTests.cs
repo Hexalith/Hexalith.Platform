@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using CommunityToolkit.Aspire.Hosting.Dapr;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Shouldly;
 
 /// <summary>
@@ -32,12 +34,13 @@ public sealed class AgentsComposedHostWiringTests
     {
         string siblingRoot = Path.Combine(Path.GetTempPath(), "agents-wiring-" + Guid.NewGuid().ToString("N"));
         string profilePath = Path.GetTempFileName();
+        IDistributedApplicationBuilder? builder = null;
         try
         {
             WriteDummySiblings(siblingRoot);
             File.WriteAllText(profilePath, CompleteProfile(siblingRoot).ToJsonString());
 
-            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+            builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
             {
                 Args = [],
                 AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name,
@@ -86,6 +89,15 @@ public sealed class AgentsComposedHostWiringTests
                 string aclYaml = await File.ReadAllTextAsync(options.Config!, TestContext.Current.CancellationToken);
                 aclYaml.ShouldContain("defaultAction: deny");
                 aclYaml.ShouldContain("enabled: true");
+                if (project.Name == "agents")
+                {
+                    aclYaml.ShouldContain("/api/v1/agents/**");
+                    aclYaml.ShouldContain("\"PUT\"");
+                }
+                else if (project.Name == "eventstore")
+                {
+                    aclYaml.ShouldContain("/api/v1/commands/status/*");
+                }
             }
 
             // Declarative subscriptions directory is mounted on agents sidecar.
@@ -99,6 +111,8 @@ public sealed class AgentsComposedHostWiringTests
             Dictionary<string, object> eventStoreEnv = await EvaluateEnvironmentAsync(builder, eventStore);
             eventStoreEnv["EventStore__DomainServices__Registrations__wildcard_agent_v1__AppId"].ShouldBe("agents");
             eventStoreEnv["EventStore__DomainServices__Registrations__wildcard_agent_interaction_v1__AppId"].ShouldBe("agents");
+            eventStoreEnv["EventStore__Publisher__TopicOverrides__agent"].ShouldBe("agent.events");
+            eventStoreEnv["Authentication__DaprInternal__AllowedCallers__4"].ShouldBe("tenants-api");
             eventStoreEnv["Dapr__DeclarativeSubscriptions"].ShouldBe("true");
 
             Dictionary<string, object> agentsEnv = await EvaluateEnvironmentAsync(builder, agents);
@@ -107,7 +121,7 @@ public sealed class AgentsComposedHostWiringTests
             agentsEnv.ContainsKey("Parties__BaseUrl").ShouldBeTrue();
             agentsEnv.ContainsKey("Conversations__BaseUrl").ShouldBeTrue();
             agentsEnv.ContainsKey("Tenants__BaseUrl").ShouldBeTrue();
-            agentsEnv["Agents__Dapr__StateStoreName"].ShouldBe("statestore");
+            agentsEnv["Agents__ReadModel__StateStoreName"].ShouldBe("statestore");
             agentsEnv["Agents__Dapr__PubSubName"].ShouldBe("pubsub");
             agentsEnv["Agents__Workflow__Enabled"].ShouldBe("false");
             agentsEnv["Agents__Protection__Fr34__Enabled"].ShouldBe("true");
@@ -122,6 +136,7 @@ public sealed class AgentsComposedHostWiringTests
         }
         finally
         {
+            DisposeCompositionWorkspaces(builder);
             File.Delete(profilePath);
             if (Directory.Exists(siblingRoot))
             {
@@ -137,6 +152,8 @@ public sealed class AgentsComposedHostWiringTests
         string bundleDir = Path.Combine(siblingRoot, "published-bundle");
         string profilePath = Path.GetTempFileName();
         string manifestPath = Path.GetTempFileName();
+        IDistributedApplicationBuilder? validBuilder = null;
+        IDistributedApplicationBuilder? tamperedBuilder = null;
         try
         {
             WriteDummySiblings(siblingRoot);
@@ -153,22 +170,53 @@ public sealed class AgentsComposedHostWiringTests
             File.WriteAllText(profilePath, CompleteProfile(siblingRoot).ToJsonString());
 
             // Valid bundle succeeds.
-            IDistributedApplicationBuilder validBuilder = CreateBuilder(profilePath, bundleDir, manifestPath);
+            validBuilder = CreateBuilder(profilePath, bundleDir, manifestPath);
             AgentsHostComposition.TryCompose(validBuilder).ShouldBeTrue();
 
             // Tampered bundle fails closed before adding any resource!
             File.WriteAllText(Path.Combine(bundleDir, "appsettings.json"), "{\"env\":\"tampered\"}");
-            IDistributedApplicationBuilder tamperedBuilder = CreateBuilder(profilePath, bundleDir, manifestPath);
+            tamperedBuilder = CreateBuilder(profilePath, bundleDir, manifestPath);
             AgentsHostComposition.TryCompose(tamperedBuilder).ShouldBeFalse();
             tamperedBuilder.Resources.ShouldBeEmpty();
         }
         finally
         {
+            DisposeCompositionWorkspaces(validBuilder);
+            DisposeCompositionWorkspaces(tamperedBuilder);
             File.Delete(profilePath);
             File.Delete(manifestPath);
             if (Directory.Exists(siblingRoot))
             {
                 Directory.Delete(siblingRoot, recursive: true);
+            }
+        }
+    }
+
+    private static void DisposeCompositionWorkspaces(IDistributedApplicationBuilder? builder)
+    {
+        if (builder is null)
+        {
+            return;
+        }
+
+        foreach (ServiceDescriptor descriptor in builder.Services.Where(static d => d.ServiceType == typeof(IHostedService)))
+        {
+            object? instance = descriptor.ImplementationInstance;
+            if (instance is null && descriptor.ImplementationFactory is not null)
+            {
+                try
+                {
+                    instance = descriptor.ImplementationFactory(null!);
+                }
+                catch
+                {
+                    continue;
+                }
+            }
+
+            if (instance is PlatformCompositionWorkspace workspace)
+            {
+                workspace.Dispose();
             }
         }
     }

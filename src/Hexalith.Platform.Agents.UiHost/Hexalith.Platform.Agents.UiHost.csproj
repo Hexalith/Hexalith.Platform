@@ -5,6 +5,8 @@
     <!-- Opt-in runnable FrontComposer UI host for Agents; excluded from Hexalith.Platform.slnx until Agents/FrontComposer packages enter owner-packages.lock.json. -->
     <HexalithAgentsRoot Condition="'$(HexalithAgentsRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', 'agents'))</HexalithAgentsRoot>
     <_AgentsSiblingProperties>UseHexalithProjectReferences=false;UseNuGetDeps=true</_AgentsSiblingProperties>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <RestoreUseStaticGraphEvaluation>true</RestoreUseStaticGraphEvaluation>
     <!-- NU5104 / IL2026: FrontComposer domain discovery uses reflection by design; keep FluentUI RC warning scoped. -->
     <NoWarn>$(NoWarn);NU5104;IL2026</NoWarn>
     <DefineConstants>$(DefineConstants);AGENTS_BUNDLE_VERIFIER_UIHOST_INTERNAL</DefineConstants>
@@ -19,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.Contracts/Hexalith.Agents.Contracts.csproj"
+                      AdditionalProperties="$(_AgentsSiblingProperties)" />
+    <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.Client/Hexalith.Agents.Client.csproj"
+                      AdditionalProperties="$(_AgentsSiblingProperties)" />
     <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.UI/Hexalith.Agents.UI.csproj"
                       AdditionalProperties="$(_AgentsSiblingProperties)" />
   </ItemGroup>

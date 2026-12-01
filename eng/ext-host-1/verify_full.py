@@ -2,6 +2,7 @@
 """Persist EXT-HOST-1 custody, guard, and composed Agents host evidence. A complete profile can record component qualification; live qualification stays gated."""
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import subprocess
@@ -111,10 +112,7 @@ def component_build_properties(configuration):
     return properties
 
 
-_PREBUILT_SUITES = False
-
-
-def suite_command(project, test_filter, results, configuration="Debug"):
+def suite_command(project, test_filter, results, configuration="Debug", prebuilt=False):
     suite_mode(configuration)
     class_filters = []
     for part in str(test_filter).split("|"):
@@ -123,19 +121,19 @@ def suite_command(project, test_filter, results, configuration="Debug"):
             token = token[len("FullyQualifiedName~"):]
         if token:
             class_filters.extend(["--filter-class", f"*{token}*"])
-    build_flags = ["--no-build"] if _PREBUILT_SUITES else []
+    build_flags = ["--no-build"] if prebuilt else []
     return ["dotnet", "test", "--project", str(project), *build_flags, "--configuration", configuration,
             *component_build_properties(configuration),
             "--", *class_filters, "--results-directory", str(results),
             "--report-xunit-trx", "--report-xunit-trx-filename", "results.trx"]
 
 
-def run_suite(root, project, test_filter, results, log_name, configuration="Debug"):
+def run_suite(root, project, test_filter, results, log_name, configuration="Debug", prebuilt=False):
     results.mkdir(parents=True, exist_ok=True)
     for previous in results.glob("**/results.trx"):
         previous.unlink()
     log = results / log_name
-    command = suite_command(project, test_filter, results, configuration)
+    command = suite_command(project, test_filter, results, configuration, prebuilt=prebuilt)
     (results / "command.json").write_bytes(canonical({"command": command, **suite_mode(configuration)}))
     try:
         completed = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=3600)
@@ -331,13 +329,22 @@ def suite_projects(root):
     return custody_project, guard_project, agents_host_project
 
 
-def run_suites(root, artifacts, configuration="Debug"):
+def run_suites(root, artifacts, configuration="Debug", prebuilt=False):
     custody_project, guard_project, agents_host_project = suite_projects(root)
-    custody_code, custody_names = run_suite(root, custody_project, CUSTODY_FILTER, artifacts / "custody", "custody.log", configuration)
+    extra = {}
+    if prebuilt:
+        target = run_suite.side_effect if callable(getattr(run_suite, "side_effect", None)) else run_suite
+        try:
+            sig = inspect.signature(target)
+            if "prebuilt" in sig.parameters or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
+                extra["prebuilt"] = True
+        except (TypeError, ValueError):
+            pass
+    custody_code, custody_names = run_suite(root, custody_project, CUSTODY_FILTER, artifacts / "custody", "custody.log", configuration, **extra)
     guard_code, guard_names = run_suite(
-        root, guard_project, "FullyQualifiedName~GovernanceScopeGuardTests", artifacts / "guard", "guard.log", configuration)
+        root, guard_project, "FullyQualifiedName~GovernanceScopeGuardTests", artifacts / "guard", "guard.log", configuration, **extra)
     agents_host_code, agents_host_names = run_suite(
-        root, agents_host_project, AGENTS_HOST_FILTER, artifacts / "agents-host", "agents-host.log", configuration)
+        root, agents_host_project, AGENTS_HOST_FILTER, artifacts / "agents-host", "agents-host.log", configuration, **extra)
     suites = {"custodyExitCode": custody_code, "guardExitCode": guard_code, "agentsHostExitCode": agents_host_code,
               "custodyTests": len(custody_names), "guardTests": len(guard_names), "agentsHostTests": len(agents_host_names),
               "started": True, **suite_mode(configuration)}
@@ -390,9 +397,11 @@ def component_inputs(root, configuration, build_artifacts=None):
     identity = {}
     owners = set()
     custody_project, guard_project, agents_host_project = suite_projects(root)
-    projects = [custody_project, guard_project]
-    if agents_host_project.is_file():
-        projects.append(agents_host_project)
+    projects = [custody_project, guard_project, agents_host_project]
+    if build_artifacts is None:
+        missing = [str(project) for project in projects if not project.is_file()]
+        if missing:
+            raise ValueError("Missing required EXT-HOST-1 suite project(s): " + ", ".join(missing))
     if build_artifacts is not None:
         # Evaluated references can name another project's built analyzer or fixture DLL.
         # Materialize them once before freezing the first attempt. Replay only inspects inputs.
@@ -578,12 +587,7 @@ def verify(root, artifacts, profile, configuration="Debug"):
                 return code
             print("ERROR: EXT-HOST-1 keeps the first complete attempt.", file=sys.stderr)
             return 1
-        global _PREBUILT_SUITES
-        _PREBUILT_SUITES = True
-        try:
-            custody_code, guard_code, agents_host_code, names, suites = run_suites(root, artifacts, configuration)
-        finally:
-            _PREBUILT_SUITES = False
+        custody_code, guard_code, agents_host_code, names, suites = run_suites(root, artifacts, configuration, prebuilt=True)
         gaps = binding_gaps(profile)
         coverage = coverage_gaps(names, custody_code, guard_code, True, agents_host_code)
         try:

@@ -20,9 +20,10 @@
         "Hexalith.Platform.Composition.Tests.AgentsAdmissionCurrentBoundaryTests",
         "Hexalith.Platform.Composition.Tests.AgentsHostStartupBoundaryTests",
         "Hexalith.Platform.Composition.Tests.PortableDevelopmentCompositionTests",
-        "Hexalith.Platform.Composition.Tests.AcceptedLaunchBoundaryTests"
+        "Hexalith.Platform.Composition.Tests.AcceptedLaunchBoundaryTests",
+        "Hexalith.Platform.Composition.Tests.AgentsComposedHostWiringTests"
       ],
-      "requiredCount": 85,
+      "requiredCount": 87,
       "purpose": "current-model-boundary",
       "collector": "current"
     },
