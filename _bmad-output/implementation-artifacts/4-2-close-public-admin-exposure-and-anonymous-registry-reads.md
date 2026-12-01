@@ -4,7 +4,7 @@ type: 'story'
 epic: 4
 story: 2
 created: '2026-09-28'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '904e0f18736575d0605d08da6252b33bd0202224'
 route: 'dispatch'
 context:
@@ -454,6 +454,8 @@ GC confirmation remains pending and story/sprint remain `in-progress`. No regist
 
 ## Acceptance evidence reconciliation — 2026-12-01
 
+The [Group 3 closeout](#group-3-closeout--2026-12-01) records the current disposition of the ingress and Keycloak recovery evidence, the Administrator’s waiver, and the remaining deferred work.
+
 The October administration and registry-authentication summaries record 232 closed probes, passing public OIDC smoke checks, and anonymous registry refusal across nine repositories. The native break-glass waiver and the approved decision to retain existing registry writers apply to this evidence. The October 8 EventStore GC confirmation matches the recorded cluster and Zot configuration and closes the earlier GC follow-up.
 
 [Story 4.27's accepted retirement receipt](evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json) passed the committed checksum checks and SSH signature verification against the recorded Administrator key fingerprint. It binds the independent public console denial and authenticated postflight results. The [controllers and services phase](evidence/epic-4/4-27/s427-exec-20261130t140940z/retirement-phase-13-controllers-and-services.json) records deletion of the console Deployment and Service. Story 4.2's October result records deletion of the public console Ingress.
@@ -710,3 +712,16 @@ Review scope: Group 3 (`_bmad-output/implementation-artifacts/4-2-close-public-a
 - **Missing trailing newlines on `20261006t183639z-live-execution/*.json` and omitted `capturedAt` on `20261006t093207z/verification.json`** (`blind-hunter` B13, `low`): Cosmetic formatting/schema-evolution differences on immutable historical receipts whose raw bytes are SHA-256-pinned in `gates.assessed.json`, `unblocking.assessed.json`, and `20261006t093207z/SHA256SUMS`; editing them would break hash verification with zero everyday harm.
 - **`forgejo-login-assets.status` mixing integer `5` with list `[200]` across `publicOidc` snapshots** (`edge-case-hunter` E3, `low`): Historical artifact from the Oct 7 mid-run fix (line 316). No automated consumer parses `publicOidc` in `admin-exposure-result.json` (`gates.assessed.json` reads only `/result` + file SHA-256), `oidc_smoke.py` is already fixed for future runs, and modifying `admin-exposure-result.json` would break SHA-256 pins.
 - **Unsigned live results, consolidated filenames, and historical `partial` `registry-gc-result.json`** (`acceptance-auditor` A6, `false`): The Administrator explicitly waived detached SSH signatures for the three live summaries (`4-2-*.md:337`) and consolidated filenames (`4-2-*.md:310, 312`); historical `registry-gc-result.json` is intentionally immutable and superseded by `registry-gc-confirmation.json`; and `gates.assessed.json:37-67` explicitly accepts those exact files (the 464-object transfer gap inside `registry-gc-confirmation.json` is tracked separately in G3-D5).
+
+## Group 3 closeout — 2026-12-01
+
+- **G3-D1 resolved by post-cutover measurement.** All 240 administrative route probes returned `not-routed` from the LAN via the public ingress address. The public Keycloak positive control passed, and the retired console hostname returned `NXDOMAIN` for both A and AAAA. The 10 approved public OIDC smoke checks passed both before and after cutover, covering discovery, JWKS, token endpoint routing, and the Zot and Forgejo login routes. [Ingress closure receipt](evidence/epic-4/4-2/20261201t1102z-g3d1-keycloak-edge-closure/external-probe-summary.json) · [Public OIDC results](evidence/epic-4/4-2/20261201t1102z-g3d1-keycloak-edge-closure/external-probe-summary.json#L326)
+- **G3-D2 resolved by post-closure recovery and the Administrator’s recorded waiver.** The isolated Keycloak recovery client obtained a token and read realm data, with HTTP 200 for both operations and HTTP 401 for a wrong secret. The session excluded ordinary credentials from the client and blocked public OIDC lookup within the recovery process. The Administrator accepted the operator opening the loopback transport with the ordinary native kubeconfig outside that client and waived fresh pre-closure collection with the patched collector. The October pre-closure measurement remains historical evidence. The earlier native-access waiver still applies separately. [Keycloak recovery receipt](evidence/epic-4/4-2/20261201t113720z-g3d2-keycloak-recovery/keycloak-recovery-summary.json) · [Recorded waiver](evidence/epic-4/4-2/20261201t113720z-g3d2-keycloak-recovery/keycloak-recovery-summary.json#L53) · [October administration receipt](evidence/epic-4/4-2/20261006t183639z-live-execution/admin-exposure-result.json)
+
+With both blocking findings resolved, Story 4.2 and [sprint tracking](sprint-status.yaml) are `done`. This closeout uses the existing sanitized receipts and links. The October administration, registry authentication, and GC confirmation receipts still match their recorded SHA-256 pins. [Gate assessment](../../eng/staging-foundation/gates.assessed.json) · [Unblocking assessment](../../eng/staging-foundation/unblocking.assessed.json)
+
+### Remaining deferred evidence
+
+- **Independent Keycloak ingress coverage.** The December receipt used a LAN hairpin. The signed Story 4.27 receipt binds the independent console-denial evidence. The complete Keycloak probe suite from an independent network remains deferred. [Ingress vantage](evidence/epic-4/4-2/20261201t1102z-g3d1-keycloak-edge-closure/external-probe-summary.json#L99) · [Story 4.27 acceptance receipt](evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json) · [Deferred work](deferred-work.md#deferred-from-story-42-resumed-review-2026-12-01)
+- **Credentialed public OIDC.** A successful credentialed sign-in through token exchange and authenticated return to Zot and Forgejo remains unverified. Coverage of other potentially active public clients is tracked under G3-F1. [Public OIDC results](evidence/epic-4/4-2/20261201t1102z-g3d1-keycloak-edge-closure/external-probe-summary.json#L326) · [Client discovery summary](evidence/epic-4/4-2/20261006t102707z-change-proposals/discovery.json#L22)
+- **Native administration, registry and GC.** G3-D3 tracks unauthorized native-client refusal. G3-D4 tracks the remaining authenticated registry consumer and writer-privilege evidence. G3-D5 tracks uncached transfers for 464 objects covered by post-GC `HEAD` checks and attribution of 13 deleted EventStore blobs. The Group 3 ledger retains those findings and the other operational follow-ups. [Deferred work](deferred-work.md#deferred-from-code-review-of-4-2-close-public-admin-exposure-and-anonymous-registry-readsmd-2026-12-01-group-3)
