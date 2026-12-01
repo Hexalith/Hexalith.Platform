@@ -17,11 +17,11 @@ jobs:
     timeout-minutes: 40
     env:
       EXPECTED_PLATFORM_REVISION: ${{ inputs.platform_revision }}
-      EVENTSTORE_REVISION: d8f53d92d44596fe1648b54817a291f51ccb5826
+      EVENTSTORE_REVISION: d118c1f86b53b1bc723fcecb7107335b993f5951
       CONFIGURATION_SHA256: f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca
-      QUALIFICATION_PROFILE: deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json
+      QUALIFICATION_PROFILE: deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v2.json
       PYTHONDONTWRITEBYTECODE: '1'
-      PROFILE_SHA256: b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0
+      PROFILE_SHA256: 36c4c5b157e7931cba494ad2bf9b36b4b5a2ef2210d495aa58c1a435959c4265
       PYTHONOPTIMIZE: '0'
     steps:
       - name: Bootstrap evidence before checkout and setup
@@ -150,15 +150,15 @@ jobs:
           sys.path.insert(0, 'tools')
           from dapr_broker_qualification import SCENARIOS
           from dapr_platform_broker_configuration import load_configuration
-          from dapr_runtime_qualification import KAFKA_ONLY_1192_PROFILE, load_profile, profile_brokers, profile_diagnostic_version
-          assert os.environ['QUALIFICATION_PROFILE'] == KAFKA_ONLY_1192_PROFILE
-          data, profile = load_profile(Path(KAFKA_ONLY_1192_PROFILE), Path.cwd())
+          from dapr_runtime_qualification import KAFKA_ONLY_1192_V2_PROFILE, load_profile, profile_brokers, profile_diagnostic_version
+          assert os.environ['QUALIFICATION_PROFILE'] == KAFKA_ONLY_1192_V2_PROFILE
+          data, profile = load_profile(Path(KAFKA_ONLY_1192_V2_PROFILE), Path.cwd())
           assert hashlib.sha256(data).hexdigest() == os.environ['PROFILE_SHA256']
           assert profile['runtime']['version'] == '1.19.2' and profile['runtime']['componentsVersion'] == '1.19.2'
           assert profile['runtime']['cliVersion'] == '1.19.1'
           assert profile['sdk'] == {'version': '1.19.1', 'repository': 'dapr/dotnet-sdk', 'commit': '70499eb50a5d24dd2511263feec23dac14077fc3'}
           brokers = profile_brokers(profile)
-          assert brokers == ('kafka',) and profile_diagnostic_version(profile) == 2 and len(SCENARIOS) == 12
+          assert brokers == ('kafka',) and profile_diagnostic_version(profile) == 3 and len(SCENARIOS) == 12
           assert profile['requiredScenarios'] == list(SCENARIOS)
           load_configuration(Path(os.environ['PLATFORM_CONFIG']), os.environ['CONFIGURATION_SHA256'], allowed_brokers=brokers)
           PY
