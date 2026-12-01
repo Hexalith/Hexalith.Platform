@@ -1,0 +1,73 @@
+{
+  "actualCandidate": {
+    "assessExit": 2,
+    "manifestDirectoryCreated": false,
+    "matchingRefusalsInAssessRenderAndPlan": 39,
+    "planEmitted": false,
+    "planExit": 2,
+    "renderExit": 2,
+    "replayedAtObservationTime": true,
+    "resolvedForOfflineUse": [
+      "network.dns.resolverAddresses",
+      "storage.binderPrincipal",
+      "storage.provisionerPrincipal"
+    ],
+    "staleAndExpiredTargetRefused": true
+  },
+  "approvalGranted": false,
+  "checkpoint": {
+    "archivedAssessmentByteMatch": true,
+    "archivedRefusalCount": 42,
+    "checksumEntriesVerified": 10,
+    "continuationChecksumEntriesVerified": 2,
+    "historicalGitObjectPinsVerified": 4,
+    "historicalSourceDigestsVerified": 22,
+    "staleAndExpiredTargetRefused": true
+  },
+  "clusterMutationPerformed": false,
+  "foundationLiveAcceptance": false,
+  "gatewayStandardAsset": {
+    "bytes": 1170953,
+    "downloadMatchedCheckpointPin": true,
+    "sha256": "24d931f22abd8e40c973264319ead7cfa09d0fb7716b7ab1ee2ff174cb063a73",
+    "version": "v1.6.1"
+  },
+  "platformHead": "8dcd94f243f79049b9f5dafa930cde975f082db9",
+  "serverDryRunPerformed": false,
+  "stagingSecretsActualInputs": {
+    "assessExit": 2,
+    "refusals": 43
+  },
+  "syntheticCandidate": {
+    "applicationRoleUnbound": true,
+    "assessExit": 0,
+    "executable": false,
+    "firstStageObjectCount": 4,
+    "manifestDigestsVerified": 5,
+    "planDigestVerified": true,
+    "planExit": 0,
+    "renderExit": 0,
+    "stageCount": 8,
+    "tamperedManifestPlanExit": 2
+  },
+  "testSuites": {
+    "eng/staging-foundation": {
+      "failed": 0,
+      "passed": 107,
+      "skipped": 0
+    },
+    "eng/staging-secrets": {
+      "failed": 0,
+      "passed": 48,
+      "skipped": 0
+    },
+    "eng/timesheets-deployment": {
+      "failed": 0,
+      "helmArchiveSha256": "97dbeb971be4ac4b27e3839976d9564c0fb35c6f3b1da89dd1e292d236af4096",
+      "helmVersion": "v4.2.0+g0646808",
+      "passed": 72,
+      "skipped": 0
+    }
+  },
+  "timesheetsStory68Qualification": "pending"
+}

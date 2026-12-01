@@ -381,6 +381,51 @@
             "changeClass": "additive",
             "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
           }
+        },
+        {
+          "version": "8.1.2",
+          "commit": "aeed5a8cdd16378f8202ab07bd2df64009b74640",
+          "packages": [
+            {
+              "id": "Hexalith.Tenants.Aspire",
+              "sha256": "90b36151e89c276b9a5819fe6f6e97bb4a063b79027f801d2861263599df8254"
+            },
+            {
+              "id": "Hexalith.Tenants.Client",
+              "sha256": "1012e888a0dc62d2030308bb9d6353ace924344797e4a5467520bb10672c3b57"
+            },
+            {
+              "id": "Hexalith.Tenants.Contracts",
+              "sha256": "545505c6d54d67235903c5d603c2f1ad5ff2f4511f5131c60f125ab624e523c2"
+            },
+            {
+              "id": "Hexalith.Tenants.Server",
+              "sha256": "71a3594dd0b7dd73e1b3a107fdb77d8fb969e43c065b8c984ec22fc6309b4e23"
+            },
+            {
+              "id": "Hexalith.Tenants.Testing",
+              "sha256": "a3220ba9d6f15e22f9dff1d21405cb8ca38c1a0b226e7ac08bd0fa5a0d4986e9"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/tenants",
+              "digest": "sha256:d864d83b6a179fdd15515216905b89b799f9510c87c43329992cae674ea4f5a0"
+            },
+            {
+              "name": "registry.hexalith.com/tenants-api",
+              "digest": "sha256:7935fe06b2a9cf45f6eef6c07d7527c81f312b1e6fdcc4b6534a2d47f03035c6"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Tenants/releases/tag/v8.1.2",
+            "https://github.com/Hexalith/Hexalith.Tenants/actions/runs/46289824104"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+          }
         }
       ]
     },
@@ -745,6 +790,11 @@
       {
         "module": "tenants",
         "version": "8.1.1",
+        "changeClass": "additive"
+      },
+      {
+        "module": "tenants",
+        "version": "8.1.2",
         "changeClass": "additive"
       }
     ],

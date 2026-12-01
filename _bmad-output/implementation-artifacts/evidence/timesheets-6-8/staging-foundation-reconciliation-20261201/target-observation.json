@@ -1,0 +1,47 @@
+{
+  "clusterMutationPerformed": false,
+  "kubeSystemUidBeforeAndAfterMatched": true,
+  "observationAuthority": "TLS-verified Kubernetes GETs and local checks of the public certificate and CA against the archived inventory binding. Stage credential and stage principal are pending.",
+  "observations": {
+    "binderServiceAccountUid": "6f745133-bbd4-485a-9e52-6ad397194987",
+    "clusterRoleBindingsMatchingFirstStage": [],
+    "clusterRolesMatchingFirstStage": [],
+    "gatewayApiCrdsPresent": [],
+    "openebsProvisionerDeploymentServiceAccount": "localpv-provisioner",
+    "priorityClasses": [
+      {
+        "name": "system-cluster-critical",
+        "value": 2000000000
+      },
+      {
+        "name": "system-node-critical",
+        "value": 2000001000
+      }
+    ],
+    "stagingNamespacesPresent": [],
+    "storageClasses": [
+      "openebs-hostpath",
+      "openebs-hostpath-retain"
+    ],
+    "validatingAdmissionPolicies": [],
+    "validatingAdmissionPolicyBindings": []
+  },
+  "observedFrom": "2026-12-01T18:55:15Z",
+  "publicCertificateMatchesArchivedInventoryCredential": true,
+  "serverVersion": "v1.35.11",
+  "target": {
+    "attemptId": "ts68-reconcile-20261201t185518z",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "jpiquot@local",
+    "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+    "expiresAt": "2026-12-01T19:10:18Z",
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-01T18:55:18Z",
+    "server": "https://192.168.1.30:6443"
+  }
+}

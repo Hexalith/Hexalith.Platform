@@ -179,6 +179,305 @@ public sealed class PlatformCompleteEnvironmentTests
         error.Message.ShouldContain("eng/module-intake.json");
     }
 
+    [Fact]
+    public void CompletePackageIntakeResolvesVerifiedReleasesAndRefusesMissingOrMismatchedInputs()
+    {
+        string root = PlatformTestRepository.Root;
+        JsonNode provenance = JsonNode.Parse(File.ReadAllText(Path.Combine(Declarations, "provenance.json")))!;
+        string tenantsVersion = provenance["tenants"]!["version"]!.GetValue<string>();
+        string tenantsCommit = provenance["tenants"]!["commit"]!.GetValue<string>();
+        string partiesVersion = provenance["parties"]!["version"]!.GetValue<string>();
+        string memoriesVersion = provenance["memories"]!["version"]!.GetValue<string>();
+        string foldersVersion = provenance["folders"]!["version"]!.GetValue<string>();
+        string conversationsVersion = provenance["conversations"]!["version"]!.GetValue<string>();
+        string projectsVersion = provenance["projects"]!["version"]!.GetValue<string>();
+
+        PlatformCompositionOptions options = new()
+        {
+            PlatformRoot = root,
+            Mapping = new SourceMapping(WorkspaceMode.Package, root, "Hexalith.Platform", [], false),
+        };
+
+        // Verified published executable images recorded in eng/module-intake.json resolve to exact OCI index digests.
+        foreach ((string module, string identity, string repository, string version) in new (string, string, string, string)[]
+        {
+            ("tenants", "tenants/domain", "registry.hexalith.com/tenants", tenantsVersion),
+            ("tenants", "tenants/api", "registry.hexalith.com/tenants-api", tenantsVersion),
+            ("parties", "parties/domain", "registry.hexalith.com/parties", partiesVersion),
+            ("memories", "memories/server", "registry.hexalith.com/memories", memoriesVersion),
+            ("memories", "memories/domain", "registry.hexalith.com/memories-domain-service", memoriesVersion),
+            ("memories", "memories/clock", "registry.hexalith.com/memories-access-telemetry-clock", memoriesVersion),
+            ("memories", "memories/telemetry", "registry.hexalith.com/memories-access-telemetry", memoriesVersion),
+        })
+        {
+            string digest = PlatformReleasedImages.RequireIntakeDigest(options, module, identity, repository, version);
+            digest.ShouldStartWith("sha256:");
+            digest.Length.ShouldBe(71);
+        }
+
+        // Mismatched release commit refuses naming the workload, image, and intake manifest.
+        Dictionary<string, string> wrongCommit = new(options.ReleaseCommits, StringComparer.Ordinal)
+        {
+            ["tenants/" + tenantsVersion] = new string(tenantsCommit[0] == '0' ? '1' : '0', 40),
+        };
+        InvalidDataException commitError = Should.Throw<InvalidDataException>(() => PlatformReleasedImages.RequireIntakeDigest(
+            options with { ReleaseCommits = wrongCommit }, "tenants", "tenants/domain", "registry.hexalith.com/tenants", tenantsVersion));
+        commitError.Message.ShouldContain("tenants/domain");
+        commitError.Message.ShouldContain("registry.hexalith.com/tenants:" + tenantsVersion);
+        commitError.Message.ShouldContain("eng/module-intake.json");
+
+        // Mismatched image repository for a recorded release refuses.
+        InvalidDataException repoError = Should.Throw<InvalidDataException>(() => PlatformReleasedImages.RequireIntakeDigest(
+            options, "tenants", "tenants/domain", "registry.hexalith.com/tenants-foreign", tenantsVersion));
+        repoError.Message.ShouldContain("tenants/domain");
+        repoError.Message.ShouldContain("registry.hexalith.com/tenants-foreign:" + tenantsVersion);
+
+        // Unrecorded owners (pending upstream container image publication) refuse cleanly naming the exact workload and image.
+        foreach ((string module, string identity, string repository, string version) in new (string, string, string, string)[]
+        {
+            ("folders", "folders/domain", "registry.hexalith.com/hexalith-folders-server", foldersVersion),
+            ("folders", "folders/workers", "registry.hexalith.com/hexalith-folders-workers", foldersVersion),
+            ("conversations", "conversations/domain", "registry.hexalith.com/conversations", conversationsVersion),
+            ("conversations", "conversations/api", "registry.hexalith.com/conversations-api", conversationsVersion),
+            ("projects", "projects/domain", "registry.hexalith.com/projects", projectsVersion),
+        })
+        {
+            InvalidDataException missingOwnerError = Should.Throw<InvalidDataException>(() => PlatformReleasedImages.RequireIntakeDigest(
+                options, module, identity, repository, version));
+            missingOwnerError.Message.ShouldContain(identity);
+            missingOwnerError.Message.ShouldContain(repository + ":" + version);
+            missingOwnerError.Message.ShouldContain("eng/module-intake.json");
+        }
+    }
+
+    [Fact]
+    public void CompletePackagePreflightRefusesUnboundImageUnrecordedIntakeAndMismatchedRegistryDigest()
+    {
+        string root = PlatformTestRepository.Root;
+        string workspace = Directory.CreateTempSubdirectory("platform-complete-pkg-preflight-").FullName;
+        try
+        {
+            string seed = Path.Combine(workspace, "seed.csproj");
+            File.WriteAllText(seed, "<Project />");
+            JsonNode provenance = JsonNode.Parse(File.ReadAllText(Path.Combine(Declarations, "provenance.json")))!;
+            string tenantsVersion = provenance["tenants"]!["version"]!.GetValue<string>();
+            string foldersVersion = provenance["folders"]!["version"]!.GetValue<string>();
+            string projectsVersion = provenance["projects"]!["version"]!.GetValue<string>();
+            SourceMapping mapping = new(WorkspaceMode.Package, root, "Hexalith.Platform", [], false);
+            Dictionary<string, string> versions = new(StringComparer.Ordinal)
+            {
+                ["Hexalith.Tenants.Server"] = tenantsVersion,
+                ["Hexalith.Folders.Contracts"] = foldersVersion,
+                ["Hexalith.Folders.EventStoreExtensions"] = foldersVersion,
+                ["Hexalith.Projects.Contracts"] = projectsVersion,
+                ["Hexalith.Projects.EventStoreExtensions"] = projectsVersion,
+            };
+            Dictionary<string, IReadOnlyDictionary<string, string>> views = new(StringComparer.Ordinal)
+            {
+                ["Hexalith.Platform.EventStoreHost"] = versions,
+                [CompositionDeclarationOptions.PlatformCompositionProjectName] = versions,
+            };
+            string snapshotDirectory = Path.Combine(workspace, "source-mapping");
+            Directory.CreateDirectory(snapshotDirectory);
+            var snapshot = new CatalogVersionSnapshot(
+                mapping.ContentHash,
+                "test-pin",
+                "test-catalog",
+                new Dictionary<string, string>(),
+                versions,
+                views,
+                CatalogVersionSnapshot.ComputeHash(mapping.ContentHash, "test-pin", "test-catalog", new Dictionary<string, string>(), versions, views));
+            File.WriteAllText(Path.Combine(snapshotDirectory, "catalog-versions.json"), JsonSerializer.Serialize(snapshot));
+
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                CompositionRunPlanFactory.NewRunId(),
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(1),
+                [],
+                [],
+                mapping,
+                [Path.Combine(root, PlatformDeclarationSet.CompleteManifest)],
+                PlatformDeclarationSet.CompleteModule);
+            PlatformCompositionOptions options = new()
+            {
+                PlatformRoot = root,
+                Mapping = mapping,
+                EventStoreSeedProject = seed,
+                RunPlan = plan,
+                CompleteRunner = true,
+            };
+
+            // Projects has no confirmed/published image repository binding yet; complete package resolution fails closed naming Projects.
+            PlatformModuleDeclaration projects = ReadManifest(Path.Combine(Declarations, "projects.json"));
+            PlatformModuleDeclaration gateway = ReadManifest(Path.Combine(Declarations, "eventstore.json"));
+            InvalidDataException unboundProjects = Should.Throw<InvalidDataException>(() =>
+                PlatformServerBindings.Resolve(options, [gateway, projects]));
+            unboundProjects.Message.ShouldContain("projects/domain");
+            unboundProjects.Message.ShouldContain("Hexalith.Projects");
+
+            // Folders has a bound repository in complete mode, but its selected release lacks published image intake; fails closed naming Folders.
+            PlatformModuleDeclaration folders = ReadManifest(Path.Combine(Declarations, "folders.json"));
+            InvalidDataException unrecordedFolders = Should.Throw<InvalidDataException>(() =>
+                PlatformServerBindings.Resolve(options, [gateway, folders]));
+            unrecordedFolders.Message.ShouldContain("folders/domain");
+            unrecordedFolders.Message.ShouldContain("registry.hexalith.com/hexalith-folders-server:" + foldersVersion);
+            unrecordedFolders.Message.ShouldContain("eng/module-intake.json");
+
+            // Tenants resolves its verified intake digest, and registry resolution refuses a mismatched index digest before launch.
+            PlatformModuleDeclaration tenants = ReadManifest(Path.Combine(Declarations, "tenants.json"));
+            IReadOnlyList<PlatformServerBinding> resolvedTenants = PlatformServerBindings.Resolve(options, [gateway, tenants]);
+            PlatformServerBinding tenantsDomain = resolvedTenants.Single(server => server.ResourceId == "tenants");
+            tenantsDomain.ReleasedImageIndexDigest.ShouldNotBeNullOrWhiteSpace();
+            string wrongIndexDigest = "sha256:" + new string(tenantsDomain.ReleasedImageIndexDigest![7] == '0' ? '1' : '0', 64);
+            PlatformCompositionOptions mismatchedProbeOptions = options with
+            {
+                ImageProbeRunner = (_, _, _) => Task.FromResult(new CompositionProcessResult(
+                    true,
+                    0,
+                    JsonSerializer.Serialize(new
+                    {
+                        mediaType = "application/vnd.oci.image.index.v1+json",
+                        digest = wrongIndexDigest,
+                        manifests = new[]
+                        {
+                            new
+                            {
+                                digest = "sha256:" + new string('a', 64),
+                                platform = new { os = "linux", architecture = "amd64" },
+                            },
+                        },
+                    }),
+                    false)),
+            };
+            InvalidDataException digestMismatch = Should.Throw<InvalidDataException>(() =>
+                PlatformReleasedImages.Resolve(mismatchedProbeOptions, tenantsDomain));
+            digestMismatch.Message.ShouldContain("tenants");
+            digestMismatch.Message.ShouldContain(tenantsDomain.Image!);
+        }
+        finally
+        {
+            Directory.Delete(workspace, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CompletePackageQualificationRefusesTamperedClosureAndMissingOrMismatchedLockEntries()
+    {
+        string sourceRoot = PlatformTestRepository.Root;
+        string workspace = Directory.CreateTempSubdirectory("platform-complete-pkg-qual-").FullName;
+        try
+        {
+            string fakeRoot = Path.Combine(workspace, "platform");
+            string declarationsDirectory = Path.Combine(fakeRoot, "src", "Hexalith.Platform.Composition", "Declarations");
+            Directory.CreateDirectory(declarationsDirectory);
+            foreach (string file in Directory.GetFiles(Declarations, "*.json"))
+                File.Copy(file, Path.Combine(declarationsDirectory, Path.GetFileName(file)));
+            string manifestPath = Path.Combine(fakeRoot, PlatformDeclarationSet.CompleteManifest);
+            Directory.CreateDirectory(Path.GetDirectoryName(manifestPath)!);
+            File.Copy(Path.Combine(sourceRoot, PlatformDeclarationSet.CompleteManifest), manifestPath);
+            Directory.CreateDirectory(Path.Combine(fakeRoot, "eng"));
+            string lockPath = Path.Combine(fakeRoot, "eng", "owner-packages.lock.json");
+            byte[] originalLock = File.ReadAllBytes(Path.Combine(sourceRoot, "eng", "owner-packages.lock.json"));
+            File.WriteAllBytes(lockPath, originalLock);
+            string catalogDirectory = Path.Combine(fakeRoot, "references", "Hexalith.Builds", "Props");
+            Directory.CreateDirectory(catalogDirectory);
+            File.Copy(
+                Path.Combine(PlatformTestRepository.ReferenceRoot(sourceRoot, "Hexalith.Builds"), "Props", "Directory.Packages.props"),
+                Path.Combine(catalogDirectory, "Directory.Packages.props"));
+
+            string commit = new('a', 40);
+            SourceMapping mapping = new(WorkspaceMode.Package, fakeRoot, "Hexalith.Platform", [], false)
+            {
+                PlatformIdentity = new PlatformIdentity(commit, commit, commit, fakeRoot, "synthetic-complete-package", new string('b', 40), "[4.43.6,5.0.0-0)", "identity.json", true),
+            };
+            IReadOnlyList<PlatformModuleDeclaration> declarations =
+            [
+                ReadManifest(manifestPath),
+                .. new[] { "conversations", "eventstore", "folders", "mcpcli", "memories", "parties", "projects", "tenants" }
+                    .Select(owner => ReadManifest(Path.Combine(declarationsDirectory, owner + ".json"))),
+            ];
+            PlatformModuleDeclaration[] ordered = declarations.OrderBy(module => PlatformDeclarationSet.Id(module.Declaration), StringComparer.Ordinal).ToArray();
+            string compositionIdentity = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                modules = ordered.Select(declaration => new
+                {
+                    declaration.Declaration,
+                    SourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(declaration.Source))),
+                }),
+                Mode = (string?)null,
+                DaprRuntimeVersion = (string?)null,
+                retention = false,
+            })));
+            string runWorkspace = Path.Combine(workspace, "run");
+            Directory.CreateDirectory(runWorkspace);
+            IReadOnlyList<string> declarationPaths = [manifestPath];
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                CompositionRunPlanFactory.NewRunId(),
+                runWorkspace,
+                runWorkspace,
+                CompositionPortAllocator.Allocate(1),
+                [],
+                [],
+                mapping,
+                declarationPaths,
+                PlatformDeclarationSet.CompleteModule) with
+            {
+                ExecutingTool = new Hexalith.Builds.Tooling.TestEnvironment.ExecutingToolIdentity("6.12.2", "sha256:" + new string('c', 64), "synthetic-tool"),
+                CompositionContentIdentity = compositionIdentity,
+            };
+            PlatformCompositionOptions options = new()
+            {
+                PlatformRoot = fakeRoot,
+                Mapping = mapping,
+                ActiveModule = PlatformDeclarationSet.CompleteModule,
+                DeclarationPaths = declarationPaths,
+                RunPlan = plan,
+                CompleteRunner = true,
+            };
+
+            // Non-Development run refuses before consulting the lock.
+            Should.Throw<InvalidDataException>(() => PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, developmentRun: false))
+                .Message.ShouldContain("complete Platform package environment");
+
+            // Tampered declaration closure refuses before consulting the lock.
+            Should.Throw<InvalidDataException>(() => PlatformPackageCatalogQualification.RequireCompletePackages(
+                options with { RunPlan = plan with { CompositionContentIdentity = "sha256:" + new string('0', 64) } },
+                declarations,
+                developmentRun: true))
+                .Message.ShouldContain("complete Platform package environment");
+
+            // Missing Hexalith.Projects.EventStoreExtensions entry in eng/owner-packages.lock.json refuses naming the package.
+            JsonNode missingProjectsExt = JsonNode.Parse(originalLock)!;
+            JsonArray packages = missingProjectsExt["packages"]!.AsArray();
+            JsonNode projectsExtNode = packages.Single(entry => entry!["id"]!.GetValue<string>() == "Hexalith.Projects.EventStoreExtensions")!;
+            packages.Remove(projectsExtNode);
+            File.WriteAllText(lockPath, missingProjectsExt.ToJsonString());
+            Should.Throw<InvalidDataException>(() => PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, developmentRun: true))
+                .Message.ShouldContain("Hexalith.Projects.EventStoreExtensions");
+
+            // Mismatched Hexalith.McpCli.Abstractions version in eng/owner-packages.lock.json refuses naming the package.
+            JsonNode mismatchedMcp = JsonNode.Parse(originalLock)!;
+            mismatchedMcp["packages"]!.AsArray()
+                .Single(entry => entry!["id"]!.GetValue<string>() == "Hexalith.McpCli.Abstractions")!["version"] = "0.0.1";
+            File.WriteAllText(lockPath, mismatchedMcp.ToJsonString());
+            Should.Throw<InvalidDataException>(() => PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, developmentRun: true))
+                .Message.ShouldContain("Hexalith.McpCli.Abstractions");
+
+            // Mismatched Folders family version in eng/owner-packages.lock.json refuses naming the package.
+            JsonNode mismatchedFolders = JsonNode.Parse(originalLock)!;
+            mismatchedFolders["packages"]!.AsArray()
+                .Single(entry => entry!["id"]!.GetValue<string>() == "Hexalith.Folders.Contracts")!["version"] = "0.0.1";
+            File.WriteAllText(lockPath, mismatchedFolders.ToJsonString());
+            Should.Throw<InvalidDataException>(() => PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, developmentRun: true))
+                .Message.ShouldContain("Hexalith.Folders.Contracts");
+        }
+        finally
+        {
+            Directory.Delete(workspace, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("domain", "folders")]
     [InlineData("workers", "folders-workers")]
