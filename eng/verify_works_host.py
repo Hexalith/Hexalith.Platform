@@ -174,12 +174,31 @@ def file_host_sdk_identity(output, version):
     return observed
 
 
+_DEFAULT_EVENTSTORE_CONDITIONS = ("", "'$(HexalithEventStoreVersion)'==''", '"$(HexalithEventStoreVersion)"==""')
+
+
+def _unconditioned_eventstore_defaults(root):
+    """Read the public catalog default; ignore Choose/When and other conditioned ancestors."""
+    defaults = []
+
+    def visit(node, conditioned=False):
+        conditioned = conditioned or bool((node.get("Condition") or "").strip())
+        if node.tag == "PropertyGroup" and not conditioned:
+            defaults.extend(
+                item.text for item in node
+                if item.tag == "HexalithEventStoreVersion"
+                and re.sub(r"\s+", "", item.get("Condition", "")) in _DEFAULT_EVENTSTORE_CONDITIONS)
+        for child in node:
+            visit(child, conditioned)
+
+    visit(root)
+    return defaults
+
+
 def selected_sdk_version(catalog):
     """Evaluate the current public SDK independently of retained named consumer cohorts."""
     raw = Path(catalog).read_bytes()
-    defaults = [item.text for item in ET.fromstring(raw).iter("HexalithEventStoreVersion")
-                if re.sub(r"\s+", "", item.get("Condition", ""))
-                in ("", "'$(HexalithEventStoreVersion)'==''")]
+    defaults = _unconditioned_eventstore_defaults(ET.fromstring(raw))
     if len(defaults) != 1 or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", (defaults[0] or "").strip()):
         raise ValueError("The Builds catalog must select exactly one stable public EventStore version: " + str(catalog))
     observed = evaluate_views(raw, consumer_names=("Unqualified.Consumer",))

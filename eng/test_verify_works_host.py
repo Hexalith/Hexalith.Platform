@@ -1465,6 +1465,20 @@ class WorksEvidenceGateTests(unittest.TestCase):
         with patch.dict(os.environ, {"HexalithEventStoreVersion": "99.0.0"}):
             self.assertEqual(selected_sdk_version(selected), "5.2.0")
 
+    def test_conditioned_catalog_choose_does_not_count_as_public_default(self):
+        path = self.directory() / 'Directory.Packages.props'
+        path.write_text(
+            '<Project>'
+            '<Choose><When Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('
+            "'$(MSBuildProjectName)', '^Hexalith\\.(Projects|Tenants|Folders|EventStore)(\\.|$)'))\">"
+            '<PropertyGroup>'
+            "<HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">5.6.0</HexalithEventStoreVersion>"
+            '</PropertyGroup></When></Choose>'
+            '<PropertyGroup>'
+            "<HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">5.8.0</HexalithEventStoreVersion>"
+            '</PropertyGroup></Project>')
+        self.assertEqual(selected_sdk_version(path), '5.8.0')
+
     def test_current_sdk_default_must_agree_with_its_evaluated_context(self):
         selected = self.catalog(
             "<HexalithEventStoreVersion Condition=\"'$(MSBuildProjectName)' == 'Unqualified.Consumer'\">4.2.0</HexalithEventStoreVersion>"
