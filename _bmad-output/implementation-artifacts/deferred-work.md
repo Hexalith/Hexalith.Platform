@@ -3090,3 +3090,9 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Schedule the existing offline administration and registry verification suites in recurring CI.
   evidence: GitHub workflow definitions currently omit `eng/admin-exposure` discovery. The documented manual entry point runs synthetic SSH-signed approval checks and offline live-tool regressions.
+
+## Deferred from: code review of 4-2-close-public-admin-exposure-and-anonymous-registry-reads.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Unverified (`medium` if confirmed) — verify whether Zot audit correlation IDs are strictly per-operation before banning `auditCorrelationId` reuse across pre-cutover, post-cutover, and per-object post-GC operations in `eng/admin-exposure/prepare.py`.
+  evidence: `eng/admin-exposure/prepare.py:561-583, 655-661, 723-741` validates `auditCorrelationId` as an identifier on each operation without checking uniqueness across pre-cutover, post-cutover, or post-GC entries. Inspect the actual Zot audit log format and collector output to determine whether multi-object authenticated pulls legitimately share a session correlation ID or always emit distinct per-request IDs.
