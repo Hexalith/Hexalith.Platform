@@ -301,6 +301,7 @@ resolution: The October 8 EventStore GC confirmation in Story 4.2 already record
   summary: Remove the public DNS record for kube.hexalith.com, and move the hexalith-recovery Keycloak client secret into long-term secret custody (4.2 live follow-up).
   evidence: The kubesphere-console Ingress is deleted, but public DNS still resolves kube.hexalith.com to 82.67.127.189. The recovery client secret currently exists only in owner-only ~/hexalith-admin-exposure-evidence/credentials on the workstation.
   triage: skipped 2026-11-24 (blocked). The authoritative DNS change and recovery-client secret custody migration require separate authorized operations.
+  resolution: On 2026-12-01 the Administrator confirmed DNS removal. Google Public DNS and Cloudflare returned DNSSEC-validated NXDOMAIN for A and AAAA. Recovery-client secret custody migration remains open.
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Review the second Keycloak master-realm user `qdassivignon@itaneo.com` and the unused `keycloak-admin-api` service client against the sole-Administrator policy (found during 4.2 live closure).
   evidence: A read-only master-realm listing on 2026-10-07 showed users jpiquot and qdassivignon@itaneo.com, plus the service-account client keycloak-admin-api, whose credentials sit in Secret keycloak/keycloak-admin-api with no workload consumer. The approved policy names one Administrator.
@@ -3053,3 +3054,21 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md`
   summary: Exercise the pinned Tenants API image through the Story 3.6 complete package qualification.
   evidence: A valid-format wrong digest passes intake schema and history and fails complete package preflight. The current registry index matched the pin in the live inspection, and the existing synthetic tests do not exercise the current package binding.
+
+## Deferred from Story 4.2 resumed review, 2026-12-01
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Collect complete Keycloak administrative path denial from an independent network if requalification is required.
+  evidence: Medium, unverified gap in deployed routing. The full October path set used a LAN hairpin. The accepted November retirement receipt binds independent console denial and records sampled master-route denial. A complete independently collected Keycloak path suite and effective ingress evidence would settle any source-specific routing question.
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Exercise credentialed public sign-in for the approved Zot and Forgejo flows if requalifying them.
+  evidence: Medium, unverified login failure. The smoke covers discovery, redirects, callback routing, login assets and invalid login. Successful credentialed return and an authenticated application check would establish token exchange and callback behavior.
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Inspect the protected recovery session and ordinary credential access when repeating isolated recovery qualification.
+  evidence: Medium, unverified availability of ordinary credentials. The local collector measures its environment and a blocked public lookup. The protected session boundary and credential inventory would establish what other filesystem credentials or helpers were accessible.
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Reconcile the optional signed GC checker's digest-only coverage with repository-specific retained references before using that path.
+  evidence: Medium, unverified operational gap. The local signed schema checks transferred digests. The accepted live collection compared per-repository state. The protected retained sources and per-repository authenticated transfer evidence would establish whether an actual shared digest needs proof under multiple repository names.
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Verify the effective Zot authorization policy if overlapping scopes use distinct credentials for the same principal.
+  evidence: Medium, unverified conflicting grant. The preparation contract preserves distinct credential references. The effective Zot policy and actual credential scope would establish whether two named credentials share an authorization subject.

@@ -111,18 +111,17 @@ After actual measured console closure is accepted, issue a **new** `console-clos
 
 Commit only reviewed sanitized summaries/hashes of actual measured evidence. Full operational records and approved signatures remain in access-controlled custody. Do not publish these pending template files as proof. The separate local verification receipt may be committed only with its preparation-only, unsigned and production-unaccepted labels intact.
 
-## Live state after the 2026-10-06/07 execution
+## Live state after the 2026-10-06/07 execution and KubeSphere retirement
 
 The Administrator approved this execution in conversation under the sole-owner policy. Sanitized results are in [`20261006t183639z-live-execution`](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-2/20261006t183639z-live-execution/admin-exposure-result.json). Raw records, backups and credentials stay in owner-only `~/hexalith-admin-exposure-evidence`.
 
-**Private administration** works over loopback only:
+**Private administration** uses the approved native Kubernetes CLI path and the loopback Keycloak console:
 
 ```bash
-kubectl --context "$NATIVE_CONTEXT" --kubeconfig "$NATIVE_KUBECONFIG" -n kubesphere-system port-forward --address 127.0.0.1 svc/ks-console 18080:80   # console until 4.27 retires it
 kubectl --context "$NATIVE_CONTEXT" --kubeconfig "$NATIVE_KUBECONFIG" -n keycloak port-forward --address 127.0.0.1 svc/keycloak 38080:8080            # then open http://localhost:38080/admin
 ```
 
-Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`, because port 8080 is used locally by Aspire `dcp`. The master realm's Frontend URL is also `http://localhost:38080`, so admin-console login, the master issuer and keycloak-js iframes stay on the private path. Without it, the console tries the closed public master realm and fails with a 3rd-party check iframe timeout. The public `auth.tache.ai` routes only `/realms/tache` and `/resources`, plus the existing `reset-credentials` rate-limit Ingress. `kube.hexalith.com` has no Ingress; its public DNS record still has to be removed separately.
+Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`, because port 8080 is used locally by Aspire `dcp`. The master realm's Frontend URL is also `http://localhost:38080`, so admin-console login, the master issuer and keycloak-js iframes stay on the private path. Without it, the console tries the closed public master realm and fails with a 3rd-party check iframe timeout. The public `auth.tache.ai` routes only `/realms/tache` and `/resources`, plus the existing `reset-credentials` rate-limit Ingress. Story 4.27 retired KubeSphere on 2026-11-30. The Administrator removed the public `kube.hexalith.com` DNS record, and public resolvers returned `NXDOMAIN` on 2026-12-01. [Story 4.2 evidence](../../_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md#acceptance-evidence-reconciliation--2026-12-01)
 
 **Keycloak recovery** uses the master-realm `hexalith-recovery` service client. It was created with `kc.sh bootstrap-admin service` from a one-off pod labelled `keycloak-db-client: "true"` with `KC_CACHE=local`. Its secret is in `credentials/keycloak-hexalith-recovery.json` in custody. It needs only native cluster access: run `live/keycloak_recovery_check.py` under `env -i` against the 38080 forward. Move the secret to your long-term secret store.
 
@@ -138,14 +137,16 @@ Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`,
 - `registry_closure.py`: authenticated reachability closure, for comparing across GC runs.
 - `oci.py`: exact-byte push and digest-verified pulls.
 
-For the 4.27 gate, rerun `external_probe.py` and `oidc_smoke.py` at plan time and write the fresh `console-closure.json` bound to that attempt. The Administrator signs it in namespace `hexalith-retirement`.
+The 4.27 retirement gate used a fresh signed `console-closure.json` bound to that attempt. The accepted receipt binds the independent post-retirement console denial. [Story 4.27 acceptance](../../_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md#production-kubesphere-retirement-accepted--2026-11-30)
 
 `external_probe.py` counts a probe as closed only for three outcomes:
 - Traefik's own "not routed" 404.
 - An HTTP redirect to an HTTPS probe that was itself closed.
 - A backend 400/404/405 for an alias under the approved public prefixes `/realms/tache` and `/resources`.
 
-It also requires a 200 positive control and public A records that match. Network errors are inconclusive. Run the offline verdict tests with `python3 -m unittest discover -s eng/admin-exposure/live -p 'test_*.py'`.
+It also requires a 200 positive control and matching public DNS. For the retired-console state, both console DNS queries must return `NXDOMAIN` with no answers. The collector still checks the console Host header against the former ingress IP, using the default certificate only for console-routing diagnosis. Keycloak probes verify TLS, and the report retains only a boolean for redirects to the matching HTTPS endpoint. Network errors are inconclusive. Run the offline verdict tests with `python3 -m unittest discover -s eng/admin-exposure/live -p 'test_*.py'`.
+
+The OIDC smoke check covers discovery, Zot's Microsoft broker handoff and callback route, and Forgejo's login page and invalid-login refusal. A credentialed sign-in requires a separate application check. The live commands emit verdicts in their reports and use exit code 1 on a failed verdict.
 
 This live run follows the sole-owner decision: sanitized results are unsigned, and the signed-record checks above apply only where a consumer such as the 4.27 executor requires them.
 

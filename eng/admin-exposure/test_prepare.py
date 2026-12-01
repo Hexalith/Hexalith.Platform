@@ -1060,6 +1060,20 @@ class SignatureTests(Fixtures, unittest.TestCase):
             with self.subTest(change=change):
                 self.assert_consistency_failure(self.signed_console_bundle(records=records), condition)
 
+    def test_signed_private_denials_require_refusal_before_and_after_closure(self):
+        for stage in ('before', 'after'):
+            for decision_by, status in (('dns', None), ('ingress', 404)):
+                records = self.admin_records()
+                if stage == 'before':
+                    checks = records[3]['unauthorizedPrivateChecks']
+                else:
+                    checks = records[4]['postChangeUnauthorizedPrivateChecks']
+                checks[0].update(outcome='not-routed', decisionBy=decision_by, status=status)
+                with self.subTest(stage=stage, decision_by=decision_by):
+                    self.assert_consistency_failure(
+                        self.signed_console_bundle(records=records),
+                        'redirect-login-rate-limit-or-application-response-is-not-closure')
+
     def test_signed_repository_string_cannot_grant_substring_repository_scope(self):
         records = self.registry_records()
         consumer = records[1]['consumers'][0]
@@ -1345,6 +1359,23 @@ class SignatureTests(Fixtures, unittest.TestCase):
                 self.assertEqual(report['failures'], [] if production_go else [{'condition': 'production-approval-missing'}])
                 for flag in ('mutationAuthorized', 'operationalAcceptance', 'complete'):
                     self.assertFalse(report[flag])
+
+    def assert_cli_identity_mismatch(self, field, value):
+        records = self.admin_records()
+        records[4][field] = value
+        completed = self.check_cli(self.signed_console_bundle(records=records))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        report = json.loads(completed.stdout)
+        self.assertEqual(report['verificationResult'], 'fail')
+        self.assertEqual(report['failures'], [{'condition': 'attempt-or-cluster-drift'}])
+        for flag in ('mutationAuthorized', 'operationalAcceptance', 'complete'):
+            self.assertFalse(report[flag])
+
+    def test_check_cli_rejects_correctly_signed_attempt_id_mismatch(self):
+        self.assert_cli_identity_mismatch('attemptId', 'different-attempt')
+
+    def test_check_cli_rejects_correctly_signed_source_cluster_uid_mismatch(self):
+        self.assert_cli_identity_mismatch('sourceClusterUid', 'different-cluster')
 
     def test_evidence_expiring_during_real_ssh_verification_cannot_pass(self):
         args = self.signed_console_bundle()

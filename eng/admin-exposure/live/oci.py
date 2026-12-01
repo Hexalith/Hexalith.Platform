@@ -4,19 +4,39 @@ import base64, hashlib, json, os, urllib.error, urllib.parse, urllib.request
 ACC = ", ".join(["application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json",
                  "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"])
 
+
+def origin(url):
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None:
+        raise ValueError("invalid registry URL")
+    port = parts.port if parts.port is not None else (443 if parts.scheme == "https" else 80)
+    return parts.scheme, parts.hostname, port
+
+
+class RegistryRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if origin(req.full_url) != origin(newurl):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class Client:
     def __init__(self, base, user=None, password=None):
         self.base = base.rstrip("/")
+        self.origin = origin(self.base)
+        self.opener = urllib.request.build_opener(RegistryRedirect())
         self.auth = ("Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()) if user else None
 
     def call(self, method, path, data=None, headers=None, full=False):
-        url = path if path.startswith("http") else self.base + path
+        url = urllib.parse.urljoin(self.base + "/", path)
+        if origin(url) != self.origin:
+            raise ValueError("registry request outside configured origin")
         h = dict(headers or {})
         if self.auth:
             h["Authorization"] = self.auth
         req = urllib.request.Request(url, data=data, method=method, headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with self.opener.open(req, timeout=120) as r:
                 return r.status, r.headers, r.read()
         except urllib.error.HTTPError as e:
             return e.code, e.headers, e.read()
@@ -35,11 +55,11 @@ class Client:
             if s == 200:
                 results.append((dig, "exists")); continue
             data = blob(dig)
-            s, h, b = self.call("POST", f"/v2/{repo}/blobs/uploads/")
+            upload_path = f"/v2/{repo}/blobs/uploads/"
+            s, h, b = self.call("POST", upload_path)
             if s != 202:
                 return {"ok": False, "step": "start-upload", "status": s}
-            loc = h["Location"]
-            loc = loc if loc.startswith("http") else self.base + loc
+            loc = urllib.parse.urljoin(self.base + upload_path, h["Location"])
             sep = "&" if "?" in loc else "?"
             s, _, _ = self.call("PUT", f"{loc}{sep}digest={urllib.parse.quote(dig)}", data=data,
                                 headers={"Content-Type": "application/octet-stream", "Content-Length": str(len(data))})

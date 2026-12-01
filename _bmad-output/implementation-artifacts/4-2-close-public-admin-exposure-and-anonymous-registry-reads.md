@@ -4,7 +4,7 @@ type: 'story'
 epic: 4
 story: 2
 created: '2026-09-28'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '904e0f18736575d0605d08da6252b33bd0202224'
 route: 'dispatch'
 context:
@@ -451,3 +451,61 @@ GC confirmation remains pending and story/sprint remain `in-progress`. No regist
 ## EventStore GC confirmation — 2026-10-08
 
 [GC confirmation](evidence/epic-4/4-2/20261007t093420z-gc-confirmation/registry-gc-confirmation.json) records a successful post-cleanup EventStore GC, unchanged approved retention configuration, no lost retained objects or changed existing tag bindings, and 1475 uncached, SHA-256-verified authenticated transfers with matched Zot audit records. This resolves the deferred next-GC confirmation. Historical partial results are preserved. Story remains `in-progress` pending full workflow review; no production mutation was performed.
+
+## Acceptance evidence reconciliation — 2026-12-01
+
+The October administration and registry-authentication summaries record 232 closed probes, passing public OIDC smoke checks, and anonymous registry refusal across nine repositories. The native break-glass waiver and the approved decision to retain existing registry writers apply to this evidence. The October 8 EventStore GC confirmation matches the recorded cluster and Zot configuration and closes the earlier GC follow-up.
+
+[Story 4.27's accepted retirement receipt](evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json) passed the committed checksum checks and SSH signature verification against the recorded Administrator key fingerprint. It binds the independent public console denial and authenticated postflight results. The [controllers and services phase](evidence/epic-4/4-27/s427-exec-20261130t140940z/retirement-phase-13-controllers-and-services.json) records deletion of the console Deployment and Service. Story 4.2's October result records deletion of the public console Ingress.
+
+The removed-console acceptance criterion also requires the public DNS route to be absent. The November retirement evidence recorded public request denial at the legacy hostname. The Administrator's DNS confirmation below supplies the remaining evidence for that criterion.
+
+Offline verification passed 102 preparation tests, 17 live-check unit tests, all three preparation CLI help checks, and the story-scoped diff check.
+
+The Administrator confirmed removal of the public DNS record for `kube.hexalith.com` on 2026-12-01. At 06:14:08 UTC, Google Public DNS and Cloudflare each returned DNSSEC-validated `NXDOMAIN` with no answers for both A and AAAA. The DNS result and the signed retirement receipt satisfy the removed-console acceptance criterion. [Google Public DNS](https://dns.google/resolve?name=kube.hexalith.com&type=A) · [Cloudflare](https://cloudflare-dns.com/dns-query?name=kube.hexalith.com&type=AAAA)
+
+### Resumed Review Triage Log
+
+The three review layers examined Story 4.2's preparation and live tooling, tracking, and committed evidence from the original baseline. The late review corrections apply to subsequent runs. The historical receipts retain their original bytes and scope.
+
+| Finding | Verdict | Disposition and evidence |
+| --- | --- | --- |
+| B1 independent Keycloak vantage | maybe-false | Defer. The October full path suite used a LAN hairpin. The accepted November receipt binds independent console denial and records sampled master-realm denial. Full off-network Keycloak path evidence would settle any remaining source-specific routing question. |
+| B2 Keycloak TLS verification | medium | Patch. Keycloak previously accepted an unauthenticated peer response. Verify the configured Keycloak TLS identity and retain direct console routing diagnosis under the former host. |
+| B3 route attribution for alias refusal | maybe-false | Carried LP-F4. Effective ingress and backend routing evidence is needed to determine which component produced the observed refusals. |
+| B4 credentialed public OIDC login | maybe-false | Defer. The approved smoke establishes routing and login initiation. Login or token-exchange failure remains unverified without a successful credentialed return to each application. |
+| B5 recovery isolation scope | maybe-false | Defer. The collector reports its process environment, blocked lookup, and operator-opened tunnel. Inspect protected recovery-session evidence to establish whether other ordinary credential paths were available. The approved native waiver still applies. |
+| B6 missing object comparison | medium | Patch. A failed blob HEAD could preserve the digest set and pass comparison. Check missing entries on both sides. |
+| B7 referrer pagination | medium | Patch. The referrer endpoint can emit a continuation. Follow its pages using the same collector as tags and catalog. [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#listing-referrers) |
+| B8 retained repository identity | maybe-false | Defer. The optional signed checker measures a digest set. The reviewed live collection establishes repository-scoped retention. Check the protected retained-source and per-repository transfers before drawing an operational conclusion from the signed checker's schema. |
+| B9 credential forwarding | high | Patch. The client previously attached Basic authorization to server-supplied absolute destinations. Restrict direct and redirected requests to the configured registry origin. |
+| B10 command failure exit status | medium | Patch. The commands passed JSON failure verdicts through a successful process exit. Use exit code 1 on failed collection or comparison. |
+| B11 stale post-retirement runbook | medium | Patch. The runbook listed the retired console Service and pending DNS work. Update its private access and public verification instructions. |
+| B12 authoritative deployment source drift | medium | Carried deferral. The pre-existing authoritative registry and Keycloak deployment sources are maintained separately. Their owners must reconcile the live configuration before reapplying them. |
+| E1 registry redirect or absolute target | high | Patch with B9. Cross-origin request and redirect tests verify credential confinement. |
+| E2 recovery redirect | high | Patch. Recovery calls previously allowed redirects that could carry a privileged bearer header. Disable redirects and proxy routing in the loopback recovery client. |
+| E3 unverified probe peer | medium | Patch with B2. Require valid TLS for the Keycloak peer. Console-only routing diagnostics still allow its default certificate. |
+| E4 DNS removal and address drift | medium | Patch. The removed console failed the old DNS gate. Accept explicit `NXDOMAIN` with no answers for the retired host while requiring known addresses for routed hosts. Address mismatches and resolver failures still fail. |
+| E5 administrative alias routing | maybe-false | Carried LP-F4 with B3. The protected effective-routing evidence must confirm the refusing component for each actual alias. |
+| E6 redirect data in reports | medium | Patch. Retain the expected-redirect comparison as a boolean and omit raw Location headers from the evidence projection. |
+| E7 token exchange and application callback | maybe-false | Defer with B4. A separate credentialed application sign-in establishes those steps. |
+| E8 ordinary credentials in recovery session | maybe-false | Defer with B5. Filesystem credential isolation requires protected session evidence beyond the process-local measurement. |
+| E9 failed live command verdict | medium | Patch with B10. The normal comparison command is tested for exit code 1. |
+| E10 unavailable retained content | medium | Patch with B6. An incomplete inventory on either side now fails comparison even when the expected digest remains listed. |
+| E11 later referrer page | medium | Patch with B7. A scripted collection proves discovery of an artifact available only through the referrers continuation. |
+| E12 list loop and shape errors | medium | Patch. Detect repeated page URLs and invalid list structures before they can hang or silently truncate collection. |
+| E13 substitute manifest bytes | medium | Patch. Verify digest-addressed manifest bytes during collection and report a mismatch as missing evidence. |
+| E14 private refusal and missing route | medium | Patch. A reachable private administration path must refuse the unauthorized client. Real SSH-signed regressions cover DNS and ingress failures before and after closure. |
+| E15 repeated Zot principal with distinct credentials | maybe-false | Defer. The signed preparation contract permits distinct credentials. The effective Zot policy and credential scope would establish a contradictory grant for an actual shared principal. |
+| E16 digest shared between repositories | maybe-false | Defer with B8. Protected per-repository retained references and authenticated audit operations would establish an actual coverage gap. |
+| E17 writable custody ancestor | maybe-false | Carried trust and verifier provenance deferral. The observed paths have owner-only leaf custody and drift checks. Inspect the approved custody ancestry and verifier provenance to establish an exposed replacement path. |
+| V1 signed identity test gap | medium | Patch. Separate SSH-signed CLI tests exercise mismatched attempt and cluster identities. |
+| V2 report gates absent from probe tests | medium | Patch. Collector tests independently fail DNS and the Keycloak positive control and pass the DNS-removed state. |
+| V3 comparison fixtures bypass enumeration | medium | Patch. Normal collection tests exercise tag pages, referrer pages, and digest mismatch. |
+| V4 unchecked public OIDC report verdict | medium | Patch. A scripted application smoke requires the Microsoft handoff and fails on a refused callback route. |
+| V5 untested recovery isolation measurement | medium | Patch. Test report generation with ordinary public OIDC reachable and with the measured block in force. |
+| V6 missing blob still passes | medium | Patch with B6. Regress the unchanged digest and tag comparison with a missing blob. |
+| V7 post-removal DNS false failure | medium | Patch with E4. A resolver failure and a dangling alias remain inconclusive. |
+| V8 Zot direct login accepted in place of broker | medium | Patch. The approved Zot flow requires a successful Microsoft broker handoff and a routed callback. |
+
+Review verification passed 105 preparation tests and 27 live-check unit tests with zero skips, all three preparation CLI help checks, and the scoped Git diff check. The committed Story 4.2 evidence and signed retirement receipt match the pre-review bytes. The local tests cover the updated collectors and signed checker. The operational closeout uses the accepted October registry and administration results, the October 8 GC confirmation, the signed November retirement result, and the December DNS verification.

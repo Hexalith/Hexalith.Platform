@@ -30,6 +30,13 @@ def main(out_path):
     def via_public_ip(host, *a, **k):
         return real_getaddrinfo(PUBLIC_IP if host in PUBLIC_HOSTS else host, *a, **k)
     socket.getaddrinfo = via_public_ip
+    try:
+        return collect(out_path)
+    finally:
+        socket.getaddrinfo = real_getaddrinfo
+
+
+def collect(out_path):
     checks = []
     def rec(name, url, status, ok, **extra):
         checks.append({"name": name, "url": strip(url), "status": status, "pass": ok, **extra})
@@ -57,13 +64,16 @@ def main(out_path):
         while s in (302, 303) and h.get("Location", "").startswith(base + "/broker/") and hops < 3:
             loc = h["Location"]; hops += 1
             s, h, b = get(aop, loc)
+        if app == "zot" and not hops:
+            rec(app + "-broker-handoff", loc, s, False, brokerHops=hops)
+            continue
         if hops:
             nxt = h.get("Location", "")
             q = urllib.parse.parse_qs(urllib.parse.urlparse(nxt).query)
-            rec(app + "-broker-handoff", loc, s, s in (302, 303) and nxt.startswith("https://login.microsoftonline.com/")
-                and q.get("redirect_uri", [""])[0].startswith(base + "/broker/"), brokerHops=hops)
             cb = q.get("redirect_uri", [""])[0]
-            if cb:
+            handoff_ok = s in (302, 303) and nxt.startswith("https://login.microsoftonline.com/") and cb.startswith(base + "/broker/")
+            rec(app + "-broker-handoff", loc, s, handoff_ok, brokerHops=hops)
+            if handoff_ok:
                 st, _, _ = get(aop, cb)
                 rec(app + "-broker-callback-routed", cb, st, st in (200, 400, 401, 403) and st != 404)
             continue
@@ -88,7 +98,8 @@ def main(out_path):
 
     out = {"capturedAt": datetime.now(timezone.utc).isoformat(), "vantage": "LAN client via public IP hairpin " + PUBLIC_IP,
            "credentialsUsed": False, "responseBodiesRetained": False, "checks": checks, "pass": all(c["pass"] for c in checks)}
-    json.dump(out, open(out_path, "w"), indent=2)
+    with open(out_path, "w") as stream:
+        json.dump(out, stream, indent=2)
     for c in checks:
         print(("PASS" if c["pass"] else "FAIL"), c["name"], c["status"], c.get("failed", ""))
     print("OVERALL", out["pass"])
@@ -96,4 +107,4 @@ def main(out_path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    raise SystemExit(0 if main(sys.argv[1])["pass"] else 1)

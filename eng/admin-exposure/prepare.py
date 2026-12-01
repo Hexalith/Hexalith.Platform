@@ -398,7 +398,7 @@ def refused(probe, *, external=True):
     outcome, status = probe.get('outcome'), probe.get('status')
     require((outcome == 'refused' and type(status) is int and status in (401, 403)
              and probe.get('decisionBy') in ('ingress', 'firewall', 'private-gateway'))
-            or (outcome == 'not-routed' and status in (None, 404, 410)
+            or (external and outcome == 'not-routed' and status in (None, 404, 410)
                 and probe.get('decisionBy') in ('dns', 'ingress', 'firewall')),
             'redirect-login-rate-limit-or-application-response-is-not-closure')
 
