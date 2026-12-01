@@ -586,7 +586,7 @@ This document provides the complete epic and story breakdown for Hexalith Platfo
   - Monitor and admission bounds (Platform with Administrator): probe-stop bound including behavior during a locked attempt, identity-event capture lag, two-way admission cadence, mismatch notification, and refusal to clear or approve while admission differs from its records.
   - Exposure, DNS and certificates (Administrator): exposure paths, the ingress-closure mechanism, zone owners, ACME credentials, the internal verification endpoint, registry controls and replica, monitor host, notification repository, dead-man workflow, actual issue delivery, and removal of the public Keycloak admin and master-realm routes and public cluster-management exposure, including the retired KubeSphere route and Rancher UI/API/proxy, verified by external negative probes; retain qualified private native administration throughout the transition.
   - Infrastructure currency: move Kubernetes off 1.34 (end of life 2026-10-27); patch OpenBao; move Redis Stack 7.4 to Redis 8; bring Keycloak, CNPG, PostgreSQL, FalkorDB, Dapr, Traefik, Calico, cert-manager, Gateway API, storage provisioner, Zot and Velero current; retire KubeSphere before the Kubernetes upgrade and qualify Rancher community, required agents and its management cluster before staging; name renewal owners.
-  - Forgejo runner relocation: move the privileged runner off the node and off any executor host.
+  - Forgejo runner relocation: remove the privileged in-cluster runner and `forgejo-runner` namespace; run the replacement either on a separate non-cluster host/VM or as a qualified unprivileged rootless host service on `node1` (no privileged containers, host runtime sockets, or Kubernetes access; host egress denies, strict quotas, and explicit trusted-repository allowlist), never shared with any executor host.
 - AR-60: *G2 rows:*
   - Recovery capacity and coverage: capacity and location, published coverage, the recovery executor with custody, a pinned off-site workflow copy, fence-and-reissue owners, the deputy's identity, permissions, keys, alerts and rehearsal, Keycloak DB backup with revocation-before-export proof, budget and data sizes.
   - Reduced-recovery operating policy.
@@ -724,7 +724,7 @@ Each epic delivers a usable outcome for the production state that exists when it
 | Retire KubeSphere with workload preservation (4.27) | 4 | Precedes the hop; requires the qualified procedure and current recoverable state. |
 | Upgrade the cluster off Kubernetes 1.34 (end of life 2026-10-27), in place | 4 | Mutation requires current verified restore evidence, accepted 4.27 retirement and every per-hop gate. |
 | Close public Keycloak admin/master-realm and cluster-management exposure, including the retired KubeSphere route and later Rancher UI/API/proxy; disable anonymous registry reads once consumers have verified credentials | 4 | Live exposure stays independently urgent; replacement-console installation does not delay closure. |
-| Move the privileged Forgejo runner off the cluster node and off any executor host | 4 | Must happen before staging holds real data. |
+| Replace and remove the privileged in-cluster Forgejo runner (separate host/VM or qualified unprivileged rootless host service on `node1`, never shared with an executor) | 4 | Must happen before staging opens; removes active privileged DinD and Calico RBAC exposure. |
 | Apply publication and operations repository controls | 4 | Publication and notification consumers need these repositories and controls before they can produce accepted evidence. |
 | Off-site monitor host, private notification repository and dead-man workflow | 6 | G1 needs working delivery, and this host must be arranged before then. |
 | Name the recovery deputy: identity, phishing-resistant MFA, minimum permissions | 6 | A human decision. G1 notifications must reach the deputy, and G2 cannot pass without the deputy. |
@@ -2170,8 +2170,8 @@ So that live administrative exposure doesn't persist while staging is built besi
 ### Story 4.3: Relocate the privileged Forgejo runner
 
 As Administrator,
-I want the privileged Forgejo runner moved off the cluster node,
-So that no privileged CI workload shares a host with staging, production or any executor.
+I want the privileged in-cluster Forgejo runner replaced outside Kubernetes and removed from the cluster,
+So that no privileged CI workload, host runtime socket, or cluster authority shares Kubernetes or an executor host with staging or production.
 
 **Repo:** Administrator operations · **Covers:** AR-59 (Forgejo relocation), AR-28 · *Independent, pull forward*
 
@@ -2179,11 +2179,12 @@ So that no privileged CI workload shares a host with staging, production or any 
 
 **Given** the `forgejo-runner` namespace at Pod Security `privileged`
 **When** this story completes
-**Then** the runner runs on a separate machine or VM that is shared with no executor, and the namespace is removed from the cluster
+**Then** the replacement runner runs either on a separate non-cluster machine/VM or, under the approved [2026-12-01 same-host rootless exception](sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md), as a dedicated unprivileged host OS service with a rootless container engine on `node1` enforcing zero privileged containers, zero host container-runtime sockets, strict systemd/cgroup CPU/memory/PID/disk quotas, host-side cluster egress denies, and an explicit trusted-repository workflow allowlist
+**And** the runner is shared with no staging, production, or recovery executor or module-code sandbox, and namespace `forgejo-runner` plus its runner resources are removed from the cluster
 
-**Given** the relocated runner
-**When** Forgejo jobs run
-**Then** they succeed with no access to the designated cluster's API or namespaces
+**Given** the replacement runner and its approved Forgejo job allowlist
+**When** Forgejo jobs run after cutover
+**Then** allowlisted jobs pass (including measured rootless trials for container-using jobs such as `Hexalith.Folders` CI and nightly smoke) with no credentials or network access to the designated cluster's API, nodes, services, or namespaces, and statically blocked workflows remain excluded from the same-host runner
 
 ### Story 4.4: Apply publication and operations repository controls
 

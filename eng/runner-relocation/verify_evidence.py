@@ -30,6 +30,27 @@ REQUIRED_NON_CORESIDENCY_CHECKS = (
     'no-staging-or-production-executor',
     'no-module-code-sandbox',
 )
+REQUIRED_SAME_HOST_NON_CORESIDENCY_CHECKS = (
+    'no-staging-or-production-executor',
+    'no-module-code-sandbox',
+)
+ALLOWED_PLACEMENT_MODES = ('separate-host', 'same-host-rootless')
+ALLOWED_ROOTLESS_ENGINES = ('rootless-podman', 'rootless-docker')
+REQUIRED_SAME_HOST_ROOTLESS_CHECKS = (
+    'dedicated-non-root-os-user',
+    'no-privileged-or-runtime-group-membership',
+    'dedicated-rootless-container-engine',
+    'no-privileged-containers-or-escalation',
+    'no-host-container-runtime-socket-access',
+    'systemd-cgroup-resource-quotas-enforced',
+    'host-cluster-egress-denies-enforced',
+    'scoped-forgejo-workflow-allowlist-enforced',
+)
+PROHIBITED_SAME_HOST_GROUPS = {
+    'root', 'sudo', 'wheel', 'admin', 'docker', 'containerd',
+    'kube', 'kubernetes', 'libvirt', 'adm',
+}
+LOOPBACK_IPS = {'127.0.0.1', '::1'}
 REQUIRED_HARDENING_CHECKS = (
     'host-encryption',
     'os-patching',
@@ -72,6 +93,7 @@ REQUIRED_ABSENT_CREDENTIAL_CHECKS = (
 NORMAL_TRIGGERS = {'push', 'pull_request', 'schedule', 'release', 'tag'}
 RESERVED_CLUSTER_IDENTITIES = {'node1', '192.168.1.30'}
 GIT_SHA_RE = re.compile(r'[0-9a-f]{40}([0-9a-f]{24})?')
+WORKFLOW_PATH_RE = re.compile(r'\.(forgejo|gitea|github)/workflows/[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.ya?ml')
 
 STAGE_FILES = {
     'target-placement': (
@@ -284,7 +306,37 @@ def validate_decisions(decisions, baseline, baseline_hash):
     limit = decisions.get('checkpointMaxAgeSeconds')
     prepare.require(type(limit) is int and 0 < limit <= 60, 'invalid-checkpoint-age-limit')
 
-    # Decision 1: Host/VM owner, hardening, patching/encryption/backup, network zone
+    # Decision 1: Placement mode, host/VM owner, hardening, patching/encryption/backup, network zone
+    placement_mode = decisions.get('placementMode', 'separate-host')
+    prepare.require(placement_mode in ALLOWED_PLACEMENT_MODES, 'invalid-placement-mode')
+    if placement_mode == 'separate-host':
+        prepare.require(decisions.get('sameHostException') is None, 'unexpected-same-host-exception')
+    else:
+        same_host = decisions.get('sameHostException')
+        prepare.require(isinstance(same_host, dict), 'missing-same-host-exception-approval')
+        prepare.require(prepare.identifier(same_host.get('approvalReference')), 'missing-same-host-approval-reference')
+        prepare.require(prepare.sha(same_host.get('approvalDocumentSha256')), 'missing-same-host-approval-digest')
+        os_user = same_host.get('dedicatedOsUser')
+        prepare.require(prepare.identifier(os_user) and os_user.lower() != 'root', 'invalid-same-host-os-user')
+        prepare.require(
+            same_host.get('rootlessContainerEngine') in ALLOWED_ROOTLESS_ENGINES,
+            'invalid-rootless-container-engine',
+        )
+        prepare.require(
+            prepare.identifier(same_host.get('resourceQuotaPolicyReference')),
+            'missing-resource-quota-policy',
+        )
+        prepare.require(
+            prepare.identifier(same_host.get('workflowAllowlistReference')),
+            'missing-workflow-allowlist-policy',
+        )
+        prepare.require(
+            prepare.sha(same_host.get('workflowEvaluationSha256')),
+            'missing-workflow-evaluation-digest',
+        )
+        prepare.require(same_host.get('blockedWorkflowsExcluded') is True, 'blocked-workflows-not-excluded')
+        prepare.require(same_host.get('untrustedPullRequestsExcluded') is True, 'untrusted-prs-not-excluded')
+
     for field in (
         'hostOwner', 'targetHostId', 'hardeningPolicyReference',
         'patchingEncryptionBackupPolicyReference', 'networkZone',
@@ -386,22 +438,121 @@ def validate_target_host_attestation(attestation, baseline, decisions):
         isinstance(addresses, list) and bool(addresses) and all(_nonempty_str(a) for a in addresses),
         'missing-target-host-addresses',
     )
+    placement_mode = decisions.get('placementMode', 'separate-host')
     forbidden = _cluster_forbidden_identities(baseline)
-    prepare.require(_normalize_host_or_ip(host_id) not in forbidden, 'target-shares-designated-cluster-host')
-    for addr in addresses:
-        prepare.require(_normalize_host_or_ip(addr) not in forbidden, 'target-shares-designated-cluster-host')
-
     host_type = attestation.get('hostType')
-    prepare.require(host_type in ('bare-metal', 'vm'), 'invalid-target-host-type')
-    required_non_co = list(REQUIRED_NON_CORESIDENCY_CHECKS)
-    if host_type == 'vm':
-        required_non_co.append('vm-underlying-host-and-coresident-workloads-attested')
-    _check_named_passed_checks(
-        attestation.get('nonCoResidencyChecks'),
-        required_non_co,
-        'incomplete-non-coresidency-checks',
-        'failed-non-coresidency-check',
-    )
+    if placement_mode == 'separate-host':
+        prepare.require(attestation.get('placementMode', 'separate-host') == 'separate-host', 'placement-mode-mismatch')
+        prepare.require(
+            attestation.get('sameHostRootlessControls') is None,
+            'unexpected-same-host-rootless-controls',
+        )
+        prepare.require(_normalize_host_or_ip(host_id) not in forbidden, 'target-shares-designated-cluster-host')
+        for addr in addresses:
+            prepare.require(_normalize_host_or_ip(addr) not in forbidden, 'target-shares-designated-cluster-host')
+
+        prepare.require(host_type in ('bare-metal', 'vm'), 'invalid-target-host-type')
+        required_non_co = list(REQUIRED_NON_CORESIDENCY_CHECKS)
+        if host_type == 'vm':
+            required_non_co.append('vm-underlying-host-and-coresident-workloads-attested')
+        _check_named_passed_checks(
+            attestation.get('nonCoResidencyChecks'),
+            required_non_co,
+            'incomplete-non-coresidency-checks',
+            'failed-non-coresidency-check',
+        )
+    else:
+        prepare.require(attestation.get('placementMode') == 'same-host-rootless', 'placement-mode-mismatch')
+        prepare.require(host_type == 'same-host-rootless-service', 'invalid-target-host-type')
+        normalized_targets = {_normalize_host_or_ip(host_id), *(_normalize_host_or_ip(a) for a in addresses)}
+        prepare.require(bool(normalized_targets & forbidden), 'same-host-target-mismatch')
+        _check_named_passed_checks(
+            attestation.get('nonCoResidencyChecks'),
+            REQUIRED_SAME_HOST_NON_CORESIDENCY_CHECKS,
+            'incomplete-non-coresidency-checks',
+            'failed-non-coresidency-check',
+        )
+        same_host = decisions['sameHostException']
+        controls = attestation.get('sameHostRootlessControls')
+        prepare.require(isinstance(controls, dict), 'missing-same-host-rootless-controls')
+        prepare.require(
+            controls.get('approvalReference') == same_host['approvalReference']
+            and controls.get('approvalDocumentSha256') == same_host['approvalDocumentSha256'],
+            'same-host-approval-mismatch',
+        )
+        prepare.require(
+            controls.get('dedicatedOsUser') == same_host['dedicatedOsUser']
+            and type(controls.get('dedicatedOsUid')) is int
+            and controls['dedicatedOsUid'] > 0,
+            'prohibited-root-runner-uid',
+        )
+        groups = controls.get('supplementaryGroups')
+        prepare.require(
+            isinstance(groups, list)
+            and all(prepare.identifier(g) and g.lower() not in PROHIBITED_SAME_HOST_GROUPS for g in groups),
+            'prohibited-same-host-group-membership',
+        )
+        prepare.require(
+            controls.get('rootlessContainerEngine') == same_host['rootlessContainerEngine'],
+            'rootless-container-engine-mismatch',
+        )
+        prepare.require(
+            controls.get('privilegedContainersAllowed') is False
+            and controls.get('noNewPrivilegesEnforced') is True,
+            'prohibited-privileged-containers',
+        )
+        prepare.require(
+            controls.get('hostRuntimeSocketsAccessible') is False,
+            'prohibited-host-runtime-socket',
+        )
+        quotas = controls.get('resourceQuotas')
+        prepare.require(
+            isinstance(quotas, dict)
+            and quotas.get('policyReference') == same_host['resourceQuotaPolicyReference']
+            and prepare.sha(quotas.get('cgroupConfigSha256'))
+            and type(quotas.get('cpuQuotaPercent')) is int and 0 < quotas['cpuQuotaPercent'] <= 10000
+            and type(quotas.get('memoryMaxMiB')) is int and quotas['memoryMaxMiB'] > 0
+            and type(quotas.get('tasksMax')) is int and quotas['tasksMax'] > 0
+            and type(quotas.get('diskMaxGiB')) is int and quotas['diskMaxGiB'] > 0,
+            'invalid-same-host-resource-quotas',
+        )
+        allowlist = controls.get('workflowAllowlist')
+        prepare.require(
+            isinstance(allowlist, dict)
+            and allowlist.get('policyReference') == same_host['workflowAllowlistReference']
+            and allowlist.get('workflowEvaluationSha256') == same_host['workflowEvaluationSha256']
+            and allowlist.get('blockedWorkflowsExcluded') is True
+            and allowlist.get('untrustedPullRequestsExcluded') is True,
+            'invalid-same-host-workflow-allowlist',
+        )
+        allowed_entries = allowlist.get('allowedWorkflows')
+        prepare.require(isinstance(allowed_entries, list) and bool(allowed_entries), 'empty-same-host-workflow-allowlist')
+        allowlisted_repos = set()
+        seen_workflow_keys = set()
+        for wf in allowed_entries:
+            prepare.require(isinstance(wf, dict), 'invalid-same-host-workflow-allowlist')
+            repo = wf.get('repository')
+            wf_path = wf.get('workflowPath')
+            prepare.require(
+                prepare.repo_ref(repo)
+                and isinstance(wf_path, str) and WORKFLOW_PATH_RE.fullmatch(wf_path) is not None and '..' not in wf_path
+                and prepare.sha(wf.get('sha256')),
+                'invalid-same-host-workflow-allowlist',
+            )
+            key = (repo, wf_path)
+            prepare.require(key not in seen_workflow_keys, 'duplicate-allowlisted-workflow')
+            seen_workflow_keys.add(key)
+            blockers = wf.get('blockedCapabilities')
+            prepare.require(isinstance(blockers, list) and not blockers, 'prohibited-blocked-workflow-admitted')
+            allowlisted_repos.add(repo)
+        matrix_repos = {item['repository'] for item in decisions['approvedJobMatrix']}
+        prepare.require(matrix_repos <= allowlisted_repos, 'matrix-repo-not-in-workflow-allowlist')
+        _check_named_passed_checks(
+            controls.get('isolationChecks'),
+            REQUIRED_SAME_HOST_ROOTLESS_CHECKS,
+            'incomplete-same-host-isolation-checks',
+            'failed-same-host-isolation-check',
+        )
     _check_named_passed_checks(
         attestation.get('hardeningChecks'),
         REQUIRED_HARDENING_CHECKS,
@@ -619,6 +770,13 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
     prepare.require(bool(concrete_routes), 'no-concrete-cluster-routes-inventoried')
     baseline_ips = _baseline_node_ips(baseline)
     prepare.require(baseline_ips <= node_targets, 'baseline-cluster-node-missing-from-routes')
+    placement_mode = decisions.get('placementMode', 'separate-host')
+    if placement_mode == 'same-host-rootless':
+        has_loopback = any(
+            _extract_ip_or_none(entry['target']) in LOOPBACK_IPS
+            for entry in concrete_routes.values()
+        )
+        prepare.require(has_loopback, 'missing-same-host-loopback-route')
 
     val_runs = {
         run['jobId']: run
@@ -636,9 +794,12 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
         val_runs,
         captured_at=proof_captured,
     )
+    required_cred_checks = list(REQUIRED_ABSENT_CREDENTIAL_CHECKS)
+    if placement_mode == 'same-host-rootless':
+        required_cred_checks.append('no-host-runtime-socket-access')
     _check_named_passed_checks(
         proof.get('absentCredentialChecks'),
-        REQUIRED_ABSENT_CREDENTIAL_CHECKS,
+        required_cred_checks,
         'incomplete-absent-credential-checks',
         'failed-absent-credential-check',
     )

@@ -16,92 +16,97 @@ depends_on: []
 # Story 4.3: Relocate the privileged Forgejo runner
 
 As Administrator,
-I want the privileged Forgejo runner moved off the application cluster node,
-So that CI jobs share neither a host nor cluster authority with staging, production or an executor.
+I want the privileged in-cluster Forgejo runner replaced outside Kubernetes and removed from the cluster,
+So that no privileged CI workload, host runtime socket, or cluster authority shares Kubernetes or an executor host with staging or production.
 
 ## Scope and current state
 
 On 2026-09-28, namespace `forgejo-runner` enforced Pod Security `privileged`. `Deployment/forgejo-runner` ran one ready pod on `node1`; its `dind` container was privileged and used persistent Docker/action caches. The runner ServiceAccount could discover the Kubernetes API and mutate Calico network-policy resources. This is observed exposure, not a completed migration.
 
-The target must be a separate machine or VM that is not `node1`, is not a Kubernetes node for the designated application cluster, and is shared with no staging/production deployment executor or module-code sandbox.
+Under the approved [2026-12-01 same-host rootless Sprint Change Proposal](../planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md), the replacement target uses one of two explicit signed placement modes (`placementMode`), and in **both** modes is shared with no staging, production, or recovery deployment executor or module-code sandbox:
 
-### Requested placement change
+- **`separate-host` (default):** A separate machine or VM that is not `node1` and is not a Kubernetes node for the designated application cluster.
+- **`same-host-rootless` (approved bounded exception on `192.168.1.30` / `node1`):** A dedicated unprivileged host OS user (`uid > 0`, no `sudo`/wheel/docker/containerd/kube group membership) running a pinned Forgejo runner and dedicated rootless container engine outside Kubernetes with zero privileged containers, `no-new-privileges`, zero host container-runtime sockets, zero Kubernetes credentials/access, strict systemd/cgroup CPU/memory/PID/disk quotas, host-side cluster egress denies, and an explicit trusted-repository Forgejo workflow allowlist excluding all statically blocked workflows and untrusted PRs.
 
-The requested runner host is `192.168.1.30`, which is also the designated Kubernetes node `node1`. Evaluate a same-host runner by identifying the required Forgejo jobs and qualifying a build setup without privileged Docker-in-Docker, host container-runtime sockets, or Kubernetes access. The current G1 placement requirement calls for a separate host. The same-host design needs a revised G1 acceptance rule and measured job and isolation evidence before cutover. [AR-59](../planning-artifacts/epics.md#additional-requirements)
+### Approved placement amendment and static workflow baseline
+
+Administrator requested hosting the replacement runner on `192.168.1.30` (`node1`) and approved the bounded `same-host-rootless` exception on 2026-12-01 ([Sprint Change Proposal](../planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md) · [AR-59](../planning-artifacts/epics.md#additional-requirements)). Cutover requires measured live rootless job and in-job isolation proofs for the allowlisted workflows before disabling or removing the in-cluster runner.
 
 Hexalith.Folders is the first repository inspected for same-host qualification. Its checked-in GitHub Actions CI uses .NET 11 and delegates integration tests to the pinned Hexalith.Builds workflow, which runs full `dapr init` with a Docker engine. Its nightly Forgejo smoke test uses Docker to create a disposable network and start test containers. The inspected jobs do not declare privileged mode, a host runtime socket mount, or access to Kubernetes. The container image gate uses .NET SDK `PublishContainer` to write local archives. A same-host trial needs to exercise the Dapr integration and nightly smoke tests against a dedicated rootless engine. The checkout has no separate `.forgejo` workflow definitions, so live Forgejo workflow compatibility remains unverified. [Folders CI](../../references/Hexalith.Folders/.github/workflows/ci.yml) · [Nightly workflow](../../references/Hexalith.Folders/.github/workflows/nightly-drift.yml) · [Image gate](../../references/Hexalith.Folders/tests/tools/run-container-image-gates.ps1)
 
 Static workflow evaluation across all 19 checked-in repositories (`Hexalith.Platform` and 18 direct `references/*` submodules) via `eng/runner-relocation/evaluate_same_host_jobs.py` recorded 0 `.forgejo/workflows/` files, 0 `.gitea/workflows/` files, and 121 `.github/workflows/` files ([2026-12-01 same-host job evaluation](evidence/epic-4/4-3/20261201t1726z-same-host-job-evaluation/same-host-job-evaluation.json)):
 
-- **20 workflows blocked for an unprivileged, socket-free same-host runner on `node1`** (23 blocker hits across 20 unique workflows because `Hexalith.Memories/ci.yml`, `recover-partial-release.yml`, and `release.yml` each hit two blockers): 2 require host container-runtime sockets (`/var/run/docker.sock` in `Hexalith.Platform/broker-candidate-qualification.yml` and `Hexalith.EventStore/dapr-runtime-qualification.yml`), 7 require `docker/setup-qemu-action` / `binfmt` kernel registration (`Hexalith.Builds/domain-release.yml`, `Hexalith.EventStore/release.yml`, `Hexalith.Memories/release.yml` & `recover-partial-release.yml`, `Hexalith.Parties/release.yml`, `Hexalith.Tenants/release.yml` & `recover-partial-release.yml`), 2 require a disposable `kind` cluster (`Hexalith.EventStore/payload-protection-kubernetes-crypto.yml`, `Hexalith.Memories/ci.yml`), 11 invoke host `sudo`, bare `apt-get install`, or Playwright `--with-deps` (`Hexalith.Builds/domain-ci.yml`, `Hexalith.EventStore/advisory-tests.yml`, `Hexalith.FrontComposer/mutation-property-nightly.yml` & `quality.yml`, `Hexalith.Memories/ci.yml`, `release.yml`, & `recover-partial-release.yml`, `Hexalith.Parties/ci-lifecycle-qualification.yml`, `Hexalith.Tenants/ci.yml`, `runner-network-probe.yml`, & `source-reference.yml`), and 1 targets a dedicated `self-hosted` runner group (`Hexalith.EventStore/payload-protection-azure.yml`).
+- **20 workflows blocked for an unprivileged, socket-free same-host runner on `node1`** (23 blocker hits across 20 unique workflows because `Hexalith.Memories/ci.yml`, `recover-partial-release.yml`, and `release.yml` each hit two blockers): 2 require host container-runtime sockets (`/var/run/docker.sock` in `Hexalith.Platform/broker-candidate-qualification.yml` and `Hexalith.EventStore/dapr-runtime-qualification.yml`), 7 require `docker/setup-qemu-action` / `binfmt` kernel registration (`Hexalith.Builds/domain-release.yml`, `Hexalith.EventStore/release.yml`, `Hexalith.Memories/release.yml` & `recover-partial-release.yml`, `Hexalith.Parties/release.yml`, `Hexalith.Tenants/release.yml` & `recover-partial-release.yml`), 2 require a disposable `kind` cluster (`Hexalith.EventStore/payload-protection-kubernetes-crypto.yml`, `Hexalith.Memories/ci.yml`), 11 invoke host `sudo`, bare `apt-get install`, or Playwright `--with-deps` (`Hexalith.Builds/domain-ci.yml`, `Hexalith.EventStore/advisory-tests.yml`, `Hexalith.FrontComposer/mutation-property-nightly.yml` & `quality.yml`, `Hexalith.Memories/ci.yml`, `release.yml`, & `recover-partial-release.yml`, `Hexalith.Parties/ci-lifecycle-qualification.yml`, `Hexalith.Tenants/ci.yml`, `runner-network-probe.yml`, & `source-reference.yml`), and 1 targets a dedicated `self-hosted` runner group (`Hexalith.EventStore/payload-protection-azure.yml`). Under the approved 2026-12-01 exception, these 20 blocked workflows remain explicitly excluded from the same-host Forgejo runner.
 - **14 workflows require a dedicated rootless container-engine trial** (`Hexalith.Platform/tuple-ci.yml`, `Hexalith.Builds/domain-ci-v2.yml`, `Hexalith.ChatBot/ci.yml` & `release.yml`, `Hexalith.EventStore/integration.yml`, `payload-protection-lifecycle.yml`, & `phase-4-high-risk-nfr-story-done.yml`, `Hexalith.Folders/ci.yml` & `nightly-drift.yml`, `Hexalith.Memories/nightly.yml`, `Hexalith.Parties/ci.yml` & `current-owner-startup-diagnostics.yml`, `Hexalith.Projects/ci.yml` & `release.yml`).
 - **85 workflows declare no container engine**, and **2 workflows require non-Linux runners** (`Hexalith.Builds/builds-ci.yml` and `Hexalith.McpCli/ci.yml`, both including `macos-latest` and `windows-latest`).
-- Because zero `.forgejo/workflows/` or `.gitea/workflows/` definitions exist in the checkout, live Forgejo workflow compatibility, the required Forgejo job set, and any revised G1 placement rule remain unverified and unapproved.
+- Because zero `.forgejo/workflows/` or `.gitea/workflows/` definitions exist in the checkout, live Forgejo workflow compatibility and the live rootless trial for the enrolled allowlist (starting with `Hexalith.Folders`) remain unverified before cutover.
 
 ## Administrator decisions and external dependencies
 
 Before cutover, the Administrator must provide and approve:
 
-1. The external runner host/VM owner, hardened operating-system baseline, patching/encryption/backup policy and network zone.
-2. Network egress needed for Forgejo, source/dependency endpoints and authenticated registries, with an explicit deny for the designated cluster API and workload networks.
-3. Runner labels/capabilities and the repository/job set that must pass before cutover.
-4. A secret-store enrollment/rotation procedure for the Forgejo runner registration credential and job credentials. No credential may be copied from a Kubernetes Secret into Git or evidence.
-5. Cache migration policy. Caches are disposable by default; no PVC may be mounted or copied to the external host unless explicitly approved and scanned.
+1. Placement mode (`separate-host` default, or `same-host-rootless` referencing the approved [2026-12-01 Sprint Change Proposal](../planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md)), target host/VM owner, hardened operating-system baseline, patching/encryption/backup policy, and network zone. Under `same-host-rootless`, also specify the dedicated non-root OS user, systemd/cgroup CPU/memory/PID/disk quota policy, and rootless container engine isolation policy.
+2. Network egress needed for Forgejo, source/dependency endpoints and authenticated registries, with an explicit deny for the designated cluster API, loopback/node-IP API listeners, and workload/data networks (`10.233.0.0/18`, `10.233.64.0/18`, DNS aliases, proxies/tunnels).
+3. Non-overlapping validation and production runner labels/capabilities and the approved trusted-repository Forgejo job allowlist that must pass before cutover (starting with `Hexalith.Folders` CI and nightly smoke plus any explicitly enrolled repos), explicitly excluding the 20 statically blocked GitHub workflows and untrusted external PRs under `same-host-rootless`.
+4. Pinned Forgejo runner and container-runtime versions/SHA-256 digests and a secret-store enrollment/rotation procedure for the Forgejo runner registration credential and job credentials. No credential may be copied from a Kubernetes Secret into Git or evidence.
+5. Cache migration policy. Caches are disposable by default; no PVC may be mounted or copied to the target host unless explicitly approved and scanned. Plus the backend-specific secure erasure and independent provider residual check procedure.
 
 ## Ordered tasks
 
 - [x] Record the sanitized namespace, deployment, node, privileged-container and ServiceAccount baseline.
 - [ ] Create `evidence/epic-4/4-3/<attempt-id>/` in the access-controlled evidence store and record source deployment UID/config digest, target host identity/attestation, operator and cutover window.
 - [ ] Immediately before disabling scheduling, revoking credentials, deleting runner resources and deleting the namespace, re-read the source Deployment/namespace UID, resourceVersion, pod-template/config digest, registered runner identity and active-job set. Abort and re-inventory/re-approve if any identity or digest differs, so a replacement runner cannot be mistaken for the recorded source.
-- [ ] Provision and harden the external host:
-  1. Prove it is neither `node1` nor a node in the designated cluster and hosts no staging/production executor or sandbox.
+- [ ] Provision and harden the target runner host/service:
+  1. For `separate-host`, prove it is neither `node1` nor a node in the designated cluster. For `same-host-rootless` on `192.168.1.30` (`node1`), prove the runner runs outside Kubernetes under a dedicated non-root OS user (`uid > 0`, no `sudo`/wheel/docker/containerd/kube group membership), uses a dedicated rootless container engine with `privileged: false` and `no-new-privileges`, has zero access to host container-runtime sockets (`/var/run/docker.sock`, `/run/containerd/containerd.sock`, `/run/crio/crio.sock`), and enforces strict systemd/cgroup CPU, memory, PID, and disk quotas. In **both** modes, prove the host runs no staging, production, or recovery executor or module-code sandbox.
   2. Enable host encryption, patching, audit logs and the approved container isolation mode. Restrict administrative access to the named operators.
-  3. Enumerate every route to the designated cluster: configured control-plane endpoint; all DNS aliases and A/AAAA answers; IPv4/IPv6 API, load-balancer/VIP and node addresses; service/pod CIDRs; management/bastion/tunnel routes; and HTTP(S)/SOCKS proxy paths. Apply outbound denies for every direct and proxied path while allowing only required non-cluster services.
-- [ ] Install the pinned Forgejo runner and container runtime on the external host. Enroll it with a new secret-store-issued registration credential, the approved labels and no kubeconfig, ServiceAccount token, cluster certificate, cloud cluster credential or mounted Kubernetes Secret.
-- [ ] Keep the in-cluster runner available but prevent duplicate scheduling while validating the new runner. Route a non-production validation label exclusively to the external runner.
-- [ ] Execute the approved job matrix on the external runner:
-  1. Repository checkout, dependency restore, build, unit tests, container build and push/pull by digest pass for the selected repositories.
-  2. Job evidence identifies the external host and runner instance.
-  3. From inside a job container, probe every enumerated DNS alias, IPv4/IPv6 endpoint, direct-IP/SNI variant, proxy/tunnel path and representative service/pod address; Kubernetes discovery, namespace listing and cluster Service access must be refused by network and by absence of credentials. A DNS or timeout-only result is supplemented by firewall/proxy/audit evidence tied to the attempt.
-  4. Prove the job environment has no Kubernetes token/kubeconfig mounts and no variables or files containing cluster credentials.
+  3. Enumerate every route to the designated cluster: configured control-plane endpoint; all DNS aliases and A/AAAA answers; IPv4/IPv6 API, loopback/node-IP API listeners (for `same-host-rootless`), load-balancer/VIP and node addresses; service/pod CIDRs; management/bastion/tunnel routes; and HTTP(S)/SOCKS proxy paths. Apply outbound denies for every direct and proxied path while allowing only required non-cluster services.
+- [ ] Install the pinned Forgejo runner and rootless/isolated container runtime on the target host. Enroll it with a new secret-store-issued registration credential, the approved labels and allowlist, and no kubeconfig, ServiceAccount token, cluster certificate, cloud cluster credential or mounted Kubernetes Secret.
+- [ ] Keep the in-cluster runner available but prevent duplicate scheduling while validating the new runner. Route a non-production validation label exclusively to the replacement runner.
+- [ ] Execute the approved Forgejo allowlist job matrix on the replacement runner (including live rootless container-engine trials for `Hexalith.Folders` CI Dapr integration and nightly smoke plus any enrolled repos):
+  1. Repository checkout, dependency restore, build, unit tests, container build and push/pull by digest pass for the selected repositories, and zero statically blocked workflow patterns or untrusted PR triggers are admitted under `same-host-rootless`.
+  2. Job evidence identifies the target host, placement mode, and runner instance.
+  3. From inside a job container, probe every enumerated DNS alias, IPv4/IPv6 endpoint, loopback/node-IP API path (under `same-host-rootless`), direct-IP/SNI variant, proxy/tunnel path and representative service/pod address; Kubernetes discovery, namespace listing and cluster Service access must be refused by network and by absence of credentials. A DNS or timeout-only result is supplemented by firewall/proxy/audit evidence tied to the attempt.
+  4. Prove the job environment has no Kubernetes token/kubeconfig mounts, no variables or files containing cluster credentials, and (under `same-host-rootless`) no host container-runtime socket access (`/var/run/docker.sock`, `/run/containerd/containerd.sock`, `/run/crio/crio.sock`).
 - [ ] Cut over production runner labels only after the entire validation matrix passes. Quiesce the in-cluster runner, wait for active jobs to finish, disable new jobs there and run the matrix again through normal Forgejo triggers.
 - [ ] After the source-identity revalidation passes, rotate/revoke the in-cluster registration credential and any runner-specific registry/job credentials. Verify that exact old runner identity cannot accept a job or authenticate.
 - [ ] Inventory every runner PVC/PV, `persistentVolumeReclaimPolicy`, VolumeSnapshot/provider snapshot and backing-volume identity. Before deleting the namespace, securely erase or cryptographically destroy Docker/action-cache and workspace data under the approved storage procedure; then delete `Deployment/forgejo-runner`, its ServiceAccount/RBAC, runner-only PVCs, ConfigMaps and Secrets and namespace `forgejo-runner`.
-- [ ] Verify no namespace/resource named for the old runner remains, no pod runs its image/digest, the old credential is revoked, normal jobs still pass on the external host, and all enumerated direct/proxied IPv4/IPv6 cluster probes still fail. Prove no retained PV, released volume, snapshot or provider object contains recoverable runner/cache/workspace data; record provider-side residual checks and erase/delete receipts.
+- [ ] Verify no namespace/resource named for the old runner remains, no pod runs its image/digest, the old credential is revoked, normal jobs still pass on the replacement runner, and all enumerated direct/proxied IPv4/IPv6 cluster probes still fail. Prove no retained PV, released volume, snapshot or provider object contains recoverable runner/cache/workspace data; record provider-side residual checks and erase/delete receipts.
 - [ ] Sign `runner-relocation-result.json` and commit a sanitized summary.
 
 ## Evidence outputs
 
-- `target-host-attestation.json`: host identity, ownership, non-co-residency checks, hardening baseline and network-policy/firewall configuration digest.
-- `external-runner-job-matrix.json`: job IDs/commits, runner instance, required job outcomes and artifact digests.
-- `cluster-isolation-proof.json`: the complete endpoint/alias/proxy/address-family inventory, attempted API/namespace/service accesses, refusal outcomes, absent-credential checks and matching network/proxy/audit events.
+- `target-host-attestation.json`: placement mode, host identity, ownership, non-co-residency checks (plus non-root user, rootless engine, zero host-socket, cgroup quota, and blocked-workflow-exclusion checks under `same-host-rootless`), hardening baseline and network-policy/firewall configuration digest.
+- `external-runner-job-matrix.json`: job IDs/commits, runner instance, allowlisted workflow outcomes and artifact digests.
+- `cluster-isolation-proof.json`: the complete endpoint/alias/proxy/address-family inventory, attempted API/namespace/service accesses, refusal outcomes, absent-credential and absent-host-socket checks, and matching network/proxy/audit events.
 - `source-removal.json`: repeated source UID/config validations, quiescence, credential revocation, deleted resource identities, namespace absence, PV/reclaim/snapshot inventory, secure-erasure and provider residual checks, and post-removal job results.
 
 Evidence must not contain runner registration tokens, job secrets, registry credentials, kubeconfig content, ServiceAccount tokens or Secret values.
 
 ## Stop conditions
 
-- Stop provisioning if the target shares a host with the application cluster, any staging/production executor or a module-code sandbox.
-- Stop cutover if any required job fails, the runner identity is ambiguous, or the target can reach the cluster API/workload networks.
+- Stop provisioning if the target shares a host with any staging, production, or recovery executor or a module-code sandbox.
+- Under `separate-host`, stop provisioning if the target shares a host with `node1` or any node of the designated application cluster.
+- Under `same-host-rootless`, stop provisioning or cutover if the approved [2026-12-01 Sprint Change Proposal](../planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md) is not referenced in signed decisions, if the runner runs as `root` or holds privileged/host-socket/Docker-group/Kubernetes access, if systemd/cgroup CPU/memory/PID/disk quotas are missing or unverified, or if any statically blocked workflow pattern or untrusted PR trigger is admitted.
+- Stop cutover if any required allowlisted job fails, the runner identity is ambiguous, or the target can reach the cluster API/workload networks.
 - Do not run both runners on the same production labels concurrently.
-- Do not remove the in-cluster runner until active jobs finish and the external runner passes the full matrix through normal triggers.
+- Do not remove the in-cluster runner until active jobs finish and the replacement runner passes the full matrix through normal triggers.
 - Stop revocation/deletion on source UID/config/registration drift, if credentials cannot be rotated/revoked, if any required configuration exists only in the namespace, or if retained/released storage cannot be securely erased and independently checked for residual data.
-- Stop cutover if any DNS alias, IPv4/IPv6 address, direct-IP/SNI route, proxy, tunnel, node, service or pod path can still reach the cluster.
-- Reopening the old in-cluster runner is not an accepted rollback. Repair the isolated external runner or provision another isolated host.
+- Stop cutover if any DNS alias, IPv4/IPv6 address, loopback/node-IP API listener, direct-IP/SNI route, proxy, tunnel, node, service or pod path can still reach the cluster.
+- Reopening the old in-cluster runner is not an accepted rollback. Repair the isolated replacement runner or provision a separate isolated host.
 
 ## Acceptance criteria
 
-**Given** the external runner target
-**When** its placement and network controls are verified
-**Then** it shares no host with the designated cluster, an executor or a sandbox
+**Given** the replacement runner target
+**When** its placement, rootless/isolation posture, quotas, and network controls are verified
+**Then** it runs either on a separate non-cluster host/VM or as a qualified unprivileged rootless host service on `node1` (with non-root OS user, rootless container engine, zero host runtime sockets, strict systemd/cgroup quotas, and an explicit trusted-repository allowlist excluding blocked workflows) and shares no host with any executor or sandbox
 **And** it has neither credentials nor network access to the designated cluster API or namespaces
 
-**Given** the approved Forgejo job matrix
+**Given** the approved Forgejo job allowlist
 **When** normal jobs run after cutover
-**Then** they pass on the external runner and identify that runner in evidence
-**And** in-job probes of every DNS alias, proxy/tunnel and direct IPv4/IPv6 cluster path are refused
+**Then** allowlisted jobs pass on the replacement runner (including live rootless trials for container-using jobs such as `Hexalith.Folders` CI and nightly smoke) and identify that runner in evidence
+**And** in-job probes of every DNS alias, proxy/tunnel, loopback/node-IP API listener, and direct IPv4/IPv6 cluster path are refused with zero cluster credentials or host runtime sockets present
 
-**Given** the external runner passes
+**Given** the replacement runner passes
 **When** source removal completes
 **Then** the old credentials are revoked and namespace `forgejo-runner` plus its runner resources are absent
 **And** revalidated source identity, secure-erasure receipts and provider residual checks prove no replacement runner or recoverable retained runner data was removed or left behind

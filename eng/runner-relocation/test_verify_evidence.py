@@ -972,6 +972,205 @@ class BundleVerificationTests(unittest.TestCase):
         self.assertEqual('fail', res['verificationResult'])
         self.assertIn('signature-trust-or-verifier-drift', str(res['failures']))
 
+    def _build_same_host_rootless_records(self):
+        records = copy.deepcopy(self.records)
+        decisions = records['administrator-decisions.json']
+        decisions['placementMode'] = 'same-host-rootless'
+        decisions['targetHostId'] = 'node1'
+        decisions['sameHostException'] = {
+            'approvalReference': 'scp-2026-12-01-forgejo-runner-same-host-rootless',
+            'approvalDocumentSha256': '1' * 64,
+            'dedicatedOsUser': 'forgejo-runner-ci',
+            'rootlessContainerEngine': 'rootless-podman',
+            'resourceQuotaPolicyReference': 'systemd-node1-runner-quota-v1',
+            'workflowAllowlistReference': 'forgejo-allowlist-v1',
+            'workflowEvaluationSha256': '2' * 64,
+            'blockedWorkflowsExcluded': True,
+            'untrustedPullRequestsExcluded': True,
+        }
+
+        attestation = records['target-host-attestation.json']
+        attestation['placementMode'] = 'same-host-rootless'
+        attestation['hostIdentity'] = 'node1'
+        attestation['hostAddresses'] = ['192.168.1.30']
+        attestation['hostType'] = 'same-host-rootless-service'
+        attestation['nonCoResidencyChecks'] = [
+            {'check': c, 'passed': True, 'evidenceSha256': '6' * 64}
+            for c in verify_evidence.REQUIRED_SAME_HOST_NON_CORESIDENCY_CHECKS
+        ]
+        attestation['sameHostRootlessControls'] = {
+            'approvalReference': 'scp-2026-12-01-forgejo-runner-same-host-rootless',
+            'approvalDocumentSha256': '1' * 64,
+            'dedicatedOsUser': 'forgejo-runner-ci',
+            'dedicatedOsUid': 2001,
+            'supplementaryGroups': ['forgejo-runner-ci'],
+            'rootlessContainerEngine': 'rootless-podman',
+            'privilegedContainersAllowed': False,
+            'noNewPrivilegesEnforced': True,
+            'hostRuntimeSocketsAccessible': False,
+            'resourceQuotas': {
+                'policyReference': 'systemd-node1-runner-quota-v1',
+                'cgroupConfigSha256': '3' * 64,
+                'cpuQuotaPercent': 200,
+                'memoryMaxMiB': 4096,
+                'tasksMax': 512,
+                'diskMaxGiB': 40,
+            },
+            'workflowAllowlist': {
+                'policyReference': 'forgejo-allowlist-v1',
+                'workflowEvaluationSha256': '2' * 64,
+                'blockedWorkflowsExcluded': True,
+                'untrustedPullRequestsExcluded': True,
+                'allowedWorkflows': [{
+                    'repository': 'hexalith/platform',
+                    'workflowPath': '.forgejo/workflows/folders-ci.yml',
+                    'sha256': '4' * 64,
+                    'blockedCapabilities': [],
+                }],
+            },
+            'isolationChecks': [
+                {'check': c, 'passed': True, 'evidenceSha256': '5' * 64}
+                for c in verify_evidence.REQUIRED_SAME_HOST_ROOTLESS_CHECKS
+            ],
+        }
+
+        isolation = records['cluster-isolation-proof.json']
+        isolation['hostId'] = 'node1'
+        route_inventory = [
+            e for e in isolation['routeInventory']
+            if not (e.get('category') == 'api-ipv4-or-ipv6' and e.get('measuredAbsence') is True)
+        ]
+        route_inventory.append({
+            'routeId': 'r-loopback-api',
+            'category': 'api-ipv4-or-ipv6',
+            'addressFamily': 'ipv4',
+            'target': '127.0.0.1',
+            'port': 6443,
+            'sniVariant': '127.0.0.1',
+            'mechanism': 'direct-https',
+            'denyRuleApplied': True,
+        })
+        route_inv_sha = prepare.digest(prepare.canonical(route_inventory))
+        decisions['clusterRouteInventorySha256'] = route_inv_sha
+        isolation['routeInventorySha256'] = route_inv_sha
+        isolation['routeInventory'] = route_inventory
+
+        audit_events = []
+        pre_probes = self._build_probes_for_routes(
+            route_inventory, prefix='pre', job_id='job-val-1', base_offset=-410, audit_events=audit_events,
+        )
+        post_probes = self._build_probes_for_routes(
+            route_inventory, prefix='post', job_id='job-post-1', base_offset=-58, audit_events=audit_events,
+        )
+        for p in (*pre_probes, *post_probes):
+            p['hostId'] = 'node1'
+        isolation['jobContainerProbes'] = pre_probes
+        isolation['postRemovalProbes'] = post_probes
+        isolation['networkProxyAuditEvents'] = audit_events
+        isolation['absentCredentialChecks'].append({
+            'check': 'no-host-runtime-socket-access',
+            'passed': True,
+            'evidenceSha256': 'a' * 64,
+        })
+
+        matrix = records['external-runner-job-matrix.json']
+        matrix['hostId'] = 'node1'
+        for section in ('validationLabelRuns', 'normalTriggerRuns', 'postRemovalRuns'):
+            for run in matrix[section]:
+                run['hostId'] = 'node1'
+        matrix['postRemovalRuns'][0]['startedAt'] = self.ts(-59)
+        matrix['postRemovalRuns'][0]['finishedAt'] = self.ts(-15)
+        return records
+
+    def test_same_host_rootless_passes_all_stages_and_enforces_hard_boundaries(self):
+        base = self._build_same_host_rootless_records()
+        for stage in prepare.BUNDLE_STAGES:
+            with self.subTest(stage=stage):
+                res = self._write_and_check(copy.deepcopy(base), stage=stage)
+                self.assertEqual('pass', res['verificationResult'], res)
+                self.assertFalse(res['mutationAuthorized'])
+                self.assertFalse(res['operationalAcceptance'])
+                self.assertFalse(res['complete'])
+
+        # Separate-host mode must still reject unexpected sameHostException and node1
+        sep = copy.deepcopy(self.records)
+        sep['administrator-decisions.json']['sameHostException'] = base['administrator-decisions.json']['sameHostException']
+        self.assertIn('unexpected-same-host-exception',
+                      str(self._write_and_check(sep, stage='target-placement')['failures']))
+
+        # Negative cases under same-host-rootless
+        mutations = [
+            ('missing-same-host-exception-approval',
+             lambda r: r['administrator-decisions.json'].__setitem__('sameHostException', None)),
+            ('invalid-same-host-os-user',
+             lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__('dedicatedOsUser', 'root')),
+            ('invalid-rootless-container-engine',
+             lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__('rootlessContainerEngine', 'dockerd-rootful')),
+            ('blocked-workflows-not-excluded',
+             lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__('blockedWorkflowsExcluded', False)),
+            ('untrusted-prs-not-excluded',
+             lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__('untrustedPullRequestsExcluded', False)),
+            ('prohibited-root-runner-uid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsUid', 0)),
+            ('prohibited-root-runner-uid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsUid', True)),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['docker'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['sudo'])),
+            ('prohibited-privileged-containers',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('privilegedContainersAllowed', True)),
+            ('prohibited-privileged-containers',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('noNewPrivilegesEnforced', False)),
+            ('prohibited-host-runtime-socket',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('hostRuntimeSocketsAccessible', True)),
+            ('invalid-same-host-resource-quotas',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['resourceQuotas'].__setitem__('memoryMaxMiB', 0)),
+            ('prohibited-blocked-workflow-admitted',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
+                 'blockedCapabilities', ['requires-host-docker-socket'])),
+            ('matrix-repo-not-in-workflow-allowlist',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
+                 'repository', 'hexalith/folders')),
+            ('failed-non-coresidency-check',
+             lambda r: r['target-host-attestation.json']['nonCoResidencyChecks'][0].__setitem__('passed', False)),
+            ('incomplete-same-host-isolation-checks',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['isolationChecks'].pop()),
+        ]
+        for expected_reason, mutate in mutations:
+            with self.subTest(expected_reason=expected_reason):
+                rec = copy.deepcopy(base)
+                mutate(rec)
+                res = self._write_and_check(rec, stage='target-placement')
+                self.assertEqual('fail', res['verificationResult'])
+                self.assertIn(expected_reason, str(res['failures']))
+
+        # Isolation proof requires loopback route and no-host-runtime-socket-access under same-host-rootless
+        no_socket_check = copy.deepcopy(base)
+        no_socket_check['cluster-isolation-proof.json']['absentCredentialChecks'] = [
+            c for c in no_socket_check['cluster-isolation-proof.json']['absentCredentialChecks']
+            if c['check'] != 'no-host-runtime-socket-access'
+        ]
+        self.assertIn('incomplete-absent-credential-checks',
+                      str(self._write_and_check(no_socket_check, stage='pre-cutover')['failures']))
+
+        no_loopback = copy.deepcopy(base)
+        inv = copy.deepcopy(no_loopback['cluster-isolation-proof.json']['routeInventory'])
+        for e in inv:
+            if e.get('routeId') == 'r-loopback-api':
+                e['target'] = '192.168.1.30'
+                e['sniVariant'] = '192.168.1.30'
+        inv_sha = prepare.digest(prepare.canonical(inv))
+        no_loopback['administrator-decisions.json']['clusterRouteInventorySha256'] = inv_sha
+        no_loopback['cluster-isolation-proof.json']['routeInventorySha256'] = inv_sha
+        no_loopback['cluster-isolation-proof.json']['routeInventory'] = inv
+        for p in no_loopback['cluster-isolation-proof.json']['jobContainerProbes']:
+            if p['routeId'] == 'r-loopback-api':
+                p['destination'] = '192.168.1.30'
+                p['sniVariant'] = '192.168.1.30'
+        self.assertIn('missing-same-host-loopback-route',
+                      str(self._write_and_check(no_loopback, stage='pre-cutover')['failures']))
+
 
 if __name__ == '__main__':
     unittest.main()

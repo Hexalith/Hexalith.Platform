@@ -455,10 +455,48 @@ def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/moun
     return checks
 
 
+def check_absent_host_runtime_sockets(*, socket_paths=('/var/run/docker.sock', '/run/docker.sock',
+                                                       '/run/containerd/containerd.sock', '/run/crio/crio.sock'),
+                                      mounts_path='/proc/mounts'):
+    """Verify no host container-runtime socket is present or mounted inside a job container."""
+    markers = ('docker.sock', 'containerd.sock', 'crio.sock')
+    matching_mounts = []
+    mounts_readable = False
+    mounts_file = Path(mounts_path)
+    if mounts_file.is_file():
+        try:
+            lines = [line.split() for line in mounts_file.read_text(encoding='utf-8').splitlines()]
+            mounts_readable = bool(lines) and all(len(parts) == 6 for parts in lines)
+            if mounts_readable:
+                for parts in lines:
+                    haystack = f'{parts[0]} {parts[1]}'.lower()
+                    if any(marker in haystack for marker in markers):
+                        matching_mounts.append(parts[1])
+        except (OSError, UnicodeError):
+            mounts_readable = False
+    existing_sockets = [str(p) for p in socket_paths if _credential_path_present(Path(p))]
+    detail = {
+        'checkedSocketPathsCount': len(socket_paths),
+        'existingSocketPaths': existing_sockets,
+        'mountsTableReadable': mounts_readable,
+        'matchingRuntimeSocketMountsCount': len(matching_mounts),
+    }
+    passed = mounts_readable and not existing_sockets and not matching_mounts
+    return {
+        'check': 'no-host-runtime-socket-access',
+        'passed': passed,
+        'summary': detail,
+        'evidenceSha256': prepare.digest(prepare.canonical(detail)),
+    }
+
+
 def run_probes(routes, *, attempt_id, job_id, host_id, runner_instance_id,
                timeout=3.0, connector=_open_tcp, env=None, home_dir=None,
                mounts_path='/proc/mounts', sa_mount_dir=K8S_SA_MOUNT_DIR,
-               kubeconfig_paths=KUBECONFIG_PATHS, inside_job_container=True):
+               kubeconfig_paths=KUBECONFIG_PATHS, inside_job_container=True,
+               include_host_runtime_socket_check=False,
+               host_runtime_socket_paths=('/var/run/docker.sock', '/run/docker.sock',
+                                          '/run/containerd/containerd.sock', '/run/crio/crio.sock')):
     prepare.require(all(prepare.identifier(value) for value in (attempt_id, job_id, host_id, runner_instance_id)),
                     'invalid-probe-identity')
     prepare.require(math.isfinite(timeout) and timeout > 0, 'invalid-probe-timeout')
@@ -470,6 +508,11 @@ def run_probes(routes, *, attempt_id, job_id, host_id, runner_instance_id,
         sa_mount_dir=sa_mount_dir,
         kubeconfig_paths=kubeconfig_paths,
     )
+    if include_host_runtime_socket_check:
+        cred_checks.append(check_absent_host_runtime_sockets(
+            socket_paths=host_runtime_socket_paths,
+            mounts_path=mounts_path,
+        ))
     all_creds_absent = all(c['passed'] for c in cred_checks)
 
     probes = []
@@ -521,6 +564,8 @@ def main():
     parser.add_argument('--host-id', required=True)
     parser.add_argument('--runner-instance-id', required=True)
     parser.add_argument('--timeout', type=float, default=3.0)
+    parser.add_argument('--same-host-rootless', action='store_true',
+                        help='Also require host container-runtime sockets to be absent and unmounted')
     parser.add_argument('--output', default=None)
     args = parser.parse_args()
 
@@ -536,6 +581,7 @@ def main():
             host_id=args.host_id,
             runner_instance_id=args.runner_instance_id,
             timeout=args.timeout,
+            include_host_runtime_socket_check=args.same_host_rootless,
         )
         rendered = prepare.canonical(report)
         if args.output:

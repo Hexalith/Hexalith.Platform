@@ -24,6 +24,7 @@ SOURCES = (
     STORY,
     ARTIFACTS / 'epic-4-context.md',
     ARTIFACTS / 'evidence/epic-4/initial-cluster-inventory.md',
+    Path('_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md'),
     Path('eng/runner-relocation/prepare.py'),
     Path('eng/runner-relocation/verify_evidence.py'),
     Path('eng/runner-relocation/collect_source.py'),
@@ -185,6 +186,8 @@ def templates(attempt, operator, hashes):
             'cutoverWindow': {'startsAt': None, 'endsAt': None},
             'hostOwner': None,
             'targetHostId': None,
+            'placementMode': 'separate-host',
+            'sameHostException': None,
             'hardeningPolicyReference': None,
             'patchingEncryptionBackupPolicyReference': None,
             'networkZone': None,
@@ -205,6 +208,7 @@ def templates(attempt, operator, hashes):
         'source-baseline.json': {**common, 'source': source},
         'target-host-attestation.json': {
             **common,
+            'placementMode': 'separate-host',
             'hostIdentity': None,
             'hostAddresses': [],
             'hostType': None,
@@ -212,6 +216,7 @@ def templates(attempt, operator, hashes):
             'networkZone': None,
             'nonCoResidencyChecks': [],
             'hardeningChecks': [],
+            'sameHostRootlessControls': None,
             'adminOperators': [],
             'networkPolicyFirewallConfigSha256': None,
             'approvedInstallationPins': {

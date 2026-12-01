@@ -689,6 +689,78 @@ class ProbeIsolationTests(unittest.TestCase):
         t.join(timeout=3)
         self.assertEqual(2, cli_fail.returncode)
 
+    def test_host_runtime_socket_check_for_same_host_rootless_mode(self):
+        # Clean environment passes
+        clean = probe_isolation.check_absent_host_runtime_sockets(
+            socket_paths=(str(self.root / 'no-docker.sock'), str(self.root / 'no-containerd.sock')),
+            mounts_path=str(self.mounts_ok),
+        )
+        self.assertEqual('no-host-runtime-socket-access', clean['check'])
+        self.assertTrue(clean['passed'])
+        self.assertTrue(prepare.sha(clean['evidenceSha256']))
+
+        # Existing socket path fails closed
+        fake_sock = self.root / 'docker.sock'
+        fake_sock.touch()
+        present = probe_isolation.check_absent_host_runtime_sockets(
+            socket_paths=(str(fake_sock),),
+            mounts_path=str(self.mounts_ok),
+        )
+        self.assertFalse(present['passed'])
+        self.assertEqual([str(fake_sock)], present['summary']['existingSocketPaths'])
+
+        # Mounted runtime socket in /proc/mounts fails closed
+        bad_mounts = self.root / 'runtime-sock-mounts'
+        bad_mounts.write_text('tmpfs /var/run/docker.sock tmpfs rw 0 0\n')
+        mounted = probe_isolation.check_absent_host_runtime_sockets(
+            socket_paths=(str(self.root / 'no-docker.sock'),),
+            mounts_path=str(bad_mounts),
+        )
+        self.assertFalse(mounted['passed'])
+        self.assertEqual(1, mounted['summary']['matchingRuntimeSocketMountsCount'])
+
+        # Unreadable mounts file fails closed
+        unreadable = probe_isolation.check_absent_host_runtime_sockets(
+            socket_paths=(),
+            mounts_path=str(self.root / 'missing-mounts'),
+        )
+        self.assertFalse(unreadable['passed'])
+
+        # run_probes with include_host_runtime_socket_check=True includes the check and fails if present
+        route = {
+            'routeId': 'r-loop', 'category': 'api-ipv4-or-ipv6', 'addressFamily': 'ipv4',
+            'target': '127.0.0.1', 'port': 6443, 'sniVariant': '127.0.0.1', 'mechanism': 'direct-https',
+        }
+        report_pass = probe_isolation.run_probes(
+            [route],
+            attempt_id='a1', job_id='j1', host_id='node1', runner_instance_id='r1',
+            connector=lambda h, p, t: (_ for _ in ()).throw(OSError(errno.ECONNREFUSED, 'refused')),
+            env={'PATH': '/usr/bin'},
+            home_dir=self.root,
+            mounts_path=str(self.mounts_ok),
+            sa_mount_dir=str(self.root / 'no-sa'),
+            kubeconfig_paths=(),
+            include_host_runtime_socket_check=True,
+            host_runtime_socket_paths=(str(self.root / 'no-docker.sock'),),
+        )
+        self.assertTrue(report_pass['passed'])
+        self.assertIn('no-host-runtime-socket-access', [c['check'] for c in report_pass['absentCredentialChecks']])
+
+        report_fail = probe_isolation.run_probes(
+            [route],
+            attempt_id='a1', job_id='j1', host_id='node1', runner_instance_id='r1',
+            connector=lambda h, p, t: (_ for _ in ()).throw(OSError(errno.ECONNREFUSED, 'refused')),
+            env={'PATH': '/usr/bin'},
+            home_dir=self.root,
+            mounts_path=str(self.mounts_ok),
+            sa_mount_dir=str(self.root / 'no-sa'),
+            kubeconfig_paths=(),
+            include_host_runtime_socket_check=True,
+            host_runtime_socket_paths=(str(fake_sock),),
+        )
+        self.assertFalse(report_fail['passed'])
+        self.assertFalse(report_fail['allCredentialsAbsent'])
+
 
 if __name__ == '__main__':
     unittest.main()
