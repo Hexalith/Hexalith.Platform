@@ -212,6 +212,9 @@ class VerifyFullTests(unittest.TestCase):
                     evidence = json.loads((artifacts / lane / "command.json").read_text())
                     self.assertEqual(evidence["configuration"], configuration)
                     self.assertIn(evidence["command"], [["dotnet", *command] for command in executed])
+                agents_host_command = json.loads((artifacts / "agents-host" / "command.json").read_text())["command"]
+                self.assertIn("*AgentsComposedHostQualificationTests*", agents_host_command)
+                self.assertIn("*AgentsAuditQueryCallerAuthorityTests*", agents_host_command)
 
     def test_non_object_and_pending_are_binding_gaps(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -806,6 +809,16 @@ class QualificationMatrixTests(unittest.TestCase):
             self.assertNotIn(str(platform / "rel-profile.json"), forwarded)
 
     def test_composed_agents_host_cells_are_required_for_component_qualification(self):
+        expected_audit_cells = (
+            "AclEnrolledAuditQueriesMatchContractsAndRegisteredHostHandlers",
+            "AclDirectHumanAuditQueriesBindCallerAuthorityAcrossAllNineQueriesAndFallbackTenantReader",
+            "AclDelegatedOwnerAuditQueriesBindOriginatingCallerAcrossAllNineQueriesAndRejectUntrusted",
+            "AclUnenrolledGatewayAndNonHumanOriginsDenyAuditQueriesBeforeReads",
+            "CrossTenantIsolationAndTamperedDigestDenyAuditQueriesBeforeReads",
+            "AclBindingRefusedWorkloadGrantBlocksAuditQueriesBeforeAgentsHandler",
+        )
+        for cell in expected_audit_cells:
+            self.assertIn(cell, verify.AGENTS_HOST_CELLS)
         with tempfile.TemporaryDirectory() as temp:
             profile = write_profile(temp, complete_profile())
             artifacts = Path(temp) / "missing-agents-cell"

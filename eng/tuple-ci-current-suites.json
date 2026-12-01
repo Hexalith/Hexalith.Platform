@@ -23,7 +23,7 @@
         "Hexalith.Platform.Composition.Tests.AcceptedLaunchBoundaryTests",
         "Hexalith.Platform.Composition.Tests.AgentsComposedHostWiringTests"
       ],
-      "requiredCount": 87,
+      "requiredCount": 88,
       "purpose": "current-model-boundary",
       "collector": "current"
     },

@@ -8,6 +8,7 @@ using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Lifecycle;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Hexalith.Builds.Tooling.Runtime;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.Platform.Custody;
 using Hexalith.Platform.Secrets.Runtime;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,26 @@ public static class AgentsHostComposition
     /// <summary>Relative path of the Platform-owned runnable FrontComposer Agents UI host wrapper.</summary>
     public const string AgentsUiHostProjectRelativePath = "src/Hexalith.Platform.Agents.UiHost/Hexalith.Platform.Agents.UiHost.csproj";
 
+    /// <summary>EventStore domain owning the nine Agents interaction audit queries enrolled for caller-authority binding.</summary>
+    public const string AuditQueryDomain = "agent-interaction";
+
+    /// <summary>
+    /// Exact nine <c>agent-interaction</c> audit query types enrolled on the EventStore gateway for
+    /// <c>eventstore:bound-query-authority-v1</c> caller-authority binding.
+    /// </summary>
+    public static IReadOnlyList<string> EnrolledAuditQueryTypes { get; } =
+    [
+        "get-agent-audit-availability",
+        "get-agent-generation-evidence",
+        "get-agent-interaction-context-evidence",
+        "get-agent-interaction-gate-evidence",
+        "get-agent-interaction-status",
+        "get-agent-posting-evidence",
+        "get-agent-proposal-approval-evidence",
+        "get-agent-proposal-edit-evidence",
+        "get-agent-proposal-regeneration-evidence",
+    ];
+
     /// <summary>Begins deterministic ownership before composition. Use its Build method and dispose the returned application.</summary>
     public static AcceptedLaunchLifetime OwnLaunch(IDistributedApplicationBuilder builder) => new(builder ?? throw new ArgumentNullException(nameof(builder)));
 
@@ -51,7 +72,7 @@ public static class AgentsHostComposition
         "provider-catalog",
         "tenant-provider-enablement",
         "conversation-agent-state",
-        "agent-interaction",
+        AuditQueryDomain,
     ];
 
     /// <summary>Composes sibling services only when the configured profile validates. Returns false when the profile is absent or rejected.</summary>
@@ -296,6 +317,31 @@ public static class AgentsHostComposition
             {
                 added.WithEnvironment("Tenants__BootstrapGlobalAdminEnabled", "true")
                     .WithEnvironment("Tenants__BootstrapGlobalAdminUserId", profile.GlobalAdministrator);
+            }
+
+            if (resource == "eventstore")
+            {
+                added.WithEnvironment("Authentication__DaprInternal__Audience", "eventstore")
+                    .WithEnvironment("Authentication__Workload__Audience", "eventstore")
+                    .WithEnvironment("Authentication__QueryAuthority__GatewayWorkloadId", "eventstore")
+                    .WithEnvironment("Authentication__WorkloadIssuer__Workload", "eventstore")
+                    .WithEnvironment("Authentication__WorkloadIssuer__ClientId", "eventstore")
+                    .WithEnvironment("Authentication__WorkloadIssuer__AudienceScopePrefix", WorkloadAssertionIssuerOptions.DefaultAudienceScopePrefix)
+                    .WithEnvironment("Authentication__WorkloadIssuer__OperationScopePrefix", WorkloadAssertionIssuerOptions.DefaultOperationScopePrefix)
+                    .WithEnvironment("Authentication__WorkloadIssuer__EnableResourceBindingRequests", "true");
+                for (int index = 0; index < EnrolledAuditQueryTypes.Count; index++)
+                {
+                    added.WithEnvironment(
+                        $"Authentication__QueryAuthority__RequiredQueries__{AuditQueryDomain}__{index.ToString(CultureInfo.InvariantCulture)}",
+                        EnrolledAuditQueryTypes[index]);
+                }
+            }
+            else if (resource == "agents")
+            {
+                added.WithEnvironment("EventStore__DomainService__AppId", "agents")
+                    .WithEnvironment("Authentication__Workload__Audience", "agents")
+                    .WithEnvironment("Authentication__Workload__AllowedCallers__0", "eventstore")
+                    .WithEnvironment("Authentication__QueryAuthority__GatewayWorkloadId", "eventstore");
             }
         }
 

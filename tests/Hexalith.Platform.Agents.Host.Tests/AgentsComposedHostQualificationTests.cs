@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Agents.Host.Tests;
 
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,7 +16,9 @@ using Hexalith.Agents.UI.Services.Gateways;
 using Hexalith.EventStore.Authentication;
 using Hexalith.EventStore.Authorization;
 using Hexalith.EventStore.Contracts.Commands;
+using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.Contracts.Security;
+using Hexalith.EventStore.ServiceDefaults.Routing;
 using Hexalith.FrontComposer.Contracts.Registration;
 using Hexalith.Platform.Agents.Host;
 using Hexalith.Platform.Agents.UiHost;
@@ -23,8 +26,10 @@ using Hexalith.Platform.Composition;
 using Hexalith.Platform.Custody;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -829,13 +834,26 @@ public sealed class AgentsComposedHostQualificationTests
         using PersistedAgentsHostFixture fixture = new();
 
         // 1. Default Platform.Agents.Host fails closed on /ready health checks without private handles.
-        WebApplicationBuilder defaultHostBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
+        WebApplicationBuilder defaultHostBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = [],
+            EnvironmentName = Environments.Development,
+        });
+        defaultHostBuilder.WebHost.UseTestServer();
         defaultHostBuilder.Configuration["Agents:EventStore:BaseUrl"] = "http://localhost:5000";
         defaultHostBuilder.Configuration["Agents:EventStore:AppId"] = "eventstore";
         defaultHostBuilder.AddPlatformAgentsHost();
         await using (WebApplication defaultApp = defaultHostBuilder.Build())
         {
             defaultApp.UsePlatformAgentsHost();
+            await defaultApp.StartAsync(TestContext.Current.CancellationToken);
+            using HttpClient defaultClient = defaultApp.GetTestClient();
+
+            using HttpResponseMessage aliveResponse = await defaultClient.GetAsync("/alive", TestContext.Current.CancellationToken);
+            aliveResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using HttpResponseMessage readyResponse = await defaultClient.GetAsync("/ready", TestContext.Current.CancellationToken);
+            readyResponse.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+
             HealthCheckService health = defaultApp.Services.GetRequiredService<HealthCheckService>();
             HealthReport ready = await health.CheckHealthAsync(static r => r.Tags.Contains("ready"), TestContext.Current.CancellationToken);
             ready.Status.ShouldBe(HealthStatus.Unhealthy);
@@ -854,11 +872,28 @@ public sealed class AgentsComposedHostQualificationTests
         Fr34ProtectionGate fr34 = fixture.CreatePersistedFr34Gate();
         PlatformAgentsPrivateHostHandles handles = new(registrar, spool, TimeSpan.FromSeconds(5), 10, fr34);
 
-        WebApplicationBuilder privateHostBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = [] });
+        WebApplicationBuilder privateHostBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = [],
+            EnvironmentName = Environments.Development,
+        });
+        privateHostBuilder.WebHost.UseTestServer();
         privateHostBuilder.AddPlatformAgentsHost(privateHandles: handles, availability: AvailableAll(fixture.Clock));
+        IRouteCatalogAuthority healthyCatalog = Substitute.For<IRouteCatalogAuthority>();
+        healthyCatalog.ReadbackAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RouteCatalogGenerationReadback(1, 1, "root", "routes", "idempotency", "Development", [], true)));
+        privateHostBuilder.Services.Replace(ServiceDescriptor.Singleton(healthyCatalog));
         await using (WebApplication privateApp = privateHostBuilder.Build())
         {
             privateApp.UsePlatformAgentsHost();
+            await privateApp.StartAsync(TestContext.Current.CancellationToken);
+            using HttpClient privateClient = privateApp.GetTestClient();
+
+            using HttpResponseMessage aliveResponse = await privateClient.GetAsync("/alive", TestContext.Current.CancellationToken);
+            aliveResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using HttpResponseMessage readyResponse = await privateClient.GetAsync("/ready", TestContext.Current.CancellationToken);
+            readyResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+
             HealthCheckServiceOptions hcOptions = privateApp.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value;
             hcOptions.Registrations.Count(static r => r.Name == "agents-security-audit").ShouldBe(1);
             hcOptions.Registrations.Count(static r => r.Name == "agents-protection-fr34").ShouldBe(1);

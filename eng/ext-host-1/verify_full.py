@@ -45,6 +45,12 @@ AGENTS_HOST_CELLS = (
     "LostAckOnReplayAndSpoolDrainReconcilesByDeterministicIdWithZeroDuplicates",
     "Fr34PersistedCanaryGateSealsVerifiesDestroysAndReplaysErased",
     "RestoreAndImmutableBundleVerifierRejectsTamperedOrExtraHostFiles",
+    "AclEnrolledAuditQueriesMatchContractsAndRegisteredHostHandlers",
+    "AclDirectHumanAuditQueriesBindCallerAuthorityAcrossAllNineQueriesAndFallbackTenantReader",
+    "AclDelegatedOwnerAuditQueriesBindOriginatingCallerAcrossAllNineQueriesAndRejectUntrusted",
+    "AclUnenrolledGatewayAndNonHumanOriginsDenyAuditQueriesBeforeReads",
+    "CrossTenantIsolationAndTamperedDigestDenyAuditQueriesBeforeReads",
+    "AclBindingRefusedWorkloadGrantBlocksAuditQueriesBeforeAgentsHandler",
 )
 REQUIRED_CELLS = CUSTODY_AND_GUARD_CELLS + AGENTS_HOST_CELLS
 LOST_ACK_CELLS = (
@@ -65,7 +71,8 @@ CUSTODY_FILTER = ("FullyQualifiedName~ReplicatedSecurityObservationSpoolTests|"
                   "FullyQualifiedName~TrustedEnvelopeReplayVerifierTests|"
                   "FullyQualifiedName~PlatformSecurityDenialRecorderTests|"
                   "FullyQualifiedName~Fr34ProtectionGateTests")
-AGENTS_HOST_FILTER = "FullyQualifiedName~AgentsComposedHostQualificationTests"
+AGENTS_HOST_FILTER = ("FullyQualifiedName~AgentsComposedHostQualificationTests|"
+                      "FullyQualifiedName~AgentsAuditQueryCallerAuthorityTests")
 EVIDENCE_SOURCES = [
     "Hexalith.Platform.Custody.Tests",
     "GovernanceScopeGuardTests",

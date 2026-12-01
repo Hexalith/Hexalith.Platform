@@ -49,7 +49,7 @@ class SdkSuiteTests(unittest.TestCase):
                 verify_collecting_cohort(changed, cohort)
 
     def test_required_totals_match_unified_suite_names(self):
-        self.assertEqual(REQUIRED_TOTALS, {"current": 443, "base": 28, "extensions": 27})
+        self.assertEqual(REQUIRED_TOTALS, {"current": 444, "base": 28, "extensions": 27})
         for retired in ("tuple-ci-sdk42-current-suites.json", "tuple-ci-sdk42-base-suites.json"):
             self.assertFalse((Path(__file__).parent / retired).exists(), retired)
 
@@ -73,7 +73,7 @@ class SdkSuiteTests(unittest.TestCase):
 
     def test_current_inventory_remains_separately_mandatory(self):
         profile = json.loads((Path(__file__).parent / "tuple-ci-current-suites.json").read_text())
-        self.assertEqual(validate_profile(profile), 443)
+        self.assertEqual(validate_profile(profile), 444)
         store_groups = [group for group in profile["groups"] if "Hexalith.Platform.AttemptStore.Tests" in group["project"]]
         self.assertEqual(len(store_groups), 1)
         self.assertEqual(store_groups[0]["requiredCount"], 41)

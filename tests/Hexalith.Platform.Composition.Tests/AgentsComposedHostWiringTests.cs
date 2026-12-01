@@ -1,9 +1,11 @@
 namespace Hexalith.Platform.Composition.Tests;
 
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using CommunityToolkit.Aspire.Hosting.Dapr;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -114,6 +116,7 @@ public sealed class AgentsComposedHostWiringTests
             eventStoreEnv["EventStore__Publisher__TopicOverrides__agent"].ShouldBe("agent.events");
             eventStoreEnv["Authentication__DaprInternal__AllowedCallers__4"].ShouldBe("tenants-api");
             eventStoreEnv["Dapr__DeclarativeSubscriptions"].ShouldBe("true");
+            AssertAuditQueryEnrollmentAndWorkloadConfig(eventStoreEnv, isEventStore: true);
 
             Dictionary<string, object> agentsEnv = await EvaluateEnvironmentAsync(builder, agents);
             agentsEnv["Agents__EventStore__AppId"].ShouldBe("eventstore");
@@ -127,12 +130,19 @@ public sealed class AgentsComposedHostWiringTests
             agentsEnv["Agents__Protection__Fr34__Enabled"].ShouldBe("true");
             agentsEnv["Agents__Provider__AdapterReference"].ShouldBe("uncommitted:EXT-PROVIDER-1");
             agentsEnv["Agents__Safety__AdapterReference"].ShouldBe("uncommitted:EXT-SAFETY-1");
+            AssertAuditQueryEnrollmentAndWorkloadConfig(agentsEnv, isEventStore: false);
 
             Dictionary<string, object> uiEnv = await EvaluateEnvironmentAsync(builder, agentsUi);
             uiEnv.ContainsKey("Agents__Server__BaseUrl").ShouldBeTrue();
             uiEnv.ContainsKey("Agents__EventStore__BaseUrl").ShouldBeTrue();
             uiEnv["Agents__Ui__AgentId"].ShouldBe("hexa-1");
             uiEnv["Agents__UiHost__CompositionMode"].ShouldBe("PlatformFrontComposer");
+
+            foreach (ProjectResource other in projects.Where(static r => r.Name is not ("eventstore" or "agents")))
+            {
+                Dictionary<string, object> otherEnv = await EvaluateEnvironmentAsync(builder, other);
+                AssertNonAuditTargetOmitsQueryAuthorityAndAgentsWorkloadKeys(otherEnv);
+            }
         }
         finally
         {
@@ -190,6 +200,124 @@ public sealed class AgentsComposedHostWiringTests
                 Directory.Delete(siblingRoot, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public async Task AcceptedLaunchAgentsCompositionEnrollsAuditQueriesAndWorkloadAssertionConfig()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "agents-accepted-audit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            string service = Path.Combine(root, "agents");
+            Directory.CreateDirectory(service);
+            foreach (string name in new[] { "Program.cs", "app.csproj", "dependency.dll" })
+            {
+                await File.WriteAllTextAsync(Path.Combine(service, name), "exact accepted fixture " + name, TestContext.Current.CancellationToken);
+            }
+
+            var input = AcceptedLaunchFixture.Enroll(AgentsAcceptedDeploymentContextTests.Inputs(root));
+            AgentsDeploymentProfileModel accepted = AgentsDeploymentProfile.ValidateAcceptedContext(input.Json, input.Register, input.Packet);
+            AcceptedLaunchArtifactLease.KernelProofOverride = static (_, _) => true;
+
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+            {
+                Args = [],
+                AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name,
+                ProjectDirectory = root,
+                DisableDashboard = true,
+                AllowUnsecuredTransport = true,
+            });
+            builder.Environment.EnvironmentName = "Production";
+            using AcceptedLaunchLifetime launchLifetime = AgentsHostComposition.OwnLaunch(builder);
+            AgentsHostComposition.Compose(builder, accepted, capabilities: null);
+
+            ExecutableResource eventStore = builder.Resources.OfType<ExecutableResource>().Single(static r => r.Name == "eventstore");
+            ExecutableResource agents = builder.Resources.OfType<ExecutableResource>().Single(static r => r.Name == "agents");
+
+            Dictionary<string, object> eventStoreEnv = await EvaluateEnvironmentAsync(builder, eventStore);
+            Dictionary<string, object> agentsEnv = await EvaluateEnvironmentAsync(builder, agents);
+
+            AssertAuditQueryEnrollmentAndWorkloadConfig(eventStoreEnv, isEventStore: true);
+            AssertAuditQueryEnrollmentAndWorkloadConfig(agentsEnv, isEventStore: false);
+
+            foreach (ExecutableResource other in builder.Resources.OfType<ExecutableResource>().Where(static r => r.Name is not ("eventstore" or "agents")))
+            {
+                Dictionary<string, object> otherEnv = await EvaluateEnvironmentAsync(builder, other);
+                AssertNonAuditTargetOmitsQueryAuthorityAndAgentsWorkloadKeys(otherEnv);
+            }
+        }
+        finally
+        {
+            AcceptedLaunchArtifactLease.KernelProofOverride = null;
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    private static void AssertAuditQueryEnrollmentAndWorkloadConfig(Dictionary<string, object> environment, bool isEventStore)
+    {
+        string[] expectedQueries =
+        [
+            "get-agent-audit-availability",
+            "get-agent-generation-evidence",
+            "get-agent-interaction-context-evidence",
+            "get-agent-interaction-gate-evidence",
+            "get-agent-interaction-status",
+            "get-agent-posting-evidence",
+            "get-agent-proposal-approval-evidence",
+            "get-agent-proposal-edit-evidence",
+            "get-agent-proposal-regeneration-evidence",
+        ];
+
+        AgentsHostComposition.AuditQueryDomain.ShouldBe("agent-interaction");
+        AgentsHostComposition.EnrolledAuditQueryTypes.ShouldBe(expectedQueries);
+
+        environment.ContainsKey("Authentication__WorkloadIssuer__ClientSecret").ShouldBeFalse();
+        environment.ContainsKey("Authentication__WorkloadIssuer__TokenEndpoint").ShouldBeFalse();
+        environment.ContainsKey("Authentication__JwtBearer__SigningKey").ShouldBeFalse();
+        environment.ContainsKey("Authentication__JwtBearer__Authority").ShouldBeFalse();
+        environment.ContainsKey("Authentication__WorkloadJwtBearer__SigningKey").ShouldBeFalse();
+        environment.ContainsKey("Authentication__WorkloadJwtBearer__Authority").ShouldBeFalse();
+        environment.Keys.ShouldNotContain(static k => k.StartsWith("Authentication__BoundOwnerQuery__", StringComparison.Ordinal));
+
+        if (isEventStore)
+        {
+            environment["Authentication__DaprInternal__Audience"].ShouldBe("eventstore");
+            environment["Authentication__Workload__Audience"].ShouldBe("eventstore");
+            environment["Authentication__QueryAuthority__GatewayWorkloadId"].ShouldBe("eventstore");
+            environment["Authentication__WorkloadIssuer__Workload"].ShouldBe("eventstore");
+            environment["Authentication__WorkloadIssuer__ClientId"].ShouldBe("eventstore");
+            environment["Authentication__WorkloadIssuer__AudienceScopePrefix"].ShouldBe(WorkloadAssertionIssuerOptions.DefaultAudienceScopePrefix);
+            environment["Authentication__WorkloadIssuer__OperationScopePrefix"].ShouldBe(WorkloadAssertionIssuerOptions.DefaultOperationScopePrefix);
+            environment["Authentication__WorkloadIssuer__EnableResourceBindingRequests"].ShouldBe("true");
+            for (int index = 0; index < expectedQueries.Length; index++)
+            {
+                environment[$"Authentication__QueryAuthority__RequiredQueries__agent-interaction__{index.ToString(CultureInfo.InvariantCulture)}"]
+                    .ShouldBe(expectedQueries[index]);
+            }
+
+            environment.ContainsKey("Authentication__QueryAuthority__RequiredQueries__agent-interaction__9").ShouldBeFalse();
+        }
+        else
+        {
+            environment["EventStore__DomainService__AppId"].ShouldBe("agents");
+            environment["Authentication__Workload__Audience"].ShouldBe("agents");
+            environment["Authentication__Workload__AllowedCallers__0"].ShouldBe("eventstore");
+            environment["Authentication__QueryAuthority__GatewayWorkloadId"].ShouldBe("eventstore");
+        }
+    }
+
+    private static void AssertNonAuditTargetOmitsQueryAuthorityAndAgentsWorkloadKeys(Dictionary<string, object> environment)
+    {
+        environment.Keys.ShouldNotContain(static k => k.StartsWith("Authentication__QueryAuthority__", StringComparison.Ordinal));
+        environment.Keys.ShouldNotContain(static k => k.StartsWith("Authentication__WorkloadIssuer__", StringComparison.Ordinal));
+        environment.Keys.ShouldNotContain(static k => k.StartsWith("Authentication__Workload__", StringComparison.Ordinal));
+        environment.Keys.ShouldNotContain(static k => k.StartsWith("Authentication__BoundOwnerQuery__", StringComparison.Ordinal));
+        environment.ContainsKey("EventStore__DomainService__AppId").ShouldBeFalse();
+        environment.ContainsKey("Authentication__DaprInternal__Audience").ShouldBeFalse();
     }
 
     private static void DisposeCompositionWorkspaces(IDistributedApplicationBuilder? builder)

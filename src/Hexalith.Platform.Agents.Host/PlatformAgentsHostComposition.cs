@@ -22,7 +22,6 @@ using Hexalith.Platform.Composition;
 using Hexalith.Platform.Custody;
 using Hexalith.Platform.Secrets.Runtime;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -253,8 +252,6 @@ public static class PlatformAgentsHostComposition
         ArgumentNullException.ThrowIfNull(app);
 
         app.UseEventStoreDomainService();
-        app.MapHealthChecks("/alive", new HealthCheckOptions { Predicate = static _ => false });
-        app.MapHealthChecks("/ready", new HealthCheckOptions { Predicate = static check => check.Tags.Contains("ready") });
         app.MapAgentsOperationEndpoints().RequireAuthorization(EventStoreHttpHostSecurityExtensions.HumanPolicy);
         return app;
     }
