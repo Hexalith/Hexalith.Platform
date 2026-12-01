@@ -1,0 +1,91 @@
+{
+  "kind": "timesheets-6-8-sole-operator-input-provenance-v1",
+  "platformHead": "36e806836dd86b6fd512a823ec6a4ebff9c48530",
+  "resolvedFields": {
+    "network.dns.resolverAddresses": {
+      "corroborates": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-continuation-20261201/continuation-evidence.json",
+      "limit": "Corroborated from NodeLocalDNS hostNetwork DaemonSet localip 169.254.25.10 and prior kubelet clusterDNS; effective staging Pod resolver and Calico enforcement peers remain unqualified.",
+      "source": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/target-observation.json",
+      "sourceSha256": "ec704587a41e335ded34e75b5370bd56b32f76e4161d07b3981eb393f3ce125c",
+      "value": [
+        "169.254.25.10"
+      ]
+    },
+    "storage.binderPrincipal": {
+      "corroborates": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-continuation-20261201/continuation-evidence.json",
+      "limit": "Corroborated from unchanged ServiceAccount UID 6f745133-bbd4-485a-9e52-6ad397194987 and prior kube-controller-manager flags; still requires live bind request and admission proof under storage.compatibilityEvidence.",
+      "source": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/target-observation.json",
+      "sourceSha256": "ec704587a41e335ded34e75b5370bd56b32f76e4161d07b3981eb393f3ce125c",
+      "value": "system:serviceaccount:kube-system:persistent-volume-binder"
+    },
+    "storage.custodyMode": {
+      "limit": "Authorized by sole operator on 2026-12-01; still requires storage.administrator, storage.recoveryAuthority and storage.custodyEvidence.",
+      "source": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-reconciliation-20261201/SCOPE-APPROVAL.md",
+      "sourceSha256": "1b95f0337624ca279e50540a2adc708eb26d4118ffe8dc681c98066c9260006f",
+      "value": "sole-operator-off-host"
+    },
+    "storage.provisionerPrincipal": {
+      "corroborates": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-continuation-20261201/continuation-evidence.json",
+      "limit": "Corroborated from kube-system/localpv-provisioner Deployment ServiceAccount; still requires live staging PV provision request and admission proof under storage.compatibilityEvidence.",
+      "source": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/target-observation.json",
+      "sourceSha256": "ec704587a41e335ded34e75b5370bd56b32f76e4161d07b3981eb393f3ce125c",
+      "value": "system:serviceaccount:kube-system:localpv-provisioner"
+    },
+    "target": {
+      "limit": "Fresh 15-minute read-only inventory binding only. Expires at 2026-12-01T22:48:57Z; any future approval or execution window requires a fresh target observation and per-stage principal bindings.",
+      "source": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/target-observation.json",
+      "sourceSha256": "ec704587a41e335ded34e75b5370bd56b32f76e4161d07b3981eb393f3ce125c",
+      "value": {
+        "attemptId": "ts68-sole-op-20261201t223357z",
+        "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+        "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+        "context": "jpiquot@local",
+        "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+        "expiresAt": "2026-12-01T22:48:57Z",
+        "identityEvidence": {
+          "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/target-observation.json",
+          "sha256": "ec704587a41e335ded34e75b5370bd56b32f76e4161d07b3981eb393f3ce125c"
+        },
+        "kubectl": {
+          "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+          "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+          "version": "v1.36.1"
+        },
+        "observedAt": "2026-12-01T22:33:57Z",
+        "server": "https://192.168.1.30:6443"
+      }
+    }
+  },
+  "secureLocalCredentialReferences": {
+    "inventoryReadOnlyContext": {
+      "context": "jpiquot@local",
+      "publicCertificateSha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+      "reference": "~/.kube/config (context jpiquot@local; private key never printed or committed)",
+      "scope": "read-only inventory observation only; not an approved stage deploy or observer credential"
+    },
+    "pendingStageCredentials": [
+      "Approved named Administrator native credential (Story 4.28 unique CN, no O group, unowned ClusterRoleBinding)",
+      "Distinct sharedInfrastructure, environmentLayer, applicationDeploy (unbound) and observer Kubernetes User credentials in a secure local store outside the repo",
+      "Separate off-host storage recovery authority credential held outside the workload cluster and outside routine Kubernetes/node/deploy credentials"
+    ],
+    "story40ScalewayRecoveryEnvFiles": {
+      "reference": "~/.config/hexalith-recovery/{admin,writer,validator}.env (mode 0600, dir 0700; contents never read or committed)",
+      "scope": "Story 4.0 Scaleway bucket hexalith-recovery-points; not yet designated or rehearsed for Story 4.14 staging LocalPV custody"
+    }
+  },
+  "startingInputs": {
+    "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-reconciliation-20261201/candidate.sole-operator.inputs.json",
+    "sha256": "74fbc29970b0a028019ac90c1fe7041d601aad34459a58eda8515ebe66ca4f88"
+  },
+  "unpromotedInventoryObservations": [
+    "Observed StorageClasses openebs-hostpath and openebs-hostpath-retain share /var/openebs/local; neither is designated as productionStorageClassName or paired with separate backing devices.",
+    "Observed PriorityClasses are system-cluster-critical (2000000000) and system-node-critical (2000001000) only; no production PriorityClass exists.",
+    "Observed raw node1 allocatable (31600m CPU, 127653983951 memory, 959218776Ki ephemeral-storage) and current allocated requests/limits (13900m/62700m CPU, 22494Mi/84836Mi memory) are not an approved staging capacity reservation budget.",
+    "Observed Timesheets application chart kinds (ConfigMap, Deployment, HTTPRoute, Service) and cluster namespaced CRD groups (13 groups including dapr.io) are not an owner-approved RBAC inventory.",
+    "Observed jpiquot SelfSubjectReview credential is the retained inventory credential scheduled for replacement in Story 4.28, not an approved stage deploy or observer principal."
+  ],
+  "updatedInputs": {
+    "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-prep-20261201/candidate.sole-operator.inputs.json",
+    "sha256": "294b15d0a9189d77f9ca8e7bff38a3b8660815f2d4010c67fa89e4530b5dd9d6"
+  }
+}

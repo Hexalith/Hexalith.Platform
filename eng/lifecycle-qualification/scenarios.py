@@ -55,11 +55,19 @@ def manifest_suites(doc, profiles=PROFILES):
     """Resolve the declared suite entry paths for the requested test profiles from a v2 manifest."""
     if not isinstance(doc, dict):
         raise ValueError('Manifest JSON is missing or invalid.')
+    modules = doc.get('modules')
+    if not isinstance(modules, list):
+        raise ValueError('Manifest JSON has invalid modules list.')
     entries = {}
-    for module in doc.get('modules') or []:
+    for module in modules:
         if not isinstance(module, dict):
             continue
-        for test in module.get('tests') or []:
+        tests = module.get('tests')
+        if tests is None:
+            continue
+        if not isinstance(tests, list):
+            raise ValueError('Manifest JSON has invalid tests list.')
+        for test in tests:
             if not isinstance(test, dict):
                 continue
             name = test.get('name')
@@ -141,9 +149,9 @@ def _unready_names(items):
         return []
     names = []
     for item in items:
-        if isinstance(item, dict) and isinstance(item.get('name'), str) and item.get('state') != 'Healthy':
+        if isinstance(item, dict) and isinstance(item.get('name'), str) and item['name'].strip() and item.get('state') != 'Healthy':
             names.append(item['name'])
-        elif isinstance(item, str) and item:
+        elif isinstance(item, str) and item.strip():
             names.append(item)
     return names
 
@@ -181,8 +189,8 @@ def _fact(key, value=True):
 def _clean(role):
     def check(row):
         run = _run(row, role)
-        return (run.get('cleanup') == 'complete' and run.get('leftovers') == [] and run.get('containersAfter') == 0
-                and run.get('listedAfter') is False)
+        return (run.get('downExitCode') in (None, 0) and run.get('cleanup') == 'complete' and run.get('leftovers') == []
+                and run.get('containersAfter') == 0 and run.get('listedAfter') is False)
     return check
 
 
@@ -192,14 +200,29 @@ def _startup(row):
     return effective == 600 and isinstance(actual, (int, float)) and actual >= effective
 
 
+def _refused_owner_passed(row):
+    facts = row.get('facts') or {}
+    refusal = set(facts.get('refusal') or ())
+    code = facts.get('refusalExitCode')
+    return {'HXR035', 'owner-passed'}.issubset(refusal) and (code is None or code != 0)
+
+
+def _expiry_unchanged(row):
+    facts = row.get('facts') or {}
+    hold = facts.get('hold')
+    return facts.get('expiryUnchanged') is True and (hold is None or hold.get('expiresAtUtc') is not None)
+
+
 CHECKS = {
     'success': {'exit-0': _is('owner', 'exitCode', 0), 'passed': _is('owner', 'outcome', 'passed'),
-                'tests-completed': _is('owner', 'cause', 'tests-completed'), 'clean': _clean('owner')},
+                'tests-completed': _is('owner', 'cause', 'tests-completed'),
+                'no-leftovers-at-exit': _is('owner', 'containersAtExit', 0), 'clean': _clean('owner')},
     'failure': {'exit-4': _is('owner', 'exitCode', 4), 'failed': _is('owner', 'outcome', 'failed'),
                 'failure-retained': _is('owner', 'retentionAtExit', 'failure-retained'),
                 'resources-retained': lambda row: (_run(row, 'owner').get('containersAtExit') or 0) > 0,
                 'clean-after-down': _clean('owner')},
-    'startup-timeout': {'HXR021': lambda row: 'HXR021' in _run(row, 'owner').get('ruleIds', []),
+    'startup-timeout': {'exit-3': _is('owner', 'exitCode', 3), 'failed': _is('owner', 'outcome', 'failed'),
+                        'HXR021': lambda row: 'HXR021' in _run(row, 'owner').get('ruleIds', []),
                         'startup-timeout': _is('owner', 'cause', 'startup-timeout'),
                         'default-600-elapsed': _startup,
                         'not-overridden': lambda row: (_run(row, 'owner').get('startup') or {}).get('override') == 'not-overridden',
@@ -210,31 +233,51 @@ CHECKS = {
                         'clean-after-down': _clean('owner')},
     'cancellation': {'exit-130': _is('owner', 'exitCode', 130), 'cancelled': _is('owner', 'outcome', 'cancelled'),
                      'no-leftovers-at-exit': _is('owner', 'containersAtExit', 0), 'clean': _clean('owner')},
-    'collision': {'refused-HXR031': lambda row: 'HXR031' in _run(row, 'peer').get('ruleIds', []),
+    'collision': {'peer-exit-3': _is('peer', 'exitCode', 3),
+                  'refused-HXR031': lambda row: 'HXR031' in _run(row, 'peer').get('ruleIds', []),
                   'names-first-run': _fact('namesFirstRun'), 'first-unaffected': _fact('firstUnaffected'),
                   'peer-not-listed': lambda row: _run(row, 'peer').get('listedAfter') in (False, None),
+                  'peer-clean': lambda row: _clean('peer')(row) if _run(row, 'peer').get('runId') else True,
                   'first-passed': _is('owner', 'outcome', 'passed'), 'first-exit-0': _is('owner', 'exitCode', 0),
-                  'clean': _clean('owner')},
+                  'no-leftovers-at-exit': _is('owner', 'containersAtExit', 0), 'clean': _clean('owner')},
     'owner-finish-hold': {'hold-admitted': _fact('holdAdmitted'), 'passed-at-once': _fact('passedWhileHeld'),
-                          'cleanup-waits': _fact('cleanupPending'), 'refused-owner-passed': _fact('refusal', ['HXR035', 'owner-passed']),
+                          'cleanup-waits': _fact('cleanupPending'), 'refused-owner-passed': _refused_owner_passed,
                           'hold-ended': _fact('holdEnded'), 'exit-0': _is('owner', 'exitCode', 0),
-                          'passed': _is('owner', 'outcome', 'passed'), 'clean': _clean('owner')},
+                          'passed': _is('owner', 'outcome', 'passed'),
+                          'no-leftovers-at-exit': _is('owner', 'containersAtExit', 0), 'clean': _clean('owner')},
     'owner-cancel-attached': {'attached-withdrawn': _fact('attachedEnd', ['withdrawn', 'owner-cancelled']),
+                              'attached-outcome': _is('attached', 'outcome', 'withdrawn'),
+                              'attached-cause': _is('attached', 'cause', 'owner-cancelled'),
+                              'attached-exit-130': _is('attached', 'exitCode', 130),
                               'withdrawn-before-teardown': _fact('withdrawnBeforeTeardown'),
                               'owner-cancelled': _is('owner', 'outcome', 'cancelled'), 'owner-exit-130': _is('owner', 'exitCode', 130),
-                              'clean': _clean('owner')},
-    'attached-failure-expiry': {'attached-failed': _is('attached', 'outcome', 'failed'),
+                              'no-leftovers-at-exit': _is('owner', 'containersAtExit', 0), 'clean': _clean('owner')},
+    'attached-failure-expiry': {'owner-exit-0': _is('owner', 'exitCode', 0), 'owner-passed': _is('owner', 'outcome', 'passed'),
+                                'owner-failure-retained': _is('owner', 'retentionAtExit', 'failure-retained'),
+                                'resources-retained': lambda row: (_run(row, 'owner').get('containersAtExit') or 0) > 0,
+                                'attached-exit-4': _is('attached', 'exitCode', 4),
+                                'attached-failed': _is('attached', 'outcome', 'failed'),
+                                'attached-test-failure': _is('attached', 'cause', 'test-failure'),
                                 'environment-retained': _fact('retainedAfterAttachedFailure'),
                                 'owner-untouched': _fact('ownerUntouched'),
                                 'expiry-withdrawn': _fact('expiryEnd', ['withdrawn', 'expired']),
+                                'expiring-exit-130': _is('expiring', 'exitCode', 130),
+                                'expiring-withdrawn': _is('expiring', 'outcome', 'withdrawn'),
                                 'hold-expired': _is('expiring', 'cause', 'hold-expired'),
-                                'expiry-unchanged': _fact('expiryUnchanged'), 'retry-HXR036': _fact('retryRefused'),
+                                'expiry-unchanged': _expiry_unchanged, 'retry-HXR036': _fact('retryRefused'),
                                 'clean-after-down': _clean('owner')},
-    'failure-then-cancellation': {'attached-failed': _is('attached', 'outcome', 'failed'),
+    'failure-then-cancellation': {'attached-exit-4': _is('attached', 'exitCode', 4),
+                                  'attached-failed': _is('attached', 'outcome', 'failed'),
+                                  'attached-test-failure': _is('attached', 'cause', 'test-failure'),
                                   'failure-unchanged': _fact('attachmentUnchanged'),
                                   'retention-unchanged': _fact('retentionUnchanged'),
                                   'second-end-first-outcome': _fact('secondEndFirstOutcome'),
-                                  'owner-cancelled': _is('owner', 'outcome', 'cancelled'), 'clean-after-down': _clean('owner')},
+                                  'owner-exit-130': _is('owner', 'exitCode', 130),
+                                  'owner-cancelled': _is('owner', 'outcome', 'cancelled'),
+                                  'owner-run-cancelled': _is('owner', 'cause', 'run-cancelled'),
+                                  'owner-failure-retained': _is('owner', 'retentionAtExit', 'failure-retained'),
+                                  'resources-retained': lambda row: (_run(row, 'owner').get('containersAtExit') or 0) > 0,
+                                  'clean-after-down': _clean('owner')},
 }
 
 
@@ -245,8 +288,13 @@ def verdict(scenario, row, version):
     failed = [name for name, check in CHECKS[scenario].items() if not check(row)]
     if row.get('foreign', {}).get('unchanged') is not True:
         failed.append('foreign-unchanged')
-    if any(run.get('toolVersion') not in (None, version) for run in row.get('runs', [])):
+    runs = row.get('runs', [])
+    if any(run.get('toolVersion') != version if run.get('runId') else run.get('toolVersion') not in (None, version) for run in runs):
         failed.append('tool-version')
+    issued = [run for run in runs if run.get('runId')]
+    identities = {run.get('toolContentIdentity') for run in issued}
+    if issued and (any(not isinstance(cid, str) or not cid.strip() for cid in identities) or len(identities) != 1):
+        failed.append('tool-content-identity')
     return failed
 
 
@@ -298,15 +346,23 @@ class Driver:
             raise SystemExit('The checkout has tracked changes.')
         if self.git('rev-parse', 'HEAD', cwd=self.checkout / 'references/Hexalith.Builds') != gitlink:
             raise SystemExit('Initialize references/Hexalith.Builds at its gitlink first.')
-        version = read_json(self.checkout / '.config/dotnet-tools.json')['tools']['hexalith.builds.module.cli']['version']
+        manifest = read_json(self.checkout / '.config/dotnet-tools.json')
+        tools = manifest.get('tools') if isinstance(manifest, dict) else None
+        cli = tools.get('hexalith.builds.module.cli') if isinstance(tools, dict) else None
+        version = cli.get('version') if isinstance(cli, dict) else None
+        if not isinstance(version, str) or not version.strip():
+            raise SystemExit('Tool manifest is missing hexalith.builds.module.cli version.')
         subprocess.run(['dotnet', 'tool', 'restore'], cwd=self.checkout, env=self.env, capture_output=True, timeout=900, check=True)
         packages = Path(self.env.get('NUGET_PACKAGES') or Path.home() / '.nuget/packages')
-        dlls = sorted((packages / 'hexalith.builds.module.cli' / version / 'tools').glob('*/any/Hexalith.Builds.Module.Cli.dll'))
+        dlls = sorted((packages / 'hexalith.builds.module.cli' / version.lower() / 'tools').glob('*/any/Hexalith.Builds.Module.Cli.dll'))
         if len(dlls) != 1:
             raise SystemExit('Expected exactly one restored hexalith-module entry assembly.')
         self.dll = dlls[0]  # Launched directly so the owner tool is its own process-group leader.
-        build = subprocess.run(['dotnet', str(self.dll), '--version'], cwd=self.checkout, env=self.env,
-                               capture_output=True, text=True, timeout=60).stdout.strip()
+        version_run = subprocess.run(['dotnet', str(self.dll), '--version'], cwd=self.checkout, env=self.env,
+                                     capture_output=True, text=True, timeout=60)
+        if version_run.returncode != 0:
+            raise SystemExit('The restored tool failed to report its version.')
+        build = version_run.stdout.strip()
         if build.split('+')[0] != version:
             raise SystemExit('The restored tool does not report the manifest version.')
         self.manifest_hash = hashlib.sha256((self.checkout / MANIFEST).read_bytes()).hexdigest()
@@ -323,8 +379,14 @@ class Driver:
                                  '--workspace', str(self.work / 'prepared'), timeout=900)
         if code != 0:
             raise SystemExit('prepare-build refused: ' + ', '.join(rule_ids(output)))
-        preparation = output['buildPreparation']
-        environment = {**self.env, **preparation['environment']}
+        preparation = output.get('buildPreparation') if isinstance(output, dict) else None
+        env_updates = preparation.get('environment') if isinstance(preparation, dict) else None
+        mapping_hash = preparation.get('mappingHash') if isinstance(preparation, dict) else None
+        if (not isinstance(env_updates, dict)
+                or not all(isinstance(k, str) and isinstance(v, str) for k, v in env_updates.items())
+                or not isinstance(mapping_hash, str) or not mapping_hash.strip()):
+            raise SystemExit('prepare-build returned invalid buildPreparation metadata.')
+        environment = {**self.env, **env_updates}
         for suite in suites:
             log = self.work / ('build-' + Path(suite).stem + '.log')
             with log.open('w') as stream:
@@ -334,7 +396,7 @@ class Driver:
             if result.returncode != 0:  # A product defect: stop before any service starts, and report it.
                 codes = sorted(set(re.findall(r'error ([A-Z]+[0-9]+)', log.read_text())))
                 raise SystemExit(f'{Path(suite).stem} does not build in package mode ({", ".join(codes)}); see {log.name}.')
-        return preparation['mappingHash']
+        return mapping_hash
 
     def tool(self, *args, timeout=300):
         result = subprocess.run(['dotnet', str(self.dll), *args, '--output', 'json'], cwd=self.checkout, env=self.env,
@@ -347,11 +409,15 @@ class Driver:
             raise Failure('duplicate role ' + label)
         known = self.states() if label in ('owner', 'peer') else set()
         stem = self.work / f'{self.sequence:02d}-{label}'
-        with open(str(stem) + '.json', 'w') as stdout, open(str(stem) + '.log', 'w') as stderr:
-            proc = subprocess.Popen(['dotnet', str(self.dll), *args, '--output', 'json'], cwd=self.checkout, env=self.env,
-                                    stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, start_new_session=True)
-        self.procs.append(proc)
-        self.current[label] = {'label': label, 'proc': proc, 'stdout': Path(str(stem) + '.json'), 'knownStates': known}
+        blocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM, signal.SIGHUP})
+        try:
+            with open(str(stem) + '.json', 'w') as stdout, open(str(stem) + '.log', 'w') as stderr:
+                proc = subprocess.Popen(['dotnet', str(self.dll), *args, '--output', 'json'], cwd=self.checkout, env=self.env,
+                                        stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, start_new_session=True)
+            self.procs.append(proc)
+            self.current[label] = {'label': label, 'proc': proc, 'stdout': Path(str(stem) + '.json'), 'knownStates': known}
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
         return self.current[label]
 
     def poll(self, check, seconds, proc=None, what='condition'):
@@ -370,25 +436,28 @@ class Driver:
         return {path.stem for path in STATE.glob('*.json')}
 
     def group(self, pid):
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+            return None
         try:
-            return os.getpgid(pid) if pid else None
-        except ProcessLookupError:
+            return os.getpgid(pid)
+        except OSError:
             return None
 
     def provisioning_ids(self, proc):
         """Read the provisioning locks opened by this exact CLI process."""
         if proc.poll() is not None:
             return set()
+        diagnostics = DIAGNOSTICS.resolve()
         locks = set()
         try:
             for descriptor in Path(f'/proc/{proc.pid}/fd').iterdir():
                 try:
                     target = descriptor.readlink()
-                except FileNotFoundError:  # The process closed this descriptor during the scan.
+                except (FileNotFoundError, PermissionError, ProcessLookupError):  # Closed or unreadable during scan.
                     continue
-                if target.name == 'provisioning.lock' and target.parent.parent == DIAGNOSTICS:
+                if target.name == 'provisioning.lock' and target.parent.parent == diagnostics:
                     locks.add(target.parent.name)
-        except FileNotFoundError:  # The launcher exited during the scan.
+        except (FileNotFoundError, PermissionError, ProcessLookupError):  # Exited or unreadable during scan.
             pass
         return locks if proc.poll() is None else set()
 
@@ -413,6 +482,8 @@ class Driver:
         return found[0] if len(found) == 1 else None
 
     def bind(self, run, run_id, environment_id, owner=True):
+        if not isinstance(run_id, str) or not re.fullmatch('[0-9a-f]{32}', run_id):
+            raise Failure('invalid run id')
         run.update(runId=run_id, environmentId=environment_id)
         self.ids.add(run_id)
         if owner:
@@ -435,19 +506,26 @@ class Driver:
     def starting(self, run, check, seconds, what):
         try:
             return self.poll(check, seconds, run['proc'], run['label'] + what)
-        except Failure:
+        except InventoryFailure:
+            raise
+        except Failure as failure:
             if run.get('executing'):
                 raise
-            if run['label'] == 'owner':
+            code = run['proc'].poll()
+            if code is None and str(failure) != f"{run['label']}{what}: process exited first":
+                raise
+            if code is None:
                 try:
                     code = run['proc'].wait(150)
                 except subprocess.TimeoutExpired:
                     raise Failure(run['label'] + what + ': failed while still running') from None
-            else:
-                code = run['proc'].poll()
             if not code:
                 raise
-            rules = rule_ids(last_json(run['stdout'].read_text())) or ['no rule id']
+            try:
+                text = run['stdout'].read_text()
+            except OSError:
+                text = ''
+            rules = rule_ids(last_json(text)) or ['no rule id']
             raise Refused(run['label'] + ' refused before execution: ' + ', '.join(rules)) from None
 
     def ready(self, run, seconds=900):
@@ -464,8 +542,8 @@ class Driver:
         known = {item.get('attachedRunId') for item in self.attachments(owner)}
         run = self.launch(label, 'test', '--manifest', MANIFEST, '--mode', 'package', '--profile', ATTACHED,
                           '--attach-to', owner['runId'], '--hold-seconds', str(hold))
-        entry = self.poll(lambda: next((item for item in self.attachments(owner) if item.get('execution')
-                                        and item.get('attachedRunId') not in known), None), 120, run['proc'], label + ' run id')
+        entry = self.starting(run, lambda: next((item for item in self.attachments(owner) if item.get('execution')
+                                                 and item.get('attachedRunId') not in known), None), 120, ' run id')
         self.bind(run, entry['attachedRunId'], entry['environmentId'], owner=False)
         run.update(admitted=hold_view(entry), lineage={'ownerRunId': owner['runId'], 'environmentId': entry['environmentId'],
                                                        'originalAttachmentRequestId': entry['originalAttachmentRequestId']})
@@ -557,18 +635,43 @@ class Driver:
             return pid if pid and self.containers(run['runId']) else None
         pid = self.starting(run, starting, 600, ' partial startup')
         tag = ('HEXALITH_G4_RUN_ID=' + run['runId']).encode()
-        if self.group(pid) != run['proc'].pid or tag not in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0'):
-            raise Failure('the starting AppHost is not owned by this run')
-        os.kill(pid, signal.SIGSTOP)
-        self.paused.append(pid)
+        pidfd = None
+        use_pidfd = hasattr(os, 'pidfd_open') and hasattr(signal, 'pidfd_send_signal')
+        try:
+            if use_pidfd:
+                pidfd = os.pidfd_open(pid)
+            if self.group(pid) != run['proc'].pid or tag not in Path(f'/proc/{pid}/environ').read_bytes().split(b'\0'):
+                raise Failure('the starting AppHost is not owned by this run')
+            if pidfd is not None:
+                signal.pidfd_send_signal(pidfd, signal.SIGSTOP)
+                self.paused.append(('pidfd', pidfd))
+                pidfd = None
+            else:
+                os.kill(pid, signal.SIGSTOP)
+                self.paused.append(('pid', pid))
+        except OSError:
+            raise Failure('the starting AppHost could not be paused') from None
+        finally:
+            if pidfd is not None:
+                os.close(pidfd)
         return pid
 
     def resume(self):
-        for pid in self.paused:
+        for target in self.paused:
+            kind, value = target if isinstance(target, tuple) else ('pid', target)
             try:
-                os.kill(pid, signal.SIGCONT)
-            except ProcessLookupError:
+                if kind == 'pidfd':
+                    signal.pidfd_send_signal(value, signal.SIGCONT)
+                else:
+                    os.kill(value, signal.SIGCONT)
+            except OSError:
                 pass
+            finally:
+                if kind == 'pidfd':
+                    try:
+                        os.close(value)
+                    except OSError:
+                        pass
         self.paused.clear()
 
     def release(self):
@@ -587,24 +690,37 @@ class Driver:
                 self.bind(run, state['runId'], state.get('environmentId'))
         alive = [proc for proc in self.procs if proc.poll() is None]
         for proc in alive:
-            os.killpg(proc.pid, signal.SIGINT)
+            try:
+                os.killpg(proc.pid, signal.SIGINT)
+            except ProcessLookupError:
+                pass
         for proc in alive:
             try:
                 proc.wait(180)
             except subprocess.TimeoutExpired:
-                os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait(30)
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    proc.wait(30)
+                except subprocess.TimeoutExpired:
+                    pass
         self.procs.clear()
         for run in owners:
             if not run.get('runId'):
-                self.bind_reported_owner(run, last_json(run['stdout'].read_text()))
+                try:
+                    text = run['stdout'].read_text()
+                except OSError:
+                    text = ''
+                self.bind_reported_owner(run, last_json(text))
         for run_id in self.owners:
             if run_id not in self.downed:
                 try:
                     code, _ = self.tool('down', '--run-id', run_id, timeout=600)
                     if code == 0:
                         self.downed.add(run_id)
-                except subprocess.TimeoutExpired:
+                except (OSError, subprocess.SubprocessError):
                     pass  # Reported through residue; a later release retries.
 
     # ---- The nine rows. Each registers its runs by role and returns its facts. ----
@@ -650,7 +766,7 @@ class Driver:
                                        '--eventstore-port', port), 900)
         if peer.get('runId'):
             self.close(peer)
-        names = any(item.get('ruleId') == 'HXR031' and owner['runId'] in str(item.get('message'))
+        names = any(isinstance(item, dict) and item.get('ruleId') == 'HXR031' and owner['runId'] in str(item.get('message'))
                     for item in peer['output'].get('diagnostics') or [])
         untouched = (owner['proc'].poll() is None and self.recorded(owner['runId']) is None
                      and str((read_json(STATE / (owner['runId'] + '.json')) or {}).get('status')).lower() == 'ready')
@@ -666,7 +782,7 @@ class Driver:
         self.control(owner, 'pass')
         passed = self.poll(lambda: self.recorded(owner['runId']), 300, owner['proc'], 'owner first outcome')
         held = owner['proc'].poll() is None and (self.listing(owner['runId']) or {}).get('cleanup') == 'pending'
-        _, refused = self.admit(owner, 60)
+        refused_code, refused = self.admit(owner, 60)
         time.sleep(5)
         still = owner['proc'].poll() is None and bool(self.containers(owner['runId']))
         ended_code, ended = self.tool('attach', '--owner-run-id', owner['runId'], '--end',
@@ -674,6 +790,7 @@ class Driver:
         self.settle(owner)
         facts = {'holdAdmitted': code == 0 and hold.get('ownerRunId') == owner['runId'], 'passedWhileHeld': passed == 'passed',
                  'cleanupPending': held and still, 'refusal': rule_ids(refused) + reasons(refused),
+                 'refusalExitCode': refused_code,
                  'holdEnded': ended_code == 0 and (ended.get('attachment') or {}).get('outcome') == 'passed',
                  'hold': hold_view(ended.get('attachment'))}
         self.close(owner)
@@ -689,8 +806,12 @@ class Driver:
         self.settle(owner, 600)
         end = hold_view(self.attachment(owner, attached)) or {}
         teardown = (owner.get('first') or {}).get('cleanupObservedAt')
+        try:
+            before_teardown = bool(end.get('endedAtUtc') and teardown and utc(end['endedAtUtc']) <= utc(teardown))
+        except (ValueError, TypeError):
+            before_teardown = False
         facts = {'attachedEnd': [end.get('outcome'), end.get('endReason')], 'hold': end,
-                 'withdrawnBeforeTeardown': bool(end.get('endedAtUtc') and teardown and utc(end['endedAtUtc']) <= utc(teardown))}
+                 'withdrawnBeforeTeardown': before_teardown}
         self.close(owner)
         return facts
 
@@ -707,14 +828,15 @@ class Driver:
                      and str((read_json(STATE / (owner['runId'] + '.json')) or {}).get('status')).lower() == 'ready')
         self.settle(expiring, SHORT_HOLD + 400)
         end = hold_view(self.attachment(owner, expiring)) or {}
-        _, retry = self.admit(owner, SHORT_HOLD, '--attachment-request-id', expiring['lineage']['originalAttachmentRequestId'])
+        retry_code, retry = self.admit(owner, SHORT_HOLD, '--attachment-request-id', expiring['lineage']['originalAttachmentRequestId'])
         self.control(owner, 'pass')
         self.settle(owner)
+        admitted_expiry = (expiring.get('admitted') or {}).get('expiresAtUtc')
         facts = {'retainedAfterAttachedFailure': listed.get('retention') == 'failure-retained'
                  and attached['runId'] in (listed.get('failureRunIds') or []),
                  'ownerUntouched': untouched, 'expiryEnd': [end.get('outcome'), end.get('endReason')],
-                 'expiryUnchanged': end.get('expiresAtUtc') == expiring['admitted']['expiresAtUtc'],
-                 'retryRefused': 'HXR036' in rule_ids(retry), 'retryReasons': reasons(retry), 'hold': end}
+                 'expiryUnchanged': admitted_expiry is not None and end.get('expiresAtUtc') == admitted_expiry,
+                 'retryRefused': retry_code != 0 and 'HXR036' in rule_ids(retry), 'retryReasons': reasons(retry), 'hold': end}
         self.close(owner)
         return facts
 
@@ -784,18 +906,20 @@ class Driver:
 
 def summarize(role, run):
     first = run.get('first') or {}
-    final = run.get('final') or first
+    final = (run['final'] or {}) if 'final' in run else first
     terminal = ('outcome', 'cause', 'recordedAt')
+    stable = all(first.get(key) is not None and first.get(key) == final.get(key) for key in terminal)
     return {'role': role, 'runId': run.get('runId'), 'environmentId': run.get('environmentId') or first.get('environmentId'),
             'attemptId': first.get('attemptId'), 'toolVersion': first.get('toolVersion'),
             'toolContentIdentity': first.get('toolContentIdentity'), 'exitCode': run.get('exitCode'),
+            'downExitCode': run.get('downExitCode'),
             'ruleIds': run.get('ruleIds', []), **{key: first.get(key) for key in terminal},
             'diagnosticIds': first.get('diagnosticIds', []), 'startup': first.get('startup'),
             'retentionAtExit': (run.get('listedAtExit') or {}).get('retention') or first.get('retention'),
             'containersAtExit': run.get('containersAtExit'), 'retention': final.get('retention'),
             'cleanup': final.get('cleanup'), 'leftovers': final.get('leftovers'), 'containersAfter': run.get('containersAfter'),
             'listedAfter': run.get('listedAfter'),
-            'firstOutcomeStable': bool(first) and all(first.get(key) == final.get(key) for key in terminal)}
+            'firstOutcomeStable': stable}
 
 
 def main(argv=None):
@@ -808,6 +932,13 @@ def main(argv=None):
     arguments = parser.parse_args(argv)
     checkout = arguments.checkout.resolve()
     work = (arguments.work or checkout.parent / (checkout.name + '-lifecycle-work')).resolve()
+    evidence = arguments.evidence.resolve()
+    for first_name, first_path, second_name, second_path in (
+            ('checkout', checkout, 'work', work),
+            ('checkout', checkout, 'evidence', evidence),
+            ('work', work, 'evidence', evidence)):
+        if first_path == second_path or first_path.is_relative_to(second_path) or second_path.is_relative_to(first_path):
+            raise SystemExit(f'--{first_name} and --{second_name} paths must be disjoint.')
     work.mkdir(parents=True, exist_ok=True, mode=0o700)
     if work.joinpath('prepared').exists() and not arguments.skip_prepare:
         shutil.rmtree(work / 'prepared')
@@ -816,7 +947,7 @@ def main(argv=None):
         signal.signal(number, signal.default_int_handler)  # Every exit path reaches the finally below.
     source, tool = driver.preflight()
     source['mappingHash'] = None if arguments.skip_prepare else driver.prepare()
-    rows, selected = [], arguments.scenario or list(SCENARIOS)
+    rows, selected = [], list(dict.fromkeys(arguments.scenario)) if arguments.scenario else list(SCENARIOS)
     refused = False
     try:
         for scenario in selected:
@@ -841,20 +972,20 @@ def main(argv=None):
         for run_id in driver.ids:
             shutil.rmtree(CONTROLS / run_id, ignore_errors=True)
     identities = {(run.get('toolVersion'), run.get('toolContentIdentity')) for row in rows for run in row['runs'] if run.get('toolContentIdentity')}
+    single_identity = len(identities) == 1 and next(iter(identities))[0] == tool['version']
     summary = {'schema': 'hexalith.platform.story-2-10-local-lifecycle.v1', 'generatedAt': now(), 'executionContext': 'local',
                'mode': 'package', 'profiles': [OWNER, ATTACHED], 'source': source,
                'tool': {**tool, 'contentIdentity': next(iter(identities))[1] if len(identities) == 1 else sorted(map(str, identities))},
                'ciRuns': list(CI_RUNS), 'deferred': 'CI part and Platform-accepted tool record wait for Story 2.14 and CiCd story 21.',
                'rows': rows, 'residue': residue,
                'passed': sum(row['verdict'] == 'passed' for row in rows), 'total': len(rows)}
-    evidence = arguments.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     (evidence / 'README.md').write_text(render(summary))
     if 'error' in residue:
         print(residue['error'], file=sys.stderr)
     clean = residue['listedIssuedRuns'] == [] and residue['issuedContainers'] == 0
-    return 0 if clean and summary['passed'] == len(rows) == len(selected) else 1
+    return 0 if clean and single_identity and summary['passed'] == len(rows) == len(selected) else 1
 
 
 if __name__ == '__main__':

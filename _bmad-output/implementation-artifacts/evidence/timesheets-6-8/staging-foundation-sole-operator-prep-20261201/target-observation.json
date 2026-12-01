@@ -1,0 +1,99 @@
+{
+  "clusterMutationPerformed": false,
+  "kubeSystemUidBeforeAndAfterMatched": true,
+  "observationAuthority": "TLS-verified read-only Kubernetes GETs and SelfSubjectReview plus local SHA-256 verification of the CA bundle, public X.509 certificate and kubectl binary. Establishes inventory identity only; approved per-stage principals and credentials remain pending.",
+  "observations": {
+    "binderServiceAccountUid": "6f745133-bbd4-485a-9e52-6ad397194987",
+    "calicoNodeImage": "docker.io/calico/node:v3.31.3",
+    "clusterRoleBindingsMatchingFirstStage": [],
+    "clusterRolesMatchingFirstStage": [],
+    "forgejoRunnerNamespacePresent": true,
+    "gatewayApiCrdsPresent": [],
+    "namespacedCrdGroups": [
+      "acme.cert-manager.io",
+      "app.k8s.io",
+      "barmancloud.cnpg.io",
+      "cert-manager.io",
+      "crd.projectcalico.org",
+      "dapr.io",
+      "hub.traefik.io",
+      "iam.kubesphere.io",
+      "kubesphere.io",
+      "postgresql.cnpg.io",
+      "tenant.kubesphere.io",
+      "traefik.io",
+      "velero.io"
+    ],
+    "node1": {
+      "allocatable": {
+        "cpu": "31600m",
+        "ephemeral-storage": "959218776Ki",
+        "memory": "127653983951",
+        "pods": "110"
+      },
+      "allocatedResources": {
+        "cpu": {
+          "limits": "62700m (198%)",
+          "requests": "13900m (43%)"
+        },
+        "ephemeral-storage": {
+          "limits": "0 (0%)",
+          "requests": "0 (0%)"
+        },
+        "memory": {
+          "limits": "84836Mi (69%)",
+          "requests": "22494Mi (18%)"
+        }
+      },
+      "kernelVersion": "7.0.0-34-generic",
+      "kubeletVersion": "v1.35.11",
+      "uid": "46d8d528-420d-4501-a6d8-12680d8a6ac6"
+    },
+    "nodeLocalDnsHostNetwork": true,
+    "nodeLocalDnsLocalIpArgPresent": true,
+    "openebsProvisionerDeploymentServiceAccount": "localpv-provisioner",
+    "priorityClasses": [
+      {
+        "name": "system-cluster-critical",
+        "value": 2000000000
+      },
+      {
+        "name": "system-node-critical",
+        "value": 2000001000
+      }
+    ],
+    "rancherNamespacesPresent": [],
+    "stagingNamespacesPresent": [],
+    "storageClasses": [
+      "openebs-hostpath",
+      "openebs-hostpath-retain"
+    ],
+    "validatingAdmissionPolicies": [],
+    "validatingAdmissionPolicyBindings": []
+  },
+  "observedFrom": "2026-12-01T22:33:52Z",
+  "publicCertificateMatchesArchivedInventoryCredential": true,
+  "selfSubjectReview": {
+    "credentialIdMatchesPublicCertSha256": true,
+    "groups": [
+      "system:authenticated"
+    ],
+    "username": "jpiquot"
+  },
+  "serverVersion": "v1.35.11",
+  "target": {
+    "attemptId": "ts68-sole-op-20261201t223357z",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "jpiquot@local",
+    "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+    "expiresAt": "2026-12-01T22:48:57Z",
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-01T22:33:57Z",
+    "server": "https://192.168.1.30:6443"
+  }
+}

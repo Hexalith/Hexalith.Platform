@@ -1,0 +1,40 @@
+{
+  "approvalGranted": false,
+  "candidateRendererSha256": "f8cae2e0fdfc336e2ee13e8ccfddc04143814fc5bd740fd22cd8f52e18d72133",
+  "clusterMutationPerformed": false,
+  "firstStageManifestRendered": false,
+  "foundationLiveAcceptance": false,
+  "platformHead": "36e806836dd86b6fd512a823ec6a4ebff9c48530",
+  "priorReconciliationChecksumVerified": true,
+  "serverDryRunPerformed": false,
+  "soleOperatorAssessment": {
+    "allDependencySourceBytesValid": true,
+    "assessExit": 2,
+    "manifestDirectoryCreated": false,
+    "planExit": 2,
+    "refusalCountAfterExpiry": 40,
+    "refusalCountInWindow": 39,
+    "renderExit": 2,
+    "replayedAtObservationTimeByteMatch": true,
+    "staleAndExpiredTargetRefusedAfterWindow": true,
+    "targetWindowClearedDuringAssessment": true,
+    "unacceptedDependencyStories": [
+      "4.1",
+      "4.3",
+      "4.28"
+    ]
+  },
+  "testSuites": {
+    "eng/staging-foundation": {
+      "failed": 0,
+      "passed": 110,
+      "skipped": 0
+    },
+    "eng/staging-secrets": {
+      "failed": 0,
+      "passed": 48,
+      "skipped": 0
+    }
+  },
+  "timesheetsStory68Qualification": "pending"
+}

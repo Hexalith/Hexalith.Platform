@@ -1,0 +1,740 @@
+{
+  "schema": "hexalith.platform.story-2-10-local-lifecycle.v1",
+  "generatedAt": "2026-12-01T23:27:52.310112+00:00",
+  "executionContext": "local",
+  "mode": "package",
+  "profiles": [
+    "lifecycle-package",
+    "attached-lifecycle-package"
+  ],
+  "source": {
+    "revision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+    "buildsRevision": "aebabdadadffa108801992253c7910f37437b115",
+    "manifestSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+    "mappingHash": "b7e8f0fc673b69dfc6e54f6e4dd37dafb11f7d7788590d4135940fcc208a6cfc"
+  },
+  "tool": {
+    "version": "6.10.0",
+    "build": "6.10.0+aebabdadadffa108801992253c7910f37437b115",
+    "contentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d"
+  },
+  "ciRuns": [
+    "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234",
+    "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372",
+    "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681"
+  ],
+  "deferred": "CI part and Platform-accepted tool record wait for Story 2.14 and CiCd story 21.",
+  "rows": [
+    {
+      "scenario": "success",
+      "startedAt": "2026-12-01T23:05:16.105266+00:00",
+      "finishedAt": "2026-12-01T23:06:43.479905+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "7e282ae1233a77bb71a00a60a94abbb3",
+          "environmentId": "7b8a36465390451fb81f5049a08856cd",
+          "attemptId": "a5559d939dde2212a8daf6adfa85b0b7",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 0,
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "recordedAt": "2026-12-01T23:06:37.8684146Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 64.9272354,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": 0,
+          "retention": "not-retained",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {},
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "failure",
+      "startedAt": "2026-12-01T23:06:43.480018+00:00",
+      "finishedAt": "2026-12-01T23:08:06.180433+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "4d3508badc2a73082f457440b36bd4d2",
+          "environmentId": "9423012df84c351f91c0fc5493a9f613",
+          "attemptId": "2c819383f95cd14874ed82a518113b5f",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 4,
+          "ruleIds": [
+            "HXI010",
+            "HXT006",
+            "HXT007"
+          ],
+          "outcome": "failed",
+          "cause": "test-failure",
+          "recordedAt": "2026-12-01T23:07:58.4989053Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 62.1022606,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": 13,
+          "retention": "released",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {},
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "startup-timeout",
+      "startedAt": "2026-12-01T23:08:06.180555+00:00",
+      "finishedAt": "2026-12-01T23:18:11.075247+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "be737fbfaf5225df26fb5d34ead3a3fa",
+          "environmentId": "eaaf0d0e0a865c07f9179886d6ea4523",
+          "attemptId": "20abf25dcf3c936c36ce3dbb1d1e916d",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 3,
+          "ruleIds": [
+            "HXR021"
+          ],
+          "outcome": "failed",
+          "cause": "startup-timeout",
+          "recordedAt": "2026-12-01T23:18:07.0157791Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 600.4931985,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": 4,
+          "retention": "released",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "startupFailureRecorded": true,
+        "failingResource": "redis",
+        "unreadyResources": [
+          "redis",
+          "eventstore",
+          "dapr-placement-mtls",
+          "dapr-scheduler-mtls",
+          "dapr-sentry",
+          "eventstore-dapr-cli",
+          "memories",
+          "memories-access-telemetry",
+          "memories-access-telemetry-clock",
+          "memories-access-telemetry-clock-dapr-cli",
+          "memories-access-telemetry-dapr-cli",
+          "memories-dapr-cli",
+          "memories-domain-service",
+          "memories-domain-service-dapr-cli",
+          "memories-graph",
+          "memories-vectors",
+          "parties",
+          "parties-dapr-cli",
+          "tenants",
+          "tenants-api",
+          "tenants-api-dapr-cli",
+          "tenants-dapr-cli"
+        ]
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "cancellation",
+      "startedAt": "2026-12-01T23:18:11.075358+00:00",
+      "finishedAt": "2026-12-01T23:19:29.707343+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "1896e5456f54de289408547777ba367a",
+          "environmentId": "c7436021c42f26667408461ef0100344",
+          "attemptId": "2f6ddb057198bc8be954ed896eaead22",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 130,
+          "ruleIds": [
+            "HXC130",
+            "HXI010"
+          ],
+          "outcome": "cancelled",
+          "cause": "run-cancelled",
+          "recordedAt": "2026-12-01T23:19:24.0019071Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 60.661668,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": 0,
+          "retention": "not-retained",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {},
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "collision",
+      "startedAt": "2026-12-01T23:19:29.707464+00:00",
+      "finishedAt": "2026-12-01T23:21:13.957432+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "f15c07fc8adde13ff923b157b9d9be3c",
+          "environmentId": "833b2ff872a7354c2525076aab8ba6c2",
+          "attemptId": "19ba5a5210c09fb14c61485e2eb3235a",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 0,
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "recordedAt": "2026-12-01T23:21:06.8588569Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 62.7454097,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": 0,
+          "retention": "not-retained",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        },
+        {
+          "role": "peer",
+          "runId": "252454f406a1c5bddcf00bb91ddfc545",
+          "environmentId": "3b31b79613df71157c3ae40b743044e2",
+          "attemptId": "69f1a11b73395545df22af6238786413",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 3,
+          "ruleIds": [
+            "HXR031"
+          ],
+          "outcome": "failed",
+          "cause": "startup-failure",
+          "recordedAt": "2026-12-01T23:21:00.9153201Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 15.8776184,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": 0,
+          "retention": "released",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "namesFirstRun": true,
+        "firstUnaffected": true,
+        "peerIssuedRuns": 1
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "owner-finish-hold",
+      "startedAt": "2026-12-01T23:21:13.957558+00:00",
+      "finishedAt": "2026-12-01T23:22:46.586808+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "c72af132f07004780d6609ceba4c77b3",
+          "environmentId": "e5136a48258c15f15f1344a365448581",
+          "attemptId": "b0ea4541d27eb8bd2846e68c6b2daf2a",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 0,
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "recordedAt": "2026-12-01T23:22:33.9105596Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 63.4097328,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": 0,
+          "retention": "not-retained",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "holdAdmitted": true,
+        "passedWhileHeld": true,
+        "cleanupPending": true,
+        "refusal": [
+          "HXR035",
+          "owner-passed"
+        ],
+        "holdEnded": true,
+        "hold": {
+          "attachedRunId": "d8dbe75be49a0b13f38d6f139d3bc6d0",
+          "originalAttachmentRequestId": "43f286403e4fd98ee597820deebcca76",
+          "requestedHoldSeconds": 600,
+          "effectiveHoldSeconds": 600,
+          "acceptedAtUtc": "2026-12-01T23:22:29.2778079+00:00",
+          "expiresAtUtc": "2026-12-01T23:32:29.2778079+00:00",
+          "endedAtUtc": "2026-12-01T23:22:39.7523701+00:00",
+          "endReason": "terminal-outcome",
+          "outcome": "passed",
+          "kind": "hold-only"
+        }
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "owner-cancel-attached",
+      "startedAt": "2026-12-01T23:22:46.586920+00:00",
+      "finishedAt": "2026-12-01T23:24:10.192288+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "db26da68b34fd3edd56d6c040614f409",
+          "environmentId": "3539471eedfd2918df94ee20fb85a339",
+          "attemptId": "a32142b72605be550413e45d87a04a8e",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 130,
+          "ruleIds": [
+            "HXC130",
+            "HXI010",
+            "HXI011",
+            "HXI013"
+          ],
+          "outcome": "cancelled",
+          "cause": "run-cancelled",
+          "recordedAt": "2026-12-01T23:24:04.5210890Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 60.9883583,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": 0,
+          "retention": "not-retained",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        },
+        {
+          "role": "attached",
+          "runId": "f2a80831ece1821338b4046175c76b22",
+          "environmentId": "3539471eedfd2918df94ee20fb85a339",
+          "attemptId": "39695b92b196d95e24cf4e9b340407fc",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 130,
+          "ruleIds": [
+            "HXC130",
+            "HXI013"
+          ],
+          "outcome": "withdrawn",
+          "cause": "owner-cancelled",
+          "recordedAt": "2026-12-01T23:24:04.8219188Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 60.9883583,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": null,
+          "retention": "not-retained",
+          "cleanup": "not-requested",
+          "leftovers": [],
+          "containersAfter": null,
+          "listedAfter": null,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "attachedEnd": [
+          "withdrawn",
+          "owner-cancelled"
+        ],
+        "hold": {
+          "attachedRunId": "f2a80831ece1821338b4046175c76b22",
+          "originalAttachmentRequestId": "98ebf4e063f294e3cdbb5ff3aa9dea22",
+          "requestedHoldSeconds": 600,
+          "effectiveHoldSeconds": 600,
+          "acceptedAtUtc": "2026-12-01T23:23:59.650811+00:00",
+          "expiresAtUtc": "2026-12-01T23:33:59.650811+00:00",
+          "endedAtUtc": "2026-12-01T23:24:04.8219188+00:00",
+          "endReason": "owner-cancelled",
+          "outcome": "withdrawn",
+          "kind": "attached-suite"
+        },
+        "withdrawnBeforeTeardown": true
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "attached-failure-expiry",
+      "startedAt": "2026-12-01T23:24:10.192398+00:00",
+      "finishedAt": "2026-12-01T23:26:25.072196+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "ce94536d4608cecc1dcc457080d14fba",
+          "environmentId": "193ae63400d0dff6fd668c8d65a07d7e",
+          "attemptId": "969b0dbf93b39d39547778aa7b9d0efe",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 0,
+          "ruleIds": [
+            "HXI005",
+            "HXI010",
+            "HXI011",
+            "HXI012"
+          ],
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "recordedAt": "2026-12-01T23:26:18.5150408Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 65.3817634,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": 13,
+          "retention": "released",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        },
+        {
+          "role": "attached",
+          "runId": "cd8f378eae2b3c243b5c41dad4266b4f",
+          "environmentId": "193ae63400d0dff6fd668c8d65a07d7e",
+          "attemptId": "699823da768fe55425325c5a89cbab6a",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 4,
+          "ruleIds": [
+            "HXI013",
+            "HXT006"
+          ],
+          "outcome": "failed",
+          "cause": "test-failure",
+          "recordedAt": "2026-12-01T23:25:36.5682706Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 65.3817634,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": null,
+          "retention": "failure-retained",
+          "cleanup": "not-requested",
+          "leftovers": [],
+          "containersAfter": null,
+          "listedAfter": null,
+          "firstOutcomeStable": true
+        },
+        {
+          "role": "expiring",
+          "runId": "c3f745922c2f738a2736c1d4ec390150",
+          "environmentId": "193ae63400d0dff6fd668c8d65a07d7e",
+          "attemptId": "f190d3149007da7d3c7720dc8069d230",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 130,
+          "ruleIds": [
+            "HXC130",
+            "HXI013"
+          ],
+          "outcome": "withdrawn",
+          "cause": "hold-expired",
+          "recordedAt": "2026-12-01T23:26:13.7530435Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 65.3817634,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "not-retained",
+          "containersAtExit": null,
+          "retention": "not-retained",
+          "cleanup": "not-requested",
+          "leftovers": [],
+          "containersAfter": null,
+          "listedAfter": null,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "retainedAfterAttachedFailure": true,
+        "ownerUntouched": true,
+        "expiryEnd": [
+          "withdrawn",
+          "expired"
+        ],
+        "expiryUnchanged": true,
+        "retryRefused": true,
+        "retryReasons": [
+          "attachment-expired"
+        ],
+        "hold": {
+          "attachedRunId": "c3f745922c2f738a2736c1d4ec390150",
+          "originalAttachmentRequestId": "c59f5906fbdd2033c6e46a258f760c79",
+          "requestedHoldSeconds": 45,
+          "effectiveHoldSeconds": 45,
+          "acceptedAtUtc": "2026-12-01T23:25:28.7530435+00:00",
+          "expiresAtUtc": "2026-12-01T23:26:13.7530435+00:00",
+          "endedAtUtc": "2026-12-01T23:26:13.7530435+00:00",
+          "endReason": "expired",
+          "outcome": "withdrawn",
+          "kind": "attached-suite"
+        }
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    },
+    {
+      "scenario": "failure-then-cancellation",
+      "startedAt": "2026-12-01T23:26:25.072307+00:00",
+      "finishedAt": "2026-12-01T23:27:51.805839+00:00",
+      "sourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+      "runs": [
+        {
+          "role": "owner",
+          "runId": "6401b147f6078ba8a1e5d70759e96b29",
+          "environmentId": "78622091b74bda8d18d27bd563f68076",
+          "attemptId": "64e908ecde8d148922819ddbe05e92de",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 130,
+          "ruleIds": [
+            "HXC130",
+            "HXI010"
+          ],
+          "outcome": "cancelled",
+          "cause": "run-cancelled",
+          "recordedAt": "2026-12-01T23:27:45.8138668Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 61.3908845,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": 13,
+          "retention": "released",
+          "cleanup": "complete",
+          "leftovers": [],
+          "containersAfter": 0,
+          "listedAfter": false,
+          "firstOutcomeStable": true
+        },
+        {
+          "role": "attached",
+          "runId": "770a794f22b9225971402e936dda9d4a",
+          "environmentId": "78622091b74bda8d18d27bd563f68076",
+          "attemptId": "aa90f67ad8e489af313397ffd93e6e63",
+          "toolVersion": "6.10.0",
+          "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+          "exitCode": 4,
+          "ruleIds": [
+            "HXI013",
+            "HXT006"
+          ],
+          "outcome": "failed",
+          "cause": "test-failure",
+          "recordedAt": "2026-12-01T23:27:45.2848505Z",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "startup": {
+            "effectiveSeconds": 600,
+            "actualDurationSeconds": 61.3908845,
+            "override": "not-overridden"
+          },
+          "retentionAtExit": "failure-retained",
+          "containersAtExit": null,
+          "retention": "failure-retained",
+          "cleanup": "not-requested",
+          "leftovers": [],
+          "containersAfter": null,
+          "listedAfter": null,
+          "firstOutcomeStable": true
+        }
+      ],
+      "facts": {
+        "attachmentUnchanged": true,
+        "retentionUnchanged": true,
+        "secondEndFirstOutcome": true,
+        "hold": {
+          "attachedRunId": "770a794f22b9225971402e936dda9d4a",
+          "originalAttachmentRequestId": "cad44f9f11a69dd7dfee24d50349ad0f",
+          "requestedHoldSeconds": 600,
+          "effectiveHoldSeconds": 600,
+          "acceptedAtUtc": "2026-12-01T23:27:38.6379368+00:00",
+          "expiresAtUtc": "2026-12-01T23:37:38.6379368+00:00",
+          "endedAtUtc": "2026-12-01T23:27:45.2848505+00:00",
+          "endReason": "terminal-outcome",
+          "outcome": "failed",
+          "kind": "attached-suite"
+        }
+      },
+      "foreign": {
+        "unchanged": true,
+        "containers": 14,
+        "listEntries": 37
+      },
+      "failedChecks": [],
+      "verdict": "passed"
+    }
+  ],
+  "residue": {
+    "listedIssuedRuns": [],
+    "issuedContainers": 0
+  },
+  "passed": 9,
+  "total": 9
+}
