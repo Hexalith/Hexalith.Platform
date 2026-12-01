@@ -1,0 +1,186 @@
+{
+  "approvalGranted": false,
+  "capacity": {
+    "allocatableCpu": null,
+    "allocatableEphemeralStorage": null,
+    "allocatableMemory": null,
+    "compositionEvidence": null,
+    "stagingUsableStorage": null
+  },
+  "decisionProvenance": {
+    "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; capacity and compatibility are unqualified.",
+    "date": "2026-11-02",
+    "instruction": "apply recommended",
+    "scope": "Additive offline definitions only; no operational authorization",
+    "source": "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md"
+  },
+  "dependencies": {
+    "4.1": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1740z-hop1/summary.md",
+        "sha256": "107550e9886349f4787103c2b157c614bcdff3ee953530d53f2062ad763401f6"
+      }
+    },
+    "4.2": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md",
+        "sha256": "1ff9bddcd25738c88651d2328124470b3d867092cd4b6cb5f6a2803cee4118d9"
+      }
+    },
+    "4.27": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json",
+        "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+      }
+    },
+    "4.28": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-28-deploy-rancher-and-register-the-existing-cluster.md",
+        "sha256": "bcb2f33c7b438d535888df8045a8503b01d0f9f87b47634357c9246c116f5ba1"
+      }
+    },
+    "4.3": {
+      "accepted": false,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md",
+        "sha256": "ead7a2bc8bb7d3e11fa319f98b4b644a8b0110cf582932261836659a536dfedb"
+      }
+    }
+  },
+  "identities": {
+    "administrator": null,
+    "applicationDeploy": null,
+    "environmentLayer": null,
+    "observer": null,
+    "qualificationEvidence": null,
+    "sharedInfrastructure": null
+  },
+  "kind": "staging-foundation-offline-candidate-v1",
+  "limitRange": {
+    "defaultLimitCpu": "500m",
+    "defaultLimitEphemeralStorage": "256Mi",
+    "defaultLimitMemory": "512Mi",
+    "defaultRequestCpu": "100m",
+    "defaultRequestEphemeralStorage": "64Mi",
+    "defaultRequestMemory": "128Mi",
+    "pvcMaxStorage": "50Gi",
+    "pvcMinStorage": "1Gi"
+  },
+  "liveAcceptance": false,
+  "liveAuthorization": null,
+  "network": {
+    "additionalFlows": null,
+    "cni": "Calico",
+    "dataServices": null,
+    "dns": {
+      "peers": null,
+      "qualificationEvidence": null,
+      "resolverAddresses": null
+    },
+    "flowReview": {
+      "backup": null,
+      "custody": null,
+      "ha": null,
+      "monitoring": null,
+      "replication": null
+    },
+    "flowReviewEvidence": null,
+    "qualificationEvidence": null
+  },
+  "priority": {
+    "productionClassName": null,
+    "productionEvidence": null,
+    "productionValue": 1000,
+    "stagingValue": -1000
+  },
+  "probe": {
+    "image": null,
+    "imageQualificationEvidence": null
+  },
+  "quotas": {
+    "application": {
+      "limitsCpu": "8",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "0",
+      "pods": "30",
+      "requestsCpu": "4",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "0"
+    },
+    "data": {
+      "limitsCpu": "8",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "12",
+      "pods": "20",
+      "requestsCpu": "4",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "100Gi"
+    }
+  },
+  "rbac": {
+    "applicationPackageResources": null,
+    "environmentConfigMaps": [
+      "data-service-tls-contract"
+    ],
+    "inventoryEvidence": null,
+    "providerResources": null
+  },
+  "storage": {
+    "administrator": null,
+    "backingDevice": null,
+    "basePath": null,
+    "binderPrincipal": null,
+    "compatibilityEvidence": null,
+    "custodyEvidence": null,
+    "deputy": null,
+    "encryptionEvidence": null,
+    "filesystem": "xfs",
+    "mountOptions": [
+      "prjquota"
+    ],
+    "parameters": {},
+    "productionBackingDevice": null,
+    "productionBasePath": null,
+    "productionStorageClassName": null,
+    "projectQuota": {
+      "data": {
+        "hardLimitGrace": "0",
+        "softLimitGrace": "0"
+      },
+      "enabled": "true",
+      "name": "XFSQuota"
+    },
+    "provisioner": "openebs.io/local",
+    "provisionerPrincipal": null,
+    "reclaimPolicy": "Retain",
+    "stagingStorageClassName": "hexalith-staging",
+    "volumeBindingMode": "WaitForFirstConsumer"
+  },
+  "target": {
+    "attemptId": "ts68-foundation-20261201t155104z",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "jpiquot@local",
+    "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+    "expiresAt": "2026-12-01T16:36:04Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-20261201/target-observation.json",
+      "sha256": "83219056ba009781390be2150da71eb072de61c1ab7476d0891526804a972d95"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-01T15:51:04Z",
+    "server": "https://192.168.1.30:6443"
+  }
+}
