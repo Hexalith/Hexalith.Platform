@@ -3184,3 +3184,10 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-8-timesheets-staging-composition.md`
   summary: Verify private Timesheets Release receiver readiness and admission against the production EventStore catalog in the authorized Story 6.8 stage.
   evidence: The pinned EventStore SDK registers a Development-only default trust validator, and the Timesheets Release fixture substitutes catalog and gateway dependencies. The EventStore and Timesheets owners must supply supported production trust, independent observations and committed activation, then observe private readiness and receiver behavior before and after commitment.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-ir-2026-12-01-2-close-eventstore-publication-authority-gap.md`
+  summary: Reconcile pre-existing `Hexalith.Platform.Agents.Host*` consumer-inventory failure in hosted `tuple-ci.yml` (`Verify automatic source release controls`).
+  evidence: Hosted `Platform tuple CI preflight` Run `46704152930` on `3176ef63` (and Run `46702986271` on `594beee5`) passed `resolve-sources` and `host-evidence` but failed in `tuple` (`Verify automatic source release controls` / `test_exact_consumer_inventory_does_not_implicitly_admit_new_platform_projects` on `Hexalith.Platform.Agents.Host`, `Hexalith.Platform.Agents.Host.Tests`, and `Hexalith.Platform.Agents.UiHost`), blocking hosted tuple-CI acceptance independently of the EventStore `d118c1f86` pin.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ir-2026-12-01-2-close-eventstore-publication-authority-gap.md`
+  summary: Update the stale top summary paragraph in `docs/implementation/story-4-17-next-candidate-intake.md` (lines 3–8) to match PR #63's recorded Phase A Attempt 2 12/12 PASS.
+  evidence: Lines 3–8 of `docs/implementation/story-4-17-next-candidate-intake.md` still reference the superseded `EventStore d8f53d92d` gitlink and pending hosted dispatch even though commit `d91e33b0` (PR #63) recorded Hosted Attempt 2 Run `46700491285` as 12/12 PASS at line 1118.
