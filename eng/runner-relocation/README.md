@@ -12,9 +12,48 @@ Select a new dedicated evidence root outside every Git checkout and existing rec
 python3 eng/runner-relocation/prepare.py prepare \
   --evidence-root "$RUNNER_RELOCATION_EVIDENCE_ROOT" \
   --attempt-id "$RUNNER_RELOCATION_ATTEMPT_ID" --operator "$RUNNER_RELOCATION_OPERATOR"
-python3 -m unittest discover -s eng/runner-relocation -p 'test_*.py'
+python3 -B -m unittest discover -s eng/runner-relocation -p 'test_*.py' -v
 git diff --check
 ```
+
+## Read-only cluster observer and in-job isolation probe
+
+Collect a strictly read-only, Secret-free Kubernetes source, storage, RBAC, and cluster-side route observation (never queries Kubernetes `Secret` objects and never mutates resources):
+
+```bash
+python3 -B eng/runner-relocation/collect_source.py \
+  --output /path/to/sanitized-source-observation.json
+```
+
+`collect_source.py` separates runner-owned RBAC from shared cluster group bindings (such as `calico-tiered-policy-passthrough` bound to `system:authenticated`, marked `doNotDeleteSharedClusterRbac: true`) so source removal never deletes shared cluster RBAC. Host-side DNS aliases, IPv6 AAAA records, load-balancer/VIP routes, bastion/tunnel routes, and HTTP(S)/SOCKS proxy paths remain marked incomplete until measured from the isolated external host.
+
+Inside a Forgejo CI job container on the external runner host, run the stdlib-only isolation and absent-credential probe against the complete route inventory:
+
+```bash
+python3 -B eng/runner-relocation/probe_isolation.py \
+  --route-inventory /path/to/route-inventory.json \
+  --attempt-id "$RUNNER_RELOCATION_ATTEMPT_ID" \
+  --job-id "$FORGEJO_JOB_ID" \
+  --host-id "$RUNNER_TARGET_HOST_ID" \
+  --runner-instance-id "$RUNNER_INSTANCE_ID" \
+  --output /path/to/probe-result.json
+```
+
+`probe_isolation.py` probes every concrete inventoried route for `api-discovery` (`/version`), `namespace-listing` (`/api/v1/namespaces`), and `service-access` (TCP/TLS/proxy), fails closed (exit code 2) on any HTTP response (including `401`/`403`) or detected ServiceAccount/kubeconfig/env/cloud credential surface without ever recording secret values, and flags `dns-failure`/`timeout` outcomes as requiring contemporaneous firewall/proxy/audit event supplementation.
+
+## Offline evidence bundle verification
+
+Verify a signed private evidence bundle offline at each relocation gate (`target-placement`, `pre-cutover`, `post-cutover`, or `final`):
+
+```bash
+python3 -B eng/runner-relocation/prepare.py check-bundle \
+  --bundle "$RUNNER_RELOCATION_EVIDENCE_ROOT/evidence/epic-4/4-3/$RUNNER_RELOCATION_ATTEMPT_ID" \
+  --stage final \
+  --allowed-signers "$RUNNER_RELOCATION_ALLOWED_SIGNERS" \
+  --principal "$RUNNER_RELOCATION_ADMINISTRATOR"
+```
+
+`check-bundle` verifies SSH signatures, trust/verifier digest stability, sensitive-field/value absence, freshness, all five Administrator decisions, target non-co-residency (refusing `node1`, `192.168.1.30`, and any cluster node identity), VM underlying-host attestation, non-overlapping validation vs production labels, complete route category coverage and measured-absence accounting, strict probe refusal (failing HTTP `401`/`403` and unbound `dns-failure`/`timeout`), job-matrix coverage across validation/normal-trigger/post-removal runs, quiescence, old-runner revocation and denial proofs, secure storage erasure (refusing Kubernetes `Delete` reclaim policy as erasure proof), independent provider-side residual checks, exact deleted UIDs, namespace and old-image absence, and exact byte SHA-256 bindings in `runner-relocation-result.json`. Offline verification always reports `mutationAuthorized: false`, `operationalAcceptance: false`, and `complete: false`.
 
 This creates `evidence/epic-4/4-3/<attempt-id>/` under the private root, records story/context/inventory/tool/test/runbook hashes and writes unsigned pending templates. Unknown identities, digests, window, policies and proofs remain null or empty; `accepted`, `mutationAuthorized`, `operationalAcceptance` and `complete` remain false. Preserve this preparation attempt. Create a separate operational attempt for fresh measured evidence and approvals. Never overwrite a failed or superseded record. Commit only a reviewed sanitized summary and digests, not private operational records or credentials.
 

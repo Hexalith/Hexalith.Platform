@@ -143,10 +143,20 @@ class SourceCheckpointTests(unittest.TestCase):
             self.check()
 
     def test_sensitive_fields_are_rejected_without_echoing_values(self):
-        for field in ('registrationToken', 'kubeconfig', 'registry_credentials', 'stringData'):
+        for field in ('registrationToken', 'kubeconfig', 'registry_credentials', 'stringData', 'bearerToken'):
             current = copy.deepcopy(self.current)
             self.current[field] = 'fixture-sensitive-value'
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, '^prohibited-evidence-field$'):
+                self.check()
+            self.current = current
+        for val in (
+            'Bearer fixture-token-value',
+            'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2lnbmF0dXJlMTIz',
+            'client-certificate-data: LS0tLS1',
+        ):
+            current = copy.deepcopy(self.current)
+            self.current['note'] = val
+            with self.subTest(val=val[:16]), self.assertRaisesRegex(ValueError, '^prohibited-evidence-value$'):
                 self.check()
             self.current = current
 
@@ -232,11 +242,120 @@ class CustodyTests(unittest.TestCase):
             prepare.signed_input(record, prepare.PROJECT, trust, 'fixture-admin', tool)
         for body, error in ((b'{"story":"4.3","story":"other"}', 'duplicate-json-key'),
                             (b'{"value":NaN}', 'nonfinite-json'),
+                            (b'{not valid json', 'invalid-json'),
                             (b'{"registrationToken":"fixture"}', 'prohibited-evidence-field')):
             record.write_bytes(body)
             sign()
-            with self.subTest(body=body), self.assertRaisesRegex(ValueError, error):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, f'^{error}$'):
                 prepare.signed_input(record, prepare.PROJECT, trust, 'fixture-admin', tool)
+
+    def test_identifier_disallows_slash_and_repo_ref_rejects_dotdot(self):
+        self.assertFalse(prepare.identifier('org/repo'))
+        self.assertFalse(prepare.identifier('../escape'))
+        self.assertTrue(prepare.repo_ref('hexalith/platform'))
+        self.assertTrue(prepare.repo_ref('refs/heads/main'))
+        self.assertFalse(prepare.repo_ref('hexalith/../secret'))
+        self.assertFalse(prepare.repo_ref('hexalith//platform'))
+
+    def test_prepare_fails_closed_when_source_file_missing(self):
+        orig = prepare.SOURCES
+        prepare.SOURCES = (*orig, Path('eng/runner-relocation/nonexistent-file.py'))
+        try:
+            with self.assertRaises(FileNotFoundError):
+                prepare.prepare(prepare.PROJECT, self.root / 'custody', 'fixture-missing', 'operator')
+        finally:
+            prepare.SOURCES = orig
+
+    @unittest.skipUnless(shutil.which('ssh-keygen'), 'SSH signing verifier unavailable')
+    def test_cli_check_source_passes_valid_and_rejects_expired_or_tampered(self):
+        import sys
+        key = self.root / 'cli-key'
+        tool = shutil.which('ssh-keygen')
+        subprocess.run([tool, '-q', '-t', 'ed25519', '-N', '', '-f', str(key)],
+                       check=True, capture_output=True)
+        trust = self.root / 'allowed_signers'
+        prepare.write_new(trust, ('fixture-admin ' + Path(str(key) + '.pub').read_text()).encode())
+
+        now = datetime.now(timezone.utc)
+        source = {
+            'clusterUid': 'fixture-cluster',
+            'namespace': {'name': 'forgejo-runner', 'uid': 'ns-1', 'resourceVersion': '10', 'configSha256': 'a' * 64},
+            'deployment': {'name': 'forgejo-runner', 'uid': 'dep-1', 'resourceVersion': '20',
+                           'configSha256': 'b' * 64, 'podTemplateSha256': 'c' * 64},
+            'registeredRunnerId': 'runner-1',
+            'runnerConfigSha256': 'd' * 64,
+        }
+        common = {'story': '4.3', 'attemptId': 'cli-attempt', 'expiresAt': (now + timedelta(seconds=300)).isoformat()}
+        baseline = {**common, 'capturedAt': (now - timedelta(seconds=120)).isoformat(), 'source': source}
+
+        def write_signed(name, obj):
+            p = self.root / name
+            sig = Path(str(p) + '.sig')
+            if p.exists():
+                p.unlink()
+            if sig.exists():
+                sig.unlink()
+            data = prepare.canonical(obj)
+            prepare.write_new(p, data)
+            subprocess.run([tool, '-Y', 'sign', '-f', str(key), '-n', prepare.NAMESPACE, str(p)],
+                           check=True, capture_output=True)
+            sig.chmod(0o600)
+            return p, prepare.digest(data)
+
+        p_base, base_hash = write_signed('baseline.json', baseline)
+        decisions = {
+            **common,
+            'capturedAt': (now - timedelta(seconds=60)).isoformat(),
+            'accepted': True,
+            'sourceBaselineSha256': base_hash,
+            'approvedPhases': list(prepare.PHASES),
+            'operatorIds': ['fixture-op'],
+            'checkpointMaxAgeSeconds': 60,
+            'cutoverWindow': {
+                'startsAt': (now - timedelta(seconds=300)).isoformat(),
+                'endsAt': (now + timedelta(seconds=300)).isoformat(),
+            },
+        }
+        p_dec, _ = write_signed('decisions.json', decisions)
+        checkpoint = {
+            **common,
+            'collectionStartedAt': (now - timedelta(seconds=10)).isoformat(),
+            'activeJobsObservedAt': (now - timedelta(seconds=7)).isoformat(),
+            'capturedAt': (now - timedelta(seconds=5)).isoformat(),
+            'phase': 'revoke-credentials',
+            'operator': 'fixture-op',
+            'source': source,
+            'activeJobsReadable': True,
+            'activeJobIds': [],
+            'deploymentPresent': True,
+        }
+        p_cp, _ = write_signed('checkpoint.json', checkpoint)
+
+        cmd = [
+            sys.executable, str(prepare.PROJECT / 'eng/runner-relocation/prepare.py'),
+            'check-source',
+            '--baseline', str(p_base),
+            '--decisions', str(p_dec),
+            '--checkpoint', str(p_cp),
+            '--allowed-signers', str(trust),
+            '--principal', 'fixture-admin',
+            '--ssh-keygen', tool,
+            '--phase', 'revoke-credentials',
+        ]
+        ok = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        self.assertEqual(0, ok.returncode, ok.stdout + ok.stderr)
+        payload = json.loads(ok.stdout)
+        self.assertEqual('passed', payload['signatureVerification'])
+        self.assertEqual(prepare.file_digest(trust), payload['allowedSignersSha256'])
+        self.assertEqual(prepare.file_digest(tool), payload['signatureVerifierSha256'])
+        self.assertFalse(payload['mutationAuthorized'])
+
+        # Expired checkpoint fails closed with exit 2
+        expired_cp = copy.deepcopy(checkpoint)
+        expired_cp['expiresAt'] = (now - timedelta(seconds=1)).isoformat()
+        write_signed('checkpoint.json', expired_cp)
+        bad = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        self.assertEqual(2, bad.returncode)
 
 
 if __name__ == '__main__':

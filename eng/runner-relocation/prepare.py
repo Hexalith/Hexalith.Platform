@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Story 4.3 private preparation and signed source-drift checks; no remote operations."""
+"""Story 4.3 private preparation, source-drift guards, and offline evidence verification.
+
+This module never provisions hosts, installs software, contacts Forgejo/Kubernetes,
+runs jobs, revokes credentials, erases storage, or deletes resources. Passing any
+offline check verifies signatures and internal consistency only; it never authorizes
+a live mutation or establishes operational acceptance.
+"""
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -14,18 +20,35 @@ import subprocess
 PROJECT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path('_bmad-output/implementation-artifacts')
 STORY = ARTIFACTS / '4-3-relocate-the-privileged-forgejo-runner.md'
-SOURCES = (STORY, ARTIFACTS / 'epic-4-context.md',
-           ARTIFACTS / 'evidence/epic-4/initial-cluster-inventory.md',
-           Path('eng/runner-relocation/prepare.py'), Path('eng/runner-relocation/test_prepare.py'),
-           Path('eng/runner-relocation/README.md'))
+SOURCES = (
+    STORY,
+    ARTIFACTS / 'epic-4-context.md',
+    ARTIFACTS / 'evidence/epic-4/initial-cluster-inventory.md',
+    Path('eng/runner-relocation/prepare.py'),
+    Path('eng/runner-relocation/verify_evidence.py'),
+    Path('eng/runner-relocation/collect_source.py'),
+    Path('eng/runner-relocation/probe_isolation.py'),
+    Path('eng/runner-relocation/test_prepare.py'),
+    Path('eng/runner-relocation/test_verify_evidence.py'),
+    Path('eng/runner-relocation/test_collect_and_probe.py'),
+    Path('eng/runner-relocation/README.md'),
+)
 PHASES = ('disable-scheduling', 'revoke-credentials', 'delete-resources', 'delete-namespace')
+BUNDLE_STAGES = ('target-placement', 'pre-cutover', 'post-cutover', 'final')
 NAMESPACE = 'hexalith-runner-relocation'
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.@:-]{0,127}')
+REPO_REF = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.@:/-]{0,127}')
 SHA = re.compile(r'[0-9a-f]{64}')
-FORBIDDEN = {'token', 'registrationtoken', 'jobsecret', 'password', 'credentials',
-             'registrycredentials', 'kubeconfig', 'kubeconfigcontent', 'secretdata',
-             'authorization', 'cookie', 'headers', 'responsebody', 'data', 'stringdata',
-             'clientsecret', 'privatekey', 'serviceaccounttoken', 'certificate'}
+OCI_DIGEST = re.compile(r'sha256:[0-9a-f]{64}')
+JWT_PATTERN = re.compile(r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b')
+FORBIDDEN = {
+    'token', 'registrationtoken', 'jobsecret', 'password', 'credentials',
+    'registrycredentials', 'kubeconfig', 'kubeconfigcontent', 'secretdata',
+    'authorization', 'cookie', 'headers', 'responsebody', 'data', 'stringdata',
+    'clientsecret', 'privatekey', 'serviceaccounttoken', 'certificate',
+    'bearertoken', 'accesstoken', 'refreshtoken', 'idtoken', 'apikey',
+    'secretvalue', 'secretkey', 'envvalues', 'filecontents',
+}
 
 
 def require(condition, reason):
@@ -37,6 +60,10 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def file_digest(path):
+    return digest(Path(path).read_bytes())
+
+
 def canonical(record):
     return (json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + '\n').encode()
 
@@ -45,8 +72,22 @@ def identifier(value):
     return isinstance(value, str) and ID.fullmatch(value) is not None
 
 
+def repo_ref(value):
+    return (
+        isinstance(value, str)
+        and REPO_REF.fullmatch(value) is not None
+        and '..' not in value
+        and not value.endswith('/')
+        and '//' not in value
+    )
+
+
 def sha(value):
     return isinstance(value, str) and SHA.fullmatch(value) is not None
+
+
+def oci_digest(value):
+    return isinstance(value, str) and OCI_DIGEST.fullmatch(value) is not None
 
 
 def timestamp(value):
@@ -82,52 +123,172 @@ def write_new(path, data):
 
 
 def templates(attempt, operator, hashes):
-    common = {'story': '4.3', 'attemptId': attempt, 'operator': operator,
-              'capturedAt': None, 'expiresAt': None, 'accepted': False}
-    source = {'clusterUid': None, 'namespace': {'name': 'forgejo-runner', 'uid': None,
-              'resourceVersion': None, 'configSha256': None},
-              'deployment': {'name': 'forgejo-runner', 'uid': None, 'resourceVersion': None,
-              'podTemplateSha256': None, 'configSha256': None},
-              'registeredRunnerId': None, 'runnerConfigSha256': None}
+    common = {
+        'schemaVersion': 1,
+        'story': '4.3',
+        'attemptId': attempt,
+        'operator': operator,
+        'capturedAt': None,
+        'expiresAt': None,
+        'accepted': False,
+    }
+    source = {
+        'clusterUid': None,
+        'clusterNodes': [],
+        'namespace': {
+            'name': 'forgejo-runner',
+            'uid': None,
+            'resourceVersion': None,
+            'configSha256': None,
+        },
+        'deployment': {
+            'name': 'forgejo-runner',
+            'uid': None,
+            'resourceVersion': None,
+            'podTemplateSha256': None,
+            'configSha256': None,
+            'imageDigests': [],
+        },
+        'registeredRunnerId': None,
+        'runnerConfigSha256': None,
+        'serviceAccount': {'name': 'forgejo-runner', 'uid': None},
+        'runnerOwnedConfigMaps': [],
+        'runnerOwnedSecrets': [],
+        'runnerOwnedRbac': [],
+        'storageClaims': [],
+    }
     records = {
-        'attempt.json': {**common, 'classification': 'local preparation only',
-            'sourceHashes': hashes, 'source': source, 'targetHostId': None,
+        'attempt.json': {
+            **common,
+            'classification': 'local preparation only',
+            'sourceHashes': hashes,
+            'source': source,
+            'targetHostId': None,
             'cutoverWindow': {'startsAt': None, 'endsAt': None},
-            'mutationAuthorized': False, 'operationalAcceptance': False, 'complete': False},
-        'administrator-decisions.json': {**common, 'sourceBaselineSha256': None,
-            'operatorIds': [], 'checkpointMaxAgeSeconds': 60, 'approvedPhases': [],
+            'mutationAuthorized': False,
+            'operationalAcceptance': False,
+            'complete': False,
+        },
+        'administrator-decisions.json': {
+            **common,
+            'sourceBaselineSha256': None,
+            'operatorIds': [],
+            'checkpointMaxAgeSeconds': 60,
+            'approvedPhases': [],
             'cutoverWindow': {'startsAt': None, 'endsAt': None},
-            'hostOwner': None, 'targetHostId': None, 'hardeningPolicyReference': None,
-            'patchingEncryptionBackupPolicyReference': None, 'networkZone': None,
-            'egressPolicyReference': None, 'clusterRouteInventorySha256': None,
-            'runnerVersion': None, 'runnerArtifactSha256': None,
-            'runtimeVersion': None, 'runtimeArtifactSha256': None,
-            'validationLabel': None, 'productionLabels': [], 'approvedJobMatrix': [],
+            'hostOwner': None,
+            'targetHostId': None,
+            'hardeningPolicyReference': None,
+            'patchingEncryptionBackupPolicyReference': None,
+            'networkZone': None,
+            'egressPolicyReference': None,
+            'clusterRouteInventorySha256': None,
+            'runnerVersion': None,
+            'runnerArtifactSha256': None,
+            'runtimeVersion': None,
+            'runtimeArtifactSha256': None,
+            'validationLabel': None,
+            'productionLabels': [],
+            'approvedJobMatrix': [],
             'secretStoreEnrollmentRotationReference': None,
-            'cachePolicy': 'disposable', 'storageEraseAndResidualCheckReference': None},
+            'cachePolicy': 'disposable',
+            'cacheMigrationExceptionReference': None,
+            'storageEraseAndResidualCheckReference': None,
+        },
         'source-baseline.json': {**common, 'source': source},
-        'target-host-attestation.json': {**common, 'hostIdentity': None, 'owner': None,
-            'nonCoResidencyChecks': [], 'hardeningChecks': [],
-            'networkPolicyFirewallConfigSha256': None, 'approvedInstallationPins': None,
-            'credentialEnrollmentReference': None},
-        'external-runner-job-matrix.json': {**common, 'hostId': None, 'runnerInstanceId': None,
-            'validationLabelRuns': [], 'normalTriggerRuns': [], 'postRemovalRuns': []},
-        'cluster-isolation-proof.json': {**common, 'hostId': None, 'runnerInstanceId': None,
-            'routeInventory': [], 'jobContainerProbes': [], 'absentCredentialChecks': [],
-            'networkProxyAuditEvents': [], 'postRemovalProbes': []},
-        'source-removal.json': {**common, 'sourceRevalidations': [], 'quiescence': None,
-            'credentialRevocationChecks': [], 'configurationPreservation': None,
-            'deletedResourceIdentities': [], 'namespaceAbsence': None, 'oldImageAbsence': None,
-            'storageInventory': [], 'secureErasureReceipts': [],
-            'providerResidualChecks': [], 'postRemovalJobResults': []},
-        'runner-relocation-result.json': {**common, 'evidenceSha256': {},
-            'mutationAuthorized': False, 'operationalAcceptance': False, 'complete': False},
+        'target-host-attestation.json': {
+            **common,
+            'hostIdentity': None,
+            'hostAddresses': [],
+            'hostType': None,
+            'owner': None,
+            'networkZone': None,
+            'nonCoResidencyChecks': [],
+            'hardeningChecks': [],
+            'adminOperators': [],
+            'networkPolicyFirewallConfigSha256': None,
+            'approvedInstallationPins': {
+                'runnerVersion': None,
+                'runnerArtifactSha256': None,
+                'runtimeVersion': None,
+                'runtimeArtifactSha256': None,
+            },
+            'credentialEnrollment': {
+                'reference': None,
+                'secretStoreIssued': False,
+                'sourceSecretCopied': None,
+                'kubeconfigPresent': None,
+                'serviceAccountTokenPresent': None,
+                'clusterCertificatePresent': None,
+                'cloudClusterCredentialPresent': None,
+                'kubernetesSecretMounted': None,
+            },
+            'cacheHandling': {
+                'policy': 'disposable',
+                'sourcePvcMountedOrCopied': None,
+                'exceptionApprovalReference': None,
+                'scanPassed': None,
+                'scanEvidenceSha256': None,
+            },
+        },
+        'external-runner-job-matrix.json': {
+            **common,
+            'hostId': None,
+            'runnerInstanceId': None,
+            'validationLabelRuns': [],
+            'normalTriggerRuns': [],
+            'postRemovalRuns': [],
+        },
+        'cluster-isolation-proof.json': {
+            **common,
+            'hostId': None,
+            'runnerInstanceId': None,
+            'routeInventorySha256': None,
+            'routeInventory': [],
+            'jobContainerProbes': [],
+            'absentCredentialChecks': [],
+            'networkProxyAuditEvents': [],
+            'postRemovalProbes': [],
+        },
+        'source-removal.json': {
+            **common,
+            'sourceRevalidations': {},
+            'quiescence': None,
+            'credentialRevocationChecks': [],
+            'configurationPreservation': None,
+            'deletedResourceIdentities': [],
+            'namespaceAbsence': None,
+            'oldImageAbsence': None,
+            'noPrivilegedCiWorkloadOnNode1': None,
+            'storageInventory': [],
+            'secureErasureReceipts': [],
+            'providerResidualChecks': [],
+            'postRemovalJobResults': [],
+        },
+        'runner-relocation-result.json': {
+            **common,
+            'evidenceSha256': {},
+            'independentReviewAccepted': False,
+            'reviewerPrincipal': None,
+            'stopConditionsViolated': [],
+            'inClusterRunnerReopened': False,
+            'mutationAuthorized': False,
+            'operationalAcceptance': False,
+            'complete': False,
+        },
     }
     for phase in PHASES:
-        records[f'{phase}-checkpoint.json'] = {**common, 'phase': phase, 'source': source,
-            'collectionStartedAt': None, 'activeJobsObservedAt': None,
-            'activeJobsReadable': False, 'activeJobIds': [], 'deploymentPresent': None,
-            'sourceDeletionReceipt': None}
+        records[f'{phase}-checkpoint.json'] = {
+            **common,
+            'phase': phase,
+            'source': source,
+            'collectionStartedAt': None,
+            'activeJobsObservedAt': None,
+            'activeJobsReadable': False,
+            'activeJobIds': [],
+            'deploymentPresent': None,
+            'sourceDeletionReceipt': None,
+        }
     return records
 
 
@@ -162,6 +323,7 @@ def prepare(project, root, attempt, operator):
 def no_sensitive_fields(value):
     if isinstance(value, dict):
         for name, child in value.items():
+            require(isinstance(name, str), 'invalid-evidence-record')
             require(name.lower().replace('_', '').replace('-', '') not in FORBIDDEN,
                     'prohibited-evidence-field')
             no_sensitive_fields(child)
@@ -169,8 +331,17 @@ def no_sensitive_fields(value):
         for child in value:
             no_sensitive_fields(child)
     elif isinstance(value, str):
-        require('-----BEGIN ' not in value and 'k8s-aws-v1.' not in value,
-                'prohibited-evidence-value')
+        lowered = value.lower()
+        require(
+            '-----begin ' not in lowered
+            and 'k8s-aws-v1.' not in value
+            and 'bearer ' not in lowered
+            and 'client-certificate-data:' not in lowered
+            and 'client-key-data:' not in lowered
+            and 'certificate-authority-data:' not in lowered
+            and JWT_PATTERN.search(value) is None,
+            'prohibited-evidence-value',
+        )
 
 
 def unique_object(pairs):
@@ -185,18 +356,31 @@ def reject_constant(value):
     raise ValueError('nonfinite-json')
 
 
+def ssh_verifier_path(tool):
+    tool = Path(tool)
+    require(tool.is_absolute() and tool.is_file() and os.access(tool, os.X_OK),
+            'absolute-local-ssh-keygen-required')
+    return tool
+
+
 def signed_input(path, project, trust, principal, tool):
     path = private_path(path, project, file=True)
     signature = private_path(str(path) + '.sig', project, file=True)
     trust = private_path(trust, project, file=True)
-    tool = Path(tool)
-    require(tool.is_absolute() and tool.is_file() and os.access(tool, os.X_OK),
-            'absolute-local-ssh-keygen-required')
+    tool = ssh_verifier_path(tool)
     data = path.read_bytes()
-    verified = subprocess.run([str(tool), '-Y', 'verify', '-f', str(trust), '-I', principal,
-        '-n', NAMESPACE, '-s', str(signature)], input=data, capture_output=True, timeout=30)
+    verified = subprocess.run(
+        [str(tool), '-Y', 'verify', '-f', str(trust), '-I', principal,
+         '-n', NAMESPACE, '-s', str(signature)],
+        input=data,
+        capture_output=True,
+        timeout=30,
+    )
     require(verified.returncode == 0, 'unverified-evidence-signature')
-    record = json.loads(data, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    try:
+        record = json.loads(data, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except json.JSONDecodeError:
+        raise ValueError('invalid-json') from None
     require(isinstance(record, dict), 'invalid-evidence-record')
     no_sensitive_fields(record)
     return record, digest(data)
@@ -263,19 +447,27 @@ def check_source(baseline, decisions, current, baseline_hash, phase, clock):
                 'missing-exact-source-deletion-lineage')
     else:
         require(current.get('deploymentPresent') is True, 'source-deployment-not-present')
-    return {'story': '4.3', 'attemptId': current['attemptId'], 'phase': phase,
-            'sourceCheckpointConsistent': True,
-            'mutationAuthorized': False, 'operationalAcceptance': False, 'complete': False}
+    return {
+        'story': '4.3',
+        'attemptId': current['attemptId'],
+        'phase': phase,
+        'sourceCheckpointConsistent': True,
+        'mutationAuthorized': False,
+        'operationalAcceptance': False,
+        'complete': False,
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    create = commands.add_parser('prepare')
+
+    create = commands.add_parser('prepare', help='Create unsigned pending templates outside Git')
     create.add_argument('--evidence-root', required=True)
     create.add_argument('--attempt-id', required=True)
     create.add_argument('--operator', required=True)
-    check = commands.add_parser('check-source')
+
+    check = commands.add_parser('check-source', help='Verify signed baseline, decisions, and phase checkpoint')
     check.add_argument('--baseline', required=True)
     check.add_argument('--decisions', required=True)
     check.add_argument('--checkpoint', required=True)
@@ -283,21 +475,65 @@ def main():
     check.add_argument('--principal', required=True)
     check.add_argument('--ssh-keygen', default='/usr/bin/ssh-keygen')
     check.add_argument('--phase', required=True, choices=PHASES)
+
+    bundle = commands.add_parser('check-bundle', help='Verify signed Story 4.3 evidence bundle offline')
+    bundle.add_argument('--bundle', required=True)
+    bundle.add_argument('--stage', required=True, choices=BUNDLE_STAGES)
+    bundle.add_argument('--allowed-signers', required=True)
+    bundle.add_argument('--principal', required=True)
+    bundle.add_argument('--ssh-keygen', default='/usr/bin/ssh-keygen')
+
     args = parser.parse_args()
     try:
         if args.command == 'prepare':
             directory = prepare(PROJECT, args.evidence_root, args.attempt_id, args.operator)
-            print(json.dumps({'directory': str(directory), 'mutationAuthorized': False,
-                              'operationalAcceptance': False, 'complete': False}))
-        else:
-            records = [signed_input(p, PROJECT, args.allowed_signers, args.principal, args.ssh_keygen)
-                       for p in (args.baseline, args.decisions, args.checkpoint)]
-            result = check_source(records[0][0], records[1][0], records[2][0],
-                                  records[0][1], args.phase, datetime.now(timezone.utc))
+            print(json.dumps({
+                'directory': str(directory),
+                'mutationAuthorized': False,
+                'operationalAcceptance': False,
+                'complete': False,
+            }))
+        elif args.command == 'check-source':
+            trust_sha = file_digest(private_path(args.allowed_signers, PROJECT, file=True))
+            tool_sha = file_digest(ssh_verifier_path(args.ssh_keygen))
+            records = []
+            for p in (args.baseline, args.decisions, args.checkpoint):
+                records.append(signed_input(p, PROJECT, args.allowed_signers, args.principal, args.ssh_keygen))
+                require(
+                    file_digest(args.allowed_signers) == trust_sha
+                    and file_digest(ssh_verifier_path(args.ssh_keygen)) == tool_sha,
+                    'signature-trust-or-verifier-drift',
+                )
+            start_clock = datetime.now(timezone.utc)
+            result = check_source(
+                records[0][0], records[1][0], records[2][0],
+                records[0][1], args.phase, start_clock,
+            )
+            completion_clock = datetime.now(timezone.utc)
+            for rec, _ in records:
+                require(timestamp(rec['capturedAt']) <= completion_clock < timestamp(rec['expiresAt']),
+                        'stale-or-future-evidence')
             result['signatureVerification'] = 'passed'
-            result['verifiedRecordSha256'] = dict(zip(('baseline', 'decisions', 'checkpoint'),
-                                                      (record[1] for record in records)))
+            result['allowedSignersSha256'] = trust_sha
+            result['signatureVerifierSha256'] = tool_sha
+            result['verifiedRecordSha256'] = dict(zip(
+                ('baseline', 'decisions', 'checkpoint'),
+                (record[1] for record in records),
+            ))
             print(json.dumps(result))
+        else:
+            import verify_evidence
+            result = verify_evidence.check_bundle(
+                bundle_dir=args.bundle,
+                stage=args.stage,
+                allowed_signers=args.allowed_signers,
+                principal=args.principal,
+                ssh_keygen=args.ssh_keygen,
+                project=PROJECT,
+            )
+            print(canonical(result).decode(), end='')
+            if result['failures']:
+                raise SystemExit(2)
     except (ValueError, OSError, UnicodeError, RecursionError, subprocess.SubprocessError):
         parser.exit(2, 'Runner relocation preparation/check failed; no mutation is authorized.\n')
 

@@ -1,0 +1,1183 @@
+#!/usr/bin/env python3
+"""Fail-closed offline evidence bundle verifier for Story 4.3 (Forgejo runner relocation).
+
+Verifies SSH signatures, trust/verifier digest stability, schema completeness,
+chronology, cross-artifact bindings, and Story 4.3 stop conditions. Passing checks
+prove signature and internal consistency only; they never authorize live mutation
+or establish operational acceptance.
+"""
+from datetime import datetime, timezone
+import ipaddress
+from pathlib import Path
+import re
+import subprocess
+
+import prepare
+
+
+REQUIRED_JOB_STEPS = (
+    'checkout',
+    'dependency-restore',
+    'build',
+    'unit-tests',
+    'container-build',
+    'digest-push-pull',
+)
+REQUIRED_NON_CORESIDENCY_CHECKS = (
+    'not-node1',
+    'not-designated-cluster-node',
+    'no-staging-or-production-executor',
+    'no-module-code-sandbox',
+)
+REQUIRED_HARDENING_CHECKS = (
+    'host-encryption',
+    'os-patching',
+    'audit-logging',
+    'container-isolation-mode',
+    'named-operator-access-only',
+)
+REQUIRED_ROUTE_CATEGORIES = (
+    'control-plane-endpoint',
+    'dns-alias-and-answers',
+    'api-ipv4-or-ipv6',
+    'load-balancer-or-vip',
+    'node-address',
+    'service-cidr',
+    'pod-cidr',
+    'management-bastion-or-tunnel',
+    'proxy-path',
+)
+MANDATORY_CONCRETE_ROUTE_CATEGORIES = {
+    'control-plane-endpoint',
+    'node-address',
+    'service-cidr',
+    'pod-cidr',
+}
+REQUIRED_PROBE_TYPES = ('api-discovery', 'namespace-listing', 'service-access')
+ALLOWED_REFUSAL_OUTCOMES = {
+    'connection-refused',
+    'network-unreachable',
+    'host-unreachable',
+    'reset-by-firewall',
+    'proxy-denied',
+    'dns-failure',
+    'timeout',
+}
+AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES = {'dns-failure', 'timeout'}
+ALLOWED_AUDIT_ACTIONS = {'deny', 'drop', 'reject', 'blocked'}
+REQUIRED_ABSENT_CREDENTIAL_CHECKS = (
+    'no-serviceaccount-token-mount',
+    'no-kubeconfig-mount-or-file',
+    'no-cluster-credential-env-vars',
+    'no-cloud-cluster-credentials',
+)
+NORMAL_TRIGGERS = {'push', 'pull_request', 'schedule', 'release', 'tag'}
+RESERVED_CLUSTER_IDENTITIES = {'node1', '192.168.1.30'}
+GIT_SHA_RE = re.compile(r'[0-9a-f]{40}([0-9a-f]{24})?')
+
+STAGE_FILES = {
+    'target-placement': (
+        'source-baseline.json',
+        'administrator-decisions.json',
+        'target-host-attestation.json',
+    ),
+    'pre-cutover': (
+        'source-baseline.json',
+        'administrator-decisions.json',
+        'target-host-attestation.json',
+        'external-runner-job-matrix.json',
+        'cluster-isolation-proof.json',
+    ),
+    'post-cutover': (
+        'source-baseline.json',
+        'administrator-decisions.json',
+        'target-host-attestation.json',
+        'external-runner-job-matrix.json',
+        'cluster-isolation-proof.json',
+        'disable-scheduling-checkpoint.json',
+    ),
+    'final': (
+        'source-baseline.json',
+        'administrator-decisions.json',
+        'target-host-attestation.json',
+        'external-runner-job-matrix.json',
+        'cluster-isolation-proof.json',
+        'disable-scheduling-checkpoint.json',
+        'revoke-credentials-checkpoint.json',
+        'delete-resources-checkpoint.json',
+        'delete-namespace-checkpoint.json',
+        'source-removal.json',
+        'runner-relocation-result.json',
+    ),
+}
+
+
+def _nonempty_str(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _normalize_host_or_ip(value):
+    """Strip whitespace and normalize IPv4/IPv6/IPv4-mapped/CIDR host strings."""
+    if not isinstance(value, str):
+        return ''
+    text = value.strip()
+    if text.startswith('[') and text.endswith(']'):
+        text = text[1:-1].strip()
+    try:
+        ip_obj = ipaddress.ip_interface(text).ip if '/' in text else ipaddress.ip_address(text)
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        return str(ip_obj)
+    except ValueError:
+        return text.lower()
+
+
+def _extract_ip_or_none(value):
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if text.startswith('[') and text.endswith(']'):
+        text = text[1:-1].strip()
+    try:
+        ip_obj = ipaddress.ip_interface(text).ip if '/' in text else ipaddress.ip_address(text)
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        return str(ip_obj)
+    except ValueError:
+        return None
+
+
+def _unique_identifiers(values, reason):
+    prepare.require(
+        isinstance(values, list) and bool(values)
+        and all(prepare.identifier(v) for v in values)
+        and len(set(values)) == len(values),
+        reason,
+    )
+    return values
+
+
+def _check_named_passed_checks(entries, required_names, missing_reason, failed_reason):
+    prepare.require(isinstance(entries, list) and bool(entries), missing_reason)
+    seen = set()
+    for entry in entries:
+        prepare.require(isinstance(entry, dict), missing_reason)
+        name = entry.get('check')
+        prepare.require(prepare.identifier(name) and name not in seen, missing_reason)
+        prepare.require(entry.get('passed') is True, failed_reason)
+        prepare.require(prepare.sha(entry.get('evidenceSha256')), failed_reason)
+        seen.add(name)
+    prepare.require(set(required_names) <= seen, missing_reason)
+
+
+def validate_baseline(baseline):
+    prepare.require(baseline.get('accepted') is True, 'baseline-not-accepted')
+    source = baseline.get('source')
+    prepare.source_identity(source)
+
+    # Require non-empty valid clusterNodes
+    nodes = source.get('clusterNodes')
+    prepare.require(isinstance(nodes, list) and bool(nodes), 'missing-baseline-cluster-nodes')
+    for node in nodes:
+        prepare.require(
+            isinstance(node, dict)
+            and prepare.identifier(node.get('name'))
+            and prepare.identifier(node.get('uid')),
+            'invalid-baseline-cluster-node',
+        )
+        addrs = node.get('addresses')
+        prepare.require(isinstance(addrs, list) and bool(addrs), 'invalid-baseline-cluster-node')
+        for addr in addrs:
+            if isinstance(addr, dict):
+                prepare.require(_nonempty_str(addr.get('address')), 'invalid-baseline-cluster-node')
+            else:
+                prepare.require(_nonempty_str(addr), 'invalid-baseline-cluster-node')
+
+    # Require non-empty valid imageDigests
+    digests = source['deployment'].get('imageDigests')
+    prepare.require(
+        isinstance(digests, list) and bool(digests) and all(prepare.oci_digest(d) for d in digests),
+        'missing-baseline-image-digests',
+    )
+
+    # Require non-empty valid storageClaims (fail closed on malformed entries)
+    claims = source.get('storageClaims')
+    prepare.require(isinstance(claims, list) and bool(claims), 'missing-baseline-storage-claims')
+    seen_claim_uids = set()
+    for claim in claims:
+        prepare.require(
+            isinstance(claim, dict)
+            and prepare.identifier(claim.get('name'))
+            and prepare.identifier(claim.get('uid'))
+            and claim['uid'] not in seen_claim_uids,
+            'invalid-baseline-storage-claim',
+        )
+        seen_claim_uids.add(claim['uid'])
+
+    # Validate optional baseline-declared runner-owned resource identities when present
+    sa = source.get('serviceAccount')
+    if sa is not None:
+        prepare.require(
+            isinstance(sa, dict) and sa.get('name') == 'forgejo-runner' and prepare.identifier(sa.get('uid')),
+            'invalid-baseline-serviceaccount',
+        )
+    for field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets', 'runnerOwnedRbac'):
+        items = source.get(field)
+        if items is not None:
+            prepare.require(isinstance(items, list), f'invalid-baseline-{field}')
+            for entry in items:
+                prepare.require(
+                    isinstance(entry, dict)
+                    and prepare.identifier(entry.get('kind'))
+                    and prepare.identifier(entry.get('name'))
+                    and prepare.identifier(entry.get('uid')),
+                    f'invalid-baseline-{field}',
+                )
+
+
+def validate_decisions(decisions, baseline, baseline_hash):
+    prepare.require(
+        prepare.sha(baseline_hash) and decisions.get('sourceBaselineSha256') == baseline_hash,
+        'unapproved-baseline-bytes',
+    )
+    prepare.require(decisions.get('accepted') is True, 'decisions-not-accepted')
+    prepare.require(
+        prepare.timestamp(baseline['capturedAt']) <= prepare.timestamp(decisions['capturedAt']),
+        'decisions-precede-baseline',
+    )
+    _unique_identifiers(decisions.get('operatorIds'), 'missing-approved-operators')
+    phases = decisions.get('approvedPhases')
+    prepare.require(
+        isinstance(phases, list) and bool(phases)
+        and all(p in prepare.PHASES for p in phases)
+        and len(set(phases)) == len(phases),
+        'invalid-approved-phases',
+    )
+    window = decisions.get('cutoverWindow')
+    prepare.require(
+        isinstance(window, dict)
+        and prepare.timestamp(window.get('startsAt')) < prepare.timestamp(window.get('endsAt')),
+        'invalid-cutover-window',
+    )
+    limit = decisions.get('checkpointMaxAgeSeconds')
+    prepare.require(type(limit) is int and 0 < limit <= 60, 'invalid-checkpoint-age-limit')
+
+    # Decision 1: Host/VM owner, hardening, patching/encryption/backup, network zone
+    for field in (
+        'hostOwner', 'targetHostId', 'hardeningPolicyReference',
+        'patchingEncryptionBackupPolicyReference', 'networkZone',
+    ):
+        prepare.require(prepare.identifier(decisions.get(field)), f'missing-decision-{field}')
+
+    # Decision 2: Egress policy and cluster route deny inventory
+    prepare.require(prepare.identifier(decisions.get('egressPolicyReference')), 'missing-decision-egress')
+    prepare.require(prepare.sha(decisions.get('clusterRouteInventorySha256')), 'missing-route-inventory-digest')
+
+    # Decision 3: Labels/capabilities and approved repository/job matrix
+    val_label = decisions.get('validationLabel')
+    prepare.require(prepare.identifier(val_label), 'missing-validation-label')
+    prod_labels = _unique_identifiers(decisions.get('productionLabels'), 'missing-production-labels')
+    prepare.require(val_label not in prod_labels, 'validation-and-production-label-overlap')
+    matrix = decisions.get('approvedJobMatrix')
+    prepare.require(isinstance(matrix, list) and bool(matrix), 'missing-approved-job-matrix')
+    seen_repos = set()
+    for item in matrix:
+        prepare.require(isinstance(item, dict), 'invalid-approved-job-matrix')
+        repo = item.get('repository')
+        prepare.require(prepare.repo_ref(repo) and repo not in seen_repos, 'invalid-approved-job-matrix')
+        prepare.require(prepare.repo_ref(item.get('branchOrRef')), 'invalid-approved-job-matrix')
+        steps = item.get('requiredSteps')
+        prepare.require(
+            isinstance(steps, list)
+            and all(prepare.identifier(s) for s in steps)
+            and set(REQUIRED_JOB_STEPS) <= set(steps),
+            'incomplete-required-job-steps',
+        )
+        seen_repos.add(repo)
+
+    # Decision 4: Pinned runner/runtime artifacts and secret-store enrollment/rotation
+    prepare.require(
+        prepare.identifier(decisions.get('secretStoreEnrollmentRotationReference')),
+        'missing-secret-store-procedure',
+    )
+    for field in ('runnerVersion', 'runtimeVersion'):
+        prepare.require(prepare.identifier(decisions.get(field)), f'missing-{field}')
+    for field in ('runnerArtifactSha256', 'runtimeArtifactSha256'):
+        prepare.require(prepare.sha(decisions.get(field)), f'missing-{field}')
+
+    # Decision 5: Cache migration policy and storage erasure/residual procedure
+    cache_policy = decisions.get('cachePolicy')
+    prepare.require(
+        cache_policy in ('disposable', 'approved-scanned-exception'),
+        'invalid-cache-policy',
+    )
+    if cache_policy == 'approved-scanned-exception':
+        prepare.require(
+            prepare.identifier(decisions.get('cacheMigrationExceptionReference')),
+            'missing-cache-migration-exception',
+        )
+    prepare.require(
+        prepare.identifier(decisions.get('storageEraseAndResidualCheckReference')),
+        'missing-storage-erasure-procedure',
+    )
+
+
+def _cluster_forbidden_identities(baseline):
+    forbidden = {_normalize_host_or_ip(v) for v in RESERVED_CLUSTER_IDENTITIES}
+    for node in baseline.get('source', {}).get('clusterNodes') or []:
+        if isinstance(node, dict):
+            for key in ('name', 'uid'):
+                if isinstance(node.get(key), str):
+                    forbidden.add(_normalize_host_or_ip(node[key]))
+            for addr in node.get('addresses') or []:
+                raw = addr.get('address') if isinstance(addr, dict) else addr
+                if isinstance(raw, str):
+                    forbidden.add(_normalize_host_or_ip(raw))
+    return forbidden
+
+
+def _baseline_node_ips(baseline):
+    ips = set()
+    for node in baseline.get('source', {}).get('clusterNodes') or []:
+        if isinstance(node, dict):
+            for addr in node.get('addresses') or []:
+                raw = addr.get('address') if isinstance(addr, dict) else addr
+                ip_norm = _extract_ip_or_none(raw)
+                if ip_norm is not None:
+                    ips.add(ip_norm)
+    return ips
+
+
+def validate_target_host_attestation(attestation, baseline, decisions):
+    prepare.require(attestation.get('accepted') is True, 'target-attestation-not-accepted')
+    prepare.require(
+        prepare.timestamp(decisions['capturedAt']) <= prepare.timestamp(attestation['capturedAt']),
+        'target-attestation-precedes-decisions',
+    )
+    host_id = attestation.get('hostIdentity')
+    prepare.require(host_id == decisions['targetHostId'], 'target-host-identity-mismatch')
+    prepare.require(attestation.get('owner') == decisions['hostOwner'], 'target-host-owner-mismatch')
+    prepare.require(attestation.get('networkZone') == decisions['networkZone'], 'target-network-zone-mismatch')
+
+    addresses = attestation.get('hostAddresses')
+    prepare.require(
+        isinstance(addresses, list) and bool(addresses) and all(_nonempty_str(a) for a in addresses),
+        'missing-target-host-addresses',
+    )
+    forbidden = _cluster_forbidden_identities(baseline)
+    prepare.require(_normalize_host_or_ip(host_id) not in forbidden, 'target-shares-designated-cluster-host')
+    for addr in addresses:
+        prepare.require(_normalize_host_or_ip(addr) not in forbidden, 'target-shares-designated-cluster-host')
+
+    host_type = attestation.get('hostType')
+    prepare.require(host_type in ('bare-metal', 'vm'), 'invalid-target-host-type')
+    required_non_co = list(REQUIRED_NON_CORESIDENCY_CHECKS)
+    if host_type == 'vm':
+        required_non_co.append('vm-underlying-host-and-coresident-workloads-attested')
+    _check_named_passed_checks(
+        attestation.get('nonCoResidencyChecks'),
+        required_non_co,
+        'incomplete-non-coresidency-checks',
+        'failed-non-coresidency-check',
+    )
+    _check_named_passed_checks(
+        attestation.get('hardeningChecks'),
+        REQUIRED_HARDENING_CHECKS,
+        'incomplete-hardening-checks',
+        'failed-hardening-check',
+    )
+    admin_ops = _unique_identifiers(attestation.get('adminOperators'), 'missing-host-admin-operators')
+    prepare.require(set(admin_ops) <= set(decisions['operatorIds']), 'unapproved-host-admin-operator')
+    prepare.require(
+        prepare.sha(attestation.get('networkPolicyFirewallConfigSha256')),
+        'missing-firewall-config-digest',
+    )
+
+    pins = attestation.get('approvedInstallationPins')
+    prepare.require(isinstance(pins, dict), 'missing-installation-pins')
+    for field in ('runnerVersion', 'runnerArtifactSha256', 'runtimeVersion', 'runtimeArtifactSha256'):
+        prepare.require(pins.get(field) == decisions[field], 'installation-pin-mismatch')
+
+    enrollment = attestation.get('credentialEnrollment')
+    prepare.require(isinstance(enrollment, dict), 'missing-credential-enrollment')
+    prepare.require(
+        enrollment.get('reference') == decisions['secretStoreEnrollmentRotationReference']
+        and enrollment.get('secretStoreIssued') is True,
+        'unapproved-credential-enrollment',
+    )
+    for flag in (
+        'sourceSecretCopied', 'kubeconfigPresent', 'serviceAccountTokenPresent',
+        'clusterCertificatePresent', 'cloudClusterCredentialPresent', 'kubernetesSecretMounted',
+    ):
+        prepare.require(enrollment.get(flag) is False, f'prohibited-target-credential-{flag}')
+
+    cache = attestation.get('cacheHandling')
+    prepare.require(isinstance(cache, dict) and cache.get('policy') == decisions['cachePolicy'],
+                    'cache-policy-mismatch')
+    if decisions['cachePolicy'] == 'disposable':
+        prepare.require(cache.get('sourcePvcMountedOrCopied') is False, 'unapproved-source-pvc-copy')
+    else:
+        prepare.require(
+            cache.get('exceptionApprovalReference') == decisions['cacheMigrationExceptionReference']
+            and cache.get('scanPassed') is True
+            and prepare.sha(cache.get('scanEvidenceSha256')),
+            'unverified-cache-migration-exception',
+        )
+
+
+def _index_audit_events(events, attempt_id):
+    prepare.require(isinstance(events, list), 'invalid-audit-events')
+    by_id = {}
+    for event in events:
+        prepare.require(isinstance(event, dict), 'invalid-audit-events')
+        eid = event.get('eventId')
+        prepare.require(prepare.identifier(eid) and eid not in by_id, 'invalid-audit-events')
+        prepare.require(event.get('attemptId') == attempt_id, 'audit-event-attempt-mismatch')
+        prepare.require(
+            prepare.identifier(event.get('jobId'))
+            and prepare.identifier(event.get('routeId'))
+            and prepare.identifier(event.get('probeId'))
+            and _nonempty_str(event.get('destination'))
+            and event.get('action') in ALLOWED_AUDIT_ACTIONS
+            and _nonempty_str(event.get('source')),
+            'incomplete-audit-event',
+        )
+        prepare.timestamp(event.get('observedAt'))
+        by_id[eid] = event
+    return by_id
+
+
+def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_id,
+                         allowed_runs_by_job_id, *, not_before=None):
+    prepare.require(isinstance(probes, list) and bool(probes), 'missing-isolation-probes')
+    probed_pairs = set()
+    seen_probe_ids = set()
+    for probe in probes:
+        prepare.require(isinstance(probe, dict), 'invalid-isolation-probe')
+        pid = probe.get('probeId')
+        prepare.require(prepare.identifier(pid) and pid not in seen_probe_ids, 'invalid-isolation-probe')
+        seen_probe_ids.add(pid)
+        route_id = probe.get('routeId')
+        prepare.require(route_id in concrete_routes, 'probe-references-unknown-route')
+        route = concrete_routes[route_id]
+        probe_type = probe.get('probeType')
+        prepare.require(probe_type in REQUIRED_PROBE_TYPES, 'unknown-probe-type')
+        prepare.require(probe.get('insideJobContainer') is True, 'probe-not-inside-job-container')
+        prepare.require(
+            probe.get('hostId') == host_id and probe.get('runnerInstanceId') == runner_id,
+            'probe-runner-identity-mismatch',
+        )
+        prepare.require(
+            _normalize_host_or_ip(probe.get('destination')) == _normalize_host_or_ip(route['target'])
+            and type(probe.get('port')) is int and probe.get('port') == route['port']
+            and probe.get('sniVariant') == route.get('sniVariant'),
+            'probe-target-mismatch',
+        )
+        job_id = probe.get('jobId')
+        prepare.require(prepare.identifier(job_id) and job_id in allowed_runs_by_job_id, 'probe-job-not-in-passing-matrix')
+        run = allowed_runs_by_job_id[job_id]
+        started = prepare.timestamp(probe.get('startedAt'))
+        finished = prepare.timestamp(probe.get('finishedAt'))
+        prepare.require(started <= finished, 'invalid-probe-window')
+        prepare.require(
+            prepare.timestamp(run['startedAt']) <= started <= finished <= prepare.timestamp(run['finishedAt']),
+            'probe-outside-job-window',
+        )
+        if not_before is not None:
+            prepare.require(not_before <= started, 'post-removal-probe-precedes-removal')
+
+        # CRITICAL STOP CONDITION: Any HTTP response (including 401/403) proves network reachability.
+        prepare.require(probe.get('httpStatus') is None, 'cluster-reachable-http-response')
+        prepare.require(probe.get('networkRefused') is True, 'cluster-network-not-refused')
+        prepare.require(probe.get('credentialsAbsent') is True, 'cluster-credentials-present-in-probe')
+        outcome = probe.get('outcome')
+        prepare.require(outcome in ALLOWED_REFUSAL_OUTCOMES, 'invalid-probe-outcome')
+        if outcome in AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES:
+            event_ids = probe.get('auditEventIds')
+            prepare.require(isinstance(event_ids, list) and bool(event_ids), 'timeout-or-dns-lacks-audit-event')
+            route_target = _normalize_host_or_ip(route['target'])
+            matched = False
+            for eid in event_ids:
+                event = audit_by_id.get(eid)
+                prepare.require(event is not None, 'missing-referenced-audit-event')
+                ev_time = prepare.timestamp(event['observedAt'])
+                if (
+                    event['jobId'] == job_id
+                    and event['routeId'] == route_id
+                    and event['probeId'] == pid
+                    and _normalize_host_or_ip(event['destination']) == route_target
+                    and started <= ev_time <= finished
+                ):
+                    matched = True
+            prepare.require(matched, 'audit-event-not-bound-to-probe')
+        probed_pairs.add((route_id, probe_type))
+
+    expected_pairs = {(rid, ptype) for rid in concrete_routes for ptype in REQUIRED_PROBE_TYPES}
+    prepare.require(expected_pairs <= probed_pairs, 'incomplete-per-route-probe-coverage')
+
+
+def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, matrix, *,
+                                     require_post_removal=False, removal_finished_at=None):
+    prepare.require(proof.get('accepted') is True, 'isolation-proof-not-accepted')
+    prepare.require(
+        prepare.timestamp(attestation['capturedAt']) <= prepare.timestamp(proof['capturedAt']),
+        'isolation-proof-precedes-attestation',
+    )
+    prepare.require(proof.get('hostId') == decisions['targetHostId'], 'isolation-host-mismatch')
+    runner_id = proof.get('runnerInstanceId')
+    prepare.require(
+        prepare.identifier(runner_id) and runner_id != baseline['source']['registeredRunnerId'],
+        'ambiguous-or-source-runner-instance',
+    )
+    prepare.require(
+        proof.get('routeInventorySha256') == decisions['clusterRouteInventorySha256'],
+        'route-inventory-digest-mismatch',
+    )
+
+    inventory = proof.get('routeInventory')
+    prepare.require(isinstance(inventory, list) and bool(inventory), 'empty-route-inventory')
+    prepare.require(
+        prepare.digest(prepare.canonical(inventory)) == proof['routeInventorySha256'],
+        'route-inventory-bytes-mismatch',
+    )
+
+    absent_categories = set()
+    concrete_categories = set()
+    concrete_routes = {}
+    concrete_targets = set()
+    for entry in inventory:
+        prepare.require(isinstance(entry, dict), 'invalid-route-inventory-entry')
+        category = entry.get('category')
+        prepare.require(category in REQUIRED_ROUTE_CATEGORIES, 'unknown-route-category')
+        if entry.get('measuredAbsence') is True:
+            prepare.require(
+                category not in MANDATORY_CONCRETE_ROUTE_CATEGORIES,
+                'mandatory-cluster-route-claimed-absent',
+            )
+            prepare.require(
+                _nonempty_str(entry.get('measurementMethod'))
+                and prepare.sha(entry.get('evidenceSha256')),
+                'unverified-measured-route-absence',
+            )
+            prepare.timestamp(entry.get('observedAt'))
+            absent_categories.add(category)
+        else:
+            rid = entry.get('routeId')
+            prepare.require(prepare.identifier(rid) and rid not in concrete_routes, 'invalid-route-id')
+            prepare.require(
+                entry.get('addressFamily') in ('ipv4', 'ipv6', 'dns', 'proxy', 'tunnel')
+                and _nonempty_str(entry.get('target'))
+                and type(entry.get('port')) is int and 1 <= entry['port'] <= 65535
+                and _nonempty_str(entry.get('sniVariant'))
+                and _nonempty_str(entry.get('mechanism'))
+                and entry.get('denyRuleApplied') is True,
+                'incomplete-route-deny-entry',
+            )
+            concrete_routes[rid] = entry
+            concrete_categories.add(category)
+            concrete_targets.add(_normalize_host_or_ip(entry['target']))
+
+    prepare.require(absent_categories.isdisjoint(concrete_categories), 'contradictory-route-category-absence')
+    prepare.require(
+        set(REQUIRED_ROUTE_CATEGORIES) <= (absent_categories | concrete_categories),
+        'incomplete-route-category-coverage',
+    )
+    prepare.require(bool(concrete_routes), 'no-concrete-cluster-routes-inventoried')
+    baseline_ips = _baseline_node_ips(baseline)
+    prepare.require(baseline_ips <= concrete_targets, 'baseline-cluster-node-missing-from-routes')
+
+    val_runs = {
+        run['jobId']: run
+        for run in (matrix.get('validationLabelRuns') or [])
+        if isinstance(run, dict) and prepare.identifier(run.get('jobId')) and run.get('outcome') == 'pass'
+    }
+    audit_by_id = _index_audit_events(proof.get('networkProxyAuditEvents'), proof['attemptId'])
+    _validate_probe_list(
+        proof.get('jobContainerProbes'),
+        concrete_routes,
+        audit_by_id,
+        proof['hostId'],
+        runner_id,
+        val_runs,
+    )
+    _check_named_passed_checks(
+        proof.get('absentCredentialChecks'),
+        REQUIRED_ABSENT_CREDENTIAL_CHECKS,
+        'incomplete-absent-credential-checks',
+        'failed-absent-credential-check',
+    )
+    if require_post_removal:
+        post_runs = {
+            run['jobId']: run
+            for run in (matrix.get('postRemovalRuns') or [])
+            if isinstance(run, dict) and prepare.identifier(run.get('jobId')) and run.get('outcome') == 'pass'
+        }
+        _validate_probe_list(
+            proof.get('postRemovalProbes'),
+            concrete_routes,
+            audit_by_id,
+            proof['hostId'],
+            runner_id,
+            post_runs,
+            not_before=removal_finished_at,
+        )
+
+
+def _validate_job_runs(runs, decisions, host_id, runner_id, *,
+                       expected_labels, forbidden_labels, normal_trigger_required,
+                       not_before=None, not_after=None):
+    prepare.require(isinstance(runs, list) and bool(runs), 'missing-job-matrix-runs')
+    expected_repos = {item['repository']: item for item in decisions['approvedJobMatrix']}
+    covered_repos = set()
+    seen_jobs = set()
+    min_start = None
+    max_finish = None
+    for run in runs:
+        prepare.require(isinstance(run, dict), 'invalid-job-run')
+        job_id = run.get('jobId')
+        prepare.require(prepare.identifier(job_id) and job_id not in seen_jobs, 'invalid-job-id')
+        seen_jobs.add(job_id)
+        repo = run.get('repository')
+        prepare.require(prepare.repo_ref(repo) and repo in expected_repos, 'unexpected-job-repository')
+        repo_spec = expected_repos[repo]
+        prepare.require(run.get('branchOrRef') == repo_spec['branchOrRef'], 'job-branch-or-ref-mismatch')
+        prepare.require(
+            run.get('hostId') == host_id and run.get('runnerInstanceId') == runner_id,
+            'job-runner-identity-mismatch',
+        )
+        commit_sha = run.get('commitSha')
+        prepare.require(
+            isinstance(commit_sha, str) and GIT_SHA_RE.fullmatch(commit_sha) is not None,
+            'invalid-job-commit-sha',
+        )
+        started = prepare.timestamp(run.get('startedAt'))
+        finished = prepare.timestamp(run.get('finishedAt'))
+        prepare.require(started <= finished, 'invalid-job-window')
+        if not_before is not None:
+            prepare.require(not_before <= started, 'job-started-before-gate')
+        if not_after is not None:
+            prepare.require(finished <= not_after, 'job-finished-after-gate')
+        if min_start is None or started < min_start:
+            min_start = started
+        if max_finish is None or finished > max_finish:
+            max_finish = finished
+
+        labels = _unique_identifiers(run.get('labels'), 'missing-job-labels')
+        prepare.require(set(labels) == set(expected_labels), 'incomplete-or-unexpected-job-labels')
+        prepare.require(set(labels).isdisjoint(set(forbidden_labels)), 'overlapping-production-and-validation-labels')
+
+        trigger = run.get('trigger')
+        if normal_trigger_required:
+            prepare.require(trigger in NORMAL_TRIGGERS, 'non-normal-forgejo-trigger')
+        else:
+            prepare.require(prepare.identifier(trigger), 'missing-job-trigger')
+
+        prepare.require(run.get('outcome') == 'pass', 'job-matrix-run-failed')
+        steps = run.get('steps')
+        prepare.require(isinstance(steps, dict), 'missing-job-steps')
+        for step_name in repo_spec['requiredSteps']:
+            prepare.require(steps.get(step_name) is True, f'job-step-failed-{step_name}')
+        digests = run.get('artifactDigests')
+        prepare.require(
+            isinstance(digests, list) and bool(digests) and all(prepare.oci_digest(d) for d in digests),
+            'missing-or-invalid-artifact-digests',
+        )
+        covered_repos.add(repo)
+    prepare.require(set(expected_repos) <= covered_repos, 'incomplete-approved-job-matrix-coverage')
+    return seen_jobs, min_start, max_finish
+
+
+def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at,
+                        require_normal_triggers=False, require_post_removal=False,
+                        val_not_after=None, quiesced_at=None, normal_not_after=None,
+                        removal_finished_at=None):
+    prepare.require(matrix.get('accepted') is True, 'job-matrix-not-accepted')
+    prepare.require(matrix.get('hostId') == decisions['targetHostId'], 'job-matrix-host-mismatch')
+    prepare.require(
+        matrix.get('runnerInstanceId') == isolation['runnerInstanceId'],
+        'job-matrix-runner-instance-mismatch',
+    )
+    val_ids, _, val_max_finish = _validate_job_runs(
+        matrix.get('validationLabelRuns'),
+        decisions,
+        matrix['hostId'],
+        matrix['runnerInstanceId'],
+        expected_labels=[decisions['validationLabel']],
+        forbidden_labels=decisions['productionLabels'],
+        normal_trigger_required=False,
+        not_before=attestation_captured_at,
+        not_after=val_not_after,
+    )
+    all_seen_ids = set(val_ids)
+    if require_normal_triggers:
+        norm_ids, _, _ = _validate_job_runs(
+            matrix.get('normalTriggerRuns'),
+            decisions,
+            matrix['hostId'],
+            matrix['runnerInstanceId'],
+            expected_labels=decisions['productionLabels'],
+            forbidden_labels=[decisions['validationLabel']],
+            normal_trigger_required=True,
+            not_before=quiesced_at,
+            not_after=normal_not_after,
+        )
+        prepare.require(all_seen_ids.isdisjoint(norm_ids), 'reused-job-id-across-phases')
+        all_seen_ids |= norm_ids
+    if require_post_removal:
+        post_ids, _, _ = _validate_job_runs(
+            matrix.get('postRemovalRuns'),
+            decisions,
+            matrix['hostId'],
+            matrix['runnerInstanceId'],
+            expected_labels=decisions['productionLabels'],
+            forbidden_labels=[decisions['validationLabel']],
+            normal_trigger_required=True,
+            not_before=removal_finished_at,
+        )
+        prepare.require(all_seen_ids.isdisjoint(post_ids), 'reused-job-id-across-phases')
+    return val_max_finish
+
+
+def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoint_hashes, matrix):
+    prepare.require(removal.get('accepted') is True, 'source-removal-not-accepted')
+    revalidations = removal.get('sourceRevalidations')
+    prepare.require(isinstance(revalidations, dict), 'missing-source-revalidations')
+    for phase in prepare.PHASES:
+        prepare.require(
+            revalidations.get(phase) == checkpoint_hashes[f'{phase}-checkpoint.json'],
+            f'source-revalidation-mismatch-{phase}',
+        )
+
+    # Checkpoint phase chronology
+    phase_starts = [prepare.timestamp(checkpoints[f'{p}-checkpoint.json']['collectionStartedAt'])
+                    for p in prepare.PHASES]
+    prepare.require(
+        phase_starts[0] <= phase_starts[1] <= phase_starts[2] <= phase_starts[3],
+        'invalid-phase-checkpoint-order',
+    )
+    revoke_started = phase_starts[1]
+    delete_res_started = phase_starts[2]
+    delete_ns_started = phase_starts[3]
+    prepare.require(
+        checkpoints['delete-namespace-checkpoint.json'].get('deploymentPresent') is False,
+        'source-deployment-still-present-at-namespace-delete',
+    )
+
+    # Quiescence & no rollback to in-cluster runner
+    quiescence = removal.get('quiescence')
+    prepare.require(isinstance(quiescence, dict), 'missing-quiescence-proof')
+    disabled_at = prepare.timestamp(quiescence.get('newJobsDisabledAt'))
+    drained_at = prepare.timestamp(quiescence.get('activeJobsDrainedAt'))
+    prepare.require(phase_starts[0] <= disabled_at <= drained_at <= revoke_started, 'invalid-quiescence-window')
+    prepare.require(
+        type(quiescence.get('activeJobsRemaining')) is int
+        and quiescence['activeJobsRemaining'] == 0
+        and quiescence.get('sourceAcceptedNewJobs') is False
+        and quiescence.get('productionLabelsCutoverAfterQuiescence') is True
+        and quiescence.get('inClusterRunnerReopened') is False,
+        'quiescence-or-rollback-policy-violated',
+    )
+
+    # Credential revocation (unique credentialIds + strict chronology)
+    revocations = removal.get('credentialRevocationChecks')
+    prepare.require(isinstance(revocations, list) and bool(revocations), 'missing-credential-revocations')
+    seen_cred_ids = set()
+    source_runner_revoked = False
+    for rev in revocations:
+        prepare.require(isinstance(rev, dict), 'invalid-credential-revocation')
+        cred_id = rev.get('credentialId')
+        prepare.require(
+            prepare.identifier(cred_id)
+            and cred_id not in seen_cred_ids
+            and rev.get('revoked') is True
+            and prepare.sha(rev.get('receiptSha256')),
+            'unverified-or-duplicate-credential-revocation',
+        )
+        seen_cred_ids.add(cred_id)
+        revoked_at = prepare.timestamp(rev.get('revokedAt'))
+        verified_at = prepare.timestamp(rev.get('verifiedAt'))
+        prepare.require(revoke_started <= revoked_at <= verified_at <= delete_res_started, 'invalid-revocation-chronology')
+        if cred_id == baseline['source']['registeredRunnerId']:
+            prepare.require(
+                rev.get('oldRunnerJobAcceptDenied') is True
+                and rev.get('oldRunnerAuthDenied') is True,
+                'old-runner-not-proven-denied',
+            )
+            source_runner_revoked = True
+        else:
+            prepare.require(rev.get('oldCredentialAuthDenied') is True, 'old-credential-not-proven-denied')
+    prepare.require(source_runner_revoked, 'source-runner-registration-not-revoked')
+
+    # Configuration preservation outside namespace
+    preservation = removal.get('configurationPreservation')
+    prepare.require(
+        isinstance(preservation, dict)
+        and preservation.get('namespaceOnlyRequiredConfigExists') is False
+        and preservation.get('preservedOutsideNamespace') is True
+        and prepare.sha(preservation.get('preservationEvidenceSha256')),
+        'unpreserved-namespace-only-configuration',
+    )
+
+    # Storage inventory, secure erasure, snapshot destruction, and provider residual checks
+    storage_inventory = removal.get('storageInventory')
+    prepare.require(isinstance(storage_inventory, list) and bool(storage_inventory), 'missing-storage-inventory')
+    inventoried_volumes = {}
+    inventoried_claims = set()
+    required_snapshots = set()
+    for item in storage_inventory:
+        prepare.require(isinstance(item, dict), 'invalid-storage-inventory-entry')
+        vol_uid = item.get('volumeUid')
+        claim_uid = item.get('claimUid')
+        vol_snaps = item.get('volumeSnapshots')
+        prov_snaps = item.get('providerSnapshots')
+        prepare.require(
+            prepare.identifier(item.get('claimName'))
+            and prepare.identifier(claim_uid)
+            and prepare.identifier(item.get('volumeName'))
+            and prepare.identifier(vol_uid)
+            and vol_uid not in inventoried_volumes
+            and prepare.identifier(item.get('storageClassName'))
+            and item.get('reclaimPolicy') in ('Delete', 'Retain', 'Recycle')
+            and _nonempty_str(item.get('backingVolumeIdentity'))
+            and isinstance(vol_snaps, list) and all(prepare.identifier(s) for s in vol_snaps)
+            and isinstance(prov_snaps, list) and all(prepare.identifier(s) for s in prov_snaps),
+            'incomplete-storage-inventory-entry',
+        )
+        inventoried_volumes[vol_uid] = item
+        inventoried_claims.add(claim_uid)
+        required_snapshots.update(vol_snaps)
+        required_snapshots.update(prov_snaps)
+
+    for claim in baseline['source']['storageClaims']:
+        prepare.require(claim['uid'] in inventoried_claims, 'baseline-pvc-missing-from-storage-inventory')
+
+    erasure_receipts = removal.get('secureErasureReceipts')
+    prepare.require(isinstance(erasure_receipts, list) and bool(erasure_receipts), 'missing-secure-erasure-receipts')
+    erased_volumes = {}
+    destroyed_snapshots = set()
+    for receipt in erasure_receipts:
+        prepare.require(isinstance(receipt, dict), 'invalid-erasure-receipt')
+        vol_uid = receipt.get('volumeUid')
+        prepare.require(vol_uid in inventoried_volumes, 'erasure-receipt-unknown-volume')
+        prepare.require(
+            receipt.get('reclaimPolicyDeleteUsedAsProof') is False,
+            'delete-reclaim-policy-is-not-secure-erasure',
+        )
+        prepare.require(
+            receipt.get('sharedKeyOrDirectoryAffected') is False
+            and receipt.get('independentVerificationPassed') is True
+            and _nonempty_str(receipt.get('method'))
+            and prepare.sha(receipt.get('receiptSha256')),
+            'invalid-secure-erasure-receipt',
+        )
+        erased_at = prepare.timestamp(receipt.get('erasedAt'))
+        prepare.require(erased_at <= delete_ns_started, 'erasure-did-not-precede-namespace-deletion')
+        erased_volumes[vol_uid] = erased_at
+        snaps = receipt.get('destroyedSnapshotIds')
+        if snaps is not None:
+            prepare.require(isinstance(snaps, list) and all(prepare.identifier(s) for s in snaps),
+                            'invalid-erasure-receipt')
+            destroyed_snapshots.update(snaps)
+    prepare.require(set(inventoried_volumes) <= set(erased_volumes), 'unerased-runner-volumes')
+    prepare.require(required_snapshots <= destroyed_snapshots, 'undestroyed-runner-snapshots')
+
+    # Deleted resources with exact UIDs
+    deleted = removal.get('deletedResourceIdentities')
+    prepare.require(isinstance(deleted, list) and bool(deleted), 'missing-deleted-resource-identities')
+    deleted_by_kind_uid = set()
+    deleted_sa = False
+    latest_delete = None
+    for res in deleted:
+        prepare.require(isinstance(res, dict), 'invalid-deleted-resource-entry')
+        kind = res.get('kind')
+        name = res.get('name')
+        uid = res.get('uid')
+        prepare.require(
+            prepare.identifier(kind) and prepare.identifier(name) and prepare.identifier(uid)
+            and res.get('preconditionUidUsed') is True,
+            'incomplete-deleted-resource-entry',
+        )
+        deleted_at = prepare.timestamp(res.get('deletedAt'))
+        if latest_delete is None or deleted_at > latest_delete:
+            latest_delete = deleted_at
+        deleted_by_kind_uid.add((kind, uid))
+        if kind == 'ServiceAccount' and name == 'forgejo-runner':
+            deleted_sa = True
+
+    prepare.require(
+        ('Deployment', baseline['source']['deployment']['uid']) in deleted_by_kind_uid,
+        'source-deployment-deletion-missing',
+    )
+    prepare.require(
+        ('Namespace', baseline['source']['namespace']['uid']) in deleted_by_kind_uid,
+        'source-namespace-deletion-missing',
+    )
+    prepare.require(deleted_sa, 'source-serviceaccount-deletion-missing')
+    baseline_sa = baseline['source'].get('serviceAccount')
+    if isinstance(baseline_sa, dict) and baseline_sa.get('uid'):
+        prepare.require(
+            ('ServiceAccount', baseline_sa['uid']) in deleted_by_kind_uid,
+            'source-serviceaccount-uid-deletion-missing',
+        )
+    for field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets', 'runnerOwnedRbac'):
+        for entry in baseline['source'].get(field) or []:
+            prepare.require(
+                (entry['kind'], entry['uid']) in deleted_by_kind_uid,
+                f'source-{field}-deletion-missing',
+            )
+    for claim_uid in inventoried_claims:
+        prepare.require(('PersistentVolumeClaim', claim_uid) in deleted_by_kind_uid, 'source-pvc-deletion-missing')
+
+    # Provider residual checks must occur after both erasure AND resource/namespace deletion
+    residual_checks = removal.get('providerResidualChecks')
+    prepare.require(isinstance(residual_checks, list) and bool(residual_checks), 'missing-provider-residual-checks')
+    checked_volumes = set()
+    for check in residual_checks:
+        prepare.require(isinstance(check, dict), 'invalid-provider-residual-check')
+        vol_uid = check.get('volumeUid')
+        prepare.require(vol_uid in inventoried_volumes, 'residual-check-unknown-volume')
+        prepare.require(
+            check.get('recoverableDataFound') is False
+            and check.get('retainedPvOrReleasedVolumeAbsent') is True
+            and check.get('snapshotsAbsent') is True
+            and prepare.sha(check.get('receiptSha256')),
+            'failed-provider-residual-check',
+        )
+        checked_at = prepare.timestamp(check.get('checkedAt'))
+        prepare.require(
+            erased_volumes[vol_uid] <= checked_at and latest_delete <= checked_at,
+            'residual-check-precedes-erasure-or-deletion',
+        )
+        checked_volumes.add(vol_uid)
+    prepare.require(set(inventoried_volumes) <= checked_volumes, 'unchecked-provider-residual-volumes')
+
+    # Namespace, old image, and node1 privileged CI workload absence (all after latest_delete)
+    ns_abs = removal.get('namespaceAbsence')
+    prepare.require(
+        isinstance(ns_abs, dict)
+        and ns_abs.get('namespace') == 'forgejo-runner'
+        and ns_abs.get('absent') is True
+        and prepare.sha(ns_abs.get('evidenceSha256')),
+        'namespace-absence-unverified',
+    )
+    ns_checked = prepare.timestamp(ns_abs.get('checkedAt'))
+    prepare.require(latest_delete <= ns_checked, 'namespace-absence-precedes-deletion')
+
+    img_abs = removal.get('oldImageAbsence')
+    prepare.require(
+        isinstance(img_abs, dict)
+        and img_abs.get('checkedAcrossAllNamespaces') is True
+        and img_abs.get('matchingPods') == []
+        and prepare.sha(img_abs.get('evidenceSha256')),
+        'old-image-absence-unverified',
+    )
+    checked_digests = img_abs.get('checkedImageDigests')
+    prepare.require(
+        isinstance(checked_digests, list) and bool(checked_digests)
+        and all(prepare.oci_digest(d) for d in checked_digests),
+        'missing-checked-image-digests',
+    )
+    baseline_digests = baseline['source']['deployment']['imageDigests']
+    prepare.require(set(baseline_digests) <= set(checked_digests), 'baseline-image-digest-unchecked')
+    img_checked = prepare.timestamp(img_abs.get('checkedAt'))
+    prepare.require(latest_delete <= img_checked, 'old-image-absence-precedes-deletion')
+
+    node1_check = removal.get('noPrivilegedCiWorkloadOnNode1')
+    prepare.require(
+        isinstance(node1_check, dict)
+        and node1_check.get('checked') is True
+        and node1_check.get('privilegedCiWorkloadsFound') == []
+        and prepare.sha(node1_check.get('evidenceSha256')),
+        'node1-privileged-ci-absence-unverified',
+    )
+    node1_checked = prepare.timestamp(node1_check.get('checkedAt'))
+    prepare.require(latest_delete <= node1_checked, 'node1-privileged-ci-check-precedes-deletion')
+
+    # Post-removal job results cross-check
+    post_results = removal.get('postRemovalJobResults')
+    prepare.require(isinstance(post_results, list) and bool(post_results), 'missing-post-removal-job-results')
+    matrix_post_runs = matrix.get('postRemovalRuns')
+    prepare.require(isinstance(matrix_post_runs, list) and bool(matrix_post_runs), 'missing-job-matrix-runs')
+    matrix_post_ids = {run.get('jobId') for run in matrix_post_runs if isinstance(run, dict)}
+    removal_post_ids = set()
+    for entry in post_results:
+        prepare.require(
+            isinstance(entry, dict)
+            and prepare.identifier(entry.get('jobId'))
+            and entry.get('outcome') == 'pass',
+            'invalid-post-removal-job-result',
+        )
+        removal_post_ids.add(entry['jobId'])
+    prepare.require(matrix_post_ids == removal_post_ids, 'post-removal-job-results-mismatch')
+    return disabled_at, drained_at, revoke_started, ns_checked
+
+
+def validate_final_result(result, hashes, signer_principal):
+    prepare.require(result.get('accepted') is True, 'final-result-not-accepted')
+    prepare.require(result.get('independentReviewAccepted') is True, 'independent-review-not-accepted')
+    reviewer = result.get('reviewerPrincipal')
+    prepare.require(prepare.identifier(reviewer), 'missing-reviewer-principal')
+    prepare.require(
+        reviewer not in {result.get('operator'), signer_principal},
+        'reviewer-not-independent',
+    )
+    prepare.require(result.get('stopConditionsViolated') == [], 'stop-condition-violated')
+    prepare.require(result.get('inClusterRunnerReopened') is False, 'in-cluster-runner-reopened')
+    bound = result.get('evidenceSha256')
+    prepare.require(isinstance(bound, dict), 'missing-result-evidence-digests')
+    expected = {k: v for k, v in hashes.items() if k != 'runner-relocation-result.json'}
+    prepare.require(bound == expected, 'final-result-evidence-digest-mismatch')
+
+
+def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
+                 project=prepare.PROJECT, clock=None):
+    prepare.require(stage in STAGE_FILES, 'unknown-bundle-stage')
+    bundle_dir = Path(bundle_dir)
+    project = Path(project)
+    records, hashes, failures = {}, {}, []
+    start_clock = clock or datetime.now(timezone.utc)
+    try:
+        trust_sha = prepare.file_digest(prepare.private_path(allowed_signers, project, file=True))
+        tool_sha = prepare.file_digest(prepare.ssh_verifier_path(ssh_keygen))
+    except (ValueError, OSError):
+        trust_sha, tool_sha = None, None
+
+    files = STAGE_FILES[stage]
+    for name in files:
+        try:
+            record, record_hash = prepare.signed_input(
+                bundle_dir / name, project, allowed_signers, principal, ssh_keygen,
+            )
+            prepare.require(
+                prepare.file_digest(allowed_signers) == trust_sha
+                and prepare.file_digest(prepare.ssh_verifier_path(ssh_keygen)) == tool_sha,
+                'signature-trust-or-verifier-drift',
+            )
+            prepare.require(
+                type(record.get('schemaVersion')) is int
+                and record['schemaVersion'] == 1
+                and record.get('story') == '4.3'
+                and prepare.identifier(record.get('attemptId')),
+                'wrong-evidence-scope',
+            )
+            prepare.require(
+                prepare.timestamp(record.get('capturedAt')) <= start_clock
+                < prepare.timestamp(record.get('expiresAt')),
+                'stale-or-future-evidence',
+            )
+            records[name] = record
+            hashes[name] = record_hash
+        except (ValueError, OSError, UnicodeError, RecursionError, subprocess.SubprocessError) as err:
+            failures.append({
+                'file': name,
+                'condition': str(err) if isinstance(err, ValueError) else 'signed-fresh-input-required',
+            })
+
+    if not failures:
+        try:
+            attempt_ids = {rec['attemptId'] for rec in records.values()}
+            prepare.require(len(attempt_ids) == 1, 'attempt-drift')
+
+            baseline = records['source-baseline.json']
+            decisions = records['administrator-decisions.json']
+            attestation = records['target-host-attestation.json']
+
+            validate_baseline(baseline)
+            validate_decisions(decisions, baseline, hashes['source-baseline.json'])
+            approved_ops = set(decisions['operatorIds'])
+            for rec in records.values():
+                prepare.require(rec.get('operator') in approved_ops, 'unapproved-record-operator')
+            validate_target_host_attestation(attestation, baseline, decisions)
+            att_captured = prepare.timestamp(attestation['capturedAt'])
+
+            if stage in ('pre-cutover', 'post-cutover', 'final'):
+                isolation = records['cluster-isolation-proof.json']
+                matrix = records['external-runner-job-matrix.json']
+
+                if stage == 'pre-cutover':
+                    validate_job_matrix(
+                        matrix, decisions, isolation,
+                        attestation_captured_at=att_captured,
+                    )
+                    validate_cluster_isolation_proof(isolation, baseline, decisions, attestation, matrix)
+                elif stage == 'post-cutover':
+                    cp_disable = records['disable-scheduling-checkpoint.json']
+                    prepare.require(cp_disable.get('accepted') is True, 'checkpoint-not-accepted')
+                    cp_clock = prepare.timestamp(cp_disable['capturedAt'])
+                    prepare.check_source(
+                        baseline, decisions, cp_disable,
+                        hashes['source-baseline.json'], 'disable-scheduling', cp_clock,
+                    )
+                    prepare.require(cp_disable.get('activeJobIds') == [], 'active-jobs-present-at-post-cutover')
+                    validate_job_matrix(
+                        matrix, decisions, isolation,
+                        attestation_captured_at=att_captured,
+                        require_normal_triggers=True,
+                        val_not_after=prepare.timestamp(cp_disable['collectionStartedAt']),
+                        quiesced_at=cp_clock,
+                    )
+                    validate_cluster_isolation_proof(isolation, baseline, decisions, attestation, matrix)
+                else:
+                    checkpoints = {}
+                    for phase in prepare.PHASES:
+                        fname = f'{phase}-checkpoint.json'
+                        cp = records[fname]
+                        prepare.require(cp.get('accepted') is True, 'checkpoint-not-accepted')
+                        cp_clock = prepare.timestamp(cp['capturedAt'])
+                        prepare.check_source(
+                            baseline, decisions, cp,
+                            hashes['source-baseline.json'], phase, cp_clock,
+                        )
+                        checkpoints[fname] = cp
+                    removal = records['source-removal.json']
+                    result = records['runner-relocation-result.json']
+
+                    disabled_at, drained_at, revoke_started, ns_checked = validate_source_removal(
+                        removal, baseline, decisions, checkpoints, hashes, matrix,
+                    )
+                    validate_job_matrix(
+                        matrix, decisions, isolation,
+                        attestation_captured_at=att_captured,
+                        require_normal_triggers=True,
+                        require_post_removal=True,
+                        val_not_after=disabled_at,
+                        quiesced_at=drained_at,
+                        normal_not_after=revoke_started,
+                        removal_finished_at=ns_checked,
+                    )
+                    validate_cluster_isolation_proof(
+                        isolation, baseline, decisions, attestation, matrix,
+                        require_post_removal=True,
+                        removal_finished_at=ns_checked,
+                    )
+                    validate_final_result(result, hashes, principal)
+        except (ValueError, KeyError, TypeError) as err:
+            condition = str(err) if isinstance(err, ValueError) else 'incomplete-evidence-schema'
+            failures.append({'condition': condition})
+
+    completion_clock = clock or datetime.now(timezone.utc)
+    for name, record in records.items():
+        try:
+            prepare.require(
+                prepare.timestamp(record['capturedAt']) <= completion_clock
+                < prepare.timestamp(record['expiresAt']),
+                'stale-or-future-evidence',
+            )
+        except ValueError:
+            if not any(f.get('file') == name for f in failures):
+                failures.append({'file': name, 'condition': 'stale-or-future-evidence'})
+
+    return {
+        'schemaVersion': 1,
+        'story': '4.3',
+        'stage': stage,
+        'verificationResult': 'fail' if failures else 'pass',
+        'scope': 'offline signatures and evidence consistency; no independent measurement',
+        'allowedSignersSha256': trust_sha,
+        'signatureVerifierSha256': tool_sha,
+        'inputSha256': hashes,
+        'failures': failures,
+        'mutationAuthorized': False,
+        'operationalAcceptance': False,
+        'complete': False,
+    }
