@@ -1,0 +1,50 @@
+{
+  "actualCandidate": {
+    "assessExit": 2,
+    "manifests": [],
+    "planExit": 2,
+    "renderDirectoryCreated": false,
+    "renderExit": 2,
+    "unresolved": 42
+  },
+  "approvalGranted": false,
+  "clusterMutationPerformed": false,
+  "gatewayAssetInventoryValidatedOffline": true,
+  "gatewayReleaseAssetDigestMatched": true,
+  "historicalAssessmentReplayMatched": true,
+  "liveAcceptance": false,
+  "platformMain": "4ae73c1e315e958f9e01c393ec947542d668ffb6",
+  "serverDryRunPerformed": false,
+  "sourceFilesAndHistoricalObjectsVerified": true,
+  "staleAndExpiredTargetRefused": true,
+  "supplementalDnsAbsenceValidated": true,
+  "syntheticOnly": {
+    "applicationRoleUnbound": true,
+    "deterministicRender": true,
+    "manifestNames": [
+      "00-access-cluster.yaml",
+      "10-admission.yaml",
+      "20-shared-infrastructure.yaml",
+      "25-access-namespaced.yaml",
+      "30-environment-layer.yaml"
+    ],
+    "planByteBinding": true,
+    "stageCount": 8,
+    "tamperedBytesRejected": true
+  },
+  "targetMechanicalValidationAtObservationTime": true,
+  "testSuites": {
+    "eng/staging-foundation": {
+      "failed": 0,
+      "passed": 107,
+      "skipped": 0
+    },
+    "eng/staging-secrets": {
+      "failed": 0,
+      "passed": 48,
+      "skipped": 0
+    }
+  },
+  "timesheetsDeployment": "pending",
+  "timesheetsStory68Qualification": "pending"
+}

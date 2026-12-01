@@ -1,0 +1,960 @@
+{
+  "absenceProof": {
+    "gatewayApiCRDs": [],
+    "namespaceNames": [
+      "calico-system",
+      "cert-manager",
+      "cnpg-system",
+      "dapr-system",
+      "default",
+      "ext-secrets-1-isolated",
+      "forgejo",
+      "forgejo-runner",
+      "hexalith-memories",
+      "keycloak",
+      "kube-node-lease",
+      "kube-public",
+      "kube-system",
+      "kubekey-system",
+      "kubesphere-controls-system",
+      "kubesphere-system",
+      "llm",
+      "openbao",
+      "registry-distribution",
+      "registry-private",
+      "stalwart",
+      "tigera-operator",
+      "traefik",
+      "velero"
+    ],
+    "queries": [
+      {
+        "exitStatus": 0,
+        "projection": "All namespace names",
+        "query": "get namespaces -o json"
+      },
+      {
+        "exitStatus": 0,
+        "projection": "CRDs whose spec.group is gateway.networking.k8s.io",
+        "query": "get crd -o json"
+      }
+    ]
+  },
+  "admission": {
+    "mutatingWebhooks": [
+      "cert-manager-webhook",
+      "cnpg-mutating-webhook-configuration",
+      "dapr-sidecar-injector"
+    ],
+    "queries": [
+      {
+        "exitStatus": 0,
+        "query": "get validatingadmissionpolicies -o json"
+      },
+      {
+        "exitStatus": 0,
+        "query": "get validatingadmissionpolicybindings -o json"
+      },
+      {
+        "exitStatus": 0,
+        "query": "get mutatingwebhookconfigurations -o json"
+      },
+      {
+        "exitStatus": 0,
+        "query": "get validatingwebhookconfigurations -o json"
+      }
+    ],
+    "validatingAdmissionPolicies": [],
+    "validatingAdmissionPolicyBindings": [],
+    "validatingWebhooks": [
+      "cert-manager-webhook",
+      "cnpg-validating-webhook-configuration"
+    ]
+  },
+  "dapr": {
+    "configuration": {
+      "allowedClockSkew": "15m",
+      "controlPlaneTrustDomain": "cluster.local",
+      "enabled": true,
+      "sentryAddress": "dapr-sentry.dapr-system.svc.cluster.local:443",
+      "workloadCertTTL": "24h"
+    },
+    "controlPlane": [
+      {
+        "desired": 3,
+        "hostNetwork": false,
+        "images": [
+          "ghcr.io/dapr/operator:1.19.2"
+        ],
+        "kind": "Deployment",
+        "name": "dapr-operator",
+        "namespace": "dapr-system",
+        "podLabels": {
+          "app": "dapr-operator",
+          "app.kubernetes.io/component": "operator",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "dapr",
+          "app.kubernetes.io/part-of": "dapr",
+          "app.kubernetes.io/version": "1.19.2"
+        },
+        "ready": 3,
+        "serviceAccount": "dapr-operator",
+        "uid": "247e8dc9-72a0-4500-980b-2178dd8acb1c"
+      },
+      {
+        "desired": 3,
+        "hostNetwork": false,
+        "images": [
+          "ghcr.io/dapr/sentry:1.19.2"
+        ],
+        "kind": "Deployment",
+        "name": "dapr-sentry",
+        "namespace": "dapr-system",
+        "podLabels": {
+          "app": "dapr-sentry",
+          "app.kubernetes.io/component": "sentry",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "dapr",
+          "app.kubernetes.io/part-of": "dapr",
+          "app.kubernetes.io/version": "1.19.2"
+        },
+        "ready": 3,
+        "serviceAccount": "dapr-sentry",
+        "uid": "7611713d-8be3-49a0-a300-b575c2d96ebb"
+      },
+      {
+        "desired": 3,
+        "hostNetwork": false,
+        "images": [
+          "ghcr.io/dapr/injector:1.19.2"
+        ],
+        "kind": "Deployment",
+        "name": "dapr-sidecar-injector",
+        "namespace": "dapr-system",
+        "podLabels": {
+          "app": "dapr-sidecar-injector",
+          "app.kubernetes.io/component": "sidecar-injector",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "dapr",
+          "app.kubernetes.io/part-of": "dapr",
+          "app.kubernetes.io/version": "1.19.2"
+        },
+        "ready": 3,
+        "serviceAccount": "dapr-injector",
+        "uid": "5f654759-30a9-4a30-88b3-a3a591324bdb"
+      },
+      {
+        "desired": 3,
+        "hostNetwork": false,
+        "images": [
+          "ghcr.io/dapr/placement:1.19.2"
+        ],
+        "kind": "StatefulSet",
+        "name": "dapr-placement-server",
+        "namespace": "dapr-system",
+        "podLabels": {
+          "app": "dapr-placement-server",
+          "app.kubernetes.io/component": "placement",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "dapr",
+          "app.kubernetes.io/part-of": "dapr",
+          "app.kubernetes.io/version": "1.19.2"
+        },
+        "ready": 3,
+        "serviceAccount": "dapr-placement",
+        "uid": "8cf281cb-7fb3-4f97-92cb-de83b4f33761"
+      },
+      {
+        "desired": 3,
+        "hostNetwork": false,
+        "images": [
+          "ghcr.io/dapr/scheduler:1.19.2"
+        ],
+        "kind": "StatefulSet",
+        "name": "dapr-scheduler-server",
+        "namespace": "dapr-system",
+        "podLabels": {
+          "app": "dapr-scheduler-server",
+          "app.kubernetes.io/component": "scheduler",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "dapr",
+          "app.kubernetes.io/part-of": "dapr",
+          "app.kubernetes.io/version": "1.19.2"
+        },
+        "ready": 3,
+        "serviceAccount": "dapr-scheduler",
+        "uid": "c7a7c0b3-2cc0-4617-8746-5d38b49b167a"
+      }
+    ],
+    "crdScopes": {
+      "components.dapr.io": "Namespaced",
+      "configurations.dapr.io": "Namespaced",
+      "httpendpoints.dapr.io": "Namespaced",
+      "mcpservers.dapr.io": "Namespaced",
+      "resiliencies.dapr.io": "Namespaced",
+      "subscriptions.dapr.io": "Namespaced",
+      "workflowaccesspolicies.dapr.io": "Namespaced"
+    },
+    "runningImageIds": {
+      "dapr-operator": [
+        "ghcr.io/dapr/operator@sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f"
+      ],
+      "dapr-placement-server": [
+        "ghcr.io/dapr/placement@sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8"
+      ],
+      "dapr-scheduler-server": [
+        "ghcr.io/dapr/scheduler@sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0"
+      ],
+      "dapr-sentry": [
+        "ghcr.io/dapr/sentry@sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7"
+      ],
+      "dapr-sidecar-injector": [
+        "ghcr.io/dapr/injector@sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5"
+      ]
+    },
+    "services": [
+      {
+        "clusterIP": "10.233.28.175",
+        "name": "dapr-api",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "tls",
+            "name": "grpc",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": 6500
+          },
+          {
+            "appProtocol": "tls",
+            "name": "legacy",
+            "port": 80,
+            "protocol": "TCP",
+            "targetPort": 6500
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-operator"
+        },
+        "type": "ClusterIP",
+        "uid": "4e56c3ef-9c3e-40fb-93d1-8ded4da1408b"
+      },
+      {
+        "clusterIP": "None",
+        "name": "dapr-placement-server",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "tls",
+            "name": "api",
+            "port": 50005,
+            "protocol": "TCP",
+            "targetPort": 50005
+          },
+          {
+            "appProtocol": "tls",
+            "name": "raft-node",
+            "port": 8201,
+            "protocol": "TCP",
+            "targetPort": 8201
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-placement-server"
+        },
+        "type": "ClusterIP",
+        "uid": "0d53f693-52e2-4a40-ae5a-646c21e5d65d"
+      },
+      {
+        "clusterIP": "None",
+        "name": "dapr-scheduler-server",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "tls",
+            "name": "api",
+            "port": 50006,
+            "protocol": "TCP",
+            "targetPort": 50006
+          },
+          {
+            "appProtocol": "tcp",
+            "name": "etcd-client",
+            "port": 2379,
+            "protocol": "TCP",
+            "targetPort": 2379
+          },
+          {
+            "appProtocol": "tls",
+            "name": "etcd-peer",
+            "port": 2380,
+            "protocol": "TCP",
+            "targetPort": 2380
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-scheduler-server"
+        },
+        "type": "ClusterIP",
+        "uid": "a8243275-e8a4-47bb-a796-012ee3d1f1ac"
+      },
+      {
+        "clusterIP": "10.233.13.50",
+        "name": "dapr-scheduler-server-a",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "tls",
+            "name": "api",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": 50006
+          },
+          {
+            "appProtocol": "tcp",
+            "name": "etcd-client",
+            "port": 2379,
+            "protocol": "TCP",
+            "targetPort": 2379
+          },
+          {
+            "appProtocol": "tls",
+            "name": "etcd-peer",
+            "port": 2380,
+            "protocol": "TCP",
+            "targetPort": 2380
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-scheduler-server"
+        },
+        "type": "ClusterIP",
+        "uid": "73f04198-9ab6-46bc-ac3a-2530508cf609"
+      },
+      {
+        "clusterIP": "10.233.34.7",
+        "name": "dapr-sentry",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "tls",
+            "name": "grpc",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": 50001
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-sentry"
+        },
+        "type": "ClusterIP",
+        "uid": "e0338ce4-f97d-46b8-a25d-d8d23f32b24f"
+      },
+      {
+        "clusterIP": "10.233.42.52",
+        "name": "dapr-sidecar-injector",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "https",
+            "name": "https",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": "https"
+          },
+          {
+            "appProtocol": "http",
+            "name": "metrics",
+            "port": 9090,
+            "protocol": "TCP",
+            "targetPort": 9090
+          }
+        ],
+        "selector": {
+          "app": "dapr-sidecar-injector"
+        },
+        "type": "ClusterIP",
+        "uid": "57e21b7c-c86b-4cb4-b7e8-cdbacf7a012b"
+      },
+      {
+        "clusterIP": "10.233.54.19",
+        "name": "dapr-webhook",
+        "namespace": "dapr-system",
+        "ports": [
+          {
+            "appProtocol": "https",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": 19443
+          }
+        ],
+        "selector": {
+          "app": "dapr-operator"
+        },
+        "type": "ClusterIP",
+        "uid": "b3c16505-1ba6-451f-817b-27af87fbb2f3"
+      }
+    ]
+  },
+  "edge": {
+    "activeIngressHosts": [
+      "llm.tache.ai",
+      "registry.hexalith.com",
+      "registry.tache.ai",
+      "repository.tache.ai"
+    ],
+    "certManager": [
+      {
+        "desired": 1,
+        "hostNetwork": false,
+        "images": [
+          "quay.io/jetstack/cert-manager-controller:v1.21.2@sha256:70f532fd9cfde0b09d55687200942399d89838bc2d5d5b45152eb799a15912b8"
+        ],
+        "kind": "Deployment",
+        "name": "cert-manager",
+        "namespace": "cert-manager",
+        "podLabels": {
+          "app": "cert-manager",
+          "app.kubernetes.io/component": "controller",
+          "app.kubernetes.io/instance": "cert-manager",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "cert-manager",
+          "app.kubernetes.io/version": "v1.21.2",
+          "helm.sh/chart": "cert-manager-v1.21.2"
+        },
+        "ready": 1,
+        "serviceAccount": "cert-manager",
+        "uid": "649a9400-676a-4037-93d6-324a88b04aa4"
+      },
+      {
+        "desired": 1,
+        "hostNetwork": false,
+        "images": [
+          "quay.io/jetstack/cert-manager-cainjector:v1.21.2@sha256:c85268c64f2e0e76684bf5fe8906caff34b82523561c6affe0fae3546bd87562"
+        ],
+        "kind": "Deployment",
+        "name": "cert-manager-cainjector",
+        "namespace": "cert-manager",
+        "podLabels": {
+          "app": "cainjector",
+          "app.kubernetes.io/component": "cainjector",
+          "app.kubernetes.io/instance": "cert-manager",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "cainjector",
+          "app.kubernetes.io/version": "v1.21.2",
+          "helm.sh/chart": "cert-manager-v1.21.2"
+        },
+        "ready": 1,
+        "serviceAccount": "cert-manager-cainjector",
+        "uid": "751bca31-801e-4e3a-851e-8d37daac12c9"
+      },
+      {
+        "desired": 1,
+        "hostNetwork": false,
+        "images": [
+          "quay.io/jetstack/cert-manager-webhook:v1.21.2@sha256:a60e2dac46dbb8a7f3df95c54ce941012f54c2fe022f0ee55aaa1ab40ed957ae"
+        ],
+        "kind": "Deployment",
+        "name": "cert-manager-webhook",
+        "namespace": "cert-manager",
+        "podLabels": {
+          "app": "webhook",
+          "app.kubernetes.io/component": "webhook",
+          "app.kubernetes.io/instance": "cert-manager",
+          "app.kubernetes.io/managed-by": "Helm",
+          "app.kubernetes.io/name": "webhook",
+          "app.kubernetes.io/version": "v1.21.2",
+          "helm.sh/chart": "cert-manager-v1.21.2"
+        },
+        "ready": 1,
+        "serviceAccount": "cert-manager-webhook",
+        "uid": "3920f5a9-339d-4be2-9a97-719f6b207afd"
+      }
+    ],
+    "clusterIssuers": [
+      {
+        "issuerTypes": [
+          "acme"
+        ],
+        "name": "letsencrypt-prod-http01",
+        "ready": true,
+        "solverIngressClasses": [
+          "nginx-public"
+        ],
+        "uid": "5f6d8513-eeee-426d-891f-911193e30dcc"
+      },
+      {
+        "issuerTypes": [
+          "acme"
+        ],
+        "name": "letsencrypt-staging-http01",
+        "ready": true,
+        "solverIngressClasses": [
+          "nginx-public"
+        ],
+        "uid": "beeffa1e-18fd-4305-9536-7bf82e15380b"
+      },
+      {
+        "issuerTypes": [
+          "vault"
+        ],
+        "name": "openbao-internal-pki",
+        "ready": true,
+        "solverIngressClasses": [],
+        "uid": "78f3cc98-d2ab-4632-b3fb-624e1518ffa1"
+      }
+    ],
+    "ingressClasses": [
+      {
+        "controller": "k8s.io/ingress-nginx",
+        "name": "nginx-public",
+        "uid": "8f663683-9203-443f-829f-156bc7506bdc"
+      }
+    ],
+    "matchingCertificates": [],
+    "observedIngressAddresses": [
+      "192.168.1.31"
+    ],
+    "relay": {
+      "desired": 1,
+      "hostNetwork": true,
+      "images": [
+        "docker.io/library/traefik:v3.7.13@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0"
+      ],
+      "kind": "Deployment",
+      "name": "hexalith-tache-ai-relay",
+      "namespace": "traefik",
+      "podLabels": {
+        "app.kubernetes.io/component": "edge-relay",
+        "app.kubernetes.io/managed-by": "deployment",
+        "app.kubernetes.io/name": "hexalith-tache-ai-relay"
+      },
+      "ready": 1,
+      "serviceAccount": null,
+      "uid": "be7b3397-dab5-4f3c-8b8e-dd1fe498537a"
+    },
+    "traefik": {
+      "desired": 1,
+      "gatewayApiClusterRoleRules": [],
+      "helmRelease": "traefik",
+      "hostNetwork": false,
+      "images": [
+        "docker.io/library/traefik@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0"
+      ],
+      "kind": "DaemonSet",
+      "name": "traefik",
+      "namespace": "traefik",
+      "podLabels": {
+        "app.kubernetes.io/instance": "traefik-traefik",
+        "app.kubernetes.io/managed-by": "Helm",
+        "app.kubernetes.io/name": "traefik",
+        "helm.sh/chart": "traefik-41.0.2"
+      },
+      "ports": [
+        {
+          "containerPort": 9100,
+          "name": "metrics",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 8080,
+          "name": "traefik",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 8000,
+          "hostPort": 80,
+          "name": "web",
+          "protocol": "TCP"
+        },
+        {
+          "containerPort": 8443,
+          "hostPort": 443,
+          "name": "websecure",
+          "protocol": "TCP"
+        }
+      ],
+      "providerAndEntryPointArgs": [
+        "--entryPoints.metrics.address=:9100/tcp",
+        "--entryPoints.traefik.address=:8080/tcp",
+        "--entryPoints.web.address=:8000/tcp",
+        "--entryPoints.websecure.address=:8443/tcp",
+        "--providers.kubernetescrd",
+        "--providers.kubernetescrd.allowEmptyServices=true",
+        "--providers.kubernetesingressnginx",
+        "--providers.kubernetesingressnginx.controllerClass=k8s.io/ingress-nginx",
+        "--providers.kubernetesingressnginx.disableSvcExternalName=false",
+        "--providers.kubernetesingressnginx.httpEntryPoint=web",
+        "--providers.kubernetesingressnginx.httpsEntryPoint=websecure",
+        "--providers.kubernetesingressnginx.ingressClass=nginx-public",
+        "--providers.kubernetesingressnginx.ingressClassByName=false",
+        "--providers.kubernetesingressnginx.publishStatusAddress=192.168.1.31",
+        "--providers.kubernetesingressnginx.watchIngressWithoutClass=false",
+        "--entryPoints.websecure.http.tls=true"
+      ],
+      "ready": 1,
+      "service": {
+        "clusterIP": "10.233.43.48",
+        "name": "traefik",
+        "namespace": "traefik",
+        "ports": [
+          {
+            "name": "web",
+            "port": 80,
+            "protocol": "TCP",
+            "targetPort": "web"
+          },
+          {
+            "name": "websecure",
+            "port": 443,
+            "protocol": "TCP",
+            "targetPort": "websecure"
+          }
+        ],
+        "selector": {
+          "app.kubernetes.io/instance": "traefik-traefik",
+          "app.kubernetes.io/name": "traefik"
+        },
+        "type": "ClusterIP",
+        "uid": "e3ebe82f-beb9-4186-bb6d-c6a710c33d94"
+      },
+      "serviceAccount": "traefik",
+      "uid": "ed2da1ec-13a1-4b4e-b941-35bfb06597dc"
+    }
+  },
+  "network": {
+    "calico": {
+      "desired": 1,
+      "hostNetwork": true,
+      "images": [
+        "docker.io/calico/node:v3.31.3"
+      ],
+      "kind": "DaemonSet",
+      "name": "calico-node",
+      "namespace": "calico-system",
+      "podLabels": {
+        "app.kubernetes.io/name": "calico-node",
+        "k8s-app": "calico-node"
+      },
+      "ready": 1,
+      "serviceAccount": "calico-node",
+      "uid": "d07c4be0-ba5d-408c-8628-7b9ec39b8a22"
+    },
+    "coreDns": {
+      "desired": 2,
+      "hostNetwork": false,
+      "images": [
+        "registry.k8s.io/coredns/coredns:v1.13.1"
+      ],
+      "kind": "Deployment",
+      "name": "coredns",
+      "namespace": "kube-system",
+      "podLabels": {
+        "k8s-app": "kube-dns"
+      },
+      "ready": 2,
+      "serviceAccount": "coredns",
+      "uid": "604add4f-493c-4987-8d76-af4c88cabf6c"
+    },
+    "dnsServices": [
+      {
+        "clusterIP": "10.233.0.10",
+        "name": "kube-dns",
+        "namespace": "kube-system",
+        "ports": [
+          {
+            "name": "dns",
+            "port": 53,
+            "protocol": "UDP",
+            "targetPort": 53
+          },
+          {
+            "name": "dns-tcp",
+            "port": 53,
+            "protocol": "TCP",
+            "targetPort": 53
+          },
+          {
+            "name": "metrics",
+            "port": 9153,
+            "protocol": "TCP",
+            "targetPort": 9153
+          }
+        ],
+        "selector": {
+          "k8s-app": "kube-dns"
+        },
+        "type": "ClusterIP",
+        "uid": "c051484a-6d7d-4d65-8117-86858c372feb"
+      },
+      {
+        "clusterIP": "10.233.0.3",
+        "name": "coredns",
+        "namespace": "kube-system",
+        "ports": [
+          {
+            "name": "dns",
+            "port": 53,
+            "protocol": "UDP",
+            "targetPort": 53
+          },
+          {
+            "name": "dns-tcp",
+            "port": 53,
+            "protocol": "TCP",
+            "targetPort": 53
+          },
+          {
+            "name": "metrics",
+            "port": 9153,
+            "protocol": "TCP",
+            "targetPort": 9153
+          }
+        ],
+        "selector": {
+          "k8s-app": "kube-dns"
+        },
+        "type": "ClusterIP",
+        "uid": "2ba2b707-f416-447d-971d-0de303a420da"
+      }
+    ],
+    "globalPolicyObjects": [
+      {
+        "names": [],
+        "resource": "globalnetworkpolicies.crd.projectcalico.org"
+      },
+      {
+        "names": [],
+        "resource": "adminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "names": [],
+        "resource": "baselineadminnetworkpolicies.policy.networking.k8s.io"
+      },
+      {
+        "names": [],
+        "resource": "hostendpoints.crd.projectcalico.org"
+      }
+    ],
+    "kubernetesApiService": {
+      "clusterIP": "10.233.0.1",
+      "name": "kubernetes",
+      "namespace": "default",
+      "ports": [
+        {
+          "name": "https",
+          "port": 443,
+          "protocol": "TCP",
+          "targetPort": 6443
+        }
+      ],
+      "selector": null,
+      "type": "ClusterIP",
+      "uid": "ff79ce2a-7616-4c1f-b775-067595c56c11"
+    },
+    "nodeLocalDns": {
+      "args": [
+        "-localip",
+        "169.254.25.10",
+        "-conf",
+        "/etc/coredns/Corefile",
+        "-upstreamsvc",
+        "coredns",
+        "-metrics-listen-address",
+        "127.0.0.1:9353"
+      ],
+      "desired": 1,
+      "hostNetwork": true,
+      "images": [
+        "registry.k8s.io/dns/k8s-dns-node-cache:1.26.4"
+      ],
+      "kind": "DaemonSet",
+      "name": "nodelocaldns",
+      "namespace": "kube-system",
+      "podLabels": {
+        "k8s-app": "nodelocaldns"
+      },
+      "ready": 1,
+      "serviceAccount": "nodelocaldns",
+      "uid": "874acc3b-b776-4995-8447-10f8d63f16ef"
+    }
+  },
+  "observedAt": "2026-12-01T15:51:04Z",
+  "observedFrom": "2026-12-01T15:50:51Z",
+  "storage": {
+    "classes": [
+      {
+        "allowVolumeExpansion": null,
+        "annotations": {
+          "cas.openebs.io/config": "- name: StorageType\n  value: \"hostpath\"\n- name: BasePath\n  value: \"/var/openebs/local\"\n",
+          "storageclass.kubernetes.io/is-default-class": "false"
+        },
+        "name": "openebs-hostpath",
+        "provisioner": "openebs.io/local",
+        "reclaimPolicy": "Delete",
+        "uid": "d1f619db-ee58-467e-8bf3-bd26dc86486e",
+        "volumeBindingMode": "WaitForFirstConsumer"
+      },
+      {
+        "allowVolumeExpansion": null,
+        "annotations": {
+          "cas.openebs.io/config": "- name: StorageType\n  value: \"hostpath\"\n- name: BasePath\n  value: \"/var/openebs/local\"\n",
+          "storageclass.kubernetes.io/is-default-class": "true"
+        },
+        "name": "openebs-hostpath-retain",
+        "provisioner": "openebs.io/local",
+        "reclaimPolicy": "Retain",
+        "uid": "4a4fbc60-281b-494c-9646-8a9b049abae0",
+        "volumeBindingMode": "WaitForFirstConsumer"
+      }
+    ],
+    "localPvProvisioner": {
+      "desired": 1,
+      "hostNetwork": false,
+      "images": [
+        "docker.io/openebs/provisioner-localpv:4.4.0"
+      ],
+      "kind": "Deployment",
+      "name": "localpv-provisioner",
+      "namespace": "kube-system",
+      "podLabels": {
+        "app": "localpv-provisioner",
+        "chart": "localpv-provisioner-4.4.0",
+        "component": "localpv-provisioner",
+        "heritage": "Helm",
+        "name": "openebs-localpv-provisioner",
+        "openebs.io/component-name": "openebs-localpv-provisioner",
+        "openebs.io/logging": "true",
+        "release": "localpv-provisioner"
+      },
+      "ready": 1,
+      "serviceAccount": "localpv-provisioner",
+      "uid": "0fd5b7ed-869c-437c-aeac-9153803f21fa"
+    },
+    "nodes": [
+      {
+        "allocatable": {
+          "cpu": "31600m",
+          "ephemeral-storage": "959218776Ki",
+          "memory": "127653983951"
+        },
+        "kubeletVersion": "v1.35.11",
+        "name": "node1",
+        "uid": "46d8d528-420d-4501-a6d8-12680d8a6ac6"
+      }
+    ],
+    "priorityClasses": [
+      {
+        "globalDefault": false,
+        "name": "system-cluster-critical",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "uid": "6e1d5b7a-14c0-4b00-b4d4-83cf7d327260",
+        "value": 2000000000
+      },
+      {
+        "globalDefault": false,
+        "name": "system-node-critical",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "uid": "c6a9a446-6abc-4b10-bd6d-3856f881631f",
+        "value": 2000001000
+      }
+    ],
+    "redisWorkloads": [
+      {
+        "claims": [
+          {
+            "class": "openebs-hostpath-retain",
+            "name": "data-registry-state-0",
+            "namespace": "ext-secrets-1-isolated",
+            "phase": "Bound",
+            "uid": "0d39a9fc-82cf-42ec-aa49-01b4347f788a"
+          }
+        ],
+        "desired": 1,
+        "hostNetwork": false,
+        "images": [
+          "redis/redis-stack-server:7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a"
+        ],
+        "kind": "StatefulSet",
+        "name": "registry-state",
+        "namespace": "ext-secrets-1-isolated",
+        "podLabels": {
+          "app": "registry-state"
+        },
+        "ready": 1,
+        "serviceAccount": "ext-secrets-1-registry",
+        "uid": "ed605da8-44f3-4b8d-b890-a0be2e8389c5"
+      },
+      {
+        "claims": [
+          {
+            "class": "openebs-hostpath-retain",
+            "name": "data-redis-stack-0",
+            "namespace": "hexalith-memories",
+            "phase": "Bound",
+            "uid": "e168aa15-d103-4669-9395-2fcbb05dece6"
+          }
+        ],
+        "desired": 1,
+        "hostNetwork": false,
+        "images": [
+          "redis/redis-stack-server:7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a"
+        ],
+        "kind": "StatefulSet",
+        "name": "redis-stack",
+        "namespace": "hexalith-memories",
+        "podLabels": {
+          "app.kubernetes.io/name": "redis-stack"
+        },
+        "ready": 1,
+        "serviceAccount": null,
+        "uid": "6eb1484c-fe20-4efe-b13e-57245a81324e"
+      }
+    ],
+    "veleroLocations": [
+      {
+        "name": "scaleway-kube-green",
+        "namespace": "velero",
+        "phase": "Available",
+        "uid": "ece66776-b06a-4889-8a8c-d54260f47825"
+      }
+    ]
+  },
+  "targetClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "targetContext": "jpiquot@local"
+}

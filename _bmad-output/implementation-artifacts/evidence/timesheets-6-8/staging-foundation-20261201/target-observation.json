@@ -1,0 +1,54 @@
+{
+  "caDigestBasis": "Decoded kubeconfig CA bundle bytes",
+  "clusterMutationPerformed": false,
+  "credentialDigestBasis": "Local public X.509 certificate DER SHA-256 matched to API SelfSubjectReview credential-id",
+  "observationAuthority": "Inventory only. The observed credential is not designated for a foundation stage.",
+  "observedFrom": "2026-12-01T15:50:51Z",
+  "readback": [
+    {
+      "exitStatus": 0,
+      "position": "before inventory",
+      "query": "get namespace kube-system -o json",
+      "uid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
+    },
+    {
+      "exitStatus": 0,
+      "publicCertificateFingerprintMatchedApiCredential": true,
+      "query": "auth whoami -o json"
+    },
+    {
+      "exitStatus": 0,
+      "query": "version -o json",
+      "serverVersion": "v1.35.11"
+    },
+    {
+      "exitStatus": 0,
+      "position": "after inventory",
+      "query": "get namespace kube-system -o json",
+      "uid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
+    }
+  ],
+  "serverVersion": "v1.35.11",
+  "subject": {
+    "groups": [
+      "system:authenticated"
+    ],
+    "username": "jpiquot"
+  },
+  "target": {
+    "attemptId": "ts68-foundation-20261201t155104z",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "jpiquot@local",
+    "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
+    "expiresAt": "2026-12-01T16:36:04Z",
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-01T15:51:04Z",
+    "server": "https://192.168.1.30:6443"
+  },
+  "transport": "Kubeconfig CA validation with API origin IP SAN, no TLS bypass or configured override"
+}

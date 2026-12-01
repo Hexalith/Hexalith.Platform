@@ -1,0 +1,105 @@
+{
+  "gatewayApiDiscovery": "NotFound",
+  "admissionV1Discovery": [
+    "validatingadmissionpolicies",
+    "validatingadmissionpolicybindings"
+  ],
+  "dns": {
+    "hostname": "timesheets.hexalith.com",
+    "queries": [
+      {
+        "answers": [],
+        "authenticatedData": true,
+        "observedAt": "2026-12-01T15:56:28+00:00",
+        "resolver": "https://dns.google/resolve",
+        "rrType": "A",
+        "status": 3
+      },
+      {
+        "answers": [],
+        "authenticatedData": true,
+        "observedAt": "2026-12-01T15:56:28+00:00",
+        "resolver": "https://dns.google/resolve",
+        "rrType": "AAAA",
+        "status": 3
+      },
+      {
+        "answers": [],
+        "authenticatedData": true,
+        "observedAt": "2026-12-01T15:56:28+00:00",
+        "resolver": "https://cloudflare-dns.com/dns-query",
+        "rrType": "A",
+        "status": 3
+      },
+      {
+        "answers": [],
+        "authenticatedData": true,
+        "observedAt": "2026-12-01T15:56:29+00:00",
+        "resolver": "https://cloudflare-dns.com/dns-query",
+        "rrType": "AAAA",
+        "status": 3
+      }
+    ],
+    "readOnly": true
+  },
+  "traefikNativeRoutes": [
+    {
+      "kind": "IngressRoute",
+      "namespace": "keycloak",
+      "name": "keycloak-public-http",
+      "entryPoints": [
+        "web"
+      ]
+    },
+    {
+      "kind": "IngressRoute",
+      "namespace": "keycloak",
+      "name": "keycloak-public-https",
+      "entryPoints": [
+        "websecure"
+      ]
+    },
+    {
+      "kind": "IngressRoute",
+      "namespace": "registry-private",
+      "name": "private-registry-ui-session-guard",
+      "entryPoints": [
+        "websecure"
+      ]
+    },
+    {
+      "kind": "IngressRoute",
+      "namespace": "stalwart",
+      "name": "stalwart-http",
+      "entryPoints": [
+        "web"
+      ]
+    },
+    {
+      "kind": "IngressRoute",
+      "namespace": "stalwart",
+      "name": "stalwart-ingress",
+      "entryPoints": [
+        "websecure"
+      ]
+    },
+    {
+      "kind": "IngressRouteTCP",
+      "namespace": "openbao",
+      "name": "deployment-seal-transit",
+      "entryPoints": [
+        "websecure"
+      ]
+    },
+    {
+      "kind": "IngressRouteTCP",
+      "namespace": "traefik",
+      "name": "hexalith-tache-ai",
+      "entryPoints": [
+        "websecure"
+      ]
+    }
+  ],
+  "targetContext": "jpiquot@local",
+  "targetClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
+}

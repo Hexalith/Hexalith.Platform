@@ -1,0 +1,126 @@
+{
+  "dapr": {
+    "acceptance": false,
+    "candidateSidecar": "ghcr.io/dapr/daprd@sha256:7be54fc884cc1f8704916cadfc6a4a014ae8e82bfd19f700a87294565b8a532b",
+    "chartArchiveSha256": "3c0e68d61dccf6dc30bf153cb7bd47b50dbe5f8cb889ec2d72b2ec38fa725efa",
+    "controlPlaneRunningImageIndexDigestsMatched": {
+      "injector": "sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+      "operator": "sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+      "placement": "sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+      "scheduler": "sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0",
+      "sentry": "sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7"
+    }
+  },
+  "files": [
+    {
+      "path": "eng/staging-foundation/README.md",
+      "sha256": "03a6e320d5e3c05d79bd22a4948cdb7a5552a09463fb562be4904f755032f861"
+    },
+    {
+      "path": "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+      "sha256": "d98defa38f78ae19aea67d67babeb6ea7f0794717ccaa01cc4f8bd067d204fa6"
+    },
+    {
+      "path": "eng/staging-foundation/DEPENDENCY-DIRECTION.md",
+      "sha256": "bbde8ac2e5593c7d9a06ee019e2e68e1d3f36c228d35fa9287b606ae02092f8a"
+    },
+    {
+      "path": "eng/staging-foundation/inputs.candidate.json",
+      "sha256": "83a8101454e4e877294ce87fbd8325652cb03fbadd598de8d8ce9cb34cb2d077"
+    },
+    {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "dcbc8d2ff38520286f9cf56cc617d255a524104a0777c6179c592cf7f3c39a62"
+    },
+    {
+      "path": "eng/staging-foundation/candidate_probe.py",
+      "sha256": "bb0948fe55a3fc979f4e00c2aef95eb8e903b549dacae409527b1d72bb5d90b8"
+    },
+    {
+      "path": "eng/staging-foundation/preflight.py",
+      "sha256": "da6ab2beff11b29f0ff591bf4a083063033afea08d8036b6c6d1048ed6d8ef63"
+    },
+    {
+      "path": "eng/staging-foundation/render.py",
+      "sha256": "b614c1364b80c238c6ae8042e37832cd5555131e69038c424fd1cf1c3e61abdc"
+    },
+    {
+      "path": "eng/staging-foundation/cni_probe.py",
+      "sha256": "1a7bc5ba3ebcccc362cad929a8429ed9d44c15d3c4aacb66c41b1a5339dff584"
+    },
+    {
+      "path": "eng/staging-foundation/gates.assessed.json",
+      "sha256": "1f66168d2ff9ef64254181dfde7690c202e62f7536de170483683fd64df10398"
+    },
+    {
+      "path": "eng/staging-foundation/unblocking.assessed.json",
+      "sha256": "23ecd6fa79f48d890c71505f8989fadea8dbc5e451dd6221eb7a517fb21019c1"
+    },
+    {
+      "path": "eng/staging-secrets/source-evidence.json",
+      "sha256": "667ffa10b37726639600eb2eb6a1764f03779f628b4bdf764dd40117551c2dbd"
+    },
+    {
+      "path": "eng/staging-secrets/APPROVAL-PACKAGE.md",
+      "sha256": "35de693688f777692edd406ebd9e0fbc5e046ce85d043268650b15a1232e97a1"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/sprint-status.yaml",
+      "sha256": "3acbb76c5114ca73ac91ebdeff8229bd1ad4f369d014479334cacef742e9872a"
+    },
+    {
+      "path": "_bmad-output/planning-artifacts/epics.md",
+      "sha256": "992a07373838d9de00bc2bb4c048590b7a31cc7a53d851b46d13485a826757e7"
+    },
+    {
+      "path": "eng/helm-qualification/dapr-1.19.2.json",
+      "sha256": "4d245c228e0cab47e5f0df22bd1746daa83a0c8c79dbe802345dc26565981087"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/evidence/4-5/dapr-1.19.2-approved-graph-20261123T101709Z/qualification.json",
+      "sha256": "a8a65dec91542830255ba2a650716b728e3b797295c1c3cd04b75d236aef8c3a"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1740z-hop1/summary.md",
+      "sha256": "107550e9886349f4787103c2b157c614bcdff3ee953530d53f2062ad763401f6"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md",
+      "sha256": "1ff9bddcd25738c88651d2328124470b3d867092cd4b6cb5f6a2803cee4118d9"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md",
+      "sha256": "ead7a2bc8bb7d3e11fa319f98b4b644a8b0110cf582932261836659a536dfedb"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json",
+      "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/4-28-deploy-rancher-and-register-the-existing-cluster.md",
+      "sha256": "bcb2f33c7b438d535888df8045a8503b01d0f9f87b47634357c9246c116f5ba1"
+    }
+  ],
+  "historicalTimesheetsCommit": "680f363f67fc9e6609ab8a0b0081f684e2d98fc4",
+  "historicalTimesheetsLocalRef": "refs/heads/timesheets-6-8-staging",
+  "historicalTimesheetsSources": {
+    "eng/timesheets-deployment/chart": {
+      "object": "7f1fb47546242f5c4a6e47399bc5d814e2e0f975",
+      "type": "tree"
+    },
+    "eng/timesheets-deployment/environment-chart": {
+      "object": "6f215c2d072b4059c8dea23f5055f1d7448f5b45",
+      "type": "tree"
+    },
+    "eng/timesheets-deployment/story-6-8-operator-handoff.md": {
+      "object": "9a1e7d000f437ebbee669af8c38bd1ae21522022",
+      "sha256": "02e90287ed9dfb026bd740074bddde96b21721174e5d2df0479a09772390c037",
+      "type": "blob"
+    },
+    "references/Hexalith.Timesheets": {
+      "object": "979fff962d437f24541db64b3fc0a0072b784526",
+      "type": "commit"
+    }
+  },
+  "platformMain": "4ae73c1e315e958f9e01c393ec947542d668ffb6"
+}
