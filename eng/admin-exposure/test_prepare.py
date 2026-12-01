@@ -1158,6 +1158,19 @@ class SignatureTests(Fixtures, unittest.TestCase):
         report = prepare.check_bundle(self.signed_console_bundle('keycloak', records))
         self.assertEqual(report['verificationResult'], 'pass', report)
 
+    def test_signed_keycloak_catch_all_must_serve_the_primary_hostname(self):
+        records = self.admin_records('keycloak')
+        host = 'other-auth.public.example'
+        self.add_keycloak_hostname(records, host, approved=False)
+        records[1]['affectedRouteUids']['keycloak'].append('unrelated-uid')
+        records[1]['publicCatchAllIngressUid'] = 'unrelated-uid'
+        for snapshot in (records[0], records[2]):
+            snapshot['resources'][0]['paths'] = ['/realms/tache', '/resources']
+        records[4]['externalProbes'].extend({**self.denial(host=host, path=path), 'method': method}
+                                           for path in records[4]['closedAdminPaths'] for method in ('GET', 'POST'))
+        self.assert_consistency_failure(self.signed_console_bundle('keycloak', records),
+                                        'public-keycloak-catch-all-not-reviewed')
+
     def test_signed_keycloak_hosts_on_additional_approved_uids_require_denial(self):
         records = self.admin_records('keycloak')
         host = 'other-auth.public.example'
@@ -1414,11 +1427,17 @@ class SignatureTests(Fixtures, unittest.TestCase):
                 self.assertNotIn(field, prepare.canonical(report).decode())
 
     def test_signed_native_secret_payloads_fail_without_exposing_synthetic_values(self):
-        for field in ('data', 'stringData'):
+        for field in ('data', 'stringData', 'last-applied-configuration'):
             for placement in ('resource', 'nested-resource', 'secret-list'):
                 records = self.admin_records()
-                secret = {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'synthetic-secret'},
-                          field: {'synthetic': 'c3ludGhldGlj'}}
+                secret = {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': 'synthetic-secret'}}
+                payload = {'synthetic': 'c3ludGhldGlj'}
+                if field == 'last-applied-configuration':
+                    secret['metadata']['annotations'] = {
+                        'kubectl.kubernetes.io/last-applied-configuration': json.dumps({**secret, 'data': payload}),
+                    }
+                else:
+                    secret[field] = payload
                 if placement == 'resource':
                     secret.update(namespace='kubesphere-system', name='synthetic-secret', uid='secret-uid',
                                   resourceVersion='789', effectiveConfigSha256=H)
@@ -1428,7 +1447,7 @@ class SignatureTests(Fixtures, unittest.TestCase):
                 else:
                     records[4]['evidenceItems'] = ({'nested': [{'nativeResource': secret}]}
                         if placement == 'nested-resource' else
-                        {'kind': 'SecretList', 'items': [{field: secret[field]}]})
+                        {'kind': 'SecretList', 'items': [{k: v for k, v in secret.items() if k != 'kind'}]})
                     failed_files = ['admin-exposure-result.json']
                 report = prepare.check_bundle(self.signed_console_bundle(records=records))
                 with self.subTest(field=field, placement=placement):

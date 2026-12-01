@@ -123,12 +123,19 @@ def string_array(value, validator):
     return isinstance(value, list) and bool(value) and all(validator(v) for v in value)
 
 
+def secret_has_payload(value):
+    metadata = value.get('metadata')
+    annotations = metadata.get('annotations') if isinstance(metadata, dict) else None
+    return ('data' in value or 'stringData' in value
+            or isinstance(annotations, dict) and 'kubectl.kubernetes.io/last-applied-configuration' in annotations)
+
+
 def no_sensitive_fields(value):
     if isinstance(value, dict):
         if value.get('kind') == 'Secret':
-            require(not any(name in value for name in ('data', 'stringData')), 'prohibited-evidence-field')
+            require(not secret_has_payload(value), 'prohibited-evidence-field')
         elif value.get('kind') == 'SecretList' and isinstance(value.get('items'), list):
-            require(not any(isinstance(item, dict) and any(name in item for name in ('data', 'stringData'))
+            require(not any(isinstance(item, dict) and secret_has_payload(item)
                             for item in value['items']), 'prohibited-evidence-field')
         for name, child in value.items():
             require(name.lower().replace('_', '').replace('-', '') not in
@@ -330,7 +337,8 @@ def target_baseline(phase, baseline, decisions):
             'approved-target-resource-identity-mismatch')
     if phase == 'keycloak':
         catch_all = decisions.get('publicCatchAllIngressUid')
-        require(catch_all in expected and '/' in resources[catch_all].get('paths', []),
+        require(catch_all in routes[decisions['keycloakHostname']]['ingressUids']
+                and '/' in resources[catch_all]['paths'],
                 'public-keycloak-catch-all-not-reviewed')
     return hosts
 

@@ -30,6 +30,8 @@ Complete and sign the baseline and prerequisite proofs before the production go.
 
 Use explicit native context/kubeconfig and the compatible retained `kubectl` binary. Collect only the projection below. Do not dump Secret data, full responses, arbitrary annotations or authentication material to a terminal, log, Git or these records. Hash the effective private configuration in memory or through the approved protected operational collector; a hash of an Ingress spec alone cannot stand for the ingress controller's effective routing configuration.
 
+Keep `kubectl.kubernetes.io/last-applied-configuration` out of Secret evidence. It can contain the previously applied Secret payload.
+
 Immediately before **every** mutation, re-read the affected route/configuration resources and dependencies, DNS answer and backend identity, including ingress controller routing behavior. Populate and sign `pre-mutation-state.json` bound to that mutation. Re-read again at request dispatch; do not treat a previously signed checkpoint as a permanent permission. `compare_baseline` rejects any UID, resourceVersion, configuration, DNS, ingress class/backend or registry-generation difference. Regenerate inventory and approval on drift. Do not apply a refreshed resourceVersion automatically. Compare canonical arrays in the same order; even a reordering conservatively stops this checker.
 
 Each `resources` entry contains `apiVersion`, `kind`, `namespace` (or null for a cluster resource), `name`, `uid`, `resourceVersion`, and `effectiveConfigSha256`. Ingress entries also record nonempty arrays of valid strings in `hostnames` and absolute HTTP `paths`; scalar strings cannot act as scopes. Each `routes` entry contains `hostname`, all `dnsAnswers`, `ingressUids` for every matching route, `ingressClass`, and `backends` with Service `name`, `namespace`, `serviceUid` and `effectiveConfigSha256`. Include the matching Service UID/resourceVersion/configuration in `resources`. Bind every affected controller/configuration resource in `resources`, plus the route resources. The signed decisions' `affectedRouteUids` must be an object mapping each phase to its complete approved route UID list; `publicCatchAllIngressUid` identifies Keycloak's reviewed `/` route. For console changes, every `publicConsoleHostnames` entry, including replacement public names, must have its own signed DNS/route/backend snapshot and matching Ingress hostname, and the phase UID set must equal the union of all those routes' UIDs. Hostname indexing accepts valid DNS names up to 253 characters; identifiers retain their existing bound. A wildcard Ingress hostname matches only one subdomain label, with a concrete inventoried route/DNS/backend snapshot still required; it cannot match the base domain or deeper subdomains. Exact drift checks cover the complete snapshot. Values must come from a fresh approved attempt; the helper supplies no assumed UIDs or versions. Discovery of alternate routes and completeness remain independent operational review duties.
@@ -54,6 +56,8 @@ The Administrator must independently review public-path coverage and private/non
 ## Keycloak administration closure
 
 Approve and prove the private path in parallel with existing public routing before changing any route. Preserve only the explicit approved non-administrative realm/OIDC endpoints. Inventory all equivalent paths, encoded/normalized variants, alternative public hostnames and controller-specific routing, and add them to `closedAdminPaths` and measured external probes. Close `/admin`, `/admin/*` and the entire master realm including discovery, admin console and token endpoints on the effective **catch-all** route. Changing only the two historical rate-limit Ingresses leaves the catch-all exposure open.
+
+Bind `publicCatchAllIngressUid` to the route inventory for the approved primary `keycloakHostname`.
 
 The checker requires both GET and POST refusal for every `closedAdminPaths` entry, including every known admin/master endpoint and discovered encoded, normalized or trailing-slash alias, on every concrete hostname bound to approved affected Keycloak Ingress UIDs. Derive those hostnames from their explicit Ingress hostnames and matching inventoried routes; bind each to its signed DNS/route/backend snapshot. Unrelated Ingress resources outside the approved UID set do not add denial targets. It never infers a method from a `/token` string suffix. Add every discovered relevant path to that list; method probes and the minimum list cannot establish complete wildcard or normalized-path coverage. Independently review effective wildcard/controller rules and correlate denial with them to establish that `/admin/*` and master-realm routes cannot reach the backend. Require `jpiquot`'s admin login/non-destructive read through the private path, unauthorized refusal for both administration surfaces and the independent recovery qualification before and after closure. Public OIDC tests must exercise the approved authentication flows, not just retrieve realm metadata. Stop and roll back on any approved public-client regression. Controller/version-specific manifests are withheld until live routing and the Administrator endpoint list are approved.
 
@@ -123,7 +127,14 @@ kubectl --context "$NATIVE_CONTEXT" --kubeconfig "$NATIVE_KUBECONFIG" -n keycloa
 
 Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`, because port 8080 is used locally by Aspire `dcp`. The master realm's Frontend URL is also `http://localhost:38080`, so admin-console login, the master issuer and keycloak-js iframes stay on the private path. Without it, the console tries the closed public master realm and fails with a 3rd-party check iframe timeout. The public `auth.tache.ai` routes only `/realms/tache` and `/resources`, plus the existing `reset-credentials` rate-limit Ingress. Story 4.27 retired KubeSphere on 2026-11-30. The Administrator removed the public `kube.hexalith.com` DNS record, and public resolvers returned `NXDOMAIN` on 2026-12-01. [Story 4.2 evidence](../../_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md#acceptance-evidence-reconciliation--2026-12-01)
 
-**Keycloak recovery** uses the master-realm `hexalith-recovery` service client. It was created with `kc.sh bootstrap-admin service` from a one-off pod labelled `keycloak-db-client: "true"` with `KC_CACHE=local`. Its secret is in `credentials/keycloak-hexalith-recovery.json` in custody. It needs only native cluster access: run `live/keycloak_recovery_check.py` under `env -i` against the 38080 forward. Move the secret to your long-term secret store.
+**Keycloak recovery** uses the master-realm `hexalith-recovery` service client. It was created with `kc.sh bootstrap-admin service` from a one-off pod labelled `keycloak-db-client: "true"` with `KC_CACHE=local`. Its secret is in `credentials/keycloak-hexalith-recovery.json` in custody. With the 38080 forward open, run:
+
+```bash
+env -i PATH=/usr/bin:/bin python3 eng/admin-exposure/live/keycloak_recovery_check.py \
+  "$RECOVERY_CREDENTIAL_JSON" "$RECOVERY_REPORT_JSON" "$RECOVERY_PHASE"
+```
+
+The report records `publicOidcBlockScope: process-local`. The process blocks public Keycloak name resolution throughout the recovery login, administration reads and wrong-secret check. Establish and measure any required OS, network or filesystem isolation outside the script. Move the secret to your long-term secret store.
 
 **Registry.** Zot `registry.hexalith.com` has `anonymousPolicy: []`.
 - **Readers:** the read-only htpasswd principal `cluster-reader` (custody `credentials/registry-hexalith-cluster-reader.json`) fills the `hexalith-memories/registry-credentials` pull Secret that all five ServiceAccounts there reference.
@@ -134,19 +145,19 @@ Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`,
 **Re-verification scripts** are in `live/`:
 - `external_probe.py`: GET/POST over 443 and 80 for closed admin paths and aliases, via the public IP.
 - `oidc_smoke.py`: public `tache` login flows.
-- `registry_closure.py`: authenticated reachability closure, for comparing across GC runs.
-- `oci.py`: exact-byte push and digest-verified pulls.
+- `registry_closure.py` snapshots and compares tag reachability across GC runs. It fetches manifests and lists referrers, then uses HEAD to check blob availability. Tags cannot enumerate untagged manifests outside that graph.
+- `oci.py` supports exact-byte pushes and uncached pulls from a known tag or digest. Pulls verify SHA-256 for manifests, index children, configs, layers, artifact blobs and paginated referrers, including those reachable from an untagged digest.
 
 The 4.27 retirement gate used a fresh signed `console-closure.json` bound to that attempt. The accepted receipt binds the independent post-retirement console denial. [Story 4.27 acceptance](../../_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md#production-kubesphere-retirement-accepted--2026-11-30)
 
 `external_probe.py` counts a probe as closed only for three outcomes:
 - Traefik's own "not routed" 404.
-- An HTTP redirect to an HTTPS probe that was itself closed.
-- A backend 400/404/405 for an alias under the approved public prefixes `/realms/tache` and `/resources`.
+- An HTTP redirect to an HTTPS probe that was itself closed. A POST receiving 301 or 302 uses the HTTPS GET verdict.
+- A non-JSON backend 404 under an approved public prefix (`/realms/tache` or `/resources`), or a backend 405 from POST strictly below `/resources/`.
 
 It also requires a 200 positive control and matching public DNS. For the retired-console state, both console DNS queries must return `NXDOMAIN` with no answers. The collector still checks the console Host header against the former ingress IP, using the default certificate only for console-routing diagnosis. Keycloak probes verify TLS, and the report retains only a boolean for redirects to the matching HTTPS endpoint. Network errors are inconclusive. Run the offline verdict tests with `python3 -m unittest discover -s eng/admin-exposure/live -p 'test_*.py'`.
 
-The OIDC smoke check covers discovery, Zot's Microsoft broker handoff and callback route, and Forgejo's login page and invalid-login refusal. A credentialed sign-in requires a separate application check. The live commands emit verdicts in their reports and use exit code 1 on a failed verdict.
+The OIDC smoke check covers discovery and the tache cert and token routes, Zot's Microsoft broker handoff and callback route, and Forgejo's login page and invalid-login refusal. A credentialed sign-in requires a separate application check. Both public checks accept `--public-ip IP` and `--vantage DESCRIPTION`. The defaults describe the original LAN hairpin. The live commands publish completed report files atomically with mode `0600` and exit with code 1 on a failed verdict.
 
 This live run follows the sole-owner decision: sanitized results are unsigned, and the signed-record checks above apply only where a consumer such as the 4.27 executor requires them.
 

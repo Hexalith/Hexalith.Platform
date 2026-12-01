@@ -3072,3 +3072,21 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Verify the effective Zot authorization policy if overlapping scopes use distinct credentials for the same principal.
   evidence: Medium, unverified conflicting grant. The preparation contract preserves distinct credential references. The effective Zot policy and actual credential scope would establish whether two named credentials share an authorization subject.
+
+## Deferred from Story 4.2 build review, 2026-12-01
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Assess streaming SHA-256 for large registry blobs and bounded response reads for status-only probes.
+  evidence: Unverified medium impact. The OCI client buffers each response. Individual layer sizes and the verifier's memory budget would establish a failure on the approved registry.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Retain the December console-removal DNS observation as a timestamped projection if the original collection is available.
+  evidence: Unverified medium impact. The story records the Administrator's observation and links live resolvers. The original sanitized A and AAAA responses and DNSSEC flags would establish a durable receipt.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Verify whether Zot redirects registry listing requests that carry relative pagination links.
+  evidence: Unverified medium impact. The approved listing path is fixed in the client. A retained same-origin redirect to a different path with a relative continuation would establish a compatibility gap.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Schedule the existing offline administration and registry verification suites in recurring CI.
+  evidence: GitHub workflow definitions currently omit `eng/admin-exposure` discovery. The documented manual entry point runs synthetic SSH-signed approval checks and offline live-tool regressions.
