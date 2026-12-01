@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "platformRevision": "e1be7961807b90743f46f5cb88c44540e200e258",
+  "platformPath": "docs/implementation/story-4-17-broker-candidate-02.json",
+  "kafka": {
+    "consumeRetryIntervalMilliseconds": 200,
+    "group.initial.rebalance.delay.ms": 100
+  }
+}

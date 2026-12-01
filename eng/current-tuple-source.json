@@ -2,7 +2,7 @@
   "schema": "hexalith.platform.current-tuple-source.v1",
   "ownerSources": {
     "eventstore": {
-      "sourceRevision": "b100b81c756c257dd3b58fe21a465890323d1680",
+      "sourceRevision": "d8f53d92d44596fe1648b54817a291f51ccb5826",
       "declarationSha256": "8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d"
     },
     "parties": {

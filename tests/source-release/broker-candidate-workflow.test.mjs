@@ -12,12 +12,19 @@ import * as yaml from 'js-yaml';
 
 const workflowPath = '.github/workflows/broker-candidate-qualification.yml';
 const workflow = yaml.load(readFileSync(workflowPath, 'utf8'));
-const job = workflow.jobs['candidate-02'];
-const configuration = readFileSync('docs/implementation/story-4-17-broker-candidate-02.json');
+const job = workflow.jobs['kafka-phase-a'];
+const configurationPath = 'docs/implementation/story-4-17-kafka-phase-a.json';
+const configuration = readFileSync(configurationPath);
 const python = spawnSync('python3', ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).stdout.trim();
-const authorityMessage = 'FAIL: production eligibility FAIL: authenticated AD-26 Architecture/Platform records, '
-  + 'Story 3.19 publication/profile binding, Kubernetes rehearsal, restore and Story 4.16 '
-  + 'envelope proof are absent; this lane never issues authority\n';
+const authorityMessage = 'FAIL: production eligibility FAIL: adopted-AD-26 PR/CI/maintainer promotion, '
+  + 'Story 4.16 append/conflict-protection proof, Story 7.22 restore posture, '
+  + 'Platform Phase B staging/Kubernetes rehearsal, and Story 3.19 publication/profile binding '
+  + 'are absent; this lane never issues authority\n';
+const scenarios = [
+  'crash-redelivery', 'broker-restart', 'durable-quarantine', 'failed-diversion',
+  'retention-expiry', 'stable-id-deduplication', 'app-topic-scopes', 'tls-negative',
+  'missing-secret', 'secret-rotation', 'cancellation-backpressure', 'missing-bindings',
+];
 const toolStub = `#!${python}
 import json, os, sys
 with open(os.environ['FAKE_TOOL_RECEIPTS'], 'a') as stream:
@@ -128,30 +135,63 @@ function fixture(overrides = {}, definition = job) {
   const owner = join(workspace, 'references/Hexalith.EventStore');
   mkdirSync(join(owner, 'tools'), { recursive: true });
   mkdirSync(join(owner, 'deploy/dapr/qualification'), { recursive: true });
-  writeFileSync(join(owner, job.env.QUALIFICATION_PROFILE), JSON.stringify({ fixtureOwnerContract: true }));
+  const profileObject = {
+    profileId: 'kafka-only-1.19.2-v1',
+    brokers: ['kafka'],
+    diagnosticVersion: 2,
+    runtime: { version: '1.19.2', componentsVersion: '1.19.2', cliVersion: '1.19.1' },
+    sdk: { version: '1.19.1', repository: 'dapr/dotnet-sdk', commit: '70499eb50a5d24dd2511263feec23dac14077fc3' },
+    requiredScenarios: scenarios,
+  };
+  const profileBytes = Buffer.from(JSON.stringify(profileObject, null, 2) + '\n', 'utf8');
+  const profileHash = createHash('sha256').update(profileBytes).digest('hex');
+  writeFileSync(join(owner, job.env.QUALIFICATION_PROFILE), profileBytes);
   writeFileSync(join(owner, 'tools/dapr_broker_qualification.py'), `
-import os
-BROKERS = ('rabbitmq', 'kafka')
-SCENARIOS = tuple(range(12))
-def validate_profile(profile, root):
-    assert profile == {'fixtureOwnerContract': True}
-    if os.environ.get('FAKE_OWNER_PROFILE_REJECT'):
-        raise ValueError('fixture owner profile refusal')
+SCENARIOS = ${JSON.stringify(scenarios)}
 `);
   writeFileSync(join(owner, 'tools/dapr_platform_broker_configuration.py'), `
-import json, os
-def load_configuration(path):
+import hashlib, json, os
+def load_configuration(path, expected_sha256=None, allowed_brokers=None):
     if os.environ.get('FAKE_OWNER_CONFIG_REJECT'):
         raise ValueError('fixture owner configuration refusal')
     data = path.read_bytes()
+    if expected_sha256 is not None and hashlib.sha256(data).hexdigest() != expected_sha256:
+        raise ValueError('fixture owner configuration hash mismatch')
+    if allowed_brokers != ('kafka',):
+        raise ValueError('fixture owner broker scope mismatch')
     return data, json.loads(data)
 `);
   writeFileSync(join(owner, 'tools/dapr_runtime_qualification.py'), `
-PLATFORM_PROFILE = '${job.env.QUALIFICATION_PROFILE}'
-def profile_path(profile):
-    return PLATFORM_PROFILE
+import json, os
+KAFKA_ONLY_1192_PROFILE = '${job.env.QUALIFICATION_PROFILE}'
+def load_profile(path, root):
+    if os.environ.get('FAKE_OWNER_PROFILE_REJECT'):
+        raise ValueError('fixture owner profile refusal')
+    data = path.read_bytes()
+    profile = json.loads(data)
+    if os.environ.get('FAKE_RUNTIME_VERSION'):
+        profile['runtime']['version'] = os.environ['FAKE_RUNTIME_VERSION']
+    if os.environ.get('FAKE_COMPONENTS_VERSION'):
+        profile['runtime']['componentsVersion'] = os.environ['FAKE_COMPONENTS_VERSION']
+    if os.environ.get('FAKE_CLI_VERSION'):
+        profile['runtime']['cliVersion'] = os.environ['FAKE_CLI_VERSION']
+    if os.environ.get('FAKE_SDK_VERSION'):
+        profile['sdk']['version'] = os.environ['FAKE_SDK_VERSION']
+    if os.environ.get('FAKE_SDK_COMMIT'):
+        profile['sdk']['commit'] = os.environ['FAKE_SDK_COMMIT']
+    if os.environ.get('FAKE_SCENARIO_DROP'):
+        profile['requiredScenarios'] = profile['requiredScenarios'][:-1]
+    return data, profile
+def profile_brokers(profile):
+    if os.environ.get('FAKE_BROKERS'):
+        return tuple(os.environ['FAKE_BROKERS'].split(','))
+    return tuple(profile['brokers'])
+def profile_diagnostic_version(profile):
+    if os.environ.get('FAKE_DIAGNOSTIC_VERSION'):
+        return int(os.environ['FAKE_DIAGNOSTIC_VERSION'])
+    return profile['diagnosticVersion']
 `);
-  writeFileSync(join(workspace, 'docs/implementation/story-4-17-broker-candidate-02.json'), configuration);
+  writeFileSync(join(workspace, configurationPath), configuration);
   const fake = join(bin, 'fake');
   writeFileSync(fake, fakeCommands);
   chmodSync(fake, 0o755);
@@ -161,14 +201,17 @@ def profile_path(profile):
   const socket = join(root, 'docker.sock');
   const bound = spawnSync(python, ['-c', 'import socket, sys; channel = socket.socket(socket.AF_UNIX); channel.bind(sys.argv[1]); channel.close()', socket]);
   assert.equal(bound.status, 0, bound.stderr.toString());
+  const dispatchSha = 'a'.repeat(40);
   const env = {
     ...process.env, ...definition.env, PATH: `${bin}:${process.env.PATH}`,
+    EXPECTED_PLATFORM_REVISION: dispatchSha,
+    PROFILE_SHA256: profileHash,
     RUNNER_TEMP: temporary, GITHUB_WORKSPACE: workspace,
     GITHUB_ENV: join(root, 'github-env'), GITHUB_OUTPUT: join(root, 'github-output'),
-    GITHUB_STEP_SUMMARY: join(root, 'summary'), GITHUB_SHA: 'a'.repeat(40),
-    GITHUB_REPOSITORY: 'Hexalith/Hexalith.Platform', GITHUB_RUN_ID: '1234', GITHUB_RUN_ATTEMPT: '2',
-    GITHUB_JOB: 'candidate-02', RUNNER_ENVIRONMENT: 'github-hosted', RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64',
-    ImageOS: 'ubuntu24', ImageVersion: '20261111.1.0',
+    GITHUB_STEP_SUMMARY: join(root, 'summary'), GITHUB_SHA: dispatchSha,
+    GITHUB_REPOSITORY: 'Hexalith/Hexalith.Platform', GITHUB_RUN_ID: '1234', GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_JOB: 'kafka-phase-a', RUNNER_ENVIRONMENT: 'github-hosted', RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64',
+    ImageOS: 'ubuntu24', ImageVersion: '20261201.1.0',
     FAKE_SOCKET: socket, FAKE_CALLS: join(root, 'calls.jsonl'), FAKE_TOOL_RECEIPTS: join(root, 'tool-receipts.jsonl'),
   };
   for (const key of ['DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_TLS_VERIFY', 'DOCKER_CERT_PATH', 'EVIDENCE', 'QUALIFICATION_OUTPUT']) delete env[key];
@@ -244,15 +287,28 @@ function invocations(current, name) {
   return current.calls().filter(row => row[0] === 'python3' && row.includes(`tools/${name}`));
 }
 
-test('candidate workflow is a single fixed manual read-only hosted job with pinned actions', () => {
-  assert.deepEqual(workflow.on, { workflow_dispatch: null });
+test('candidate workflow is a single manual read-only hosted Kafka Phase A job with pinned actions and exact inputs', () => {
+  assert.deepEqual(workflow.on, {
+    workflow_dispatch: {
+      inputs: {
+        platform_revision: {
+          description: 'Exact approved Platform dispatch commit SHA',
+          type: 'string',
+          required: true,
+        },
+      },
+    },
+  });
   assert.deepEqual(workflow.permissions, { contents: 'read' });
-  assert.deepEqual(Object.keys(workflow.jobs), ['candidate-02']);
+  assert.deepEqual(Object.keys(workflow.jobs), ['kafka-phase-a']);
   assert.equal(job['runs-on'], 'ubuntu-24.04');
   assert.equal(job['timeout-minutes'], 40);
-  assert.equal(job.env.EVENTSTORE_REVISION, '495dd24943031ec75e2822c6168ada3c8b9fdb82');
-  assert.equal(job.env.CONFIGURATION_SHA256, 'b8601e3a6d4e8460d039573ca2f7e1728e52aa67e61fc0710d74cab5d072580b');
-  assert.equal(job.env.QUALIFICATION_PROFILE, 'deploy/dapr/qualification/runtime-lock-1.19.1-platform-config-v1.json');
+  assert.equal(job.env.EXPECTED_PLATFORM_REVISION, '${{ inputs.platform_revision }}');
+  assert.equal(job.env.EVENTSTORE_REVISION, 'd8f53d92d44596fe1648b54817a291f51ccb5826');
+  assert.equal(job.env.CONFIGURATION_SHA256, 'f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca');
+  assert.equal(job.env.PROFILE_SHA256, 'b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0');
+  assert.equal(job.env.QUALIFICATION_PROFILE, 'deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json');
+  assert.equal(createHash('sha256').update(configuration).digest('hex'), job.env.CONFIGURATION_SHA256);
   assert.equal(job.steps[0].id, 'bootstrap');
   const checkout = job.steps.find(step => step.id === 'checkout');
   assert.equal(checkout.uses, 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1');
@@ -260,7 +316,6 @@ test('candidate workflow is a single fixed manual read-only hosted job with pinn
   assert.deepEqual(job.steps.filter(step => step.uses).map(step => step.uses), [
     checkout.uses, 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a',
   ]);
-  assert.ok(!JSON.stringify(job).includes('inputs.'));
   assert.ok(!JSON.stringify(job.env).includes('runner.'));
   for (const step of job.steps.filter(step => step.run)) {
     const syntax = spawnSync('bash', ['-n'], { input: step.run, encoding: 'utf8' });
@@ -268,7 +323,7 @@ test('candidate workflow is a single fixed manual read-only hosted job with pinn
   }
 });
 
-test('intended hosted run binds the real allocation and pairs all four invocations with the separate original', () => {
+test('intended hosted run binds the real allocation and pairs all four invocations with the separate Kafka configuration', () => {
   withFixture({}, current => {
     const { gate, report } = current.run();
     assert.equal(gate.status, 0, gate.stderr);
@@ -284,15 +339,17 @@ test('intended hosted run binds the real allocation and pairs all four invocatio
     assert.equal(report.observations['eventstore-revision'], job.env.EVENTSTORE_REVISION);
     assert.equal(report.observations['configuration-sha256'], job.env.CONFIGURATION_SHA256);
     const allocation = JSON.parse(readFileSync(current.env.QUALIFICATION_EXCLUSIVE_WORKER));
-    assert.deepEqual(allocation, { exclusive: true, endpoint: `unix://${current.env.FAKE_SOCKET}`, daemonId: 'fixture-daemon', workerId: '1234-candidate-02-2' });
+    assert.deepEqual(allocation, { exclusive: true, endpoint: `unix://${current.env.FAKE_SOCKET}`, daemonId: 'fixture-daemon', workerId: '1234-kafka-phase-a-1' });
     const witness = JSON.parse(readFileSync(join(current.env.EVIDENCE, 'worker.json')));
     assert.equal(witness.platformRevision, current.env.GITHUB_SHA);
     assert.equal(witness.eventStoreRevision, job.env.EVENTSTORE_REVISION);
+    assert.equal(witness.profileSha256, current.env.PROFILE_SHA256);
+    assert.equal(witness.configurationSha256, job.env.CONFIGURATION_SHA256);
     assert.equal(witness.socketIdentity.length, 2);
     const producer = invocations(current, 'qualify-dapr-brokers.py');
     const verifiers = invocations(current, 'validate-dapr-broker-qualification.py');
     assert.deepEqual(producer, [['python3', '-B', 'tools/qualify-dapr-brokers.py', '--profile', job.env.QUALIFICATION_PROFILE,
-      '--platform-config', current.env.PLATFORM_CONFIG, '--brokers', 'rabbitmq,kafka', '--exclusive-worker',
+      '--platform-config', current.env.PLATFORM_CONFIG, '--brokers', 'kafka', '--exclusive-worker',
       current.env.QUALIFICATION_EXCLUSIVE_WORKER, '--output', current.env.QUALIFICATION_OUTPUT]]);
     assert.deepEqual(verifiers, [
       ['python3', '-B', 'tools/validate-dapr-broker-qualification.py', current.env.QUALIFICATION_OUTPUT, '--platform-config', current.env.PLATFORM_CONFIG, '--allow-failures'],
@@ -310,6 +367,7 @@ test('intended hosted run binds the real allocation and pairs all four invocatio
     ]);
     assert.ok(current.calls().some(row => row.join(' ') === 'git -c submodule.recurse=false submodule update --init -- references/Hexalith.EventStore'));
     const summaries = readFileSync(current.env.GITHUB_STEP_SUMMARY, 'utf8');
+    assert.match(summaries, /Platform Kafka Phase A \(Dapr 1\.19\.2\): bounded technical success = true/);
     assert.match(summaries, /authority: failure; raw exit = 1/);
     assert.match(summaries, /Production eligibility: FAIL; selected broker: null/);
   });
@@ -322,6 +380,8 @@ const guards = [
   ['wrong image', { ImageOS: 'ubuntu22' }],
   ['missing image identity', { ImageVersion: '' }],
   ['wrong actual OS', { FAKE_UBUNTU_VERSION: '22.04' }],
+  ['wrong expected dispatch revision', { EXPECTED_PLATFORM_REVISION: 'b'.repeat(40) }],
+  ['rerun attempt', { GITHUB_RUN_ATTEMPT: '2' }],
   ['wrong Platform revision', { FAKE_PLATFORM_REVISION: 'b'.repeat(40) }],
   ['wrong gitlink', { FAKE_GITLINK: 'b'.repeat(40) }],
   ['wrong EventStore revision', { FAKE_EVENTSTORE_REVISION: 'b'.repeat(40) }],
@@ -330,6 +390,15 @@ const guards = [
   ['empty-output Platform status error', { FAKE_PLATFORM_STATUS_EXIT: '31' }],
   ['empty-output EventStore status error', { FAKE_EVENTSTORE_STATUS_EXIT: '32' }],
   ['submodule setup error', { FAKE_SUBMODULE_EXIT: '27' }],
+  ['wrong profile hash', { PROFILE_SHA256: '0'.repeat(64) }],
+  ['wrong Dapr runtime version', { FAKE_RUNTIME_VERSION: '1.19.1' }],
+  ['wrong Dapr components version', { FAKE_COMPONENTS_VERSION: '1.19.0' }],
+  ['wrong Dapr CLI version', { FAKE_CLI_VERSION: '1.19.2' }],
+  ['wrong Dapr SDK version', { FAKE_SDK_VERSION: '1.19.2' }],
+  ['wrong Dapr SDK commit', { FAKE_SDK_COMMIT: '0'.repeat(40) }],
+  ['extra broker scope', { FAKE_BROKERS: 'rabbitmq,kafka' }],
+  ['wrong diagnosticVersion', { FAKE_DIAGNOSTIC_VERSION: '1' }],
+  ['incomplete scenario matrix', { FAKE_SCENARIO_DROP: '1' }],
   ['owner profile rejection', { FAKE_OWNER_PROFILE_REJECT: '1' }],
   ['owner configuration rejection', { FAKE_OWNER_CONFIG_REJECT: '1' }],
   ['remote Docker context', { FAKE_DOCKER_CONTEXT: 'tcp://remote:2375' }],
@@ -360,6 +429,9 @@ for (const [name, options] of guards) {
         assert.equal(report.outcomes.sources.exitCode, 32);
         assert.equal(report.phases.sources, 'eventstore-status-query');
       }
+      if (options.PROFILE_SHA256) {
+        assert.equal(report.phases.sources, 'owner-admission');
+      }
     });
   });
 }
@@ -367,14 +439,14 @@ for (const [name, options] of guards) {
 for (const change of ['hash', 'configuration symlink', 'reused base', 'dangling destination']) {
   test(`${change} is rejected before any installation or producer`, () => {
     withFixture({}, current => {
-      if (change === 'hash') writeFileSync(join(current.workspace, 'docs/implementation/story-4-17-broker-candidate-02.json'), '{}');
+      if (change === 'hash') writeFileSync(join(current.workspace, configurationPath), '{}');
       if (change === 'configuration symlink') {
-        const path = join(current.workspace, 'docs/implementation/story-4-17-broker-candidate-02.json');
+        const path = join(current.workspace, configurationPath);
         rmSync(path);
-        symlinkSync(resolve('docs/implementation/story-4-17-broker-candidate-02.json'), path);
+        symlinkSync(resolve(configurationPath), path);
       }
-      if (change === 'reused base') mkdirSync(join(current.temporary, 'platform-broker-candidate-02'));
-      if (change === 'dangling destination') symlinkSync(join(current.root, 'absent'), join(current.temporary, 'platform-broker-candidate-02'));
+      if (change === 'reused base') mkdirSync(join(current.temporary, 'platform-kafka-phase-a'));
+      if (change === 'dangling destination') symlinkSync(join(current.root, 'absent'), join(current.temporary, 'platform-kafka-phase-a'));
       const { gate, report } = current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.outcomes.sources.outcome, 'failure');
@@ -575,7 +647,7 @@ test('summary and sanitized upload are independent always attempts, with raw tra
   assert.equal(upload.with['retention-days'], 30);
   assert.equal(upload.with['include-hidden-files'], true);
   assert.equal(upload.with['if-no-files-found'], 'error');
-  const evidencePath = "${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-broker-candidate-02-evidence-unavailable', runner.temp) }}";
+  const evidencePath = "${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-kafka-phase-a-evidence-unavailable', runner.temp) }}";
   assert.equal(upload.with.path, `${evidencePath}/**\n!${evidencePath}/private-transcripts/**\n`);
   for (const id of ['integrity', 'technical', 'authority']) {
     const step = job.steps.find(item => item.id === id);
