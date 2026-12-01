@@ -1,5 +1,6 @@
 # No credentials, granted authority, or released image identities live in this file.
 mode: normal
+profile: hosted-candidate
 image:
   repository: registry.hexalith.com/timesheets
   digest: ""
@@ -14,6 +15,12 @@ ingress:
     name: ""
     namespace: hexalith-staging-data
     sectionName: ""
+  projectRelease:
+    controllerName: ""
+    controllerQualificationDigest: ""
+    activationReadbackDigest: ""
+    approvedTimeLedgerOpeningDigest: ""
+    activityTypeCatalogOpeningDigest: ""
 identity:
   authority: ""
   issuer: ""
@@ -27,6 +34,25 @@ identity:
   secretName: ""
   clientIdKey: client-id
   clientSecretKey: client-secret
+projectWorkflow:
+  tenantId: ""
+  projectId: ""
+  approverPartyIds: []
+  evidencePolicy:
+    legalHoldPolicyConfigured: false
+    tenantRetentionOverridePolicyConfigured: false
+    commentSensitivityPolicyConfigured: false
+  authorityGatewayEndpoint: ""
+  authorityClient:
+    authority: ""
+    tokenEndpoint: ""
+    scope: ""
+    secretName: ""
+    clientIdKey: client-id
+    clientSecretKey: client-secret
+  routeCatalog:
+    stateStore: ""
+    stateKey: ""
 dapr:
   configuration: timesheets
   # Environment-layer qualification must install these two existing Secret references.

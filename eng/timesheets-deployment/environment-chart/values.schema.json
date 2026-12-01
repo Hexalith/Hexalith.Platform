@@ -3,7 +3,34 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "profile": {"enum": ["hosted-candidate", "project-staging"]},
     "trustDomain": {"type": "string", "pattern": "^$|^[a-zA-Z0-9.-]+$"},
+    "projectWorkflow": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "tenantId": {"$ref": "#/definitions/tenant"},
+        "projectId": {"type": "string", "pattern": "^$|^\\S+$"},
+        "negativeTenantId": {"$ref": "#/definitions/tenant"},
+        "catalogStateSecretName": {
+          "type": "string", "maxLength": 253,
+          "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$"
+        },
+        "runner": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "namespace": {"type": "string", "maxLength": 63, "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"},
+            "podLabels": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*/)?[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$",
+                "not": {"pattern": "^[^/]{254}"}
+              },
+              "additionalProperties": {"type": "string", "maxLength": 63, "pattern": "^$|^[A-Za-z0-9]([A-Za-z0-9_.-]*[A-Za-z0-9])?$"}
+            }
+          }
+        }
+      }
+    },
     "redis": {
       "type": "object", "additionalProperties": false,
       "properties": {
@@ -52,6 +79,7 @@
     }
   },
   "definitions": {
+    "tenant": {"type": "string", "maxLength": 64, "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"},
     "name": {"type": "string", "pattern": "^$|^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$", "maxLength": 253},
     "selector": {
       "type": "object", "additionalProperties": false, "required": ["matchLabels"],

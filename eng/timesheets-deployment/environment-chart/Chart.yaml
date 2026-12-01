@@ -2,4 +2,4 @@ apiVersion: v2
 name: hexalith-platform-timesheets-environment
 description: Forward-only environment-layer prerequisite candidate; requires separate operational approval
 type: application
-version: 0.1.0
+version: 0.2.0

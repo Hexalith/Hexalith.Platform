@@ -41,9 +41,89 @@ ENVIRONMENT = {
                     "ports": [{"protocol": "TCP", "port": 6380}]}],
     },
 }
+PROJECT_APPLICATION = {
+    **APPLICATION,
+    "profile": "project-staging",
+    "projectWorkflow": {
+        "tenantId": "fixture-tenant",
+        "projectId": "fixture-project",
+        "approverPartyIds": ["fixture-approver"],
+        "evidencePolicy": {
+            "legalHoldPolicyConfigured": True,
+            "tenantRetentionOverridePolicyConfigured": True,
+            "commentSensitivityPolicyConfigured": True,
+        },
+        "authorityGatewayEndpoint": "https://eventstore.fixture.invalid",
+        "authorityClient": {
+            "authority": "https://identity.fixture.invalid/realm",
+            "tokenEndpoint": "https://identity.fixture.invalid/realm/token",
+            "scope": "tenants:read projects.read",
+            "secretName": "fixture-authority-client",
+        },
+        "routeCatalog": {"stateStore": "fixture-catalog", "stateKey": "fixture-staging-authority"},
+    },
+    "ingress": {
+        **APPLICATION["ingress"],
+        "projectRelease": {
+            "controllerName": "gateway.fixture.invalid/controller",
+            "controllerQualificationDigest": "sha256:" + "1" * 64,
+            "activationReadbackDigest": "sha256:" + "2" * 64,
+            "approvedTimeLedgerOpeningDigest": "sha256:" + "3" * 64,
+            "activityTypeCatalogOpeningDigest": "sha256:" + "4" * 64,
+        },
+    },
+}
 
 
-@unittest.skipUnless(HELM, "Helm 4.2.0+ required; set HELM_BIN to the qualified local tool")
+def scoped_egress(namespace, app, *ports):
+    return {
+        "to": [{
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": namespace}},
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": app}},
+        }],
+        "ports": [{"protocol": protocol, "port": port} for protocol, port in ports],
+    }
+
+
+PROJECT_ENVIRONMENT = {
+    **ENVIRONMENT,
+    "profile": "project-staging",
+    "network": {
+        **ENVIRONMENT["network"],
+        "egress": [
+            scoped_egress("kube-system", "fixture-dns", ("UDP", 53), ("TCP", 53)),
+            scoped_egress("dapr-system", "fixture-sentry", ("TCP", 50001)),
+            scoped_egress("hexalith-staging", "eventstore", ("TCP", 50002)),
+            *ENVIRONMENT["network"]["egress"],
+            scoped_egress("hexalith-staging-data", "fixture-catalog-redis", ("TCP", 6380)),
+            scoped_egress("hexalith-identity", "fixture-issuer", ("TCP", 443)),
+            scoped_egress("fixture-ingress", "fixture-gateway", ("TCP", 443)),
+        ],
+    },
+    "projectWorkflow": {
+        "tenantId": "fixture-tenant",
+        "projectId": "fixture-project",
+        "negativeTenantId": "fixture-second-tenant",
+        "catalogStateSecretName": "fixture-catalog-credential",
+        "runner": {"namespace": "fixture-runner-ns", "podLabels": {"app.kubernetes.io/name": "fixture-sdk-proxy"}},
+    },
+}
+
+
+def pinned_eventstore_source(relative_path):
+    """Read the exact SDK source named by Platform, even from a linked worktree."""
+    project = HERE.parents[1]
+    source = os.environ.get("EVENTSTORE_SOURCE_ROOT", project / "references/Hexalith.EventStore")
+    revision = subprocess.check_output(
+        ["git", "-C", str(project), "rev-parse", "HEAD:references/Hexalith.EventStore"],
+        text=True, timeout=30,
+    ).strip()
+    return subprocess.check_output(
+        ["git", "-C", str(source), "show", f"{revision}:{relative_path}"], text=True, timeout=30,
+    )
+
+
+@unittest.skipUnless(HELM, "Helm required; set HELM_BIN to the qualified local tool")
 class HostedChartTests(unittest.TestCase):
     """Fixture values never represent installed credentials, images, realms, or policy."""
 
@@ -71,6 +151,8 @@ class HostedChartTests(unittest.TestCase):
         self.assertEqual(deployment["metadata"]["annotations"]["hexalith.com/source-revision"], "b" * 40)
         self.assertEqual(pod["containers"][0]["image"], "registry.hexalith.com/timesheets@sha256:" + "a" * 64)
         self.assertEqual([(port["name"], port["containerPort"]) for port in pod["containers"][0]["ports"]], [("public", 8080), ("internal", 8081)])
+        self.assertEqual(pod["priorityClassName"], "hexalith-staging")
+        self.assertEqual(pod["preemptionPolicy"], "Never")
         self.assertTrue(pod["securityContext"]["runAsNonRoot"])
         self.assertEqual(pod["securityContext"]["seccompProfile"]["type"], "RuntimeDefault")
         self.assertEqual(pod["containers"][0]["securityContext"]["capabilities"]["drop"], ["ALL"])
@@ -199,17 +281,345 @@ class HostedChartTests(unittest.TestCase):
         self.render(values, succeeds=False)
 
     def test_private_acl_stays_in_parity_with_installed_sdk_routes(self):
-        sdk = HERE.parents[1] / "references/Hexalith.EventStore/src/Hexalith.EventStore.DomainService/EventStoreDomainServiceExtensions.cs"
-        source = sdk.read_text(encoding="utf-8")
+        source = pinned_eventstore_source(
+            "src/Hexalith.EventStore.DomainService/EventStoreDomainServiceExtensions.cs",
+        )
         expected = set(re.findall(r'"(/(?:project|process|query|replay-state|admin)[^" ]*)"', source))
         self.assertIn("/project/rebuild/shared/v1", expected)
         configuration = next(item["spec"] for item in self.render(ENVIRONMENT, environment=True) if item["kind"] == "Configuration")
         actual = {item["name"] for item in configuration["accessControl"]["policies"][0]["operations"]}
         self.assertEqual(actual, expected)
 
+    def test_project_readiness_requires_the_sdk_committed_catalog(self):
+        registration = pinned_eventstore_source(
+            "src/Hexalith.EventStore.ServiceDefaults/Routing/RouteCatalogServiceCollectionExtensions.cs",
+        )
+        self.assertIn('AddCheck<RouteCatalogReadinessCheck>("route-catalog", tags: ["ready"])', registration)
+        readiness = pinned_eventstore_source(
+            "src/Hexalith.EventStore.ServiceDefaults/Routing/RouteCatalogReadinessCheck.cs",
+        )
+        self.assertIn("authority.ReadbackAsync", readiness)
+        self.assertIn("readback.Serving ?", readiness)
+        deployment = next(item for item in self.render(PROJECT_APPLICATION) if item["kind"] == "Deployment")
+        pod = deployment["spec"]["template"]
+        self.assertEqual(pod["metadata"]["annotations"]["dapr.io/app-port"], "8081")
+        self.assertEqual(pod["spec"]["containers"][0]["readinessProbe"]["httpGet"],
+                         {"path": "/ready", "port": "internal"})
+
+    def test_project_profile_binds_owner_providers_and_existing_secret_refs(self):
+        documents = self.render(PROJECT_APPLICATION)
+        config = next(item["data"] for item in documents if item["kind"] == "ConfigMap")
+        self.assertEqual(
+            {key: value for key, value in config.items() if key.startswith("Timesheets__ProjectWorkflow__")},
+            {
+                "Timesheets__ProjectWorkflow__Enabled": "true",
+                "Timesheets__ProjectWorkflow__TenantId": "fixture-tenant",
+                "Timesheets__ProjectWorkflow__ProjectId": "fixture-project",
+                "Timesheets__ProjectWorkflow__ApproverPartyIds__0": "fixture-approver",
+                "Timesheets__ProjectWorkflow__EvidencePolicy__LegalHoldPolicyConfigured": "true",
+                "Timesheets__ProjectWorkflow__EvidencePolicy__TenantRetentionOverridePolicyConfigured": "true",
+                "Timesheets__ProjectWorkflow__EvidencePolicy__CommentSensitivityPolicyConfigured": "true",
+                "Timesheets__ProjectWorkflow__EvidencePolicy__ProjectionCommentsAllowed": "false",
+                "Timesheets__ProjectWorkflow__AuthorityGatewayEndpoint": "https://eventstore.fixture.invalid",
+            },
+        )
+        self.assertEqual(config["EventStore__Authentication__GrantType"], "client_credentials")
+        self.assertEqual(config["EventStore__Authentication__Authority"], "https://identity.fixture.invalid/realm")
+        self.assertEqual(config["EventStore__Authentication__TokenEndpoint"], "https://identity.fixture.invalid/realm/token")
+        self.assertEqual(config["EventStore__Authentication__Scope"], "tenants:read projects.read")
+        self.assertEqual(config["EventStore__RouteCatalog__Profile"], "Production")
+        self.assertEqual(config["EventStore__RouteCatalog__StateStore"], "fixture-catalog")
+        self.assertEqual(config["EventStore__RouteCatalog__StateKey"], "fixture-staging-authority")
+        self.assertEqual(config["EventStore__RouteCatalog__DevelopmentFixture"], "false")
+        self.assertEqual(config["Timesheets__LiveDaprFixture__Enabled"], "false")
+        self.assertEqual(config["DOTNET_ENVIRONMENT"], "Staging")
+        self.assertNotIn("Secret", {item["kind"] for item in documents})
+        pod = next(item["spec"]["template"] for item in documents if item["kind"] == "Deployment")
+        self.assertEqual(pod["spec"]["priorityClassName"], "hexalith-staging")
+        self.assertEqual(pod["spec"]["preemptionPolicy"], "Never")
+        env = pod["spec"]["containers"][0]["env"]
+        refs = {item["name"]: item["valueFrom"]["secretKeyRef"] for item in env}
+        self.assertEqual(refs, {
+            "Authentication__WorkloadIssuer__ClientId": {"name": "fixture-client-reference", "key": "client-id"},
+            "Authentication__WorkloadIssuer__ClientSecret": {"name": "fixture-client-reference", "key": "client-secret"},
+            "EventStore__Authentication__ClientId": {"name": "fixture-authority-client", "key": "client-id"},
+            "EventStore__Authentication__ClientSecret": {"name": "fixture-authority-client", "key": "client-secret"},
+            "APP_API_TOKEN": {"name": "fixture-app-channel", "key": "token"},
+            "DAPR_API_TOKEN": {"name": "fixture-sidecar-channel", "key": "token"},
+        })
+        self.assertFalse(any("SigningKey" in key or "DevelopmentBootstrap" in key for key in config))
+        changed = copy.deepcopy(PROJECT_APPLICATION)
+        changed["projectWorkflow"]["approverPartyIds"].append("fixture-next-approver")
+        changed_pod = next(item["spec"]["template"] for item in self.render(changed) if item["kind"] == "Deployment")
+        self.assertNotEqual(pod["metadata"]["annotations"]["checksum/runtime"],
+                            changed_pod["metadata"]["annotations"]["checksum/runtime"])
+
+    def test_project_ingress_matches_only_the_five_owner_posts(self):
+        route = next(item for item in self.render(PROJECT_APPLICATION) if item["kind"] == "HTTPRoute")
+        self.assertEqual(route["spec"]["hostnames"], ["timesheets.hexalith.com"])
+        self.assertEqual(route["spec"]["parentRefs"], [{
+            "name": "fixture-gateway", "namespace": "hexalith-staging-data", "sectionName": "fixture-https",
+        }])
+        self.assertEqual(route["metadata"]["annotations"], {
+            "hexalith.com/gateway-controller": "gateway.fixture.invalid/controller",
+            "hexalith.com/gateway-controller-qualification": "sha256:" + "1" * 64,
+            "hexalith.com/catalog-activation-readback": "sha256:" + "2" * 64,
+            "hexalith.com/approved-time-ledger-opening": "sha256:" + "3" * 64,
+            "hexalith.com/activity-type-catalog-opening": "sha256:" + "4" * 64,
+        })
+        rules = route["spec"]["rules"]
+        self.assertEqual(len(rules), 1)
+        self.assertEqual(rules[0]["backendRefs"], [{"name": "timesheets-public", "port": 8080}])
+        matches = rules[0]["matches"]
+        self.assertEqual(len(matches), 5)
+        self.assertEqual({match["method"] for match in matches}, {"POST"})
+        self.assertEqual({match["path"]["value"] for match in matches if match["path"]["type"] == "Exact"},
+                         {"/api/timesheets/time-entries", "/api/timesheets/approved-ledger"})
+        patterns = [m["path"]["value"] for m in matches if m["path"]["type"] == "RegularExpression"]
+        self.assertEqual(len(patterns), 3)
+        self.assertTrue(all(pattern.startswith("^/api/timesheets/time-entries/") and pattern.endswith("$")
+                            for pattern in patterns))
+
+        def reached(path, method="POST"):
+            return sum(match["method"] == method and
+                       (match["path"]["value"] == path if match["path"]["type"] == "Exact"
+                        else re.fullmatch(match["path"]["value"], path) is not None)
+                       for match in matches)
+
+        public = "/api/timesheets"
+        valid = [f"{public}/time-entries", f"{public}/approved-ledger", *[
+            f"{public}/time-entries/{entry}/{action}"
+            for entry in ("a", "A9", "fixture.id-1", "fixture_id-1", "a" * 256)
+            for action in ("submit", "approve", "corrections")
+        ]]
+        for path in valid:
+            with self.subTest(path=path):
+                self.assertEqual(reached(path), 1)
+                for method in ("GET", "HEAD", "OPTIONS", "PUT", "DELETE", "PATCH"):
+                    self.assertEqual(reached(path, method), 0)
+        for path in ("/", "/process", "/query", "/project/v2", "/project/rebuild/shared/v1", "/replay-state",
+                     "/admin/operational-index-metadata", "/ready", "/metadata/timesheets",
+                     f"{public}/magic-links/confirm", f"{public}/time-entries/",
+                     f"{public}/approved-ledger/another", f"{public}/time-entries/id/submit/more",
+                     f"{public}/time-entries/id/submit/", f"{public}/time-entries/id/restore",
+                     f"{public}/time-entries/id/nested/approve", f"{public}/time-entries//submit",
+                     *[f"{public}/time-entries/{entry}/submit" for entry in (
+                         ".", "..", ".first", "..first", "-first", "_first", "last.", "last-", "last_",
+                         "élément", "%2F", "%2E%2E", "a" * 257,
+                     )]):
+            with self.subTest(path=path):
+                self.assertEqual(reached(path), 0)
+
+    def test_project_staging_refuses_incomplete_or_invalid_provider_inputs(self):
+        for path, invalid in (
+            (("projectWorkflow", "tenantId"), ""), (("projectWorkflow", "tenantId"), "*"),
+            (("projectWorkflow", "projectId"), " "),
+            (("projectWorkflow", "approverPartyIds"), []),
+            (("projectWorkflow", "approverPartyIds"), ["fixture-approver", "fixture-approver"]),
+            (("projectWorkflow", "evidencePolicy", "legalHoldPolicyConfigured"), False),
+            (("projectWorkflow", "evidencePolicy", "tenantRetentionOverridePolicyConfigured"), False),
+            (("projectWorkflow", "evidencePolicy", "commentSensitivityPolicyConfigured"), False),
+            (("projectWorkflow", "authorityGatewayEndpoint"), "https://eventstore.fixture.invalid/external"),
+            (("projectWorkflow", "authorityGatewayEndpoint"), "https://user:pass@fixture.invalid"),
+            (("projectWorkflow", "authorityClient", "authority"), "http://identity.fixture.invalid/realm"),
+            (("projectWorkflow", "authorityClient", "tokenEndpoint"), "https://identity.fixture.invalid/other/token"),
+            (("projectWorkflow", "authorityClient", "tokenEndpoint"), "https://other.fixture.invalid/realm/token"),
+            (("projectWorkflow", "authorityClient", "secretName"), ""),
+            (("projectWorkflow", "authorityClient", "secretName"), "fixture-client-reference"),
+            (("projectWorkflow", "authorityClient", "clientSecret"), "must-not-be-rendered"),
+            (("projectWorkflow", "routeCatalog", "stateKey"), ""),
+            (("projectWorkflow", "routeCatalog", "stateStore"), "timesheets-readmodels"),
+            (("projectWorkflow", "routeCatalog", "stateStore"), "catalog.example"),
+            (("projectWorkflow", "routeCatalog", "stateStore"), "a" * 64),
+            (("identity", "workloadAllowedAlgorithms"), ["HS256"]),
+        ):
+            with self.subTest(path=path, invalid=invalid):
+                values = copy.deepcopy(PROJECT_APPLICATION)
+                item = values
+                for segment in path[:-1]:
+                    item = item[segment]
+                item[path[-1]] = invalid
+                self.render(values, succeeds=False)
+
+    def test_project_https_coordinates_refuse_unusable_ports_and_path_normalization(self):
+        values = copy.deepcopy(PROJECT_APPLICATION)
+        workflow = values["projectWorkflow"]
+        client = workflow["authorityClient"]
+        workflow["authorityGatewayEndpoint"] = "https://eventstore.fixture.invalid:1/"
+        client["authority"] = "https://identity.fixture.invalid:65535/realm.v1"
+        client["tokenEndpoint"] = "https://identity.fixture.invalid:65535/realm.v1/token"
+        self.render(values)
+
+        for port in (0, 65536):
+            with self.subTest(gateway_port=port):
+                refused = copy.deepcopy(values)
+                refused["projectWorkflow"]["authorityGatewayEndpoint"] = f"https://eventstore.fixture.invalid:{port}"
+                self.render(refused, succeeds=False)
+            with self.subTest(authority_port=port):
+                refused = copy.deepcopy(values)
+                client = refused["projectWorkflow"]["authorityClient"]
+                client["authority"] = f"https://identity.fixture.invalid:{port}/realm"
+                client["tokenEndpoint"] = client["authority"] + "/token"
+                self.render(refused, succeeds=False)
+
+        realm = "https://identity.fixture.invalid/realm"
+        for unsafe_path in ("/./token", "/../token", "/%2E%2e/token", "/.%2e/token", "/%252e%252e/token",
+                            "/%2F/token", "/%5C/token", "/\\token", "/%zz/token"):
+            with self.subTest(path=unsafe_path):
+                refused = copy.deepcopy(PROJECT_APPLICATION)
+                refused["projectWorkflow"]["authorityClient"]["tokenEndpoint"] = realm + unsafe_path
+                self.render(refused, succeeds=False)
+        refused = copy.deepcopy(PROJECT_APPLICATION)
+        client = refused["projectWorkflow"]["authorityClient"]
+        client["authority"] = realm + "/../other"
+        client["tokenEndpoint"] = client["authority"] + "/token"
+        self.render(refused, succeeds=False)
+
+    def test_project_ingress_requires_retained_evidence_and_recovers_closed(self):
+        for missing in PROJECT_APPLICATION["ingress"]["projectRelease"]:
+            with self.subTest(missing=missing):
+                values = copy.deepcopy(PROJECT_APPLICATION)
+                del values["ingress"]["projectRelease"][missing]
+                self.render(values, succeeds=False)
+        values = copy.deepcopy(PROJECT_APPLICATION)
+        values["ingress"]["projectRelease"] = {}
+        values["ingress"]["enabled"] = False
+        prepared = self.render(values)
+        self.assertNotIn("HTTPRoute", {item["kind"] for item in prepared})
+        self.assertEqual(next(item for item in prepared if item["kind"] == "Deployment")["spec"]["replicas"], 1)
+
+        values["ingress"]["enabled"] = True
+        for mode in ("recovery", "remove-workloads"):
+            with self.subTest(mode=mode):
+                documents = self.render(dict(values, mode=mode))
+                kinds = {item["kind"] for item in documents}
+                self.assertNotIn("HTTPRoute", kinds)
+                self.assertEqual({item["metadata"]["name"] for item in documents if item["kind"] == "Service"},
+                                 {"timesheets-public", "timesheets-internal"})
+                if mode == "recovery":
+                    self.assertEqual(next(item for item in documents if item["kind"] == "Deployment")["spec"]["replicas"], 0)
+                else:
+                    self.assertNotIn("Deployment", kinds)
+
+    def test_project_environment_keeps_runner_private_and_registers_exact_scope(self):
+        documents = self.render(PROJECT_ENVIRONMENT, environment=True)
+        self.assertFalse({"Secret", "Deployment", "HTTPRoute", "Subscription"} & {item["kind"] for item in documents})
+        network = next(item["spec"] for item in documents if item["kind"] == "NetworkPolicy")
+        legacy = self.render(ENVIRONMENT, environment=True)
+        legacy_network = next(item["spec"] for item in legacy if item["kind"] == "NetworkPolicy")
+        self.assertEqual(network["ingress"][:2], legacy_network["ingress"])
+        self.assertEqual(network["egress"], PROJECT_ENVIRONMENT["network"]["egress"])
+        self.assertEqual(next(item for item in documents if item["kind"] == "Component"),
+                         next(item for item in legacy if item["kind"] == "Component"))
+        self.assertEqual(sum(item["kind"] == "Component" for item in documents), 1)
+        for rendered, expected_names in (
+            (legacy, ["fixture-redis-credential"]),
+            (documents, ["fixture-redis-credential", "fixture-catalog-credential"]),
+        ):
+            role = next(item for item in rendered if item["kind"] == "Role")
+            self.assertEqual(role["rules"], [{
+                "apiGroups": [""], "resources": ["secrets"], "resourceNames": expected_names, "verbs": ["get"],
+            }])
+            configuration = next(item["spec"] for item in rendered if item["kind"] == "Configuration")
+            self.assertEqual(configuration["secrets"]["scopes"], [{
+                "storeName": "kubernetes", "defaultAccess": "deny", "allowedSecrets": expected_names,
+            }])
+            self.assertEqual(configuration["accessControl"], next(
+                item["spec"]["accessControl"] for item in legacy if item["kind"] == "Configuration"
+            ))
+        self.assertEqual(network["ingress"][2:], [{
+            "from": [{
+                "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "fixture-runner-ns"}},
+                "podSelector": {"matchLabels": {"app.kubernetes.io/name": "fixture-sdk-proxy"}},
+            }],
+            "ports": [{"protocol": "TCP", "port": 8081}],
+        }])
+        config = next(item for item in documents if item["kind"] == "ConfigMap")
+        self.assertEqual(config["metadata"]["labels"]["hexalith.com/layer"], "environment")
+        gateway = json.loads(config["data"]["gateway-settings.json"])
+        registrations = gateway["EventStore"]["DomainServices"]["Registrations"]
+        self.assertEqual(registrations, {"fixture-tenant|timesheets|v1": {
+            "TenantId": "fixture-tenant", "Domain": "timesheets", "Version": "v1", "AppId": "timesheets",
+            "MethodName": "process",
+        }})
+        self.assertEqual(gateway["Authentication"], {
+            "DaprInternal": {"AllowedCallers": ["timesheets"]},
+            "QueryAuthority": {"RequiredQueries": {
+                "projects": ["Hexalith.Projects.Queries.GetProject.v1"],
+                "timesheets": ["QueryApprovedTimeLedger"],
+            }},
+        })
+        catalog = yaml.safe_load(config["data"]["catalog-requirements.yaml"])
+        self.assertEqual(catalog["profile"], "Production")
+        self.assertEqual(catalog["tenantId"], PROJECT_APPLICATION["projectWorkflow"]["tenantId"])
+        self.assertEqual(catalog["projectId"], PROJECT_APPLICATION["projectWorkflow"]["projectId"])
+        self.assertEqual(catalog["negativeTenantId"], "fixture-second-tenant")
+        self.assertEqual((catalog["appId"], catalog["contractVersion"], catalog["credentialKind"]),
+                         ("timesheets", "v1", "workload"))
+        receivers = catalog["receivers"]
+        self.assertEqual(len(receivers), 7)
+        self.assertEqual({(item["routeId"], item["kind"], item["method"]) for item in receivers}, {
+            ("timesheets-commit-project-time-entry-record", "command", "process"),
+            ("timesheets-commit-project-time-entry-submit", "command", "process"),
+            ("timesheets-commit-project-time-entry-approve", "command", "process"),
+            ("timesheets-commit-project-time-entry-correct", "command", "process"),
+            ("timesheets-query-approved-time-ledger", "query", "query"),
+            ("timesheets-approved-time-ledger", "projection", "project/v2"),
+            ("timesheets-tenant-activity-type-catalog", "projection", "project/v2"),
+        })
+        self.assertEqual({item["resolverTenantPattern"] for item in receivers}, {catalog["tenantId"]})
+        self.assertNotIn(f"{catalog['negativeTenantId']}|timesheets|v1", registrations)
+        query = next(item for item in receivers if item["kind"] == "query")
+        self.assertEqual(query["messageType"], "QueryApprovedTimeLedger")
+        self.assertTrue(query["requiresDelegatedContext"])
+        self.assertEqual({item["routeId"]: item["projectionType"] for item in receivers if item["kind"] == "projection"},
+                         {"timesheets-approved-time-ledger": "approved-time-ledger",
+                          "timesheets-tenant-activity-type-catalog": "tenant-activity-type-catalog"})
+        self.assertCountEqual(catalog["requiredOpeningGenerations"], ["approved-time-ledger", "tenant-activity-type-catalog"])
+        self.assertEqual(catalog["requiredGatewayWorkload"], {
+            "caller": "timesheets",
+            "audience": "eventstore",
+            "tenantId": catalog["tenantId"],
+            "domain": "timesheets",
+            "operations": [
+                {"method": "POST", "path": "/api/v1/commands/workload", "scope": "eventstore:command-submit"},
+                {"method": "GET", "path": "/api/v1/commands/status/workload/{tenant}/{messageId}",
+                 "scope": "eventstore:command-status"},
+            ],
+        })
+        self.assertCountEqual(catalog["requiredAuthorityQueries"], [
+            {"routeId": "tenants-get-user-tenants"},
+            {"domain": "party", "messageType": "PartyDetail", "projectionType": "party-detail"},
+            {"domain": "projects", "messageType": "Hexalith.Projects.Queries.GetProject.v1",
+             "requiresDelegatedContext": True},
+        ])
+
+    def test_project_environment_refuses_unbound_negative_tenant_and_runner(self):
+        for field, invalid in (("negativeTenantId", ""), ("negativeTenantId", "fixture-tenant"),
+                               ("tenantId", "*"), ("projectId", ""),
+                               ("catalogStateSecretName", ""),
+                               ("catalogStateSecretName", "fixture-redis-credential"),
+                               ("catalogStateSecretName", "wrong..namespace"),
+                               ("runner", {"namespace": "fixture-runner-ns", "podLabels": {}}),
+                               ("runner", {"namespace": "fixture-ingress", "podLabels": {"app": "runner"}})):
+            with self.subTest(field=field, invalid=invalid):
+                values = copy.deepcopy(PROJECT_ENVIRONMENT)
+                values["projectWorkflow"][field] = invalid
+                self.render(values, environment=True, succeeds=False)
+
+    def test_project_environment_rejects_invalid_proxy_label_keys_and_values(self):
+        for invalid_labels in ({"invalid label": "proxy"}, {"UPPER.invalid/proxy": "proxy"},
+                               {"a" * 254 + "/proxy": "proxy"}, {"fixture.invalid/" + "a" * 64: "proxy"},
+                               {"app": "-proxy"}, {"app": "proxy/"}, {"app": "a" * 64}):
+            with self.subTest(labels=invalid_labels):
+                values = copy.deepcopy(PROJECT_ENVIRONMENT)
+                values["projectWorkflow"]["runner"]["podLabels"] = invalid_labels
+                self.render(values, environment=True, succeeds=False)
+
     def test_retained_package_renders_the_same_objects_as_its_source(self):
-        for chart, values in (("chart", APPLICATION), ("environment-chart", ENVIRONMENT)):
-            with self.subTest(chart=chart), tempfile.TemporaryDirectory(prefix="timesheets-package-") as temporary:
+        for chart, values in (("chart", APPLICATION), ("environment-chart", ENVIRONMENT),
+                              ("chart", PROJECT_APPLICATION), ("environment-chart", PROJECT_ENVIRONMENT)):
+            with self.subTest(chart=chart, profile=values.get("profile")), tempfile.TemporaryDirectory(prefix="timesheets-package-") as temporary:
                 root = Path(temporary)
                 values_path = root / "fixture-values.json"
                 values_path.write_text(json.dumps(values), encoding="utf-8")

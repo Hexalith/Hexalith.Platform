@@ -3180,3 +3180,7 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-ext-host-1.md`
   summary: Switch `Hexalith.Platform.Agents.{Host,UiHost,Host.Tests}.csproj` from sibling `$(HexalithAgentsRoot)` project references to NuGet package references in Release mode once `Hexalith.Agents.*` packages enter `eng/owner-packages.lock.json`.
   evidence: Verified in Step 4 review (BH-12) that `verify_full.py --configuration Release` stamps `dependencyMode: public-packages` while the opt-in Agents wrapper projects still reference sibling `../agents` source under Decision 2A/3A.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-8-timesheets-staging-composition.md`
+  summary: Verify private Timesheets Release receiver readiness and admission against the production EventStore catalog in the authorized Story 6.8 stage.
+  evidence: The pinned EventStore SDK registers a Development-only default trust validator, and the Timesheets Release fixture substitutes catalog and gateway dependencies. The EventStore and Timesheets owners must supply supported production trust, independent observations and committed activation, then observe private readiness and receiver behavior before and after commitment.
