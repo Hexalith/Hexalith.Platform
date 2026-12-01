@@ -944,6 +944,7 @@ def verify_hop1_closeout(
     now = _require_aware_utc(now)
     records: dict[str, dict[str, Any]] = {}
     reasons: list[str] = []
+    outcome: dict[str, Any] | None = None
     if directory is None:
         reasons.append("signed-hop-1-closeout-directory-required")
     else:
@@ -962,6 +963,7 @@ def verify_hop1_closeout(
             digest = sha256_bytes(raw) if raw is not None else None
             signature_valid = False
             recorded = None
+            document = None
             if raw is not None:
                 document = _load_json_object(raw)
                 if document is not None:
@@ -977,8 +979,19 @@ def verify_hop1_closeout(
             )
             if not accepted:
                 reasons.append(f"hop-1-closeout-record-invalid:{name}")
+            elif name == "minor-hop-1.34-to-1.35.json" and document is not None:
+                outcome = {
+                    "recordedAt": document.get("recordedAt"),
+                    "targetVersion": document.get("targetVersion"),
+                    "versions": document.get("versions"),
+                }
             records[name] = {"sha256": digest, "signatureValid": signature_valid}
-    return {"passed": not reasons, "records": records, "blockingReasons": reasons}
+    return {
+        "passed": not reasons,
+        "records": records,
+        "acceptedOutcome": outcome if not reasons else None,
+        "blockingReasons": reasons,
+    }
 
 
 def evaluate_hop_compatibility(

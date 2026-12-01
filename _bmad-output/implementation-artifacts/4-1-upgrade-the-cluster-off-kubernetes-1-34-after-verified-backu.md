@@ -261,6 +261,10 @@ The [production signing packet](evidence/epic-4/4-1/20261130t2050z-production-si
 
 A local recheck authenticated the retained Story 4.0 evidence and exact V2 approval at the first-hop gate time, then authenticated the signed first-hop closeout and historical Story 4.27 acceptance at the current time. All six checksum ledgers from first-hop closeout through the add-on approval drafts passed. The verifier now restricts SSH verification to the pinned Administrator key. Hop 2 remains closed pending add-on postflight, fresh recovery, live preflight, compatibility, storage and workload proofs, and signed V3 and Hop 2 approval.
 
+The [Hop 2 recorder](../../eng/kubernetes-upgrade/README.md#hop-2-preparation) now creates a private attempt for the remaining hop. It authenticates both historical Hop 1 records, binds their digests and the draft V3 procedure, and records `v1.36.7` as the qualification candidate. The new gate is closed and the exact execution patch remains pending.
+
+The Administrator signed conditional approval for the [Calico production candidate](evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md). Execution clearance requires an isolated replay of the exact digest-pinned, externally managed CRD layout with the agreed failure recovery, verified `node1` host access, fresh recovery evidence and scheduling clearance. Velero follows a passing Calico postflight and its own signed approval.
+
 ## Review Triage Log
 
 | # | Reviewer | Location | Verdict | Route | Evidence |

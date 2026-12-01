@@ -1,0 +1,3392 @@
+{
+  "capturedAt": "2026-12-01T17:08:55.650180+00:00",
+  "cutoverAuthorized": false,
+  "g1SeparateHostRequirementSatisfied": false,
+  "liveForgejoWorkflowCompatibilityVerified": false,
+  "operationalAcceptance": false,
+  "remoteMutationPerformed": false,
+  "repositories": [
+    {
+      "distinctSameHostBlockers": [
+        "requires-host-docker-socket"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 5,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Platform",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/broker-candidate-qualification.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [
+            "requires-host-docker-socket"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": true,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/catalog-builder.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/source-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/test-extension-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/tuple-ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.AI.Tools",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Agents",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-host-sudo",
+        "requires-qemu-binfmt-privilege"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 12,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Builds",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [
+            "macos-latest",
+            "windows-latest"
+          ],
+          "path": ".github/workflows/builds-ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "macos-latest",
+            "ubuntu-latest",
+            "windows-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/builds-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/candidate-policy.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/domain-ci-v2.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/domain-ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/domain-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04",
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/update-package-families.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.ChatBot",
+      "summaryStatus": "requires-rootless-engine-trial",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 9,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.CiCd",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/deliver-contracts-prerequisites.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/deliver-projects-ci-gates.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/deliver.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dispatch-contracts-prerequisites.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/evidence.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/nightly.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/propose-eventstore-contracts-prerequisite.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/qualify-package-owner-access.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/scan.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Commons",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Conversations",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-dedicated-self-hosted-runner-group",
+        "requires-disposable-kind-cluster",
+        "requires-host-docker-socket",
+        "requires-qemu-binfmt-privilege"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 22,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.EventStore",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/advisory-tests.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dapr-broker-qualification.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [
+            "requires-host-docker-socket"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": true,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dapr-runtime-qualification.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [
+            "requires-host-docker-socket"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": true,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/integration.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/oq8-governing-design.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/payload-protection-azure.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [
+            "payload-protection-azure-private-ephemeral"
+          ],
+          "runsOn": [
+            "labels: [self-hosted, linux, x64]",
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-dedicated-self-hosted-runner-group"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": true,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/payload-protection-kubernetes-crypto.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-disposable-kind-cluster"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": true,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/payload-protection-lifecycle.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/payload-protection.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-consumer-removal.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-gate-risk-matrix.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-high-risk-gate-pass.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-high-risk-nfr-story-done.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-production-promoted.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-readiness.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/phase-4-release-available.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/publication-authority.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "domain-release"
+          ],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 8,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Folders",
+      "summaryStatus": "requires-rootless-engine-trial",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [
+            "tests/tools/run-accessibility-ci-gates.ps1",
+            "tests/tools/run-baseline-ci-gates.ps1",
+            "tests/tools/run-capacity-calibration-gates.ps1",
+            "tests/tools/run-capacity-smoke-ci-gates.ps1",
+            "tests/tools/run-contract-parity-ci-gates.ps1",
+            "tests/tools/run-e2e-ci-gates.ps1",
+            "tests/tools/run-governance-completeness-gates.ps1",
+            "tests/tools/run-nfr-traceability-gates.ps1",
+            "tests/tools/run-retention-deletion-gates.ps1",
+            "tests/tools/run-safety-invariant-gates.ps1",
+            "tests/tools/run-security-redaction-ci-gates.ps1"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/contract-spine.yml",
+          "referencedLocalScripts": [
+            "tests/tools/run-adr-runbook-docs-gates.ps1",
+            "tests/tools/run-consumer-docs-gates.ps1",
+            "tests/tools/run-contract-spine-gates.ps1",
+            "tests/tools/run-dapr-policy-conformance-gates.ps1",
+            "tests/tools/run-governance-completeness-gates.ps1",
+            "tests/tools/run-nfr-traceability-gates.ps1",
+            "tests/tools/run-operations-audit-docs-gates.ps1",
+            "tests/tools/run-production-observability-gates.ps1",
+            "tests/tools/run-provider-error-docs-gates.ps1",
+            "tests/tools/run-safety-invariant-gates.ps1"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/nightly-drift.yml",
+          "referencedLocalScripts": [
+            "tests/tools/run-forgejo-smart-http-alpine-smoke.ps1",
+            "tests/tools/run-nightly-drift-gates.ps1"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/policy-conformance.yml",
+          "referencedLocalScripts": [
+            "tests/tools/run-scheduled-policy-conformance-gates.ps1"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-host-sudo"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 13,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.FrontComposer",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/flaky-test-governance.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ide-parity-revalidation.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/mutation-property-nightly.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04",
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/nightly.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [
+            "windows-latest"
+          ],
+          "path": ".github/workflows/quality.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest",
+            "windows-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/quarantine-governance-nightly.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release-evidence.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release-publish.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.McpCli",
+      "summaryStatus": "requires-non-linux-runner",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "non-linux-runner-required",
+          "nonLinuxRunners": [
+            "macos-latest",
+            "windows-latest"
+          ],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "macos-latest",
+            "windows-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-host-sudo",
+        "requires-qemu-binfmt-privilege"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 8,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Memories",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": true,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/nightly.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/qualify-builds-publication.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/recover-partial-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege",
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": true,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege",
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": true,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-qemu-binfmt-privilege"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 9,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Parties",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci-v2"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci-lifecycle-qualification.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci-v2"
+          ],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04",
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/current-lifecycle-image-facts.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/current-owner-startup-diagnostics.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/rc-gate.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.PolymorphicSerializations",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 5,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Projects",
+      "summaryStatus": "requires-rootless-engine-trial",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [
+            "tests/tools/run-ci-workflow-gates.ps1",
+            "tests/tools/run-frontcomposer-inspect-gate.ps1",
+            "tests/tools/run-openapi-fingerprint-gate.ps1"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "requires-rootless-engine-trial",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [
+        "requires-host-sudo",
+        "requires-qemu-binfmt-privilege"
+      ],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 9,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Tenants",
+      "summaryStatus": "has-same-host-blockers",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": true,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/recover-partial-release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-qemu-binfmt-privilege"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": true,
+            "usesDaprInit": false,
+            "usesDockerCli": true,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/runner-network-probe.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "${{ matrix.image }}"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "blocked-for-same-host",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/source-reference.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": true
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/story-guards.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 5,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Timesheets",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "domain-ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "codeql"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/codeql.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "commitlint"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/commitlint.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "dependency-review"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dependency-review.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    },
+    {
+      "distinctSameHostBlockers": [],
+      "forgejoWorkflowCount": 0,
+      "githubWorkflowCount": 2,
+      "hasForgejoDirectory": false,
+      "repository": "Hexalith.Works",
+      "summaryStatus": "no-container-engine-required",
+      "workflows": [
+        {
+          "buildsReusableWorkflows": [
+            "ci"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/ci.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [
+            "release"
+          ],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/release.yml",
+          "referencedLocalScripts": [],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-latest"
+          ],
+          "sameHostBlockers": [],
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        }
+      ]
+    }
+  ],
+  "sameHostQualificationComplete": false,
+  "schemaVersion": 1,
+  "scope": "Read-only static evaluation of checked-in workflow requirements across Hexalith.Platform and direct references/* submodules for Story 4.3 same-host placement assessment.",
+  "signed": false,
+  "story": "4.3",
+  "summary": {
+    "blockedForSameHost": 18,
+    "blockerWorkflowCounts": {
+      "requires-dedicated-self-hosted-runner-group": 1,
+      "requires-disposable-kind-cluster": 1,
+      "requires-host-docker-socket": 3,
+      "requires-host-sudo": 8,
+      "requires-qemu-binfmt-privilege": 7
+    },
+    "forgejoWorkflowFiles": 0,
+    "githubWorkflowFiles": 121,
+    "noContainerEngineRequired": 91,
+    "nonLinuxRunnerRequired": 1,
+    "repositoriesScanned": 19,
+    "requiresRootlessEngineTrial": 11
+  }
+}

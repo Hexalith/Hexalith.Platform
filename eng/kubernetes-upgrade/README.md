@@ -1,6 +1,6 @@
 # Story 4.1 preparation and maintenance handoff
 
-The [story](../../_bmad-output/implementation-artifacts/4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu.md) governs this procedure. The local tool creates an owner-only attempt under `~/hexalith-upgrade-evidence/evidence/epic-4/4-1/<attempt-id>/`. It reads local files, inventories checksums/signature-file presence and writes sanitized, checksummed records. It makes no network or cluster calls, signs nothing and always leaves the mutation gate closed. It does not validate SSH signatures or off-node objects. `not-run` records reserve the required filenames; they are not operational proofs.
+The [story](../../_bmad-output/implementation-artifacts/4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu.md) governs this procedure. The local tool creates an owner-only attempt under `~/hexalith-upgrade-evidence/evidence/epic-4/4-1/<attempt-id>/`. It reads local files, inventories checksums and signature files, and writes sanitized, checksummed records. The Hop 2 mode verifies the two historical closeout signatures with the pinned Administrator key. The mutation gate stays closed. Records marked `not-run` reserve filenames for the operational proofs.
 
 ```bash
 python3 eng/kubernetes-upgrade/prepare.py --operator 'Codex (preparation only)'
@@ -73,12 +73,30 @@ Check the operational attempt's signed gate and closeout for execution state.
 
 ## Hop 2 preparation
 
+Create a dedicated attempt for the remaining hop using the retained signed
+closeout and the patch selected for qualification.
+
+```bash
+hop1_evidence="$HOME/hexalith-upgrade-evidence/evidence/epic-4/4-1/20261130t1740z-hop1"
+python3 -B eng/kubernetes-upgrade/prepare.py --operator 'Preparation operator' \
+  --hop1-closeout "$hop1_evidence" \
+  --procedure-trust "$hop1_evidence/allowed_signers" \
+  --candidate-target v1.36.7
+```
+
+The attempt records the authenticated prior result and workload closeout
+digests as lineage and hashes the candidate [V3 procedure](MAINTENANCE-V3.md).
+Use the attempt ID to collect the fresh inputs in V3's qualification steps.
+The supplied patch remains a candidate until it is refreshed and approved
+for the exact hop. The tool reserves only the `1.35 → 1.36` gate, transition
+and outcome records for this attempt.
+
 - [2026-11-30 Hop 2 qualification](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1955z-hop2-preparation/summary.md) confirms the live `v1.35.11` source and selects `v1.36.7` for the next window. It records the exact package and image identities, isolated Calico, Velero and OpenEBS evidence, the draft add-on approval and the fresh proof plan.
 - [Isolated qualification follow-up](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2020z-hop2-rehearsal/summary.md) records the dedicated Scaleway bucket, versioned provider checks and Velero cross-version CRD and restore evidence.
 - [Calico topology rehearsal](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2040z-calico-topology/summary.md) records both exact Kubernetes patches with IPIP/BGP and IPVS, the source Typha hold and continuity samples, and the offline render against the production Helm values.
 - [Production signing preparation](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2050z-production-signing-preparation/summary.md) records the Velero candidate render and the exact manifest, baseline and recovery inputs each add-on decision needs.
 - [Add-on approval drafts](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t2106z-addon-approval/summary.md) propose December 2 windows of 19:00–20:15 UTC for Calico and 20:15–21:30 UTC for Velero, conditional on Calico passing postflight. The drafts are unsigned. The retained metadata census found 177 Kopia uploads and zero retained Restic repository versions. Recheck that disposition at the approved Velero preflight.
-- [Calico production approval packet](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md) binds the exact manifests, image digests, CRD ownership and order, current `node1` baseline, and postflight and recovery decisions. The Administrator signed conditional approval for the December 2 slot and acknowledged ownership of all roles. The execution gate remains closed pending recovery qualification, scheduling and preflight.
+- The Calico candidate has conditional Administrator approval for the December 2 slot. Before production execution, replay the exact digest-pinned and externally managed CRD layout in isolation with the agreed failure recovery. The slot also requires verified host access to `node1`, fresh recovery evidence, scheduling clearance and live preflight. The retained host access attempt recorded public-key authentication rejection. [Calico production approval packet](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md)
 - [MAINTENANCE-V3.md](MAINTENANCE-V3.md) is the unsigned procedure draft for
   `1.35 → 1.36`. It binds the historical and V2 procedures, the accepted
   retirement result, and the signed Hop 1 result and workload closeout.

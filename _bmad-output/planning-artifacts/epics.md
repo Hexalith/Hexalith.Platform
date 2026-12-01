@@ -557,8 +557,8 @@ This document provides the complete epic and story breakdown for Hexalith Platfo
 - AR-51 (EXT-HOST-1 Agents host composition): *outside MVP acceptance, enrolls through the same declaration schema.*
   - Platform owns the host composition for the Agents DomainService and UI with EventStore, Conversations, Parties, Tenants, provider and safety adapters, Dapr Workflow, secrets, health, identity and telemetry. This replaces Agents-owned AppHost, Aspire and ServiceDefaults.
   - Contract: clean-checkout composition through Platform's Aspire AppHost without Agents-owned hosting.
-  - Current verification command: `./eng/verify-agents-host.sh` (the script exists).
-  - Full wiring and Level 4/5 evidence belong to Agents Story 5.6. The Works lane also enrolls through the same schema, and this spine supersedes Works AD-20.
+  - Platform composes the host from the Agents owner-reviewed declaration and dependency contracts. The register-pinned Full invocation of `./eng/verify-agents-host.sh` uses the approved exact-target joint owner qualification. Register acceptance of the complete passing cohort gates `EXT-HOST-1` availability.
+  - Agents Story 5.6 consumes the accepted host after its exact dependencies and compatibility commands pass. The consuming launch-readiness gate and `RQ-1` complete Level 5 evidence downstream. The Works lane also enrolls through the same schema, and this spine supersedes Works AD-20. [Approved OQ-5.4-1](https://github.com/Hexalith/Hexalith.Agents/blob/a6964ff2e378e46131ec87a32c0beff7f02db335/_bmad-output/planning-artifacts/external-dependency-register.md#oq-541--bounded-owner-qualification-cohort)
 - AR-52 (Source precedence):
   - The Platform MVP recovery envelope governs the stricter Folders (I-10, I-11, EXT-ES-RECOVERY) and Projects (AD-28, G-1) infrastructure clauses without blocking their enrollment. Projects AD-30 may not demand HA or RPO-0 evidence.
   - Platform overrides McpCli AD-4, AD-10, AD-13, AD-14, AD-16 and AD-17, and AD-14 overrides Projects AD-30's MCP confirmation.
@@ -689,7 +689,8 @@ Deliverables owned outside the Platform-accountable scope, listed so their owner
 | Idempotency-intent adapters packaged as extension packages | Folders | Epic 3 (local complete environment); Epic 10 (hosted) | Folders joining a composition |
 | Image attestation through Builds `domain-release` or an equivalent attested path | EventStore, Memories | Epic 4 publication workflow | First publication |
 | Record Platform's accepted Folders, Projects and McpCli overrides in their upstream architecture and PRD documents | Folders, Projects and McpCli documentation owners | Recovery and deployment story finalization; final MVP evidence | Before affected recovery/deployment stories are finalized; not an enrollment block |
-| Agents Story 5.6: full wiring and Level 4/5 evidence | Agents | Epic 12 | EXT-HOST-1 status `Available` |
+| Agents owner-reviewed declaration and dependency contracts | Agents | Platform Story 12.1 | Before Platform composes the host |
+| Exact-target OQ-5.4-1 joint owner qualification and acceptance of its passing evidence | Platform, Secrets, EventStore and Agents register owners | Platform Story 12.2, then Agents Story 5.6 | `EXT-HOST-1` and `EXT-SECRETS-1` become `Available` together before consumer execution |
 
 ## Epic List
 
@@ -868,9 +869,9 @@ Developers and operators end with one supported hosting path and one CLI/MCP sur
 - **Prerequisites:** McpCli Epic 5 inventories and cutover; each module's parity evidence; EventStore AD-22 removal authority.
 
 ### Epic 12: Enroll the Agents host composition (EXT-HOST-1) *(post-MVP)*
-Agents runs through Platform's composition with no Agents-owned AppHost, Aspire or ServiceDefaults, and `./eng/verify-agents-host.sh` passes.
+Platform composes Agents without an Agents-owned AppHost, Aspire or ServiceDefaults. The approved exact-target OQ-5.4-1 joint qualification and register acceptance make the host available for Agents Story 5.6.
 - **Covers:** AR-51
-- **Prerequisites:** Agents Story 5.6 for full wiring and Level 4/5 evidence.
+- **Prerequisites:** Agents owner-reviewed declaration and dependency contracts, then the installed prerequisites for the accepted OQ-5.4-1 target set.
 
 ## Epic 1: Develop a module against its minimum environment
 
@@ -2672,9 +2673,19 @@ in-progress; the selection, staging and hosted Subscription criteria above are u
 
 On 2026-11-26 Platform accepted preparation of the EventStore 3.21 Dapr 1.19.2
 comparison profile. The owner subsequently narrowed the next hosted attempt to
-Kafka. The [successor intake](../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26)
-records the remaining Kafka witnesses and the new execution profile needed before
-requesting dispatch approval. Candidate-02 remains technical FAIL at 20/24.
+Kafka. The [November 26 intake](../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26)
+records that scope decision. Candidate-02 remains technical FAIL at 20/24.
+
+On 2026-12-01 the single authorized Kafka Phase A attempt was consumed. The
+[retained attempt](../../docs/implementation/story-4-17-next-candidate-intake.md#hosted-attempt-1-observed-result--2026-12-01-run-46678385439)
+records 10/12 technical PASS with failures in `kafka/cancellation-backpressure`
+and `kafka/secret-rotation`. The [successor plan](../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-phase-a-successor-plan--2026-12-01)
+requires EventStore 3.21 to establish the supported A1 durability rejection
+through Dapr and correct the B1-lean Kafka DENY audit matcher. Platform 4.17 binds
+the versioned inputs and verifies offline admission before requesting a fresh
+one-attempt decision. All 12 vectors must pass together before Phase B. Broker
+selection remains `null`, production eligibility remains `FAIL`, and both stories
+remain in progress. RabbitMQ remains deferred under DW-28.
 
 ### Story 4.18: Serve staging through its own Gateway, hostnames and certificates
 
@@ -5283,7 +5294,7 @@ So that the Works preview can retire and Platform has one composition model.
 
 ## Epic 12: Enroll the Agents host composition (EXT-HOST-1) *(post-MVP)*
 
-Agents runs through Platform's composition with no Agents-owned AppHost, Aspire or ServiceDefaults, and `./eng/verify-agents-host.sh` passes.
+Platform composes Agents without an Agents-owned AppHost, Aspire or ServiceDefaults. The Agents owner reviews the declaration and dependency contracts. The approved exact-target OQ-5.4-1 joint qualification and register acceptance make the host available for Agents Story 5.6.
 
 ### Story 12.1: Declare Agents and its dependencies through the Platform schema
 
@@ -5291,7 +5302,7 @@ As an Agents developer,
 I want the Agents DomainService and UI, and their dependencies, declared through the Platform declaration schema,
 So that Platform composes Agents like any other module.
 
-**Repo:** Hexalith.Agents (owner review), Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Agents Story 5.6
+**Repo:** Hexalith.Agents (owner review), Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Agents owner-reviewed declaration and dependency contracts
 
 **Acceptance Criteria:**
 
@@ -5309,14 +5320,26 @@ As an Agents developer,
 I want Platform to compose Agents from a clean checkout with no Agents-owned hosting,
 So that EXT-HOST-1 moves from Committed to Available.
 
-**Repo:** Hexalith.Platform · **Covers:** AR-51
+**Repo:** Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Story 12.1 and the installed prerequisites for the accepted OQ-5.4-1 target set
 
 **Acceptance Criteria:**
 
 **Given** a clean checkout
 **When** Platform's Aspire model composes Agents
-**Then** it starts with no Agents-owned AppHost, Aspire or ServiceDefaults, and `./eng/verify-agents-host.sh` passes
+**Then** it starts with no Agents-owned AppHost, Aspire or ServiceDefaults and passes the register-pinned Full verification route
 
-**Given** the Level 4 and Level 5 evidence from Agents Story 5.6
-**When** recorded
-**Then** the EXT-HOST-1 register status moves from `Committed` to `Available`
+**Given** the accepted exact target set and installed cohort prerequisites
+**When** the register-pinned owner compatibility command records a complete passing OQ-5.4-1 joint run and the Agents register owner accepts its evidence
+**Then** the register moves `EXT-HOST-1` and `EXT-SECRETS-1` together from `Committed` to `Available`, making the accepted host eligible for Agents Story 5.6 once that story's other exact dependencies and compatibility commands also pass
+
+The cohort requires a Committed `EXT-PROTECTION-1` record, a Full host verifier
+with a passing route and pinned profile, and the required installed inputs and
+trust anchors. It uses one attempt per accepted target set, binding the accepted
+commits, profiles, configuration, plan and trust anchors. It runs the protection
+owner command, standalone secrets cases, host composition with consuming seams
+returning `DependencyNotAvailable`, and mutual S3/S4/v23 and H3/H4/v21/v23 cases
+in that order. Retain the attempt evidence and recovery journals. An incomplete
+or failed run leaves both records non-Available and consuming seams fail closed.
+Local scaffold and component results serve as diagnostic evidence. The consuming
+launch-readiness gate and `RQ-1` collect Level 5 evidence after availability.
+[Register and approved cohort](https://github.com/Hexalith/Hexalith.Agents/blob/a6964ff2e378e46131ec87a32c0beff7f02db335/_bmad-output/planning-artifacts/external-dependency-register.md#oq-541--bounded-owner-qualification-cohort) · [Platform verification modes](../../docs/ext-host-1-agents-composition.md#verification-modes)

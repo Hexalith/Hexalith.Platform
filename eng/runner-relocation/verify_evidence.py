@@ -959,7 +959,8 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         uid = res.get('uid')
         prepare.require(
             prepare.identifier(kind) and prepare.identifier(name) and prepare.identifier(uid)
-            and res.get('preconditionUidUsed') is True,
+            and res.get('preconditionUidUsed') is True
+            and prepare.sha(res.get('receiptSha256')),
             'incomplete-deleted-resource-entry',
         )
         identity = (kind, name, uid)

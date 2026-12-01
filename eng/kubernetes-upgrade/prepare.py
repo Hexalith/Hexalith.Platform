@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import stat
 
+from verify_prerequisites import verify_hop1_closeout
+
 
 STORY_40 = "4-0-prove-off-node-backups-and-isolated-restores"
 STORY_41 = "4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu"
@@ -18,6 +20,8 @@ ARTIFACTS = Path("_bmad-output/implementation-artifacts")
 BASELINE = ARTIFACTS / "evidence/epic-4/initial-cluster-inventory.md"
 TARGET_REVIEW = ARTIFACTS / "evidence/epic-4/4-26/20261004t095137z-target-review/target-review.json"
 MAINTENANCE = Path("eng/kubernetes-upgrade/MAINTENANCE.md")
+HOP_2_PROCEDURE = Path("eng/kubernetes-upgrade/MAINTENANCE-V3.md")
+HOP_1_CLOSEOUT_VERIFIER = Path("eng/kubernetes-upgrade/verify_prerequisites.py")
 RETIREMENT_PROCEDURE = Path("eng/cluster-management/RETIRE-KUBESPHERE.md")
 SOURCE_FILES = (
     ARTIFACTS / f"{STORY_41}.md",
@@ -173,10 +177,16 @@ def write_record(directory, name, record):
         stream.write("\n")
 
 
+def unapproved_target_fields(hop):
+    if "candidateTargetPatch" in hop:
+        return {"candidateTargetPatch": hop["candidateTargetPatch"], "exactTargetPatch": None}
+    return {"datedSelectedTargetPatch": hop["targetPatch"]}
+
+
 def collection_requirements(name, hops):
     """Make missing collection scope reviewable without inventing observations."""
     per_hop = [{"fromMinor": hop["from"], "toMinor": hop["to"],
-                "datedSelectedTargetPatch": hop["targetPatch"], "acceptedTargetPatch": None,
+                **unapproved_target_fields(hop), "acceptedTargetPatch": None,
                 "evidenceSha256": None, "verificationResult": "not-run"} for hop in hops]
     common = {"instructionsOnly": True, "freshEvidenceRequiredForEveryHop": True,
               "perHopEvidence": per_hop}
@@ -269,7 +279,7 @@ def transition_requirements(hop):
     suffix = f"{hop['from']}-to-{hop['to']}"
     return {
         "fromMinor": hop["from"], "toMinor": hop["to"],
-        "datedSelectedTargetPatch": hop["targetPatch"], "acceptedTargetPatch": None,
+        **unapproved_target_fields(hop), "acceptedTargetPatch": None,
         "approvedGateRecord": f"hop-gate-{suffix}.json", "approvedGateSha256": None,
         "approvedSuccessorProcedureSha256": None, "accountableStopRecoveryDecisionSha256": None,
         "verificationResult": "not-run", "terminalSuccessEstablished": False,
@@ -287,29 +297,79 @@ def transition_requirements(hop):
     }
 
 
-def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=None):
+def prepare(
+    project_root,
+    evidence_root,
+    attempt_id,
+    operator,
+    backup_bundle=None,
+    *,
+    hop1_closeout=None,
+    procedure_trust=None,
+    candidate_target=None,
+):
     project_root = project_root.resolve()
     evidence_root = evidence_root.resolve()
     if evidence_root == project_root or project_root in evidence_root.parents:
         raise ValueError("Full attempt evidence must be outside the repository")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", attempt_id):
         raise ValueError("Attempt ID must use lowercase letters, digits and hyphens")
-    if backup_bundle:
-        backup_bundle = backup_bundle.resolve()
-        if evidence_root == backup_bundle or backup_bundle in evidence_root.parents:
-            raise ValueError("Preparation must not write into a source recovery bundle")
+    hop2_only = any(value is not None for value in (hop1_closeout, procedure_trust, candidate_target))
+    if hop2_only and not (
+        hop1_closeout is not None and procedure_trust is not None
+        and isinstance(candidate_target, str) and re.fullmatch(r"v1\.36\.(?:0|[1-9][0-9]*)", candidate_target)
+    ):
+        raise ValueError("Hop 2 preparation requires the signed Hop 1 closeout, trust file and candidate v1.36 patch")
+    backup_bundle = backup_bundle.resolve() if backup_bundle is not None else None
+    hop1_closeout = hop1_closeout.resolve() if hop1_closeout is not None else None
     directory = evidence_root / "evidence/epic-4/4-1" / attempt_id
-    if backup_bundle and (directory.resolve() == backup_bundle or backup_bundle in directory.resolve().parents):
-        raise ValueError("Preparation must not write into a source recovery bundle")
+    resolved_directory = directory.resolve()
+    if not resolved_directory.is_relative_to(evidence_root):
+        raise ValueError("Attempt directory must stay inside the evidence root")
+    for protected in (backup_bundle, hop1_closeout):
+        if protected is not None and any(
+            target == protected or protected in target.parents
+            for target in (evidence_root, resolved_directory)
+        ):
+            raise ValueError("Preparation must not write into a source evidence directory")
     now = datetime.now(timezone.utc)
     captured_at = now.isoformat(timespec="seconds").replace("+00:00", "Z")
     # Resolve every required input before allocating an immutable attempt.
-    source_bytes = {str(path): (project_root / path).read_bytes() for path in SOURCE_FILES}
+    source_files = SOURCE_FILES
+    if hop2_only:
+        source_files = tuple(path for path in SOURCE_FILES if path != TARGET_REVIEW) + (
+            HOP_2_PROCEDURE, HOP_1_CLOSEOUT_VERIFIER,
+        )
+    source_bytes = {str(path): (project_root / path).read_bytes() for path in source_files}
     evidence_hashes = {name: hashlib.sha256(content).hexdigest() for name, content in source_bytes.items()}
-    hops, reviewed_at = selected_hops(source_bytes[str(TARGET_REVIEW)], now)
-    target_lineage = {"source": str(TARGET_REVIEW), "sha256": evidence_hashes[str(TARGET_REVIEW)],
-                      "checkedAt": reviewed_at, "currencyValidation": "not-validated",
+    previous_hop = None
+    target_lineage = {"currencyValidation": "not-validated",
                       "compatibilityValidation": "not-validated", "executionPinsAccepted": False}
+    if hop2_only:
+        closeout = verify_hop1_closeout(hop1_closeout, procedure_trust, now)
+        if not closeout["passed"]:
+            raise ValueError("Signed Hop 1 closeout refused: " + ", ".join(closeout["blockingReasons"]))
+        outcome_record = "minor-hop-1.34-to-1.35.json"
+        health_record = "post-upgrade-health.json"
+        outcome = closeout["acceptedOutcome"]
+        previous_hop = {
+            "outcomeRecord": outcome_record,
+            "acceptedOutcomeSha256": closeout["records"][outcome_record]["sha256"],
+            "healthRecord": health_record,
+            "acceptedHealthSha256": closeout["records"][health_record]["sha256"],
+            "acceptance": "verified-historical-closeout",
+            "actualResultingComponentVersions": outcome["versions"],
+        }
+        baseline = {"version": outcome["targetVersion"], "capturedAt": outcome["recordedAt"],
+                    "source": outcome_record, "sha256": previous_hop["acceptedOutcomeSha256"], "fresh": False}
+        hops = [{"from": "1.35", "to": "1.36", "candidateTargetPatch": candidate_target}]
+        target_lineage.update(source="operator-supplied candidate", candidateTargetPatch=candidate_target)
+    else:
+        hops, reviewed_at = selected_hops(source_bytes[str(TARGET_REVIEW)], now)
+        target_lineage.update(source=str(TARGET_REVIEW), sha256=evidence_hashes[str(TARGET_REVIEW)],
+                              checkedAt=reviewed_at)
+        baseline = {"version": "v1.34.9", "capturedAt": "2026-09-28T12:51:19Z",
+                    "source": str(BASELINE), "fresh": False}
     procedure_lineage = {
         "historicalMaintenance": {"source": str(MAINTENANCE), "sha256": evidence_hashes[str(MAINTENANCE)],
                                   "approval": "not-validated", "supersededForExecution": True},
@@ -319,6 +379,11 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
         "successorMaintenance": {"state": "blocked-until-accepted-retirement-and-fresh-census",
                                  "sha256": None, "approval": "not-approved"},
     }
+    if hop2_only:
+        procedure_lineage["successorMaintenance"] = {
+            "state": "candidate-bytes-recorded", "source": str(HOP_2_PROCEDURE),
+            "sha256": evidence_hashes[str(HOP_2_PROCEDURE)], "approval": "not-validated",
+        }
     status_path = ARTIFACTS / "sprint-status.yaml"
     status = story_status(project_root / status_path, source_bytes[str(status_path)].decode("utf-8"))
     inputs = [inspect_record(backup_bundle, name, now) for name in PROOF_FILES]
@@ -372,6 +437,16 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
          "requiredWorkloads": ["keycloak", "openbao", "memories", "forgejo", "forgejo-runner"],
          "required": "fresh authenticated native health and approved smoke expectations before each hop"},
     ]
+    if hop2_only:
+        checks.extend((
+            {"condition": "qualified-production-calico-and-velero-postflight", "result": "not-run",
+             "required": ["passing production Calico postflight", "separate Velero approval and passing postflight",
+                          "approved OpenEBS LocalPV disposition for the exact target"]},
+            {"condition": "new-recovery-preflight-and-approval-after-first-hop", "result": "not-run",
+             "required": ["fresh Story 4.0 validation and independent readback after production add-on changes",
+                          "fresh etcd and node recovery, current live source identity and private native access",
+                          "exact target plan, complete compatibility, separate V3 and Hop 2 approval"]},
+        ))
     if directory.exists():
         raise ValueError("An attempt already exists; create a new attempt ID")
     for ancestor in [directory, *directory.parents]:
@@ -393,11 +468,12 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
         write_record(directory, "attempt.json", {
             **base, "operator": operator, "approval": approval, "evidenceHashes": evidence_hashes,
             "context": "jpiquot@local", "node": "node1", "liveSourceVersion": None,
-            "baseline": {"version": "v1.34.9", "capturedAt": "2026-09-28T12:51:19Z",
-                         "source": str(BASELINE), "fresh": False},
+            "baseline": baseline,
             "intendedMinorHops": hops, "targetLineage": target_lineage,
             "procedureLineage": procedure_lineage,
-            "hopChoice": "dated retained two-hop selection; subject to fresh currency, compatibility and approval",
+            "hopChoice": ("remaining minor hop after verified closeout; candidate target needs current verification"
+                          if hop2_only else
+                          "dated retained two-hop selection; subject to fresh currency, compatibility and approval"),
             "additionalHops": "No automatic chain; accept first-hop outcome and refresh every gate before second hop",
             "selectedBackupBundle": str(backup_bundle) if backup_bundle else None,
             "fullLogsAndRecoveryMaterial": "not-created",
@@ -418,13 +494,26 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
             suffix = f"{hop['from']}-to-{hop['to']}"
             previous = hops[index - 1] if index else None
             prerequisites = {check["condition"]: check["result"] for check in checks}
+            target_fields = {"exactTargetPatch": hop.get("targetPatch")}
+            hop_target_lineage = target_lineage.copy()
+            hop_previous = previous_hop
+            if hop2_only:
+                target_fields["candidateTargetPatch"] = candidate_target
+                prerequisites["accepted-first-hop-outcome"] = "verified-historical-closeout"
+            else:
+                hop_target_lineage["selectionField"] = hop["selectionField"]
             if previous:
                 prerequisites["accepted-first-hop-outcome"] = "not-accepted"
                 prerequisites["new-recovery-preflight-and-approval-after-first-hop"] = "not-run"
+                hop_previous = {
+                    "outcomeRecord": f"minor-hop-{previous['from']}-to-{previous['to']}.json",
+                    "acceptedOutcomeSha256": None, "acceptance": "not-validated",
+                    "actualResultingComponentVersions": None,
+                }
             write_record(directory, f"hop-gate-{suffix}.json", {
                 **base, "gateState": "closed", "verificationResult": "blocked",
-                "fromMinor": hop["from"], "toMinor": hop["to"], "exactTargetPatch": hop["targetPatch"],
-                "liveSourceVersion": None, "targetLineage": {**target_lineage, "selectionField": hop["selectionField"]},
+                "fromMinor": hop["from"], "toMinor": hop["to"], **target_fields,
+                "liveSourceVersion": None, "targetLineage": hop_target_lineage,
                 "procedureLineage": procedure_lineage, "evidenceHashes": evidence_hashes,
                 "prerequisites": prerequisites,
                 "refreshRequirements": list(prerequisites), "freshPrerequisiteRecordHashes": None,
@@ -433,15 +522,12 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
                 "preHopStorage": {"record": "dynamic-storage-proof.json", "fromMinor": hop["from"],
                                   "toMinor": hop["to"], "phase": "before-hop", "evidenceSha256": None,
                                   "verificationResult": "not-run"},
-                "previousHop": None if previous is None else {
-                    "outcomeRecord": f"minor-hop-{previous['from']}-to-{previous['to']}.json",
-                    "acceptedOutcomeSha256": None, "acceptance": "not-validated",
-                    "actualResultingComponentVersions": None},
+                "previousHop": hop_previous,
                 "approval": approval, "signature": "not-created",
             })
             write_record(directory, f"minor-hop-{suffix}.json", {
                 **base, "verificationResult": "not-run", "fromMinor": hop["from"], "toMinor": hop["to"],
-                "exactTargetPatch": hop["targetPatch"], "commands": [], "resultingComponentVersions": None,
+                **target_fields, "commands": [], "resultingComponentVersions": None,
                 "approvedGateRecord": f"hop-gate-{suffix}.json", "approvedGateSha256": None,
                 "approvedSuccessorMaintenanceSha256": None,
                 "maintenanceTransition": {"record": "maintenance-transition.json", "fromMinor": hop["from"],
@@ -483,6 +569,7 @@ def prepare(project_root, evidence_root, attempt_id, operator, backup_bundle=Non
             **base, "verificationResult": "blocked", "state": "blocked-before-mutation",
             "complete": False, "supportedVersionEstablished": False,
             "actualFinalComponentVersions": None, "executedMinorHops": [],
+            **({"previousHop": previous_hop} if hop2_only else {}),
             "workloadOutcomes": {name: "not-run" for name in PROTECTED_WORKLOAD_CHECKS},
             "additionalWorkloadOutcomesFromFreshCensus": None,
             "collectionRequirements": {
@@ -510,9 +597,16 @@ def main():
     parser.add_argument("--attempt-id", default=datetime.now(timezone.utc).strftime("%Y%m%dt%H%M%Sz-preparation"))
     parser.add_argument("--operator", required=True, help="Preparation operator; this assigns no approval role")
     parser.add_argument("--backup-bundle", type=Path, help="Selected local bundle to inventory; not proof validation")
+    parser.add_argument("--hop1-closeout", type=Path, help="Signed local Hop 1 outcome and workload closeout")
+    parser.add_argument("--procedure-trust", type=Path, help="Administrator trust file for hexalith-upgrade")
+    parser.add_argument("--candidate-target", help="Candidate v1.36 patch for a dedicated Hop 2 preparation")
     args = parser.parse_args()
     try:
-        result = prepare(args.project_root, args.evidence_root, args.attempt_id, args.operator, args.backup_bundle)
+        result = prepare(
+            args.project_root, args.evidence_root, args.attempt_id, args.operator, args.backup_bundle,
+            hop1_closeout=args.hop1_closeout, procedure_trust=args.procedure_trust,
+            candidate_target=args.candidate_target,
+        )
     except (OSError, ValueError) as error:
         parser.exit(2, f"Preparation refused: {error}\n")
     print(f"Preparation evidence: {result}\nMutation gate: closed; no operational command was run")

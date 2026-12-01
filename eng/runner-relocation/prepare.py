@@ -28,9 +28,11 @@ SOURCES = (
     Path('eng/runner-relocation/verify_evidence.py'),
     Path('eng/runner-relocation/collect_source.py'),
     Path('eng/runner-relocation/probe_isolation.py'),
+    Path('eng/runner-relocation/evaluate_same_host_jobs.py'),
     Path('eng/runner-relocation/test_prepare.py'),
     Path('eng/runner-relocation/test_verify_evidence.py'),
     Path('eng/runner-relocation/test_collect_and_probe.py'),
+    Path('eng/runner-relocation/test_evaluate_same_host_jobs.py'),
     Path('eng/runner-relocation/README.md'),
 )
 PHASES = ('disable-scheduling', 'revoke-credentials', 'delete-resources', 'delete-namespace')

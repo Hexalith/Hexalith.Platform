@@ -216,6 +216,88 @@ class PreparationTests(unittest.TestCase):
         self.assertIsNone(second["previousHop"]["actualResultingComponentVersions"])
         self.assertFalse(second["mutationAuthorized"])
 
+    def test_hop2_only_preparation_binds_verified_closeout_without_reusing_its_proofs(self):
+        procedure = self.project / prepare.HOP_2_PROCEDURE
+        procedure.write_text("candidate Hop 2 procedure\n")
+        verifier_source = self.project / prepare.HOP_1_CLOSEOUT_VERIFIER
+        verifier_source.write_text("# closeout verifier\n")
+        self.target_review.unlink()
+        outcome_record = "minor-hop-1.34-to-1.35.json"
+        health_record = "post-upgrade-health.json"
+        closeout = self.root / "hop-1"
+        trust = self.root / "allowed_signers"
+        verified = {
+            "passed": True,
+            "records": {outcome_record: {"sha256": "a" * 64}, health_record: {"sha256": "b" * 64}},
+            "acceptedOutcome": {"recordedAt": "2026-11-30T19:12:17Z", "targetVersion": "v1.35.11",
+                                "versions": {"kubelet": "v1.35.11"}},
+        }
+        with patch.object(prepare, "verify_hop1_closeout", return_value=verified) as verifier:
+            directory = prepare.prepare(
+                self.project, self.evidence, "hop-2", "test",
+                hop1_closeout=closeout, procedure_trust=trust, candidate_target="v1.36.7",
+            )
+        self.assertEqual(verifier.call_args.args[:2], (closeout, trust))
+        self.assertFalse((directory / "hop-gate-1.34-to-1.35.json").exists())
+        self.assertFalse((directory / outcome_record).exists())
+        attempt = json.loads((directory / "attempt.json").read_text())
+        self.assertEqual(attempt["intendedMinorHops"], [
+            {"from": "1.35", "to": "1.36", "candidateTargetPatch": "v1.36.7"},
+        ])
+        self.assertEqual(attempt["baseline"]["version"], "v1.35.11")
+        self.assertFalse(attempt["baseline"]["fresh"])
+        self.assertIsNone(attempt["liveSourceVersion"])
+        self.assertNotIn(str(prepare.TARGET_REVIEW), attempt["evidenceHashes"])
+        self.assertEqual(attempt["evidenceHashes"][str(prepare.HOP_1_CLOSEOUT_VERIFIER)],
+                         prepare.sha256(verifier_source))
+        self.assertEqual(attempt["procedureLineage"]["successorMaintenance"]["sha256"], prepare.sha256(procedure))
+        gate = json.loads((directory / "hop-gate-1.35-to-1.36.json").read_text())
+        self.assertEqual(gate["candidateTargetPatch"], "v1.36.7")
+        self.assertIsNone(gate["exactTargetPatch"])
+        self.assertEqual(gate["previousHop"]["acceptedOutcomeSha256"], "a" * 64)
+        self.assertEqual(gate["previousHop"]["acceptedHealthSha256"], "b" * 64)
+        self.assertEqual(gate["prerequisites"]["accepted-first-hop-outcome"], "verified-historical-closeout")
+        self.assertEqual(gate["prerequisites"]["new-recovery-preflight-and-approval-after-first-hop"], "not-run")
+        self.assertEqual(gate["prerequisites"]["qualified-production-calico-and-velero-postflight"], "not-run")
+        self.assertEqual(gate["gateState"], "closed")
+        self.assertFalse(gate["signed"])
+        self.assertFalse(gate["mutationAuthorized"])
+        result = json.loads((directory / "upgrade-result.json").read_text())
+        self.assertEqual(result["previousHop"], gate["previousHop"])
+        self.assertEqual(result["executedMinorHops"], [])
+        self.assertFalse(result["complete"])
+        transition = json.loads((directory / "maintenance-transition.json").read_text())
+        self.assertEqual([entry["toMinor"] for entry in transition["perHopTransitions"]], ["1.36"])
+        for line in (directory / "SHA256SUMS").read_text().splitlines():
+            digest, name = line.split("  ")
+            self.assertEqual(prepare.sha256(directory / name), digest)
+
+    def test_hop2_refuses_incomplete_inputs_and_unverified_closeout_before_publishing(self):
+        (self.project / prepare.HOP_2_PROCEDURE).write_text("candidate procedure\n")
+        (self.project / prepare.HOP_1_CLOSEOUT_VERIFIER).write_text("# closeout verifier\n")
+        options = {
+            "hop1_closeout": self.root / "hop-1",
+            "procedure_trust": self.root / "allowed_signers",
+            "candidate_target": "v1.36.7",
+        }
+        for invalid in (
+            {"hop1_closeout": None}, {"procedure_trust": None}, {"candidate_target": None},
+            {"candidate_target": "v1.36.7-rc.1"}, {"candidate_target": "v1.37.1"},
+        ):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "requires the signed Hop 1 closeout"):
+                    prepare.prepare(
+                        self.project, self.evidence, "hop-2", "test", **(options | invalid),
+                    )
+                self.assertFalse(self.evidence.exists())
+        with self.assertRaisesRegex(ValueError, "Signed Hop 1 closeout refused"):
+            prepare.prepare(self.project, self.evidence, "hop-2", "test", **options)
+        self.assertFalse(self.evidence.exists())
+        with self.assertRaisesRegex(ValueError, "must not write into a source evidence directory"):
+            prepare.prepare(
+                self.project, options["hop1_closeout"] / "outputs", "hop-2", "test", **options,
+            )
+
     def test_done_and_claimed_passing_files_cannot_authorize_mutation(self):
         self.status.write_text(f"development_status:\n  {prepare.STORY_40}: done\n  {prepare.STORY_427}: done\n")
         bundle = self.root / "bundle"
@@ -405,6 +487,11 @@ class PreparationTests(unittest.TestCase):
             prepare.prepare(self.project, self.evidence, "../escape", "test")
         with self.assertRaises(ValueError):
             prepare.prepare(self.project, self.project / "evidence", "safe", "test")
+        escaped = self.project / "escaped-attempt"
+        (directory.parent / "escape").symlink_to(escaped, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "must stay inside the evidence root"):
+            prepare.prepare(self.project, self.evidence, "escape", "test")
+        self.assertFalse(escaped.exists())
 
     def test_duplicate_story_status_is_unresolved(self):
         self.status.write_text(f"development_status:\n  {prepare.STORY_40}: done\n  {prepare.STORY_40}: done\n")

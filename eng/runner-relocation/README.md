@@ -43,6 +43,17 @@ python3 -B eng/runner-relocation/probe_isolation.py \
 
 Use `http-proxy` or `https-proxy` and a matching `proxyUrl` without credentials for HTTP(S) CONNECT paths. A SOCKS path or another unsupported tunnel mechanism stops local verification and requires a probe for that mechanism before cutover. Credential checks record mount and file counts and environment variable names. Inspect the remaining job-specific credential surfaces during qualification.
 
+## Same-host workflow requirement evaluation
+
+To evaluate checked-in workflow requirements across `Hexalith.Platform` and all direct `references/*` submodules before proposing any same-host placement change (read-only, offline):
+
+```bash
+python3 -B eng/runner-relocation/evaluate_same_host_jobs.py \
+  --output /path/to/same-host-job-evaluation.json
+```
+
+`evaluate_same_host_jobs.py` scans `.forgejo/workflows/` and `.github/workflows/` (plus referenced local `scripts/` and `tests/tools/` helpers), reports whether any `.forgejo` workflows exist, and classifies each workflow as `no-container-engine-required`, `requires-rootless-engine-trial`, `non-linux-runner-required`, or `blocked-for-same-host` (explicit `/var/run/docker.sock`, QEMU/`binfmt`, `kind`, `--privileged`, `sudo`, or dedicated `self-hosted` runner group). Passing or running this evaluation never relaxes G1 or authorizes same-host placement.
+
 ## Offline evidence bundle verification
 
 Verify a signed private evidence bundle offline at each relocation gate (`target-placement`, `pre-cutover`, `post-cutover`, or `final`):
@@ -102,6 +113,6 @@ Under a new guard, rotate/revoke the exact old registration and every source-spe
 
 Inventory every runner PVC/PV UID, binding, reclaim policy, storage class, backing volume/directory identity, workspace, VolumeSnapshot/VolumeSnapshotContent, storage-provider snapshot and backup copy. Kubernetes snapshot discovery does not inventory provider snapshots. Establish ownership and preserve required configuration outside the namespace. The source's local `Delete` PV policy is not an erasure receipt. Before namespace removal, securely erase or cryptographically destroy cache/workspace data and all retained copies under the approved backend-specific procedure. Do not destroy a shared encryption key or erase a shared directory/device. Require independent verification and provider-side residual checks for retained/released PVs, volumes, directories, snapshots and provider objects; inability to verify closes removal.
 
-After each fresh source guard and resource-specific precondition, delete the approved source Deployment, ServiceAccount, associated namespaced/cluster RBAC, runner-only PVCs, ConfigMaps and Secrets. Record each exact kind, name and UID and its erase/delete receipt. Finish erasing each PVC's backing volume and its snapshots before deleting the PVC. Revalidate the namespace UID/resourceVersion and source deletion lineage immediately before deleting it. Stop on replacements, extra or unowned resources, namespace-only required configuration or incomplete erasure.
+After each fresh source guard and resource-specific precondition, delete the approved source Deployment, ServiceAccount, associated namespaced/cluster RBAC, runner-only PVCs, ConfigMaps and Secrets. Record each exact kind, name and UID and its `receiptSha256` erase/delete receipt (enforced by `verify_evidence.py` for every entry in `deletedResourceIdentities`). Finish erasing each PVC's backing volume and its snapshots before deleting the PVC. Revalidate the namespace UID/resourceVersion and source deletion lineage immediately before deleting it. Stop on replacements, extra or unowned resources, namespace-only required configuration or incomplete erasure.
 
 Finally verify namespace/resource absence, no old runner image/digest in any pod, old-credential denial, passing normal jobs on the external host, and continued refusal of every inventoried direct/proxied IPv4/IPv6 path. In `sourceResourceAbsence`, list the exact removed identities checked by name and UID and bind the readback evidence. Record quiescence, guards, credential revocations, identities, storage/receipt/residual checks and post-removal jobs in `source-removal.json`. Sign `runner-relocation-result.json` after independent review accepts measured evidence for all acceptance criteria, bind the exact evidence byte hashes, and commit the sanitized summary.

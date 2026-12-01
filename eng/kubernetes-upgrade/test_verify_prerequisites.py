@@ -970,7 +970,8 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             )
             outcome = root / "minor-hop-1.34-to-1.35.json"
             health = root / "post-upgrade-health.json"
-            payload = {"recordedAt": "2026-11-30T19:12:17.025721Z"}
+            payload = {"recordedAt": "2026-11-30T19:12:17.025721Z", "targetVersion": "v1.35.11",
+                       "versions": {"kubelet": "v1.35.11"}}
             with (
                 patch.object(vp, "HOP_1_OUTCOME_SHA256", _write_json(outcome, payload)),
                 patch.object(vp, "HOP_1_HEALTH_SHA256", _write_json(health, payload)),
@@ -979,13 +980,16 @@ class VerifyPrerequisitesTests(unittest.TestCase):
                     _sign(key, "hexalith-upgrade", path)
                 now = vp.parse_timestamp("2026-11-30T19:12:18Z")
                 earlier = vp.parse_timestamp("2026-11-30T19:12:17Z")
-                self.assertTrue(vp.verify_hop1_closeout(root, signers, now, fp)["passed"])
+                verified = vp.verify_hop1_closeout(root, signers, now, fp)
+                self.assertTrue(verified["passed"])
+                self.assertEqual(verified["acceptedOutcome"], payload)
                 self.assertFalse(vp.verify_hop1_closeout(root, signers, earlier, fp)["passed"])
 
                 _write_json(health, {**payload, "modified": True})
                 _sign(key, "hexalith-upgrade", health)
                 drift = vp.verify_hop1_closeout(root, signers, now, fp)
                 self.assertFalse(drift["passed"])
+                self.assertIsNone(drift["acceptedOutcome"])
                 self.assertTrue(drift["records"][health.name]["signatureValid"])
 
     def test_hop2_historical_retirement_keeps_current_evidence_requirement(self) -> None:

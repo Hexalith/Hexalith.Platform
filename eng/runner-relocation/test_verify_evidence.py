@@ -503,19 +503,19 @@ class BundleVerificationTests(unittest.TestCase):
                 {'kind': 'Deployment', 'name': 'forgejo-runner', 'uid': source['deployment']['uid'],
                  'preconditionUidUsed': True, 'deletedAt': self.ts(-145), 'receiptSha256': 'e' * 64},
                 {'kind': 'ServiceAccount', 'name': 'forgejo-runner', 'uid': 'sa-uid-1',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144), 'receiptSha256': '1' * 64},
                 {'kind': 'ConfigMap', 'name': 'forgejo-runner-config', 'uid': 'cm-uid-1',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144), 'receiptSha256': '2' * 64},
                 {'kind': 'Secret', 'name': 'forgejo-runner-credentials', 'uid': 'sec-uid-1',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144), 'receiptSha256': '3' * 64},
                 {'kind': 'RoleBinding', 'name': 'runner-rb', 'uid': 'rb-uid-1',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-144), 'receiptSha256': '4' * 64},
                 {'kind': 'PersistentVolumeClaim', 'name': 'forgejo-runner-actions-cache', 'uid': 'claim-actions-uid',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-143)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-143), 'receiptSha256': '5' * 64},
                 {'kind': 'PersistentVolumeClaim', 'name': 'forgejo-runner-docker-cache', 'uid': 'claim-docker-uid',
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-142)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-142), 'receiptSha256': '6' * 64},
                 {'kind': 'Namespace', 'name': 'forgejo-runner', 'uid': source['namespace']['uid'],
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-100)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-100), 'receiptSha256': '7' * 64},
             ],
             'namespaceAbsence': {
                 'namespace': 'forgejo-runner',
@@ -887,6 +887,7 @@ class BundleVerificationTests(unittest.TestCase):
             ('deletedResourceIdentities', (0, 'deletedAt'), self.ts(-187), 'resource-deletion-outside-phase'),
             ('deletedResourceIdentities', (0, 'deletedAt'), self.ts(-146), 'source-deployment-deletion-lineage-mismatch'),
             ('deletedResourceIdentities', (0, 'receiptSha256'), 'f' * 64, 'source-deployment-deletion-lineage-mismatch'),
+            ('deletedResourceIdentities', (1, 'receiptSha256'), None, 'incomplete-deleted-resource-entry'),
             ('deletedResourceIdentities', (1, 'name'), 'a-replacement', 'unapproved-or-duplicate-resource-deletion'),
             ('deletedResourceIdentities', (-1, 'deletedAt'), self.ts(-127), 'namespace-deletion-outside-phase'),
             ('deletedResourceIdentities', (5, 'deletedAt'), self.ts(-178), 'pvc-deletion-precedes-secure-erasure'),
@@ -908,7 +909,7 @@ class BundleVerificationTests(unittest.TestCase):
         removal['credentialRevocationChecks'] = self.records['source-removal.json']['credentialRevocationChecks']
         removal['deletedResourceIdentities'].append({
             'kind': 'ClusterRoleBinding', 'name': 'calico-tiered-policy-passthrough', 'uid': 'shared-rbac-uid',
-            'preconditionUidUsed': True, 'deletedAt': self.ts(-145),
+            'preconditionUidUsed': True, 'deletedAt': self.ts(-145), 'receiptSha256': '8' * 64,
         })
         self.assertIn('unapproved-or-duplicate-resource-deletion', str(self._write_and_check(records)['failures']))
 

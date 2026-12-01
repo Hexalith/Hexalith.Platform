@@ -4,7 +4,7 @@ type: 'story'
 epic: 4
 story: 3
 created: '2026-09-28'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '04422aaa53a4c82098c4aaca298b464c4c888dbf'
 route: 'dispatch'
 context:
@@ -30,6 +30,13 @@ The target must be a separate machine or VM that is not `node1`, is not a Kubern
 The requested runner host is `192.168.1.30`, which is also the designated Kubernetes node `node1`. Evaluate a same-host runner by identifying the required Forgejo jobs and qualifying a build setup without privileged Docker-in-Docker, host container-runtime sockets, or Kubernetes access. The current G1 placement requirement calls for a separate host. The same-host design needs a revised G1 acceptance rule and measured job and isolation evidence before cutover. [AR-59](../planning-artifacts/epics.md#additional-requirements)
 
 Hexalith.Folders is the first repository inspected for same-host qualification. Its checked-in GitHub Actions CI uses .NET 11 and delegates integration tests to the pinned Hexalith.Builds workflow, which runs full `dapr init` with a Docker engine. Its nightly Forgejo smoke test uses Docker to create a disposable network and start test containers. The inspected jobs do not declare privileged mode, a host runtime socket mount, or access to Kubernetes. The container image gate uses .NET SDK `PublishContainer` to write local archives. A same-host trial needs to exercise the Dapr integration and nightly smoke tests against a dedicated rootless engine. The checkout has no separate `.forgejo` workflow definitions, so live Forgejo workflow compatibility remains unverified. [Folders CI](../../references/Hexalith.Folders/.github/workflows/ci.yml) · [Nightly workflow](../../references/Hexalith.Folders/.github/workflows/nightly-drift.yml) · [Image gate](../../references/Hexalith.Folders/tests/tools/run-container-image-gates.ps1)
+
+Static workflow evaluation across all 19 checked-in repositories (`Hexalith.Platform` and 18 direct `references/*` submodules) via `eng/runner-relocation/evaluate_same_host_jobs.py` recorded 0 `.forgejo/workflows/` files and 121 `.github/workflows/` files ([2026-12-01 same-host job evaluation](evidence/epic-4/4-3/20261201t1808z-same-host-job-evaluation/same-host-job-evaluation.json)):
+
+- **18 workflows blocked for an unprivileged, socket-free same-host runner on `node1`**: 3 require `/var/run/docker.sock` (`Hexalith.Platform/broker-candidate-qualification.yml`, `Hexalith.EventStore/dapr-broker-qualification.yml`, `Hexalith.EventStore/dapr-runtime-qualification.yml`), 7 require `docker/setup-qemu-action` / `binfmt` kernel registration (`Hexalith.Builds/domain-release.yml`, `Hexalith.EventStore/release.yml`, `Hexalith.Memories/release.yml` & `recover-partial-release.yml`, `Hexalith.Parties/release.yml`, `Hexalith.Tenants/release.yml` & `recover-partial-release.yml`), 1 requires a disposable `kind` cluster (`Hexalith.EventStore/payload-protection-kubernetes-crypto.yml`), 8 invoke host `sudo` (`Hexalith.Builds/domain-ci.yml`, `Hexalith.FrontComposer/quality.yml`, `Hexalith.Memories/ci.yml`, `release.yml`, `recover-partial-release.yml`, `Hexalith.Tenants/ci.yml`, `runner-network-probe.yml`, `source-reference.yml`), and 1 targets a dedicated `self-hosted` runner group (`Hexalith.EventStore/payload-protection-azure.yml`).
+- **11 workflows require a dedicated rootless container-engine trial** (`Hexalith.Builds/domain-ci-v2.yml`, `Hexalith.ChatBot/ci.yml` & `release.yml`, `Hexalith.EventStore/integration.yml` & `payload-protection-lifecycle.yml`, `Hexalith.Folders/ci.yml` & `nightly-drift.yml`, `Hexalith.Memories/nightly.yml`, `Hexalith.Parties/ci.yml`, `Hexalith.Projects/ci.yml` & `release.yml`).
+- **91 workflows declare no container engine**, and **1 workflow (`Hexalith.McpCli/ci.yml`) requires non-Linux runners** (`macos-latest`, `windows-latest`).
+- Because zero `.forgejo/workflows/` definitions exist in the checkout, live Forgejo workflow compatibility, the required Forgejo job set, and any revised G1 placement rule remain unverified and unapproved.
 
 ## Administrator decisions and external dependencies
 
@@ -125,9 +132,9 @@ No live mutation was performed. Operational execution remains blocked on externa
 
 The source observer now restricts Kubernetes query shapes and flags role bindings with mixed subjects as shared. The signed verifier binds isolation probes to the exact attempt, job, endpoint, address family and mechanism. Proxy denials require matching audit evidence. The final gate checks completed source rereads, exact credential and volume inventories, deletion receipt lineage and post-removal readback by resource name and UID. [Runner relocation runbook](../../eng/runner-relocation/README.md)
 
-All 44 focused tests passed with `run-with-temp python3 -B -m unittest discover -s eng/runner-relocation -p 'test_*.py'`. The suite covers all four signed bundle stages and refusal cases for changed paths, shared RBAC, stale checkpoints, source drift and incomplete removal evidence. HTTP(S) CONNECT is the supported proxy probe. Any concrete SOCKS or unsupported tunnel path requires a mechanism-specific check before cutover.
+All 46 focused tests passed with `python3 -B -m unittest discover -s eng/runner-relocation -p 'test_*.py'`. The suite covers all four signed bundle stages, refusal cases for changed paths, shared RBAC, stale checkpoints, source drift, incomplete removal evidence (including mandatory `receiptSha256` on every deleted resource identity), and the 19-repository offline same-host workflow evaluator (`eng/runner-relocation/evaluate_same_host_jobs.py`). HTTP(S) CONNECT is the supported proxy probe. Any concrete SOCKS or unsupported tunnel path requires a mechanism-specific check before cutover.
 
-Story 4.3 remains `in-progress`. The first operational dependency is an Administrator-approved host or VM outside the cluster and the five signed decision groups. An operator must then collect a fresh source identity and Forgejo job census for the live attempt. All live acceptance criteria remain pending.
+Story 4.3 remains `in-progress`. The first operational dependency is an Administrator-approved host or VM outside the cluster (or an explicitly revised G1 acceptance rule plus measured rootless same-host job and isolation evidence) and the five signed decision groups. An operator must then collect a fresh source identity and Forgejo job census for the live attempt. All live acceptance criteria remain pending.
 
 ## Review Triage Log
 

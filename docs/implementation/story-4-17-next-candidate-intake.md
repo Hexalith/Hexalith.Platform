@@ -1042,6 +1042,11 @@ eligibility is FAIL. [Independently verified Candidate-02 result](story-4-17-bro
 
 ## Dapr 1.19.2 Kafka Phase A dispatch preparation — 2026-12-01
 
+**Historical — Phase A attempt 1 consumed.** The inputs and preparation below
+describe [run 46678385439](#hosted-attempt-1-observed-result--2026-12-01-run-46678385439).
+The [December 1 successor plan](#kafka-phase-a-successor-plan--2026-12-01) governs
+further work.
+
 The [manual workflow](../../.github/workflows/broker-candidate-qualification.yml)
 (`kafka-phase-a`, non-promoting, `contents: read`, `ubuntu-24.04`, 40-minute timeout)
 pins Dapr runtime and embedded components-contrib `1.19.2`, Dapr CLI and .NET SDK
@@ -1056,8 +1061,8 @@ hourly segments), and `C1` Builds `v6.12.2` pin alignment.
 
 | Binding | Exact identity |
 | --- | --- |
-| Platform base commit (`HEAD` / `origin/main`) | `895c88296e7ae714af674e2c5f3e86bb968d1cfb` |
-| Platform dispatch commit SHA (`platform_revision`) | **Pending commit & publication authorization** (must be a clean commit containing only the aligned Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` files, excluding unrelated Story 4.3 working-tree edits) |
+| Platform preparation base commit | `895c88296e7ae714af674e2c5f3e86bb968d1cfb` |
+| Platform dispatch commit SHA (`platform_revision`) | `78dbcb81ab2643e3d2a3a7006744029eabcefc8b`, tag `qualification/kafka-phase-a/attempt-1-78dbcb81`, run `46678385439` |
 | EventStore source & Platform gitlink | `d8f53d92d44596fe1648b54817a291f51ccb5826` (on `Hexalith/Hexalith.EventStore` `origin/main`, declaration SHA-256 `8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d`) |
 | Hexalith.Builds release, gitlink & tool lock | `v6.12.2` (`9ebef3185051adc0dc0c0393e9c33998f048d712`, `Hexalith.Builds.Module.Cli` `6.12.2` NuGet SHA-512 `contentHash`: `a7Yxs8SY7LCOBVVhXPjRTl3SZAE9SRb8kN3wnG2vc+Z8s6QRF4WGV+8xdvqmFpjByvLzoUGp7DE27kw3VcNAPg==`, catalog blob `bacf3f862fd82ef691a7537eb9fe5a11ec3bdc90`, SHA-256 `e167d8f9783c99d782eb05507f2f88122aa45c54e329c3171619fc0fa9a09550`) |
 | Kafka-only profile (`deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json`) SHA-256 | `b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0` (`61` locked inputs, `brokers: ["kafka"]`, `12` vectors, `diagnosticVersion: 2`) |
@@ -1135,23 +1140,54 @@ The owner authorized creating immutable tag `qualification/kafka-phase-a/attempt
 - **All 10 other Kafka vectors — PASS:** `app-topic-scopes`, `broker-restart`, `crash-redelivery`, `durable-quarantine`, `failed-diversion`, `missing-bindings`, `missing-secret`, `retention-expiry`, `stable-id-deduplication`, `tls-negative`.
 - **Phase A technical gate satisfied:** Ready to proceed to **Phase B staging/Kubernetes rehearsal** binding the exact same immutable Dapr `1.19.2` / Kafka `4.3.1` / Builds `v6.12.2` inputs.
 
-### Remaining blockers and single-attempt approval binding
+### Historical dispatch authorization — Phase A attempt 1 consumed
 
-1. **Commit and publication authorization (required before dispatch):** Platform's working tree currently holds these Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` edits alongside unrelated uncommitted Story 4.3 edits (`_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md`, `eng/runner-relocation/*`). No commit, branch push, tag creation, or workflow dispatch was performed without explicit authorization. Before dispatch:
-   - Commit ONLY the aligned Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` files on a clean branch/commit from `895c88296e7ae714af674e2c5f3e86bb968d1cfb`, obtaining the exact committed Platform SHA `<PLATFORM_DISPATCH_SHA>`.
-   - Push the dispatch commit and create immutable tag `qualification/kafka-phase-a/attempt-1-<SOURCE8>` at `<PLATFORM_DISPATCH_SHA>` after confirming provider health, unchanged rulesets, absent tag, idle workflow, and zero tag-triggered runs.
-2. **Bind the existing single-attempt approval to frozen inputs:** The owner's existing single-attempt Kafka-only Dapr `1.19.2` approval must be bound to `<PLATFORM_DISPATCH_SHA>`, EventStore `d8f53d92d44596fe1648b54817a291f51ccb5826`, profile SHA-256 `b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0`, configuration SHA-256 `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca`, workflow SHA-256 `efbd9d844c457644077098c9723ae41635d5ff011d71fbed0e9247869a6f95c3`, and the exclusive worker guard above before executing one dispatch:
-   ```bash
-   gh workflow run broker-candidate-qualification.yml \
-     --repo Hexalith/Hexalith.Platform \
-     --ref qualification/kafka-phase-a/attempt-1-<SOURCE8> \
-     -f platform_revision=<PLATFORM_DISPATCH_SHA>
-   ```
-   The approved attempt is consumed on dispatch (`GITHUB_RUN_ATTEMPT=1`; no retry or rerun without a new decision; 30-minute no-job rule applies).
-3. **Adjacent cross-repo housekeeping (non-blocking for Phase A dispatch):** `Hexalith.CiCd/builds-version` remains at `v6.12.1` (sync to `v6.12.2` per CiCd ownership policy). EventStore's sibling working tree holds uncommitted doc/workflow edits and the historical `1.19.1` `DevelopmentRouteCatalogTransport.cs` archive restoration; Phase A dispatch targets committed `origin/main` SHA `d8f53d92d44596fe1648b54817a291f51ccb5826`.
-4. **Preserved gates:** Production eligibility stays **FAIL**, selected broker stays **null**, Candidate-02 stays **20/24 technical FAIL**, RabbitMQ stays deferred under **DW-28**, and both **Platform Story 4.17** and **EventStore Story 3.21** remain **in-progress** until the required hosted qualification, Phase B staging rehearsal, and AD-26/3.19 approval evidence exist.
+The original handoff scoped publication to the aligned Story 4.17 / Builds
+`v6.12.2` / EventStore `d8f53d92d` files, excluding the unrelated Story 4.3 edits.
+It called for an immutable tag from the scoped commit after checking provider
+health, rulesets, tag availability and workflow state, then a single manual
+`broker-candidate-qualification.yml` dispatch with `platform_revision` set to the
+tagged SHA. The binding included the exact EventStore, profile, configuration and
+workflow identities and exclusive worker guard above. It allowed
+`GITHUB_RUN_ATTEMPT=1` with a 30-minute no-job limit. The approved dispatch used
+tag `qualification/kafka-phase-a/attempt-1-78dbcb81` and consumed the authorization.
+The [observed receipt](#hosted-attempt-1-observed-result--2026-12-01-run-46678385439)
+records the result. A retry or rerun requires a fresh decision.
+
+The original intake treated CiCd's then-current Builds pin and the sibling
+EventStore worktree edits, including the historical 1.19.1 archive restoration,
+as adjacent work. The hosted dispatch used committed EventStore `d8f53d92d`.
+
+## Kafka Phase A successor plan — 2026-12-01
+
+Platform 4.17 and EventStore 3.21 carry forward the two failed vectors under the
+approved December 1 `diagnosticVersion: 2` A1/B1-lean/C1 criteria. The November 26
+error 89 approach is historical. [Approved EventStore admission](https://github.com/Hexalith/Hexalith.EventStore/blob/d8f53d92d44596fe1648b54817a291f51ccb5826/_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-01-story-3-21-kafka-phase-a-admission.md)
+
+| Failed vector | EventStore 3.21 successor work and acceptance |
+| --- | --- |
+| `kafka/cancellation-backpressure` | Establish supported Dapr Kafka producer configuration or component support that actually uses `acks=all`. Prove the approved A1 `NOT_ENOUGH_REPLICAS` (error 19) rejection through the real Dapr Produce path with `min.insync.replicas=2` active during the fault window. Preserve the verifier's fault-window predicates, bounded cancellation, pre- and post-fault positive controls, exact-ID readback, zero rejected effects and zero acknowledged loss. |
+| `kafka/secret-rotation` | Correct the narrowly scoped audit matcher used by the producer and independent verifier for Kafka 4.3.1's genuine `operation = WRITE` DENY form. Test retained positive and negative audit fixtures. Preserve the live old-publisher identity, exact Dapr denial, principal/topic/Produce correlation, zero stale effects and new-generation positive control. |
+
+EventStore versions the amended Kafka-only execution profile, lock, producer and
+verifier inputs. Platform 4.17 freezes the exact EventStore and Platform
+revisions, workflow, supported runtime and embedded components, configuration,
+Builds/SDK readback and worker guard. The two owners verify installer and
+producer admission and independent verifier checks offline before requesting
+fresh one-attempt authorization. A newly authorized run must pass all 12 Kafka
+vectors in one independently verified packet before Phase B. Preserve separate
+integrity, technical, cleanup and authority outcomes.
+
+Platform Story 4.17 and EventStore Story 3.21 remain in progress. The recorded
+selection is `null` and production eligibility is `FAIL`. Candidate-02 retains
+its historical 20/24 technical failure and RabbitMQ remains deferred under DW-28.
+Phase B and AD-26/3.19 acceptance still govern selection and the staging handoff.
 
 ## Kafka-only successor — 2026-11-26
+
+This section records the November 26 scope and witnesses considered at the
+time. The [December 1 successor plan](#kafka-phase-a-successor-plan--2026-12-01)
+uses the owner-approved A1 and B1-lean predicates.
 
 The owner approved Kafka as the sole broker in scope for the next qualification.
 The candidate must pass all 12 Kafka scenarios from the existing inventory.
@@ -1164,7 +1200,7 @@ record retains its 20/24 technical FAIL. [Approved change](../../_bmad-output/pl
 
 | Remaining requirement | What qualifies |
 | --- | --- |
-| Kafka backpressure | A supported fault that makes the real Dapr Produce request receive attributable error 89 on `qualification.backpressure`, with zero acknowledged loss and the existing bounded cancellation and recovery controls. The retained byte-rate quota throttles Produce and did not yield this rejection. |
+| Kafka backpressure, historical approach | The earlier plan sought an attributable Produce error 89 on `qualification.backpressure` with zero acknowledged loss and bounded cancellation and recovery. The retained byte-rate quota throttled Produce without yielding that rejection. |
 | Kafka credential rotation | Completion of earlier work, including detached retries, on the same live old publisher or an accepted per-request discriminator. Join the stale publish and persisted readback to the actual Produce request, authenticated principal and effective deny ACL. Keep the positive new-generation control. |
 | Capture profile and dispatch | EventStore must version an exact Kafka-only profile whose installer, producer and verifier agree on broker `kafka` and all 12 Kafka vectors. Reject absent vectors and extra brokers. The existing two-broker comparison profile requires both brokers and refuses live capture. Bind the exact supported inputs and qualify the new profile offline before requesting one hosted attempt. |
 | Hosted broker selection | Under adopted EventStore AD-26, hand the verified 12/12 Kafka pass and matching staging broker proof to Story 4.9. Bind them to Story 4.16's staging Dapr envelope and Story 4.5's Dapr candidate lock. Selection stays null until EventStore 3.19 accepts and publishes the matching canonical profile through exact-subject PR/release review with passing qualification CI and explicit maintainer approval. |
