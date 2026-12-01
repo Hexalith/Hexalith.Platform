@@ -3,6 +3,7 @@
   "type": "object",
   "properties": {
     "mode": {"enum": ["normal", "recovery", "remove-workloads"]},
+    "profile": {"enum": ["hosted-candidate", "project-staging"]},
     "sourceRevision": {"type": "string"},
     "replicas": {"type": "integer", "minimum": 1, "maximum": 3},
     "image": {
@@ -34,6 +35,43 @@
         "apiTokenSecretName": {"$ref": "#/definitions/name"}
       }
     },
+    "projectWorkflow": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "tenantId": {"type": "string", "maxLength": 64, "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"},
+        "projectId": {"$ref": "#/definitions/identifier"},
+        "approverPartyIds": {
+          "type": "array", "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^\\S+$"}
+        },
+        "evidencePolicy": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "legalHoldPolicyConfigured": {"type": "boolean"},
+            "tenantRetentionOverridePolicyConfigured": {"type": "boolean"},
+            "commentSensitivityPolicyConfigured": {"type": "boolean"}
+          }
+        },
+        "authorityGatewayEndpoint": {"type": "string"},
+        "authorityClient": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "authority": {"type": "string"}, "tokenEndpoint": {"type": "string"},
+            "scope": {"type": "string", "pattern": "^$|^[!-~]+( [!-~]+)*$"},
+            "secretName": {"$ref": "#/definitions/name"},
+            "clientIdKey": {"$ref": "#/definitions/key"},
+            "clientSecretKey": {"$ref": "#/definitions/key"}
+          }
+        },
+        "routeCatalog": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "stateStore": {"type": "string", "maxLength": 63, "pattern": "^$|^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"},
+            "stateKey": {"$ref": "#/definitions/identifier"}
+          }
+        }
+      }
+    },
     "ingress": {
       "type": "object", "additionalProperties": false,
       "properties": {
@@ -41,6 +79,16 @@
         "gateway": {
           "type": "object", "additionalProperties": false,
           "properties": {"name": {"$ref": "#/definitions/name"}, "namespace": {"const": "hexalith-staging-data"}, "sectionName": {"$ref": "#/definitions/name"}}
+        },
+        "projectRelease": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "controllerName": {"type": "string", "pattern": "^$|^[a-z0-9][a-z0-9.-]*/[a-zA-Z0-9][a-zA-Z0-9._/-]*$"},
+            "controllerQualificationDigest": {"$ref": "#/definitions/digest"},
+            "activationReadbackDigest": {"$ref": "#/definitions/digest"},
+            "approvedTimeLedgerOpeningDigest": {"$ref": "#/definitions/digest"},
+            "activityTypeCatalogOpeningDigest": {"$ref": "#/definitions/digest"}
+          }
         }
       }
     },
@@ -48,6 +96,8 @@
   },
   "additionalProperties": false,
   "definitions": {
+    "identifier": {"type": "string", "pattern": "^$|^\\S+$"},
+    "digest": {"type": "string", "pattern": "^$|^sha256:[0-9a-f]{64}$"},
     "name": {"type": "string", "maxLength": 253, "pattern": "^$|^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"},
     "key": {"type": "string", "minLength": 1, "maxLength": 253, "pattern": "^[a-zA-Z0-9._-]+$"}
   }

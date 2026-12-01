@@ -1,4 +1,6 @@
 {{- include "platform.validate" . -}}
+{{- $projectStaging := eq .Values.profile "project-staging" -}}
+{{- $workflow := .Values.projectWorkflow -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -36,6 +38,29 @@ data:
   Authentication__Workload__Audience: timesheets
   Authentication__Workload__AllowedCallers__0: eventstore
   Authentication__Workload__MaximumLifetimeSeconds: "300"
+  {{- if $projectStaging }}
+  Timesheets__ProjectWorkflow__Enabled: "true"
+  Timesheets__ProjectWorkflow__TenantId: {{ $workflow.tenantId | quote }}
+  Timesheets__ProjectWorkflow__ProjectId: {{ $workflow.projectId | quote }}
+  {{- range $index, $party := $workflow.approverPartyIds }}
+  Timesheets__ProjectWorkflow__ApproverPartyIds__{{ $index }}: {{ $party | quote }}
+  {{- end }}
+  Timesheets__ProjectWorkflow__EvidencePolicy__LegalHoldPolicyConfigured: "true"
+  Timesheets__ProjectWorkflow__EvidencePolicy__TenantRetentionOverridePolicyConfigured: "true"
+  Timesheets__ProjectWorkflow__EvidencePolicy__CommentSensitivityPolicyConfigured: "true"
+  Timesheets__ProjectWorkflow__EvidencePolicy__ProjectionCommentsAllowed: "false"
+  Timesheets__ProjectWorkflow__AuthorityGatewayEndpoint: {{ $workflow.authorityGatewayEndpoint | quote }}
+  EventStore__Authentication__Authority: {{ $workflow.authorityClient.authority | quote }}
+  EventStore__Authentication__TokenEndpoint: {{ $workflow.authorityClient.tokenEndpoint | quote }}
+  EventStore__Authentication__GrantType: client_credentials
+  {{- with $workflow.authorityClient.scope }}
+  EventStore__Authentication__Scope: {{ . | quote }}
+  {{- end }}
+  EventStore__RouteCatalog__Profile: Production
+  EventStore__RouteCatalog__DevelopmentFixture: "false"
+  EventStore__RouteCatalog__StateStore: {{ $workflow.routeCatalog.stateStore | quote }}
+  EventStore__RouteCatalog__StateKey: {{ $workflow.routeCatalog.stateKey | quote }}
+  {{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -88,9 +113,11 @@ spec:
         {{- include "platform.labels" . | nindent 8 }}
       annotations:
         {{- include "platform.daprAnnotations" . | nindent 8 }}
-        checksum/runtime: {{ toJson .Values.identity | sha256sum | quote }}
+        checksum/runtime: {{ list .Values.identity .Values.profile $workflow | toJson | sha256sum | quote }}
     spec:
       serviceAccountName: timesheets
+      priorityClassName: hexalith-staging
+      preemptionPolicy: Never
       imagePullSecrets:
         - name: {{ .Values.image.pullSecretName | quote }}
       # Dapr's built-in Kubernetes secret store needs this scoped account's token.
@@ -127,6 +154,18 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.identity.secretName }}
                   key: {{ .Values.identity.clientSecretKey }}
+            {{- if $projectStaging }}
+            - name: EventStore__Authentication__ClientId
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $workflow.authorityClient.secretName | quote }}
+                  key: {{ $workflow.authorityClient.clientIdKey | quote }}
+            - name: EventStore__Authentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $workflow.authorityClient.secretName | quote }}
+                  key: {{ $workflow.authorityClient.clientSecretKey | quote }}
+            {{- end }}
             - name: APP_API_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -170,6 +209,16 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: timesheets-public
+  {{- if $projectStaging }}
+  {{- with .Values.ingress.projectRelease }}
+  annotations:
+    hexalith.com/gateway-controller: {{ .controllerName | quote }}
+    hexalith.com/gateway-controller-qualification: {{ .controllerQualificationDigest | quote }}
+    hexalith.com/catalog-activation-readback: {{ .activationReadbackDigest | quote }}
+    hexalith.com/approved-time-ledger-opening: {{ .approvedTimeLedgerOpeningDigest | quote }}
+    hexalith.com/activity-type-catalog-opening: {{ .activityTypeCatalogOpeningDigest | quote }}
+  {{- end }}
+  {{- end }}
 spec:
   parentRefs:
     - name: {{ .Values.ingress.gateway.name }}
@@ -179,6 +228,22 @@ spec:
     - {{ .Values.ingress.hostname | quote }}
   rules:
     - matches:
+        {{- if $projectStaging }}
+        {{- range $path := list "/api/timesheets/time-entries" "/api/timesheets/approved-ledger" }}
+        - method: POST
+          path:
+            type: Exact
+            value: {{ $path }}
+        {{- end }}
+        {{- /* The owner enforces semantic reservations after the syntax match. */}}
+        {{- $id := "[A-Za-z0-9]([A-Za-z0-9._-]{0,254}[A-Za-z0-9])?" }}
+        {{- range $action := list "submit" "approve" "corrections" }}
+        - method: POST
+          path:
+            type: RegularExpression
+            value: {{ printf "^/api/timesheets/time-entries/%s/%s$" $id $action | quote }}
+        {{- end }}
+        {{- else }}
         {{- range $path := list "/api/timesheets/magic-links/confirm" "/api/timesheets/magic-links/confirm/submit" "/api/timesheets/magic-links/adjust" "/api/timesheets/magic-links/adjust/submit" "/metadata/timesheets" }}
         - path:
             type: Exact
@@ -187,6 +252,7 @@ spec:
         - path:
             type: PathPrefix
             value: /api/timesheets/magic-links/confirmation-capabilities
+        {{- end }}
       backendRefs:
         - name: timesheets-public
           port: 8080

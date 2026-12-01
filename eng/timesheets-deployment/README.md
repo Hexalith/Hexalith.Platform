@@ -1,5 +1,10 @@
 # Timesheets Story 3.6 enrollment preparation
 
+For the hosted Release profile for Project capture through approved ledger,
+see the [Story 6.8 staging operator handoff](story-6-8-operator-handoff.md).
+The handoff identifies the production catalog, artifacts and approvals needed
+before deploying or qualifying that profile.
+
 This directory retains a Platform-owned, offline v2 enrollment candidate and
 a reproducible staging plan. **Deployment is unauthorized; activation is
 unauthorized; Timesheets Story 3.6 acceptance and release remain FAIL.**

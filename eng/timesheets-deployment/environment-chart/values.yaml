@@ -1,3 +1,4 @@
+profile: hosted-candidate
 trustDomain: ""
 redis:
   host: ""
@@ -7,6 +8,16 @@ redis:
 network:
   gatewayNamespace: ""
   gatewayPodLabels: {}
-  # Explicit Kubernetes egress rules for qualified DNS, Dapr, OIDC and Redis targets.
+  # Explicit Kubernetes egress rules for qualified DNS, Dapr, OIDC, Gateway and Redis targets.
   # No destination is inferred from another story's isolated installation.
   egress: []
+projectWorkflow:
+  tenantId: ""
+  projectId: ""
+  negativeTenantId: ""
+  # Existing namespace-local credential for the separately managed catalog component.
+  catalogStateSecretName: ""
+  runner:
+    # Select the backend proxy Pods that open the connection to 8081.
+    namespace: ""
+    podLabels: {}

@@ -2,6 +2,21 @@
 {{- if or (empty .Values.trustDomain) (eq .Values.trustDomain "public") -}}{{ fail "qualified staging Dapr trustDomain is required" }}{{- end -}}
 {{- if or (not (regexMatch "^[a-zA-Z0-9.-]+:[0-9]+$" .Values.redis.host)) (empty .Values.redis.passwordSecretName) (empty .Values.redis.passwordKey) -}}{{ fail "qualified Redis TLS host:port and password Secret reference are required" }}{{- end -}}
 {{- if or (empty .Values.network.gatewayNamespace) (empty .Values.network.gatewayPodLabels) (empty .Values.network.egress) -}}{{ fail "qualified Gateway selectors and explicit egress rules are required" }}{{- end -}}
+{{- $projectStaging := eq .Values.profile "project-staging" -}}
+{{- $workflow := .Values.projectWorkflow -}}
+{{- $componentSecrets := list .Values.redis.passwordSecretName -}}
+{{- if $projectStaging -}}
+{{- if or (empty $workflow.tenantId) (empty $workflow.projectId) (empty $workflow.negativeTenantId) (eq $workflow.tenantId $workflow.negativeTenantId) -}}
+{{- fail "Project staging requires one enrolled tenant and Project and a distinct named negative tenant" -}}
+{{- end -}}
+{{- if or (empty $workflow.runner.namespace) (empty $workflow.runner.podLabels) (eq $workflow.runner.namespace .Values.network.gatewayNamespace) -}}
+{{- fail "Project staging requires exact SDK proxy workload selectors in a namespace distinct from the Gateway Pods" -}}
+{{- end -}}
+{{- if or (empty $workflow.catalogStateSecretName) (eq $workflow.catalogStateSecretName .Values.redis.passwordSecretName) -}}
+{{- fail "Project staging requires an existing catalog state Secret distinct from the read-model Redis Secret" -}}
+{{- end -}}
+{{- $componentSecrets = append $componentSecrets $workflow.catalogStateSecretName -}}
+{{- end -}}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -15,7 +30,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [{{ .Values.redis.passwordSecretName | quote }}]
+    resourceNames: {{ toJson $componentSecrets }}
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -71,7 +86,7 @@ spec:
     scopes:
       - storeName: kubernetes
         defaultAccess: deny
-        allowedSecrets: [{{ .Values.redis.passwordSecretName | quote }}]
+        allowedSecrets: {{ toJson $componentSecrets }}
   accessControl:
     defaultAction: deny
     trustDomain: {{ .Values.trustDomain | quote }}
@@ -116,5 +131,104 @@ spec:
           port: 50002
         - protocol: TCP
           port: 8081
+    {{- if $projectStaging }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $workflow.runner.namespace | quote }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $workflow.runner.podLabels | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 8081
+    {{- end }}
   egress:
     {{- toYaml .Values.network.egress | nindent 4 }}
+{{- if $projectStaging }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: timesheets-project-eventstore
+  labels:
+    hexalith.com/layer: environment
+data:
+  # Merge this fragment into the separately retained EventStore Gateway host.
+  # An exact registration key cannot be delivered as a ConfigMap or env-var name.
+  gateway-settings.json: |
+    {
+      "EventStore": {
+        "DomainServices": {
+          "Registrations": {
+            {{ printf "%s|timesheets|v1" $workflow.tenantId | toJson }}: {
+              "TenantId": {{ $workflow.tenantId | toJson }},
+              "Domain": "timesheets",
+              "Version": "v1",
+              "AppId": "timesheets",
+              "MethodName": "process"
+            }
+          }
+        }
+      },
+      "Authentication": {
+        "DaprInternal": { "AllowedCallers": ["timesheets"] },
+        "QueryAuthority": {
+          "RequiredQueries": {
+            "projects": ["Hexalith.Projects.Queries.GetProject.v1"],
+            "timesheets": ["QueryApprovedTimeLedger"]
+          }
+        }
+      }
+    }
+  # Required targets in the owner-built committed catalog. This file carries no activation material.
+  catalog-requirements.yaml: |
+    profile: Production
+    tenantId: {{ $workflow.tenantId | quote }}
+    projectId: {{ $workflow.projectId | quote }}
+    negativeTenantId: {{ $workflow.negativeTenantId | quote }}
+    appId: timesheets
+    contractVersion: v1
+    credentialKind: workload
+    receivers:
+      {{- range $action := list "record" "submit" "approve" "correct" }}
+      - routeId: timesheets-commit-project-time-entry-{{ $action }}
+        kind: command
+        method: process
+        resolverTenantPattern: {{ $workflow.tenantId | quote }}
+      {{- end }}
+      - routeId: timesheets-query-approved-time-ledger
+        kind: query
+        method: query
+        messageType: QueryApprovedTimeLedger
+        requiresDelegatedContext: true
+        resolverTenantPattern: {{ $workflow.tenantId | quote }}
+      {{- range $projection := list "approved-time-ledger" "tenant-activity-type-catalog" }}
+      - routeId: timesheets-{{ $projection }}
+        kind: projection
+        method: project/v2
+        projectionType: {{ $projection }}
+        resolverTenantPattern: {{ $workflow.tenantId | quote }}
+      {{- end }}
+    requiredOpeningGenerations: [approved-time-ledger, tenant-activity-type-catalog]
+    requiredGatewayWorkload:
+      caller: timesheets
+      audience: eventstore
+      tenantId: {{ $workflow.tenantId | quote }}
+      domain: timesheets
+      operations:
+        - method: POST
+          path: /api/v1/commands/workload
+          scope: eventstore:command-submit
+        - method: GET
+          path: /api/v1/commands/status/workload/{tenant}/{messageId}
+          scope: eventstore:command-status
+    requiredAuthorityQueries:
+      - routeId: tenants-get-user-tenants
+      - domain: party
+        messageType: PartyDetail
+        projectionType: party-detail
+      - domain: projects
+        messageType: Hexalith.Projects.Queries.GetProject.v1
+        requiresDelegatedContext: true
+{{- end }}
