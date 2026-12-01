@@ -263,7 +263,7 @@ A local recheck authenticated the retained Story 4.0 evidence and exact V2 appro
 
 The [Hop 2 recorder](../../eng/kubernetes-upgrade/README.md#hop-2-preparation) now creates a private attempt for the remaining hop. It authenticates both historical Hop 1 records, binds their digests and the draft V3 procedure, and records `v1.36.7` as the qualification candidate. The new gate is closed and the exact execution patch remains pending.
 
-The Administrator signed conditional approval for the [Calico production candidate](evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md). Execution clearance requires an isolated replay of the exact digest-pinned, externally managed CRD layout with the agreed failure recovery, verified `node1` host access, fresh recovery evidence and scheduling clearance. Velero follows a passing Calico postflight and its own signed approval.
+The Administrator signed conditional approval for the [Calico production candidate](evidence/epic-4/4-1/20261201t0515z-calico-production-approval/summary.md). The [matching-kernel replay](evidence/epic-4/4-1/20261201t170922z-calico-production-kernel-replay/summary.md) passed for the exact digest-pinned, externally managed CRD layout and a bounded registry-pull recovery. Production clearance requires the Administrator's recovery decision against that evidence, verified `node1` host access, fresh recovery, scheduling clearance, current preflight and signed execution release. Velero follows a passing Calico postflight and its own signed approval.
 
 ## Review Triage Log
 
