@@ -537,7 +537,7 @@ public static class AgentsHostComposition
             .WithEnvironment("Agents__UiHost__CompositionMode", "PlatformFrontComposer");
         if (!string.IsNullOrWhiteSpace(builder.Configuration["Platform:Agents:Setup:AgentId"]))
         {
-            agentsUi.WithEnvironment("Agents__Setup__AgentId", builder.Configuration["Platform:Agents:Setup:AgentId"]!);
+            agentsUi.WithEnvironment("Agents__Ui__AgentId", builder.Configuration["Platform:Agents:Setup:AgentId"]!);
         }
 
         // Wire Tenants API readiness to EventStore gateway HTTP health endpoint (no invocation permission required).

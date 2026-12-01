@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>true</IsPublishable>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- Opt-in sibling Agents checkout; excluded from Hexalith.Platform.slnx until Agents packages enter owner-packages.lock.json. -->
+    <HexalithAgentsRoot Condition="'$(HexalithAgentsRoot)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', 'agents'))</HexalithAgentsRoot>
+    <_AgentsSiblingProperties>UseHexalithProjectReferences=false;UseNuGetDeps=true</_AgentsSiblingProperties>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hexalith.Platform.Agents.Host.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Hexalith.Platform.Composition/AgentsBundleImmutabilityVerifier.cs" Link="AgentsBundleImmutabilityVerifier.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Hexalith.Platform.Custody/Hexalith.Platform.Custody.csproj" />
+    <ProjectReference Include="../Hexalith.Platform.Secrets.Runtime/Hexalith.Platform.Secrets.Runtime.csproj" />
+    <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.Server/Hexalith.Agents.Server.csproj"
+                      AdditionalProperties="$(_AgentsSiblingProperties)" />
+    <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.EventStore/Hexalith.Agents.EventStore.csproj"
+                      AdditionalProperties="$(_AgentsSiblingProperties)" />
+  </ItemGroup>
+</Project>

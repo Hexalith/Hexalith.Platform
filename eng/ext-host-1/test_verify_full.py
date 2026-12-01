@@ -166,9 +166,9 @@ class VerifyFullTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(verify.REFUSAL, result.stderr)
                 executed = [json.loads(line) for line in captured.read_text().splitlines()]
-                self.assertEqual(len(executed), 2)
-                self.assertEqual({Path(command[1]).stem for command in executed},
-                                 {"Hexalith.Platform.Custody.Tests", "Hexalith.EventStore.Server.Tests"})
+                self.assertEqual(len(executed), 3)
+                self.assertEqual({Path(command[command.index("--project") + 1]).stem for command in executed},
+                                 {"Hexalith.Platform.Custody.Tests", "Hexalith.EventStore.Server.Tests", "Hexalith.Platform.Agents.Host.Tests"})
                 for command in executed:
                     self.assertEqual(command[command.index("--configuration") + 1], configuration)
                     self.assertIn("-p:UseHexalithProjectReferences=" + ("false" if configuration == "Release" else "true"), command)
@@ -176,7 +176,7 @@ class VerifyFullTests(unittest.TestCase):
                 recorded = json.loads((artifacts / "evidence/blocked.json").read_text())["suites"]
                 self.assertEqual(recorded["configuration"], configuration)
                 self.assertEqual(recorded["dependencyMode"], "public-packages" if configuration == "Release" else "source-projects")
-                for lane in ["custody", "guard"]:
+                for lane in ["custody", "guard", "agents-host"]:
                     evidence = json.loads((artifacts / lane / "command.json").read_text())
                     self.assertEqual(evidence["configuration"], configuration)
                     self.assertIn(evidence["command"], [["dotnet", *command] for command in executed])
@@ -339,14 +339,14 @@ class QualificationMatrixTests(unittest.TestCase):
             with patch.object(verify, "git_head", return_value=head), \
                     patch.object(verify, "run_suite", side_effect=passed_suite) as started:
                 self.assertEqual(verify.verify(root, artifacts, selected), 1)
-                self.assertEqual(started.call_count, 2)
+                self.assertEqual(started.call_count, 3)
                 recorded = {path.relative_to(artifacts): path.read_bytes() for path in artifacts.rglob("*") if path.is_file()}
                 self.assertEqual(verify.verify(root, artifacts, selected, "Release"), 1)
-                self.assertEqual(started.call_count, 2)
+                self.assertEqual(started.call_count, 3)
                 self.assertEqual(recorded, {path.relative_to(artifacts): path.read_bytes() for path in artifacts.rglob("*") if path.is_file()})
                 release_artifacts = root / "release-attempt"
                 self.assertEqual(verify.verify(root, release_artifacts, selected, "Release"), 1)
-                self.assertTrue(all(call.args[-1] == "Release" for call in started.call_args_list[-2:]))
+                self.assertTrue(all(call.args[-1] == "Release" for call in started.call_args_list[-3:]))
             attempt = json.loads((release_artifacts / verify.ATTEMPT_NAME).read_text())
             self.assertEqual(attempt["configuration"], "Release")
             self.assertEqual(attempt["dependencyMode"], "public-packages")
@@ -363,7 +363,7 @@ class QualificationMatrixTests(unittest.TestCase):
                 with patch.object(verify.sys, "stderr", new_callable=StringIO) as errors:
                     self.assertEqual(1, verify.verify(self.platform, artifacts, profile))
                 self.assertIn("keeps the first complete attempt", errors.getvalue())
-                self.assertEqual(suites.call_count, 2)
+                self.assertEqual(suites.call_count, 3)
                 self.assertEqual(first, {p: p.read_bytes() for p in artifacts.rglob("*") if p.is_file()})
 
     def test_unavailable_input_preserves_an_unqualified_first_attempt(self):
@@ -405,7 +405,7 @@ class QualificationMatrixTests(unittest.TestCase):
                 with patch.object(verify.sys, "stderr", stderr):
                     code = verify.verify(self.platform, artifacts, None)
             self.assertEqual(1, code)
-            self.assertEqual(2, started.call_count)
+            self.assertEqual(3, started.call_count)
             self.assertIn(verify.REFUSAL, stderr.getvalue())
             blocked = json.loads((artifacts / "evidence" / "blocked.json").read_text())
             self.assertEqual(0, blocked["effects"])
@@ -483,7 +483,7 @@ class QualificationMatrixTests(unittest.TestCase):
                     code = verify.verify(self.platform, artifacts, profile)
                 self.assertEqual(1, code)
                 self.assertIn(verify.REFUSAL, stderr.getvalue())
-                self.assertEqual(2, started.call_count)
+                self.assertEqual(3, started.call_count)
                 blocked_bytes = (artifacts / "evidence" / "blocked.json").read_bytes()
                 attempt_bytes = (artifacts / verify.ATTEMPT_NAME).read_bytes()
                 stderr = StringIO()
@@ -491,7 +491,7 @@ class QualificationMatrixTests(unittest.TestCase):
                     again = verify.verify(self.platform, artifacts, profile)
             self.assertEqual(1, again)
             self.assertEqual("", stderr.getvalue())
-            self.assertEqual(2, started.call_count)
+            self.assertEqual(3, started.call_count)
             self.assertEqual(blocked_bytes, (artifacts / "evidence" / "blocked.json").read_bytes())
             self.assertEqual(attempt_bytes, (artifacts / verify.ATTEMPT_NAME).read_bytes())
             blocked = json.loads(blocked_bytes)
@@ -535,7 +535,7 @@ class QualificationMatrixTests(unittest.TestCase):
                 tampered = verify.verify(self.platform, artifacts, profile)
             self.assertEqual(1, tampered)
             self.assertIn("evidence digest", stderr.getvalue())
-            self.assertEqual(2, started.call_count)
+            self.assertEqual(3, started.call_count)
             self.assertEqual(attempt_bytes, (artifacts / verify.ATTEMPT_NAME).read_bytes())
 
     def test_missing_cell_or_suite_names_gap_and_keeps_prior_evidence(self):
@@ -559,7 +559,7 @@ class QualificationMatrixTests(unittest.TestCase):
                     code = verify.verify(platform, artifacts, profile)
                 self.assertEqual(1, code)
                 self.assertNotIn(verify.REFUSAL, stderr.getvalue())
-                self.assertEqual(2, started.call_count)
+                self.assertEqual(3, started.call_count)
                 blocked = json.loads((evidence / "blocked.json").read_text())
                 self.assertEqual([omitted], blocked["coverageGaps"])
                 self.assertEqual(0, blocked["effects"])
@@ -576,7 +576,7 @@ class QualificationMatrixTests(unittest.TestCase):
                     again = verify.verify(platform, artifacts, profile)
             self.assertEqual(1, again)
             self.assertEqual("", stderr.getvalue())
-            self.assertEqual(2, started.call_count)
+            self.assertEqual(3, started.call_count)
             self.assertEqual("SENTINEL", (prior / "marker.json").read_text())
             self.assertEqual(blocked_bytes, (evidence / "blocked.json").read_bytes())
             self.assertEqual(attempt_bytes, (artifacts / verify.ATTEMPT_NAME).read_bytes())
@@ -663,7 +663,7 @@ class QualificationMatrixTests(unittest.TestCase):
             self.assertEqual(1, code)
             self.assertIn("keeps the first complete attempt", stderr.getvalue())
             self.assertNotIn(verify.REFUSAL, stderr.getvalue())
-            self.assertEqual(2, started.call_count)
+            self.assertEqual(3, started.call_count)
             current = {
                 path.relative_to(artifacts).as_posix(): path.read_bytes()
                 for path in artifacts.rglob("*") if path.is_file()
@@ -772,6 +772,24 @@ class QualificationMatrixTests(unittest.TestCase):
             self.assertIn(caller + "/rel-profile.json", forwarded)
             self.assertIn(caller + "/rel-artifacts", forwarded)
             self.assertNotIn(str(platform / "rel-profile.json"), forwarded)
+
+    def test_composed_agents_host_cells_are_required_for_component_qualification(self):
+        with tempfile.TemporaryDirectory() as temp:
+            profile = write_profile(temp, complete_profile())
+            artifacts = Path(temp) / "missing-agents-cell"
+            omitted = verify.AGENTS_HOST_CELLS[0]
+
+            def without_one_agents_cell(root, project, test_filter, results, log_name, configuration="Debug"):
+                names = [item for item in passed_names() if omitted not in item["name"]]
+                return 0, names
+
+            with patch.object(verify, "run_suite", side_effect=without_one_agents_cell):
+                code = verify.verify(self.platform, artifacts, profile)
+            self.assertEqual(1, code)
+            blocked = json.loads((artifacts / "evidence" / "blocked.json").read_text())
+            self.assertFalse(blocked["componentQualification"])
+            self.assertEqual([omitted], blocked["coverageGaps"])
+            self.assertIn("Hexalith.Platform.Agents.Host.Tests", json.loads((artifacts / "evidence" / "acl.json").read_text())["sources"])
 
 
 if __name__ == "__main__":

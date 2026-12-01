@@ -1,4 +1,8 @@
+#if AGENTS_BUNDLE_VERIFIER_UIHOST_INTERNAL
+namespace Hexalith.Platform.Agents.UiHost.BundleVerification;
+#else
 namespace Hexalith.Platform.Composition;
+#endif
 
 using System.Security.Cryptography;
 using System.Text;
@@ -7,7 +11,7 @@ using System.Text.RegularExpressions;
 
 /// <summary>
 /// Digest-pinned immutable .NET bundle verifier for composed Agents hosts.
-/// Preserves Production <c>SelfContainedStaticElfV1</c> in <see cref="AcceptedLaunchArtifactLease"/> untouched
+/// Preserves Production <c>SelfContainedStaticElfV1</c> in <c>AcceptedLaunchArtifactLease</c> untouched
 /// while verifying exact published .NET host file inventories, SHA-256 digests, and rejecting extra or tampered files.
 /// </summary>
 public static partial class AgentsBundleImmutabilityVerifier
@@ -92,7 +96,7 @@ public static partial class AgentsBundleImmutabilityVerifier
             throw new InvalidDataException("Agents bundle manifest exceeds the maximum allowed size.");
         }
 
-        using JsonDocument document = AcceptedDependencyRecords.Json(manifestJson);
+        using JsonDocument document = ParseStrictJson(manifestJson);
         JsonElement root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -372,6 +376,50 @@ public static partial class AgentsBundleImmutabilityVerifier
         }
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    private static JsonDocument ParseStrictJson(string text)
+    {
+        JsonDocument document = JsonDocument.Parse(text, new JsonDocumentOptions
+        {
+            AllowTrailingCommas = false,
+            CommentHandling = JsonCommentHandling.Disallow,
+            MaxDepth = 16,
+        });
+        try
+        {
+            ValidateUniquePropertyNames(document.RootElement);
+            return document;
+        }
+        catch
+        {
+            document.Dispose();
+            throw;
+        }
+    }
+
+    private static void ValidateUniquePropertyNames(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            HashSet<string> seen = new(StringComparer.Ordinal);
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                if (!seen.Add(property.Name))
+                {
+                    throw new InvalidDataException("Repeated JSON property in Agents bundle manifest: " + property.Name);
+                }
+
+                ValidateUniquePropertyNames(property.Value);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement item in element.EnumerateArray())
+            {
+                ValidateUniquePropertyNames(item);
+            }
+        }
     }
 
     [GeneratedRegex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant)]

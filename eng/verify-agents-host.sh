@@ -95,6 +95,8 @@ python3 "$ROOT/eng/verify-platform-pins.py" --catalog "$BUILDS_ROOT/Props/Direct
 [[ -f "$ROOT/aspire.config.json" ]] || fail "aspire.config.json missing"
 [[ -f "$ROOT/README.md" ]] || fail "README.md missing"
 [[ -f "$ROOT/docs/ext-host-1-agents-composition.md" ]] || fail "EXT-HOST-1 contract doc missing"
+[[ -f "$ROOT/src/Hexalith.Platform.Agents.Host/Hexalith.Platform.Agents.Host.csproj" ]] || fail "Platform Agents host wrapper missing"
+[[ -f "$ROOT/src/Hexalith.Platform.Agents.UiHost/Hexalith.Platform.Agents.UiHost.csproj" ]] || fail "Platform Agents UI host wrapper missing"
 if [[ -d "$ROOT/src/Hexalith.Agents.AppHost" \
    || -d "$ROOT/src/Hexalith.Agents.Aspire" \
    || -d "$ROOT/src/Hexalith.Agents.ServiceDefaults" ]]; then
@@ -109,8 +111,10 @@ if [[ "$MODE" == Full ]]; then
   echo "OQ-5.4-1 joint owner qualification passed; dependency availability requires register acceptance."
 else
   echo "Building local Platform scaffold ($CONFIGURATION)..."
+  # Keep build artifacts in a sibling directory so the run-owned bound producer checkout
+  # inside $ARTIFACTS_DIR never sits underneath MSBuild's ArtifactsPath.
   # The file-based AppHost requires full property syntax, rather than -warnaserror shorthand.
-  dotnet build ./apphost.cs -c "$CONFIGURATION" --artifacts-path "$ARTIFACTS_DIR" \
+  dotnet build ./apphost.cs -c "$CONFIGURATION" --artifacts-path "$ARTIFACTS_DIR/local-scaffold" \
     -p:TreatWarningsAsErrors=true -p:AspireUseCliBundle=true -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:MinVerVersionOverride=1.0.0 \
     -p:UseHexalithProjectReferences="$project_references" -p:UseNuGetDeps="$nuget_dependencies" \
     -p:HexalithBuildsRoot="$BUILDS_ROOT"

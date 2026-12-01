@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Persist EXT-HOST-1 custody and guard evidence. A complete profile can record component qualification; live qualification stays gated."""
+"""Persist EXT-HOST-1 custody, guard, and composed Agents host evidence. A complete profile can record component qualification; live qualification stays gated."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ import prepare_acceptance as prepare
 REFUSAL = ("DependencyNotAvailable: EXT-HOST-1. Complete H1-H4 composition, production providers, "
            "accepted targets/commands and persisted qualification are unavailable.")
 BINDING_GAPS = ("partiesBinding", "conversationsBinding", "protectionEngine", "protectionObserver")
-REQUIRED_CELLS = (
+CUSTODY_AND_GUARD_CELLS = (
     "RoutingUsesAuthenticatedOriginAndRetainedReceiptDigest",
     "ExactLookupDoesNotMutateAndRequiresCurrentPrivateAuthority",
     "DurableFairDrainRetainsUnknownAndAdvancesOtherTenantAfterRestart",
@@ -31,9 +31,25 @@ REQUIRED_CELLS = (
     "PostSealAdmissionCannotBecomeContentContainmentOrSuccessfulCompletion",
     "CompromiseAndReplacementRemainExactSameBatchWithoutClearingGlobalBlock",
 )
+AGENTS_HOST_CELLS = (
+    "AclEnforcesExactTenantAndRoleAuthorityBeforeCommandAdmission",
+    "AclRejectsUnadmittedOrTamperedProofAtEventStoreGateway",
+    "AclFrontComposerUiHostRegistersDomainAndFiveFailClosedPolicies",
+    "CrossTenantIsolationDeniesMismatchedTenantAndRoutesDenialToAuthenticatedOrigin",
+    "CrossTenantIsolationKeepsPrivateCapabilitiesOutOfGeneralDiAndWorkflow",
+    "OutageOfSpoolBlocksCommandWithSecurityAuditUnavailable",
+    "OutageDuringDrainRetainsPendingDenialsInPersistedSpool",
+    "RestartPreservesPersistedReplayAndDrainsPendingDenialsAcrossNewHostProcess",
+    "RestoreFromPersistedSnapshotReconcilesDenialsAndReplayWithZeroDuplicates",
+    "LostAckOnReplayAndSpoolDrainReconcilesByDeterministicIdWithZeroDuplicates",
+    "Fr34PersistedCanaryGateSealsVerifiesDestroysAndReplaysErased",
+    "RestoreAndImmutableBundleVerifierRejectsTamperedOrExtraHostFiles",
+)
+REQUIRED_CELLS = CUSTODY_AND_GUARD_CELLS + AGENTS_HOST_CELLS
 LOST_ACK_CELLS = (
     "LostRecorderAcknowledgementRecoversExactSourceBeforeSpoolAck",
     "LostAcknowledgementAndRetryReuseStoredFirstSeenWithoutRenewal",
+    "LostAckOnReplayAndSpoolDrainReconcilesByDeterministicIdWithZeroDuplicates",
 )
 MISSING_RUNTIME_INPUTS = ("EXT-PROTECTION-1", "trust-anchors", "OQ-5.4-1")
 CATEGORIES = {
@@ -48,6 +64,12 @@ CUSTODY_FILTER = ("FullyQualifiedName~ReplicatedSecurityObservationSpoolTests|"
                   "FullyQualifiedName~TrustedEnvelopeReplayVerifierTests|"
                   "FullyQualifiedName~PlatformSecurityDenialRecorderTests|"
                   "FullyQualifiedName~Fr34ProtectionGateTests")
+AGENTS_HOST_FILTER = "FullyQualifiedName~AgentsComposedHostQualificationTests"
+EVIDENCE_SOURCES = [
+    "Hexalith.Platform.Custody.Tests",
+    "GovernanceScopeGuardTests",
+    "Hexalith.Platform.Agents.Host.Tests",
+]
 ATTEMPT_NAME = "component-attempt.json"
 
 
@@ -80,15 +102,31 @@ def suite_mode(configuration):
 
 
 def component_build_properties(configuration):
-    return ["-p:UseHexalithProjectReferences=" + ("false" if configuration == "Release" else "true"),
-            "-p:UseNuGetDeps=" + ("true" if configuration == "Release" else "false")]
+    properties = ["-p:UseHexalithProjectReferences=" + ("false" if configuration == "Release" else "true"),
+                  "-p:UseNuGetDeps=" + ("true" if configuration == "Release" else "false")]
+    if configuration != "Release":
+        # Pin the local Debug VersionSuffix so Builds.Tooling AssemblyInfo stays deterministic
+        # across pre-suite, execution, and post-suite component_inputs verification.
+        properties.append("-p:VersionSuffix=ext-host-1")
+    return properties
+
+
+_PREBUILT_SUITES = False
 
 
 def suite_command(project, test_filter, results, configuration="Debug"):
     suite_mode(configuration)
-    return ["dotnet", "test", str(project), "--configuration", configuration,
+    class_filters = []
+    for part in str(test_filter).split("|"):
+        token = part.strip()
+        if token.startswith("FullyQualifiedName~"):
+            token = token[len("FullyQualifiedName~"):]
+        if token:
+            class_filters.extend(["--filter-class", f"*{token}*"])
+    build_flags = ["--no-build"] if _PREBUILT_SUITES else []
+    return ["dotnet", "test", "--project", str(project), *build_flags, "--configuration", configuration,
             *component_build_properties(configuration),
-            "--filter", test_filter, "--results-directory", str(results),
+            "--", *class_filters, "--results-directory", str(results),
             "--report-xunit-trx", "--report-xunit-trx-filename", "results.trx"]
 
 
@@ -146,7 +184,7 @@ def cell_records(names, started):
     return records
 
 
-def coverage_gaps(names, custody_code, guard_code, started):
+def coverage_gaps(names, custody_code, guard_code, started, agents_host_code=0):
     if not started:
         return []
     gaps = [record["name"] for record in cell_records(names, True) if record["outcome"] != "Passed"]
@@ -156,6 +194,8 @@ def coverage_gaps(names, custody_code, guard_code, started):
         gaps.append("custody")
     if guard_code != 0:
         gaps.append("guard")
+    if agents_host_code != 0:
+        gaps.append("agents-host")
     return gaps
 
 
@@ -189,7 +229,7 @@ def write_evidence(evidence, category, gaps, suites, names, qualified, coverage,
         "category": category,
         "requirements": ["H1", "H2", "H3", "H4", "v21", "v23"],
         "code": result_code(qualified, suites.get("started", False), gaps),
-        "sources": ["Hexalith.Platform.Custody.Tests", "GovernanceScopeGuardTests"],
+        "sources": list(EVIDENCE_SOURCES),
         "suites": suites,
         "matchedTests": matched,
     }
@@ -205,7 +245,7 @@ def write_lost_ack(evidence, gaps, suites, names, qualified, coverage, cells):
         "category": "lost-ack",
         "requirements": ["H1", "H2", "H3", "H4", "v21", "v23"],
         "code": result_code(qualified, suites.get("started", False), gaps),
-        "sources": ["Hexalith.Platform.Custody.Tests", "GovernanceScopeGuardTests"],
+        "sources": list(EVIDENCE_SOURCES),
         "suites": suites,
         "matchedTests": matched,
     }
@@ -287,22 +327,26 @@ def suite_projects(root):
     candidates = (root / "references/Hexalith.EventStore" / guard, root.parent / "eventstore" / guard,
                   root.parent / "Hexalith.EventStore" / guard)
     guard_project = next((project for project in candidates if project.is_file()), candidates[1])
-    return custody_project, guard_project
+    agents_host_project = root / "tests/Hexalith.Platform.Agents.Host.Tests/Hexalith.Platform.Agents.Host.Tests.csproj"
+    return custody_project, guard_project, agents_host_project
 
 
 def run_suites(root, artifacts, configuration="Debug"):
-    custody_project, guard_project = suite_projects(root)
+    custody_project, guard_project, agents_host_project = suite_projects(root)
     custody_code, custody_names = run_suite(root, custody_project, CUSTODY_FILTER, artifacts / "custody", "custody.log", configuration)
     guard_code, guard_names = run_suite(
         root, guard_project, "FullyQualifiedName~GovernanceScopeGuardTests", artifacts / "guard", "guard.log", configuration)
-    suites = {"custodyExitCode": custody_code, "guardExitCode": guard_code,
-              "custodyTests": len(custody_names), "guardTests": len(guard_names), "started": True,
-              **suite_mode(configuration)}
-    return custody_code, guard_code, custody_names + guard_names, suites
+    agents_host_code, agents_host_names = run_suite(
+        root, agents_host_project, AGENTS_HOST_FILTER, artifacts / "agents-host", "agents-host.log", configuration)
+    suites = {"custodyExitCode": custody_code, "guardExitCode": guard_code, "agentsHostExitCode": agents_host_code,
+              "custodyTests": len(custody_names), "guardTests": len(guard_names), "agentsHostTests": len(agents_host_names),
+              "started": True, **suite_mode(configuration)}
+    return custody_code, guard_code, agents_host_code, custody_names + guard_names + agents_host_names, suites
 
 
 def suites_not_started(configuration="Debug"):
-    return {"custodyExitCode": None, "guardExitCode": None, "custodyTests": 0, "guardTests": 0, "started": False,
+    return {"custodyExitCode": None, "guardExitCode": None, "agentsHostExitCode": None,
+            "custodyTests": 0, "guardTests": 0, "agentsHostTests": 0, "started": False,
             **suite_mode(configuration)}
 
 
@@ -336,7 +380,7 @@ def imported_files(archive_path):
 
 
 def component_inputs(root, configuration, build_artifacts=None):
-    """Fingerprint the evaluated projects, source files and imports for the two real suite commands."""
+    """Fingerprint the evaluated projects, source files and imports for the real suite commands."""
     targets = Path(__file__).with_name("ComponentInputs.targets").resolve()
     files = {Path(__file__).resolve(), Path(prepare.__file__).resolve(), targets}
     sdk_config = next((parent / "global.json" for parent in (root, *root.parents)
@@ -345,7 +389,10 @@ def component_inputs(root, configuration, build_artifacts=None):
         files.add(sdk_config)
     identity = {}
     owners = set()
-    projects = suite_projects(root)
+    custody_project, guard_project, agents_host_project = suite_projects(root)
+    projects = [custody_project, guard_project]
+    if agents_host_project.is_file():
+        projects.append(agents_host_project)
     if build_artifacts is not None:
         # Evaluated references can name another project's built analyzer or fixture DLL.
         # Materialize them once before freezing the first attempt. Replay only inspects inputs.
@@ -531,16 +578,21 @@ def verify(root, artifacts, profile, configuration="Debug"):
                 return code
             print("ERROR: EXT-HOST-1 keeps the first complete attempt.", file=sys.stderr)
             return 1
-        custody_code, guard_code, names, suites = run_suites(root, artifacts, configuration)
+        global _PREBUILT_SUITES
+        _PREBUILT_SUITES = True
+        try:
+            custody_code, guard_code, agents_host_code, names, suites = run_suites(root, artifacts, configuration)
+        finally:
+            _PREBUILT_SUITES = False
         gaps = binding_gaps(profile)
-        coverage = coverage_gaps(names, custody_code, guard_code, True)
+        coverage = coverage_gaps(names, custody_code, guard_code, True, agents_host_code)
         try:
             unchanged = inputs == component_inputs(root, configuration) and head == git_head(root)
         except (OSError, subprocess.SubprocessError, ValueError, zipfile.BadZipFile):
             unchanged = False
         if not unchanged:
             coverage.append("componentInputsChanged")
-        qualified = not gaps and not coverage and custody_code == 0 and guard_code == 0
+        qualified = not gaps and not coverage and custody_code == 0 and guard_code == 0 and agents_host_code == 0
         publish(evidence, gaps, suites, names, qualified, coverage)
         # Component tests are evidence, not a Full owner qualification. Only the
         # installed OQ-5.4-1 route above can return success for --mode Full.
@@ -549,18 +601,18 @@ def verify(root, artifacts, profile, configuration="Debug"):
         if qualified:
             print("ERROR: " + REFUSAL, file=sys.stderr)
             return code
-        if custody_code != 0 or guard_code != 0:
+        if custody_code != 0 or guard_code != 0 or agents_host_code != 0:
             print("ERROR: EXT-HOST-1 evidence suites failed.", file=sys.stderr)
         print("ERROR: EXT-HOST-1 component qualification incomplete.", file=sys.stderr)
         return 1
     if read_attempt(artifacts) is not None:
         print("ERROR: " + REFUSAL, file=sys.stderr)
         return 1
-    custody_code, guard_code, names, suites = run_suites(root, artifacts, configuration)
+    custody_code, guard_code, agents_host_code, names, suites = run_suites(root, artifacts, configuration)
     gaps = binding_gaps(profile)
-    coverage = coverage_gaps(names, custody_code, guard_code, True)
+    coverage = coverage_gaps(names, custody_code, guard_code, True, agents_host_code)
     publish(evidence, gaps, suites, names, False, coverage)
-    if custody_code != 0 or guard_code != 0:
+    if custody_code != 0 or guard_code != 0 or agents_host_code != 0:
         print("ERROR: EXT-HOST-1 evidence suites failed.", file=sys.stderr)
     print("ERROR: " + REFUSAL, file=sys.stderr)
     return 1

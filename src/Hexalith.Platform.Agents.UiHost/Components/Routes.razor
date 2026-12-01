@@ -1,0 +1,27 @@
+@using Hexalith.Agents.UI.Composition
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(App).Assembly" AdditionalAssemblies="RouteAssemblies">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(FcRouteBodyLayout)">
+                <NotAuthorized>
+                    <div data-agents-ui-denied="true">Access denied.</div>
+                </NotAuthorized>
+                <Authorizing>
+                    <span role="status" aria-live="polite">Authorizing...</span>
+                </Authorizing>
+            </AuthorizeRouteView>
+        </Found>
+        <NotFound>
+            <FcRouteUnavailable />
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+
+@code {
+    private static readonly System.Reflection.Assembly[] RouteAssemblies =
+    [
+        typeof(FcModuleLandingPage).Assembly,
+        typeof(AgentsFrontComposerDomain).Assembly,
+    ];
+}

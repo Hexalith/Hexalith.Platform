@@ -4,7 +4,17 @@ The expanded owner artifact is Committed at immutable Platform target `abbec4093
 
 The complete requirement is H1–H4: Platform-owned Agents DomainService/UI composition with accepted EventStore, Parties, Conversations, Tenants, Provider/Safety, Workflow, custody, identity and health/telemetry; a replicated durable security-audit spool and private exact-target replay/recorder/worker credentials; real payload protection and persisted FR-34 startup/every-readiness attestation; migration/fences/guard protocols, all-or-none manifest destruction, v21/v23 compromise/dispatch/reserve/activation/completion and restore qualification. The target, date and command are accepted; installed bindings and passing qualification remain required. Local signing fixtures do not supply S3/S4 or these host protocols.
 
-Default full verification without `--profile` runs the verifier and then exits 1:
+## Platform-owned host wrappers and composition
+
+When `Platform:Agents:Enabled=true` is configured with a validated deployment profile, `AgentsHostComposition` composes the Platform-owned thin host wrappers alongside the sibling owner services without introducing module-owned `Hexalith.Agents.{AppHost,Aspire,ServiceDefaults}` projects:
+
+- **`src/Hexalith.Platform.Agents.Host/`** (opt-in, excluded from `Hexalith.Platform.slnx`): Thin Platform DomainService host wrapping `Hexalith.Agents.Server` and `Hexalith.Agents.EventStore`. Binds exact installed-target availability (`PlatformAgentDependencyAvailability`), current authority ports (`ICurrentTenantAuthoritySource`, `ICurrentHumanActorSource`, `ICurrentApproverEvidenceSource`, `IAgentInteractionAuditAuthority`), AD-30 HMAC/timing admission (`IAgentTrustedCommandAdmission`) with reserved-`system` replay registration prior to command construction, the EventStore Gateway proof-reader bridge (`IAgentsTrustedCommandProofReader` + `AddAgentsEventStore`), private stream-scoped registrar/spool/drain-worker capabilities (`AddInstalledAgentsOwningProcess` / `AddPlatformAgentsPrivateCapabilities`), opt-in Workflow registration (`AddAgentsInteractionWorkflow`, gated fail-closed on `OD-DAPR-SECURITY-1`), FR-34 readiness attestation, and startup bundle verification.
+- **`src/Hexalith.Platform.Agents.UiHost/`** (opt-in, excluded from `Hexalith.Platform.slnx`): Runnable ASP.NET Core Blazor FrontComposer UI host referencing `Hexalith.FrontComposer.Shell` and `Hexalith.Agents.UI`, registering `AgentsFrontComposerRegistration`, all five fail-closed `Agents.*` authorization policies (`Agents.Administrator`, `Agents.PlatformOperator`, `Agents.Approver`, `Agents.Operator`, `Agents.AuditOperator`), and gateway bindings.
+- **`AgentsHostComposition` & `AgentsBundleImmutabilityVerifier`**: Wires Dapr mTLS control plane (Sentry, placement, scheduler), pinned Redis, per-receiver deny-default ACL policies, declarative subscriptions (`Dapr__DeclarativeSubscriptions=true`), EventStore domain-service registrations, and service endpoint/provider/safety/protection bindings. Preserves Production `SelfContainedStaticElfV1` in `AcceptedLaunchArtifactLease` untouched while providing digest-pinned .NET bundle verification (`AgentsDotNetBundleSha256V1`) for composed hosts.
+
+## Verification modes
+
+Default full verification without `--profile` runs the verifier (Custody, EventStore Guard, and persisted composed-host `Hexalith.Platform.Agents.Host.Tests` suites) and then exits 1:
 
 ```bash
 ./eng/verify-agents-host.sh
@@ -13,15 +23,23 @@ Default full verification without `--profile` runs the verifier and then exits 1
 
 That command exits 1 with `DependencyNotAvailable: EXT-HOST-1` and records no live effect.
 
-Component qualification pins a complete deployment profile:
+Component and persisted composed-host qualification pins a complete deployment profile:
 
 ```bash
 ./eng/verify-agents-host.sh --mode Full --profile /path/to/agents-deployment-profile.json
 ```
 
-The default artifacts directory keeps the first complete attempt. Use a fresh `--artifacts-path` after changing the deployment profile, build configuration, suite sources or dependencies. A replay checks the recorded inputs before reusing the evidence.
+The default artifacts directory keeps the first complete attempt. Use a fresh `--artifacts-path` after changing the deployment profile, build configuration, suite sources or dependencies. A replay checks the recorded inputs and evidence digest before reusing the evidence.
 
-The component route retains the required custody and guard results, but exits 1 even when every cell passes. Its evidence names component qualification and `dependencyAvailable:false`. Only the installed `OQ-5.4-1` joint route can return success for Full. The joint route remains gated on a Committed `EXT-PROTECTION-1` record, exact accepted profile, plan, trust anchors and installed inputs; a successful joint result still requires register acceptance before either record becomes Available.
+The component route executes `Hexalith.Platform.Custody.Tests`, EventStore `GovernanceScopeGuardTests`, and `Hexalith.Platform.Agents.Host.Tests`, retaining authenticated persisted `acl`, `isolation`, `outage`, `restart`, `restore`, and `lost-ack` evidence with tamper-checked attempt receipts, and exits 1 even when every cell passes. Its evidence names component qualification and `dependencyAvailable:false`. Only the installed `OQ-5.4-1` joint route can return success for Full. The joint route remains gated on a Committed `EXT-PROTECTION-1` record, exact accepted profile, plan, trust anchors and installed `192.168.1.30` owner inputs; a successful joint result still requires register acceptance before either record becomes Available.
+
+Detached replacement-target handoff preparation runs on a clean candidate checkout:
+
+```bash
+python3 eng/ext-host-1/prepare_acceptance.py --output /tmp/ext-host-1-replacement-packet
+```
+
+Without installed coordinated owner inputs (`EXT-PROTECTION-1`, trust anchors, and `192.168.1.30` runtime references), it writes `blocked-inputs.json` with `dependencyAvailable: false`, `packetPrepared: false`, and `effects: 0` naming only the missing external prerequisites.
 
 Explicit local scaffold verification builds Debug into isolated artifacts:
 
