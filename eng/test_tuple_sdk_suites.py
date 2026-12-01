@@ -49,7 +49,7 @@ class SdkSuiteTests(unittest.TestCase):
                 verify_collecting_cohort(changed, cohort)
 
     def test_required_totals_match_unified_suite_names(self):
-        self.assertEqual(REQUIRED_TOTALS, {"current": 444, "base": 28, "extensions": 27})
+        self.assertEqual(REQUIRED_TOTALS, {"current": 447, "base": 28, "extensions": 27})
         for retired in ("tuple-ci-sdk42-current-suites.json", "tuple-ci-sdk42-base-suites.json"):
             self.assertFalse((Path(__file__).parent / retired).exists(), retired)
 
@@ -73,7 +73,7 @@ class SdkSuiteTests(unittest.TestCase):
 
     def test_current_inventory_remains_separately_mandatory(self):
         profile = json.loads((Path(__file__).parent / "tuple-ci-current-suites.json").read_text())
-        self.assertEqual(validate_profile(profile), 444)
+        self.assertEqual(validate_profile(profile), 447)
         store_groups = [group for group in profile["groups"] if "Hexalith.Platform.AttemptStore.Tests" in group["project"]]
         self.assertEqual(len(store_groups), 1)
         self.assertEqual(store_groups[0]["requiredCount"], 41)
@@ -93,7 +93,7 @@ class SdkSuiteTests(unittest.TestCase):
         guards = [group for group in profile["groups"] if group.get("purpose") == "complete-environment-sidecar-and-gateway-guards"]
         self.assertEqual(len(guards), 1)
         self.assertEqual(guards[0]["filter"], "-method")
-        self.assertEqual(guards[0]["requiredCount"], 10)
+        self.assertEqual(guards[0]["requiredCount"], 13)
         namespace = "Hexalith.Platform.Composition.Tests."
         self.assertCountEqual(guards[0]["selectors"], [namespace + method for method in (
             "PlatformCompleteEnvironmentTests.CompleteSourceCompositionBindsAllSevenMvpModulesConversationsRealmCatalogAndExtensions",
@@ -101,6 +101,9 @@ class SdkSuiteTests(unittest.TestCase):
             "PlatformCompleteEnvironmentTests.ProjectsAndFoldersShareReceiptKeepDistinctChannelsAndBindGatewayAccess",
             "PlatformCompleteEnvironmentTests.GatewayPreservesTheFoldersDenialShape",
             "PlatformCompleteEnvironmentTests.FoldersOnlyCompositionGatesWorkerDiscoveryWithoutGatingEventStore",
+            "PlatformCompleteEnvironmentTests.CompletePackageIntakeResolvesVerifiedReleasesAndRefusesMissingOrMismatchedInputs",
+            "PlatformCompleteEnvironmentTests.CompletePackagePreflightRefusesUnboundImageUnrecordedIntakeAndMismatchedRegistryDigest",
+            "PlatformCompleteEnvironmentTests.CompletePackageQualificationRefusesTamperedClosureAndMissingOrMismatchedLockEntries",
             "PlatformAppModelTests.GraphHasSevenDeclaredServersAndNoOptionalOrLegacyHosts",
             "PlatformGatewayDenialTests.PlatformGatewayReturnsMetadataOnlyWhenFoldersDeniesAnHttpRequest",
         )])

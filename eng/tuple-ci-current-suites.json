@@ -319,10 +319,13 @@
         "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.ProjectsAndFoldersShareReceiptKeepDistinctChannelsAndBindGatewayAccess",
         "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.GatewayPreservesTheFoldersDenialShape",
         "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.FoldersOnlyCompositionGatesWorkerDiscoveryWithoutGatingEventStore",
+        "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.CompletePackageIntakeResolvesVerifiedReleasesAndRefusesMissingOrMismatchedInputs",
+        "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.CompletePackagePreflightRefusesUnboundImageUnrecordedIntakeAndMismatchedRegistryDigest",
+        "Hexalith.Platform.Composition.Tests.PlatformCompleteEnvironmentTests.CompletePackageQualificationRefusesTamperedClosureAndMissingOrMismatchedLockEntries",
         "Hexalith.Platform.Composition.Tests.PlatformAppModelTests.GraphHasSevenDeclaredServersAndNoOptionalOrLegacyHosts",
         "Hexalith.Platform.Composition.Tests.PlatformGatewayDenialTests.PlatformGatewayReturnsMetadataOnlyWhenFoldersDeniesAnHttpRequest"
       ],
-      "requiredCount": 10,
+      "requiredCount": 13,
       "purpose": "complete-environment-sidecar-and-gateway-guards",
       "collector": "current"
     },

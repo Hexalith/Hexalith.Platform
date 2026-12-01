@@ -18,7 +18,7 @@ from builds_tuple import TOOL_PACKAGE, load_binding, resolve_builds_root, tool_f
 from builds_tool_lock import load_lock, locked_entry, require_locked
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED_TOTALS = {"current": 444, "base": 28, "extensions": 27}
+REQUIRED_TOTALS = {"current": 447, "base": 28, "extensions": 27}
 
 
 def suite_controls(suite):
