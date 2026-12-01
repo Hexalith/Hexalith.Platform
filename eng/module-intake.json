@@ -161,6 +161,88 @@
             "changeClass": "additive",
             "declarationSha256": "8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d"
           }
+        },
+        {
+          "version": "5.8.0",
+          "commit": "b100b81c756c257dd3b58fe21a465890323d1680",
+          "packages": [
+            {
+              "id": "Hexalith.EventStore.Admin.Abstractions",
+              "sha256": "a1ec533c0814ba69e6465b38b4aacb9ff6e73c3b69c084abfbd69634c4767bc9"
+            },
+            {
+              "id": "Hexalith.EventStore.Admin.Cli",
+              "sha256": "244c0144453bb2e409680c9e2c62c0389928159ed2c6ca6bc81d870c8b51d41e"
+            },
+            {
+              "id": "Hexalith.EventStore.Admin.Server",
+              "sha256": "91a2149e19a26c795dba4612d00a3b97ca5f3d633c92800197987a3ca52d5c08"
+            },
+            {
+              "id": "Hexalith.EventStore.Aspire",
+              "sha256": "2bddf25f3a034418d888e1693f82a34c31aac1d874d74855c4c77e21e5b57ae0"
+            },
+            {
+              "id": "Hexalith.EventStore.Client",
+              "sha256": "01c20cd740788a04edc0d9aa1e4ffe3d64634665af8486c1154ab40daa141016"
+            },
+            {
+              "id": "Hexalith.EventStore.Contracts",
+              "sha256": "01db22ae31e4025ae2237fbfc128f4b2bb753a9decd10603b0f86b1a7fd6f1e8"
+            },
+            {
+              "id": "Hexalith.EventStore.DomainService",
+              "sha256": "6afa7bcfef8e04431eba18f224334dbbc2e16af3c428c878cd4a721b1e4327d8"
+            },
+            {
+              "id": "Hexalith.EventStore.Gateway",
+              "sha256": "5adc5cf8108940b824dd6bbd9bee7709b8fdb50b6ceef6c6b4a59214f6e7e7ce"
+            },
+            {
+              "id": "Hexalith.EventStore.RestApi.Generators",
+              "sha256": "965bda60b50ae13a3fd1a9b4028507359429439731be37621d6e3951b22803ad"
+            },
+            {
+              "id": "Hexalith.EventStore.Server",
+              "sha256": "0de11a7ad2d0e96ea346640e41dcc726e71f2022879e82c0377dfb7d8638d483"
+            },
+            {
+              "id": "Hexalith.EventStore.ServiceDefaults",
+              "sha256": "45165fdd740e1a0a44d4f1a0da456dea80d0aa54179803e603004a815a7acb13"
+            },
+            {
+              "id": "Hexalith.EventStore.SignalR",
+              "sha256": "7e9045f6add35b8a5671ea999032a9e3980e4e14a17d326626ffbfc3b273fac2"
+            },
+            {
+              "id": "Hexalith.EventStore.Testing",
+              "sha256": "5d411deea21a7af04803cc83fd523f3ca1f0a6011f0b430298ef61cd1b842bc6"
+            },
+            {
+              "id": "Hexalith.EventStore.Testing.Integration",
+              "sha256": "aab6092be0d31b84d25072b1aa8fdc45069f515c8f53ba8c44881fc22857731c"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/eventstore",
+              "digest": "sha256:597324bbf0203318c91b2935b224b833b7d89bbc0f57186b411fb720bafaf709"
+            }
+          ],
+          "attestation": {
+            "workflow": ".github/workflows/release.yml",
+            "ref": "refs/heads/main",
+            "buildsWorkflow": "Hexalith/Hexalith.Builds/.github/workflows/domain-release.yml",
+            "buildsSha": "29923b011061347e7f61ece16d59095889bde91a"
+          },
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.EventStore/releases/tag/v5.8.0",
+            "https://github.com/Hexalith/Hexalith.EventStore/actions/runs/46289530746"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d"
+          }
         }
       ]
     },
@@ -623,6 +705,11 @@
       {
         "module": "eventstore",
         "version": "5.7.1",
+        "changeClass": "additive"
+      },
+      {
+        "module": "eventstore",
+        "version": "5.8.0",
         "changeClass": "additive"
       },
       {
