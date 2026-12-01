@@ -3134,3 +3134,32 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Assess descriptor-bound hashing and execution of the local SSH verifier.
   evidence: The verifier path is validated before its digest is read and is checked again after verification. File replacement between separate operations remains outside the current checks.
+
+## Deferred from: code review of 4-2-close-public-admin-exposure-and-anonymous-registry-reads.md (2026-12-01, Group 3)
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Prove unauthorized-client refusal on the native cluster administration path (G3-D3).
+  evidence: `admin-exposure-result.json:75-103` records `unauthorizedPre`/`unauthorizedPost` only for Keycloak endpoints and verifies only authorized `jpiquot` access on `nativeCluster`.
+  reason: Story 4.2 did not modify the Kubernetes API server.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Supplement AC4 registry consumer proof (`jpiquot` reader uncached pull, audited `cluster-reader` push/delete denials, and writer-delete waiver/rotation policy) (G3-D4).
+  evidence: `registry-auth-result.json:8, 31-47, 160-227` omits uncached pulls for `jpiquot (OIDC/API key)` and target/audit metadata for `readerPushDenied`/`readerDeleteDenied`, and reports `pass` without a `waivers` array covering the deferred writer delete-privilege exception.
+  reason: Zot writer-key rotation is already tracked separately while `cluster-reader` and `jpiquot` pushes passed.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Prove post-GC uncached pulls for the 464 remaining objects in `parties`, `parties-mcp`, `parties-ui`, and `tenants`, and attribute the 13 deleted `eventstore` blobs (G3-D5).
+  evidence: `registry-gc-confirmation.json:7-260, 275-359` pulled 1,475 objects across `eventstore` and `memories*`, leaving 464 objects in `parties*`/`tenants` verified only by `HEAD` closure comparison, and logged 13 unattributed deleted blobs in `eventstore`.
+  reason: All 9 repositories passed post-GC `HEAD` closure with zero lost objects under retain-all.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Unverified (`medium` if confirmed) — verify whether the remaining 9 of 11 `tache` realm client configurations are built-in Keycloak clients or active public apps requiring OIDC smoke coverage (G3-F1).
+  evidence: `evidence/epic-4/4-2/20261006t102707z-change-proposals/discovery.json:22` reports `nonMasterClientConfigurationCount: 11`, while `admin-exposure-result.json` exercises only Zot and Forgejo with no exclusion list. Inspect private `20261006t102358z-oidc-config-discovery/realm-client-metadata.json` or live `tache` clients to confirm whether any other active public client exists.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Carried pre-existing operational dispositions for second Keycloak master-realm user (`qdassivignon@itaneo.com`), unused `keycloak-admin-api` client, and authoritative Zot/Keycloak deployment source drift (G3-F2).
+  evidence: Already tracked in this ledger (lines 277-280 and 305-308); noted here because `admin-exposure-result.json` reports `policy: sole-administrator` and `openItems: []` without listing these open pre-existing items.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Unverified (`medium` if confirmed) — investigate intermittent concurrent-load failure in `SignatureTests.test_signed_pre_and_post_private_denials_cannot_use_unrelated_targets` (G3-F3).
+  evidence: Five consecutive sequential runs of all 197 tests in `eng/admin-exposure` and five targeted runs passed (`OK`), refuting sequential failure (`4-2-*.md:644`), but two concurrent runs (Group 2 parallel build and Group 3 concurrent subagents) reported a transient failure without captured traceback. Reproduce under parallel load with full assertion output to identify whether an `ssh-keygen` or timing race exists in `eng/admin-exposure/test_prepare.py`.

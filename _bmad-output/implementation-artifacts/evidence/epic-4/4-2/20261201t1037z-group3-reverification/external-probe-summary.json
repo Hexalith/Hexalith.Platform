@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "story": "4.2",
+  "attemptId": "20261201t1037z-group3-reverification",
+  "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "classification": "sanitized live read-only re-verification summary",
+  "productionMutationsPerformed": false,
+  "authority": "Administrator Option 2 + Apply Patches selection during Group 3 code review (2026-12-01)",
+  "privateEvidenceLocation": "dedicated owner-only evidence custody outside Git; exact path held by operator",
+  "privateRecordSha256": {
+    "external-closure-probes.json": "3f0655cab33c3d6ca57e5c426333ef6899ce763f38e88d8b4cab7bb2f59fc2f0"
+  },
+  "capturedAt": "2026-12-01T10:37:27.103589+00:00",
+  "vantage": "LAN client via public IP 82.67.127.189 (hairpin)",
+  "publicDns": {
+    "auth.tache.ai": {
+      "status": {
+        "A": 0,
+        "AAAA": 0
+      },
+      "hasAnswer": {
+        "A": true,
+        "AAAA": false
+      },
+      "A": [
+        "82.67.127.189"
+      ],
+      "AAAA": []
+    },
+    "kube.hexalith.com": {
+      "status": {
+        "A": 3,
+        "AAAA": 3
+      },
+      "hasAnswer": {
+        "A": false,
+        "AAAA": false
+      },
+      "A": [],
+      "AAAA": []
+    }
+  },
+  "publicDnsMatches": true,
+  "positiveControl": {
+    "path": "/realms/tache/.well-known/openid-configuration",
+    "status": 200,
+    "pass": true
+  },
+  "probeCount": 240,
+  "verdictCounts": {
+    "not-routed": 224,
+    "open": 4,
+    "redirect-to-open": 4,
+    "approved-prefix-backend-refusal": 4,
+    "redirect-to-closed-https": 4
+  },
+  "notClosed": [
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": false,
+      "jsonResponse": true,
+      "verdict": "open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 308,
+      "redirectToRequestHttps": true,
+      "traefikNotRouted": false,
+      "jsonResponse": false,
+      "verdict": "redirect-to-open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": false,
+      "jsonResponse": true,
+      "verdict": "open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/tache/..%2Fmaster/protocol/openid-connect/token",
+      "status": 308,
+      "redirectToRequestHttps": true,
+      "traefikNotRouted": false,
+      "jsonResponse": false,
+      "verdict": "redirect-to-open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": false,
+      "jsonResponse": true,
+      "verdict": "open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 308,
+      "redirectToRequestHttps": true,
+      "traefikNotRouted": false,
+      "jsonResponse": false,
+      "verdict": "redirect-to-open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": false,
+      "jsonResponse": true,
+      "verdict": "open"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/tache/..%2F..%2Fadmin/master/console/",
+      "status": 308,
+      "redirectToRequestHttps": true,
+      "traefikNotRouted": false,
+      "jsonResponse": false,
+      "verdict": "redirect-to-open"
+    }
+  ],
+  "masterOidcDiscoveryAndJwks": [
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/master/.well-known/openid-configuration",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "GET",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "GET",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 443,
+      "method": "POST",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    },
+    {
+      "host": "auth.tache.ai",
+      "port": 80,
+      "method": "POST",
+      "path": "/realms/master/protocol/openid-connect/certs",
+      "status": 404,
+      "redirectToRequestHttps": false,
+      "traefikNotRouted": true,
+      "jsonResponse": false,
+      "verdict": "not-routed"
+    }
+  ],
+  "ac3DnsAbsencePass": true,
+  "ac2ExternalProbePass": false,
+  "result": "fail",
+  "notes": [
+    "All 224 non-approved paths (including /realms/master/.well-known/openid-configuration and /realms/master/protocol/openid-connect/certs) returned Traefik not-routed 404.",
+    "Public DNS for kube.hexalith.com returned NXDOMAIN (status 3) with no A or AAAA answers, providing a durable committed AC3 receipt.",
+    "4 HTTPS probes under /realms/tache/..%2F* returned Keycloak HTTP 404 with Content-Type application/json (jsonResponse: true), which the Group 1 G1-D2 classifier rejects as open (plus their 4 port-80 308 redirects as redirect-to-open). G3-D1 therefore remains open."
+  ]
+}
