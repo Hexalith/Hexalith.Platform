@@ -147,6 +147,17 @@ public sealed class InventoryAuthorityTests
     }
 
     [Fact]
+    public async Task GetCurrentProfileAndResolveAsync_AcceptInclusiveThirtySecondUpperBoundary()
+    {
+        PlatformSigningProfile profile = CreateProfile();
+        CurrentInventoryAuthority authority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), TimeSpan.FromSeconds(30), profile: profile);
+        authority.GetCurrentProfile("independent-profile").ShouldBe(profile);
+        DaprPlatformHmacInventory? resolved = await authority.ResolveAsync("inventory", Scope, null, TestContext.Current.CancellationToken);
+        resolved.ShouldNotBeNull();
+        resolved.Metadata.Version.ShouldBe("opaque-v7");
+    }
+
+    [Fact]
     public async Task GetCurrentProfileAndResolveAsync_ClampBudgetToConfiguredShorterCallTimeout()
     {
         PlatformSigningProfile profile = CreateProfile();
@@ -157,33 +168,34 @@ public sealed class InventoryAuthorityTests
         var hangingSources = new HangingSources();
         try
         {
-            CurrentInventoryAuthority profileAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout, hangingTrust);
+            CurrentInventoryAuthority profileAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout, hangingTrust, profile: profile);
             var profileWatch = Stopwatch.StartNew();
             PlatformSigningProfile? resolvedProfile = profileAuthority.GetCurrentProfile("independent-profile");
             profileWatch.Stop();
             resolvedProfile.ShouldBeNull();
             profileWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
-            hangingTrust.ObservedToken.IsCancellationRequested.ShouldBeTrue();
+            (await hangingTrust.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
 
-            CurrentInventoryAuthority resolveTrustAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout, hangingResolveTrust);
+            CurrentInventoryAuthority resolveTrustAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout, hangingResolveTrust, profile: profile);
             var resolveTrustWatch = Stopwatch.StartNew();
             DaprPlatformHmacInventory? resolvedByTrust = await resolveTrustAuthority.ResolveAsync("inventory", Scope, null, TestContext.Current.CancellationToken);
             resolveTrustWatch.Stop();
             resolvedByTrust.ShouldBeNull();
             resolveTrustWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
-            hangingResolveTrust.ObservedToken.IsCancellationRequested.ShouldBeTrue();
+            (await hangingResolveTrust.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
 
-            CurrentInventoryAuthority resolveSourceAuthority = AuthorityWithTimeout(hangingSources, configuredTimeout, new InventoryTestProfile(profile));
+            CurrentInventoryAuthority resolveSourceAuthority = AuthorityWithTimeout(hangingSources, configuredTimeout, profile: profile);
             var resolveSourceWatch = Stopwatch.StartNew();
             DaprPlatformHmacInventory? resolvedBySource = await resolveSourceAuthority.ResolveAsync("inventory", Scope, null, TestContext.Current.CancellationToken);
             resolveSourceWatch.Stop();
             resolvedBySource.ShouldBeNull();
             resolveSourceWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingSources.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
 
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
             await Should.ThrowAsync<OperationCanceledException>(() =>
-                AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout)
+                AuthorityWithTimeout(new InventoryTestSources(Metadata()), configuredTimeout, profile: profile)
                     .ResolveAsync("inventory", Scope, null, canceled.Token).AsTask());
         }
         finally
@@ -203,18 +215,18 @@ public sealed class InventoryAuthorityTests
     private static CurrentInventoryAuthority Authority(IInventorySources sources, bool trusted = true, bool changingTrust = false)
         => AuthorityWithTimeout(sources, TimeSpan.FromSeconds(5), null, trusted, changingTrust);
 
-    private static CurrentInventoryAuthority AuthorityWithTimeout(IInventorySources sources, TimeSpan? callTimeout, IHmacCurrentTrust? customTrust = null, bool trusted = true, bool changingTrust = false)
+    private static CurrentInventoryAuthority AuthorityWithTimeout(IInventorySources sources, TimeSpan? callTimeout, IHmacCurrentTrust? customTrust = null, bool trusted = true, bool changingTrust = false, PlatformSigningProfile? profile = null)
     {
-        PlatformSigningProfile profile = CreateProfile();
+        PlatformSigningProfile expected = profile ?? CreateProfile();
         var configuration = new SecretsRuntimeConfiguration
         {
             CurrentInventoryAuthorityReference = "inventory", ProviderBinding = "provider", HmacCredentialReference = "provider-read-reference",
-            ProfileReference = "independent-profile", ExpectedProfile = profile, PublicTrustReference = trusted ? "offline-trust-port" : null,
+            ProfileReference = "independent-profile", ExpectedProfile = expected, PublicTrustReference = trusted ? "offline-trust-port" : null,
             CurrentRevocationReference = "offline-revocation-port", CallTimeout = callTimeout,
         };
         JsonArray permitted = [new JsonObject { ["tenantId"] = Scope.TenantId, ["purpose"] = Scope.Purpose.ToString(),
             ["secretReference"] = "exact-tenant-purpose-key", ["secretField"] = "hmac" }];
-        return new(configuration, customTrust ?? new InventoryTestProfile(profile) { ChangeRevision = changingTrust }, sources, permitted, TimeProvider.System);
+        return new(configuration, customTrust ?? new InventoryTestProfile(expected) { ChangeRevision = changingTrust }, sources, permitted, TimeProvider.System);
     }
 
     private sealed class CountingTrust(PlatformSigningProfile profile) : IHmacCurrentTrust
@@ -232,14 +244,15 @@ public sealed class InventoryAuthorityTests
     private sealed class HangingTrust : IHmacCurrentTrust
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public CancellationToken ObservedToken { get; private set; }
+        public Task<CancellationToken> ObservedToken => _observed.Task;
 
         public void Release() => _gate.TrySetResult();
 
         public async Task<CurrentHmacTrust?> ReadAsync(PlatformHmacScope? scope, string? version, CancellationToken cancellationToken)
         {
-            ObservedToken = cancellationToken;
+            _observed.TrySetResult(cancellationToken);
             await _gate.Task.ConfigureAwait(false);
             return null;
         }
@@ -248,11 +261,15 @@ public sealed class InventoryAuthorityTests
     private sealed class HangingSources : IInventorySources
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<CancellationToken> ObservedToken => _observed.Task;
 
         public void Release() => _gate.TrySetResult();
 
         public async Task<NativeEnrollment?> EnrollmentAsync(string tenantId, CancellationToken cancellationToken)
         {
+            _observed.TrySetResult(cancellationToken);
             await _gate.Task.ConfigureAwait(false);
             return null;
         }

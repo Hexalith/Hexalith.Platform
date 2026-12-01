@@ -3163,3 +3163,7 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Unverified (`medium` if confirmed) — investigate intermittent concurrent-load failure in `SignatureTests.test_signed_pre_and_post_private_denials_cannot_use_unrelated_targets` (G3-F3).
   evidence: Five consecutive sequential runs of all 197 tests in `eng/admin-exposure` and five targeted runs passed (`OK`), refuting sequential failure (`4-2-*.md:644`), but two concurrent runs (Group 2 parallel build and Group 3 concurrent subagents) reported a transient failure without captured traceback. Reproduce under parallel load with full assertion output to identify whether an `ssh-keygen` or timing race exists in `eng/admin-exposure/test_prepare.py`.
+
+- source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-completion.md`
+  summary: Clamp `DaprHmacCurrentTrust.ReadAsync` timeout budget to validated `configuration.CallTimeout` instead of hardcoded 30 seconds.
+  evidence: Verified in `src/Hexalith.Platform.Secrets.Inventory/DaprHmacCurrentTrust.cs:19` where `budget.CancelAfter(TimeSpan.FromSeconds(30))` ignores shorter configured `CallTimeout` values when invoked directly outside `CurrentInventoryAuthority`.

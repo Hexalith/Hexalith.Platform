@@ -351,10 +351,14 @@ public sealed class SecretsRuntimeAdapterTests
         _invoker.Calls.ShouldNotContain(call => call.Method == "effect-replay");
         _invoker.PrivateBindings.ShouldAllBe(binding => binding.App == _configuration.ReplayRegistrarReference && binding.Credential == _configuration.ReplayRegistrarCredentialReference);
 
+        _invoker.Calls.Clear();
         _invoker.Reply = (_, method, _, _) => method == "query-replay-first-seen" ? ReplayProof(originalIntent, Fixtures.Now, profile.ReplayRetention, 2) : originalProof;
         TrustedEnvelopeResult invalidFirstSeen = await verifier.VerifyForAdmissionAsync(conflictingEnvelope, conflictingIdentity, _ => Task.FromResult(true), TestContext.Current.CancellationToken);
         invalidFirstSeen.Status.ShouldBe(CustodyStatus.Unavailable);
+        invalidFirstSeen.DenialCause.ShouldBe(default(TrustedEnvelopeDenialCause));
         invalidFirstSeen.Envelope.ShouldBeNull();
+        _invoker.Calls.ShouldContain(call => call.Method == "query-replay-first-seen");
+        _invoker.Calls.ShouldNotContain(call => call.Method == "effect-replay");
     }
 
     [Theory]
@@ -371,7 +375,13 @@ public sealed class SecretsRuntimeAdapterTests
     [InlineData("future-first-seen")]
     [InlineData("stale-window")]
     [InlineData("absent")]
+    [InlineData("denied-status")]
+    [InlineData("error-status")]
+    [InlineData("absence-proof-type")]
     [InlineData("unauthorized")]
+    [InlineData("non-boolean-authorized")]
+    [InlineData("null-authorized")]
+    [InlineData("dual-valid-until")]
     public async Task ReplayFirstSeenLookup_RejectsMalformedStaleMismatchedAndAbsentProofs(string vector)
     {
         var adapter = new DaprReplayRegistrarAdapter(_configuration, _invoker, _clock);
@@ -411,11 +421,46 @@ public sealed class SecretsRuntimeAdapterTests
                 case "future-first-seen": proof["firstSeenAt"] = Fixtures.Now.AddSeconds(1).ToString("O"); break;
                 case "stale-window": proof["observedAt"] = Fixtures.Now.AddMinutes(-2).ToString("O"); proof["validUntil"] = Fixtures.Now.AddMinutes(-1).ToString("O"); break;
                 case "absent": proof["status"] = "absent"; break;
+                case "denied-status": proof["status"] = "denied"; break;
+                case "error-status": proof["status"] = "error"; break;
+                case "absence-proof-type": proof["proofType"] = "absence"; break;
                 case "unauthorized": proof["authorized"] = false; break;
+                case "non-boolean-authorized": proof["authorized"] = "true"; break;
+                case "null-authorized": proof["authorized"] = null; break;
+                case "dual-valid-until":
+                    proof["observedAt"] = Fixtures.Now.ToString("O");
+                    proof["proofValidUntil"] = Fixtures.Now.AddSeconds(20).ToString("O");
+                    proof["validUntil"] = Fixtures.Now.AddSeconds(-1).ToString("O");
+                    break;
             }
             return proof.ToJsonString();
         };
         (await adapter.LookupFirstSeenAsync(conflicting, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("validUntil", "present")]
+    [InlineData("proofValidUntil", "recorded")]
+    public async Task ReplayFirstSeenLookup_AcceptsFreshWindowedProofAgainstClock(string expiryField, string status)
+    {
+        var adapter = new DaprReplayRegistrarAdapter(_configuration, _invoker, _clock);
+        var original = new TrustedEnvelopeReplayIntent("issuer", "nonce-1", "tenant-a", "command-1", "k1", new string('a', 64));
+        var conflicting = new TrustedEnvelopeReplayIntent("issuer", "nonce-1", "tenant-b", "command-2", "k1", new string('b', 64));
+        TimeSpan retention = TimeSpan.FromDays(7);
+
+        _invoker.Reply = (_, _, _, _) =>
+        {
+            JsonObject proof = (JsonObject)JsonNode.Parse(ReplayProof(original, Fixtures.Now, retention, 1))!;
+            proof["authorized"] = true;
+            proof["status"] = status;
+            proof["observedAt"] = Fixtures.Now.ToString("O");
+            proof[expiryField] = Fixtures.Now.AddSeconds(20).ToString("O");
+            return proof.ToJsonString();
+        };
+        TrustedEnvelopeReplayReceipt? receipt = await adapter.LookupFirstSeenAsync(conflicting, TestContext.Current.CancellationToken);
+        receipt.ShouldNotBeNull();
+        receipt.Intent.ShouldBe(original);
+        receipt.SourceRevision.ShouldBe(1);
     }
 
     [Fact]
@@ -428,6 +473,12 @@ public sealed class SecretsRuntimeAdapterTests
 
         var missingCredential = new DaprReplayRegistrarAdapter(_configuration with { ReplayRegistrarCredentialReference = null }, _invoker, _clock);
         (await missingCredential.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+
+        var endpointCredential = new DaprReplayRegistrarAdapter(_configuration with { ReplayRegistrarCredentialReference = "https://192.168.1.30:3500" }, _invoker, _clock);
+        (await endpointCredential.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+
+        var selfReferenceCredential = new DaprReplayRegistrarAdapter(_configuration with { ReplayRegistrarReference = "replay-app", ReplayRegistrarCredentialReference = "replay-app" }, _invoker, _clock);
+        (await selfReferenceCredential.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
         _invoker.Calls.ShouldBeEmpty();
 
         ISecretsDaprInvoker unbound = Substitute.For<ISecretsDaprInvoker>();

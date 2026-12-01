@@ -24,18 +24,19 @@ public sealed class CurrentInventoryAuthority(
         if (!TryGetCallTimeout(out TimeSpan timeout)
             || configuration.ExpectedProfile is null || profileReference != configuration.ProfileReference
             || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)) { return null; }
-        using var budget = new CancellationTokenSource(timeout);
+        using var budget = new CancellationTokenSource(timeout, clock);
         CancellationToken budgetToken = budget.Token;
         try
         {
             Task<CurrentHmacTrust?> pending = Task.Run(() => independentTrust.ReadAsync(null, null, budgetToken));
             _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            CurrentHmacTrust? current = pending.WaitAsync(timeout).GetAwaiter().GetResult();
+            CurrentHmacTrust? current = pending.WaitAsync(budgetToken).GetAwaiter().GetResult();
             return Current(current) ? current!.Profile : null;
         }
         catch (Exception)
         {
-            budget.Cancel();
+            try { budget.Cancel(); }
+            catch (Exception) { }
             return null;
         }
     }
@@ -53,7 +54,7 @@ public sealed class CurrentInventoryAuthority(
         budget.CancelAfter(timeout);
         try
         {
-            CurrentHmacTrust? profileTrust = await independentTrust.ReadAsync(null, null, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            CurrentHmacTrust? profileTrust = await WaitObservedAsync(independentTrust.ReadAsync(null, null, budget.Token), budget.Token).ConfigureAwait(false);
             if (!Current(profileTrust)) { return null; }
             JsonObject[] matches = permittedReferences.OfType<JsonObject>().Where(item =>
                 Text(item, "tenantId") == scope.TenantId && Text(item, "purpose") == scope.Purpose.ToString()).ToArray();
@@ -64,18 +65,18 @@ public sealed class CurrentInventoryAuthority(
             if (!SecretName(secretReference) || !Reference(secretField)) { return null; }
             // Dapr prepends enginePath/data; only the metadata reader receives the qualified provider path.
             string metadataReference = "ext-secrets-1-isolated/" + secretReference;
-            NativeEnrollment? tenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            NativeEnrollment? tenant = await WaitObservedAsync(sources.EnrollmentAsync(scope.TenantId, budget.Token), budget.Token).ConfigureAwait(false);
             if (tenant is not { Active: true } || tenant.TenantId != scope.TenantId) { return null; }
-            JsonObject? metadata = await sources.MetadataAsync(metadataReference, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            JsonObject? metadata = await WaitObservedAsync(sources.MetadataAsync(metadataReference, budget.Token), budget.Token).ConfigureAwait(false);
             DaprPlatformHmacInventory? result = Map(metadata, allowed, scope, version, tenant.Revision);
             if (result is null) { return null; }
-            CurrentHmacTrust? keyTrust = await independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            CurrentHmacTrust? keyTrust = await WaitObservedAsync(independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token), budget.Token).ConfigureAwait(false);
             if (!Current(keyTrust) || keyTrust!.Profile != profileTrust!.Profile) { return null; }
             result = result with { Revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Revision + "\n" + keyTrust.Revision))) };
             // Observe both sources again; a changed native revision or backend document cannot release a stale reference.
-            JsonObject? after = await sources.MetadataAsync(metadataReference, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
-            NativeEnrollment? currentTenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
-            CurrentHmacTrust? currentTrust = await independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            JsonObject? after = await WaitObservedAsync(sources.MetadataAsync(metadataReference, budget.Token), budget.Token).ConfigureAwait(false);
+            NativeEnrollment? currentTenant = await WaitObservedAsync(sources.EnrollmentAsync(scope.TenantId, budget.Token), budget.Token).ConfigureAwait(false);
+            CurrentHmacTrust? currentTrust = await WaitObservedAsync(independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token), budget.Token).ConfigureAwait(false);
             if (tenant != currentTenant || !JsonNode.DeepEquals(metadata, after)
                 || !Current(currentTrust) || currentTrust!.Profile != keyTrust.Profile || currentTrust.Revision != keyTrust.Revision
                 || budget.IsCancellationRequested || clock.GetUtcNow() >= result.ValidUntil) { return null; }
@@ -85,6 +86,12 @@ public sealed class CurrentInventoryAuthority(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception) { return null; }
+    }
+
+    private static Task<T> WaitObservedAsync<T>(Task<T> pending, CancellationToken budgetToken)
+    {
+        _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return pending.WaitAsync(budgetToken);
     }
 
     private bool TryGetCallTimeout(out TimeSpan timeout)

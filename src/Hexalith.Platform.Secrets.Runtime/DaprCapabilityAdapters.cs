@@ -184,7 +184,7 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
         ArgumentNullException.ThrowIfNull(intent);
         if (_credentialDenied || !_credentialBound
             || !SecretsProvisioning.IsDaprApplicationId(_configuration.ReplayRegistrarReference)
-            || !SecretsProvisioning.IsReference(_credentialReference)
+            || PrivateReplayCredentialBinding.TryCapture(_configuration.ReplayRegistrarReference, _credentialReference, 1) is null
             || _configuration.CallTimeout is not { } timeout || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30)
             || !SecretsProvisioning.IsReference(intent.Issuer)
             || !SecretsProvisioning.IsReference(intent.DeliveryNonce))
@@ -244,8 +244,10 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
     private static TrustedEnvelopeReplayReceipt? FirstSeenReceipt(JsonObject? proof, TrustedEnvelopeReplayIntent intent, DateTimeOffset now)
     {
         if (proof is null
-            || SecretsProof.Flag(proof, "authorized") is false
-            || SecretsProof.SameText(proof, "status", "absent")
+            || (proof.ContainsKey("authorized") && SecretsProof.Flag(proof, "authorized") is not true)
+            || (proof.ContainsKey("status") && SecretsProof.Text(proof, "status") is not ("authorized" or "present" or "recorded"))
+            || SecretsProof.SameText(proof, "proofType", "absence")
+            || (proof.ContainsKey("validUntil") && proof.ContainsKey("proofValidUntil"))
             || !SecretsProof.SameText(proof, "issuer", intent.Issuer)
             || !SecretsProof.SameText(proof, "deliveryNonce", intent.DeliveryNonce)
             || SecretsProof.Integer(proof, "sourceRevision") != 1)

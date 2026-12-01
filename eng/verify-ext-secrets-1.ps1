@@ -154,7 +154,8 @@ function Invoke-LocalSecretsXunitSuite {
     $suiteAssemblyPath = Join-Path $ArtifactsDirectory "bin/$AssemblyName/debug/$AssemblyName.dll"
     & dotnet $suiteAssemblyPath -result-xml $suiteXmlPath *> $suiteTestLog
     if ($LASTEXITCODE -ne 0) { throw "Local $SuiteLabel tests failed; see $suiteTestLog" }
-    [xml]$suiteResults = Get-Content -Raw $suiteXmlPath
+    if (-not (Test-Path -LiteralPath $suiteXmlPath)) { throw "Local $SuiteLabel test XML was not produced; see $suiteTestLog" }
+    [xml]$suiteResults = Get-Content -LiteralPath $suiteXmlPath -Raw
     $suiteAssembly = $suiteResults.assemblies.assembly
     $suiteExecuted = @($suiteResults.SelectNodes('//test'))
     if ($null -eq $suiteAssembly -or [int]$suiteAssembly.total -le 0 -or [int]$suiteAssembly.passed -ne [int]$suiteAssembly.total -or [int]$suiteAssembly.failed -ne 0 -or [int]$suiteAssembly.errors -ne 0 -or [int]$suiteAssembly.skipped -ne 0 -or [int]$suiteAssembly.'not-run' -ne 0 -or $suiteExecuted.Count -ne [int]$suiteAssembly.total -or @($suiteExecuted | Where-Object { $_.result -ne 'Pass' }).Count -ne 0) {
@@ -165,7 +166,7 @@ function Invoke-LocalSecretsXunitSuite {
     }
     return @{
         Passed = [int]$suiteAssembly.passed
-        XmlSha256 = (Get-FileHash $suiteXmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        XmlSha256 = (Get-FileHash -LiteralPath $suiteXmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
     }
 }
 $authoritySuite = Invoke-LocalSecretsXunitSuite `
