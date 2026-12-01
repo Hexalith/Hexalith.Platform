@@ -1,20 +1,27 @@
-name: Platform broker candidate 02 (non-promoting)
+name: Platform Kafka Phase A on Dapr 1.19.2 (non-promoting)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform_revision:
+        description: Exact approved Platform dispatch commit SHA
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
-  candidate-02:
+  kafka-phase-a:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      EVENTSTORE_REVISION: 495dd24943031ec75e2822c6168ada3c8b9fdb82
-      CONFIGURATION_SHA256: b8601e3a6d4e8460d039573ca2f7e1728e52aa67e61fc0710d74cab5d072580b
-      QUALIFICATION_PROFILE: deploy/dapr/qualification/runtime-lock-1.19.1-platform-config-v1.json
+      EXPECTED_PLATFORM_REVISION: ${{ inputs.platform_revision }}
+      EVENTSTORE_REVISION: d8f53d92d44596fe1648b54817a291f51ccb5826
+      CONFIGURATION_SHA256: f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca
+      QUALIFICATION_PROFILE: deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json
       PYTHONDONTWRITEBYTECODE: '1'
+      PROFILE_SHA256: b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0
       PYTHONOPTIMIZE: '0'
     steps:
       - name: Bootstrap evidence before checkout and setup
@@ -23,14 +30,14 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          evidence=$(mktemp -d "$RUNNER_TEMP/platform-broker-candidate-02-evidence.XXXXXX")
+          evidence=$(mktemp -d "$RUNNER_TEMP/platform-kafka-phase-a-evidence.XXXXXX")
           phase=bootstrap-bindings
           trap 'code=$?; printf "%s\n" "$code" > "$evidence/bootstrap.exit"; printf "%s\n" "$phase" > "$evidence/bootstrap.phase"' EXIT
           printf 'evidence=%s\n' "$evidence" >> "$GITHUB_OUTPUT"
           printf 'EVIDENCE=%s\n' "$evidence" >> "$GITHUB_ENV"
-          base="$RUNNER_TEMP/platform-broker-candidate-02"
+          base="$RUNNER_TEMP/platform-kafka-phase-a"
           printf 'QUALIFICATION_BASE=%s\nQUALIFICATION_OUTPUT=%s/packet\nQUALIFICATION_TOOLS=%s/tools\nQUALIFICATION_EXCLUSIVE_WORKER=%s/worker.json\n' "$base" "$base" "$base" "$base" >> "$GITHUB_ENV"
-          printf 'PLATFORM_CONFIG=%s/docs/implementation/story-4-17-broker-candidate-02.json\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          printf 'PLATFORM_CONFIG=%s/docs/implementation/story-4-17-kafka-phase-a.json\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           mkdir "$evidence/private-transcripts"
           export EVIDENCE="$evidence"
           phase=bootstrap-context
@@ -77,9 +84,11 @@ jobs:
           openssl version
           phase=dispatch-revision
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_SHA" = "$EXPECTED_PLATFORM_REVISION"
           phase=job-identity
           [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
-          test "$GITHUB_JOB" = candidate-02
+          test "$GITHUB_JOB" = kafka-phase-a
+          test "$GITHUB_RUN_ATTEMPT" = 1
           observe_hex() {
             if [[ "$2" =~ ^[0-9a-f]+$ && ${#2} -eq "$3" ]]; then
               printf '%s\n' "$2" > "$EVIDENCE/$1.observed"
@@ -136,18 +145,22 @@ jobs:
           cd references/Hexalith.EventStore
           phase=owner-admission
           python3 -B - <<'PY'
-          import json, os
+          import hashlib, os, sys
           from pathlib import Path
-          import sys
           sys.path.insert(0, 'tools')
-          from dapr_broker_qualification import BROKERS, SCENARIOS, validate_profile
+          from dapr_broker_qualification import SCENARIOS
           from dapr_platform_broker_configuration import load_configuration
-          from dapr_runtime_qualification import PLATFORM_PROFILE, profile_path
-          profile = json.loads(Path(os.environ['QUALIFICATION_PROFILE']).read_text())
-          validate_profile(profile, Path.cwd())
-          assert profile_path(profile) == PLATFORM_PROFILE == os.environ['QUALIFICATION_PROFILE']
-          assert BROKERS == ('rabbitmq', 'kafka') and len(SCENARIOS) == 12
-          load_configuration(Path(os.environ['PLATFORM_CONFIG']))
+          from dapr_runtime_qualification import KAFKA_ONLY_1192_PROFILE, load_profile, profile_brokers, profile_diagnostic_version
+          assert os.environ['QUALIFICATION_PROFILE'] == KAFKA_ONLY_1192_PROFILE
+          data, profile = load_profile(Path(KAFKA_ONLY_1192_PROFILE), Path.cwd())
+          assert hashlib.sha256(data).hexdigest() == os.environ['PROFILE_SHA256']
+          assert profile['runtime']['version'] == '1.19.2' and profile['runtime']['componentsVersion'] == '1.19.2'
+          assert profile['runtime']['cliVersion'] == '1.19.1'
+          assert profile['sdk'] == {'version': '1.19.1', 'repository': 'dapr/dotnet-sdk', 'commit': '70499eb50a5d24dd2511263feec23dac14077fc3'}
+          brokers = profile_brokers(profile)
+          assert brokers == ('kafka',) and profile_diagnostic_version(profile) == 2 and len(SCENARIOS) == 12
+          assert profile['requiredScenarios'] == list(SCENARIOS)
+          load_configuration(Path(os.environ['PLATFORM_CONFIG']), os.environ['CONFIGURATION_SHA256'], allowed_brokers=brokers)
           PY
           # This allocation is valid only on the verified fresh GitHub-hosted VM.
           phase=docker-selection
@@ -189,7 +202,8 @@ jobs:
               'allocation': allocation, 'socketIdentity': [observed.st_dev, observed.st_ino],
               'daemonCommand': ['docker', '--host', allocation['endpoint'], 'info', '--format', '{{.ID}}'],
               'platformRevision': os.environ['GITHUB_SHA'], 'eventStoreRevision': os.environ['EVENTSTORE_REVISION'],
-              'profile': os.environ['QUALIFICATION_PROFILE'], 'configurationSha256': os.environ['CONFIGURATION_SHA256'],
+              'profile': os.environ['QUALIFICATION_PROFILE'], 'profileSha256': os.environ['PROFILE_SHA256'],
+              'configurationSha256': os.environ['CONFIGURATION_SHA256'],
               'pythonVersion': platform.python_version()}, indent=2) + '\n')
           (evidence / 'original-platform-config.json').write_bytes(Path(os.environ['PLATFORM_CONFIG']).read_bytes())
           PY
@@ -213,7 +227,7 @@ jobs:
           phase=tool-installation
           "${command[@]}"
           phase=complete
-      - name: Capture both brokers and all 24 vectors
+      - name: Capture Kafka and all 12 vectors on Dapr 1.19.2
         id: capture
         continue-on-error: true
         shell: bash
@@ -228,7 +242,7 @@ jobs:
           cd references/Hexalith.EventStore
           export QUALIFICATION_DAPRD="$QUALIFICATION_TOOLS/runtime/daprd"
           export PATH="$QUALIFICATION_TOOLS/cli:$PATH"
-          command=(python3 -B tools/qualify-dapr-brokers.py --profile "$QUALIFICATION_PROFILE" --platform-config "$PLATFORM_CONFIG" --brokers rabbitmq,kafka --exclusive-worker "$QUALIFICATION_EXCLUSIVE_WORKER" --output "$QUALIFICATION_OUTPUT")
+          command=(python3 -B tools/qualify-dapr-brokers.py --profile "$QUALIFICATION_PROFILE" --platform-config "$PLATFORM_CONFIG" --brokers kafka --exclusive-worker "$QUALIFICATION_EXCLUSIVE_WORKER" --output "$QUALIFICATION_OUTPUT")
           printf '%s\0' "${command[@]}" > "$EVIDENCE/private-transcripts/capture.argv"
           phase=producer-execution
           "${command[@]}"
@@ -300,7 +314,7 @@ jobs:
         run: |
           set -euo pipefail
           if test -z "${EVIDENCE:-}"; then
-            EVIDENCE=$(mktemp -d "$RUNNER_TEMP/platform-broker-candidate-02-report.XXXXXX")
+            EVIDENCE=$(mktemp -d "$RUNNER_TEMP/platform-kafka-phase-a-report.XXXXXX")
             export EVIDENCE
           fi
           printf 'evidence=%s\n' "$EVIDENCE" >> "$GITHUB_OUTPUT"
@@ -392,9 +406,10 @@ jobs:
               (root / 'transcripts.json').write_text(json.dumps(transcripts, indent=2) + '\n')
           except Exception:
               failed('transcript-projection')
-          expected = ('FAIL: production eligibility FAIL: authenticated AD-26 Architecture/Platform records, '
-                      'Story 3.19 publication/profile binding, Kubernetes rehearsal, restore and Story 4.16 '
-                      'envelope proof are absent; this lane never issues authority\n')
+          expected = ('FAIL: production eligibility FAIL: adopted-AD-26 PR/CI/maintainer promotion, '
+                      'Story 4.16 append/conflict-protection proof, Story 7.22 restore posture, '
+                      'Platform Phase B staging/Kubernetes rehearsal, and Story 3.19 publication/profile binding '
+                      'are absent; this lane never issues authority\n')
           authority_text = text_file(raw / 'authority.stdout', 'authority-decode')
           authority_error = read_regular(raw / 'authority.stderr', 'authority-stderr-read')
           expected_rejection = (outcomes['authority'] == {'outcome': 'failure', 'exitCode': 1}
@@ -451,7 +466,7 @@ jobs:
           persist_result()
           try:
               with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
-                  stream.write('Platform broker candidate 02: bounded technical success = ' + str(result()['boundedTechnicalSuccess']).lower() + '\n\n')
+                  stream.write('Platform Kafka Phase A (Dapr 1.19.2): bounded technical success = ' + str(result()['boundedTechnicalSuccess']).lower() + '\n\n')
                   for name, row in outcomes.items():
                       stream.write(f"- {name}: {row['outcome']}; raw exit = {row['exitCode'] if row['exitCode'] is not None else 'incomplete'}; phase = {phases[name] or 'incomplete'}\n")
                   stream.write('\nEvidence-processing codes: ' + (', '.join(errors) or 'none') + '\n')
@@ -472,10 +487,10 @@ jobs:
         id: upload
         if: always()
         with:
-          name: platform-broker-candidate-02-${{ github.run_id }}-${{ github.run_attempt }}
+          name: platform-kafka-phase-a-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-broker-candidate-02-evidence-unavailable', runner.temp) }}/**
-            !${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-broker-candidate-02-evidence-unavailable', runner.temp) }}/private-transcripts/**
+            ${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-kafka-phase-a-evidence-unavailable', runner.temp) }}/**
+            !${{ steps.report.outputs.evidence || steps.bootstrap.outputs.evidence || format('{0}/platform-kafka-phase-a-evidence-unavailable', runner.temp) }}/private-transcripts/**
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: error

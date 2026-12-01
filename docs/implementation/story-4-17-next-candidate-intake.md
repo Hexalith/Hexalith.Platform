@@ -1,14 +1,16 @@
 # Story 4.17 — offline broker remediation intake (2026-11-13)
 
-**The owner approved Kafka-only scope for the next qualification.** Hosted
-admission waits on Kafka pressure and rotation evidence and a capture-enabled
-EventStore profile. RabbitMQ is deferred under DW-28 and excluded from the
-successor until separately qualified.
+**The owner approved a Kafka-only successor on Dapr 1.19.2.** The prepared
+workflow, Kafka configuration, EventStore `d8f53d92d` gitlink, Builds `v6.12.2`
+pins, and derived locks are verified offline on Platform's working tree. Hosted
+dispatch awaits commit and publication authorization to freeze the Platform
+dispatch commit SHA and bind the existing single-attempt approval before
+dispatch. RabbitMQ is deferred under DW-28.
 Platform 4.17 and EventStore 3.21 remain **in-progress**. The latest retained result is
 candidate-02's technical **FAIL, 20/24**. All five historical guarantees remain
 **REJECTED/open**. Broker selection is **null** and production eligibility **FAIL**.
 
-[Current Kafka-only intake](#kafka-only-successor--2026-11-26) ·
+[Current Kafka-only intake](#dapr-1192-kafka-phase-a-dispatch-preparation) ·
 [Comparison-profile admission check and toolchain verification](#1192-hosted-admission-recheck--2026-11-26) ·
 [Original 1.19.2 intake decision and prepared attempt](#dapr-1192-candidate-intake--2026-11-26)
 
@@ -1037,6 +1039,82 @@ with the configuration from the original dispatch reproduced integrity, technica
 and authority exits `0/1/1`, byte-identical stdout and empty stderr. All five
 historical guarantees remain open, broker selection is null and production
 eligibility is FAIL. [Independently verified Candidate-02 result](story-4-17-broker-candidate-02-hosted-attempt-1.md)
+
+## Dapr 1.19.2 Kafka Phase A dispatch preparation — 2026-12-01
+
+The [manual workflow](../../.github/workflows/broker-candidate-qualification.yml)
+(`kafka-phase-a`, non-promoting, `contents: read`, `ubuntu-24.04`, 40-minute timeout)
+pins Dapr runtime and embedded components-contrib `1.19.2`, Dapr CLI and .NET SDK
+`1.19.1` (`dapr/dotnet-sdk@70499eb50a5d24dd2511263feec23dac14077fc3`), and all 12
+Kafka vectors with EventStore `diagnosticVersion: 2`. The intake uses the
+owner-approved `A1` dynamic `min.insync.replicas=2` (`NOT_ENOUGH_REPLICAS`)
+pressure fault, `B1-lean` dedicated live old-publisher + stock Kafka
+`StandardAuthorizerData` `DENY` audit (`/opt/kafka/logs/kafka-authorizer.log` and
+hourly segments), and `C1` Builds `v6.12.2` pin alignment.
+
+### Frozen inputs and dispatch handoff
+
+| Binding | Exact identity |
+| --- | --- |
+| Platform base commit (`HEAD` / `origin/main`) | `895c88296e7ae714af674e2c5f3e86bb968d1cfb` |
+| Platform dispatch commit SHA (`platform_revision`) | **Pending commit & publication authorization** (must be a clean commit containing only the aligned Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` files, excluding unrelated Story 4.3 working-tree edits) |
+| EventStore source & Platform gitlink | `d8f53d92d44596fe1648b54817a291f51ccb5826` (on `Hexalith/Hexalith.EventStore` `origin/main`, declaration SHA-256 `8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d`) |
+| Hexalith.Builds release, gitlink & tool lock | `v6.12.2` (`9ebef3185051adc0dc0c0393e9c33998f048d712`, `Hexalith.Builds.Module.Cli` `6.12.2` NuGet SHA-512 `contentHash`: `a7Yxs8SY7LCOBVVhXPjRTl3SZAE9SRb8kN3wnG2vc+Z8s6QRF4WGV+8xdvqmFpjByvLzoUGp7DE27kw3VcNAPg==`, catalog blob `bacf3f862fd82ef691a7537eb9fe5a11ec3bdc90`, SHA-256 `e167d8f9783c99d782eb05507f2f88122aa45c54e329c3171619fc0fa9a09550`) |
+| Kafka-only profile (`deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json`) SHA-256 | `b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0` (`61` locked inputs, `brokers: ["kafka"]`, `12` vectors, `diagnosticVersion: 2`) |
+| [Kafka configuration](story-4-17-kafka-phase-a.json) SHA-256 | `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca` (schema 1; `consumeRetryIntervalMilliseconds: 200`, `group.initial.rebalance.delay.ms: 100`; rendered Kafka component SHA-256 `e8e494157c2f9eaa84ca3bc383872bf1354fde9a7d301901a3069e40466565c6`; origin provenance fields `platformRevision: e1be7961…`, `platformPath: docs/implementation/story-4-17-broker-candidate-02.json` preserved verbatim) |
+| [Workflow](../../.github/workflows/broker-candidate-qualification.yml) SHA-256 | `efbd9d844c457644077098c9723ae41635d5ff011d71fbed0e9247869a6f95c3` (pinned `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` and `actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a`) |
+| Exclusive worker guard | Fresh GitHub-hosted `ubuntu-24.04` VM (`RUNNER_ENVIRONMENT=github-hosted`, `Linux/X64`, `ImageOS=ubuntu24`, `Ubuntu/24.04`, `Linux/x86_64`, Python ≥ 3.11, OpenSSL, `GITHUB_JOB=kafka-phase-a`, `GITHUB_RUN_ATTEMPT=1`, `GITHUB_SHA == inputs.platform_revision`); rejects any pre-existing `DOCKER_HOST`/`DOCKER_CONTEXT`/`DOCKER_TLS_VERIFY`/`DOCKER_CERT_PATH`; binds canonical `/var/run/docker.sock` (`st_dev`/`st_ino`) and local `linux/amd64` daemon ID into exclusive `$RUNNER_TEMP/platform-kafka-phase-a/worker.json` (`open('x')`, `workerId=<RUN_ID>-kafka-phase-a-1`) |
+
+### Offline verification results — 2026-12-01
+
+- `actionlint -no-color .github/workflows/broker-candidate-qualification.yml` — **PASS** (`0` findings); EventStore's `.github/workflows/dapr-broker-qualification.yml` — **PASS** (`0` findings).
+- `npm run test:source-release` (`node --test tests/source-release/*.test.mjs`) — **97/97 PASS** (including all `64/64` `broker-candidate-workflow.test.mjs` controls proving that wrong `inputs.platform_revision`, `GITHUB_RUN_ATTEMPT != 1`, wrong `PROFILE_SHA256`, wrong `CONFIGURATION_SHA256`, wrong EventStore gitlink/revision, wrong Dapr runtime/components `1.19.2`, wrong CLI/SDK `1.19.1` or SDK commit, extra broker scope, wrong `diagnosticVersion`, or missing scenario all fail in `sources` before installer, worker allocation, or broker startup).
+- Isolated `git archive` of EventStore `d8f53d92d44596fe1648b54817a291f51ccb5826` with Platform's `docs/implementation/story-4-17-kafka-phase-a.json`:
+  - `tools/install-dapr-qualification-tools.py --profile deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json --validate-only` — **PASS** (`profileSha256: b7d623c2…`, `daprdSha256: 96d2a0ae…`, `cliSha256: b651f5fc…`).
+  - `tools/qualify-dapr-brokers.py --profile deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json --platform-config docs/implementation/story-4-17-kafka-phase-a.json --brokers kafka --validate-only` — **PASS** (`61` locked inputs, `12` vectors, `brokers: ["kafka"]`, `diagnosticVersion: 2`, rendered Kafka component SHA-256 `e8e49415…`).
+  - Exact workflow `owner-admission` block with socket/subprocess/HTTP trapped — **PASS** on valid inputs; **FAIL closed** before broker startup on mutated `PROFILE_SHA256`, mutated `CONFIGURATION_SHA256`, and added `rabbitmq` config key.
+  - EventStore offline unit suites at `d8f53d92d`: `test_dapr_broker_execution_profile.py` (**6/6 PASS**), `test_dapr_broker_qualification.py` (**25/25 PASS**), `test_dapr_kafka_only_qualification.py` (**14/15 pass**; all 1.19.2 Kafka-only tests pass, with only the 2 historical 1.19.1 lock subtests failing on the pre-existing DW-714 `DevelopmentRouteCatalogTransport.cs` archive omission noted in EventStore `spec-3-21`); `test_builds_pin_alignment.py --verify-repo` in `/home/administrator/projects/hexalith/eventstore` — **PASS** (`exit 0`).
+- Platform pin and derived-lock verification:
+  - Regenerated `eng/builds-tool.lock.json` with `python3 -B eng/builds_tool_lock.py --archive ~/.nuget/packages/hexalith.builds.module.cli/6.12.2/hexalith.builds.module.cli.6.12.2.nupkg` (`dotnet nuget verify --all` and `nuget.org` `packageHash` matched).
+  - Regenerated `eng/current-tuple-source.json` with `python3 -B eng/prepare_tuple_sources.py binding --source <prepared-tree>` (EventStore `sourceRevision` updated to `d8f53d92d…`, `declarationSha256` unchanged `8bff132b…`, `packageProvenanceSha256` unchanged `38c32819…`).
+  - Verified in a disposable detached worktree with a clean aligned commit: `python3 -B eng/owner_packages_lock.py --check` (**PASS**, all `24` owner packages and `release_declarations.py --check` current for Builds `v6.12.2`), `python3 -B eng/verify-platform-pins.py` (**PASS**), and `python3 -B eng/run_tuple_ci.py --audit-only --suite current` (**PASS**, exit `0`).
+  - Platform unit tests (`test_builds_tool_lock.py` **8/8**, `test_current_tuple_source.py` **17/17**, `test_owner_packages_lock.py` **11/11**, `test_verify_platform_pins.py` **19/19**) all **PASS**; `test_builds_tuple.py` reports 1 expected failure solely while `HEAD` still points to `v6.12.1` prior to committing the `v6.12.2` bump.
+  - Dapr `1.19.2` Helm chart hash, `dapr/dapr` and `dapr/components-contrib` revisions, 6 OCI index digests, and 6 `linux/amd64` child digests match [Platform Story 4.5 lock](../../eng/helm-qualification/dapr-1.19.2.json) 100%.
+
+### Hosted attempt 1 observed result — 2026-12-01 (Run `46678385439`)
+
+The owner authorized committing only the 12 aligned Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` files on dedicated branch `qualification/kafka-phase-a-dapr-1-19-2`, creating immutable tag `qualification/kafka-phase-a/attempt-1-78dbcb81`, and running the single hosted Dapr `1.19.2` Kafka Phase A attempt. The single approved attempt is now **consumed** (no retry or rerun without a new decision).
+
+| Receipt | Verified value |
+| --- | --- |
+| Workflow run & job | [Run `46678385439`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/46678385439), job `kafka-phase-a` (`142752562584`), attempt `1`, duration `5m10s` |
+| Dispatch ref & commit | Tag `qualification/kafka-phase-a/attempt-1-78dbcb81` (and branch `qualification/kafka-phase-a-dapr-1-19-2`) at `78dbcb81ab2643e3d2a3a7006744029eabcefc8b` (zero side-effect runs on push/tag) |
+| Bound EventStore, profile & config | EventStore `d8f53d92d44596fe1648b54817a291f51ccb5826`, profile `b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0`, config `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca`, workflow `efbd9d844c457644077098c9723ae41635d5ff011d71fbed0e9247869a6f95c3` |
+| Worker allocation | Exclusive GitHub-hosted `ubuntu-24.04` VM (`workerId: 46678385439-kafka-phase-a-1`, `endpoint: unix:///run/docker.sock`, `socketIdentity: [29, 1047]`, `daemonId: 72ca0c03-076f-4de6-ac00-c2b8de456479`, Python `3.12.3`) |
+| Artifact & digest | `platform-kafka-phase-a-46678385439-1` (ID `15504377499`, `770,185` B, `337` entries, safe extract verified); ZIP SHA-256 `957c934efe4688413c46e6be7f44e78da1c68370f2da9b7d1ff06f4886362a58` matches GitHub provider digest |
+| Integrity, cleanup & authority | Integrity **PASS** (exit `0`, stdout SHA-256 `d3271ceb2543f2cf8d8b60c8574f79934bea3474c2871f3bdb9e3b9521b40a45`, empty stderr); cleanup **COMPLETE & CREDITED** (`complete: true`, `errors: []`, `ownedResourcesRemaining: []`, `privateMaterialRemoved: true`, `unrelatedContainersUnchanged: true`); authority **EXPECTED REJECTION** (exit `1`, stdout SHA-256 `a03a64c636f11983070c15c80f8e47c6ca725f5559cdd659b3ab41b389801163`, empty stderr) |
+| Independent local replay | Isolated `git archive` of EventStore `d8f53d92d44596fe1648b54817a291f51ccb5826` + config from `78dbcb81` reproduced `integrity`/`technical`/`authority` exits `0/1/1`, byte-identical stdout SHA-256s (`d3271ceb…`, `a662ccf4…`, `a03a64c6…`), and empty stderr |
+| Technical qualification | **FAIL — 10/12 PASS, 2/12 FAIL** (`kafka/cancellation-backpressure`, `kafka/secret-rotation`); `productionEligibility: FAIL`, `selectedBroker: null`, both parent stories remain **`in-progress`** |
+
+- **10/12 PASS:** `app-topic-scopes`, `broker-restart`, `crash-redelivery`, `durable-quarantine`, `failed-diversion`, `missing-bindings`, `missing-secret`, `retention-expiry`, `stable-id-deduplication`, `tls-negative`.
+- **Root cause 1 — `kafka/secret-rotation` (real broker denial observed; verifier regex casing mismatch):** Live `old_publisher` (PID `24298`, port `50129`) passed pre-rotation (`HTTP 204`, `0.0115s < 2.5s`, `1` effect), new-generation positive control passed (`HTTP 204`, `1` effect), stale publish returned `HTTP 500` in `0.408s` with exact `google.rpc.ErrorInfo` (`kafka server: The client is not authorized to access this topic`), `staleEffects: 0`, and `kafka-authorizer.log` captured 3 complete untruncated `StandardAuthorizerData` `DENY` audit lines (`INFO Principal = User:CN=client is Denied operation = WRITE from host = 172.17.0.1 on resource = Topic:LITERAL:qualification.events for request = Produce ... (kafka.authorizer.logger)`). EventStore's `KAFKA_B1_DENY_AUDIT_PATTERN` expected Title-Case `Operation = Write` instead of Kafka `4.3.1`'s actual `operation = WRITE`, setting `brokerAuditDenyMatched: false`.
+- **Root cause 2 — `kafka/cancellation-backpressure` (real Dapr `pubsub.kafka` `acks` durability finding):** `kafka-configs.sh --alter --add-config min.insync.replicas=2` succeeded and `--describe --all` confirmed `DYNAMIC_TOPIC_CONFIG:min.insync.replicas=2` was active on `qualification.backpressure`, yet all 3 fault-window publishes returned `HTTP 204` in ~`4.8 ms` (`negativeConfirmRejected: false`; `acknowledgedLoss: 0`; cancellation control passed in `1.00s`). Kafka only enforces `min.insync.replicas` when producers send `acks=all` (`-1`), showing that Dapr `1.19.2`'s `pubsub.kafka` component did not send `acks=all` under the tested `kafka.yaml` configuration. EventStore 3.21 owns investigating explicit `acks=all` configuration (or Dapr `pubsub.kafka` `RequiredAcks` support) and fixing the `operation = WRITE` audit regex in a successor EventStore revision before requesting any new hosted attempt.
+
+### Remaining blockers and single-attempt approval binding
+
+1. **Commit and publication authorization (required before dispatch):** Platform's working tree currently holds these Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` edits alongside unrelated uncommitted Story 4.3 edits (`_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md`, `eng/runner-relocation/*`). No commit, branch push, tag creation, or workflow dispatch was performed without explicit authorization. Before dispatch:
+   - Commit ONLY the aligned Story 4.17 / Builds `v6.12.2` / EventStore `d8f53d92d` files on a clean branch/commit from `895c88296e7ae714af674e2c5f3e86bb968d1cfb`, obtaining the exact committed Platform SHA `<PLATFORM_DISPATCH_SHA>`.
+   - Push the dispatch commit and create immutable tag `qualification/kafka-phase-a/attempt-1-<SOURCE8>` at `<PLATFORM_DISPATCH_SHA>` after confirming provider health, unchanged rulesets, absent tag, idle workflow, and zero tag-triggered runs.
+2. **Bind the existing single-attempt approval to frozen inputs:** The owner's existing single-attempt Kafka-only Dapr `1.19.2` approval must be bound to `<PLATFORM_DISPATCH_SHA>`, EventStore `d8f53d92d44596fe1648b54817a291f51ccb5826`, profile SHA-256 `b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0`, configuration SHA-256 `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca`, workflow SHA-256 `efbd9d844c457644077098c9723ae41635d5ff011d71fbed0e9247869a6f95c3`, and the exclusive worker guard above before executing one dispatch:
+   ```bash
+   gh workflow run broker-candidate-qualification.yml \
+     --repo Hexalith/Hexalith.Platform \
+     --ref qualification/kafka-phase-a/attempt-1-<SOURCE8> \
+     -f platform_revision=<PLATFORM_DISPATCH_SHA>
+   ```
+   The approved attempt is consumed on dispatch (`GITHUB_RUN_ATTEMPT=1`; no retry or rerun without a new decision; 30-minute no-job rule applies).
+3. **Adjacent cross-repo housekeeping (non-blocking for Phase A dispatch):** `Hexalith.CiCd/builds-version` remains at `v6.12.1` (sync to `v6.12.2` per CiCd ownership policy). EventStore's sibling working tree holds uncommitted doc/workflow edits and the historical `1.19.1` `DevelopmentRouteCatalogTransport.cs` archive restoration; Phase A dispatch targets committed `origin/main` SHA `d8f53d92d44596fe1648b54817a291f51ccb5826`.
+4. **Preserved gates:** Production eligibility stays **FAIL**, selected broker stays **null**, Candidate-02 stays **20/24 technical FAIL**, RabbitMQ stays deferred under **DW-28**, and both **Platform Story 4.17** and **EventStore Story 3.21** remain **in-progress** until the required hosted qualification, Phase B staging rehearsal, and AD-26/3.19 approval evidence exist.
 
 ## Kafka-only successor — 2026-11-26
 
