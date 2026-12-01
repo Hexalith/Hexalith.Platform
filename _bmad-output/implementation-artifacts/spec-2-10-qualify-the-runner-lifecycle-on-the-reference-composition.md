@@ -2,7 +2,7 @@
 title: '2.10 Qualify the runner lifecycle on the reference composition'
 type: 'feature'
 created: '2026-11-18'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: 'a2d746475d77202ddd31d09980857eba9bf6b157'
 review_loop_iteration: 0
