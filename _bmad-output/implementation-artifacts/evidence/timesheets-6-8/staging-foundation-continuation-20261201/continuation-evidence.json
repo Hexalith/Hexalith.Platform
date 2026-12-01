@@ -1,0 +1,233 @@
+{
+  "approvalGranted": false,
+  "checkpoint": {
+    "archivedAssessmentReproduced": true,
+    "checksumLedgerSha256": "1c4a42516bfc6e8f6d7776a3566f7f64b2b037c7138a957a194bcc286cf51387",
+    "commit": "1dfe5281760405ab2be131bfda6c79305660c1b8",
+    "sourcePinsVerified": true,
+    "verifiedEntries": 10
+  },
+  "dependencies": {
+    "4.1": {
+      "accepted": false,
+      "owner": "Administrator / Kubernetes maintenance",
+      "required": "Release Calico after the signed conditions are met, retain passing Calico postflight and separate Velero approval and postflight, then deliver signed V3, fresh Hop 2 gate, Hop 2 closeout and signed overall upgrade-result.json.",
+      "verified": "Hop 1 outcome, health, V2, gate and scoped recovery signatures verified. Calico conditional approval signature and bound ledgers verified. The Calico release gate is closed. The retained Hop 2 gate and whole-upgrade result are unsigned drafts."
+    },
+    "4.2": {
+      "accepted": true,
+      "verified": "Current main closeout bytes and the three pinned administration, registry authentication, and GC receipts match."
+    },
+    "4.27": {
+      "accepted": true,
+      "verified": "All eight historical acceptance signatures and cross-bindings verified. Fresh recovery remains a separate requirement."
+    },
+    "4.28": {
+      "accepted": false,
+      "matchingWorkloadClusterApiGroups": [],
+      "matchingWorkloadClusterNamespaces": [],
+      "owner": "Administrator / Rancher management owner",
+      "required": "After accepted 4.1, approve the exact private K3s/Rancher install and import scope, artifact verification, local-admin disable or sealed break-glass decision and named native certificate transition. Deliver signed import, access, workload preservation and fenced restore acceptance, including exact retained-authority removal and native readback."
+    },
+    "4.3": {
+      "accepted": false,
+      "deploymentUid": "7721f550-9873-487f-a617-e827b5c9f0c9",
+      "owner": "Administrator / Forgejo runner owner",
+      "pods": [
+        {
+          "name": "forgejo-runner-bc8b8dfc5-tml9f",
+          "node": "node1",
+          "privilegedContainers": [
+            "dind"
+          ]
+        }
+      ],
+      "required": "Approve the isolated host, egress, runner labels and jobs, credential custody and cache disposition. Deliver signed runner-relocation-result.json with external job and isolation proof, revocation, source removal, secure erasure and provider residual checks."
+    }
+  },
+  "foundationOwnerRequests": [
+    {
+      "decisionOrReceipt": "Name Administrator, shared infrastructure, environment deploy, application deploy and observer principals and bind their effective groups and inherited-grant evidence. Identify separate operators for edge, TLS, providers, canaries and withdrawal. After dependencies and inputs close, bind recovery, the exact stage and a finite approval window. Keep the application role unbound.",
+      "owner": "Platform Administrator and independent acceptance owner"
+    },
+    {
+      "decisionOrReceipt": "Select distinct staging and production mount paths and devices, designated production StorageClass and PriorityClass, supported XFS project quotas, staging capacity after reservations and independent Administrator/deputy encryption custody. Qualify actual provisioning and binding request identities. Supply digest-bound Redis TLS workload, ACL and persistent volumes, recovery targets and authenticated backup/restore, retention and RPO/RTO evidence.",
+      "owner": "Storage, scheduling, Redis, backup and security custody owners"
+    },
+    {
+      "decisionOrReceipt": "Supply effective Pod DNS path and narrow TCP/UDP 53 peers, bidirectional CNI enforcement and exact TLS service/client selectors, ports and supplemental network policy bytes. Decide replication, HA, monitoring, backup and custody flows. Approve provider and application resource inventories and environment ConfigMap ownership. Qualify a digest-pinned non-root CNI probe and name authorized writer, active measurer and observer.",
+      "owner": "Kubernetes/Calico, Platform environment and independent observer"
+    },
+    {
+      "decisionOrReceipt": "Approve the exact Traefik chart and image pair, release baseline, provider/RBAC delta, watched scope, listener binding, outage and withdrawal procedure. Approve the hostname, address, publication window, issuer/challenge, Secret custody and renewal. Supply exact Gateway and certificate manifests and canary qualification.",
+      "owner": "Edge, DNS and PKI owners"
+    },
+    {
+      "decisionOrReceipt": "For subsequent provider/runtime stages, bind supported Dapr chart, CRDs, images and components to the staging trust domain and certificate issuance, allowed caller triples, operations and scopes, trust rotation and expiry, distinct tokens and custody. Supply approved Story 4.15 secret delivery before the Story 4.16 runtime qualification.",
+      "owner": "Dapr, OpenBao and Platform security owners"
+    },
+    {
+      "decisionOrReceipt": "For Timesheets activation, supply the supported production catalog binding, dedicated TLS authority state, Gateway Erasure Root receipt, signed commit and independent participant readback, durable delivery and opening-generation/promotion proofs.",
+      "owner": "EventStore owner"
+    }
+  ],
+  "kind": "timesheets-6-8-staging-foundation-read-only-continuation",
+  "liveAcceptance": false,
+  "otherObservations": {
+    "binderServiceAccount": {
+      "name": "persistent-volume-binder",
+      "namespace": "kube-system",
+      "uid": "6f745133-bbd4-485a-9e52-6ad397194987"
+    },
+    "nodeLocalDns": {
+      "clusterDomain": "cluster.local",
+      "daemonSetUid": "874acc3b-b776-4995-8447-10f8d63f16ef",
+      "hostNetwork": true,
+      "ready": 1
+    },
+    "observedDaprAndGatewayCrds": [
+      {
+        "group": "dapr.io",
+        "name": "components.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "configurations.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "httpendpoints.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "mcpservers.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "resiliencies.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "subscriptions.dapr.io",
+        "scope": "Namespaced"
+      },
+      {
+        "group": "dapr.io",
+        "name": "workflowaccesspolicies.dapr.io",
+        "scope": "Namespaced"
+      }
+    ],
+    "priorityClasses": [
+      {
+        "name": "system-cluster-critical",
+        "value": 2000000000
+      },
+      {
+        "name": "system-node-critical",
+        "value": 2000001000
+      }
+    ],
+    "provisionerServiceAccount": {
+      "name": "localpv-provisioner",
+      "namespace": "kube-system",
+      "uid": "84fde424-f9f0-4903-bc7f-fcb9bb22a506"
+    },
+    "rawNodeAllocatable": {
+      "cpu": "31600m",
+      "ephemeral-storage": "959218776Ki",
+      "memory": "127653983951"
+    },
+    "remainingInputBoundary": "Observed CRD scope, existing shared storage paths, system priority classes and raw capacity leave the owner-approved RBAC inventory, production and staging reservations, storage devices and staging capacity open.",
+    "stagingNamespacesPresent": [],
+    "storageClasses": [
+      {
+        "basePaths": [
+          "/var/openebs/local"
+        ],
+        "default": false,
+        "name": "openebs-hostpath",
+        "provisioner": "openebs.io/local"
+      },
+      {
+        "basePaths": [
+          "/var/openebs/local"
+        ],
+        "default": true,
+        "name": "openebs-hostpath-retain",
+        "provisioner": "openebs.io/local"
+      }
+    ]
+  },
+  "platformMain": "4ae73c1e315e958f9e01c393ec947542d668ffb6",
+  "qualificationPending": [
+    "Platform staging foundation acceptance",
+    "EventStore production catalog binding",
+    "Timesheets deployment and Story 6.8 qualification"
+  ],
+  "resolvedCandidateFields": {
+    "network.dns.resolverAddresses": {
+      "evidence": "GET node1 kubelet configz clusterDNS and kube-system/nodelocaldns DaemonSet arguments and hostNetwork.",
+      "pending": "Observe the staging pod resolver and independently qualify Calico TCP/UDP 53 peers and both-direction enforcement.",
+      "value": [
+        "169.254.25.10"
+      ]
+    },
+    "storage.binderPrincipal": {
+      "evidence": "GET binder ServiceAccount, ClusterRoleBinding and active kube-controller-manager arguments.",
+      "pending": "Verify authenticated request identity and real staging binding against the exact admission policy.",
+      "source": "https://github.com/kubernetes/kubernetes/blob/v1.35.11/cmd/kube-controller-manager/app/core.go#L293-L314",
+      "value": "system:serviceaccount:kube-system:persistent-volume-binder"
+    },
+    "storage.provisionerPrincipal": {
+      "evidence": "GET kube-system/localpv-provisioner Deployment and its ServiceAccount.",
+      "pending": "Verify authenticated request identity and real staging provisioning against the exact admission policy.",
+      "value": "system:serviceaccount:kube-system:localpv-provisioner"
+    }
+  },
+  "status": "BLOCKED_NOT_FOR_EXECUTION",
+  "targetObservation": {
+    "context": "jpiquot@local",
+    "kubernetesVersion": "v1.35.11",
+    "observedAt": "2026-12-01T16:18:03Z",
+    "observedThrough": "2026-12-01T16:18:08Z",
+    "sameKubeSystemUidBeforeAndAfter": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "server": "https://192.168.1.30:6443",
+    "use": "Read-only inventory. A fresh target and separately verified stage-principal bindings are required for an approval package."
+  },
+  "timesheetsChartSource": {
+    "charts": {
+      "chart": {
+        "sourceKinds": [
+          "ConfigMap",
+          "Deployment",
+          "HTTPRoute",
+          "Service"
+        ],
+        "template": "eng/timesheets-deployment/chart/templates/application.yaml",
+        "templateSha256": "450bb7b5606300a97096db64309ddc229fba5b3adafef58ed143c8df5a2ac22c",
+        "tree": "7f1fb47546242f5c4a6e47399bc5d814e2e0f975"
+      },
+      "environment-chart": {
+        "sourceKinds": [
+          "Component",
+          "ConfigMap",
+          "Configuration",
+          "NetworkPolicy",
+          "Role",
+          "RoleBinding",
+          "ServiceAccount"
+        ],
+        "template": "eng/timesheets-deployment/environment-chart/templates/prerequisites.yaml",
+        "templateSha256": "656d8e67ac06b2a506be91eb0484d703c7bc382fbaeaa8edb0fb43c21475dbe4",
+        "tree": "6f215c2d072b4059c8dea23f5055f1d7448f5b45"
+      }
+    },
+    "commit": "680f363f67fc9e6609ab8a0b0081f684e2d98fc4",
+    "use": "Consumer chart kind inventory for owner review. The foundation RBAC inventory and separate identities for environment-chart objects remain owner decisions."
+  }
+}
