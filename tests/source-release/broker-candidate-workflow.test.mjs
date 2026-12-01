@@ -138,7 +138,7 @@ function fixture(overrides = {}, definition = job) {
   const profileObject = {
     profileId: 'kafka-only-1.19.2-v1',
     brokers: ['kafka'],
-    diagnosticVersion: 2,
+    diagnosticVersion: 3,
     runtime: { version: '1.19.2', componentsVersion: '1.19.2', cliVersion: '1.19.1' },
     sdk: { version: '1.19.1', repository: 'dapr/dotnet-sdk', commit: '70499eb50a5d24dd2511263feec23dac14077fc3' },
     requiredScenarios: scenarios,
@@ -163,7 +163,7 @@ def load_configuration(path, expected_sha256=None, allowed_brokers=None):
 `);
   writeFileSync(join(owner, 'tools/dapr_runtime_qualification.py'), `
 import json, os
-KAFKA_ONLY_1192_PROFILE = '${job.env.QUALIFICATION_PROFILE}'
+KAFKA_ONLY_1192_V2_PROFILE = '${job.env.QUALIFICATION_PROFILE}'
 def load_profile(path, root):
     if os.environ.get('FAKE_OWNER_PROFILE_REJECT'):
         raise ValueError('fixture owner profile refusal')
@@ -304,10 +304,10 @@ test('candidate workflow is a single manual read-only hosted Kafka Phase A job w
   assert.equal(job['runs-on'], 'ubuntu-24.04');
   assert.equal(job['timeout-minutes'], 40);
   assert.equal(job.env.EXPECTED_PLATFORM_REVISION, '${{ inputs.platform_revision }}');
-  assert.equal(job.env.EVENTSTORE_REVISION, 'd8f53d92d44596fe1648b54817a291f51ccb5826');
+  assert.equal(job.env.EVENTSTORE_REVISION, 'd118c1f86b53b1bc723fcecb7107335b993f5951');
   assert.equal(job.env.CONFIGURATION_SHA256, 'f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca');
-  assert.equal(job.env.PROFILE_SHA256, 'b7d623c28462732159b685663f61c5a815858a41ad0f0201c17be34f15fa7ab0');
-  assert.equal(job.env.QUALIFICATION_PROFILE, 'deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v1.json');
+  assert.equal(job.env.PROFILE_SHA256, '36c4c5b157e7931cba494ad2bf9b36b4b5a2ef2210d495aa58c1a435959c4265');
+  assert.equal(job.env.QUALIFICATION_PROFILE, 'deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v2.json');
   assert.equal(createHash('sha256').update(configuration).digest('hex'), job.env.CONFIGURATION_SHA256);
   assert.equal(job.steps[0].id, 'bootstrap');
   const checkout = job.steps.find(step => step.id === 'checkout');
@@ -398,6 +398,7 @@ const guards = [
   ['wrong Dapr SDK commit', { FAKE_SDK_COMMIT: '0'.repeat(40) }],
   ['extra broker scope', { FAKE_BROKERS: 'rabbitmq,kafka' }],
   ['wrong diagnosticVersion', { FAKE_DIAGNOSTIC_VERSION: '1' }],
+  ['superseded v1 diagnosticVersion', { FAKE_DIAGNOSTIC_VERSION: '2' }],
   ['incomplete scenario matrix', { FAKE_SCENARIO_DROP: '1' }],
   ['owner profile rejection', { FAKE_OWNER_PROFILE_REJECT: '1' }],
   ['owner configuration rejection', { FAKE_OWNER_CONFIG_REJECT: '1' }],
