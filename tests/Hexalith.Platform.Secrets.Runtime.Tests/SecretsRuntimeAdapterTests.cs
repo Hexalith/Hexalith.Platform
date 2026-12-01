@@ -295,6 +295,147 @@ public sealed class SecretsRuntimeAdapterTests
         (await adapter.RegisterAsync(intent, Fixtures.Now, retention, TestContext.Current.CancellationToken)).ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("changed-tenant")]
+    [InlineData("changed-command")]
+    [InlineData("changed-digest")]
+    public async Task AddPrivateReplay_ConflictingNonceReuseReturnsDeniedWithReplayConflictV1(string conflictKind)
+    {
+        PlatformSigningProfile profile = _configuration.ExpectedProfile!;
+        byte[] keyBytes = SHA256.HashData(Encoding.UTF8.GetBytes("test-hmac-key-material"));
+        var profiles = Substitute.For<IPlatformSigningProfileProvider>();
+        profiles.GetCurrent().Returns(profile);
+        var keys = Substitute.For<IPlatformHmacKeyProvider>();
+        keys.ResolveAsync(Arg.Any<PlatformHmacScope>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var scope = call.Arg<PlatformHmacScope>();
+                var metadata = new PlatformHmacKeyMetadata("k1", PlatformHmacKeyState.Active, Fixtures.Now.AddHours(-1), Fixtures.Now.AddHours(1), null);
+                return ValueTask.FromResult(new PlatformHmacKeyResolution(CustodyStatus.Succeeded, new PlatformHmacKeySnapshot(scope, metadata, keyBytes.ToArray())));
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_clock);
+        services.AddSingleton(profiles);
+        services.AddSingleton(keys);
+        services.AddSingleton<TrustedEnvelopeAuthenticator>();
+        services.AddPrivateReplay(_configuration, _invoker, _clock).ShouldBeNull();
+        services.ShouldNotContain(descriptor => descriptor.ServiceType == typeof(ITrustedEnvelopeReplayRegistrar));
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        TrustedEnvelopeAuthenticator authenticator = provider.GetRequiredService<TrustedEnvelopeAuthenticator>();
+        TrustedEnvelopeReplayVerifier verifier = provider.GetRequiredService<TrustedEnvelopeReplayVerifier>();
+
+        TrustedEnvelopeIdentity originalIdentity = EnvelopeIdentity("tenant-a", "logical-command-1", "fingerprint-1");
+        TrustedEnvelope originalEnvelope = (await authenticator.IssueAsync(originalIdentity, TimeSpan.FromMinutes(2), TestContext.Current.CancellationToken)).Envelope!;
+        TrustedEnvelopeReplayIntent originalIntent = ReplayIntentFor(originalEnvelope);
+
+        TrustedEnvelopeIdentity conflictingIdentity = conflictKind switch
+        {
+            "changed-tenant" => EnvelopeIdentity("tenant-b", "logical-command-1", "fingerprint-1"),
+            "changed-command" => EnvelopeIdentity("tenant-a", "logical-command-2", "fingerprint-1"),
+            _ => EnvelopeIdentity("tenant-a", "logical-command-1", "fingerprint-2"),
+        };
+        TrustedEnvelope unsignedConflict = originalEnvelope with { Identity = conflictingIdentity, Tag = string.Empty };
+        string conflictTag = Convert.ToHexStringLower(HMACSHA256.HashData(keyBytes, TrustedEnvelopeCodec.Delivery(unsignedConflict)));
+        TrustedEnvelope conflictingEnvelope = unsignedConflict with { Tag = conflictTag };
+
+        string originalProof = ReplayProof(originalIntent, Fixtures.Now, profile.ReplayRetention, 1);
+        _invoker.Reply = (_, method, _, _) => method is "query-replay" or "query-replay-first-seen" ? originalProof : null;
+
+        TrustedEnvelopeResult result = await verifier.VerifyForAdmissionAsync(conflictingEnvelope, conflictingIdentity, _ => Task.FromResult(true), TestContext.Current.CancellationToken);
+        result.Status.ShouldBe(CustodyStatus.Denied);
+        result.DenialCause.ShouldBe(TrustedEnvelopeDenialCause.ReplayConflictV1);
+        result.Envelope.ShouldBeNull();
+        _invoker.Calls.ShouldContain(call => call.Method == "query-replay-first-seen");
+        _invoker.Calls.ShouldNotContain(call => call.Method == "effect-replay");
+        _invoker.PrivateBindings.ShouldAllBe(binding => binding.App == _configuration.ReplayRegistrarReference && binding.Credential == _configuration.ReplayRegistrarCredentialReference);
+
+        _invoker.Reply = (_, method, _, _) => method == "query-replay-first-seen" ? ReplayProof(originalIntent, Fixtures.Now, profile.ReplayRetention, 2) : originalProof;
+        TrustedEnvelopeResult invalidFirstSeen = await verifier.VerifyForAdmissionAsync(conflictingEnvelope, conflictingIdentity, _ => Task.FromResult(true), TestContext.Current.CancellationToken);
+        invalidFirstSeen.Status.ShouldBe(CustodyStatus.Unavailable);
+        invalidFirstSeen.Envelope.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("mismatched-issuer")]
+    [InlineData("mismatched-nonce")]
+    [InlineData("invalid-revision")]
+    [InlineData("empty-tenant")]
+    [InlineData("empty-command")]
+    [InlineData("empty-key-version")]
+    [InlineData("empty-digest")]
+    [InlineData("empty-receipt")]
+    [InlineData("expired-retain-until")]
+    [InlineData("retain-not-after-first-seen")]
+    [InlineData("future-first-seen")]
+    [InlineData("stale-window")]
+    [InlineData("absent")]
+    [InlineData("unauthorized")]
+    public async Task ReplayFirstSeenLookup_RejectsMalformedStaleMismatchedAndAbsentProofs(string vector)
+    {
+        var adapter = new DaprReplayRegistrarAdapter(_configuration, _invoker, _clock);
+        var original = new TrustedEnvelopeReplayIntent("issuer", "nonce-1", "tenant-a", "command-1", "k1", new string('a', 64));
+        var conflicting = new TrustedEnvelopeReplayIntent("issuer", "nonce-1", "tenant-b", "command-2", "k1", new string('b', 64));
+        TimeSpan retention = TimeSpan.FromDays(7);
+
+        _invoker.Reply = (_, method, body, _) =>
+        {
+            method.ShouldBe("query-replay-first-seen");
+            JsonObject request = (JsonObject)JsonNode.Parse(body)!;
+            request["issuer"]!.GetValue<string>().ShouldBe("issuer");
+            request["deliveryNonce"]!.GetValue<string>().ShouldBe("nonce-1");
+            return ReplayProof(original, Fixtures.Now, retention, 1);
+        };
+        TrustedEnvelopeReplayReceipt? valid = await adapter.LookupFirstSeenAsync(conflicting, TestContext.Current.CancellationToken);
+        valid.ShouldNotBeNull();
+        valid.Intent.ShouldBe(original);
+        valid.SourceRevision.ShouldBe(1);
+        valid.ReceiptId.ShouldBe("receipt-1");
+
+        _invoker.Reply = (_, _, _, _) =>
+        {
+            JsonObject proof = (JsonObject)JsonNode.Parse(ReplayProof(original, Fixtures.Now, retention, 1))!;
+            switch (vector)
+            {
+                case "mismatched-issuer": proof["issuer"] = "other-issuer"; break;
+                case "mismatched-nonce": proof["deliveryNonce"] = "other-nonce"; break;
+                case "invalid-revision": proof["sourceRevision"] = 2; break;
+                case "empty-tenant": proof["targetTenantId"] = ""; break;
+                case "empty-command": proof["logicalCommandId"] = " "; break;
+                case "empty-key-version": proof["signingKeyVersion"] = ""; break;
+                case "empty-digest": proof["canonicalAndTagDigest"] = ""; break;
+                case "empty-receipt": proof["receiptId"] = ""; break;
+                case "expired-retain-until": proof["firstSeenAt"] = Fixtures.Now.AddDays(-8).ToString("O"); proof["retainUntil"] = Fixtures.Now.AddSeconds(-1).ToString("O"); break;
+                case "retain-not-after-first-seen": proof["retainUntil"] = Fixtures.Now.ToString("O"); break;
+                case "future-first-seen": proof["firstSeenAt"] = Fixtures.Now.AddSeconds(1).ToString("O"); break;
+                case "stale-window": proof["observedAt"] = Fixtures.Now.AddMinutes(-2).ToString("O"); proof["validUntil"] = Fixtures.Now.AddMinutes(-1).ToString("O"); break;
+                case "absent": proof["status"] = "absent"; break;
+                case "unauthorized": proof["authorized"] = false; break;
+            }
+            return proof.ToJsonString();
+        };
+        (await adapter.LookupFirstSeenAsync(conflicting, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ReplayFirstSeenLookup_DeniedMissingOrUnboundCredentialMakesNoCallAndReturnsNull()
+    {
+        var intent = new TrustedEnvelopeReplayIntent("issuer", "nonce-1", "tenant-a", "command-1", "k1", new string('a', 64));
+        PrivateReplayCredentialBinding captured = PrivateReplayCredentialBinding.TryCapture("replay-app", "file:/mounted/replay", 1)!;
+        var denied = new DaprReplayRegistrarAdapter(_configuration, _invoker, _clock, captured.AsStale());
+        (await denied.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+
+        var missingCredential = new DaprReplayRegistrarAdapter(_configuration with { ReplayRegistrarCredentialReference = null }, _invoker, _clock);
+        (await missingCredential.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        _invoker.Calls.ShouldBeEmpty();
+
+        ISecretsDaprInvoker unbound = Substitute.For<ISecretsDaprInvoker>();
+        var unboundAdapter = new DaprReplayRegistrarAdapter(_configuration, unbound, _clock);
+        (await unboundAdapter.LookupFirstSeenAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        await unbound.DidNotReceive().InvokeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Compromise_NamesMirrorOrSubscriptionRatherThanTheCredential()
     {
@@ -471,4 +612,37 @@ public sealed class SecretsRuntimeAdapterTests
     private static string ReplayProof(TrustedEnvelopeReplayIntent intent, DateTimeOffset firstSeen, TimeSpan retention, long revision) => $$"""
         {"issuer":"{{intent.Issuer}}","deliveryNonce":"{{intent.DeliveryNonce}}","targetTenantId":"{{intent.TargetTenantId}}","logicalCommandId":"{{intent.LogicalCommandId}}","signingKeyVersion":"{{intent.SigningKeyVersion}}","canonicalAndTagDigest":"{{intent.CanonicalAndTagDigest}}","firstSeenAt":"{{firstSeen:O}}","retainUntil":"{{firstSeen.Add(retention):O}}","sourceRevision":{{revision}},"receiptId":"receipt-1"}
         """;
+
+    private TrustedEnvelopeIdentity EnvelopeIdentity(string tenantId, string logicalCommandId, string fingerprint) => new(
+        1,
+        _configuration.ProfileVersion!,
+        _configuration.Issuer!,
+        new(TrustedPrincipalKind.User, tenantId, "actor-a", "party-a", 1, "current-roles", null, null, null, null),
+        "Contracts.EditProposal",
+        "EditProposal",
+        tenantId,
+        "interaction-a",
+        "correlation",
+        "cause",
+        [tenantId, "User", "actor-a", "EditProposal", "client-key"],
+        fingerprint,
+        "digest-v1",
+        _configuration.Audience!,
+        logicalCommandId);
+
+    private static TrustedEnvelopeReplayIntent ReplayIntentFor(TrustedEnvelope envelope)
+    {
+        byte[] canonical = TrustedEnvelopeCodec.Delivery(envelope);
+        byte[] tag = Convert.FromHexString(envelope.Tag);
+        byte[] complete = new byte[canonical.Length + tag.Length];
+        canonical.CopyTo(complete, 0);
+        tag.CopyTo(complete, canonical.Length);
+        return new TrustedEnvelopeReplayIntent(
+            envelope.Identity.Issuer,
+            envelope.DeliveryNonce,
+            envelope.Identity.TargetTenantId,
+            envelope.Identity.LogicalCommandId,
+            envelope.SigningKeyVersion,
+            Convert.ToHexString(SHA256.HashData(complete)));
+    }
 }

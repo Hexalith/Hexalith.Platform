@@ -148,6 +148,7 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
     private readonly SecretsDaprSession _session;
     private readonly string? _credentialReference;
     private readonly bool _credentialDenied;
+    private readonly bool _credentialBound;
 
     /// <summary>Creates the transport adapter. A captured credential is supplied only through the internal constructor.</summary>
     public DaprReplayRegistrarAdapter(SecretsRuntimeConfiguration configuration, ISecretsDaprInvoker invoker, TimeProvider? clock = null)
@@ -161,6 +162,7 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
         _session = new(invoker, configuration.CallTimeout ?? TimeSpan.Zero, clock ?? TimeProvider.System);
         _credentialReference = credential?.Reference ?? configuration.ReplayRegistrarCredentialReference;
         _credentialDenied = credential is { IsCurrent: false };
+        _credentialBound = invoker is ISecretsCredentialBoundDaprInvoker;
     }
 
     /// <inheritdoc/>
@@ -174,6 +176,26 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
         if (!SecretsProof.Absent(current.Proof, body, _configuration.ReplayRegistrarReference, "query-replay", _session.Clock.GetUtcNow())) { return null; }
         SecretsCall created = await _session.CallPrivateAsync(_configuration.ReplayRegistrarReference, "runtime.replayRegistrarReference", _credentialReference, "runtime.replayRegistrarCredentialReference", "effect-replay", body, cancellationToken).ConfigureAwait(false);
         return created.Unavailable ? null : Receipt(created.Proof, intent, evaluatedAt, retention);
+    }
+
+    /// <inheritdoc/>
+    public async Task<TrustedEnvelopeReplayReceipt?> LookupFirstSeenAsync(TrustedEnvelopeReplayIntent intent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(intent);
+        if (_credentialDenied || !_credentialBound
+            || !SecretsProvisioning.IsDaprApplicationId(_configuration.ReplayRegistrarReference)
+            || !SecretsProvisioning.IsReference(_credentialReference)
+            || _configuration.CallTimeout is not { } timeout || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30)
+            || !SecretsProvisioning.IsReference(intent.Issuer)
+            || !SecretsProvisioning.IsReference(intent.DeliveryNonce))
+        { return null; }
+        var body = new JsonObject
+        {
+            ["issuer"] = intent.Issuer,
+            ["deliveryNonce"] = intent.DeliveryNonce,
+        };
+        SecretsCall proof = await _session.CallPrivateAsync(_configuration.ReplayRegistrarReference, "runtime.replayRegistrarReference", _credentialReference, "runtime.replayRegistrarCredentialReference", "query-replay-first-seen", body, cancellationToken).ConfigureAwait(false);
+        return proof.Unavailable ? null : FirstSeenReceipt(proof.Proof, intent, _session.Clock.GetUtcNow());
     }
 
     /// <inheritdoc/>
@@ -217,6 +239,36 @@ public sealed class DaprReplayRegistrarAdapter : ITrustedEnvelopeReplayRegistrar
             catch (ArgumentOutOfRangeException) { return null; }
         }
         return new TrustedEnvelopeReplayReceipt(intent, firstSeen.Value, retainUntil.Value, 1, SecretsProof.Text(proof, "receiptId")!);
+    }
+
+    private static TrustedEnvelopeReplayReceipt? FirstSeenReceipt(JsonObject? proof, TrustedEnvelopeReplayIntent intent, DateTimeOffset now)
+    {
+        if (proof is null
+            || SecretsProof.Flag(proof, "authorized") is false
+            || SecretsProof.SameText(proof, "status", "absent")
+            || !SecretsProof.SameText(proof, "issuer", intent.Issuer)
+            || !SecretsProof.SameText(proof, "deliveryNonce", intent.DeliveryNonce)
+            || SecretsProof.Integer(proof, "sourceRevision") != 1)
+        { return null; }
+        if ((proof.ContainsKey("observedAt") || proof.ContainsKey("validUntil") || proof.ContainsKey("proofValidUntil"))
+            && !SecretsProof.Fresh(proof, now))
+        { return null; }
+        string? targetTenantId = SecretsProof.Text(proof, "targetTenantId");
+        string? logicalCommandId = SecretsProof.Text(proof, "logicalCommandId");
+        string? signingKeyVersion = SecretsProof.Text(proof, "signingKeyVersion");
+        string? canonicalAndTagDigest = SecretsProof.Text(proof, "canonicalAndTagDigest");
+        string? receiptId = SecretsProof.Text(proof, "receiptId");
+        if (!SecretsProvisioning.IsReference(targetTenantId) || !SecretsProvisioning.IsReference(logicalCommandId)
+            || !SecretsProvisioning.IsReference(signingKeyVersion) || !SecretsProvisioning.IsReference(canonicalAndTagDigest)
+            || !SecretsProvisioning.IsReference(receiptId))
+        { return null; }
+        DateTimeOffset? firstSeen = SecretsProof.Instant(proof, "firstSeenAt");
+        DateTimeOffset? retainUntil = SecretsProof.Instant(proof, "retainUntil");
+        if (firstSeen is null || retainUntil is null || firstSeen.Value == default
+            || firstSeen.Value > now || retainUntil.Value <= firstSeen.Value || retainUntil.Value <= now)
+        { return null; }
+        var originalIntent = new TrustedEnvelopeReplayIntent(intent.Issuer, intent.DeliveryNonce, targetTenantId!, logicalCommandId!, signingKeyVersion!, canonicalAndTagDigest!);
+        return new TrustedEnvelopeReplayReceipt(originalIntent, firstSeen.Value, retainUntil.Value, 1, receiptId!);
     }
 }
 

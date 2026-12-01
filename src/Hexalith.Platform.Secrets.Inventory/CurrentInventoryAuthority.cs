@@ -16,30 +16,41 @@ public sealed class CurrentInventoryAuthority(
     JsonArray permittedReferences,
     TimeProvider clock) : IDaprPlatformHmacAuthority
 {
+    private static readonly TimeSpan MaximumCallTimeout = TimeSpan.FromSeconds(30);
+
     /// <inheritdoc/>
     public PlatformSigningProfile? GetCurrentProfile(string profileReference)
     {
-        if (configuration.ExpectedProfile is null || profileReference != configuration.ProfileReference
+        if (!TryGetCallTimeout(out TimeSpan timeout)
+            || configuration.ExpectedProfile is null || profileReference != configuration.ProfileReference
             || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)) { return null; }
+        using var budget = new CancellationTokenSource(timeout);
+        CancellationToken budgetToken = budget.Token;
         try
         {
-            Task<CurrentHmacTrust?> pending = Task.Run(() => independentTrust.ReadAsync(null, null, CancellationToken.None));
+            Task<CurrentHmacTrust?> pending = Task.Run(() => independentTrust.ReadAsync(null, null, budgetToken));
             _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            CurrentHmacTrust? current = pending.WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+            CurrentHmacTrust? current = pending.WaitAsync(timeout).GetAwaiter().GetResult();
             return Current(current) ? current!.Profile : null;
         }
-        catch (Exception) { return null; }
+        catch (Exception)
+        {
+            budget.Cancel();
+            return null;
+        }
     }
 
     /// <inheritdoc/>
     public async ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
     {
-        if (scope is null || !scope.IsValid || authorityReference != configuration.CurrentInventoryAuthorityReference
+        if (!TryGetCallTimeout(out TimeSpan timeout)
+            || scope is null || !scope.IsValid || authorityReference != configuration.CurrentInventoryAuthorityReference
             || string.IsNullOrWhiteSpace(configuration.ProviderBinding) || string.IsNullOrWhiteSpace(configuration.HmacCredentialReference)
             || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)
             || configuration.ProfileReference is not { } profileReference) { return null; }
+        cancellationToken.ThrowIfCancellationRequested();
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(TimeSpan.FromSeconds(30));
+        budget.CancelAfter(timeout);
         try
         {
             CurrentHmacTrust? profileTrust = await independentTrust.ReadAsync(null, null, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
@@ -53,17 +64,17 @@ public sealed class CurrentInventoryAuthority(
             if (!SecretName(secretReference) || !Reference(secretField)) { return null; }
             // Dapr prepends enginePath/data; only the metadata reader receives the qualified provider path.
             string metadataReference = "ext-secrets-1-isolated/" + secretReference;
-            NativeEnrollment? tenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).ConfigureAwait(false);
+            NativeEnrollment? tenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
             if (tenant is not { Active: true } || tenant.TenantId != scope.TenantId) { return null; }
-            JsonObject? metadata = await sources.MetadataAsync(metadataReference, budget.Token).ConfigureAwait(false);
+            JsonObject? metadata = await sources.MetadataAsync(metadataReference, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
             DaprPlatformHmacInventory? result = Map(metadata, allowed, scope, version, tenant.Revision);
             if (result is null) { return null; }
             CurrentHmacTrust? keyTrust = await independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
             if (!Current(keyTrust) || keyTrust!.Profile != profileTrust!.Profile) { return null; }
             result = result with { Revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(result.Revision + "\n" + keyTrust.Revision))) };
             // Observe both sources again; a changed native revision or backend document cannot release a stale reference.
-            JsonObject? after = await sources.MetadataAsync(metadataReference, budget.Token).ConfigureAwait(false);
-            NativeEnrollment? currentTenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).ConfigureAwait(false);
+            JsonObject? after = await sources.MetadataAsync(metadataReference, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
+            NativeEnrollment? currentTenant = await sources.EnrollmentAsync(scope.TenantId, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
             CurrentHmacTrust? currentTrust = await independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token).WaitAsync(budget.Token).ConfigureAwait(false);
             if (tenant != currentTenant || !JsonNode.DeepEquals(metadata, after)
                 || !Current(currentTrust) || currentTrust!.Profile != keyTrust.Profile || currentTrust.Revision != keyTrust.Revision
@@ -74,6 +85,18 @@ public sealed class CurrentInventoryAuthority(
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception) { return null; }
+    }
+
+    private bool TryGetCallTimeout(out TimeSpan timeout)
+    {
+        if (configuration.CallTimeout is { } configured && configured > TimeSpan.Zero && configured <= MaximumCallTimeout)
+        {
+            timeout = configured;
+            return true;
+        }
+
+        timeout = default;
+        return false;
     }
 
     private bool Current(CurrentHmacTrust? proof)

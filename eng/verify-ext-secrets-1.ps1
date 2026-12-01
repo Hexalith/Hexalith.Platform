@@ -130,6 +130,74 @@ if ($null -eq $runtimeAssembly -or [int]$runtimeAssembly.total -le 0 -or [int]$r
 foreach ($class in @('Hexalith.Platform.Secrets.Runtime.Tests.SecretsRuntimeAdapterTests', 'Hexalith.Platform.Secrets.Runtime.Tests.SecretsAuthorityFailureTests', 'Hexalith.Platform.Secrets.Runtime.Tests.QualificationHostTests', 'Hexalith.Platform.Secrets.Runtime.Tests.ObserverJournalDurabilityTests')) {
     if (@($runtimeExecuted | Where-Object { $_.type -eq $class }).Count -eq 0) { throw "Required runtime/host class did not execute: $class" }
 }
+function Invoke-LocalSecretsXunitSuite {
+    param(
+        [Parameter(Mandatory)][string]$SuiteLabel,
+        [Parameter(Mandatory)][string]$ProjectRelativePath,
+        [Parameter(Mandatory)][string]$AssemblyName,
+        [Parameter(Mandatory)][string]$EvidencePrefix,
+        [Parameter(Mandatory)][string[]]$SuiteClasses
+    )
+    $suiteProject = Join-Path $root $ProjectRelativePath
+    $suiteBuildLog = Join-Path $EvidenceDirectory "$EvidencePrefix-build.log"
+    $suiteTestLog = Join-Path $EvidenceDirectory "$EvidencePrefix-tests.log"
+    $suiteXmlPath = Join-Path $EvidenceDirectory "$EvidencePrefix-tests.xml"
+    if (Test-Path -LiteralPath $suiteXmlPath) { Remove-Item -LiteralPath $suiteXmlPath -Force }
+    $suiteBuildArgs = @($buildArgs)
+    $suiteBuildArgs[1] = $suiteProject
+    & dotnet @suiteBuildArgs *> $suiteBuildLog
+    if ($LASTEXITCODE -ne 0) { throw "Local $SuiteLabel build failed; see $suiteBuildLog" }
+    $suiteBuildOutput = Get-Content -LiteralPath $suiteBuildLog -Raw
+    if ($suiteBuildOutput -notmatch '(?m)^\s*0 Warning\(s\)\s*$' -or $suiteBuildOutput -notmatch '(?m)^\s*0 Error\(s\)\s*$') {
+        throw "Local $SuiteLabel build was not warning/error free; see $suiteBuildLog"
+    }
+    $suiteAssemblyPath = Join-Path $ArtifactsDirectory "bin/$AssemblyName/debug/$AssemblyName.dll"
+    & dotnet $suiteAssemblyPath -result-xml $suiteXmlPath *> $suiteTestLog
+    if ($LASTEXITCODE -ne 0) { throw "Local $SuiteLabel tests failed; see $suiteTestLog" }
+    [xml]$suiteResults = Get-Content -Raw $suiteXmlPath
+    $suiteAssembly = $suiteResults.assemblies.assembly
+    $suiteExecuted = @($suiteResults.SelectNodes('//test'))
+    if ($null -eq $suiteAssembly -or [int]$suiteAssembly.total -le 0 -or [int]$suiteAssembly.passed -ne [int]$suiteAssembly.total -or [int]$suiteAssembly.failed -ne 0 -or [int]$suiteAssembly.errors -ne 0 -or [int]$suiteAssembly.skipped -ne 0 -or [int]$suiteAssembly.'not-run' -ne 0 -or $suiteExecuted.Count -ne [int]$suiteAssembly.total -or @($suiteExecuted | Where-Object { $_.result -ne 'Pass' }).Count -ne 0) {
+        throw "Local $SuiteLabel XML contains missing, failed, skipped or unrun tests."
+    }
+    foreach ($class in $SuiteClasses) {
+        if (@($suiteExecuted | Where-Object { $_.type -eq $class }).Count -eq 0) { throw "Required $SuiteLabel class did not execute: $class" }
+    }
+    return @{
+        Passed = [int]$suiteAssembly.passed
+        XmlSha256 = (Get-FileHash $suiteXmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+$authoritySuite = Invoke-LocalSecretsXunitSuite `
+    -SuiteLabel 'secrets authority' `
+    -ProjectRelativePath 'tests/Hexalith.Platform.Secrets.Authority.Tests/Hexalith.Platform.Secrets.Authority.Tests.csproj' `
+    -AssemblyName 'Hexalith.Platform.Secrets.Authority.Tests' `
+    -EvidencePrefix 'authority' `
+    -SuiteClasses @(
+        'Hexalith.Platform.Secrets.Authority.Tests.AdministratorChannelTests',
+        'Hexalith.Platform.Secrets.Authority.Tests.AuthorityEvaluatorTests',
+        'Hexalith.Platform.Secrets.Authority.Tests.AuthorityHttpTests',
+        'Hexalith.Platform.Secrets.Authority.Tests.AuthorityRepositoryTests')
+$inventorySuite = Invoke-LocalSecretsXunitSuite `
+    -SuiteLabel 'secrets inventory' `
+    -ProjectRelativePath 'tests/Hexalith.Platform.Secrets.Inventory.Tests/Hexalith.Platform.Secrets.Inventory.Tests.csproj' `
+    -AssemblyName 'Hexalith.Platform.Secrets.Inventory.Tests' `
+    -EvidencePrefix 'inventory' `
+    -SuiteClasses @(
+        'Hexalith.Platform.Secrets.Inventory.Tests.IndependentHmacTrustTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryAuthorityTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryBoundaryTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryHttpTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventorySourceTransportTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryWorkloadTokenTests')
+$secretsCustodySuite = Invoke-LocalSecretsXunitSuite `
+    -SuiteLabel 'secrets custody' `
+    -ProjectRelativePath 'tests/Hexalith.Platform.Secrets.Custody.Tests/Hexalith.Platform.Secrets.Custody.Tests.csproj' `
+    -AssemblyName 'Hexalith.Platform.Secrets.Custody.Tests' `
+    -EvidencePrefix 'secrets-custody' `
+    -SuiteClasses @(
+        'Hexalith.Platform.Secrets.Custody.Tests.CustodyTests',
+        'Hexalith.Platform.Secrets.Custody.Tests.PermittedReferencesStartupTests')
 $pythonLog = Join-Path $EvidenceDirectory 'python-tests.log'
 & python3 -m unittest discover -s (Join-Path $PSScriptRoot 'ext-secrets-1') -p 'test_*.py' *> $pythonLog
 if ($LASTEXITCODE -ne 0) { throw "Local qualification/packet regressions failed; see $pythonLog" }
@@ -139,6 +207,9 @@ if ($LASTEXITCODE -ne 0) { throw "Local qualification/packet regressions failed;
     ModelReportSha256 = $modelReportSha256; ModelReportPath = $modelReportPath
     NativePassed = $nativePassed; NativeEvidence = $nativeEvidence
     RuntimePassed = [int]$runtimeAssembly.passed; RuntimeXmlSha256 = (Get-FileHash $runtimeXmlPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    AuthorityPassed = $authoritySuite.Passed; AuthorityXmlSha256 = $authoritySuite.XmlSha256
+    InventoryPassed = $inventorySuite.Passed; InventoryXmlSha256 = $inventorySuite.XmlSha256
+    SecretsCustodyPassed = $secretsCustodySuite.Passed; SecretsCustodyXmlSha256 = $secretsCustodySuite.XmlSha256
     Total = [int]$assembly.total
     Passed = [int]$assembly.passed; BuildArguments = $buildArgs; TestArguments = $testArgs
     XmlSha256 = (Get-FileHash $xmlPath -Algorithm SHA256).Hash.ToLowerInvariant()

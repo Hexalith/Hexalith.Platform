@@ -1,0 +1,68 @@
+{
+  "story": "4.2",
+  "actionItem": "G3-D2",
+  "attemptId": "20261201t113720z-g3d2-keycloak-recovery",
+  "phase": "post-closure",
+  "capturedAt": "2026-12-01T11:37:21.332156+00:00",
+  "testSessionId": "24ca5c3c-ca2f-4f84-b7ef-1c73e8be15c5",
+  "qualificationScope": "isolated-client-session",
+  "collector": {
+    "sourceCommit": "001bec250eccc5b7968c4d06c2c706272a626149",
+    "sha256": {
+      "keycloak_recovery_check.py": "8307662f873f7601da9368c24d4ad5711871e5b7cc1a3682068cd89093982c7a",
+      "evidence.py": "75ac10c9b9008b13ed7c2b73ded156b3de48e60dd8fbbaa3fc8cdebc1a756906"
+    },
+    "exitCode": 0
+  },
+  "isolation": {
+    "environmentVariables": [
+      "LC_CTYPE",
+      "PATH",
+      "PWD"
+    ],
+    "environmentIsolated": true,
+    "publicOidcBlockedInSession": true,
+    "publicOidcBlockScope": "process-local",
+    "filesystemSandbox": "bubblewrap",
+    "ordinaryHomeAbsent": true,
+    "ordinaryKubeconfigAbsent": true,
+    "hostCustodyDirectoryAbsent": true,
+    "onlyRecoveryCredentialInInput": true,
+    "recoveryCredentialReadOnlyMount": true,
+    "isolatedWorkingDirectory": true,
+    "hostNetworkNamespaceShared": true
+  },
+  "transport": {
+    "loopback": "127.0.0.1:38080",
+    "target": "keycloak/svc/keycloak:8080",
+    "nativeContext": "jpiquot@local",
+    "loopbackListenerVerified": true,
+    "operatorAuthentication": "ordinary native kubeconfig outside the recovery client"
+  },
+  "checks": {
+    "recoveryTokenHttpStatus": 200,
+    "adminRealmReadHttpStatus": 200,
+    "requiredRealmsObserved": [
+      "master",
+      "tache"
+    ],
+    "namedAdministratorPresent": true,
+    "wrongSecretHttpStatus": 401
+  },
+  "result": "pass",
+  "waiver": {
+    "status": "approved",
+    "approvedBy": "Administrator",
+    "approvedOn": "2026-12-01",
+    "approvalSource": "explicit approval in conversation",
+    "wording": "For G3-D2, accept the 2026-12-01 post-closure Keycloak recovery check with the loopback transport opened using the Administrator’s ordinary native kubeconfig outside the isolated recovery client. Waive fresh pre-closure collection with the patched collector and retain the October pre-closure measurement as historical evidence.",
+    "scope": [
+      "ordinary native credential opened the transport",
+      "fresh collection covers post-closure only"
+    ]
+  },
+  "protectedEvidenceSha256": {
+    "recovery-result.json": "a42f48ef194704494e3d0f8bbfaf35b411e011402f837541b22514f92a4ba0a4",
+    "isolation.json": "b5aaa07c9fc57df3a09c31f4b2d07eb92b8341099c969be7ba800ca2cc1e22ca"
+  }
+}
