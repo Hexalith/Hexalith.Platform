@@ -25,6 +25,12 @@ On 2026-09-28, namespace `forgejo-runner` enforced Pod Security `privileged`. `D
 
 The target must be a separate machine or VM that is not `node1`, is not a Kubernetes node for the designated application cluster, and is shared with no staging/production deployment executor or module-code sandbox.
 
+### Requested placement change
+
+The requested runner host is `192.168.1.30`, which is also the designated Kubernetes node `node1`. Evaluate a same-host runner by identifying the required Forgejo jobs and qualifying a build setup without privileged Docker-in-Docker, host container-runtime sockets, or Kubernetes access. The current G1 placement requirement calls for a separate host. The same-host design needs a revised G1 acceptance rule and measured job and isolation evidence before cutover. [AR-59](../planning-artifacts/epics.md#additional-requirements)
+
+Hexalith.Folders is the first repository inspected for same-host qualification. Its checked-in GitHub Actions CI uses .NET 11 and delegates integration tests to the pinned Hexalith.Builds workflow, which runs full `dapr init` with a Docker engine. Its nightly Forgejo smoke test uses Docker to create a disposable network and start test containers. The inspected jobs do not declare privileged mode, a host runtime socket mount, or access to Kubernetes. The container image gate uses .NET SDK `PublishContainer` to write local archives. A same-host trial needs to exercise the Dapr integration and nightly smoke tests against a dedicated rootless engine. The checkout has no separate `.forgejo` workflow definitions, so live Forgejo workflow compatibility remains unverified. [Folders CI](../../references/Hexalith.Folders/.github/workflows/ci.yml) · [Nightly workflow](../../references/Hexalith.Folders/.github/workflows/nightly-drift.yml) · [Image gate](../../references/Hexalith.Folders/tests/tools/run-container-image-gates.ps1)
+
 ## Administrator decisions and external dependencies
 
 Before cutover, the Administrator must provide and approve:
@@ -114,6 +120,14 @@ Expanded the Story 4.3 engineering and verification toolkit under `eng/runner-re
 Executed `collect_source.py` read-only against `jpiquot@local` and recorded the unsigned sanitized snapshot at [2026-12-01 read-only observation](evidence/epic-4/4-3/20261201t1309z-read-only-observation/source-observation.json). It confirms `Deployment/forgejo-runner` (`uid: 7721f550-9873-487f-a617-e827b5c9f0c9`, updated `resourceVersion: 53619130`, running pod `forgejo-runner-bc8b8dfc5-tml9f`) still runs privileged `dind` on `node1` (`192.168.1.30`), references ConfigMap `forgejo-runner-config` and Secret `forgejo-runner-credentials`, has cluster `serviceSubnet: 10.233.0.0/18` and `podSubnet: 10.233.64.0/18`, has no `snapshot.storage.k8s.io` APIs, and inherits Calico policy permissions via shared `ClusterRoleBinding/calico-tiered-policy-passthrough` (`system:authenticated`) rather than runner-only RBAC. All 39 unit tests in `eng/runner-relocation/` pass.
 
 No live mutation was performed. Operational execution remains blocked on external dependencies and Administrator approvals (separate non-cluster host/VM, all five Administrator decision groups, Forgejo runner registration/job census, external enrollment and job matrix, in-job isolation proof, cutover, revocation, secure storage erasure with provider residual checks, source removal, and signed final result). All operational checkboxes remain open and Story 4.3 remains `in-progress`.
+
+## Local verification follow-up
+
+The source observer now restricts Kubernetes query shapes and flags role bindings with mixed subjects as shared. The signed verifier binds isolation probes to the exact attempt, job, endpoint, address family and mechanism. Proxy denials require matching audit evidence. The final gate checks completed source rereads, exact credential and volume inventories, deletion receipt lineage and post-removal readback by resource name and UID. [Runner relocation runbook](../../eng/runner-relocation/README.md)
+
+All 44 focused tests passed with `run-with-temp python3 -B -m unittest discover -s eng/runner-relocation -p 'test_*.py'`. The suite covers all four signed bundle stages and refusal cases for changed paths, shared RBAC, stale checkpoints, source drift and incomplete removal evidence. HTTP(S) CONNECT is the supported proxy probe. Any concrete SOCKS or unsupported tunnel path requires a mechanism-specific check before cutover.
+
+Story 4.3 remains `in-progress`. The first operational dependency is an Administrator-approved host or VM outside the cluster and the five signed decision groups. An operator must then collect a fresh source identity and Forgejo job census for the live attempt. All live acceptance criteria remain pending.
 
 ## Review Triage Log
 

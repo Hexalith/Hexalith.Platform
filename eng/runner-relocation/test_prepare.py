@@ -1,6 +1,8 @@
 """Failure-mode checks for local runner relocation preparation; no operational proof."""
 import copy
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +11,7 @@ import stat
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import prepare
 
@@ -23,7 +26,8 @@ class SourceCheckpointTests(unittest.TestCase):
                            'resourceVersion': '20', 'configSha256': 'b' * 64,
                            'podTemplateSha256': 'c' * 64},
             'registeredRunnerId': 'fixture-runner', 'runnerConfigSha256': 'd' * 64}
-        common = {'story': '4.3', 'attemptId': 'fixture-attempt', 'expiresAt': self.time(120)}
+        common = {'schemaVersion': 1, 'story': '4.3', 'attemptId': 'fixture-attempt',
+                  'expiresAt': self.time(120), 'accepted': True}
         self.baseline = {**common, 'capturedAt': self.time(-180), 'source': self.source}
         self.decisions = {**common, 'capturedAt': self.time(-90), 'accepted': True,
             'sourceBaselineSha256': 'e' * 64, 'approvedPhases': list(prepare.PHASES),
@@ -285,7 +289,8 @@ class CustodyTests(unittest.TestCase):
             'registeredRunnerId': 'runner-1',
             'runnerConfigSha256': 'd' * 64,
         }
-        common = {'story': '4.3', 'attemptId': 'cli-attempt', 'expiresAt': (now + timedelta(seconds=300)).isoformat()}
+        common = {'schemaVersion': 1, 'story': '4.3', 'attemptId': 'cli-attempt',
+                  'expiresAt': (now + timedelta(seconds=300)).isoformat(), 'accepted': True}
         baseline = {**common, 'capturedAt': (now - timedelta(seconds=120)).isoformat(), 'source': source}
 
         def write_signed(name, obj):
@@ -348,7 +353,34 @@ class CustodyTests(unittest.TestCase):
         self.assertEqual('passed', payload['signatureVerification'])
         self.assertEqual(prepare.file_digest(trust), payload['allowedSignersSha256'])
         self.assertEqual(prepare.file_digest(tool), payload['signatureVerifierSha256'])
+        self.assertEqual(
+            {name: prepare.file_digest(path) for name, path in (
+                ('baseline', p_base), ('decisions', p_dec), ('checkpoint', p_cp),
+            )},
+            payload['verifiedRecordSha256'],
+        )
         self.assertFalse(payload['mutationAuthorized'])
+
+        original_digest = prepare.file_digest
+        trust_digests = iter((original_digest(trust), '0' * 64))
+
+        def drifting_digest(path):
+            return next(trust_digests) if Path(path) == trust else original_digest(path)
+
+        with mock.patch.object(sys, 'argv', cmd[1:]), mock.patch.object(
+            prepare, 'file_digest', side_effect=drifting_digest,
+        ), redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+            prepare.main()
+        self.assertEqual(2, failure.exception.code)
+        self.assertEqual('', stdout.getvalue())
+
+        with mock.patch.object(sys, 'argv', cmd[1:]), mock.patch.object(
+            prepare, 'datetime', wraps=datetime,
+        ) as clock, redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
+            clock.now.side_effect = (now, now + timedelta(seconds=55))
+            prepare.main()
+        self.assertEqual(2, failure.exception.code)
+        self.assertEqual('', stdout.getvalue())
 
         # Expired checkpoint fails closed with exit 2
         expired_cp = copy.deepcopy(checkpoint)

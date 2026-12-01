@@ -23,6 +23,11 @@ import prepare
 
 OCI_DIGEST_RE = re.compile(r'sha256:[0-9a-f]{64}')
 ALLOWED_KUBECTL_VERBS = {'get', 'auth', 'api-resources', 'config', 'version'}
+GET_RESOURCES = {
+    'namespace', 'nodes', 'deployment', 'pods', 'serviceaccount', 'rolebinding',
+    'role', 'clusterrolebinding', 'pvc', 'pv', 'service', 'configmap',
+}
+SERVER_PROJECTION = ('config', 'view', '--minify', '-o', 'jsonpath={.clusters[0].cluster.server}')
 SECRET_TOKEN_SPLIT_RE = re.compile(r'[,/.=:]')
 
 
@@ -42,14 +47,21 @@ def _validate_kubectl_args(args):
     prepare.require(verb in ALLOWED_KUBECTL_VERBS, 'non-readonly-kubectl-verb-refused')
     prepare.require(not any(_arg_is_raw_flag(a) for a in args), 'raw-kubectl-query-refused')
     prepare.require(not any(_arg_references_secret(a) for a in args), 'secret-query-refused')
+    if verb == 'get':
+        prepare.require(len(args) >= 4 and args[1] in GET_RESOURCES and tuple(args[-2:]) == ('-o', 'json'),
+                        'unapproved-kubectl-resource-query')
+        selector = args[2:-2]
+        if selector and not selector[0].startswith('-'):
+            prepare.require(prepare.identifier(selector[0]), 'unapproved-kubectl-resource-query')
+            selector = selector[1:]
+        prepare.require(
+            not selector or tuple(selector) == ('-A',)
+            or (len(selector) == 2 and selector[0] == '-n' and prepare.identifier(selector[1])),
+            'unapproved-kubectl-resource-query',
+        )
     if verb == 'config':
-        prepare.require(len(args) >= 2, 'non-readonly-kubectl-config-refused')
-        if args[1] == 'current-context':
-            prepare.require(len(args) == 2, 'non-readonly-kubectl-config-refused')
-        elif args[1] == 'view':
-            prepare.require('--minify' in args[2:], 'non-readonly-kubectl-config-refused')
-        else:
-            raise ValueError('non-readonly-kubectl-config-refused')
+        prepare.require(tuple(args) in (('config', 'current-context'), SERVER_PROJECTION),
+                        'non-readonly-kubectl-config-refused')
     if verb == 'auth':
         prepare.require(len(args) >= 2 and args[1] == 'can-i', 'non-readonly-kubectl-verb-refused')
 
@@ -101,7 +113,7 @@ def _extract_deployment_references(pod_spec):
                 configmaps.add(vf['configMapKeyRef']['name'])
             if isinstance(vf.get('secretKeyRef'), dict) and vf['secretKeyRef'].get('name'):
                 secret_names.add(vf['secretKeyRef']['name'])
-    return sorted(configmaps), sorted(secret_names), sorted(image_pull_secrets)
+    return sorted(configmaps), sorted(secret_names | image_pull_secrets), sorted(image_pull_secrets)
 
 
 def _has_projected_sa_token(pod_spec):
@@ -190,7 +202,8 @@ def _default_port_for_scheme(scheme):
     return 80 if (scheme or '').lower() == 'http' else 443
 
 
-def collect_observation(*, runner=_run_kubectl, namespace='forgejo-runner', deployment='forgejo-runner'):
+def collect_observation(*, runner=_run_kubectl, context=None, namespace='forgejo-runner', deployment='forgejo-runner'):
+    prepare.require(prepare.identifier(namespace) and prepare.identifier(deployment), 'invalid-source-name')
     started = datetime.now(timezone.utc).isoformat()
     queries = []
     failed_queries = []
@@ -210,13 +223,17 @@ def collect_observation(*, runner=_run_kubectl, namespace='forgejo-runner', depl
         rc, out, err = query(args, required=required)
         if rc != 0:
             return rc, None
-        return rc, json.loads(out)
+        parsed = json.loads(out, object_pairs_hook=prepare.unique_object, parse_constant=prepare.reject_constant)
+        prepare.require(isinstance(parsed, dict), 'invalid-kubectl-result')
+        return rc, parsed
 
     # Cluster identity & API endpoint
-    _, ctx_out, _ = query(['config', 'current-context'])
-    current_context = ctx_out.strip() or None
+    current_context = context
+    if current_context is None:
+        _, ctx_out, _ = query(['config', 'current-context'])
+        current_context = ctx_out.strip() or None
 
-    _, srv_out, _ = query(['config', 'view', '--minify', '-o', 'jsonpath={.clusters[0].cluster.server}'])
+    _, srv_out, _ = query(SERVER_PROJECTION)
     api_endpoint = srv_out.strip() or None
 
     _, ks_ns = query_json(['get', 'namespace', 'kube-system', '-o', 'json'])
@@ -371,7 +388,6 @@ def collect_observation(*, runner=_run_kubectl, namespace='forgejo-runner', depl
 
     # RBAC & ServiceAccount permissions
     sa_subject = f'system:serviceaccount:{namespace}:{sa_name}'
-    sa_user_prefix = f'system:serviceaccount:{namespace}:'
     sa_ns_group = f'system:serviceaccounts:{namespace}'
     _, sa_obj = query_json(['get', 'serviceaccount', sa_name, '-n', namespace, '-o', 'json'])
     sa_meta = (sa_obj or {}).get('metadata') or {}
@@ -404,35 +420,43 @@ def collect_observation(*, runner=_run_kubectl, namespace='forgejo-runner', depl
         })
 
     _, crb_obj = query_json(['get', 'clusterrolebinding', '-o', 'json'])
+    def binds_runner_subject(subject):
+        kind, name = subject.get('kind'), subject.get('name')
+        return (
+            (kind == 'ServiceAccount' and name == sa_name and subject.get('namespace') == namespace)
+            or (kind == 'User' and name == sa_subject)
+            or (kind == 'Group' and name == sa_ns_group)
+        )
+
     for item in (crb_obj or {}).get('items') or []:
         meta = item.get('metadata') or {}
         role_ref = (item.get('roleRef') or {}).get('name')
-        for sub in item.get('subjects') or []:
-            kind = sub.get('kind')
-            sub_name = sub.get('name') or ''
-            if (
-                (kind == 'ServiceAccount' and sub.get('namespace') == namespace)
-                or (kind == 'User' and sub_name.startswith(sa_user_prefix))
-                or (kind == 'Group' and sub_name == sa_ns_group)
-            ):
-                runner_owned_rbac.append({
-                    'kind': 'ClusterRoleBinding',
-                    'name': meta.get('name'),
-                    'uid': meta.get('uid'),
-                    'roleRef': role_ref,
-                    'matchedSubject': {'kind': kind, 'name': sub_name},
-                })
-            elif kind == 'Group' and sub_name in ('system:authenticated', 'system:serviceaccounts'):
-                shared_group_rbac.append({
-                    'kind': 'ClusterRoleBinding',
-                    'name': meta.get('name'),
-                    'uid': meta.get('uid'),
-                    'roleRef': role_ref,
-                    'subjectGroup': sub_name,
-                    'doNotDeleteSharedClusterRbac': True,
-                })
+        subjects = item.get('subjects') or []
+        matching = [subject for subject in subjects if binds_runner_subject(subject)]
+        inherited_groups = sorted({
+            subject['name'] for subject in subjects
+            if subject.get('kind') == 'Group'
+            and subject.get('name') in ('system:authenticated', 'system:serviceaccounts')
+        })
+        binding = {
+            'kind': 'ClusterRoleBinding',
+            'name': meta.get('name'),
+            'uid': meta.get('uid'),
+            'resourceVersion': meta.get('resourceVersion'),
+            'roleRef': role_ref,
+        }
+        if matching and len(matching) == len(subjects):
+            runner_owned_rbac.append(binding)
+        elif matching or inherited_groups:
+            shared_group_rbac.append({
+                **binding,
+                'subjectGroups': inherited_groups,
+                'doNotDeleteSharedClusterRbac': True,
+            })
 
-    _, cani_out, _ = query(['auth', 'can-i', '--list', '-n', namespace, f'--as={sa_subject}'])
+    _, cani_out, _ = query(['auth', 'can-i', '--list', '-n', namespace, f'--as={sa_subject}',
+                           '--as-group=system:authenticated', '--as-group=system:serviceaccounts',
+                           f'--as-group={sa_ns_group}'])
     effective_permissions = _parse_can_i_list(cani_out)
 
     # Storage & VolumeSnapshot inventory
@@ -598,11 +622,12 @@ def main():
     try:
         observation = collect_observation(
             runner=runner,
+            context=args.context,
             namespace=args.namespace,
             deployment=args.deployment,
         )
-    except (ValueError, RuntimeError, OSError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
-        sys.stderr.write(f'Source observation failed closed: {exc}\n')
+    except (ValueError, KeyError, TypeError, AttributeError, RuntimeError, OSError, subprocess.SubprocessError):
+        sys.stderr.write('Source observation failed closed.\n')
         sys.exit(2)
 
     rendered = prepare.canonical(observation)

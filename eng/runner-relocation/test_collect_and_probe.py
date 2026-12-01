@@ -36,6 +36,7 @@ class CollectSourceTests(unittest.TestCase):
             ['config', 'use-context', 'x'],
             ['config', 'view'],
             ['config', 'current-context', '--extra'],
+            ['config', 'view', '--minify', '-o', 'json'],
         ):
             with self.subTest(bad_cfg=bad_cfg), self.assertRaisesRegex(
                 ValueError, 'non-readonly-kubectl-config-refused',
@@ -63,6 +64,14 @@ class CollectSourceTests(unittest.TestCase):
                 ValueError, 'secret-query-refused',
             ):
                 collect_source._run_kubectl(secret_args)
+
+        for unsafe_get in (
+            ['get', 'unknown-alias', '-o', 'json'],
+            ['get', 'pods', '--filename=source.yaml', '-o', 'json'],
+            ['get', 'pods', '-n', '--all-namespaces', '-o', 'json'],
+        ):
+            with self.subTest(args=unsafe_get), self.assertRaisesRegex(ValueError, 'unapproved-kubectl-resource-query'):
+                collect_source._run_kubectl(unsafe_get)
 
     def _base_responses(self, *, api_url='https://192.168.1.30:6443'):
         digest_runner = 'sha256:' + 'a' * 64
@@ -184,7 +193,9 @@ class CollectSourceTests(unittest.TestCase):
                     },
                 ]}), '',
             ),
-            ('auth', 'can-i', '--list', '-n', 'forgejo-runner', '--as=system:serviceaccount:forgejo-runner:forgejo-runner'): (
+            ('auth', 'can-i', '--list', '-n', 'forgejo-runner', '--as=system:serviceaccount:forgejo-runner:forgejo-runner',
+             '--as-group=system:authenticated', '--as-group=system:serviceaccounts',
+             '--as-group=system:serviceaccounts:forgejo-runner'): (
                 0,
                 'Resources  Non-Resource URLs  Resource Names  Verbs\n'
                 'networkpolicies.projectcalico.org  []  []  [get list create delete]\n'
@@ -239,6 +250,7 @@ class CollectSourceTests(unittest.TestCase):
         self.assertFalse(obs['remoteMutationPerformed'])
         self.assertFalse(obs['storyAcceptanceSatisfied'])
         self.assertEqual(['regcred-runner'], obs['deployment']['imagePullSecrets'])
+        self.assertEqual(['forgejo-runner-credentials', 'regcred-runner'], obs['deployment']['referencedSecretNames'])
         self.assertEqual(1, len(obs['deployment']['initContainers']))
         self.assertTrue(prepare.sha(obs['deployment']['configSha256']))
         self.assertEqual(3, len(obs['deployment']['imageDigests']))
@@ -266,6 +278,26 @@ class CollectSourceTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(RuntimeError, 'required-kubectl-query-failed'):
             collect_source.collect_observation(runner=lambda args: responses[tuple(args)])
+
+    def test_explicit_context_and_mixed_cluster_role_bindings_do_not_imply_ownership(self):
+        responses = self._base_responses()
+        del responses[('config', 'current-context')]
+        key = ('get', 'clusterrolebinding', '-o', 'json')
+        data = json.loads(responses[key][1])
+        exact_runner = {'kind': 'ServiceAccount', 'name': 'forgejo-runner', 'namespace': 'forgejo-runner'}
+        unrelated = {'kind': 'ServiceAccount', 'name': 'another-account', 'namespace': 'forgejo-runner'}
+        data['items'].extend([
+            {'metadata': {'name': 'mixed-binding', 'uid': 'crb-mixed'}, 'subjects': [exact_runner, unrelated]},
+            {'metadata': {'name': 'other-account-only', 'uid': 'crb-other'}, 'subjects': [unrelated]},
+        ])
+        responses[key] = (0, json.dumps(data), '')
+        report = collect_source.collect_observation(context='selected-context', runner=lambda args: responses[tuple(args)])
+        self.assertEqual('selected-context', report['context'])
+        owned = {obj['name'] for obj in report['runnerOwnedRbac']}
+        shared = {obj['name']: obj for obj in report['sharedGroupInheritedRbac']}
+        self.assertNotIn('mixed-binding', owned)
+        self.assertNotIn('other-account-only', owned)
+        self.assertTrue(shared['mixed-binding']['doNotDeleteSharedClusterRbac'])
 
     def test_cli_output_writes_file_and_exits_2_on_failure(self):
         with tempfile.TemporaryDirectory(prefix='collect-cli-') as td:
@@ -437,7 +469,7 @@ class ProbeIsolationTests(unittest.TestCase):
             credentials_absent=True,
         )
         self.assertFalse(res_socks['networkRefused'])
-        self.assertEqual('unsupported-proxy-scheme', res_socks['outcome'])
+        self.assertEqual('unsupported-route-mechanism', res_socks['outcome'])
 
         # 2. Proxy returning 403 on IPv6 target verifies IPv6 bracketing & passes
         seen_req = []
@@ -469,11 +501,15 @@ class ProbeIsolationTests(unittest.TestCase):
         )
         t.join(timeout=3)
         self.assertTrue(res_v6['passed'])
+        self.assertTrue(res_v6['requiresAuditEventSupplement'])
         self.assertIn('CONNECT [fd00::1]:6443 HTTP/1.1', seen_req[0])
 
         # 3. Proxy returning 400 or 200 fails isolation
         for status_line, expect_outcome in (
             (b'HTTP/1.1 400 Bad Request\r\n\r\n', 'unexpected-proxy-response'),
+            (b'HTTP/1.1 407 Proxy Authentication Required\r\n\r\n', 'unexpected-proxy-response'),
+            (b'HTTP/1.1 502 Bad Gateway\r\n\r\n', 'unexpected-proxy-response'),
+            (b'HTTP/1.1 503 Service Unavailable\r\n\r\n', 'unexpected-proxy-response'),
             (b'HTTP/1.1 200 Connection Established\r\n\r\n', 'reachable-via-proxy'),
         ):
             with self.subTest(outcome=expect_outcome):
@@ -517,6 +553,42 @@ class ProbeIsolationTests(unittest.TestCase):
                 probe_isolation._open_tcp('example.invalid', 6443, 1.0, address_family='ipv4')
             self.assertEqual(socket.AF_INET, mocked.call_args[0][2])
 
+    def test_proxy_transport_binds_protocol_and_never_uses_direct_fallback(self):
+        proxy = {
+            'routeId': 'route-proxy', 'category': 'proxy-path', 'addressFamily': 'proxy',
+            'target': '192.0.2.10', 'port': 6443, 'sniVariant': 'cluster.example.invalid',
+            'mechanism': 'https-proxy', 'proxyUrl': 'https://proxy.example.invalid:8443',
+        }
+        inputs = dict(attempt_id='a1', job_id='j1', host_id='h1', runner_instance_id='r1', credentials_absent=True)
+        raw_socket = mock.MagicMock()
+        raw_socket.__enter__.return_value = raw_socket
+        secure_socket = mock.Mock()
+        secure_socket.recv.return_value = b'HTTP/1.1 200 Connection Established\r\n\r\n'
+        connector = mock.Mock(return_value=raw_socket)
+        with mock.patch.object(probe_isolation.ssl, 'create_default_context') as context:
+            context.return_value.wrap_socket.return_value = secure_socket
+            result = probe_isolation.probe_route(proxy, 'namespace-listing', connector=connector, **inputs)
+        self.assertFalse(result['passed'])
+        self.assertEqual('reachable-via-proxy', result['outcome'])
+        connector.assert_called_once_with('proxy.example.invalid', 8443, 3.0)
+        context.return_value.wrap_socket.assert_called_once_with(raw_socket, server_hostname='proxy.example.invalid')
+        secure_socket.sendall.assert_called_once_with(
+            b'CONNECT 192.0.2.10:6443 HTTP/1.1\r\nHost: 192.0.2.10:6443\r\n\r\n',
+        )
+
+        for route in (
+            {**proxy, 'mechanism': 'direct-https', 'proxyUrl': None},
+            {**proxy, 'proxyUrl': 'https://user:fixture-password@proxy.example.invalid'},
+            {**proxy, 'proxyUrl': 'http://proxy.example.invalid'},
+            {**proxy, 'addressFamily': 'ipv6'},
+        ):
+            with self.subTest(mechanism=route['mechanism']):
+                connector.reset_mock()
+                result = probe_isolation.probe_route(route, 'namespace-listing', connector=connector, **inputs)
+                self.assertFalse(result['passed'])
+                self.assertNotIn('fixture-password', json.dumps(result))
+                connector.assert_not_called()
+
     def test_absent_credentials_fail_closed_on_missing_mounts_mounts_markers_env_and_standalone_probe(self):
         # Missing mounts file fails closed
         checks_no_mounts = probe_isolation.check_absent_credentials(
@@ -528,6 +600,12 @@ class ProbeIsolationTests(unittest.TestCase):
         )
         sa_check = next(c for c in checks_no_mounts if c['check'] == 'no-serviceaccount-token-mount')
         self.assertFalse(sa_check['passed'])
+        empty_mounts = self.root / 'empty-mount-table'
+        empty_mounts.touch()
+        checks_empty_mounts = probe_isolation.check_absent_credentials(
+            env={}, home_dir=self.root, mounts_path=empty_mounts, sa_mount_dir=self.root / 'no-sa', kubeconfig_paths=(),
+        )
+        self.assertFalse(checks_empty_mounts[0]['passed'])
 
         # Mount table with /etc/kubernetes, lowercase kubeconfig env, /etc/kubernetes/pki, AWS_WEB_IDENTITY_TOKEN_FILE
         bad_mounts = self.root / 'bad-mounts'

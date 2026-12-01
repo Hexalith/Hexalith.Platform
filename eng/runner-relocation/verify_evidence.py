@@ -13,6 +13,7 @@ import re
 import subprocess
 
 import prepare
+import probe_isolation
 
 
 REQUIRED_JOB_STEPS = (
@@ -59,11 +60,8 @@ ALLOWED_REFUSAL_OUTCOMES = {
     'network-unreachable',
     'host-unreachable',
     'reset-by-firewall',
-    'proxy-denied',
-    'dns-failure',
-    'timeout',
-}
-AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES = {'dns-failure', 'timeout'}
+} | probe_isolation.AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES
+AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES = probe_isolation.AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES
 ALLOWED_AUDIT_ACTIONS = {'deny', 'drop', 'reject', 'blocked'}
 REQUIRED_ABSENT_CREDENTIAL_CHECKS = (
     'no-serviceaccount-token-mount',
@@ -123,13 +121,7 @@ def _normalize_host_or_ip(value):
     text = value.strip()
     if text.startswith('[') and text.endswith(']'):
         text = text[1:-1].strip()
-    try:
-        ip_obj = ipaddress.ip_interface(text).ip if '/' in text else ipaddress.ip_address(text)
-        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
-            ip_obj = ip_obj.ipv4_mapped
-        return str(ip_obj)
-    except ValueError:
-        return text.lower()
+    return _extract_ip_or_none(text) or text.lower().rstrip('.')
 
 
 def _extract_ip_or_none(value):
@@ -142,7 +134,7 @@ def _extract_ip_or_none(value):
         ip_obj = ipaddress.ip_interface(text).ip if '/' in text else ipaddress.ip_address(text)
         if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
             ip_obj = ip_obj.ipv4_mapped
-        return str(ip_obj)
+        return str(ip_obj).partition('%')[0]
     except ValueError:
         return None
 
@@ -187,11 +179,20 @@ def validate_baseline(baseline):
         )
         addrs = node.get('addresses')
         prepare.require(isinstance(addrs, list) and bool(addrs), 'invalid-baseline-cluster-node')
+        node_ips = set()
         for addr in addrs:
             if isinstance(addr, dict):
-                prepare.require(_nonempty_str(addr.get('address')), 'invalid-baseline-cluster-node')
+                address = addr.get('address')
+                address_type = addr.get('type')
             else:
-                prepare.require(_nonempty_str(addr), 'invalid-baseline-cluster-node')
+                address, address_type = addr, None
+            prepare.require(_nonempty_str(address), 'invalid-baseline-cluster-node')
+            ip = _extract_ip_or_none(address)
+            if address_type in ('InternalIP', 'ExternalIP'):
+                prepare.require(ip is not None, 'invalid-baseline-cluster-node')
+            if ip is not None:
+                node_ips.add(ip)
+        prepare.require(bool(node_ips), 'missing-baseline-cluster-node-ip')
 
     # Require non-empty valid imageDigests
     digests = source['deployment'].get('imageDigests')
@@ -204,6 +205,7 @@ def validate_baseline(baseline):
     claims = source.get('storageClaims')
     prepare.require(isinstance(claims, list) and bool(claims), 'missing-baseline-storage-claims')
     seen_claim_uids = set()
+    seen_volume_uids = set()
     for claim in claims:
         prepare.require(
             isinstance(claim, dict)
@@ -212,27 +214,47 @@ def validate_baseline(baseline):
             and claim['uid'] not in seen_claim_uids,
             'invalid-baseline-storage-claim',
         )
-        seen_claim_uids.add(claim['uid'])
-
-    # Validate optional baseline-declared runner-owned resource identities when present
-    sa = source.get('serviceAccount')
-    if sa is not None:
         prepare.require(
-            isinstance(sa, dict) and sa.get('name') == 'forgejo-runner' and prepare.identifier(sa.get('uid')),
-            'invalid-baseline-serviceaccount',
+            prepare.identifier(claim.get('volumeName')) and prepare.identifier(claim.get('volumeUid'))
+            and claim['volumeUid'] not in seen_volume_uids
+            and claim.get('reclaimPolicy') in ('Delete', 'Retain', 'Recycle'),
+            'invalid-baseline-storage-volume',
         )
-    for field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets', 'runnerOwnedRbac'):
+        seen_claim_uids.add(claim['uid'])
+        seen_volume_uids.add(claim['volumeUid'])
+
+    sa = source.get('serviceAccount')
+    prepare.require(
+        isinstance(sa, dict) and sa.get('name') == 'forgejo-runner' and prepare.identifier(sa.get('uid')),
+        'invalid-baseline-serviceaccount',
+    )
+    for field, kinds in (
+        ('runnerOwnedConfigMaps', ('ConfigMap',)),
+        ('runnerOwnedSecrets', ('Secret',)),
+        ('runnerOwnedRbac', ('Role', 'RoleBinding', 'ClusterRole', 'ClusterRoleBinding')),
+    ):
         items = source.get(field)
-        if items is not None:
-            prepare.require(isinstance(items, list), f'invalid-baseline-{field}')
-            for entry in items:
-                prepare.require(
-                    isinstance(entry, dict)
-                    and prepare.identifier(entry.get('kind'))
-                    and prepare.identifier(entry.get('name'))
-                    and prepare.identifier(entry.get('uid')),
-                    f'invalid-baseline-{field}',
-                )
+        prepare.require(isinstance(items, list), f'invalid-baseline-{field}')
+        if field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets'):
+            prepare.require(bool(items), f'invalid-baseline-{field}')
+        seen = set()
+        for entry in items:
+            prepare.require(
+                isinstance(entry, dict)
+                and entry.get('kind') in kinds
+                and prepare.identifier(entry.get('name'))
+                and prepare.identifier(entry.get('uid'))
+                and entry['uid'] not in seen,
+                f'invalid-baseline-{field}',
+            )
+            seen.add(entry['uid'])
+    credential_ids = source.get('runnerSpecificCredentialIds')
+    prepare.require(
+        isinstance(credential_ids, list) and all(prepare.identifier(cred) for cred in credential_ids)
+        and len(set(credential_ids)) == len(credential_ids)
+        and source['registeredRunnerId'] not in credential_ids,
+        'invalid-source-credential-inventory',
+    )
 
 
 def validate_decisions(decisions, baseline, baseline_hash):
@@ -447,8 +469,8 @@ def _index_audit_events(events, attempt_id):
     return by_id
 
 
-def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_id,
-                         allowed_runs_by_job_id, *, not_before=None):
+def _validate_probe_list(probes, concrete_routes, audit_by_id, attempt_id, host_id, runner_id,
+                         allowed_runs_by_job_id, *, captured_at, not_before=None):
     prepare.require(isinstance(probes, list) and bool(probes), 'missing-isolation-probes')
     probed_pairs = set()
     seen_probe_ids = set()
@@ -462,15 +484,17 @@ def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_i
         route = concrete_routes[route_id]
         probe_type = probe.get('probeType')
         prepare.require(probe_type in REQUIRED_PROBE_TYPES, 'unknown-probe-type')
+        prepare.require(probe.get('attemptId') == attempt_id, 'probe-attempt-mismatch')
         prepare.require(probe.get('insideJobContainer') is True, 'probe-not-inside-job-container')
         prepare.require(
             probe.get('hostId') == host_id and probe.get('runnerInstanceId') == runner_id,
             'probe-runner-identity-mismatch',
         )
         prepare.require(
-            _normalize_host_or_ip(probe.get('destination')) == _normalize_host_or_ip(route['target'])
+            probe.get('destination') == route['target']
             and type(probe.get('port')) is int and probe.get('port') == route['port']
-            and probe.get('sniVariant') == route.get('sniVariant'),
+            and all(probe.get(field) == route.get(field)
+                    for field in ('sniVariant', 'addressFamily', 'mechanism', 'proxyUrl')),
             'probe-target-mismatch',
         )
         job_id = probe.get('jobId')
@@ -478,7 +502,7 @@ def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_i
         run = allowed_runs_by_job_id[job_id]
         started = prepare.timestamp(probe.get('startedAt'))
         finished = prepare.timestamp(probe.get('finishedAt'))
-        prepare.require(started <= finished, 'invalid-probe-window')
+        prepare.require(started <= finished <= captured_at, 'invalid-probe-window')
         prepare.require(
             prepare.timestamp(run['startedAt']) <= started <= finished <= prepare.timestamp(run['finishedAt']),
             'probe-outside-job-window',
@@ -487,11 +511,16 @@ def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_i
             prepare.require(not_before <= started, 'post-removal-probe-precedes-removal')
 
         # CRITICAL STOP CONDITION: Any HTTP response (including 401/403) proves network reachability.
-        prepare.require(probe.get('httpStatus') is None, 'cluster-reachable-http-response')
+        prepare.require('httpStatus' in probe and probe['httpStatus'] is None, 'cluster-reachable-http-response')
         prepare.require(probe.get('networkRefused') is True, 'cluster-network-not-refused')
         prepare.require(probe.get('credentialsAbsent') is True, 'cluster-credentials-present-in-probe')
+        prepare.require(probe.get('passed') is True, 'isolation-probe-failed')
         outcome = probe.get('outcome')
         prepare.require(outcome in ALLOWED_REFUSAL_OUTCOMES, 'invalid-probe-outcome')
+        if route.get('proxyUrl') is not None:
+            prepare.require(outcome in ('proxy-denied', 'proxy-unreachable'), 'probe-did-not-test-proxy')
+        else:
+            prepare.require(outcome not in ('proxy-denied', 'proxy-unreachable'), 'proxy-outcome-on-direct-probe')
         if outcome in AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES:
             event_ids = probe.get('auditEventIds')
             prepare.require(isinstance(event_ids, list) and bool(event_ids), 'timeout-or-dns-lacks-audit-event')
@@ -519,8 +548,9 @@ def _validate_probe_list(probes, concrete_routes, audit_by_id, host_id, runner_i
 def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, matrix, *,
                                      require_post_removal=False, removal_finished_at=None):
     prepare.require(proof.get('accepted') is True, 'isolation-proof-not-accepted')
+    proof_captured = prepare.timestamp(proof['capturedAt'])
     prepare.require(
-        prepare.timestamp(attestation['capturedAt']) <= prepare.timestamp(proof['capturedAt']),
+        prepare.timestamp(attestation['capturedAt']) <= proof_captured,
         'isolation-proof-precedes-attestation',
     )
     prepare.require(proof.get('hostId') == decisions['targetHostId'], 'isolation-host-mismatch')
@@ -544,7 +574,7 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
     absent_categories = set()
     concrete_categories = set()
     concrete_routes = {}
-    concrete_targets = set()
+    node_targets = set()
     for entry in inventory:
         prepare.require(isinstance(entry, dict), 'invalid-route-inventory-entry')
         category = entry.get('category')
@@ -559,7 +589,8 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
                 and prepare.sha(entry.get('evidenceSha256')),
                 'unverified-measured-route-absence',
             )
-            prepare.timestamp(entry.get('observedAt'))
+            prepare.require(prepare.timestamp(entry.get('observedAt')) <= proof_captured,
+                            'route-absence-observed-after-proof')
             absent_categories.add(category)
         else:
             rid = entry.get('routeId')
@@ -573,9 +604,12 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
                 and entry.get('denyRuleApplied') is True,
                 'incomplete-route-deny-entry',
             )
+            refusal = probe_isolation.route_refusal(entry)
+            prepare.require(refusal is None, refusal)
             concrete_routes[rid] = entry
             concrete_categories.add(category)
-            concrete_targets.add(_normalize_host_or_ip(entry['target']))
+            if category == 'node-address':
+                node_targets.add(_normalize_host_or_ip(entry['target']))
 
     prepare.require(absent_categories.isdisjoint(concrete_categories), 'contradictory-route-category-absence')
     prepare.require(
@@ -584,7 +618,7 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
     )
     prepare.require(bool(concrete_routes), 'no-concrete-cluster-routes-inventoried')
     baseline_ips = _baseline_node_ips(baseline)
-    prepare.require(baseline_ips <= concrete_targets, 'baseline-cluster-node-missing-from-routes')
+    prepare.require(baseline_ips <= node_targets, 'baseline-cluster-node-missing-from-routes')
 
     val_runs = {
         run['jobId']: run
@@ -596,9 +630,11 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
         proof.get('jobContainerProbes'),
         concrete_routes,
         audit_by_id,
+        proof['attemptId'],
         proof['hostId'],
         runner_id,
         val_runs,
+        captured_at=proof_captured,
     )
     _check_named_passed_checks(
         proof.get('absentCredentialChecks'),
@@ -616,9 +652,11 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
             proof.get('postRemovalProbes'),
             concrete_routes,
             audit_by_id,
+            proof['attemptId'],
             proof['hostId'],
             runner_id,
             post_runs,
+            captured_at=proof_captured,
             not_before=removal_finished_at,
         )
 
@@ -690,8 +728,9 @@ def _validate_job_runs(runs, decisions, host_id, runner_id, *,
 def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at,
                         require_normal_triggers=False, require_post_removal=False,
                         val_not_after=None, quiesced_at=None, normal_not_after=None,
-                        removal_finished_at=None):
+                        removal_finished_at=None, removal_captured_at=None):
     prepare.require(matrix.get('accepted') is True, 'job-matrix-not-accepted')
+    captured_at = prepare.timestamp(matrix['capturedAt'])
     prepare.require(matrix.get('hostId') == decisions['targetHostId'], 'job-matrix-host-mismatch')
     prepare.require(
         matrix.get('runnerInstanceId') == isolation['runnerInstanceId'],
@@ -706,7 +745,7 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
         forbidden_labels=decisions['productionLabels'],
         normal_trigger_required=False,
         not_before=attestation_captured_at,
-        not_after=val_not_after,
+        not_after=min(captured_at, val_not_after or captured_at),
     )
     all_seen_ids = set(val_ids)
     if require_normal_triggers:
@@ -719,7 +758,7 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
             forbidden_labels=[decisions['validationLabel']],
             normal_trigger_required=True,
             not_before=quiesced_at,
-            not_after=normal_not_after,
+            not_after=min(captured_at, normal_not_after or captured_at),
         )
         prepare.require(all_seen_ids.isdisjoint(norm_ids), 'reused-job-id-across-phases')
         all_seen_ids |= norm_ids
@@ -733,6 +772,7 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
             forbidden_labels=[decisions['validationLabel']],
             normal_trigger_required=True,
             not_before=removal_finished_at,
+            not_after=min(captured_at, removal_captured_at or captured_at),
         )
         prepare.require(all_seen_ids.isdisjoint(post_ids), 'reused-job-id-across-phases')
     return val_max_finish
@@ -740,6 +780,8 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
 
 def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoint_hashes, matrix):
     prepare.require(removal.get('accepted') is True, 'source-removal-not-accepted')
+    source = baseline['source']
+    removal_captured = prepare.timestamp(removal['capturedAt'])
     revalidations = removal.get('sourceRevalidations')
     prepare.require(isinstance(revalidations, dict), 'missing-source-revalidations')
     for phase in prepare.PHASES:
@@ -749,15 +791,17 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         )
 
     # Checkpoint phase chronology
-    phase_starts = [prepare.timestamp(checkpoints[f'{p}-checkpoint.json']['collectionStartedAt'])
-                    for p in prepare.PHASES]
+    phase_checkpoints = [checkpoints[f'{phase}-checkpoint.json'] for phase in prepare.PHASES]
+    phase_starts = [prepare.timestamp(cp['collectionStartedAt']) for cp in phase_checkpoints]
+    phase_reads = [prepare.timestamp(cp['capturedAt']) for cp in phase_checkpoints]
     prepare.require(
-        phase_starts[0] <= phase_starts[1] <= phase_starts[2] <= phase_starts[3],
+        all(read <= next_start for read, next_start in zip(phase_reads, phase_starts[1:])),
         'invalid-phase-checkpoint-order',
     )
     revoke_started = phase_starts[1]
     delete_res_started = phase_starts[2]
     delete_ns_started = phase_starts[3]
+    cutover_end = prepare.timestamp(decisions['cutoverWindow']['endsAt'])
     prepare.require(
         checkpoints['delete-namespace-checkpoint.json'].get('deploymentPresent') is False,
         'source-deployment-still-present-at-namespace-delete',
@@ -768,7 +812,7 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     prepare.require(isinstance(quiescence, dict), 'missing-quiescence-proof')
     disabled_at = prepare.timestamp(quiescence.get('newJobsDisabledAt'))
     drained_at = prepare.timestamp(quiescence.get('activeJobsDrainedAt'))
-    prepare.require(phase_starts[0] <= disabled_at <= drained_at <= revoke_started, 'invalid-quiescence-window')
+    prepare.require(phase_reads[0] <= disabled_at <= drained_at <= revoke_started, 'invalid-quiescence-window')
     prepare.require(
         type(quiescence.get('activeJobsRemaining')) is int
         and quiescence['activeJobsRemaining'] == 0
@@ -796,8 +840,9 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         seen_cred_ids.add(cred_id)
         revoked_at = prepare.timestamp(rev.get('revokedAt'))
         verified_at = prepare.timestamp(rev.get('verifiedAt'))
-        prepare.require(revoke_started <= revoked_at <= verified_at <= delete_res_started, 'invalid-revocation-chronology')
-        if cred_id == baseline['source']['registeredRunnerId']:
+        prepare.require(phase_reads[1] <= revoked_at <= verified_at <= delete_res_started,
+                        'invalid-revocation-chronology')
+        if cred_id == source['registeredRunnerId']:
             prepare.require(
                 rev.get('oldRunnerJobAcceptDenied') is True
                 and rev.get('oldRunnerAuthDenied') is True,
@@ -807,6 +852,10 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         else:
             prepare.require(rev.get('oldCredentialAuthDenied') is True, 'old-credential-not-proven-denied')
     prepare.require(source_runner_revoked, 'source-runner-registration-not-revoked')
+    prepare.require(
+        seen_cred_ids == {source['registeredRunnerId'], *source['runnerSpecificCredentialIds']},
+        'source-credential-revocation-inventory-mismatch',
+    )
 
     # Configuration preservation outside namespace
     preservation = removal.get('configurationPreservation')
@@ -822,8 +871,9 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     storage_inventory = removal.get('storageInventory')
     prepare.require(isinstance(storage_inventory, list) and bool(storage_inventory), 'missing-storage-inventory')
     inventoried_volumes = {}
-    inventoried_claims = set()
-    required_snapshots = set()
+    inventoried_claims = {}
+    snapshots_by_volume = {}
+    baseline_claims = {claim['uid']: claim for claim in source['storageClaims']}
     for item in storage_inventory:
         prepare.require(isinstance(item, dict), 'invalid-storage-inventory-entry')
         vol_uid = item.get('volumeUid')
@@ -833,6 +883,9 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         prepare.require(
             prepare.identifier(item.get('claimName'))
             and prepare.identifier(claim_uid)
+            and claim_uid not in inventoried_claims
+            and claim_uid in baseline_claims
+            and baseline_claims[claim_uid]['name'] == item['claimName']
             and prepare.identifier(item.get('volumeName'))
             and prepare.identifier(vol_uid)
             and vol_uid not in inventoried_volumes
@@ -843,22 +896,26 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
             and isinstance(prov_snaps, list) and all(prepare.identifier(s) for s in prov_snaps),
             'incomplete-storage-inventory-entry',
         )
+        prepare.require(
+            all(item[field] == baseline_claims[claim_uid][field]
+                for field in ('volumeName', 'volumeUid', 'reclaimPolicy')),
+            'source-storage-volume-identity-drift',
+        )
         inventoried_volumes[vol_uid] = item
-        inventoried_claims.add(claim_uid)
-        required_snapshots.update(vol_snaps)
-        required_snapshots.update(prov_snaps)
+        inventoried_claims[claim_uid] = vol_uid
+        snapshots_by_volume[vol_uid] = set(vol_snaps) | set(prov_snaps)
 
-    for claim in baseline['source']['storageClaims']:
-        prepare.require(claim['uid'] in inventoried_claims, 'baseline-pvc-missing-from-storage-inventory')
+    prepare.require(baseline_claims.keys() == inventoried_claims.keys(),
+                    'baseline-pvc-missing-from-storage-inventory')
 
     erasure_receipts = removal.get('secureErasureReceipts')
     prepare.require(isinstance(erasure_receipts, list) and bool(erasure_receipts), 'missing-secure-erasure-receipts')
     erased_volumes = {}
-    destroyed_snapshots = set()
     for receipt in erasure_receipts:
         prepare.require(isinstance(receipt, dict), 'invalid-erasure-receipt')
         vol_uid = receipt.get('volumeUid')
-        prepare.require(vol_uid in inventoried_volumes, 'erasure-receipt-unknown-volume')
+        prepare.require(vol_uid in inventoried_volumes and vol_uid not in erased_volumes,
+                        'erasure-receipt-unknown-or-duplicate-volume')
         prepare.require(
             receipt.get('reclaimPolicyDeleteUsedAsProof') is False,
             'delete-reclaim-policy-is-not-secure-erasure',
@@ -871,22 +928,30 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
             'invalid-secure-erasure-receipt',
         )
         erased_at = prepare.timestamp(receipt.get('erasedAt'))
-        prepare.require(erased_at <= delete_ns_started, 'erasure-did-not-precede-namespace-deletion')
+        prepare.require(drained_at <= erased_at <= delete_ns_started, 'invalid-secure-erasure-chronology')
         erased_volumes[vol_uid] = erased_at
-        snaps = receipt.get('destroyedSnapshotIds')
-        if snaps is not None:
-            prepare.require(isinstance(snaps, list) and all(prepare.identifier(s) for s in snaps),
-                            'invalid-erasure-receipt')
-            destroyed_snapshots.update(snaps)
+        snaps = receipt.get('destroyedSnapshotIds', [])
+        prepare.require(isinstance(snaps, list) and all(prepare.identifier(s) for s in snaps),
+                        'invalid-erasure-receipt')
+        prepare.require(snapshots_by_volume[vol_uid] <= set(snaps), 'undestroyed-runner-snapshots')
     prepare.require(set(inventoried_volumes) <= set(erased_volumes), 'unerased-runner-volumes')
-    prepare.require(required_snapshots <= destroyed_snapshots, 'undestroyed-runner-snapshots')
 
     # Deleted resources with exact UIDs
     deleted = removal.get('deletedResourceIdentities')
     prepare.require(isinstance(deleted, list) and bool(deleted), 'missing-deleted-resource-identities')
-    deleted_by_kind_uid = set()
-    deleted_sa = False
-    latest_delete = None
+    expected_deletions = {
+        ('Deployment', source['deployment']['name'], source['deployment']['uid']): 'source-deployment-deletion-missing',
+        ('Namespace', source['namespace']['name'], source['namespace']['uid']): 'source-namespace-deletion-missing',
+        ('ServiceAccount', source['serviceAccount']['name'], source['serviceAccount']['uid']):
+            'source-serviceaccount-deletion-missing',
+    }
+    for field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets', 'runnerOwnedRbac'):
+        for entry in source[field]:
+            expected_deletions[(entry['kind'], entry['name'], entry['uid'])] = f'source-{field}-deletion-missing'
+    for uid, claim in baseline_claims.items():
+        expected_deletions[('PersistentVolumeClaim', claim['name'], uid)] = 'source-pvc-deletion-missing'
+    deleted_identities = set()
+    namespace_deleted = None
     for res in deleted:
         prepare.require(isinstance(res, dict), 'invalid-deleted-resource-entry')
         kind = res.get('kind')
@@ -897,36 +962,29 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
             and res.get('preconditionUidUsed') is True,
             'incomplete-deleted-resource-entry',
         )
+        identity = (kind, name, uid)
+        prepare.require(identity in expected_deletions and identity not in deleted_identities,
+                        'unapproved-or-duplicate-resource-deletion')
+        deleted_identities.add(identity)
         deleted_at = prepare.timestamp(res.get('deletedAt'))
-        if latest_delete is None or deleted_at > latest_delete:
-            latest_delete = deleted_at
-        deleted_by_kind_uid.add((kind, uid))
-        if kind == 'ServiceAccount' and name == 'forgejo-runner':
-            deleted_sa = True
-
-    prepare.require(
-        ('Deployment', baseline['source']['deployment']['uid']) in deleted_by_kind_uid,
-        'source-deployment-deletion-missing',
-    )
-    prepare.require(
-        ('Namespace', baseline['source']['namespace']['uid']) in deleted_by_kind_uid,
-        'source-namespace-deletion-missing',
-    )
-    prepare.require(deleted_sa, 'source-serviceaccount-deletion-missing')
-    baseline_sa = baseline['source'].get('serviceAccount')
-    if isinstance(baseline_sa, dict) and baseline_sa.get('uid'):
-        prepare.require(
-            ('ServiceAccount', baseline_sa['uid']) in deleted_by_kind_uid,
-            'source-serviceaccount-uid-deletion-missing',
-        )
-    for field in ('runnerOwnedConfigMaps', 'runnerOwnedSecrets', 'runnerOwnedRbac'):
-        for entry in baseline['source'].get(field) or []:
+        if kind == 'Namespace':
+            prepare.require(phase_reads[3] <= deleted_at < cutover_end and deleted_at <= removal_captured,
+                            'namespace-deletion-outside-phase')
+            namespace_deleted = deleted_at
+        else:
+            prepare.require(phase_reads[2] <= deleted_at <= delete_ns_started, 'resource-deletion-outside-phase')
+        if kind == 'Deployment':
+            receipt = phase_checkpoints[3]['sourceDeletionReceipt']
             prepare.require(
-                (entry['kind'], entry['uid']) in deleted_by_kind_uid,
-                f'source-{field}-deletion-missing',
+                deleted_at == prepare.timestamp(receipt['deletedAt'])
+                and res.get('receiptSha256') == receipt['evidenceSha256'],
+                'source-deployment-deletion-lineage-mismatch',
             )
-    for claim_uid in inventoried_claims:
-        prepare.require(('PersistentVolumeClaim', claim_uid) in deleted_by_kind_uid, 'source-pvc-deletion-missing')
+        if kind == 'PersistentVolumeClaim':
+            prepare.require(erased_volumes[inventoried_claims[uid]] <= deleted_at,
+                            'pvc-deletion-precedes-secure-erasure')
+    for identity, missing_reason in expected_deletions.items():
+        prepare.require(identity in deleted_identities, missing_reason)
 
     # Provider residual checks must occur after both erasure AND resource/namespace deletion
     residual_checks = removal.get('providerResidualChecks')
@@ -935,7 +993,8 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     for check in residual_checks:
         prepare.require(isinstance(check, dict), 'invalid-provider-residual-check')
         vol_uid = check.get('volumeUid')
-        prepare.require(vol_uid in inventoried_volumes, 'residual-check-unknown-volume')
+        prepare.require(vol_uid in inventoried_volumes and vol_uid not in checked_volumes,
+                        'residual-check-unknown-or-duplicate-volume')
         prepare.require(
             check.get('recoverableDataFound') is False
             and check.get('retainedPvOrReleasedVolumeAbsent') is True
@@ -945,13 +1004,13 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         )
         checked_at = prepare.timestamp(check.get('checkedAt'))
         prepare.require(
-            erased_volumes[vol_uid] <= checked_at and latest_delete <= checked_at,
+            erased_volumes[vol_uid] <= checked_at and namespace_deleted <= checked_at <= removal_captured,
             'residual-check-precedes-erasure-or-deletion',
         )
         checked_volumes.add(vol_uid)
     prepare.require(set(inventoried_volumes) <= checked_volumes, 'unchecked-provider-residual-volumes')
 
-    # Namespace, old image, and node1 privileged CI workload absence (all after latest_delete)
+    # Namespace, old image, and node1 privileged CI workload absence after deletion
     ns_abs = removal.get('namespaceAbsence')
     prepare.require(
         isinstance(ns_abs, dict)
@@ -961,7 +1020,30 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         'namespace-absence-unverified',
     )
     ns_checked = prepare.timestamp(ns_abs.get('checkedAt'))
-    prepare.require(latest_delete <= ns_checked, 'namespace-absence-precedes-deletion')
+    prepare.require(namespace_deleted <= ns_checked <= removal_captured, 'namespace-absence-precedes-deletion')
+
+    resource_absence = removal.get('sourceResourceAbsence')
+    prepare.require(
+        isinstance(resource_absence, dict)
+        and resource_absence.get('matchingResources') == []
+        and resource_absence.get('checkedByNameAndUid') is True
+        and prepare.sha(resource_absence.get('evidenceSha256')),
+        'source-resource-absence-unverified',
+    )
+    checked_resources = resource_absence.get('checkedResources')
+    prepare.require(isinstance(checked_resources, list), 'source-resource-absence-unverified')
+    checked_identities = set()
+    for resource in checked_resources:
+        prepare.require(isinstance(resource, dict), 'source-resource-absence-unverified')
+        identity = tuple(resource.get(field) for field in ('kind', 'name', 'uid'))
+        prepare.require(
+            all(prepare.identifier(value) for value in identity) and identity not in checked_identities,
+            'source-resource-absence-unverified',
+        )
+        checked_identities.add(identity)
+    prepare.require(checked_identities == deleted_identities, 'source-resource-absence-incomplete')
+    resource_checked = prepare.timestamp(resource_absence.get('checkedAt'))
+    prepare.require(namespace_deleted <= resource_checked <= removal_captured, 'source-resource-absence-outside-phase')
 
     img_abs = removal.get('oldImageAbsence')
     prepare.require(
@@ -980,7 +1062,7 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     baseline_digests = baseline['source']['deployment']['imageDigests']
     prepare.require(set(baseline_digests) <= set(checked_digests), 'baseline-image-digest-unchecked')
     img_checked = prepare.timestamp(img_abs.get('checkedAt'))
-    prepare.require(latest_delete <= img_checked, 'old-image-absence-precedes-deletion')
+    prepare.require(namespace_deleted <= img_checked <= removal_captured, 'old-image-absence-precedes-deletion')
 
     node1_check = removal.get('noPrivilegedCiWorkloadOnNode1')
     prepare.require(
@@ -991,7 +1073,7 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         'node1-privileged-ci-absence-unverified',
     )
     node1_checked = prepare.timestamp(node1_check.get('checkedAt'))
-    prepare.require(latest_delete <= node1_checked, 'node1-privileged-ci-check-precedes-deletion')
+    prepare.require(namespace_deleted <= node1_checked <= removal_captured, 'node1-privileged-ci-check-precedes-deletion')
 
     # Post-removal job results cross-check
     post_results = removal.get('postRemovalJobResults')
@@ -1004,6 +1086,7 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
         prepare.require(
             isinstance(entry, dict)
             and prepare.identifier(entry.get('jobId'))
+            and entry['jobId'] not in removal_post_ids
             and entry.get('outcome') == 'pass',
             'invalid-post-removal-job-result',
         )
@@ -1012,14 +1095,19 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     return disabled_at, drained_at, revoke_started, ns_checked
 
 
-def validate_final_result(result, hashes, signer_principal):
+def validate_final_result(result, records, hashes, signer_principal):
     prepare.require(result.get('accepted') is True, 'final-result-not-accepted')
     prepare.require(result.get('independentReviewAccepted') is True, 'independent-review-not-accepted')
     reviewer = result.get('reviewerPrincipal')
     prepare.require(prepare.identifier(reviewer), 'missing-reviewer-principal')
     prepare.require(
-        reviewer not in {result.get('operator'), signer_principal},
+        reviewer != signer_principal and all(reviewer != record.get('operator') for record in records.values()),
         'reviewer-not-independent',
+    )
+    prepare.require(
+        all(prepare.timestamp(record['capturedAt']) <= prepare.timestamp(result['capturedAt'])
+            for record in records.values()),
+        'final-result-precedes-evidence',
     )
     prepare.require(result.get('stopConditionsViolated') == [], 'stop-condition-violated')
     prepare.require(result.get('inClusterRunnerReopened') is False, 'in-cluster-runner-reopened')
@@ -1070,7 +1158,7 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
         except (ValueError, OSError, UnicodeError, RecursionError, subprocess.SubprocessError) as err:
             failures.append({
                 'file': name,
-                'condition': str(err) if isinstance(err, ValueError) else 'signed-fresh-input-required',
+                'condition': str(err) if isinstance(err, prepare.EvidenceError) else 'signed-fresh-input-required',
             })
 
     if not failures:
@@ -1144,15 +1232,16 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
                         quiesced_at=drained_at,
                         normal_not_after=revoke_started,
                         removal_finished_at=ns_checked,
+                        removal_captured_at=prepare.timestamp(removal['capturedAt']),
                     )
                     validate_cluster_isolation_proof(
                         isolation, baseline, decisions, attestation, matrix,
                         require_post_removal=True,
                         removal_finished_at=ns_checked,
                     )
-                    validate_final_result(result, hashes, principal)
+                    validate_final_result(result, records, hashes, principal)
         except (ValueError, KeyError, TypeError) as err:
-            condition = str(err) if isinstance(err, ValueError) else 'incomplete-evidence-schema'
+            condition = str(err) if isinstance(err, prepare.EvidenceError) else 'incomplete-evidence-schema'
             failures.append({'condition': condition})
 
     completion_clock = clock or datetime.now(timezone.utc)

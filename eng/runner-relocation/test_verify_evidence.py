@@ -39,13 +39,15 @@ class BundleVerificationTests(unittest.TestCase):
         return (self.clock + timedelta(seconds=offset_seconds)).isoformat()
 
     def _sign_file(self, name, record):
+        return self._sign_bytes(name, prepare.canonical(record))
+
+    def _sign_bytes(self, name, data):
         path = self.bundle / name
         sig = Path(str(path) + '.sig')
         if path.exists():
             path.unlink()
         if sig.exists():
             sig.unlink()
-        data = prepare.canonical(record)
         prepare.write_new(path, data)
         subprocess.run(
             [self.tool, '-Y', 'sign', '-f', str(self.key), '-n', prepare.NAMESPACE, str(path)],
@@ -63,7 +65,10 @@ class BundleVerificationTests(unittest.TestCase):
             rid = entry['routeId']
             for ptype in verify_evidence.REQUIRED_PROBE_TYPES:
                 pid = f'{prefix}-{rid}-{ptype}'
-                outcome = 'dns-failure' if rid == 'r-dns' else 'connection-refused'
+                if entry.get('proxyUrl'):
+                    outcome = 'proxy-denied'
+                else:
+                    outcome = 'dns-failure' if rid == 'r-dns' else 'connection-refused'
                 ev_ids = []
                 if outcome in verify_evidence.AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES:
                     eid = f'fw-{pid}'
@@ -81,6 +86,7 @@ class BundleVerificationTests(unittest.TestCase):
                     ev_ids.append(eid)
                 probes.append({
                     'probeId': pid,
+                    'attemptId': 'fixture-attempt-1',
                     'routeId': rid,
                     'probeType': ptype,
                     'insideJobContainer': True,
@@ -90,11 +96,15 @@ class BundleVerificationTests(unittest.TestCase):
                     'destination': entry['target'],
                     'port': entry['port'],
                     'sniVariant': entry['sniVariant'],
+                    'addressFamily': entry['addressFamily'],
+                    'mechanism': entry['mechanism'],
+                    'proxyUrl': entry.get('proxyUrl'),
                     'startedAt': self.ts(offset),
                     'finishedAt': self.ts(offset + 2),
                     'httpStatus': None,
                     'networkRefused': True,
                     'credentialsAbsent': True,
+                    'passed': True,
                     'outcome': outcome,
                     'auditEventIds': ev_ids,
                 })
@@ -143,9 +153,12 @@ class BundleVerificationTests(unittest.TestCase):
             'runnerOwnedConfigMaps': [{'kind': 'ConfigMap', 'name': 'forgejo-runner-config', 'uid': 'cm-uid-1'}],
             'runnerOwnedSecrets': [{'kind': 'Secret', 'name': 'forgejo-runner-credentials', 'uid': 'sec-uid-1'}],
             'runnerOwnedRbac': [{'kind': 'RoleBinding', 'name': 'runner-rb', 'uid': 'rb-uid-1'}],
+            'runnerSpecificCredentialIds': ['registry-runner-old-pull'],
             'storageClaims': [
-                {'name': 'forgejo-runner-actions-cache', 'uid': 'claim-actions-uid'},
-                {'name': 'forgejo-runner-docker-cache', 'uid': 'claim-docker-uid'},
+                {'name': 'forgejo-runner-actions-cache', 'uid': 'claim-actions-uid',
+                 'volumeName': 'pv-actions', 'volumeUid': 'vol-actions-uid', 'reclaimPolicy': 'Delete'},
+                {'name': 'forgejo-runner-docker-cache', 'uid': 'claim-docker-uid',
+                 'volumeName': 'pv-docker', 'volumeUid': 'vol-docker-uid', 'reclaimPolicy': 'Delete'},
             ],
         }
         baseline = {**common, 'capturedAt': self.ts(-600), 'source': source}
@@ -488,7 +501,7 @@ class BundleVerificationTests(unittest.TestCase):
             ],
             'deletedResourceIdentities': [
                 {'kind': 'Deployment', 'name': 'forgejo-runner', 'uid': source['deployment']['uid'],
-                 'preconditionUidUsed': True, 'deletedAt': self.ts(-145)},
+                 'preconditionUidUsed': True, 'deletedAt': self.ts(-145), 'receiptSha256': 'e' * 64},
                 {'kind': 'ServiceAccount', 'name': 'forgejo-runner', 'uid': 'sa-uid-1',
                  'preconditionUidUsed': True, 'deletedAt': self.ts(-144)},
                 {'kind': 'ConfigMap', 'name': 'forgejo-runner-config', 'uid': 'cm-uid-1',
@@ -510,6 +523,12 @@ class BundleVerificationTests(unittest.TestCase):
                 'checkedAt': self.ts(-60),
                 'evidenceSha256': '8' * 64,
             },
+            'sourceResourceAbsence': {
+                'checkedAt': self.ts(-59),
+                'matchingResources': [],
+                'checkedByNameAndUid': True,
+                'evidenceSha256': 'b' * 64,
+            },
             'oldImageAbsence': {
                 'checkedAcrossAllNamespaces': True,
                 'checkedImageDigests': list(source['deployment']['imageDigests']),
@@ -525,6 +544,10 @@ class BundleVerificationTests(unittest.TestCase):
             },
             'postRemovalJobResults': [{'jobId': 'job-post-1', 'outcome': 'pass'}],
         }
+        removal['sourceResourceAbsence']['checkedResources'] = [
+            {field: entry[field] for field in ('kind', 'name', 'uid')}
+            for entry in removal['deletedResourceIdentities']
+        ]
         result = {
             **common,
             'capturedAt': self.ts(-10),
@@ -636,6 +659,15 @@ class BundleVerificationTests(unittest.TestCase):
         )
         self.assertEqual(2, bad.returncode)
 
+    def test_signed_malformed_json_reports_only_a_constant_refusal(self):
+        self._write_and_check(stage='target-placement')
+        self._sign_bytes('source-baseline.json', b'{"value": fixture-private-placeholder}')
+        result = verify_evidence.check_bundle(
+            bundle_dir=self.bundle, stage='target-placement', allowed_signers=self.trust,
+            principal='fixture-admin', ssh_keygen=self.tool, project=prepare.PROJECT, clock=self.clock,
+        )
+        self.assertEqual([{'file': 'source-baseline.json', 'condition': 'invalid-json'}], result['failures'])
+
     def test_target_sharing_cluster_node_ip_ipv4_mapped_or_cidr_is_refused(self):
         for addr in ('192.168.1.30', '::ffff:192.168.1.30', ' 192.168.1.30/32 ', '10.0.0.99'):
             with self.subTest(addr=addr):
@@ -709,6 +741,40 @@ class BundleVerificationTests(unittest.TestCase):
         recs6['cluster-isolation-proof.json']['jobContainerProbes'][0]['jobId'] = 'job-unknown'
         self.assertIn('probe-job-not-in-passing-matrix',
                       str(self._write_and_check(recs6, stage='pre-cutover')['failures']))
+
+    def test_proxy_proof_requires_an_exact_path_attempt_and_correlated_deny_event(self):
+        proof_name = 'cluster-isolation-proof.json'
+        proof = self.records[proof_name]
+        proxy = {
+            'routeId': 'r-proxy', 'category': 'proxy-path', 'addressFamily': 'proxy',
+            'target': '192.168.1.30', 'port': 6443, 'sniVariant': 'kube.internal.example',
+            'mechanism': 'https-proxy', 'proxyUrl': 'https://proxy.internal.example',
+            'denyRuleApplied': True,
+        }
+        proof['routeInventory'][-1] = proxy
+        proof['jobContainerProbes'].extend(self._build_probes_for_routes(
+            [proxy], prefix='pre', job_id='job-val-1', base_offset=-394, audit_events=proof['networkProxyAuditEvents'],
+        ))
+        self.assertEqual('pass', self._write_and_check(stage='pre-cutover', auto_rehash_routes=True)['verificationResult'])
+
+        for field, value, reason in (
+            ('attemptId', 'an-unrelated-attempt', 'probe-attempt-mismatch'),
+            ('mechanism', 'direct-https', 'probe-target-mismatch'),
+            ('proxyUrl', None, 'probe-target-mismatch'),
+            ('addressFamily', 'ipv4', 'probe-target-mismatch'),
+            ('auditEventIds', [], 'lacks-audit-event'),
+            ('outcome', 'connection-refused', 'probe-did-not-test-proxy'),
+        ):
+            with self.subTest(field=field):
+                records = copy.deepcopy(self.records)
+                records[proof_name]['jobContainerProbes'][-1][field] = value
+                result = self._write_and_check(records, stage='pre-cutover', auto_rehash_routes=True)
+                self.assertIn(reason, str(result['failures']))
+
+        proxy['mechanism'] = 'direct-https'
+        del proxy['proxyUrl']
+        result = self._write_and_check(stage='pre-cutover', auto_rehash_routes=True)
+        self.assertIn('unsupported-route-mechanism', str(result['failures']))
 
     def test_booleans_baseline_completeness_and_accepted_flags_fail_closed(self):
         recs = copy.deepcopy(self.records)
@@ -807,6 +873,48 @@ class BundleVerificationTests(unittest.TestCase):
                 recs2['runner-relocation-result.json']['reviewerPrincipal'] = bad_rev
                 self.assertIn('reviewer-not-independent',
                               str(self._write_and_check(recs2, stage='final')['failures']))
+
+        recs = copy.deepcopy(self.records)
+        recs['administrator-decisions.json']['operatorIds'].append('other-operator')
+        recs['target-host-attestation.json']['operator'] = 'other-operator'
+        recs['runner-relocation-result.json']['reviewerPrincipal'] = 'other-operator'
+        self.assertIn('reviewer-not-independent', str(self._write_and_check(recs)['failures']))
+
+    def test_removal_requires_completed_checkpoints_exact_deletions_and_storage_lineage(self):
+        for field, subkey, value, reason in (
+            ('quiescence', 'newJobsDisabledAt', self.ts(-307), 'invalid-quiescence-window'),
+            ('credentialRevocationChecks', (0, 'revokedAt'), self.ts(-237), 'invalid-revocation-chronology'),
+            ('deletedResourceIdentities', (0, 'deletedAt'), self.ts(-187), 'resource-deletion-outside-phase'),
+            ('deletedResourceIdentities', (0, 'deletedAt'), self.ts(-146), 'source-deployment-deletion-lineage-mismatch'),
+            ('deletedResourceIdentities', (0, 'receiptSha256'), 'f' * 64, 'source-deployment-deletion-lineage-mismatch'),
+            ('deletedResourceIdentities', (1, 'name'), 'a-replacement', 'unapproved-or-duplicate-resource-deletion'),
+            ('deletedResourceIdentities', (-1, 'deletedAt'), self.ts(-127), 'namespace-deletion-outside-phase'),
+            ('deletedResourceIdentities', (5, 'deletedAt'), self.ts(-178), 'pvc-deletion-precedes-secure-erasure'),
+            ('storageInventory', (0, 'volumeUid'), 'replacement-volume', 'source-storage-volume-identity-drift'),
+        ):
+            with self.subTest(field=field, subkey=subkey, reason=reason):
+                records = copy.deepcopy(self.records)
+                entry = records['source-removal.json'][field]
+                if isinstance(subkey, tuple):
+                    index, subkey = subkey
+                    entry = entry[index]
+                entry[subkey] = value
+                self.assertIn(reason, str(self._write_and_check(records)['failures']))
+
+        records = copy.deepcopy(self.records)
+        removal = records['source-removal.json']
+        removal['credentialRevocationChecks'].pop()
+        self.assertIn('source-credential-revocation-inventory-mismatch', str(self._write_and_check(records)['failures']))
+        removal['credentialRevocationChecks'] = self.records['source-removal.json']['credentialRevocationChecks']
+        removal['deletedResourceIdentities'].append({
+            'kind': 'ClusterRoleBinding', 'name': 'calico-tiered-policy-passthrough', 'uid': 'shared-rbac-uid',
+            'preconditionUidUsed': True, 'deletedAt': self.ts(-145),
+        })
+        self.assertIn('unapproved-or-duplicate-resource-deletion', str(self._write_and_check(records)['failures']))
+
+        removal['deletedResourceIdentities'].pop()
+        removal['sourceResourceAbsence']['checkedResources'].pop()
+        self.assertIn('source-resource-absence-incomplete', str(self._write_and_check(records)['failures']))
 
     def test_http_401_dns_without_audit_and_delete_policy_still_refused(self):
         recs = copy.deepcopy(self.records)

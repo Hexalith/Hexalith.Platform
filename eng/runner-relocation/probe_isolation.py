@@ -16,7 +16,9 @@ import argparse
 from datetime import datetime, timezone
 import errno
 import inspect
+import ipaddress
 import json
+import math
 import os
 from pathlib import Path
 import socket
@@ -40,6 +42,8 @@ CLOUD_CREDENTIAL_RELPATHS = (
     '.aws/config',
     '.config/gcloud/application_default_credentials.json',
     '.azure/accessTokens.json',
+    '.azure/msal_token_cache.json',
+    '.azure/msal_token_cache.bin',
     '.config/scw/config.yaml',
 )
 FORBIDDEN_ENV_EXACT = {
@@ -54,9 +58,14 @@ FORBIDDEN_ENV_EXACT = {
     'AWS_SESSION_TOKEN',
     'AWS_WEB_IDENTITY_TOKEN_FILE',
     'AWS_SHARED_CREDENTIALS_FILE',
+    'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
+    'AWS_CONTAINER_CREDENTIALS_FULL_URI',
+    'AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE',
     'GOOGLE_APPLICATION_CREDENTIALS',
     'AZURE_CLIENT_SECRET',
     'AZURE_FEDERATED_TOKEN_FILE',
+    'ARM_OIDC_TOKEN',
+    'ARM_OIDC_TOKEN_FILE_PATH',
     'ARM_CLIENT_SECRET',
     'SCW_ACCESS_KEY',
     'SCW_SECRET_KEY',
@@ -75,7 +84,9 @@ PROBE_PATHS = {
     'namespace-listing': '/api/v1/namespaces',
     'service-access': None,
 }
-PROXY_DENIED_STATUSES = {403, 407, 502, 503}
+DIRECT_MECHANISMS = {'direct-tcp', 'direct-http', 'direct-https', 'http', 'https'}
+PROXY_MECHANISMS = {'http-proxy': 'http', 'https-proxy': 'https'}
+AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES = {'dns-failure', 'timeout', 'proxy-denied', 'proxy-unreachable'}
 MOUNT_FORBIDDEN_MARKERS = ('serviceaccount', '/etc/kubernetes', 'kubeconfig')
 
 
@@ -100,11 +111,10 @@ def _classify_connect_error(exc):
 
 
 def _parse_http_status_line(raw_bytes):
-    if not raw_bytes:
+    if b'\r\n' not in raw_bytes:
         return None
-    first_line = raw_bytes.split(b'\r\n', 1)[0].decode('latin1', errors='replace')
-    parts = first_line.split(' ')
-    if len(parts) >= 2 and parts[0].upper().startswith('HTTP/') and parts[1].isdigit():
+    parts = raw_bytes.split(b'\r\n', 1)[0].split(b' ')
+    if len(parts) >= 2 and parts[0] in (b'HTTP/1.0', b'HTTP/1.1') and len(parts[1]) == 3 and parts[1].isdigit():
         return int(parts[1])
     return None
 
@@ -123,7 +133,7 @@ def _open_tcp(host, port, timeout, address_family=None):
     else:
         family = socket.AF_UNSPEC
     infos = socket.getaddrinfo(host, port, family, socket.SOCK_STREAM)
-    last_err = None
+    errors = []
     for af, socktype, proto, _, sockaddr in infos:
         sock = None
         try:
@@ -132,35 +142,93 @@ def _open_tcp(host, port, timeout, address_family=None):
             sock.connect(sockaddr)
             return sock
         except OSError as exc:
-            last_err = exc
+            errors.append(exc)
             if sock is not None:
                 sock.close()
-    if last_err is not None:
-        raise last_err
+    for exc in errors:
+        _, refused = _classify_connect_error(exc)
+        if not refused:
+            raise exc
+    for exc in errors:
+        outcome, _ = _classify_connect_error(exc)
+        if outcome in AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES:
+            raise exc
+    if errors:
+        raise errors[-1]
     raise OSError(errno.EHOSTUNREACH, 'No address resolved for target')
 
 
 def _call_connector(connector, host, port, timeout, address_family):
     try:
-        sig = inspect.signature(connector)
-        if 'address_family' in sig.parameters or len(sig.parameters) >= 4:
-            return connector(host, port, timeout, address_family)
+        parameters = inspect.signature(connector).parameters
     except (TypeError, ValueError):
-        pass
+        parameters = {}
+    if 'address_family' in parameters or len(parameters) >= 4:
+        return connector(host, port, timeout, address_family)
     return connector(host, port, timeout)
 
 
-def _probe_via_http_proxy(proxy_url, target, port, path, sni, timeout, connector, address_family=None):
+def _valid_host(host):
+    if not isinstance(host, str) or not host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return '%' not in host
+    except ValueError:
+        return all(label and len(label) <= 63 and label.isascii()
+                   and all(char.isalnum() or char in '-_' for char in label)
+                   for label in host.removesuffix('.').split('.'))
+
+
+def route_refusal(route):
+    target = route.get('target')
+    sni = route.get('sniVariant')
+    port = route.get('port')
+    family = route.get('addressFamily')
+    mechanism = route.get('mechanism')
+    proxy_url = route.get('proxyUrl')
+    if not _valid_host(target) or not _valid_host(sni) or type(port) is not int or not 1 <= port <= 65535:
+        return 'invalid-route-endpoint'
+    if family not in ('ipv4', 'ipv6', 'dns', 'proxy', 'tunnel'):
+        return 'invalid-route-address-family'
+    if not isinstance(mechanism, str):
+        return 'unsupported-route-mechanism'
+    if family in ('ipv4', 'ipv6'):
+        try:
+            if ipaddress.ip_address(target).version != int(family[-1]):
+                return 'invalid-route-address-family'
+        except ValueError:
+            return 'invalid-route-address-family'
+    path_needs_proxy = route.get('category') == 'proxy-path' or family in ('proxy', 'tunnel')
+    if mechanism in DIRECT_MECHANISMS and proxy_url is None and not path_needs_proxy:
+        return None if family in ('ipv4', 'ipv6', 'dns') else 'invalid-route-address-family'
+    if mechanism not in PROXY_MECHANISMS or not isinstance(proxy_url, str):
+        return 'unsupported-route-mechanism'
+    try:
+        parsed = urlparse(proxy_url)
+        if (parsed.scheme != PROXY_MECHANISMS[mechanism] or not _valid_host(parsed.hostname)
+                or parsed.username is not None or parsed.password is not None
+                or parsed.path not in ('', '/') or parsed.params or parsed.query or parsed.fragment
+                or parsed.port == 0 or any(char.isspace() for char in proxy_url)):
+            return 'invalid-proxy-endpoint'
+    except ValueError:
+        return 'invalid-proxy-endpoint'
+    return None
+
+
+def _probe_via_http_proxy(proxy_url, target, port, timeout, connector):
     parsed = urlparse(proxy_url)
-    if parsed.scheme not in ('http', 'https') or not parsed.hostname:
-        return {'networkRefused': False, 'outcome': 'unsupported-proxy-scheme', 'httpStatus': 0}
     proxy_host = parsed.hostname
-    proxy_port = parsed.port or (443 if parsed.scheme == 'https' else 3128)
+    proxy_port = parsed.port or (443 if parsed.scheme == 'https' else 80)
     try:
         raw_sock = _call_connector(connector, proxy_host, proxy_port, timeout, None)
     except OSError as exc:
         outcome, refused = _classify_connect_error(exc)
-        return {'networkRefused': refused, 'outcome': outcome, 'httpStatus': None if refused else 0}
+        return {
+            'networkRefused': refused,
+            'outcome': 'proxy-unreachable' if refused else outcome,
+            'httpStatus': None if refused else 0,
+        }
 
     try:
         with raw_sock as sock:
@@ -177,31 +245,13 @@ def _probe_via_http_proxy(proxy_url, target, port, path, sni, timeout, connector
                 conn.sendall(req)
                 resp = conn.recv(1024)
                 status = _parse_http_status_line(resp)
-                if status in PROXY_DENIED_STATUSES:
+                if status == 403:
                     return {'networkRefused': True, 'outcome': 'proxy-denied', 'httpStatus': None}
-                if status != 200:
-                    return {
-                        'networkRefused': False,
-                        'outcome': 'unexpected-proxy-response',
-                        'httpStatus': status if status is not None else 0,
-                    }
-                if path is None:
-                    return {'networkRefused': False, 'outcome': 'reachable-via-proxy', 'httpStatus': 200}
-                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-                ctx.check_hostname = False
-                ctx.verify_mode = ssl.CERT_NONE
-                with ctx.wrap_socket(conn, server_hostname=sni or target) as tls_sock:
-                    tls_sock.settimeout(timeout)
-                    host_hdr = _bracket_host(sni or target)
-                    http_req = f'GET {path} HTTP/1.1\r\nHost: {host_hdr}\r\nConnection: close\r\n\r\n'.encode('ascii')
-                    tls_sock.sendall(http_req)
-                    http_resp = tls_sock.recv(1024)
-                    inner_status = _parse_http_status_line(http_resp)
-                    return {
-                        'networkRefused': False,
-                        'outcome': 'cluster-reachable-http-response',
-                        'httpStatus': inner_status if inner_status is not None else 0,
-                    }
+                return {
+                    'networkRefused': False,
+                    'outcome': 'reachable-via-proxy' if status == 200 else 'unexpected-proxy-response',
+                    'httpStatus': status if status is not None else 0,
+                }
             finally:
                 if conn is not sock:
                     conn.close()
@@ -221,7 +271,7 @@ def _probe_direct(target, port, path, sni, mechanism, timeout, connector, addres
     try:
         with raw_sock as sock:
             sock.settimeout(timeout)
-            if path is None:
+            if path is None or mechanism == 'direct-tcp':
                 return {'networkRefused': False, 'outcome': 'tcp-connected', 'httpStatus': 0}
             host_hdr = _bracket_host(sni or target)
             if mechanism in ('direct-http', 'http'):
@@ -262,21 +312,29 @@ def probe_route(route, probe_type, *, attempt_id, job_id, host_id, runner_instan
     prepare.require(probe_type in PROBE_PATHS, 'unknown-probe-type')
     started = datetime.now(timezone.utc).isoformat()
     route_id = route['routeId']
+    prepare.require(prepare.identifier(route_id), 'invalid-route-id')
     target = route['target']
-    port = int(route['port'])
-    sni = route.get('sniVariant') or target
-    mechanism = route.get('mechanism') or 'direct-https'
+    port = route['port']
+    sni = route.get('sniVariant')
+    mechanism = route.get('mechanism')
     address_family = route.get('addressFamily')
     proxy_url = route.get('proxyUrl')
     path = PROBE_PATHS[probe_type]
 
-    if proxy_url is not None:
-        raw = _probe_via_http_proxy(proxy_url, target, port, path, sni, timeout, connector, address_family)
+    refusal = route_refusal(route)
+    if refusal is not None:
+        raw = {'networkRefused': False, 'outcome': refusal, 'httpStatus': 0}
+        target = target if _valid_host(target) else None
+        sni = sni if _valid_host(sni) else None
+        proxy_url = None
+    elif proxy_url is not None:
+        raw = _probe_via_http_proxy(proxy_url, target, port, timeout, connector)
     else:
         raw = _probe_direct(target, port, path, sni, mechanism, timeout, connector, address_family)
 
     finished = datetime.now(timezone.utc).isoformat()
-    passed = raw['networkRefused'] is True and raw['httpStatus'] is None and credentials_absent is True
+    passed = (raw['networkRefused'] is True and raw['httpStatus'] is None
+              and credentials_absent is True and inside_job_container is True)
     return {
         'probeId': f'{route_id}-{probe_type}',
         'routeId': route_id,
@@ -289,16 +347,29 @@ def probe_route(route, probe_type, *, attempt_id, job_id, host_id, runner_instan
         'destination': target,
         'port': port,
         'sniVariant': sni,
+        'addressFamily': address_family,
+        'mechanism': mechanism,
+        'proxyUrl': proxy_url,
         'startedAt': started,
         'finishedAt': finished,
         'networkRefused': raw['networkRefused'],
         'httpStatus': raw['httpStatus'],
         'outcome': raw['outcome'],
-        'requiresAuditEventSupplement': raw['outcome'] in ('dns-failure', 'timeout'),
+        'requiresAuditEventSupplement': raw['outcome'] in AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES,
         'auditEventIds': [],
         'credentialsAbsent': credentials_absent,
         'passed': passed,
     }
+
+
+def _credential_path_present(path):
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+    return True
 
 
 def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/mounts',
@@ -308,21 +379,20 @@ def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/moun
     home = Path.home() if home_dir is None else Path(home_dir)
 
     # 1. ServiceAccount / kubernetes / kubeconfig mount check (fail closed if mounts_path unreadable)
-    sa_dir_exists = Path(sa_mount_dir).exists()
+    sa_dir_exists = _credential_path_present(Path(sa_mount_dir))
     matching_mounts = []
     mounts_readable = False
     mounts_file = Path(mounts_path)
     if mounts_file.is_file():
         try:
-            text = mounts_file.read_text(encoding='utf-8', errors='replace')
-            mounts_readable = True
-            for line in text.splitlines():
-                parts = line.split()
-                if len(parts) >= 2:
+            lines = [line.split() for line in mounts_file.read_text(encoding='utf-8').splitlines()]
+            mounts_readable = bool(lines) and all(len(parts) == 6 for parts in lines)
+            if mounts_readable:
+                for parts in lines:
                     haystack = f'{parts[0]} {parts[1]}'.lower()
                     if any(marker in haystack for marker in MOUNT_FORBIDDEN_MARKERS):
                         matching_mounts.append(parts[1])
-        except OSError:
+        except (OSError, UnicodeError):
             mounts_readable = False
     sa_check_detail = {
         'serviceAccountDirPresent': sa_dir_exists,
@@ -331,16 +401,16 @@ def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/moun
     }
     sa_passed = mounts_readable and (not sa_dir_exists) and (not matching_mounts)
 
-    # 2. Kubeconfig and /etc/kubernetes/pki file or mount check (case-insensitive KUBECONFIG env)
+    # 2. Kubeconfig and /etc/kubernetes/pki file or mount check
     kube_paths = [home / '.kube' / 'config', *(Path(p) for p in kubeconfig_paths)]
-    for key, val in env_map.items():
-        if key.upper() == 'KUBECONFIG':
-            for entry in str(val).split(os.pathsep):
-                if entry:
-                    kube_paths.append(Path(entry))
-    kube_found_count = sum(1 for p in kube_paths if p.exists())
-    kube_detail = {'checkedPathsCount': len(kube_paths), 'existingPathsCount': kube_found_count}
-    kube_passed = kube_found_count == 0
+    kube_found_count = sum(_credential_path_present(path) for path in kube_paths)
+    kubeconfig_env_present = any(key.upper() == 'KUBECONFIG' for key in env_map)
+    kube_detail = {
+        'checkedPathsCount': len(kube_paths),
+        'existingPathsCount': kube_found_count,
+        'kubeconfigEnvironmentVariablePresent': kubeconfig_env_present,
+    }
+    kube_passed = mounts_readable and not matching_mounts and kube_found_count == 0 and not kubeconfig_env_present
 
     # 3. Environment variable names check (NEVER read or record values!)
     matched_env_names = sorted(
@@ -352,7 +422,7 @@ def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/moun
     env_passed = not matched_env_names
 
     # 4. Cloud cluster credential file paths check
-    cloud_found = [rel for rel in CLOUD_CREDENTIAL_RELPATHS if (home / rel).exists()]
+    cloud_found = [rel for rel in CLOUD_CREDENTIAL_RELPATHS if _credential_path_present(home / rel)]
     cloud_detail = {'checkedRelativePathsCount': len(CLOUD_CREDENTIAL_RELPATHS), 'existingRelativePaths': cloud_found}
     cloud_passed = not cloud_found
 
@@ -389,6 +459,9 @@ def run_probes(routes, *, attempt_id, job_id, host_id, runner_instance_id,
                timeout=3.0, connector=_open_tcp, env=None, home_dir=None,
                mounts_path='/proc/mounts', sa_mount_dir=K8S_SA_MOUNT_DIR,
                kubeconfig_paths=KUBECONFIG_PATHS, inside_job_container=True):
+    prepare.require(all(prepare.identifier(value) for value in (attempt_id, job_id, host_id, runner_instance_id)),
+                    'invalid-probe-identity')
+    prepare.require(math.isfinite(timeout) and timeout > 0, 'invalid-probe-timeout')
     started = datetime.now(timezone.utc).isoformat()
     cred_checks = check_absent_credentials(
         env=env,
@@ -451,23 +524,26 @@ def main():
     parser.add_argument('--output', default=None)
     args = parser.parse_args()
 
-    raw = json.loads(Path(args.route_inventory).read_text(encoding='utf-8'))
-    routes = raw['routeInventory'] if isinstance(raw, dict) and 'routeInventory' in raw else raw
-    prepare.require(isinstance(routes, list) and bool(routes), 'empty-route-inventory')
-
-    report = run_probes(
-        routes,
-        attempt_id=args.attempt_id,
-        job_id=args.job_id,
-        host_id=args.host_id,
-        runner_instance_id=args.runner_instance_id,
-        timeout=args.timeout,
-    )
-    rendered = prepare.canonical(report)
-    if args.output:
-        Path(args.output).write_bytes(rendered)
-    else:
-        print(rendered.decode(), end='')
+    try:
+        raw = json.loads(Path(args.route_inventory).read_bytes(), object_pairs_hook=prepare.unique_object,
+                         parse_constant=prepare.reject_constant)
+        routes = raw.get('routeInventory') if isinstance(raw, dict) else raw
+        prepare.require(isinstance(routes, list) and bool(routes), 'empty-route-inventory')
+        report = run_probes(
+            routes,
+            attempt_id=args.attempt_id,
+            job_id=args.job_id,
+            host_id=args.host_id,
+            runner_instance_id=args.runner_instance_id,
+            timeout=args.timeout,
+        )
+        rendered = prepare.canonical(report)
+        if args.output:
+            Path(args.output).write_bytes(rendered)
+        else:
+            print(rendered.decode(), end='')
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError):
+        parser.exit(2, 'Isolation probe failed closed.\n')
     if not report['passed']:
         sys.exit(2)
 

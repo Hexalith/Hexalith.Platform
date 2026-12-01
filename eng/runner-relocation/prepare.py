@@ -51,9 +51,13 @@ FORBIDDEN = {
 }
 
 
+class EvidenceError(ValueError):
+    """A fixed evidence refusal code safe to include in a verification result."""
+
+
 def require(condition, reason):
     if not condition:
-        raise ValueError(reason)
+        raise EvidenceError(reason)
 
 
 def digest(data):
@@ -95,7 +99,7 @@ def timestamp(value):
     try:
         parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
     except ValueError:
-        raise ValueError('invalid-evidence-time') from None
+        raise EvidenceError('invalid-evidence-time') from None
     require(parsed.tzinfo is not None, 'invalid-evidence-time')
     return parsed
 
@@ -155,6 +159,7 @@ def templates(attempt, operator, hashes):
         'runnerOwnedConfigMaps': [],
         'runnerOwnedSecrets': [],
         'runnerOwnedRbac': [],
+        'runnerSpecificCredentialIds': [],
         'storageClaims': [],
     }
     records = {
@@ -258,6 +263,7 @@ def templates(attempt, operator, hashes):
             'configurationPreservation': None,
             'deletedResourceIdentities': [],
             'namespaceAbsence': None,
+            'sourceResourceAbsence': None,
             'oldImageAbsence': None,
             'noPrivilegedCiWorkloadOnNode1': None,
             'storageInventory': [],
@@ -353,7 +359,7 @@ def unique_object(pairs):
 
 
 def reject_constant(value):
-    raise ValueError('nonfinite-json')
+    raise EvidenceError('nonfinite-json')
 
 
 def ssh_verifier_path(tool):
@@ -379,8 +385,10 @@ def signed_input(path, project, trust, principal, tool):
     require(verified.returncode == 0, 'unverified-evidence-signature')
     try:
         record = json.loads(data, object_pairs_hook=unique_object, parse_constant=reject_constant)
-    except json.JSONDecodeError:
-        raise ValueError('invalid-json') from None
+    except EvidenceError:
+        raise
+    except ValueError:
+        raise EvidenceError('invalid-json') from None
     require(isinstance(record, dict), 'invalid-evidence-record')
     no_sensitive_fields(record)
     return record, digest(data)
@@ -404,12 +412,15 @@ def check_source(baseline, decisions, current, baseline_hash, phase, clock):
     """Check signed statements only; callers must reread at actual request dispatch."""
     require(phase in PHASES, 'unknown-phase')
     for record in (baseline, decisions, current):
-        require(record.get('story') == '4.3' and identifier(record.get('attemptId')),
+        require(type(record.get('schemaVersion')) is int and record['schemaVersion'] == 1
+                and record.get('story') == '4.3' and identifier(record.get('attemptId')),
                 'wrong-evidence-scope')
         require(timestamp(record.get('capturedAt')) <= clock < timestamp(record.get('expiresAt')),
                 'stale-or-future-evidence')
         no_sensitive_fields(record)
     require(baseline['attemptId'] == decisions['attemptId'] == current['attemptId'], 'attempt-drift')
+    require(baseline.get('accepted') is True, 'baseline-not-accepted')
+    require(current.get('accepted') is True, 'checkpoint-not-accepted')
     require(sha(baseline_hash) and decisions.get('sourceBaselineSha256') == baseline_hash,
             'unapproved-baseline-bytes')
     require(decisions.get('accepted') is True and isinstance(decisions.get('approvedPhases'), list)
@@ -509,10 +520,8 @@ def main():
                 records[0][0], records[1][0], records[2][0],
                 records[0][1], args.phase, start_clock,
             )
-            completion_clock = datetime.now(timezone.utc)
-            for rec, _ in records:
-                require(timestamp(rec['capturedAt']) <= completion_clock < timestamp(rec['expiresAt']),
-                        'stale-or-future-evidence')
+            check_source(records[0][0], records[1][0], records[2][0], records[0][1], args.phase,
+                         datetime.now(timezone.utc))
             result['signatureVerification'] = 'passed'
             result['allowedSignersSha256'] = trust_sha
             result['signatureVerifierSha256'] = tool_sha
