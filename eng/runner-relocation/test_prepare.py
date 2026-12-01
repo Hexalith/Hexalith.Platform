@@ -189,6 +189,10 @@ class CustodyTests(unittest.TestCase):
         self.assertIsNone(attempt['source']['registeredRunnerId'])
         self.assertIsNone(attempt['targetHostId'])
         self.assertFalse(attempt['complete'])
+        expected_hashes = {str(p): prepare.file_digest(prepare.PROJECT / p) for p in prepare.SOURCES}
+        self.assertEqual(expected_hashes, attempt['sourceHashes'])
+        self.assertIn('eng/runner-relocation/evaluate_same_host_jobs.py', attempt['sourceHashes'])
+        self.assertIn('eng/runner-relocation/test_evaluate_same_host_jobs.py', attempt['sourceHashes'])
         before = (directory / 'SHA256SUMS').read_bytes()
         with self.assertRaisesRegex(ValueError, 'attempt-already-exists'):
             prepare.prepare(prepare.PROJECT, self.root / 'custody', 'fixture-attempt', 'fixture-operator')

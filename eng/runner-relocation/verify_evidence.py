@@ -951,18 +951,22 @@ def validate_source_removal(removal, baseline, decisions, checkpoints, checkpoin
     for uid, claim in baseline_claims.items():
         expected_deletions[('PersistentVolumeClaim', claim['name'], uid)] = 'source-pvc-deletion-missing'
     deleted_identities = set()
+    seen_receipt_digests = set()
     namespace_deleted = None
     for res in deleted:
         prepare.require(isinstance(res, dict), 'invalid-deleted-resource-entry')
         kind = res.get('kind')
         name = res.get('name')
         uid = res.get('uid')
+        receipt_sha = res.get('receiptSha256')
         prepare.require(
             prepare.identifier(kind) and prepare.identifier(name) and prepare.identifier(uid)
             and res.get('preconditionUidUsed') is True
-            and prepare.sha(res.get('receiptSha256')),
+            and prepare.sha(receipt_sha),
             'incomplete-deleted-resource-entry',
         )
+        prepare.require(receipt_sha not in seen_receipt_digests, 'duplicate-deletion-receipt')
+        seen_receipt_digests.add(receipt_sha)
         identity = (kind, name, uid)
         prepare.require(identity in expected_deletions and identity not in deleted_identities,
                         'unapproved-or-duplicate-resource-deletion')

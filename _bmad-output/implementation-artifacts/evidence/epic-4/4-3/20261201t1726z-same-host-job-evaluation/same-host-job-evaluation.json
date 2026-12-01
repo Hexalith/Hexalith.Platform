@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-01T17:08:55.650180+00:00",
+  "capturedAt": "2026-12-01T17:26:33.111218+00:00",
   "cutoverAuthorized": false,
   "g1SeparateHostRequirementSatisfied": false,
   "liveForgejoWorkflowCompatibilityVerified": false,
@@ -11,8 +11,11 @@
         "requires-host-docker-socket"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 5,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "55d0affbd81ed64a934a7b74ab8f9ba12db01daf",
       "repository": "Hexalith.Platform",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
@@ -29,6 +32,7 @@
           "sameHostBlockers": [
             "requires-host-docker-socket"
           ],
+          "sha256": "efbd9d844c457644077098c9723ae41635d5ff011d71fbed0e9247869a6f95c3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": true,
@@ -48,12 +52,17 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/catalog-builder.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tests/catalog-builder/verify_catalog_builder.py",
+            "tests/catalog-builder/verify_owner_package_lock_reader.py",
+            "tests/catalog-builder/verify_sdk_gates.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "be9f0c4f4094d5a9ee4f158fb26d0781bceb68389b6f4ee7701a97c396628746",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -79,6 +88,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "858fb5715c8cc19ae51e9adc547a48ca2c4ade7cf85fda1c7a854d8610a27a3c",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -98,12 +108,17 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/test-extension-release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/test-extension-release/run-controls.py",
+            "eng/test-extension-release/verify-package.py",
+            "eng/test-extension-release/verify-published.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "56e72ce8e466f74ac4f5f488be7bbe8a9a1a4baaafa29f9eedc73ec86f35034e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -120,22 +135,39 @@
         },
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/tuple-ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/builds_publication.py",
+            "eng/builds_tuple.py",
+            "eng/module_intake.py",
+            "eng/owner_packages_lock.py",
+            "eng/prepare_builds_artifacts.py",
+            "eng/run_tuple_ci.py",
+            "eng/test-extension-release/run-controls.py",
+            "eng/test_builds_publication.py",
+            "eng/test_builds_tool_lock.py",
+            "eng/test_current_catalog_view.py",
+            "eng/test_current_tuple_source.py",
+            "eng/test_module_intake.py",
+            "eng/test_owner_packages_lock.py",
+            "eng/test_tuple_sdk_suites.py",
+            "eng/verify-agents-host.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "8f1a97e222656a252c749765bdb59f7430104072160c6b548fd1b434ca270c37",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
@@ -148,8 +180,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "f8171dc7ee0069f3021f7834ce6c9c0817c69b51",
       "repository": "Hexalith.AI.Tools",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -164,6 +199,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "4b298f65ae1bf084090dbbc761b4c9ceb8f5f23c1f9bbad15e3b11da2f029ede",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -191,6 +227,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -210,8 +247,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "a6964ff2e378e46131ec87a32c0beff7f02db335",
       "repository": "Hexalith.Agents",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -226,6 +266,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "4b298f65ae1bf084090dbbc761b4c9ceb8f5f23c1f9bbad15e3b11da2f029ede",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -253,6 +294,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -275,20 +317,44 @@
         "requires-qemu-binfmt-privilege"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 12,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "9ebef3185051adc0dc0c0393e9c33998f048d712",
       "repository": "Hexalith.Builds",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "non-linux-runner-required",
           "nonLinuxRunners": [
             "macos-latest",
             "windows-latest"
           ],
           "path": ".github/workflows/builds-ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "Tools/ci/capture_python.py",
+            "Tools/ci/check_public_api.py",
+            "Tools/ci/lint_workflows.py",
+            "Tools/ci/run_python_tests.py",
+            "Tools/test-aspire-apphost-catalog-reference.py",
+            "Tools/test-authoritative-package-catalog.ps1",
+            "Tools/test-central-package-version-validator.ps1",
+            "Tools/test-consumer-package-authority-validator.ps1",
+            "Tools/test-dapr-package-version-validator.ps1",
+            "Tools/test-logging-generator-selection.py",
+            "Tools/test-package-version-audit-generator.ps1",
+            "Tools/test-package-version-audit-validator.ps1",
+            "Tools/test-package-version-exception-validator.ps1",
+            "Tools/test-platform-version-catalog.ps1",
+            "Tools/validate-central-package-versions.ps1",
+            "Tools/validate-consumer-package-authority.ps1",
+            "Tools/validate-dapr-package-versions.ps1",
+            "Tools/validate-package-version-audit.ps1",
+            "Tools/validate-package-version-exceptions.ps1",
+            "Tools/validate-platform-version-catalog.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "macos-latest",
@@ -296,6 +362,7 @@
             "windows-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "72c4f96b32dbbacca795938f08bfbb32c83f116df311cbb7f3102235a6a38720",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -321,6 +388,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "301cb3b2fa0d8bb78cb9ae6abbc2234c977fcdcdfa20abd23af16f427dddbf03",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -346,6 +414,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "40bd57cacf6cabe72846c3c7ddb043346051b58c57cf132fa1cce1a0d2262f0e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -371,6 +440,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "b01f002ef6d5b2b44d326b3a72051219ecdf2c3e4bc5bdb8cfdfff3e5724dc4a",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -396,6 +466,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "72bb04bf6f1230f1cb482613f91cf57cdb6a60c1de1078905105b9a621355579",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -421,6 +492,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "a7a6034c82b68b3b1b1f48a8dd6ceee0f5a3fd00eac3672ef7773f3ec88f9140",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -446,6 +518,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "543bf9ec073075d0a11d0e107aa45a0d9e8363425770d704fab91da068e5f76c",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -471,6 +544,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "0bbacbc146f83d2bcb7121744d77325f59f33123155eac607b465444718619b6",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -498,6 +572,7 @@
           "sameHostBlockers": [
             "requires-host-sudo"
           ],
+          "sha256": "33c3c99e817ffd29c205cf1c258889099e87980cfcb6e08091442c6ad82d2d5e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -526,6 +601,7 @@
           "sameHostBlockers": [
             "requires-qemu-binfmt-privilege"
           ],
+          "sha256": "b81d3e0c423d96c077bfb501579f10a1cc633df284da5b81800062f04bdf37bd",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -551,6 +627,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "e20c00bc41d56ee410169e3dc4001e84009309f193d1421954805935cd017a29",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -570,12 +647,17 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/update-package-families.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "Tools/audit-central-package-versions.ps1",
+            "Tools/ci/update_package_family.py",
+            "Tools/validate-package-version-audit.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "e49d00085901380488cec9ddcaceb3d7a6ef2bfb6122c2a78bf408d8c1696c54",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -595,8 +677,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "9d830a67ed26b96fa82b3bf753886baaaf646290",
       "repository": "Hexalith.ChatBot",
       "summaryStatus": "requires-rootless-engine-trial",
       "workflows": [
@@ -611,6 +696,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "a8064c26ff0c574dbf893d5217c22f25b47907f4f2f8eb5d424c3a263ab88637",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -636,6 +722,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "80a942f131810b0a7dd951e1ae12e2d82f92a0df509c1f72fac27b71eafe2d50",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -655,8 +742,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 9,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "6ec3359527f486c74b23fbe1a6efb800aeeee7f2",
       "repository": "Hexalith.CiCd",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -665,12 +755,17 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/deliver-contracts-prerequisites.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/deliver_contracts_prerequisites.py",
+            "tools/delivery_runtime.py",
+            "tools/tests/test_deliver_contracts_prerequisites.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "98745ca60445914913525c14e6baafb37b391f994f6a057fc699ea343fa62ffd",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -690,12 +785,18 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/deliver-projects-ci-gates.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/deliver_g6_catalog.py",
+            "tools/delivery_runtime.py",
+            "tools/tests/test_deliver_g6_catalog.py",
+            "tools/tests/test_deliver_projects_ci_gates.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "5aeac94f881c3dfc64d51f3dab5c426f9a9b8ee622c2fbed81fa3dccc458a4de",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -715,12 +816,22 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/deliver.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/change_scope.py",
+            "tools/deliver_g6_catalog.py",
+            "tools/delivery_bootstrap.py",
+            "tools/delivery_runtime.py",
+            "tools/tests/test_deliver_g6_catalog.py",
+            "tools/tests/test_delivery_workflow.py",
+            "tools/tests/test_prepare_g6_catalog.py",
+            "tools/validate.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1967a289d2833c2f8af5c9edafee81b41db9d1242982709b4a2572c6ec075db0",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -740,12 +851,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/dispatch-contracts-prerequisites.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/tests/test_dispatch_contracts_prerequisite.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "9809894780f0b70aa96f55601eb6e91f25c1535b1e8c1ea3b0cfa9b9e8b62571",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -765,12 +879,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/evidence.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/check_evidence.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "c6efd2f8b14d680857b2ab982f24fb7ce079645c8af94bb1f5d78e97243b155d",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -790,12 +907,19 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/nightly.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/bump.py",
+            "tools/bump_push.py",
+            "tools/nightly.py",
+            "tools/nightly_delivery_wait.py",
+            "tools/nightly_keepalive.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "3284c950d516d092deb037eda3ccdc22d4bb9540bff2953fc215cea35a11ca0e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -815,12 +939,19 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/propose-eventstore-contracts-prerequisite.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/deliver_contracts_prerequisites.py",
+            "tools/delivery_runtime.py",
+            "tools/propose_eventstore_contracts_prerequisite.py",
+            "tools/tests/test_deliver_contracts_prerequisites.py",
+            "tools/tests/test_propose_eventstore_contracts_prerequisite.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "9f37a54f81b765471aada8ec4b6f251f3b3d8abe1826722d3166c6118eccb153",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -846,6 +977,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "7b12ad2088dca19c94ded640a1b44bd0dc90b0699bc6ffee8bb1e74c77ab6e50",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -865,12 +997,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/scan.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/scan.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "928e1db2f2ebc8297c55344c7e526780ec0899c682aae31bfc6b2834982ccc5d",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -890,8 +1025,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "786a1c3d64e90af1fabf91ebd67d94612e5fe39a",
       "repository": "Hexalith.Commons",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -906,6 +1044,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "4b298f65ae1bf084090dbbc761b4c9ceb8f5f23c1f9bbad15e3b11da2f029ede",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -933,6 +1072,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -952,8 +1092,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "9cf225e1d9bafb26f97c42a91960040cdcc6e791",
       "repository": "Hexalith.Conversations",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -968,6 +1111,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "4b298f65ae1bf084090dbbc761b4c9ceb8f5f23c1f9bbad15e3b11da2f029ede",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -995,6 +1139,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1016,17 +1161,21 @@
         "requires-dedicated-self-hosted-runner-group",
         "requires-disposable-kind-cluster",
         "requires-host-docker-socket",
+        "requires-host-sudo",
         "requires-qemu-binfmt-privilege"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 22,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "d118c1f86b53b1bc723fcecb7107335b993f5951",
       "repository": "Hexalith.EventStore",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/advisory-tests.yml",
           "referencedLocalScripts": [],
@@ -1034,7 +1183,10 @@
           "runsOn": [
             "ubuntu-latest"
           ],
-          "sameHostBlockers": [],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "sha256": "3cc8bba64d340df0af4d8d9bc1e618661a683271346c522110008ccbe5bc055d",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1045,7 +1197,7 @@
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
-            "usesSudo": false
+            "usesSudo": true
           },
           "sourceKind": "github"
         },
@@ -1056,12 +1208,18 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/run-with-temp.sh",
+            "scripts/tests/generated-api-smoke-preflight.test.sh",
+            "scripts/verify-process-packages.py",
+            "tools/folded-snapshot-compatibility/run.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "623c4334d1589ea4160eb3cbe2eca8d52c3db0ea82be6557e8caf799b198b4a2",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1087,6 +1245,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "8344d484402fcf2032df96e603e13d074bb53dd58f987b70cdb4bf488c52a035",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1112,6 +1271,35 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "500943a9364cc834cb530db0a8cf1e4b51b3abb14a24b42621bd0958f77d144b",
+          "signals": {
+            "declaresPrivileged": false,
+            "requiresDockerSocket": false,
+            "requiresKindCluster": false,
+            "requiresQemuBinfmt": false,
+            "usesDaprInit": false,
+            "usesDockerCli": false,
+            "usesKubectlBinary": false,
+            "usesPublishContainer": false,
+            "usesSelfHostedRunner": false,
+            "usesSudo": false
+          },
+          "sourceKind": "github"
+        },
+        {
+          "buildsReusableWorkflows": [],
+          "classification": "no-container-engine-required",
+          "nonLinuxRunners": [],
+          "path": ".github/workflows/dapr-broker-qualification.yml",
+          "referencedLocalScripts": [
+            "tools/install-dapr-qualification-tools.py"
+          ],
+          "runnerGroups": [],
+          "runsOn": [
+            "ubuntu-24.04"
+          ],
+          "sameHostBlockers": [],
+          "sha256": "811448952d034103f1cd42ff29bb6acf98f00d81fd2efbd6cd163f091dc8d979",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1130,35 +1318,11 @@
           "buildsReusableWorkflows": [],
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
-          "path": ".github/workflows/dapr-broker-qualification.yml",
-          "referencedLocalScripts": [],
-          "runnerGroups": [],
-          "runsOn": [
-            "ubuntu-24.04"
-          ],
-          "sameHostBlockers": [
-            "requires-host-docker-socket"
-          ],
-          "signals": {
-            "declaresPrivileged": false,
-            "requiresDockerSocket": true,
-            "requiresKindCluster": false,
-            "requiresQemuBinfmt": false,
-            "usesDaprInit": false,
-            "usesDockerCli": false,
-            "usesKubectlBinary": false,
-            "usesPublishContainer": false,
-            "usesSelfHostedRunner": false,
-            "usesSudo": false
-          },
-          "sourceKind": "github"
-        },
-        {
-          "buildsReusableWorkflows": [],
-          "classification": "blocked-for-same-host",
-          "nonLinuxRunners": [],
           "path": ".github/workflows/dapr-runtime-qualification.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/install-dapr-qualification-tools.py",
+            "tools/run-dapr-runtime-lane.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
@@ -1166,13 +1330,14 @@
           "sameHostBlockers": [
             "requires-host-docker-socket"
           ],
+          "sha256": "12d698191182f3ce2e5ae56d61717615660f0c53f037adbe6e69ccb3df018fbf",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": true,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
@@ -1191,6 +1356,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "cac1cf54933224dac97682da9c5fbd7c305232f8b20cdd35fc1c73c4203d8bec",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1210,18 +1376,23 @@
           "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/integration.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/check-committed-files.sh",
+            "tools/actor_admission_diagnostics.py",
+            "tools/published_runtime_archives.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "60266ba17d6e54a9448176c7568099f7169885cf74019605b9d8e2117e25f04e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
-            "usesDaprInit": false,
+            "usesDaprInit": true,
             "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
@@ -1235,12 +1406,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/oq8-governing-design.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/validate-oq8-governing-design.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "8f7da70ec3ae1119828b6fdc99cc1120b14fef25e48b0302b463279bf52f040f",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1271,6 +1445,7 @@
           "sameHostBlockers": [
             "requires-dedicated-self-hosted-runner-group"
           ],
+          "sha256": "ec89ca1119c3519b53caf4014dace42aab02ff547e618db14772e0dcb8f8edb1",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1290,7 +1465,9 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/payload-protection-kubernetes-crypto.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/install-dapr-qualification-tools.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -1298,6 +1475,7 @@
           "sameHostBlockers": [
             "requires-disposable-kind-cluster"
           ],
+          "sha256": "0acc996b4c405b38781ef5dedb51629b8745480809aaa3f68fd5dafc2b1a22e3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1323,12 +1501,13 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "78470f785475dc1d574e058d3014711d837eeace97bc55ee28952439f6095be3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
-            "usesDaprInit": false,
+            "usesDaprInit": true,
             "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
@@ -1348,6 +1527,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "97964efab57b20ca1cd90e16945cc698be2ab7a1bab6ccd37699b88ab8ac46c2",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1373,6 +1553,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "c74c193e0d412850d87a9b8d4fde62d7e28c18c4c2f188ed8b42d3b68d4dd4e5",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1398,6 +1579,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "2df57bf30b651d75a5806cf0e2dda7c55066450973712583bc24a40013b6f6e3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1423,6 +1605,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "9be89ad6d1563df87dfe117ca620bce162c9659839329fc19a3f6a4fe0f6f7b0",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1439,22 +1622,25 @@
         },
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/phase-4-high-risk-nfr-story-done.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/install-dapr-qualification-tools.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "ad5f9e3c5b4f3f787123a84978a85435c43e4163021c7ecc9682a098b2802025",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
@@ -1473,6 +1659,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "7c5637bddbf18fce7cdc4d7a1cd00adc80340f43d1e77a637620fb9ac32b5526",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1498,6 +1685,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "38a6554352a9af6f4d97bf63a6e60e7015a5b115b2fe17ed0a1d008504e177e3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1523,6 +1711,7 @@
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "5e9b9f3a0a2063214690a253d7430150cbd1165a09dce6299a903c3021e21a7e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1542,12 +1731,16 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/publication-authority.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/tests/check_production_profile_bridge.py",
+            "tools/validate-publication-authority.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "64ca6c09e34a7449b78d00306bc522bc2f3d33ef092eb8224f40bb5728e8c8e8",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1569,7 +1762,9 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/verify-release-source.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -1577,6 +1772,7 @@
           "sameHostBlockers": [
             "requires-qemu-binfmt-privilege"
           ],
+          "sha256": "5c60437574ff41a39c9daf77e16db2092df3a84e8857c35dac5903d91b774ef8",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1596,8 +1792,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 8,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "d0c26aa7db3bd058d6661faa74b8888acfb5c360",
       "repository": "Hexalith.Folders",
       "summaryStatus": "requires-rootless-engine-trial",
       "workflows": [
@@ -1609,6 +1808,8 @@
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
           "referencedLocalScripts": [
+            "scripts/prepare-ci-topology-projects.sh",
+            "tests/install-playwright.ps1",
             "tests/tools/run-accessibility-ci-gates.ps1",
             "tests/tools/run-baseline-ci-gates.ps1",
             "tests/tools/run-capacity-calibration-gates.ps1",
@@ -1626,6 +1827,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "bbea6f91c8fbda534df98887ab0270c34e3c31c2a01e20683e554127a81b17be",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1651,6 +1853,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "c86974158a383abfd06427f839c82a9822630f649d1dc62ae7bc4f66e36945f9",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1676,6 +1879,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "94d4d0814a97901ce694bf435620f93c66e711426abbb7f20c39b58ac2758b23",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1696,6 +1900,7 @@
           "nonLinuxRunners": [],
           "path": ".github/workflows/contract-spine.yml",
           "referencedLocalScripts": [
+            "scripts/prepare-ci-topology-projects.sh",
             "tests/tools/run-adr-runbook-docs-gates.ps1",
             "tests/tools/run-consumer-docs-gates.ps1",
             "tests/tools/run-contract-spine-gates.ps1",
@@ -1712,6 +1917,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "c4f71fe85794431a618b82d6665c171693200bfb44099ea118e822969f74a4f0",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1737,6 +1943,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "eba834c9902d4ac766e5685d66ba07963a8781018bb98d4bd49b5be67349cd6b",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1765,6 +1972,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "43dba921d91cdcba1497eea9e1d2e355b803d02c276399d55a589c4e527bfc78",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1792,6 +2000,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "8aa0a4f87f8c768b1a1b3450b716b925ba074f38693e3357318dc2abcd3149ed",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1811,12 +2020,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-ci-topology-projects.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "e86a9028cc1c4cb0819deb32c856cc61dfc980d4717cd2733c3443218f6b3b24",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1838,8 +2050,11 @@
         "requires-host-sudo"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 13,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "fc0bdb93e185bc72ba8b19fee5180085966f9c8e",
       "repository": "Hexalith.FrontComposer",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
@@ -1850,12 +2065,16 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/dependency_graph.py",
+            "eng/dependency_handoff.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "7200297bc2bde2123bf62dcfbcef7c37000f4cc1d759fdcce42d13cbe42c1e08",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1881,6 +2100,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "65379269711c19f74eef5d28494f6bf1d556b44d29ffa1ee257baaeca99fbcfe",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1906,6 +2126,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "439a06b3be1385079527e723030494c81717c00f87b7eb7507e4757b01201c39",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1931,6 +2152,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "28fbb344f2330a72d0c77c9672882134d423bec3d26ecaaf6a150776c564e23f",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1956,6 +2178,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "6f6729f979c27ec827f5e27f4aedac7d4158ed56d08e88cece44e48e05de958c",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1981,6 +2204,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "0c96c5f18cad4d2c3c65b0dc4d9c8ba250f2f4a106a2c83daeb3fc9d99476f95",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -1997,27 +2221,38 @@
         },
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/mutation-property-nightly.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/check-mutation-triage.py",
+            "eng/install-net11-runtime.ps1",
+            "eng/prepare-mutation-artifacts.ps1",
+            "eng/run-lifecycle-property-suite.ps1",
+            "eng/stryker_compat.py",
+            "eng/validate-property-artifacts.ps1",
+            "eng/validate-stryker-reports.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04",
             "ubuntu-latest"
           ],
-          "sameHostBlockers": [],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "sha256": "3bcbba4544acde039a839bca763070acb6cdb46211cb3982ae6ecbb650da46ba",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
-            "usesSudo": false
+            "usesSudo": true
           },
           "sourceKind": "github"
         },
@@ -2026,12 +2261,16 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/nightly.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/install-net11-runtime.ps1",
+            "eng/llm_benchmark.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "fa61545c501c56204b1fe9a72f3c5606b41d22bd7a14c2337a98793054916704",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2053,7 +2292,33 @@
             "windows-latest"
           ],
           "path": ".github/workflows/quality.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/adopter_proof.py",
+            "eng/check-committed-files.sh",
+            "eng/dependency_graph.py",
+            "eng/install-net11-runtime.ps1",
+            "eng/prepare-browser-package-sources.sh",
+            "eng/run-epic9-live-proof.sh",
+            "eng/validate-contract-artifacts.ps1",
+            "eng/validate-docs.ps1",
+            "eng/verify-apphost-invalid-bearer.sh",
+            "tests/eng/test_adopter_proof.py",
+            "tests/eng/test_check_committed_files.py",
+            "tests/eng/test_dependency_graph.py",
+            "tests/eng/test_dependency_handoff.py",
+            "tests/eng/test_mutation_artifact_publication.py",
+            "tests/eng/test_mutation_triage.py",
+            "tests/eng/test_pack_release_packages.py",
+            "tests/eng/test_publication_candidate.py",
+            "tests/eng/test_release_contract.py",
+            "tests/eng/test_release_disposition.py",
+            "tests/eng/test_release_evidence_v2.py",
+            "tests/eng/test_release_prepublish.py",
+            "tests/eng/test_stryker_compat.py",
+            "tests/eng/test_trace_mutation_run.py",
+            "tests/eng/test_validate_contract_artifacts.py",
+            "tests/eng/test_workflow_source_closure.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest",
@@ -2062,6 +2327,7 @@
           "sameHostBlockers": [
             "requires-host-sudo"
           ],
+          "sha256": "33daf7e6073c93467c507f858d44678d6d73ff52c59ceedc94c0d9711bb91439",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2081,12 +2347,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/quarantine-governance-nightly.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/install-net11-runtime.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "081ef9783e36f98e8c8be4c8cd05fbadbd24df4d17c9512b8c2ba144df0f5899",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2106,12 +2375,18 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release-evidence.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/dependency_handoff.py",
+            "eng/release_contract.py",
+            "eng/release_disposition.py",
+            "eng/release_evidence.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "cc88fc86e8e86a4e49513fa21b75d9d3bb9ba3a50bf2a8e9164dd859c6443cbb",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2137,6 +2412,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "a5c55b87b10b5903698ae97a9f7a3b4c86c4035c016297921704c5e5d161ef33",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2156,12 +2432,18 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "eng/dependency_graph.py",
+            "eng/dependency_handoff.py",
+            "eng/release_contract.py",
+            "eng/release_prepublish.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "5956ba100c1e555642f019ba39b35c9f4fbf61abd5f9b3fe86238fc823017b33",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2181,8 +2463,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "d696329c9de74769127bef25a7a85164b9c10ef9",
       "repository": "Hexalith.McpCli",
       "summaryStatus": "requires-non-linux-runner",
       "workflows": [
@@ -2203,6 +2488,7 @@
             "windows-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "0279eea45ed8f368326bc968a09f1959fd1a3d4009c94b3741ce5c56e158105f",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2230,6 +2516,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2248,12 +2535,16 @@
     },
     {
       "distinctSameHostBlockers": [
+        "requires-disposable-kind-cluster",
         "requires-host-sudo",
         "requires-qemu-binfmt-privilege"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 8,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "0a7ed480eec50ab22faaa3c63070c25b290a54de",
       "repository": "Hexalith.Memories",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
@@ -2264,23 +2555,38 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/check-story-file-scope.py",
+            "tools/check-story-review-readiness.py",
+            "tools/check-tenant-isolation-evidence.py",
+            "tools/ensure-dotnet11.sh",
+            "tools/init-dapr-runtime.sh",
+            "tools/pack-release.ps1",
+            "tools/publish-containers.ps1",
+            "tools/test.sh",
+            "tools/validate-coverage.py",
+            "tools/validate-production-deployment-evidence.ps1",
+            "tools/verify-integration-fast-coverage.py",
+            "tools/verify-production-deployment.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [
+            "requires-disposable-kind-cluster",
             "requires-host-sudo"
           ],
+          "sha256": "5f1194ecb1029a3de0ff769874539b01fc982964e563c3b8a2eab8dbc6395fc7",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
-            "requiresKindCluster": false,
+            "requiresKindCluster": true,
             "requiresQemuBinfmt": false,
             "usesDaprInit": true,
             "usesDockerCli": true,
             "usesKubectlBinary": true,
-            "usesPublishContainer": false,
+            "usesPublishContainer": true,
             "usesSelfHostedRunner": false,
             "usesSudo": true
           },
@@ -2297,6 +2603,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "f451cc47ba1cad3ee337056a72a3a6e38c73e697117d53bc29ad9a2e6f4b34c1",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2322,6 +2629,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "3f1eb0f6ab093346b2bbc9e9b7171fd9b17500519234a010af3a0d7bb036f3fe",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2347,6 +2655,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "1b6c55df46a3c23409a693dcb067ddcac3963e5221e712428fa9a3db0e8e00cc",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2366,18 +2675,22 @@
           "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/nightly.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/init-dapr-runtime.sh",
+            "tools/test.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "d59cedae0337176305a33e3157c112260111f551cf7eeb557eafbf85bd598f61",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
-            "usesDaprInit": false,
+            "usesDaprInit": true,
             "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
@@ -2391,12 +2704,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/qualify-builds-publication.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/qualify-builds-publication.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "34a77996f576b87c2d1657d06cd27c8b02e57089173de5b326890e0ebbdcd1f9",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2405,7 +2721,7 @@
             "usesDaprInit": false,
             "usesDockerCli": false,
             "usesKubectlBinary": false,
-            "usesPublishContainer": false,
+            "usesPublishContainer": true,
             "usesSelfHostedRunner": false,
             "usesSudo": false
           },
@@ -2416,7 +2732,14 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/recover-partial-release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/check-release-source.py",
+            "tools/complete-partial-release.ps1",
+            "tools/container-publication-contract.py",
+            "tools/publish-containers.ps1",
+            "tools/verify-container-health.py",
+            "tools/verify-container-registry.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -2425,6 +2748,7 @@
             "requires-qemu-binfmt-privilege",
             "requires-host-sudo"
           ],
+          "sha256": "a1c006fbdbb25878a7d434b9ba002678f4d984166ba03640f092b20ace727c8a",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2433,7 +2757,7 @@
             "usesDaprInit": false,
             "usesDockerCli": true,
             "usesKubectlBinary": true,
-            "usesPublishContainer": false,
+            "usesPublishContainer": true,
             "usesSelfHostedRunner": false,
             "usesSudo": true
           },
@@ -2444,7 +2768,13 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/archive-release-evidence.py",
+            "tools/check-release-source.py",
+            "tools/create-partial-publish-issue.ps1",
+            "tools/release-preflight.ps1",
+            "tools/validate-release-packages.ps1"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -2453,6 +2783,7 @@
             "requires-qemu-binfmt-privilege",
             "requires-host-sudo"
           ],
+          "sha256": "dd512f2eefa8c1560e1b38b1371182c0656e7f3179d535c302b4dc108ffb2072",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2471,11 +2802,15 @@
     },
     {
       "distinctSameHostBlockers": [
+        "requires-host-sudo",
         "requires-qemu-binfmt-privilege"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 9,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "11f8a6cba608ef79a5c8fe96c789c3fe6ab66b05",
       "repository": "Hexalith.Parties",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
@@ -2483,26 +2818,33 @@
           "buildsReusableWorkflows": [
             "domain-ci-v2"
           ],
-          "classification": "no-container-engine-required",
+          "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci-lifecycle-qualification.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-ci-package-dependencies.sh",
+            "scripts/qualify-disposable-ci.py",
+            "scripts/story-2-8-proof-observer.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
-          "sameHostBlockers": [],
+          "sameHostBlockers": [
+            "requires-host-sudo"
+          ],
+          "sha256": "d6638898010443b21a9a7211fdc5d8b8c6c93d60f3ab7b7d42959283f8099492",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
-            "usesSudo": false
+            "usesSudo": true
           },
           "sourceKind": "github"
         },
@@ -2513,13 +2855,20 @@
           "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-aspire-https-trust.sh",
+            "scripts/prepare-ci-package-dependencies.sh",
+            "scripts/render-platform-declaration.py",
+            "scripts/verify-catalog-runtime.py",
+            "scripts/verify-public-package-integration.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04",
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "7711ad99814de635082fbbba6d08ceb0b8c26313cbce51d77bcefa5c054e7e1f",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2545,6 +2894,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "3cedfdefe5ef5c8ffa2bf0f2dac7808efc3ee7370092add1ea1dec037b0d0695",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2570,6 +2920,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "c43f18819ae0bc9d1f9c927448a7cb595fe189c936b92fe527b6b62b41c1562c",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2589,12 +2940,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/current-lifecycle-image-facts.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/collect_current_image_facts.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "864e8a3cedb8a5c9d59653b11d091d91c3dd3c835b82c782b32947decdf1799e",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2611,22 +2965,27 @@
         },
         {
           "buildsReusableWorkflows": [],
-          "classification": "no-container-engine-required",
+          "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/current-owner-startup-diagnostics.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/observe-current-owner-startup.py",
+            "scripts/prepare-ci-package-dependencies.sh",
+            "scripts/qualify-disposable-ci.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-24.04"
           ],
           "sameHostBlockers": [],
+          "sha256": "865b2db657b26fd2b7ccfe6143cc9c75d32dfe1289fc741160a467f02d175fca",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
@@ -2645,6 +3004,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "eba834c9902d4ac766e5685d66ba07963a8781018bb98d4bd49b5be67349cd6b",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2664,12 +3024,15 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/rc-gate.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/gitlink-rc-gate.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "88d4de2dbb61559fcd19e460e4c12e34d93c340ce02f646c8eb59d38420bc5a3",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2689,7 +3052,10 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/gitlink-rc-gate.sh",
+            "scripts/verify-release-publication.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -2697,6 +3063,7 @@
           "sameHostBlockers": [
             "requires-qemu-binfmt-privilege"
           ],
+          "sha256": "a8f6dc98132cc901d57941e4765366ea7dc7c086ac653f0cc2446946d3569a7a",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2716,8 +3083,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "b49ac15ac8b3c7028c0280b688154cb4fd9b3909",
       "repository": "Hexalith.PolymorphicSerializations",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -2732,6 +3102,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "4b298f65ae1bf084090dbbc761b4c9ceb8f5f23c1f9bbad15e3b11da2f029ede",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2759,6 +3130,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2778,8 +3150,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 5,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "2a4e8e397e3b3c631fa611254558de83d37ff84f",
       "repository": "Hexalith.Projects",
       "summaryStatus": "requires-rootless-engine-trial",
       "workflows": [
@@ -2793,13 +3168,33 @@
           "referencedLocalScripts": [
             "tests/tools/run-ci-workflow-gates.ps1",
             "tests/tools/run-frontcomposer-inspect-gate.ps1",
-            "tests/tools/run-openapi-fingerprint-gate.ps1"
+            "tests/tools/run-openapi-fingerprint-gate.ps1",
+            "tests/tools/run_g6_ci_gate.py",
+            "tests/tools/test_bmad_loop_hook.py",
+            "tests/tools/test_check_g6_packet_gitlinks.py",
+            "tests/tools/test_current_g6_policy.py",
+            "tests/tools/test_g6_deferred_contracts.py",
+            "tests/tools/test_g6_mapper_build.py",
+            "tests/tools/test_g6_packet_references.py",
+            "tests/tools/test_g6_qualification_runner.py",
+            "tests/tools/test_git_whitespace_policy.py",
+            "tests/tools/test_install_g6_current_tools.py",
+            "tests/tools/test_production_authority_guard.py",
+            "tests/tools/test_release_package_tools.py",
+            "tests/tools/test_release_workflow.py",
+            "tests/tools/test_render_skill.py",
+            "tests/tools/test_run_ci_workflow_gates.py",
+            "tests/tools/test_run_g6_candidate_gate.py",
+            "tests/tools/test_run_g6_ci_gate.py",
+            "tests/tools/test_run_g6_current.py",
+            "tools/qualification/g6_mcpcli_dotnet.sh"
           ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "49c1b438bd91e2ad46cb070a2cd31e8ffaa2e5b8d3987993754e70135af44e61",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2825,6 +3220,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "c86974158a383abfd06427f839c82a9822630f649d1dc62ae7bc4f66e36945f9",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2850,6 +3246,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "a37353c329579354210b6b3b7fe18a2a23e1bc3688cdb58f19fa8f391f89ee58",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2875,6 +3272,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "eba834c9902d4ac766e5685d66ba07963a8781018bb98d4bd49b5be67349cd6b",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2894,12 +3292,15 @@
           "classification": "requires-rootless-engine-trial",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "tools/qualification/run_g6_current.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "6da95d63da19a5bfa78c71d9a4a160e2709ac3a9c83cfd3005e4f62e102cd46c",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2922,8 +3323,11 @@
         "requires-qemu-binfmt-privilege"
       ],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 9,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "b5cce6f814e692f41c7c91ff6adbe6626d19fb38",
       "repository": "Hexalith.Tenants",
       "summaryStatus": "has-same-host-blockers",
       "workflows": [
@@ -2934,7 +3338,17 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-bootstrap-compatibility.sh",
+            "scripts/prepare-source-catalog-profile.py",
+            "scripts/run-aspire-integration-tier.sh",
+            "scripts/verify-catalog-package-consumer.py",
+            "tests/integration/qualify-dapr-read-retries.py",
+            "tests/scripts/test_catalog_artifact_guards.py",
+            "tests/scripts/test_catalog_package_consumer.py",
+            "tests/scripts/test_create_synthetic_tenant.py",
+            "tests/scripts/test_hosted_package_profile.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -2942,6 +3356,7 @@
           "sameHostBlockers": [
             "requires-host-sudo"
           ],
+          "sha256": "23521c94134c62a68209d70ada1e4f1e4f8e5cdad304791adacd7d419204abab",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2950,7 +3365,7 @@
             "usesDaprInit": true,
             "usesDockerCli": true,
             "usesKubectlBinary": false,
-            "usesPublishContainer": false,
+            "usesPublishContainer": true,
             "usesSelfHostedRunner": false,
             "usesSudo": true
           },
@@ -2967,6 +3382,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "f451cc47ba1cad3ee337056a72a3a6e38c73e697117d53bc29ad9a2e6f4b34c1",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -2992,6 +3408,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "f3f0f1d2d00210d15cf21499fc00b2e6a2673576f39c319d206da7a2c802e27d",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3017,6 +3434,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "1b6c55df46a3c23409a693dcb067ddcac3963e5221e712428fa9a3db0e8e00cc",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3036,7 +3454,12 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/recover-partial-release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-partial-release.sh",
+            "scripts/publish-partial-release.sh",
+            "scripts/validate-partial-release-recovery.sh",
+            "scripts/verify-partial-release.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -3044,15 +3467,16 @@
           "sameHostBlockers": [
             "requires-qemu-binfmt-privilege"
           ],
+          "sha256": "fa8f220dedb52494ebf4e44cc910e2920d9b4a98a7e5e3064426e3d68875d3c4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": true,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
-            "usesPublishContainer": false,
+            "usesPublishContainer": true,
             "usesSelfHostedRunner": false,
             "usesSudo": false
           },
@@ -3063,7 +3487,11 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/build-release-candidate.sh",
+            "scripts/verify-api-release-artifact.sh",
+            "scripts/verify-release-artifacts.sh"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -3071,6 +3499,7 @@
           "sameHostBlockers": [
             "requires-qemu-binfmt-privilege"
           ],
+          "sha256": "8e631fcfcc4d3ab7f7a6c27a4ab744a49d4bb5ba2f7d84ddf627266e44532f58",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3098,6 +3527,7 @@
           "sameHostBlockers": [
             "requires-host-sudo"
           ],
+          "sha256": "bed74243e611e25f96b4bd1b3f387adc4eee536e3945d660a3fd3efb9cc48288",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3117,7 +3547,9 @@
           "classification": "blocked-for-same-host",
           "nonLinuxRunners": [],
           "path": ".github/workflows/source-reference.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/prepare-source-catalog-profile.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
@@ -3125,13 +3557,14 @@
           "sameHostBlockers": [
             "requires-host-sudo"
           ],
+          "sha256": "13c9bb1e5de5495caa2c41a8007988c5d64fe0ecff14e7f02000be435e0157dd",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
             "requiresKindCluster": false,
             "requiresQemuBinfmt": false,
             "usesDaprInit": false,
-            "usesDockerCli": false,
+            "usesDockerCli": true,
             "usesKubectlBinary": false,
             "usesPublishContainer": false,
             "usesSelfHostedRunner": false,
@@ -3144,12 +3577,19 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/story-guards.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/validate-changed-story-gitlinks.py",
+            "tests/Hexalith.Tenants.UI.Tests/Browser/validate-tenants-focus-browser.sh",
+            "tests/scripts/test_bootstrap_handoff.py",
+            "tests/scripts/test_nuget_dependency_ranges.py",
+            "tests/scripts/test_tenant_audit_source_provenance.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "962525d360acf0cdeeada9eb65323068ba047408f8a22eef1a5ebf3d641db0f7",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3169,8 +3609,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 5,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "979fff962d437f24541db64b3fc0a0072b784526",
       "repository": "Hexalith.Timesheets",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -3181,12 +3624,17 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/ci.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/check_magic_link_apphost_guards.py",
+            "scripts/test_magic_link_index_selection.py",
+            "scripts/validate-test-results.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "0ce03f018025b9052c944571af9fb3b73e772cf89fa383787e5a7b54e6637512",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3212,6 +3660,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "2c4f3530669f59bba5d67c9759d88cfe89c1132f6ad782a433616c223a1e12ae",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3237,6 +3686,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "07bf6ee2473f37982dd40c5b8cad487386eb59add91278d770be241f9c37b006",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3262,6 +3712,7 @@
           "runnerGroups": [],
           "runsOn": [],
           "sameHostBlockers": [],
+          "sha256": "f8ce9df739689d2067fc60bbb9ab1086e98fa8fb54a59a91552c92c03eae623d",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3281,12 +3732,16 @@
           "classification": "no-container-engine-required",
           "nonLinuxRunners": [],
           "path": ".github/workflows/release.yml",
-          "referencedLocalScripts": [],
+          "referencedLocalScripts": [
+            "scripts/release-preflight.py",
+            "scripts/verify-publication.py"
+          ],
           "runnerGroups": [],
           "runsOn": [
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "4fa0aaf2067c745ba347a110345486d95554b2af9cbdab54fc3ce58abe1753c2",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3306,8 +3761,11 @@
     {
       "distinctSameHostBlockers": [],
       "forgejoWorkflowCount": 0,
+      "giteaWorkflowCount": 0,
       "githubWorkflowCount": 2,
       "hasForgejoDirectory": false,
+      "hasGiteaDirectory": false,
+      "headCommit": "ee02305f8b5cfd07f20fd6e822f113080f1a371d",
       "repository": "Hexalith.Works",
       "summaryStatus": "no-container-engine-required",
       "workflows": [
@@ -3324,6 +3782,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "c96f692a12661b4edd76a604df4fbe4ded41def1654b66890773da908c23e7cb",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3351,6 +3810,7 @@
             "ubuntu-latest"
           ],
           "sameHostBlockers": [],
+          "sha256": "1ce1c60b02d458aa0f53738de3cb10a570231bdf6de6c3bea0c5a6b1168286b4",
           "signals": {
             "declaresPrivileged": false,
             "requiresDockerSocket": false,
@@ -3374,19 +3834,21 @@
   "signed": false,
   "story": "4.3",
   "summary": {
-    "blockedForSameHost": 18,
+    "blockedForSameHost": 20,
     "blockerWorkflowCounts": {
       "requires-dedicated-self-hosted-runner-group": 1,
-      "requires-disposable-kind-cluster": 1,
-      "requires-host-docker-socket": 3,
-      "requires-host-sudo": 8,
+      "requires-disposable-kind-cluster": 2,
+      "requires-host-docker-socket": 2,
+      "requires-host-sudo": 11,
       "requires-qemu-binfmt-privilege": 7
     },
     "forgejoWorkflowFiles": 0,
+    "giteaWorkflowFiles": 0,
     "githubWorkflowFiles": 121,
-    "noContainerEngineRequired": 91,
-    "nonLinuxRunnerRequired": 1,
+    "noContainerEngineRequired": 85,
+    "nonLinuxRunnerRequired": 2,
     "repositoriesScanned": 19,
-    "requiresRootlessEngineTrial": 11
+    "requiresRootlessEngineTrial": 14,
+    "skippedSymlinkedReferences": []
   }
 }
