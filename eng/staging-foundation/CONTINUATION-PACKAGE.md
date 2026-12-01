@@ -17,10 +17,10 @@ choices are superseded only to the extent recorded by this approved candidate.
 
 | Area | Selected candidate definition | Required operational facts and evidence |
 | --- | --- | --- |
-| Storage | `openebs.io/local`; new `hexalith-staging` class, empty `parameters`, annotation-configured `StorageType=hostpath` and BasePath; `WaitForFirstConsumer`, `Retain`, no expansion or default-class selection | Actual production class, separate staging/production mounts and devices, encryption and independent Administrator/deputy custody, actual provisioner/binder usernames, compatible provider/admission versions and supported local-PV binding behavior |
+| Storage | `openebs.io/local`; new `hexalith-staging` class, empty `parameters`, annotation-configured `StorageType=hostpath` and BasePath; `WaitForFirstConsumer`, `Retain`, no expansion or default-class selection | Actual production class, separate staging/production mounts and devices, encryption and qualified recovery custody, actual provisioner/binder usernames, compatible provider/admission versions and supported local-PV binding behavior |
 | Filesystem quota | Proposed XFS with `prjquota`; OpenEBS `XFSQuota` enabled, zero soft/hard grace | Actual OpenEBS support for the exact annotation and filesystem project-quota behavior, backing mount/device identity, capacity/reserve and encryption/custody proof. These are candidate defaults, not an observation of a filesystem |
 | Priority | Staging `-1000`, `preemptionPolicy=Never`; planned production `1000` | Actual distinct production class and value qualification; fresh admission/defaulting and controller-created Pod proof |
-| Identities | Separate Administrator, shared deploy, environment deploy, application deploy and observer; distinct provisioner/binder principals; reject anonymous authority and privileged ServiceAccounts in either workload namespace or the observer's own probe namespace | Exact principals, public credential/identity qualification, group and inherited-grant audit; no credential or binding to application deploy is issued |
+| Identities | Separate Administrator, shared deploy, environment deploy, application deploy and observer principals; distinct provisioner/binder principals; reject anonymous authority and privileged ServiceAccounts in either workload namespace or the observer's own probe namespace | Exact principals, public credential/identity qualification, group and inherited-grant audit; no credential or binding to application deploy is issued |
 | Network | Calico; default deny both directions, actual DNS peers on TCP/UDP 53; one source/destination selector and native TLS port per service | Actual resolver addresses/NodeLocal or host-network behavior, complete data-service inventory, provider TLS contracts, explicit replication/HA/monitoring/backup/custody flow review and narrowly selected additional staging flows |
 | RBAC inventory | Environment owns Dapr Components, HTTPEndpoints and MCPServers; application package owns its approved Configurations, WorkflowAccessPolicies, Subscriptions and Resiliencies alongside workload/Service/HTTPRoute kinds | Explicit complete namespaced provider-CRD and application-package resource inventories, source evidence and actual effective permissions; provider CRD scope is independently qualified, never inferred from a kind name |
 | Target | No observed server, identity, CA, UID, tool, image or service is adopted | Exact context/API HTTPS origin with a valid DNS host or IP, kube-system UID, CA digest, public credential identity digest, absolute kubectl path/digest/version, attempt ID and fresh observation/expiry; digest-pinned image qualified for non-root `sh`, UTC `date +%s`, `timeout -s KILL`, `httpd -f` and `nc -z -w` |
@@ -56,6 +56,62 @@ addresses. Namespace names and label keys/values use Kubernetes syntax; selector
 or NAT translation paths still require independent live qualification. TLS port
 allowances do not terminate or enforce TLS.
 
+## Sole-operator custody and acceptance
+
+The current candidate selects `storage.custodyMode: sole-operator-off-host`.
+The Administrator is the only human operator and approves the exact stage and
+its final disposition. Shared deploy, environment deploy, future application
+deploy, observer and Kubernetes controller permissions use distinct principals
+and credentials. Use the read-only observer credential for verification and scope
+active probe work separately. The application role stays unbound. The previous
+deputy model remains available as `administrator-deputy`, which is also the
+default for historical inputs that omit the mode.
+
+| Input | Sole-operator requirement |
+| --- | --- |
+| `storage.administrator` | Name the Administrator responsible for the storage recovery procedure. |
+| `storage.recoveryAuthority` | Record the public account or policy principal for release of the staging recovery material. Its authority and authentication must be separate from the Administrator's routine credential and all deployment, controller and observer credentials. Omit `storage.deputy` or leave it null. |
+| `storage.custodyEvidence` | Pin pre-apply qualification. Identify the proposed source cluster and storage device, off-host recovery store, key or policy ID, recovery principal, authentication boundary, retention and audit settings. Include the isolated rehearsal's input version, expected integrity baseline, restore results and denial results. Use a sanitized repository-relative `path` and `sha256` reference. |
+
+Store encrypted recovery material off the workload cluster, with versioned,
+retention-protected backup and audit records. Keep ordinary Kubernetes, node,
+workload and deploy credentials outside the recovery trust boundary. The sole
+operator uses separate recovery authentication held off the cluster. Qualify
+unavailability of the original node and ordinary Administrator credential in a
+fenced restore target. Check that routine Administrator, node and deploy
+credentials lack authority to unlock or alter the material, disable or delete
+the recovery key, change recovery authorization or retention, or redirect or
+remove the audit and evidence records. Use effective permission checks and a
+disposable denial exercise. Verify that the recovery authority can restore the
+exact version, match the expected filesystem/data identity and integrity checks,
+and leave the live cluster fenced from the restore. Record the observed recovery
+duration and audit record. Sole-operator availability depends on the operator's
+access to the recovery credential.
+
+After applying the approved foundation, qualify the actual storage with a
+separate authenticated recovery receipt. Bind the receipt to the approved plan
+and manifest digests, source cluster UID, staging volume UID and device, protected
+key or policy identity, exact backup version and time, retained expected integrity
+baseline, restore target identity, fence checks, and denial and restore results.
+Retain this receipt alongside the approved plan and its pre-apply evidence.
+
+For live acceptance, run the established positive and negative checks with
+separate observation and mutation authority. Collect the observer's readback
+through a read-only verifier outside the apply job. Pin the verifier source,
+runtime, trigger inputs and signer trust before the window. Keep verifier
+execution, signing and evidence retention outside the apply identity's
+authority. Authenticate active probe results through the protected measurement
+run and correlate them with separately observed policy and Pod identities.
+Bind observations to the exact target, window, manifest and plan digests, object
+UIDs and observed policy outcomes. The Administrator records acceptance only
+after the verifier results and recovery receipts pass. For each stage, use the
+shared cluster/tool identity from `targetBinding` and the approved stage-specific
+username, groups and public credential fingerprint from `principalEvidence`.
+The inventory credential in `targetBinding` records the observation context.
+Offline path and hash validation does not authenticate these receipts. The
+existing dependency, target and operational approval requirements apply before
+the corresponding live stages.
+
 ## Ordered owners and acceptance boundaries
 
 Every stage is blocked and `executable=false`. Generated manifests are split so
@@ -71,7 +127,7 @@ creation. There is no executable dispatcher or command runner.
 | 5 | Environment layer | `30-environment-layer.yaml`: quotas, defaults, DNS, default-deny and per-service/explicit flow rules plus the TLS contract; namespace existence precedes dry-run |
 | 6 | Separate observer | Limited foundation milestone: positive/negative permission, restricted Pod, priority, storage/binding, encryption/custody, quota, DNS and independent CNI-direction checks |
 | 7 | Environment layer | Separately authorized, bounded provider bootstrap using separately reviewed exact provider bytes, digests, accounts, credential custody, services, deadlines and forward recovery; no provider workload/secret values are generated here |
-| 8 | Separate observer and entitled acceptance owner | Actual-provider native TLS certificate/identity and handshake proof; plaintext, cross-environment and unauthorized-peer denial with positive controls; final independent foundation acceptance |
+| 8 | Separate observer and entitled acceptance owner | Actual-provider native TLS certificate/identity and handshake proof; plaintext, cross-environment and unauthorized-peer denial with positive controls; final acceptance based on independent runtime evidence |
 
 **Application deployment authority stays withheld at every stage**, including
 after a synthetic or limited foundation pass. No application RoleBinding is

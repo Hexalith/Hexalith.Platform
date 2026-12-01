@@ -31,6 +31,12 @@ READ = ["get", "list", "watch"]
 DEPENDENCIES = ("4.1", "4.2", "4.3", "4.27", "4.28")
 FILES = ("00-access-cluster.yaml", "10-admission.yaml", "20-shared-infrastructure.yaml", "25-access-namespaced.yaml", "30-environment-layer.yaml")
 PROTECTED = {"resourcequotas", "limitranges", "networkpolicies", "configmaps", "roles", "rolebindings"}
+DEPUTY_CUSTODY = "administrator-deputy"
+OFF_HOST_CUSTODY = "sole-operator-off-host"
+OFF_HOST_DESIGN = (
+    "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+    "_bmad-output/implementation-artifacts/spec-staging-foundation-sole-operator.md",
+)
 SOURCE_PINS = {
     "APPROVAL-PACKAGE.md": "4ffff30842efb4f7bd86000e9f0643abc9c2c8563abda130672d9da979ee4eba",
     "inputs.resolved.json": "a9fea6fd88ea6fbeffa8a5b2ee3f67856ec9ef57e6200abdbf550c9c60f03a00",
@@ -273,18 +279,39 @@ def validate(inputs, root=PROJECT, now=None):
     for first, second in (("storage.basePath", "storage.productionBasePath"), ("storage.backingDevice", "storage.productionBackingDevice")):
         if first in paths and second in paths and (paths[first].is_relative_to(paths[second]) or paths[second].is_relative_to(paths[first])):
             problems.append(f"{first}: staging and production backing paths/devices must be separate and non-overlapping")
-    principals = []
-    for path in ["storage.administrator", "storage.deputy", "storage.provisionerPrincipal", "storage.binderPrincipal"] + ["identities." + key for key in ("administrator", "sharedInfrastructure", "environmentLayer", "applicationDeploy", "observer")]:
+    storage = get("storage")
+    custody_mode = storage.get("custodyMode", DEPUTY_CUSTODY) if isinstance(storage, dict) else DEPUTY_CUSTODY
+    if custody_mode not in (DEPUTY_CUSTODY, OFF_HOST_CUSTODY):
+        problems.append(f"storage.custodyMode: must be {DEPUTY_CUSTODY!r} or {OFF_HOST_CUSTODY!r}")
+    recovery_path = "storage.recoveryAuthority" if custody_mode == OFF_HOST_CUSTODY else "storage.deputy"
+    role_paths = ["storage.provisionerPrincipal", "storage.binderPrincipal"] + [
+        "identities." + key for key in ("administrator", "sharedInfrastructure", "environmentLayer", "applicationDeploy", "observer")
+    ]
+    principals = {}
+    for path in ["storage.administrator", recovery_path, *role_paths]:
         value = required(path)
         if value:
             principal(value, path, problems)
-            principals.append((path, value))
+            principals[path] = value
     # Storage Administrator and identity Administrator may be the same person.
-    role_principals = [(path, value) for path, value in principals if path not in ("storage.administrator", "storage.deputy")]
-    if len({value for _, value in role_principals}) != len(role_principals):
+    role_principals = [principals[path] for path in role_paths if path in principals]
+    if len(set(role_principals)) != len(role_principals):
         problems.append("identities: every deploy/observer/Administrator/controller principal must be distinct")
-    if get("storage.administrator") and get("storage.administrator") == get("storage.deputy"):
-        problems.append("storage.deputy: independent Administrator/deputy custody required")
+    recovery_authority = principals.get(recovery_path)
+    if custody_mode == OFF_HOST_CUSTODY:
+        if get("storage.deputy") is not None:
+            problems.append("storage.deputy: must be omitted or null in sole-operator custody")
+        if recovery_authority and (
+            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,254}", recovery_authority) is None
+            or recovery_authority.startswith("system:")
+            or recovery_authority in {*role_principals, principals.get("storage.administrator")}
+        ):
+            problems.append(f"{recovery_path}: separate public off-host recovery principal required")
+    else:
+        if get("storage.recoveryAuthority") is not None:
+            problems.append("storage.recoveryAuthority: requires sole-operator off-host custody")
+        if recovery_authority and recovery_authority == principals.get("storage.administrator"):
+            problems.append("storage.deputy: independent Administrator/deputy custody required")
 
     for path in ("storage.compatibilityEvidence", "storage.encryptionEvidence", "storage.custodyEvidence", "priority.productionEvidence", "identities.qualificationEvidence", "rbac.inventoryEvidence", "network.qualificationEvidence", "network.dns.qualificationEvidence", "network.flowReviewEvidence", "capacity.compositionEvidence", "probe.imageQualificationEvidence"):
         evidence(get(path), path, problems, root)
@@ -687,6 +714,8 @@ def build_plan(inputs, input_bytes, manifest_dir, root=PROJECT, now=None):
             raise ERROR([f"manifestDir.{name}: exact rendered bytes required; modified/symlink file refused"])
         manifests.append({"path": name, "sha256": digest(content), "bytes": len(content)})
     ids = inputs["identities"]
+    storage = inputs["storage"]
+    sole_operator = storage.get("custodyMode") == OFF_HOST_CUSTODY
     stages = [
         {"order": 1, "id": "access-bootstrap", "identity": ids["administrator"], "manifest": FILES[0], "scope": "Install cluster grants only; namespace Roles/bindings wait until shared namespaces exist"},
         {"order": 2, "id": "admission", "identity": ids["sharedInfrastructure"], "manifest": FILES[1], "requires": "access-bootstrap cluster grants"},
@@ -697,8 +726,22 @@ def build_plan(inputs, input_bytes, manifest_dir, root=PROJECT, now=None):
         {"order": 7, "id": "bounded-provider-bootstrap", "identity": ids["environmentLayer"], "requires": "separate exact provider bytes, digests, service accounts, TLS credentials, deadline and operational authorization; never supplied by fixture"},
         {"order": 8, "id": "final-provider-acceptance", "identity": ids["observer"], "requires": "actual provider native TLS identity/handshakes, plaintext/cross-environment denial, controls and independently accepted live foundation evidence"},
     ]
+    target_check = "Immediately before/after: actual API server + CA/SAN + kube-system UID + public credential identity + tool digest/version + attempt expiry must match targetBinding; stop on drift"
+    if sole_operator:
+        target_check = (
+            "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and "
+            "attempt expiry to targetBinding. Match the actual username, groups and public credential identity "
+            "for each stage principal to its approved entry in principalEvidence. Stop on drift."
+        )
+        stages[-1]["acceptanceIdentity"] = ids["administrator"]
+        stages[-1]["additionalAcceptanceEvidence"] = [
+            "Authenticated read-only verifier observations outside the apply job",
+            "Target-bound fenced restore and ordinary-credential denial receipts for the exact staging storage",
+        ]
     for stage in stages:
-        stage.update({"executable": False, "targetIdentityCheck": "Immediately before/after: actual API server + CA/SAN + kube-system UID + public credential identity + tool digest/version + attempt expiry must match targetBinding; stop on drift", "applicationDeploymentAuthority": "withheld"})
+        stage.update({"executable": False, "targetIdentityCheck": target_check, "applicationDeploymentAuthority": "withheld"})
+        if sole_operator:
+            stage["principalEvidence"] = copy.deepcopy(ids["qualificationEvidence"])
         if "manifest" in stage:
             stage["proposedOperations"] = [{"operation": "server-dry-run", "manifest": stage["manifest"], "executable": False}, {"operation": "apply-exact-reviewed-bytes", "manifest": stage["manifest"], "executable": False}]
     sources = pinned_sources(root)
@@ -707,6 +750,15 @@ def build_plan(inputs, input_bytes, manifest_dir, root=PROJECT, now=None):
              "sources": sources, "targetBinding": copy.deepcopy(inputs["target"]), "orderedIdentities": [{"stage": stage["id"], "identity": stage["identity"]} for stage in stages], "stages": stages,
              "assessment": assess(inputs, root, now), "verification": {"observer": ids["observer"], "applicationBindingExists": False, "permissionCheckMethod": "Observer submits SubjectAccessReview queries for exact deploy users and qualified group context; it is never granted impersonation", "deny": ["application data namespace: every write verb on pods/deployments/statefulsets/jobs/cronjobs/PVCs/services/serviceaccounts/configmaps/secrets", "application Secret get/list/watch; deploy/observer identities bind/escalate/impersonate/groups/token requests", "application environment objects in either namespace, shared objects, any RBAC or admission edit", "shared environment workload/data access; environment shared infrastructure/RBAC changes", "deploy/observer identities namespace/PVC/PV deletion; mismatched/default/static/cloned storage and direct inline volumes", "missing/other/system/default priority; privilege/host namespace requests; unbounded temporary storage"], "positive": ["Administrator exact grant bootstrap without issuing credentials", "shared namespace/SC/priority/admission apply", "environment quotas/limits/netpol and bounded data-provider resources", "observer SubjectAccessReview queries and read-only object inspection; no Secret reads or deploy authority", "provisioner PV creation and binder PVC update using qualified actual controller usernames"], "runtimeQualification": False},
              "approvalGranted": False, "liveAcceptance": False, "executable": False, "namespaceCreationQualified": False, "parentStoryStatus": "in-progress", "recovery": "Forward convergence with reviewed exact bytes; immutable storage/priority changes require new names. No namespace/PVC/PV deletion, credential/data rewind or Helm rollback."}
+    if sole_operator:
+        sources["custodyDesign"] = [
+            {"path": path, "sha256": digest(safe_file(path, root).read_bytes())} for path in OFF_HOST_DESIGN
+        ]
+        bound["storageCustody"] = {
+            "mode": OFF_HOST_CUSTODY,
+            "recoveryAuthority": storage["recoveryAuthority"],
+            "preApplyQualificationEvidence": copy.deepcopy(storage["custodyEvidence"]),
+        }
     return {**bound, "planSha256": digest(encoded(bound))}
 
 

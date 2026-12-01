@@ -30,6 +30,8 @@ def complete_inputs(now=None):
     """Synthetic values exist only in tests; never in the candidate input file."""
     now = now or datetime.now(timezone.utc)
     data = json.loads((HERE / "inputs.candidate.json").read_bytes())
+    del data["storage"]["custodyMode"]
+    del data["storage"]["recoveryAuthority"]
     ref_path = "eng/staging-foundation/gates.assessed.json"
     ref = {"path": ref_path, "sha256": candidate.digest((candidate.PROJECT / ref_path).read_bytes())}
     for path, value in {
@@ -83,6 +85,57 @@ class CandidateTests(unittest.TestCase):
         for key in ("approvalGranted", "liveAcceptance", "namespaceCreationQualified", "evidenceAuthenticated"):
             self.assertIs(assessed[key], False)
         self.assertEqual(assessed["parentStoryStatus"], "in-progress")
+
+    def test_sole_operator_custody_renders_the_same_isolation_and_grants(self):
+        data = copy.deepcopy(self.inputs)
+        data["storage"].pop("deputy")
+        data["storage"].update(custodyMode="sole-operator-off-host", recoveryAuthority="off-host:fixture/recovery")
+
+        self.assertEqual(candidate.render(data, now=self.now), candidate.render(self.inputs, now=self.now))
+        assessment = candidate.assess(data, now=self.now)
+        self.assertTrue(assessment["offlineComplete"])
+        self.assertFalse(assessment["liveAcceptance"])
+        self.assertFalse(assessment["evidenceAuthenticated"])
+
+        with tempfile.TemporaryDirectory() as output:
+            for name, content in candidate.render(data, now=self.now).items():
+                (Path(output) / name).write_bytes(content)
+            plan = candidate.build_plan(data, candidate.encoded(data), output, now=self.now)
+        self.assertEqual(plan["storageCustody"]["recoveryAuthority"], data["storage"]["recoveryAuthority"])
+        self.assertEqual(plan["storageCustody"]["preApplyQualificationEvidence"], data["storage"]["custodyEvidence"])
+        for source in plan["sources"]["custodyDesign"]:
+            self.assertEqual(source["sha256"], candidate.digest((candidate.PROJECT / source["path"]).read_bytes()))
+        self.assertEqual(len(plan["sources"]["custodyDesign"]), 2)
+        for stage in plan["stages"]:
+            self.assertEqual(stage["principalEvidence"], data["identities"]["qualificationEvidence"])
+            self.assertIn("its approved entry in principalEvidence", stage["targetIdentityCheck"])
+        self.assertEqual(plan["stages"][-1]["identity"], data["identities"]["observer"])
+        self.assertEqual(plan["stages"][-1]["acceptanceIdentity"], data["identities"]["administrator"])
+        self.assertFalse(plan["executable"])
+
+    def test_sole_operator_custody_refuses_missing_or_reused_authority(self):
+        data = copy.deepcopy(self.inputs)
+        data["storage"].pop("deputy")
+        data["storage"]["custodyMode"] = "sole-operator-off-host"
+        for value in (None, "system:authenticated", "off-host:*", data["storage"]["administrator"], *data["identities"].values()):
+            with self.subTest(value=value):
+                data["storage"]["recoveryAuthority"] = value
+                problems = candidate.assess(data, now=self.now)["problems"]
+                self.assertTrue(any(problem.startswith("storage.recoveryAuthority:") for problem in problems))
+        data["storage"]["recoveryAuthority"] = "off-host:fixture/recovery"
+        for field in ("custodyEvidence", "deputy"):
+            with self.subTest(field=field):
+                incomplete = copy.deepcopy(data)
+                incomplete["storage"][field] = None if field == "custodyEvidence" else "unexpected-deputy"
+                problems = candidate.assess(incomplete, now=self.now)["problems"]
+                self.assertTrue(any(problem.startswith(f"storage.{field}:") for problem in problems))
+
+    def test_custody_mode_and_authority_cannot_conflict(self):
+        data = copy.deepcopy(self.inputs)
+        data["storage"].update(custodyMode=None, recoveryAuthority="off-host:fixture/recovery")
+        problems = candidate.assess(data, now=self.now)["problems"]
+        self.assertTrue(any(problem.startswith("storage.custodyMode:") for problem in problems))
+        self.assertTrue(any(problem.startswith("storage.recoveryAuthority:") for problem in problems))
 
     def test_every_required_operational_fact_refuses_when_removed(self):
         for path in ("storage.productionStorageClassName", "storage.basePath", "storage.productionBasePath", "storage.backingDevice", "storage.productionBackingDevice", "storage.compatibilityEvidence", "storage.encryptionEvidence", "storage.custodyEvidence", "storage.administrator", "storage.deputy", "storage.provisionerPrincipal", "storage.binderPrincipal", "priority.productionClassName", "priority.productionEvidence", "identities.administrator", "identities.sharedInfrastructure", "identities.environmentLayer", "identities.applicationDeploy", "identities.observer", "identities.qualificationEvidence", "target.server", "target.clusterUid", "target.caSha256", "target.credentialPublicIdentitySha256", "target.kubectl.path", "target.kubectl.sha256", "target.kubectl.version", "target.identityEvidence", "target.attemptId", "network.dns.peers", "network.dns.resolverAddresses", "network.dataServices", "network.flowReviewEvidence", "capacity.compositionEvidence", "probe.image", "probe.imageQualificationEvidence"):

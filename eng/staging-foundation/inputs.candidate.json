@@ -25,7 +25,8 @@
     "encryptionEvidence": null,
     "custodyEvidence": null,
     "administrator": null,
-    "deputy": null,
+    "custodyMode": "sole-operator-off-host",
+    "recoveryAuthority": null,
     "provisionerPrincipal": null,
     "binderPrincipal": null
   },

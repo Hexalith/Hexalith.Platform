@@ -23,6 +23,12 @@ separate grants, per-service flows and bounded storage proposals remain subject
 to independent runtime qualification. Application deployment grants stay
 withheld throughout the staged foundation/provider acceptance path.
 
+The active candidate supports one human operator through
+[off-host recovery custody and independent runtime evidence](CONTINUATION-PACKAGE.md#sole-operator-custody-and-acceptance).
+The Administrator records acceptance from authenticated observer and recovery
+evidence. The Kubernetes grants continue to use separate deploy, observer and
+controller principals.
+
 ## Contents
 
 | File | Purpose |

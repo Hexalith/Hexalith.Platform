@@ -2513,7 +2513,11 @@ So that staging workloads are confined before any release runs there.
 **When** a claim is made
 **Then** it binds only through staging's StorageClass
 **And** quotas deny staging the production StorageClass
-**And** volumes use node-level encryption, with keys under Administrator and deputy custody
+**And** volumes use node-level encryption under qualified recovery custody, using Administrator/deputy custody or the [sole-operator off-host recovery authority](../../eng/staging-foundation/CONTINUATION-PACKAGE.md#sole-operator-custody-and-acceptance)
+
+**Given** the sole-operator custody mode
+**When** the Administrator records foundation acceptance
+**Then** authenticated evidence demonstrates a fenced off-host restore through the separate recovery authority, denial for routine credentials, and the foundation controls observed by a read-only verifier outside the apply job
 
 **Given** data services
 **When** connected
