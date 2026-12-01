@@ -1113,7 +1113,27 @@ EventStore PR #414 (`d118c1f86b53b1bc723fcecb7107335b993f5951`) resolved both At
 | [Kafka configuration](story-4-17-kafka-phase-a.json) SHA-256 | `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca` (unchanged) |
 | [Workflow](../../.github/workflows/broker-candidate-qualification.yml) SHA-256 | `e52c6829aa3304d89031d472cf6fcc89daa6be93d91565ef3821f1863b1e942e` |
 
-Offline verification passed (`actionlint` 0 findings; `tests/source-release/broker-candidate-workflow.test.mjs` **65/65 PASS**; isolated `git archive` `d118c1f8…` `install-dapr-qualification-tools.py --validate-only`, `qualify-dapr-brokers.py --validate-only`, and exact `owner-admission` block **PASS**; `eng/test_current_tuple_source.py` **17/17 PASS**). Hosted Attempt 2 dispatch and immutable tag creation await separate explicit owner authorization bound to the committed Platform dispatch SHA.
+Offline verification passed (`actionlint` 0 findings; `tests/source-release/broker-candidate-workflow.test.mjs` **65/65 PASS**; isolated `git archive` `d118c1f8…` `install-dapr-qualification-tools.py --validate-only`, `qualify-dapr-brokers.py --validate-only`, and exact `owner-admission` block **PASS**; `eng/test_current_tuple_source.py` **17/17 PASS**).
+
+### Hosted attempt 2 observed result — 2026-12-01 (Run `46700491285`, **12/12 PASS**)
+
+The owner authorized creating immutable tag `qualification/kafka-phase-a/attempt-2-f61055a6` at `f61055a69cdbfa49bd6653d873256c7b22de1bca` and dispatching the single Hosted Attempt 2 run. The attempt completed with **12/12 Kafka vectors independently verified PASS** and exact local replay parity:
+
+| Receipt | Verified value |
+| --- | --- |
+| Workflow run & job | [Run `46700491285`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/46700491285), job `kafka-phase-a` (`142832335572`), attempt `1`, duration `5m11s`, `conclusion: success` |
+| Dispatch ref & commit | Tag `qualification/kafka-phase-a/attempt-2-f61055a6` at `f61055a69cdbfa49bd6653d873256c7b22de1bca` (zero tag-triggered side-effect runs) |
+| Bound EventStore, profile & config | EventStore `d118c1f86b53b1bc723fcecb7107335b993f5951`, profile `runtime-lock-1.19.2-kafka-only-v2.json` (`36c4c5b157e7931cba494ad2bf9b36b4b5a2ef2210d495aa58c1a435959c4265`, `diagnosticVersion: 3`), config `f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca`, workflow `e52c6829aa3304d89031d472cf6fcc89daa6be93d91565ef3821f1863b1e942e` |
+| Worker allocation | Exclusive GitHub-hosted `ubuntu-24.04` VM (`workerId: 46700491285-kafka-phase-a-1`, `endpoint: unix:///run/docker.sock`, `socketIdentity: [28, 1499]`, `daemonId: 7bca11c5-e6dc-4432-9e79-f33dc5ca379b`, Python `3.12.3`) |
+| Artifact & digest | `platform-kafka-phase-a-46700491285-1` (ID `15515797311`, `852,755` B, `338` entries, safe extract verified); ZIP SHA-256 `a493bb4c1b1363b4ce6d1ca6fc200552ebb6ace656584db5fc9c822b9e6d29f8` matches GitHub provider digest |
+| Integrity, technical, cleanup & authority | Integrity **PASS** (exit `0`, stdout SHA-256 `e618bbfc7071fb917f28dc34ac2e004ac8ad4571c2e8d4114766ee894799c2de`, empty stderr); Technical **PASS — 12/12** (exit `0`, `failedScenarios: []`, stdout SHA-256 `e618bbfc7071fb917f28dc34ac2e004ac8ad4571c2e8d4114766ee894799c2de`, empty stderr); Cleanup **COMPLETE & CREDITED** (`complete: true`, `errors: []`, `ownedResourcesRemaining: []`, `privateMaterialRemoved: true`, `unrelatedContainersUnchanged: true`); Authority **EXPECTED REJECTION** (exit `1`, stdout SHA-256 `a03a64c636f11983070c15c80f8e47c6ca725f5559cdd659b3ab41b389801163`, empty stderr) |
+| Independent local replay | Isolated `git archive` of EventStore `d118c1f86b53b1bc723fcecb7107335b993f5951` + Platform `f61055a6` config reproduced `integrity`/`technical`/`authority` exits `0/0/1`, byte-identical stdout SHA-256s (`e618bbfc…`, `e618bbfc…`, `a03a64c6…`), and empty stderr |
+| Non-authorizing boundary | `productionEligibility: FAIL`, `selectedBroker: null`, Candidate-02 remains `20/24` FAIL, RabbitMQ remains deferred (DW-28), and both **Platform Story 4.17** and **EventStore Story 3.21** remain **`in-progress`** pending Phase B staging/Kubernetes rehearsal, adopted AD-26 PR/CI/maintainer merge, Story 4.16 Path C1 proof, Story 7.22 restore posture, and Story 5.7/3.19 handoffs |
+
+- **`kafka/cancellation-backpressure` — PASS:** `2` pre-fault + `2` post-fault `HTTP 204` controls (`acknowledgedLoss: 0`), `3/3` fault-window publishes rejected `HTTP 500` with exact `NOT_ENOUGH_REPLICAS` (`rejectedPersistedEffects: 0`, `negativeConfirmRejected: true`), all 8 `pressureFaultObservation` receipts verified (follower stop, ISR `2 -> 1`, follower restart, ISR `1 -> 1,2`), and paused-broker `599` cancellation in `1.002s <= 10s`.
+- **`kafka/secret-rotation` — PASS:** Pre-rotation `204`/`1` effect, new-generation `204`/`1` effect, stale publish `500`/`0` effects, `oldGenerationDenied: true`, `brokerAuditDenyMatched: true` (`authorizer-log-file`, exact `operation = WRITE`).
+- **All 10 other Kafka vectors — PASS:** `app-topic-scopes`, `broker-restart`, `crash-redelivery`, `durable-quarantine`, `failed-diversion`, `missing-bindings`, `missing-secret`, `retention-expiry`, `stable-id-deduplication`, `tls-negative`.
+- **Phase A technical gate satisfied:** Ready to proceed to **Phase B staging/Kubernetes rehearsal** binding the exact same immutable Dapr `1.19.2` / Kafka `4.3.1` / Builds `v6.12.2` inputs.
 
 ### Remaining blockers and single-attempt approval binding
 
