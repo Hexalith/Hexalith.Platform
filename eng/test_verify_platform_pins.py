@@ -91,6 +91,7 @@ class VerifyPlatformPinsTests(unittest.TestCase):
     def test_eventstore_version_allows_default_condition_and_refuses_conditional_or_duplicate(self):
         for label, replacement, expected in (
             ("default-condition", '<HexalithEventStoreVersion Condition="\'$(HexalithEventStoreVersion)\' == \'\'">3.120.0</HexalithEventStoreVersion>', 0),
+            ("conditioned-choose-branch", '</PropertyGroup><Choose><When Condition="\'$(MSBuildProjectName)\' == \'Other\'"><PropertyGroup><HexalithEventStoreVersion Condition="\'$(HexalithEventStoreVersion)\' == \'\'">2.0.0</HexalithEventStoreVersion></PropertyGroup></When></Choose><PropertyGroup><HexalithEventStoreVersion Condition="\'$(HexalithEventStoreVersion)\' == \'\'">3.120.0</HexalithEventStoreVersion>', 0),
             ("conditional-only", '<HexalithEventStoreVersion Condition="\'$(MSBuildProjectName)\' == \'Other\'">3.120.0</HexalithEventStoreVersion>', 1),
             ("duplicate-conditional", '<HexalithEventStoreVersion>3.120.0</HexalithEventStoreVersion>\n    <HexalithEventStoreVersion Condition="\'$(MSBuildProjectName)\' == \'Other\'">4.2.0</HexalithEventStoreVersion>', 1),
             ("duplicate-unconditional", '<HexalithEventStoreVersion>3.120.0</HexalithEventStoreVersion>\n    <HexalithEventStoreVersion>3.120.0</HexalithEventStoreVersion>', 1),

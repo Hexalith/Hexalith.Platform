@@ -33,8 +33,16 @@ properties = ET.fromstring(catalog_body)
 property_groups = properties.findall("PropertyGroup")
 values = {item.tag: item.text for group in property_groups for item in group if item.text}
 eventstore_property = "HexalithEventStoreVersion"
-# MSBuild property names are case-insensitive. Count declarations even outside the default group.
-eventstore_entries = [item for item in properties.iter() if item.tag.casefold() == eventstore_property.casefold()]
+# MSBuild property names are case-insensitive. Count declarations outside conditioned Choose/When branches.
+def collect_eventstore_entries(node):
+    if node.tag.casefold() == "when" and (node.get("Condition") or "").strip():
+        return []
+    entries = [node] if node.tag.casefold() == eventstore_property.casefold() else []
+    for child in node:
+        entries.extend(collect_eventstore_entries(child))
+    return entries
+
+eventstore_entries = collect_eventstore_entries(properties)
 default_error = f"{eventstore_property}: the file AppHost requires one catalog default in an unconditional top-level PropertyGroup."
 if len(eventstore_entries) != 1:
     raise SystemExit(default_error)

@@ -3,8 +3,8 @@
   "packages": [
     {
       "id": "Hexalith.Builds.Module.Cli",
-      "version": "6.11.2",
-      "contentHash": "DhYf1pCzLd3CSw5Minqpk0aPq5Ot8cuCPM9vrXLtNNoeyyj3BJ8wPimQOxx+bY2rPGBrLDRpDEFNpQPmbEHRyg=="
+      "version": "6.12.1",
+      "contentHash": "QBbaz6rSN5eFUaUOS8sHIxRhIG25j9RMYN4lDZLefKhoTdisXPtpzoJ17s7SOlFw8eS6fnSOSYGGXywqGsCFjw=="
     }
   ]
 }
