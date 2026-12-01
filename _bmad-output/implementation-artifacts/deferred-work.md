@@ -3096,3 +3096,41 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
   summary: Unverified (`medium` if confirmed) — verify whether Zot audit correlation IDs are strictly per-operation before banning `auditCorrelationId` reuse across pre-cutover, post-cutover, and per-object post-GC operations in `eng/admin-exposure/prepare.py`.
   evidence: `eng/admin-exposure/prepare.py:561-583, 655-661, 723-741` validates `auditCorrelationId` as an identifier on each operation without checking uniqueness across pre-cutover, post-cutover, or post-GC entries. Inspect the actual Zot audit log format and collector output to determine whether multi-object authenticated pulls legitimately share a session correlation ID or always emit distinct per-request IDs.
+
+## Deferred from Story 4.2 Group 2 follow-up review, 2026-12-01
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Assess route approval when separate Ingresses share a Service with an affected Ingress.
+  evidence: The signed checker limits closure coverage to the approved UID set. Effective route inventory and approved backend sharing would distinguish an administrative alias from a separate public route.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Define signed denial coverage for additional console paths.
+  evidence: A signed Ingress can list another path while the fixed `/` and `/login` probes pass. Path match types and controller behavior are needed to define coverage for additional routes.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Validate hostname-to-Ingress consistency for unrelated routes in signed snapshots.
+  evidence: Every route UID now binds an Ingress resource. Hostname-rule matching still applies only to routes selected for the requested phase.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Clarify whether the signed denial schema permits DNS evidence accompanied by an independently measured HTTP status.
+  evidence: The existing checker accepts all covered status and decision-source combinations. Retained collector semantics would establish which mixed DNS and HTTP combinations should be refused.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Establish precision or explicit event ordering for post-GC verification and lock release.
+  evidence: The existing gate permits equal timestamps for the last post-GC fetch and lock release. Qualify how the audit and lock evidence represent ordering within their clock precision.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Bind the original rehearsal time to the GC approval or verified rehearsal source record.
+  evidence: Approval binds the rehearsal evidence hash. The checker reads the time from the signed result without verifying it against the original evidence referenced by that hash.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Assess reachable wildcard registry hostnames against signed route inventory.
+  evidence: Registry phases reject multiple concrete hostnames resolved from signed evidence. A measured wildcard route that serves another hostname outside that inventory would establish an operational coverage gap.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Bind anonymous denial targets to authenticated proof of exact existing registry content.
+  evidence: The checker validates the path, evidence hash and signed `knownExistingContent` flag. Exact binding requires evidence for the repository and object in each tag, manifest or blob request.
+
+- source_spec: `_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md`
+  summary: Assess descriptor-bound hashing and execution of the local SSH verifier.
+  evidence: The verifier path is validated before its digest is read and is checked again after verification. File replacement between separate operations remains outside the current checks.

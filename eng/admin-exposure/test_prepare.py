@@ -27,6 +27,8 @@ REQUIRED_REGISTRY_COVERAGE = ('imagePullSecretsAndServiceAccounts', 'nodesAndRun
                               'deploymentExecutors', 'humanReaders', 'publicationAndOperationsWriters',
                               'replicationAndOffsiteRobots', 'liveAndRollbackAndRetainedReleases')
 ANONYMOUS_READ_KINDS = ('catalog', 'tag', 'manifest', 'blob')
+INVALID_OCI_REPOSITORIES = ('fixture/../repository', 'fixture//repository', 'fixture/./repository',
+                            'fixture/repository/', 'fixture/repo..sitory')
 
 
 def oci(letter):
@@ -249,7 +251,7 @@ class Fixtures:
                 pull.pop('blobsTransferred')
                 pull['blobTransferred'] = True
             pulls.append(pull)
-        result = {**self.base(captured=-5), 'generation': self.generation(), 'inventorySha256': H,
+        result = {**self.base(captured=-5, start=-110), 'generation': self.generation(), 'inventorySha256': H,
                   'closureSha256': closure['closureSha256'], 'gcConfigSha256': H,
                   'excludedObjectDigests': [v['digest'] for v in closure['objects']],
                   'rehearsal': {'result': 'pass', 'retainedContentPreserved': True, 'disposableContentDeleted': True,
@@ -260,6 +262,7 @@ class Fixtures:
                      'acquiredAt': self.time(-110), 'releasedAt': self.time(-10)},
                   'gcStartedAt': self.time(-60), 'gcFinishedAt': self.time(-40), 'postGcOperations': pulls}
         return self.decisions('registry-gc'), inventory, closure, result
+
 
 class BoundaryTests(Fixtures, unittest.TestCase):
     def test_preparation_is_private_pending_immutable_and_has_no_network_or_commands(self):
@@ -319,9 +322,52 @@ class BoundaryTests(Fixtures, unittest.TestCase):
             prepare.prepare(self.project, link, 'valid', 'operator')
 
     def test_refuse_existing_recovery_custody(self):
-        with patch.object(Path, 'home', return_value=self.root):
-            with self.assertRaisesRegex(ValueError, 'recovery-custody'):
-                prepare.prepare(self.project, self.root / 'hexalith-recovery-evidence', 'valid', 'operator')
+        for name in ('hexalith-recovery-evidence', 'hexalith-upgrade-evidence'):
+            with self.subTest(name=name), patch.object(Path, 'home', return_value=self.root):
+                with self.assertRaisesRegex(ValueError, 'recovery-custody'):
+                    prepare.prepare(self.project, self.root / name, 'valid', 'operator')
+
+    def test_refuse_parent_traversal_in_prepare_custody_paths(self):
+        checkout = self.root / 'other-checkout'
+        (checkout / '.git').mkdir(parents=True, mode=0o700)
+        shared = self.root / 'shared-custody'
+        shared.mkdir(mode=0o755)
+        shared.chmod(0o755)
+        for target in (checkout / 'custody', shared):
+            ambiguous = self.root / 'absent-parent' / '..' / target.relative_to(self.root)
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, 'parent-traversal-in-private-path'):
+                prepare.prepare(self.project, ambiguous, 'valid', 'operator')
+            self.assertFalse((target / 'evidence').exists())
+        self.assertFalse((self.root / 'absent-parent').exists())
+
+    def test_prepare_cli_uses_checkout_as_default_project_root(self):
+        script = Path(prepare.__file__).resolve()
+        completed = subprocess.run([sys.executable, str(script), 'prepare', '--evidence-root', str(self.evidence),
+                                    '--attempt-id', 'cli-attempt', '--operator', 'fixture-operator'],
+                                   cwd=self.root, capture_output=True, text=True, timeout=30)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stderr, '')
+        attempt = self.evidence / 'evidence/epic-4/4-2/cli-attempt'
+        self.assertEqual(completed.stdout, f'{attempt}\n')
+        record = json.loads((attempt / 'attempt.json').read_bytes())
+        self.assertEqual(record['operator'], 'fixture-operator')
+        self.assertEqual(record['sourceHashes']['eng/admin-exposure/prepare.py'], prepare.file_digest(script))
+        self.assertFalse(record['complete'])
+
+    def test_prepare_cli_refusals_do_not_disclose_values_or_tracebacks(self):
+        script = Path(prepare.__file__).resolve()
+        cases = ((self.evidence, 'INVALID-ATTEMPT-SENTINEL', 'fixture-operator'),
+                 (self.evidence, 'cli-attempt', 'INVALID OPERATOR SENTINEL'),
+                 (script.parents[2] / 'PRIVATE-CUSTODY-SENTINEL', 'cli-attempt', 'fixture-operator'))
+        for root, attempt, operator in cases:
+            with self.subTest(root=root, attempt=attempt, operator=operator):
+                completed = subprocess.run([sys.executable, str(script), 'prepare', '--evidence-root', str(root),
+                                            '--attempt-id', attempt, '--operator', operator],
+                                           cwd=self.root, capture_output=True, text=True, timeout=30)
+                self.assertEqual(completed.returncode, 1)
+                self.assertEqual(completed.stderr, '')
+                self.assertEqual(completed.stdout, 'Preparation refused: invalid input, custody or attempt. '
+                                                   'No production operation was performed.\n')
 
     def test_refuse_private_custody_in_other_checkouts_worktrees_and_submodules_without_commands(self):
         for kind in ('checkout', 'linked-worktree', 'submodule'):
@@ -499,6 +545,26 @@ class BoundaryTests(Fixtures, unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'invalid-evidence-list'):
             prepare.unique([{'uid': host}], 'uid')
 
+    def test_ingress_hostname_rules_require_lowercase_dns_labels_and_valid_wildcards(self):
+        suffix = '.'.join(('a' * 63, 'b' * 63, 'c' * 63, 'd' * 62))
+        self.assertEqual(len(suffix), 254)
+        for host in ('*.' + suffix[:-3], suffix[:-1], '*.private.example'):
+            baseline = self.snapshot('keycloak')
+            baseline['resources'][0]['hostnames'] = [host]
+            with self.subTest(host=host):
+                prepare.validate_snapshot(baseline)
+        for host in ('Auth.example', 'auth.Example', 'auth.123', '192.0.2.10', '2001:db8::10', '*.example',
+                     '*.192.0.2.10', '*.*.example', '*.' + suffix[:-2], suffix):
+            baseline = self.snapshot('keycloak')
+            baseline['resources'][0]['hostnames'] = [host]
+            with self.subTest(host=host), self.assertRaisesRegex(ValueError, 'invalid-ingress-hostname-or-path-array'):
+                prepare.validate_snapshot(baseline)
+        for host in ('Auth.example', '192.0.2.10', '*.private.example'):
+            baseline = self.snapshot('keycloak')
+            baseline['routes'][0]['hostname'] = host
+            with self.subTest(host=host), self.assertRaisesRegex(ValueError, 'invalid-evidence-list'):
+                prepare.validate_snapshot(baseline)
+
     def test_canonical_json_refuses_nonfinite_numbers(self):
         for value in (float('nan'), float('inf'), float('-inf')):
             with self.subTest(value=value), self.assertRaises(ValueError):
@@ -516,6 +582,16 @@ class BoundaryTests(Fixtures, unittest.TestCase):
             probe.update(status=status, outcome=outcome, backendReached=status == 404)
             with self.subTest(status=status), self.assertRaises(ValueError):
                 prepare.refused(probe)
+
+    def test_external_not_routed_probes_require_the_allowed_status_and_decision_source(self):
+        for status, decision in ((None, 'dns'), (404, 'ingress'), (410, 'ingress'), (None, 'firewall')):
+            with self.subTest(status=status, decision=decision):
+                prepare.refused({**self.denial(), 'outcome': 'not-routed', 'status': status, 'decisionBy': decision})
+        for status, decision in ((200, 'ingress'), (403, 'ingress'), (404, 'backend'),
+                                 (410, 'private-gateway'), (None, None)):
+            with self.subTest(status=status, decision=decision):
+                with self.assertRaisesRegex(ValueError, 'application-response-is-not-closure'):
+                    prepare.refused({**self.denial(), 'outcome': 'not-routed', 'status': status, 'decisionBy': decision})
 
     def test_console_requires_named_administrator_break_glass_oidc_and_post_access(self):
         for field in ('testedOperators', 'breakGlass', 'publicOidcChecks'):
@@ -654,7 +730,7 @@ class BoundaryTests(Fixtures, unittest.TestCase):
         for check in (*proof['testedOperators'], *result['postChangePrivateChecks']):
             check.pop('consolePortForward')
         result['removedConsoleObjects'] = {'ingressAbsent': True, 'serviceAbsent': True,
-            'workloadAbsent': True, 'publicDnsAbsent': True, 'evidenceSha256': H}
+            'workloadAbsent': True, 'publicDnsAbsent': True, 'evidenceSha256': H, 'capturedAt': self.time(-20)}
         prepare.admin_result('console', decisions, proof, result,
                              {'signed-baseline.json': H, 'admin-path-proof.json': H}, current)
         result['removedConsoleObjects']['publicDnsAbsent'] = False
@@ -704,6 +780,19 @@ class BoundaryTests(Fixtures, unittest.TestCase):
         consumer['approvedRepositories'] = 'fixturerepository'
         with self.assertRaisesRegex(ValueError, 'invalid-repository-scope'):
             prepare.audited_operation(consumer['beforeCutoverOperation'], consumer, inventory['generation'])
+
+    def test_inventory_and_audit_require_oci_repository_names(self):
+        for repository in (*INVALID_OCI_REPOSITORIES, 'fixture/repo___sitory'):
+            inventory = self.inventory()
+            consumer = inventory['consumers'][0]
+            operation = consumer['beforeCutoverOperation']
+            consumer['approvedRepositories'] = [repository]
+            operation['repository'] = repository
+            with self.subTest(repository=repository):
+                with self.assertRaisesRegex(ValueError, 'invalid-repository-scope'):
+                    prepare.registry_inventory(inventory)
+                with self.assertRaisesRegex(ValueError, 'invalid-repository-scope'):
+                    prepare.audited_operation(operation, consumer, inventory['generation'])
 
     def test_least_privilege_measurements_require_pre_and_post_interval_timestamps(self):
         for role in ('reader', 'writer', 'replicator'):
@@ -939,13 +1028,16 @@ class SignatureTests(Fixtures, unittest.TestCase):
         return SimpleNamespace(project_root=self.project, bundle=self.bundle, phase=phase,
             allowed_signers=self.trust, administrator_principal='fixture-administrator', ssh_keygen=self.tool)
 
-    def signed_registry_bundle(self, phase, records=None):
-        baseline = self.snapshot(phase)
+    def signed_registry_bundle(self, phase, records=None, *, baseline=None):
         if phase == 'registry-auth':
             decisions, inventory, result, current = records or self.registry_records()
         else:
             decisions, inventory, closure, result = records or self.gc_records()
             current = self.admin_records(phase)[2]
+        if baseline is None:
+            baseline = self.snapshot(phase)
+        else:
+            current.update(resources=copy.deepcopy(baseline['resources']), routes=copy.deepcopy(baseline['routes']))
         decisions['capturedAt'] = self.time(-120)
         decisions['baselineSha256'] = self.sign('signed-baseline.json', baseline)
         if phase == 'registry-gc':
@@ -1030,6 +1122,83 @@ class SignatureTests(Fixtures, unittest.TestCase):
         current['routes'][-1]['dnsAnswers'] = ['192.0.2.21']
         self.sign('pre-mutation-state.json', current)
         self.assert_consistency_failure(args, 'baseline-drift-reinventory-and-reapprove')
+
+    def test_signed_console_probes_cover_concrete_aliases_resolved_from_approved_routes(self):
+        records = self.admin_records()
+        baseline, _, current, _, result = records
+        ingress, primary_route = baseline['resources'][0], baseline['routes'][0]
+        explicit_host, wildcard_host = 'alias.console.example', 'wildcard.console.example'
+        ingress['hostnames'].extend((explicit_host, '*.console.example'))
+        baseline['routes'].append({**primary_route, 'hostname': wildcard_host})
+        current.update(resources=copy.deepcopy(baseline['resources']), routes=copy.deepcopy(baseline['routes']))
+        self.assert_consistency_failure(self.signed_console_bundle(records=records),
+                                        'approved-target-route-baseline-missing')
+        baseline['routes'].append({**primary_route, 'hostname': explicit_host})
+        current['routes'] = copy.deepcopy(baseline['routes'])
+        for host in (explicit_host, wildcard_host):
+            with self.subTest(host=host):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records),
+                                                'console-external-negative-coverage-incomplete')
+                result['externalProbes'].extend(self.denial(host=host, path=path) for path in ('/', '/login'))
+        report = prepare.check_bundle(self.signed_console_bundle(records=records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_console_requires_get_for_both_paths_on_all_hosts_and_the_approved_mode(self):
+        primary, replacement = 'kube.hexalith.com', 'replacement.public.example'
+        for change in ('root-absent', 'login-absent', 'replacement-absent', 'post-only', 'mode-mismatch'):
+            records = self.admin_records()
+            baseline, decisions, current, _, result = records
+            self.add_console_hostname(baseline, decisions, result)
+            current.update(resources=copy.deepcopy(baseline['resources']), routes=copy.deepcopy(baseline['routes']))
+            probes = result['externalProbes']
+            if change == 'mode-mismatch':
+                result['consoleMode'] = 'removed'
+            elif change == 'post-only':
+                probes[0]['method'] = 'POST'
+            elif change == 'replacement-absent':
+                result['externalProbes'] = [v for v in probes if v['hostname'] != replacement]
+            else:
+                path = '/' if change == 'root-absent' else '/login'
+                result['externalProbes'] = [v for v in probes if (v['hostname'], v['path']) != (primary, path)]
+            expected = ('approved-console-access-mode-mismatch' if change == 'mode-mismatch'
+                        else 'console-external-negative-coverage-incomplete')
+            with self.subTest(change=change):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records), expected)
+
+    def test_signed_console_removal_requires_timestamp_between_mutation_finish_and_result(self):
+        records = self.admin_records()
+        _, decisions, _, proof, result = records
+        decisions['consoleMode'] = result['consoleMode'] = 'removed'
+        for check in (*proof['testedOperators'], *result['postChangePrivateChecks']):
+            check.pop('consolePortForward')
+        removed = {'ingressAbsent': True, 'serviceAbsent': True, 'workloadAbsent': True,
+                   'publicDnsAbsent': True, 'evidenceSha256': H}
+        result['removedConsoleObjects'] = removed
+        self.assert_consistency_failure(self.signed_console_bundle(records=records), 'missing-evidence-time')
+        for captured in (-41, -9):
+            removed['capturedAt'] = self.time(captured)
+            with self.subTest(captured=captured):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records),
+                                                'nested-evidence-outside-record-or-operation')
+        removed['capturedAt'] = result['mutationFinishedAt']
+        report = prepare.check_bundle(self.signed_console_bundle(records=records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_extra_admin_probes_cannot_use_unrecognized_http_methods(self):
+        for method in ('', 'INVALID', 'get', ['GET']):
+            records = self.admin_records()
+            records[-1]['externalProbes'].append({**self.denial(), 'method': method})
+            with self.subTest(method=method):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records), 'probe-target-missing')
+
+    def test_signed_unrelated_route_uids_must_reference_ingresses(self):
+        records = self.admin_records('keycloak')
+        baseline, _, current, _, _ = records
+        route = copy.deepcopy(baseline['routes'][0])
+        route.update(hostname='unrelated.example', ingressUids=['service-uid'])
+        baseline['routes'].append(route)
+        current['routes'] = copy.deepcopy(baseline['routes'])
+        self.assert_consistency_failure(self.signed_console_bundle('keycloak', records), 'incomplete-route-baseline')
 
     def test_signed_pre_and_post_private_denials_cannot_use_unrelated_targets(self):
         for stage in ('before', 'after'):
@@ -1284,6 +1453,95 @@ class SignatureTests(Fixtures, unittest.TestCase):
                     self.assert_consistency_failure(self.signed_registry_bundle(phase, records),
                                                     'registry-consumer-inventory-incomplete')
 
+    def test_signed_registry_cutover_requires_an_inventoried_reader(self):
+        for roles in ({'writer'}, {'writer', 'replicator'}):
+            records = self.registry_records()
+            _, inventory, result, _ = records
+            inventory['consumers'] = [v for v in inventory['consumers'] if v['role'] in roles]
+            result['authenticatedOperations'] = [v for v in result['authenticatedOperations']
+                                                 if v['consumerId'] in roles]
+            with self.subTest(roles=roles):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-auth', records),
+                                                'registry-reader-missing')
+
+    def test_signed_gc_requires_a_reader_even_with_complete_source_replication_fetches(self):
+        records = self.gc_records()
+        _, inventory, _, result = records
+        inventory['consumers'] = [v for v in inventory['consumers'] if v['role'] != 'reader']
+        source = next(v for v in inventory['consumers'] if v['role'] == 'replicator')
+        for operation in result['postGcOperations']:
+            operation.update(consumerId=source['id'], principal=source['principal'], operation='replicate',
+                             replicationDirection=source['replicationDirection'])
+        self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records),
+                                        'registry-reader-missing')
+
+    def test_signed_registry_phases_require_one_approved_hostname(self):
+        for phase in ('registry-auth', 'registry-gc'):
+            for from_route in (False, True):
+                baseline = self.snapshot(phase)
+                ingress, primary_route = baseline['resources'][0], baseline['routes'][0]
+                alias = 'alias.registry.example'
+                if from_route:
+                    ingress['hostnames'].append('*.registry.example')
+                    baseline['routes'].append({**primary_route, 'hostname': alias})
+                else:
+                    ingress['hostnames'].append(alias)
+                with self.subTest(phase=phase, from_route=from_route):
+                    self.assert_consistency_failure(self.signed_registry_bundle(phase, baseline=baseline),
+                                                    'undeclared-registry-hostname')
+
+    def test_signed_anonymous_probes_require_oci_repository_names(self):
+        for kind in ('tag', 'manifest', 'blob'):
+            for repository in INVALID_OCI_REPOSITORIES:
+                records = self.registry_records()
+                probe = next(value for value in records[2]['anonymousProbes'] if value['kind'] == kind)
+                probe['path'] = probe['path'].replace('fixture/repository', repository)
+                with self.subTest(kind=kind, repository=repository):
+                    self.assert_consistency_failure(self.signed_registry_bundle('registry-auth', records),
+                                                    'anonymous-probe-target-or-existing-content-unbound')
+
+    def test_signed_oci_repository_names_preserve_valid_separators(self):
+        records = self.registry_records()
+        _, inventory, result, _ = records
+        repository = 'fixture.one/two_three/four__five/six---seven'
+        for consumer in inventory['consumers']:
+            consumer['approvedRepositories'] = [repository]
+            consumer['beforeCutoverOperation']['repository'] = repository
+        for operation in result['authenticatedOperations']:
+            operation['repository'] = repository
+        for probe in result['anonymousProbes']:
+            probe['path'] = probe['path'].replace('fixture/repository', repository)
+        report = prepare.check_bundle(self.signed_registry_bundle('registry-auth', records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_registry_cutover_binds_custody_and_approved_window(self):
+        for field, value in (('registryCredentialOwner', 'operator with spaces'),
+                             ('credentialRotationPolicySha256', 'invalid-hash'),
+                             ('cutoverWindowStart', self.time(-89)), ('cutoverWindowEnd', self.time(-90))):
+            records = self.registry_records()
+            records[0][field] = value
+            with self.subTest(field=field):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-auth', records),
+                                                'registry-custody-or-window-unapproved')
+        for end in (-40, -41, -60):
+            records = self.registry_records()
+            records[0]['cutoverWindowStart'] = records[3]['capturedAt']
+            records[0]['cutoverWindowEnd'] = self.time(end)
+            with self.subTest(end=end):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-auth', records),
+                                                'registry-operation-outside-approved-window')
+        records[0]['cutoverWindowEnd'] = self.time(-39)
+        report = prepare.check_bundle(self.signed_registry_bundle('registry-auth', records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_registry_inventory_generation_must_match_baseline_and_checkpoint(self):
+        for phase in ('registry-auth', 'registry-gc'):
+            records = self.registry_records() if phase == 'registry-auth' else self.gc_records()
+            for record in records[1:3] if phase == 'registry-auth' else records[1:]:
+                record['generation']['consumerSetSha256'] = 'b' * 64
+            with self.subTest(phase=phase):
+                self.assert_consistency_failure(self.signed_registry_bundle(phase, records), 'registry-generation-drift')
+
     def test_signed_anonymous_read_probes_require_explicit_get_for_every_kind(self):
         for kind in ANONYMOUS_READ_KINDS:
             for method in (None, 'POST', 'HEAD', 'get'):
@@ -1413,8 +1671,11 @@ class SignatureTests(Fixtures, unittest.TestCase):
         self.assertEqual({v.get('file') for v in report['failures']}, set(prepare.COMMON_FILES) | set(prepare.PHASE_FILES['console']))
         self.assertTrue(all(v['condition'] == 'signed-fresh-production-input-required' for v in report['failures']))
 
-    def test_signed_normalized_token_fields_fail_without_exposing_values(self):
-        for field in ('access_token', 'refresh_token', 'id_token', 'Access-Token', 'refreshToken', 'ID_TOKEN'):
+    def test_signed_sensitive_fields_fail_without_exposing_values(self):
+        for field in ('access_token', 'refresh_token', 'id_token', 'Access-Token', 'refreshToken', 'ID_TOKEN',
+                      'Secret', 'private_key', 'API-Key', 'htpasswd', 'KubeConfig', 'registryCredentials',
+                      'bearer_token', 'sessionToken', 'Proxy-Authorization', 'dockerconfigjson',
+                      'X-API-Key', 'client-key-data', 'secretAccessKey', '.dockerconfigjson'):
             args = self.signed_console_bundle()
             result = json.loads((self.bundle / 'admin-exposure-result.json').read_bytes())
             result['nested'] = [{field: 'DO-NOT-RETAIN'}]
@@ -1475,8 +1736,86 @@ class SignatureTests(Fixtures, unittest.TestCase):
             'condition': 'signed-fresh-production-input-required'}
             for name in (*prepare.COMMON_FILES, *prepare.PHASE_FILES['console'])])
 
+    def test_signed_input_path_with_parent_traversal_is_refused(self):
+        args = self.signed_console_bundle()
+        (self.root / 'existing-directory').mkdir(mode=0o700)
+        args.bundle = self.root / 'existing-directory' / '..' / self.bundle.name
+        report = prepare.check_bundle(args)
+        self.assertEqual(report['verificationResult'], 'fail', report)
+        self.assertEqual(report['inputSha256'], {})
+        self.assertEqual(report['failures'], [{'file': name,
+            'condition': 'signed-fresh-production-input-required'}
+            for name in (*prepare.COMMON_FILES, *prepare.PHASE_FILES['console'])])
+
+    def test_invalid_ssh_verifiers_are_rejected_without_reading_or_hashing_them(self):
+        args = self.signed_console_bundle()
+        fifo = self.root / 'verifier-fifo'
+        os.mkfifo(fifo, 0o700)
+        nonexecutable = self.root / 'verifier-nonexecutable'
+        nonexecutable.write_text('synthetic verifier fixture')
+        nonexecutable.chmod(0o600)
+        read_bytes = Path.read_bytes
+        for path in (Path(os.path.relpath(self.tool)), fifo, nonexecutable, self.root):
+            def read_checked(candidate):
+                self.assertNotEqual(candidate, path, 'invalid verifier was read')
+                return read_bytes(candidate)
+
+            args.ssh_keygen = path
+            with self.subTest(path=path), patch.object(Path, 'read_bytes', read_checked):
+                report = prepare.check_bundle(args)
+                self.assertEqual(report['verificationResult'], 'fail', report)
+                self.assertIsNone(report['signatureVerifierSha256'])
+                self.assertEqual(report['inputSha256'], {})
+                self.assertEqual(report['failures'], [{'file': name,
+                    'condition': 'signed-fresh-production-input-required'}
+                    for name in (*prepare.COMMON_FILES, *prepare.PHASE_FILES['console'])])
+
+    def test_all_signed_console_records_require_valid_operator_identity(self):
+        files = ('signed-baseline.json', 'administrator-decisions.json', 'pre-mutation-state.json',
+                 'admin-path-proof.json', 'admin-exposure-result.json')
+        for index, name in enumerate(files):
+            for operator in (None, '', 'bad operator', ['operator']):
+                records = self.admin_records()
+                if operator is None:
+                    records[index].pop('operator')
+                else:
+                    records[index]['operator'] = operator
+                with self.subTest(name=name, operator=operator):
+                    report = prepare.check_bundle(self.signed_console_bundle(records=records))
+                    self.assertEqual(report['verificationResult'], 'fail', report)
+                    self.assertEqual(report['failures'], [{'file': name,
+                        'condition': 'signed-fresh-production-input-required'}])
+
+    def test_signed_checkpoint_requires_immediate_observation_for_the_selected_mutation(self):
+        for field, value, reason in (
+            ('forMutation', 'keycloak', 'reread-bound-to-wrong-mutation'),
+            ('observedImmediatelyBeforeMutation', False, 'immediate-reread-unestablished'),
+        ):
+            records = self.admin_records()
+            records[2][field] = value
+            with self.subTest(field=field):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records), reason)
+
+    def test_signed_approval_requires_administrator_designation(self):
+        records = self.admin_records()
+        records[1]['approvedBy'] = 'fixture-operator'
+        self.assert_consistency_failure(self.signed_console_bundle(records=records), 'production-approval-missing')
+
+    def test_signed_snapshot_rejects_duplicate_resource_uid_and_native_identity(self):
+        for duplicate_uid in (True, False):
+            records = self.admin_records()
+            baseline, _, current, _, _ = records
+            ingress = copy.deepcopy(baseline['resources'][0])
+            if not duplicate_uid:
+                ingress['uid'] = 'other-uid'
+            baseline['resources'].append(ingress)
+            current['resources'] = copy.deepcopy(baseline['resources'])
+            reason = 'duplicate-evidence-identity' if duplicate_uid else 'duplicate-resource-baseline'
+            with self.subTest(duplicate_uid=duplicate_uid):
+                self.assert_consistency_failure(self.signed_console_bundle(records=records), reason)
+
     def test_trust_root_and_verifier_drift_during_real_verification_fail_with_original_hashes(self):
-        for target_kind in ('trust-root', 'verifier'):
+        for target_kind in ('trust-root', 'verifier', 'verifier-mode'):
             args = self.signed_console_bundle()
             verifier = self.root / 'owner-only-ssh-keygen'
             shutil.copyfile(self.tool, verifier)
@@ -1489,18 +1828,20 @@ class SignatureTests(Fixtures, unittest.TestCase):
             real_run = subprocess.run
             verified_count = 0
 
-            def mutate_then_verify(*arguments, **kwargs):
+            def verify_with_drift(*arguments, **kwargs):
                 nonlocal verified_count
-                if verified_count == len(files) - 1:
+                if verified_count == len(files) - 1 and target_kind != 'verifier-mode':
                     target = args.allowed_signers if target_kind == 'trust-root' else verifier
                     with target.open('ab') as stream:
                         stream.write(b'\n' if target_kind == 'trust-root' else b'\0')
                 completed = real_run(*arguments, **kwargs)
                 self.assertEqual(completed.returncode, 0, 'otherwise-valid real signature verification failed')
                 verified_count += 1
+                if verified_count == len(files) and target_kind == 'verifier-mode':
+                    verifier.chmod(0o600)
                 return completed
 
-            with self.subTest(target=target_kind), patch.object(prepare.subprocess, 'run', side_effect=mutate_then_verify):
+            with self.subTest(target=target_kind), patch.object(prepare.subprocess, 'run', side_effect=verify_with_drift):
                 report = prepare.check_bundle(args)
             self.assertEqual(verified_count, len(files))
             self.assertEqual(report['verificationResult'], 'fail', report)
@@ -1510,9 +1851,13 @@ class SignatureTests(Fixtures, unittest.TestCase):
             self.assertEqual(report['signatureVerifierSha256'], original_verifier_hash)
             self.assertEqual(report['inputSha256'], expected_input_hashes)
             changed = args.allowed_signers if target_kind == 'trust-root' else verifier
-            self.assertNotEqual(prepare.file_digest(changed),
-                                original_trust_hash if target_kind == 'trust-root' else original_verifier_hash)
-            self.assertEqual(stat.S_IMODE(changed.stat().st_mode), 0o600 if target_kind == 'trust-root' else 0o700)
+            if target_kind == 'verifier-mode':
+                self.assertEqual(prepare.file_digest(verifier), original_verifier_hash)
+                self.assertEqual(stat.S_IMODE(verifier.stat().st_mode), 0o600)
+            else:
+                self.assertNotEqual(prepare.file_digest(changed),
+                                    original_trust_hash if target_kind == 'trust-root' else original_verifier_hash)
+                self.assertEqual(stat.S_IMODE(changed.stat().st_mode), 0o600 if target_kind == 'trust-root' else 0o700)
             for flag in ('mutationAuthorized', 'operationalAcceptance', 'complete'):
                 self.assertFalse(report[flag])
 
@@ -1523,6 +1868,84 @@ class SignatureTests(Fixtures, unittest.TestCase):
             with self.subTest(acquired=acquired):
                 self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records),
                                                 'gc-checkpoint-not-collected-under-held-write-replication-lock')
+
+    def test_signed_gc_lock_interval_must_follow_approval_and_fit_the_cutover_window(self):
+        for case in ('before-approval', 'before-window', 'release-at-end', 'release-after-end'):
+            records = self.gc_records()
+            decisions, _, _, result = records
+            lock = result['writeReplicationLock']
+            if case == 'before-approval':
+                lock['acquiredAt'] = result['observationStartedAt'] = self.time(-121)
+            elif case == 'before-window':
+                decisions['cutoverWindowStart'] = self.time(-109)
+            elif case == 'release-at-end':
+                decisions['cutoverWindowEnd'] = lock['releasedAt']
+            else:
+                decisions['cutoverWindowEnd'] = self.time(-11)
+            with self.subTest(case=case):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records),
+                                                'gc-write-lock-outside-approval-or-cutover-window')
+        records = self.gc_records()
+        decisions, _, _, result = records
+        lock = result['writeReplicationLock']
+        lock['acquiredAt'] = result['observationStartedAt'] = decisions['capturedAt']
+        decisions['cutoverWindowStart'] = lock['acquiredAt']
+        decisions['cutoverWindowEnd'] = self.time(-9)
+        report = prepare.check_bundle(self.signed_registry_bundle('registry-gc', records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_gc_accepts_prior_rehearsal_before_result_observation_window(self):
+        records = self.gc_records()
+        decisions, _, _, result = records
+        self.assertLess(prepare.timestamp(result['rehearsal']['capturedAt']),
+                        prepare.timestamp(decisions['capturedAt']))
+        self.assertLess(prepare.timestamp(decisions['capturedAt']),
+                        prepare.timestamp(result['observationStartedAt']))
+        report = prepare.check_bundle(self.signed_registry_bundle('registry-gc', records))
+        self.assertEqual(report['verificationResult'], 'pass', report)
+
+    def test_signed_gc_requires_a_unique_reachable_object_set_and_complete_referrer_enumeration(self):
+        for case, reason in (('orphan', 'oci-closure-source-or-referrer-enumeration-unproved'),
+                             ('referrers', 'oci-closure-source-or-referrer-enumeration-unproved'),
+                             ('duplicate', 'duplicate-oci-object')):
+            records = self.gc_records()
+            _, _, closure, result = records
+            if case == 'orphan':
+                closure['objects'].append({'digest': oci('f'), 'kind': 'manifest', 'references': []})
+            elif case == 'referrers':
+                closure['referrerEnumerationComplete'] = False
+            else:
+                closure['objects'].append(copy.deepcopy(closure['objects'][0]))
+            graph = {'roots': closure['roots'], 'objects': sorted(closure['objects'], key=lambda v: v['digest'])}
+            result['closureSha256'] = closure['closureSha256'] = prepare.digest(prepare.canonical(graph))
+            with self.subTest(case=case):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records), reason)
+
+    def test_signed_gc_binds_the_retained_source_and_requires_an_approved_policy_and_config(self):
+        for index, field, value in ((2, 'retainedSourceSha256', 'b' * 64),
+                                    (0, 'retainedDigestSourceSha256', 'b' * 64),
+                                    (0, 'gcPolicySha256', None), (0, 'gcPolicySha256', 'invalid-hash'),
+                                    (3, 'gcConfigSha256', 'b' * 64)):
+            records = self.gc_records()
+            records[index][field] = value
+            with self.subTest(field=field, value=value):
+                self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records),
+                                                'gc-signed-source-or-generation-mismatch')
+
+    def test_signed_post_gc_config_and_layer_operations_require_measured_blob_transfers(self):
+        for kind in ('config', 'layer'):
+            for field_present in (True, False):
+                records = self.gc_records()
+                _, _, closure, result = records
+                digest = next(v['digest'] for v in closure['objects'] if v['kind'] == kind)
+                operation = next(v for v in result['postGcOperations'] if v['requestedDigest'] == digest)
+                if field_present:
+                    operation['blobTransferred'] = False
+                else:
+                    operation.pop('blobTransferred')
+                with self.subTest(kind=kind, field_present=field_present):
+                    self.assert_consistency_failure(self.signed_registry_bundle('registry-gc', records),
+                                                    'cached-start-or-unaudited-digest-transfer-is-not-proof')
 
     def test_production_go_must_precede_fresh_reread_and_mutation(self):
         for captured in (-80, -30):
@@ -1654,12 +2077,12 @@ class SignatureTests(Fixtures, unittest.TestCase):
 
     def test_signing_boolean_wrong_namespace_or_nonproduction_label_cannot_pass(self):
         args = self.signed_console_bundle()
-        path = self.bundle / 'admin-path-proof.json'
+        path = self.bundle / 'admin-exposure-result.json'
         proof = json.loads(path.read_bytes())
-        Path(str(path) + '.sig').unlink()
-        self.sign(path.name, proof, namespace='wrong-namespace')
-        self.assertEqual(prepare.check_bundle(args)['verificationResult'], 'fail')
-        Path(str(path) + '.sig').unlink()
+        self.sign(path.name, proof, namespace='hexalith-upgrade-evidence')
+        report = prepare.check_bundle(args)
+        self.assertEqual(report['failures'], [{'file': path.name,
+            'condition': 'signed-fresh-production-input-required'}])
         proof.update(classification='synthetic-fixture', signed=True)
         self.sign(path.name, proof)
         self.assertEqual(prepare.check_bundle(args)['verificationResult'], 'fail')

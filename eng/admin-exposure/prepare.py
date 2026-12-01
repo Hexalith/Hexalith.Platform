@@ -20,7 +20,16 @@ SOURCES = (STORY, ARTIFACTS / 'epic-4-context.md',
            Path('eng/admin-exposure/README.md'))
 HEX = re.compile(r'[0-9a-f]{64}')
 OCI_DIGEST = re.compile(r'sha256:[0-9a-f]{64}')
+OCI_REPOSITORY_COMPONENT = r'[a-z0-9]+(?:(?:\.|__?|-+)[a-z0-9]+)*'
+OCI_REPOSITORY = re.compile(rf'{OCI_REPOSITORY_COMPONENT}(?:/{OCI_REPOSITORY_COMPONENT})*')
+ANONYMOUS_READ_PATHS = {
+    'catalog': re.compile(r'/v2/_catalog'),
+    'tag': re.compile(rf'/v2/{OCI_REPOSITORY.pattern}/tags/list'),
+    'manifest': re.compile(rf'/v2/{OCI_REPOSITORY.pattern}/manifests/{OCI_DIGEST.pattern}'),
+    'blob': re.compile(rf'/v2/{OCI_REPOSITORY.pattern}/blobs/{OCI_DIGEST.pattern}'),
+}
 ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.@:-]{0,127}')
+DNS_LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 PHASE_FILES = {
     'console': ('admin-path-proof.json', 'admin-exposure-result.json'),
     'keycloak': ('admin-path-proof.json', 'admin-exposure-result.json'),
@@ -28,9 +37,12 @@ PHASE_FILES = {
     'registry-gc': ('registry-consumer-inventory.json', 'retained-oci-closure.json', 'registry-gc-result.json'),
 }
 COMMON_FILES = ('signed-baseline.json', 'administrator-decisions.json', 'pre-mutation-state.json')
-FORBIDDEN_FIELDS = {'authorization', 'cookie', 'cookies', 'set-cookie', 'token', 'password',
-                    'accesstoken', 'refreshtoken', 'idtoken', 'clientsecret', 'secretdata',
-                    'credentials', 'responsebody', 'headers'}
+FORBIDDEN_FIELDS = frozenset({
+    'authorization', 'cookie', 'cookies', 'setcookie', 'token', 'password', 'accesstoken', 'refreshtoken',
+    'idtoken', 'clientsecret', 'secretdata', 'credentials', 'responsebody', 'headers', 'secret', 'privatekey',
+    'apikey', 'htpasswd', 'kubeconfig', 'registrycredentials', 'bearertoken', 'sessiontoken',
+    'proxyauthorization', 'dockerconfigjson', 'xapikey', 'clientkeydata', 'secretaccesskey', '.dockerconfigjson',
+})
 ADMIN_PATHS = ('/admin', '/admin/', '/admin/master/console/', '/realms/master',
                '/realms/master/.well-known/openid-configuration',
                '/realms/master/protocol/openid-connect/token')
@@ -65,7 +77,9 @@ def write_new(path, data):
 
 
 def private_path(path, project, *, file=False):
-    path = Path(path).absolute()
+    path = Path(path)
+    require('..' not in path.parts, 'parent-traversal-in-private-path')
+    path = path.absolute()
     require(not any(p.is_symlink() for p in (path, *path.parents)), 'symlink-in-private-path')
     require(path.resolve() != project.resolve() and project.resolve() not in path.resolve().parents,
             'private-evidence-must-be-outside-repository')
@@ -103,14 +117,25 @@ def oci_digest(value):
     return isinstance(value, str) and OCI_DIGEST.fullmatch(value) is not None
 
 
+def oci_repository(value):
+    return isinstance(value, str) and OCI_REPOSITORY.fullmatch(value) is not None
+
+
 def identifier(value):
     return isinstance(value, str) and ID.fullmatch(value) is not None
 
 
-def hostname(value):
-    return (isinstance(value, str) and len(value) <= 253
-            and all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label)
-                    for label in value.split('.')))
+def hostname(value, *, allow_wildcard=False):
+    if not isinstance(value, str) or len(value) > 253:
+        return False
+    wildcard = value.startswith('*.')
+    if wildcard:
+        if not allow_wildcard:
+            return False
+        value = value[2:]
+    labels = value.split('.')
+    return ((not wildcard or len(labels) >= 2) and not labels[-1].isdigit()
+            and all(DNS_LABEL.fullmatch(label) for label in labels))
 
 
 def absolute_http_path(value):
@@ -138,8 +163,8 @@ def no_sensitive_fields(value):
             require(not any(isinstance(item, dict) and secret_has_payload(item)
                             for item in value['items']), 'prohibited-evidence-field')
         for name, child in value.items():
-            require(name.lower().replace('_', '').replace('-', '') not in
-                    {v.replace('-', '') for v in FORBIDDEN_FIELDS}, 'prohibited-evidence-field')
+            require(name.lower().replace('_', '').replace('-', '') not in FORBIDDEN_FIELDS,
+                    'prohibited-evidence-field')
             no_sensitive_fields(child)
     elif isinstance(value, list):
         for child in value:
@@ -273,8 +298,7 @@ def validate_snapshot(snapshot):
         require(key not in identities, 'duplicate-resource-baseline')
         identities.add(key)
         if resource['kind'] == 'Ingress':
-            require(string_array(resource.get('hostnames'), lambda v: hostname(v.removeprefix('*.'))
-                        if isinstance(v, str) else False)
+            require(string_array(resource.get('hostnames'), lambda v: hostname(v, allow_wildcard=True))
                     and string_array(resource.get('paths'), absolute_http_path),
                     'invalid-ingress-hostname-or-path-array')
     routes = unique(snapshot.get('routes'), 'hostname', hostname)
@@ -282,7 +306,8 @@ def validate_snapshot(snapshot):
     for route in routes.values():
         uids = route.get('ingressUids')
         require(string_array(uids, identifier) and len(set(uids)) == len(uids)
-                and all(v in resources for v in uids) and identifier(route.get('ingressClass'))
+                and all(v in resources and resources[v]['kind'] == 'Ingress' for v in uids)
+                and identifier(route.get('ingressClass'))
                 and isinstance(route.get('dnsAnswers'), list) and route['dnsAnswers'], 'incomplete-route-baseline')
         try:
             addresses = [str(ipaddress.ip_address(v)) for v in route['dnsAnswers']]
@@ -324,12 +349,14 @@ def target_baseline(phase, baseline, decisions):
     require(all(uid in resources and resources[uid]['namespace'] == namespace
                 and resources[uid]['kind'] == 'Ingress' for uid in expected),
             'approved-target-resource-identity-mismatch')
-    if phase == 'keycloak':
-        hosts = sorted(set(hosts) | {host for uid in expected for host in resources[uid]['hostnames']
-                                   if not host.startswith('*.')}
-                       | {host for host, route in routes.items() if set(route['ingressUids']) & set(expected)})
+    expected_uids = set(expected)
+    hosts = sorted(set(hosts) | {host for uid in expected for host in resources[uid]['hostnames']
+                               if not host.startswith('*.')}
+                   | {host for host, route in routes.items() if expected_uids.intersection(route['ingressUids'])})
+    if phase in ('registry-auth', 'registry-gc'):
+        require(hosts == [decisions['registryHostname']], 'undeclared-registry-hostname')
     require(all(host in routes for host in hosts)
-            and set(expected) == {uid for host in hosts for uid in routes[host]['ingressUids']},
+            and expected_uids == {uid for host in hosts for uid in routes[host]['ingressUids']},
             'approved-target-route-baseline-missing')
     require(all(resources[uid]['namespace'] == namespace and resources[uid]['kind'] == 'Ingress'
                 and any(ingress_hostname_matches(rule, host) for rule in resources[uid]['hostnames'])
@@ -512,13 +539,12 @@ def admin_result(phase, decisions, proof, result, hashes, current):
     for probe in probes:
         refused(probe)
         in_record_time(probe, result, after=finished)
+        method = probe.get('method')
         require(absolute_http_path(probe.get('path')) and hostname(probe.get('hostname'))
-                and isinstance(probe.get('method'), str), 'probe-target-missing')
-        observed.add((probe['hostname'], probe['path'], probe.get('method')))
+                and isinstance(method, str) and method in HTTP_METHODS, 'probe-target-missing')
+        observed.add((probe['hostname'], probe['path'], method))
     if phase == 'console':
-        hosts = decisions.get('publicConsoleHostnames')
-        require(string_array(hosts, hostname) and 'kube.hexalith.com' in hosts and len(set(hosts)) == len(hosts),
-                'console-hostname-inventory-missing')
+        hosts = target_baseline('console', current, decisions)
         require(all((host, path, 'GET') in observed for host in hosts for path in ('/', '/login')),
                 'console-external-negative-coverage-incomplete')
         require(result.get('consoleMode') == decisions.get('consoleMode'),
@@ -528,6 +554,7 @@ def admin_result(phase, decisions, proof, result, hashes, current):
             require(isinstance(removed, dict) and all(removed.get(v) is True for v in
                     ('ingressAbsent', 'serviceAbsent', 'workloadAbsent', 'publicDnsAbsent'))
                     and sha(removed.get('evidenceSha256')), 'removed-console-surface-still-present')
+            in_record_time(removed, result, after=finished)
     else:
         hosts = target_baseline('keycloak', current, decisions)
         paths = result.get('closedAdminPaths')
@@ -564,8 +591,7 @@ def audited_operation(operation, consumer, generation, *, transfer=True, blob=Fa
             and operation.get('generationSha256') == generation['generationSha256']
             and operation.get('result') == 'pass' and sha(operation.get('auditEvidenceSha256'))
             and identifier(operation.get('auditCorrelationId')), 'authenticated-audit-operation-missing')
-    require(string_array(consumer.get('approvedRepositories'), lambda v: isinstance(v, str)
-                        and re.fullmatch(r'[a-z0-9][a-z0-9._/-]*', v) is not None), 'invalid-repository-scope')
+    require(string_array(consumer.get('approvedRepositories'), oci_repository), 'invalid-repository-scope')
     require(operation.get('repository') in consumer['approvedRepositories']
             and operation.get('operation') == {'reader': 'pull', 'writer': 'push', 'replicator': 'replicate'}.get(consumer.get('role')),
             'audited-operation-outside-approved-scope')
@@ -603,15 +629,14 @@ def registry_inventory(inventory):
             and set(inventory['coverage']) == expected_coverage and all(v is True for v in inventory['coverage'].values()),
             'registry-consumer-inventory-incomplete')
     consumers = unique(inventory.get('consumers'), 'id')
-    require(consumers, 'registry-consumers-missing')
+    require(any(v.get('role') == 'reader' for v in consumers.values()), 'registry-reader-missing')
     for consumer in consumers.values():
         role = consumer.get('role')
         require(role in ('reader', 'writer', 'replicator') and identifier(consumer.get('principal'))
                 and identifier(consumer.get('credentialSecretReference'))
                 and consumer.get('approvedRepositories') and consumer.get('retainedDeleteDenied') is True,
                 'least-privilege-consumer-incomplete')
-        require(string_array(consumer['approvedRepositories'], lambda v: isinstance(v, str)
-                        and re.fullmatch(r'[a-z0-9][a-z0-9._/-]*', v) is not None), 'invalid-repository-scope')
+        require(string_array(consumer['approvedRepositories'], oci_repository), 'invalid-repository-scope')
         least_privilege(role, consumer.get('leastPrivilege'))
         in_record_time(consumer['leastPrivilege'], inventory)
         audited_operation(consumer.get('beforeCutoverOperation'), consumer, generation, transfer=role != 'writer')
@@ -636,7 +661,7 @@ def registry_result(decisions, inventory, result, hashes, current):
     require(result.get('generation') == inventory['generation'] and
             result.get('inventorySha256') == hashes['registry-consumer-inventory.json'], 'registry-generation-drift')
     probes = unique(result.get('anonymousProbes'), 'kind')
-    require(set(probes) == {'catalog', 'tag', 'manifest', 'blob'}, 'anonymous-read-coverage-incomplete')
+    require(probes.keys() == ANONYMOUS_READ_PATHS.keys(), 'anonymous-read-coverage-incomplete')
     for probe in probes.values():
         require(probe.get('method') == 'GET', 'anonymous-read-requires-explicit-get')
         require(probe.get('status') in (401, 403) and probe.get('result') == 'refused'
@@ -646,10 +671,7 @@ def registry_result(decisions, inventory, result, hashes, current):
         path = probe.get('path')
         kind = probe['kind']
         require(probe.get('hostname') == decisions.get('registryHostname') and isinstance(path, str)
-                and (path == '/v2/_catalog' if kind == 'catalog' else
-                     re.fullmatch(r'/v2/[a-z0-9][a-z0-9._/-]*/tags/list', path) is not None if kind == 'tag' else
-                     re.fullmatch(r'/v2/[a-z0-9][a-z0-9._/-]*/' +
-                                  ('manifests' if kind == 'manifest' else 'blobs') + r'/sha256:[0-9a-f]{64}', path) is not None)
+                and ANONYMOUS_READ_PATHS[kind].fullmatch(path) is not None
                 and (kind == 'catalog' or probe.get('knownExistingContent') is True),
                 'anonymous-probe-target-or-existing-content-unbound')
     operations = unique(result.get('authenticatedOperations'), 'consumerId')
@@ -705,7 +727,9 @@ def gc_result(decisions, inventory, closure, result, hashes, current):
     require(isinstance(rehearsal, dict) and rehearsal.get('result') == 'pass'
             and rehearsal.get('retainedContentPreserved') is True and rehearsal.get('disposableContentDeleted') is True
             and sha(rehearsal.get('evidenceSha256')), 'gc-rehearsal-missing-or-failed')
-    in_record_time(rehearsal, result, before=result.get('gcStartedAt'))
+    rehearsal_at = timestamp(rehearsal.get('capturedAt'))
+    require(rehearsal_at <= timestamp(result.get('gcStartedAt'))
+            and rehearsal_at <= timestamp(result.get('capturedAt')), 'gc-rehearsal-after-operation-or-result')
     lock = result.get('writeReplicationLock')
     require(isinstance(lock, dict) and identifier(lock.get('id')) and lock.get('registryWide') is True
             and lock.get('heldThroughPostGcVerification') is True and lock.get('concurrentMutationObserved') is False
@@ -715,6 +739,9 @@ def gc_result(decisions, inventory, closure, result, hashes, current):
     require(timestamp(result.get('observationStartedAt')) <= held <= timestamp(result.get('gcStartedAt'))
             <= timestamp(result.get('gcFinishedAt')) <= released <= timestamp(result.get('capturedAt')),
             'gc-outside-write-lock')
+    require(timestamp(decisions.get('capturedAt')) <= held
+            and timestamp(decisions.get('cutoverWindowStart')) <= held <= released
+            < timestamp(decisions.get('cutoverWindowEnd')), 'gc-write-lock-outside-approval-or-cutover-window')
     require(timestamp(current['capturedAt']) <= timestamp(result['gcStartedAt']) < timestamp(current['expiresAt']),
             'gc-before-current-mutation-checkpoint')
     require(held <= timestamp(current.get('observationStartedAt'))
@@ -753,14 +780,19 @@ def reject_json_constant(value):
     raise ValueError('nonfinite-evidence-json')
 
 
+def ssh_verifier_path(ssh_keygen):
+    tool = Path(ssh_keygen)
+    require(tool.is_absolute() and tool.is_file() and os.access(tool, os.X_OK), 'absolute-local-ssh-keygen-required')
+    return tool
+
+
 def signed_input(path, project, allowed_signers, principal, ssh_keygen):
     directory = private_path(Path(path).parent, project)
     require(directory.is_dir(), 'missing-private-bundle-directory')
     path = private_path(path, project, file=True)
     signature = private_path(str(path) + '.sig', project, file=True)
     trust = private_path(allowed_signers, project, file=True)
-    tool = Path(ssh_keygen)
-    require(tool.is_absolute() and tool.is_file() and os.access(tool, os.X_OK), 'absolute-local-ssh-keygen-required')
+    tool = ssh_verifier_path(ssh_keygen)
     data = path.read_bytes()
     verified = subprocess.run([str(tool), '-Y', 'verify', '-f', str(trust), '-I', principal,
         '-n', 'hexalith-admin-exposure', '-s', str(signature)], input=data, capture_output=True, timeout=30)
@@ -779,7 +811,7 @@ def check_bundle(args):
     clock = datetime.now(timezone.utc)
     try:
         trust_sha = file_digest(private_path(args.allowed_signers, Path(args.project_root), file=True))
-        tool_sha = file_digest(args.ssh_keygen)
+        tool_sha = file_digest(ssh_verifier_path(args.ssh_keygen))
     except (ValueError, OSError):
         trust_sha, tool_sha = None, None
     files = (*COMMON_FILES, *PHASE_FILES[args.phase])
@@ -787,7 +819,8 @@ def check_bundle(args):
         try:
             record, record_hash = signed_input(Path(args.bundle) / name, Path(args.project_root),
                 args.allowed_signers, args.administrator_principal, args.ssh_keygen)
-            require(file_digest(args.allowed_signers) == trust_sha and file_digest(args.ssh_keygen) == tool_sha,
+            require(file_digest(args.allowed_signers) == trust_sha
+                    and file_digest(ssh_verifier_path(args.ssh_keygen)) == tool_sha,
                     'signature-trust-or-verifier-drift')
             records[name], hashes[name] = record, record_hash
             require(type(record.get('schemaVersion')) is int and record['schemaVersion'] == 1
@@ -795,6 +828,7 @@ def check_bundle(args):
                     and record.get('verificationResult') == 'pass', 'pending-or-nonproduction-evidence')
             require(identifier(record.get('sourceClusterUid')) and identifier(record.get('attemptId')),
                     'missing-attempt-or-cluster-identity')
+            require(identifier(record.get('operator')), 'invalid-operator-identity')
             fresh(record, clock)
             require(timestamp(record.get('observationStartedAt')) <= timestamp(record['capturedAt']),
                     'invalid-observation-window')
