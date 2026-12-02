@@ -59,10 +59,10 @@ jobs:
 
       - name: Container build and authenticated digest push-pull
         env:
-          REGISTRY_HOST: repository.tache.ai
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ github.token }}
-          IMAGE_REPO: repository.tache.ai/hexalith/runner-validation-smoke
+          REGISTRY_HOST: ${{ secrets.REGISTRY_HOST || 'repository.tache.ai' }}
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER || github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN || github.token }}
+          IMAGE_REPO: ${{ secrets.REGISTRY_HOST || 'repository.tache.ai' }}/hexalith/runner-validation-smoke
           IMAGE_TAG: ${{ github.sha }}
         run: |
           mkdir -p /tmp/oci-smoke
