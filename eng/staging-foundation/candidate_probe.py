@@ -121,8 +121,9 @@ def policy_fingerprints(namespace, ownership, phase):
 def deadline_command(command, cleanup_deadline):
     """Propose an absolute UTC guard; no generated command is executed here."""
     epoch = int(candidate.timestamp(cleanup_deadline).timestamp())
+    # Keep sh as PID 1 so BusyBox timeout runs as PID != 1 (Linux ignores SIGKILL to PID 1).
     script = ('remaining=$((%d - $(date -u +%%s))); [ "$remaining" -gt 0 ] || exit 124; '
-              'exec timeout -s KILL "$remaining" "$@"') % epoch
+              'timeout -s KILL "$remaining" "$@"; exit $?') % epoch
     return ["sh", "-c", script, "absolute-deadline", *command]
 
 

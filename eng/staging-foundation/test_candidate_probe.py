@@ -153,6 +153,8 @@ class ProbeTests(unittest.TestCase):
             self.assertIn('$(date -u +%s)', command[2])
             self.assertIn('[ "$remaining" -gt 0 ] || exit 124', command[2])
             self.assertIn('timeout -s KILL "$remaining"', command[2])
+            self.assertNotIn('exec timeout', command[2])
+            self.assertTrue(command[2].endswith('; exit $?'))
             security = pod["spec"]["containers"][0]["securityContext"]
             self.assertTrue(security["runAsNonRoot"])
             self.assertFalse(security["allowPrivilegeEscalation"])

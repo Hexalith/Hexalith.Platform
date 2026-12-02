@@ -1,13 +1,19 @@
 {
   "approvalGranted": false,
+  "candidateProbeSha256": "e56925303796e872a03e9f4eb35600c42f035369af5f1deca86af2e182243f5d",
   "candidateRendererSha256": "f8cae2e0fdfc336e2ee13e8ccfddc04143814fc5bd740fd22cd8f52e18d72133",
   "clusterMutationPerformed": false,
   "firstStageManifestRendered": false,
   "foundationLiveAcceptance": false,
   "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
   "probeImageLocalQualification": {
-    "blockingDefect": "BusyBox 1.37.0 timeout invoked via candidate_probe.py's 'exec timeout -s KILL' runs as PID 1 and fails to kill httpd/sleep on deadline",
-    "qualified": false
+    "image": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+    "liveClusterClockAndPullQualified": false,
+    "qualifiedLocally": true,
+    "receipt": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification.json",
+      "sha256": "f7ba45115afb322e5782e6fc4017f92e84d7958781625c9d02285e270a7aa1d5"
+    }
   },
   "serverDryRunPerformed": false,
   "soleOperatorAssessment": {
@@ -15,8 +21,8 @@
     "assessExit": 2,
     "manifestDirectoryCreated": false,
     "planExit": 2,
-    "refusalCountAfterExpiry": 14,
-    "refusalCountInWindow": 13,
+    "refusalCountAfterExpiry": 12,
+    "refusalCountInWindow": 11,
     "remainingProblems": [
       "storage.backingDevice: required non-placeholder str",
       "storage.productionBackingDevice: required non-placeholder str",
@@ -28,9 +34,7 @@
       "network.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
       "network.dns.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
       "capacity.compositionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
-      "probe.imageQualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
-      "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable",
-      "probe.image: required non-placeholder str"
+      "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable"
     ],
     "renderExit": 2,
     "replayedAtObservationTimeByteMatch": true,

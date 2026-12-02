@@ -4,14 +4,7 @@
 
 ## Goal
 
-A single command starts all seven MVP modules (EventStore, Tenants, Parties, Folders, Projects, McpCli and Memories) with their supporting components. They run through:
-
-- one Platform-composed `eventstore` gateway, which loads extension packages including Folders' adapters
-- a run-scoped routing catalog
-- a contract-generated local realm
-- the synthetic tenant
-
-Developers and agents discover and execute agent-eligible operations through the run-scoped McpCli CLI and stdio MCP. Everything else is refused. CI evidence proves exactly which candidate artifacts were loaded. SM-1, SM-2 and SM-3 evidence across all seven modules closes local MVP acceptance.
+One command starts all seven MVP modules (EventStore, Tenants, Parties, Folders, Projects, McpCli, Memories) and their supporting services through a Platform-composed `eventstore` gateway, run-scoped routing catalog, contract-generated local realm, and synthetic tenant. Developers and agents use the run-scoped McpCli CLI and stdio MCP to discover and execute enabled agent-eligible operations while all other calls are refused. CI proves exact loaded candidate content identities, and SM-1, SM-2, and SM-3 close local MVP acceptance.
 
 ## Stories
 
@@ -30,60 +23,25 @@ Developers and agents discover and execute agent-eligible operations through the
 
 ## Requirements & Constraints
 
-- **Readiness:** a service is ready when its module-defined check passes and its startup tasks succeed. A required service without a readiness declaration is a configuration error. The deadline defaults to 10 minutes; the complete environment uses the largest declared override and reports it as one. Record the actual duration, and name unready resources and reasons on timeout. A raised timeout is never an improvement.
-- **Operation access:** only agent-eligible operations of enabled modules execute, within the caller's permissions. Refuse UI-only and confirmation-required operations, even for users permitted elsewhere. Never enable or reroute a disabled module. Unknown or digest-mismatched contracts are non-executable, and offline inspection never establishes availability. Caller-supplied actor or surface values grant nothing. No hosted McpCli service is involved.
-- **Candidate evidence:** a merge uses the committed merge result of its exact head/base pair; a release uses its exact committed revision. Each decision needs a fresh run, with no reuse across decisions even when the bytes match. Record the policy identifier, revision, decision and producing run. Identify artifacts by content, and refuse a missing identity, another build or revision, an uncommitted input or a cache-substituted package. A run without a candidate is labelled baseline-only and never counts for acceptance.
-- **Evidence records** hold the source revision, loaded identities, effective deadline, duration, result and diagnostics. SM-1 names every operation and refusal it demonstrates, so an empty catalog fails. SM-2 covers the four domain workspaces, plus EventStore, Memories and McpCli from the Platform workspace. SM-3 runs isolated tests first and repeats the lifecycle and attachment scenarios after any lifecycle change. A module that has not adopted stays open, never passed.
+- **Readiness:** Ready means module-defined checks pass and startup tasks succeed; a running process alone is insufficient, and missing readiness on a required service is a configuration error. Startup defaults to 10 minutes; complete composition uses the largest declared finite override and reports it. Record actual duration and effective deadline, name unready resources on timeout, and never report a raised timeout as improvement.
+- **Active-root source/package rules:** Initialize only direct `references/` submodules of the active root; fail naming any initialized nested submodule. Local runs build direct declarations from source in Debug; CI uses Release and NuGet packages. Fail explicitly on missing declared source or duplicate source/package identities—no sibling, ancestor, nested-Platform, or package fallback.
+- **Operation access:** McpCli executes only enabled modules' agent-eligible operations within caller permissions via local CLI and stdio MCP (no hosted service). Refuse UI-only, confirmation-required, disabled-module, digest-mismatched, and unauthorized calls even when permitted elsewhere. Offline inspection never establishes availability; discovery never enables disabled modules or reroutes across environments. Prove surface-class denial for every mapped client directly and across one cross-module hop.
+- **Candidate evidence:** Merges test the committed merge result for the exact head/base pair; releases test the exact committed release revision. Every merge or release decision needs a fresh qualifying run with no reuse across decisions, even for identical bytes. Record policy ID, revision, gated decision, and producing run. Identify artifacts by content, refuse missing identities, mismatched builds/revisions, uncommitted inputs, or cache substitutions, and label candidate-free runs baseline-only (never valid for acceptance).
+- **MVP evidence:** Record source revision, expected and loaded identities, effective deadline, duration, outcome, and diagnostics. SM-1 names every demonstrated operation and refusal (empty catalog fails). SM-2 covers all four domain workspaces plus EventStore, Memories, and McpCli from Platform. SM-3 runs isolated tests first without Platform and repeats runner lifecycle/attachment scenarios after lifecycle changes. Unadopted modules stay open.
 
 ## Technical Decisions
 
-- **Composed host:** each environment has exactly one `eventstore` app, the gateway, built from the EventStore server plus extension packages through the active-root mapping in both modes. The build fails, naming the module, on an extension-API major outside current/previous or on a duplicate registration. Extensions declare no Dapr roles or secrets and use no provider SDK or Dapr client, except named AD-9 exceptions. No module may publish an `eventstore` image. `Folders.EventStore` currently does, so its adapters must become extension packages.
-- **Routing catalog:** generated deterministically from declarations and Contracts (EventStore.Contracts schema), never maintained by hand. Each route's contract-schema digest covers its surface eligibility (agent-eligible, UI-only, confirmation-required or step-up). Committed idempotency and key entries carry over as non-executable retention entries. Each run gets its own catalog instance, named in the descriptor. The gateway enforces the active generation, and its metadata endpoint serves only executable entries.
-- **Identity:**
-  - Every realm comes from one versioned, value-free realm contract. EventStore owns the claims. Platform owns the instance: the client-to-surface map, token exchange, admission groups, refresh settings and the synthetic tenant ID.
-  - `ui` clients are confidential and admit UI-only and confirmation-required operations as well. `agent` clients are public and admit agent-eligible operations only. `service` clients are confidential and admit agent-eligible operations plus one downstream step that consumes a confirmation. Step-up never executes in the MVP.
-  - The surface comes from `azp` plus attested chain context, never from headers or audience.
-  - McpCli's two heads form one `agent` client without `offline_access`. Full scope is off.
-  - Synchronous chains use downscoped token exchange. Asynchronous steps use the EventStore-attested original actor. Raw token forwarding is forbidden.
-  - Until EventStore ships attestation, service clients may call only agent-eligible operations.
-- **Synthetic tenant:**
-  - Tenants' idempotent task creates it once per run-owned environment, and the runner supplies its identifier.
-  - Synthetic clients carry no admin or cross-tenant grant.
-  - Modules exclude the tenant by its identifier.
-- **McpCli:**
-  - The client is a run-scoped, never-published build. Its Contracts resolve through the same mapping as the host and tests.
-  - A profile binds one gateway, issuer, audience and token source, with no fallback.
-  - An operation executes only when the gateway serves it as executable with a matching digest and McpCli-admitting eligibility. The served eligibility wins over the bundled copy.
-  - The actor comes from the token.
-  - Stdio is the only MVP MCP surface. Legacy module MCP/CLI hosts are never enrolled.
-- **CI:**
-  - CI runs in package mode on disposable runners with no hosted credentials.
-  - The candidate's own Release artifacts replace its catalog entries in the one mapping. Other modules stay catalog-pinned.
-  - Owner packages are checked against the owner package lock.
-  - Evidence compares expected identities with loaded ones, including those inside the host and McpCli. Builds owns the encoding.
+- **Composed `eventstore` host:** Assemble one `eventstore` gateway per environment from EventStore server and enrolled extension packages via the active-root mapping in both modes. Fail naming the module on unsupported extension-API majors (current/previous supported) or duplicate registrations. Extensions declare no Dapr roles/secrets and reference no provider SDK or Dapr client except approved capability-boundary exceptions with least-privilege secrets. Reject module-published `eventstore` images (Folders' adapters ship as extensions). Verify the effective 1 MiB Kestrel limit and route exceptions in both the composed host and TenantRegistry.
+- **Routing catalog:** Generate deterministically from declarations and EventStore Contracts, never by hand. Each route carries its contract-schema digest and surface eligibility (`agent-eligible`, `UI-only`, `confirmation-required`, `step-up`), both covered by that digest. Committed idempotency and key entries persist as non-executable retention entries. Local/CI catalogs are run-scoped and named in the descriptor; the gateway enforces the active generation and serves only executable metadata.
+- **Realm contract and surfaces:** Generate realms from one versioned, value-free contract (EventStore owns claims; Platform owns surface classes, client-to-surface map, token-exchange rules, admission groups, refresh settings, synthetic tenant ID). Distinct clients map to one class: `ui` (confidential; agent-eligible, UI-only, confirmation-required), `agent` (public; agent-eligible only), `service` (confidential; agent-eligible plus one downstream step consuming an originating confirmation); step-up never executes in MVP. Derive surface from `azp` plus attested chain context, never headers or audience. Disable full scope, map audiences/roles explicitly, configure McpCli's CLI and stdio MCP heads as one public `agent` client without `offline_access`, and remove Works preview's HS256 key when the local realm lands. Synchronous chains use downscoped token exchange (requester in audience, grant enforcement); async steps use the EventStore-attested original actor and re-check admission; raw token forwarding is forbidden. Until attestation ships, service clients call only agent-eligible operations.
+- **Synthetic tenant:** Platform owns a per-environment synthetic tenant ID in the descriptor and realm instance, attested by EventStore on admitted events. Tenants' idempotent task creates it once per run-owned environment. Synthetic clients are token-flagged without admin/cross-tenant grants and admitted only via the synthetic-admission group limited to that tenant (never by flag alone). Modules exclude it by ID.
+- **Connected McpCli:** Build a run-scoped, unpublished McpCli in source/package modes resolving Contracts via the active-root mapping. Profiles bind one gateway, issuer, audience, and token source with no mixing or fallback; store refresh material only in the OS credential store. Connected discovery marks operations executable only when gateway metadata serves them executable with matching digest and McpCli-admitting eligibility (served eligibility overrides bundled metadata). Derive actor from token subject, refuse actor/surface overrides from flags/env/profiles, reject mismatched Contracts actor properties at the gateway, and never log/persist bearer tokens. Stdio is the only MVP MCP surface. Platform overrides legacy McpCli contracts (source-mapped Contracts by assembly identity, no forwarded-header actor, no per-setting source mixing, no plaintext hosted tokens, descriptor-based test hosting, Platform-published stable tool versions). Legacy module/technical MCP hosts and CLIs (including EventStore Admin CLI/MCP) are frozen and never enrolled, routed, or issued realm clients; validation rejects enrolled hosts mapping MCP endpoints.
+- **CI candidate mapping and locks:** CI runs package mode on disposable Linux runners without hosted credentials. Candidate Release artifacts replace catalog entries in the shared mapping for host, run-scoped McpCli, and tests (keeping NuGet library boundaries); other modules stay catalog-pinned. For released owner packages, derive expected identities from the owner package lock and verify loaded assemblies against archive members before creating resources. Evidence compares expected vs. loaded identities, including inside the host and McpCli.
 
 ## Cross-Story Dependencies
 
-- **From Epic 2:** Epic 2 supplies the runner, the descriptor and the Story 2.1 policy.
-  - Story 3.1 must apply that policy before Stories 3.9 and 3.12 accept candidate evidence.
-  - Story 3.12 repeats the Story 2.10 lifecycle scenarios.
-  - The composition uses the released tuple from Story 2.14.
-- **Order within this epic:**
-  1. Host and catalog (3.2, 3.3).
-  2. Realm and synthetic tenant (3.4, 3.5).
-  3. McpCli (3.7, 3.8).
-  4. Candidate evidence (3.9).
-  5. SM stories (3.10 to 3.12).
-
-  Story 3.6 also needs Folders and Projects adoption. Story 3.2 uses a Platform test extension. Folders' adapters are proven locally in 3.6 and on hosted environments in 10.1.
-- **Downstream:**
-  - Epic 4 needs only Stories 3.2 to 3.4, plus 3.7 and 3.8 for its staging McpCli story.
-  - Epics 11 and 12 build on this epic.
-- **External prerequisites:**
-  - EventStore: the extension API, catalog schema, metadata endpoint, realm-contract claims, and actor and surface attestation.
-  - McpCli: contract amendments, and migration of its test AppHost to the descriptor.
-  - Tenants: the synthetic tenant task.
-  - Tenants, Folders and Projects: adoption through the enrollment kit.
-
-  A story cannot close before its prerequisite is delivered.
-- **Work in other repositories:** it is done only after it is merged upstream, released, pinned in Platform and verified from the Platform workspace. Stories 3.7 and 3.8 need McpCli owner review.
+- **From Epic 2:** Consumes runner, descriptor, released Builds/owner tuple (2.14), and candidate/attachment policy (2.1). Story 3.1 applies 2.1 before 3.9/3.12 accept candidate evidence; 3.12 repeats 2.10's lifecycle scenarios.
+- **Internal order:** Host/catalog (3.2–3.3) → realm/synthetic tenant (3.4–3.5) → complete run and connected McpCli (3.6–3.8) → candidate evidence (3.9) → SM-1/SM-2/SM-3 (3.10–3.12). Story 3.2 uses a Platform test extension; Folders' adapters are proven locally in 3.6 and hosted in 10.1.
+- **Downstream:** Epic 4 needs 3.2–3.4 (plus 3.7–3.8 for staging McpCli), not 3.10–3.12. Epics 11–12 build on Epic 3.
+- **External prerequisites (block closure):** EventStore (extension API with supported majors, `EventStore.Contracts` routing catalog schema, gateway metadata endpoint, realm-contract claims, original-actor/originating-surface attestation); McpCli (contract amendments, descriptor test-AppHost migration, owner review for 3.7–3.8); Tenants (synthetic tenant aggregate and creation task); Tenants/Folders/Projects (1.13 enrollment-kit adoption; Folders' extension packages for 3.6).
+- **Cross-repo DoD:** External-repo work closes only once merged upstream, released, pinned in Platform, and verified from Platform.

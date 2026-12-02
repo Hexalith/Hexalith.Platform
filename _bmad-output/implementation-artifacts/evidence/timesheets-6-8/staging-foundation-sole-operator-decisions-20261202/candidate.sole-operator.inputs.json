@@ -134,8 +134,11 @@
     "stagingValue": -1000
   },
   "probe": {
-    "image": null,
-    "imageQualificationEvidence": null
+    "image": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+    "imageQualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification.json",
+      "sha256": "f7ba45115afb322e5782e6fc4017f92e84d7958781625c9d02285e270a7aa1d5"
+    }
   },
   "quotas": {
     "application": {
@@ -225,22 +228,22 @@
     "volumeBindingMode": "WaitForFirstConsumer"
   },
   "target": {
-    "attemptId": "ts68-dec-20261201t235236z",
+    "attemptId": "ts68-dec-20261201t235810z",
     "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
     "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
     "context": "jpiquot@local",
     "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
-    "expiresAt": "2026-12-02T00:07:36Z",
+    "expiresAt": "2026-12-02T00:13:10Z",
     "identityEvidence": {
       "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/target-observation.json",
-      "sha256": "390112dfa76916bd1ce94cc1377d3d83492e5ad1d82ccecc814290ca40b880f7"
+      "sha256": "7848ea0efcedbea2c8764d1c2ea5946daf21927b6b6ccdda0caa0dbf2608fdb7"
     },
     "kubectl": {
       "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
       "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
       "version": "v1.36.1"
     },
-    "observedAt": "2026-12-01T23:52:36Z",
+    "observedAt": "2026-12-01T23:58:10Z",
     "server": "https://192.168.1.30:6443"
   }
 }

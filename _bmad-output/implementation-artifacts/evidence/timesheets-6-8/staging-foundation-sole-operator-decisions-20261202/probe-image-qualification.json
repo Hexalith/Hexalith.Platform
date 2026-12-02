@@ -1,0 +1,65 @@
+{
+  "candidateProbePath": "eng/staging-foundation/candidate_probe.py",
+  "candidateProbeSha256": "e56925303796e872a03e9f4eb35600c42f035369af5f1deca86af2e182243f5d",
+  "checks": {
+    "exactClientSleepDeadlineSigkill": {
+      "elapsedSec": 2.374,
+      "exitCode": 137,
+      "stderr": "Killed",
+      "stdout": ""
+    },
+    "exactHttpdDeadlineSigkill": {
+      "elapsedSec": 1.392,
+      "exitCode": 137,
+      "stderr": "Killed",
+      "stdout": ""
+    },
+    "exactNestedExecDeadlineSigkill": {
+      "elapsedSec": 2.441,
+      "exitCode": 137,
+      "stderr": "Killed",
+      "stdout": ""
+    },
+    "httpdAndNcConnectedAndBlocked": {
+      "elapsedSec": 1.411,
+      "exitCode": 0,
+      "stderr": "",
+      "stdout": "UP=connected DOWN=blocked"
+    },
+    "nonRootIdentityAndScratch": {
+      "elapsedSec": 0.365,
+      "exitCode": 0,
+      "stderr": "",
+      "stdout": "UID=65532 GID=65532 ROOTFS=read-only SCRATCH=65532:65532"
+    },
+    "pastDeadlineExits124": {
+      "elapsedSec": 0.39,
+      "exitCode": 124,
+      "stderr": "",
+      "stdout": ""
+    },
+    "utcDateEpoch": {
+      "elapsedSec": 0.376,
+      "exitCode": 0,
+      "stderr": "",
+      "stdout": "1796169477"
+    }
+  },
+  "containerSecurity": {
+    "capDrop": [
+      "ALL"
+    ],
+    "network": "none",
+    "noNewPrivileges": true,
+    "readOnlyRootFilesystem": true,
+    "tmpfsMount": "/tmp (16m, mode 1777)",
+    "user": "65532:65532"
+  },
+  "dockerServerVersion": "29.8.2",
+  "image": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+  "kind": "staging-foundation-probe-image-local-qualification-v1",
+  "liveClusterClockAndPullQualified": false,
+  "qualifiedLocally": true,
+  "remainingRuntimeBoundary": "Live cluster pull/mirror verification, fsGroup=65532 emptyDir ownership on kubelet, and live clock accuracy remain Stage 6 runtime checks.",
+  "testedAt": "2026-12-01T23:58:05Z"
+}

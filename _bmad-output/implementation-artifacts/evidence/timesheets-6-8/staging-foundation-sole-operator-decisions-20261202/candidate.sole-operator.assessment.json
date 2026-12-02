@@ -60,9 +60,7 @@
     "network.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
     "network.dns.qualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
     "capacity.compositionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
-    "probe.imageQualificationEvidence: required local evidence object with path and sha256 (unverified provenance only)",
-    "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable",
-    "probe.image: required non-placeholder str"
+    "network.dns.peers: actual DNS path requires explicit narrow peers, including NodeLocal/host-network where applicable"
   ],
   "status": "BLOCKED_NOT_FOR_EXECUTION"
 }
