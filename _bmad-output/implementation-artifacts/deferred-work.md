@@ -3191,3 +3191,15 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-ir-2026-12-01-2-close-eventstore-publication-authority-gap.md`
   summary: Update the stale top summary paragraph in `docs/implementation/story-4-17-next-candidate-intake.md` (lines 3–8) to match PR #63's recorded Phase A Attempt 2 12/12 PASS.
   evidence: Lines 3–8 of `docs/implementation/story-4-17-next-candidate-intake.md` still reference the superseded `EventStore d8f53d92d` gitlink and pending hosted dispatch even though commit `d91e33b0` (PR #63) recorded Hosted Attempt 2 Run `46700491285` as 12/12 PASS at line 1118.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md`
+  summary: Allow a lifecycle rerun to assert the exact expected reference tuple without hardcoding the Story 2.10 waiver in the reusable driver.
+  evidence: Group A follow-up GA-BH-1. Existing preflight checks coherence within the selected checkout, not equality with an explicitly approved revision and tool tuple.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md`
+  summary: Give the lifecycle driver an authoritative attachment admission receipt for concurrent or interrupted client calls.
+  evidence: Group A follow-up GA-BH-2 and GA-BH-4. Builds 6.10.0 issues IDs when it commits a hold and publishes neither a submitter PID nor a caller-chosen idempotency key before that commit. Matching a ledger entry alone cannot prove provenance when the same owner has concurrent attachers or a receipt is lost.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md`
+  summary: Check whether synchronous lifecycle CLI calls can leave descendants after a timeout and add process-group teardown where supported.
+  evidence: Group A follow-up GA-BH-5 is unverified for the pinned CLI. A disposable process-tree fixture tied to a supported auxiliary command would show whether the direct subprocess exiting can leave active descendants.
