@@ -31,9 +31,14 @@ jobs:
     runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${FORGEJO_TOKEN}@repository.tache.ai/hexalith/platform.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://repository.tache.ai/hexalith/platform.git"
 
       - name: Dependency restore and tool verification
         run: |
