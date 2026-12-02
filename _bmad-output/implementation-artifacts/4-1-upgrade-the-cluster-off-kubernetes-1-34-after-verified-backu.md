@@ -4,7 +4,7 @@ type: 'story'
 epic: 4
 story: 1
 created: '2026-09-28'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '7c2f0f89f29c79f5d7ab4b731155e2cb07fc690f'
 route: 'dispatch'
 context:
@@ -69,7 +69,7 @@ Any failed condition closes the gate. Preparation evidence is not mutation autho
   2. OpenBao raft peers healthy/unsealed through the custodian workflow and an approved read/write canary passes without exposing values.
   3. Memories Redis/FalkorDB persistence health, Memories API/MCP health and representative search checks pass; use Story 4.0 recovery only through the approved restore procedure if needed.
   4. Forgejo repository/UI health and runner status match the pre-outage expectation.
-- [ ] Record final server, node, kubeadm, kubelet, kubectl, runtime and workload versions plus the complete health/restore outcome in `upgrade-result.json`; sign the result and a sanitized summary.
+- [x] Record final server, node, kubeadm, kubelet, kubectl, runtime and workload versions plus the complete health/restore outcome in `upgrade-result.json`; sign the result and a sanitized summary.
 
 ## Evidence outputs
 
@@ -272,6 +272,17 @@ Under Administrator-signed execution releases for Calico (`v3.31.3 → v3.32.4`,
 `node1` is Ready and schedulable on Kubernetes **v1.36.7** (`kubeadm`, `kubelet`, `kubectl`, `kube-proxy`, API server, controller manager, scheduler all `v1.36.7`; CoreDNS `v1.14.2`; containerd `2.3.3`; external etcd `3.6.5`), with all 30 workload PVCs Bound and unchanged (`b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b`). Non-destructive post-upgrade verification (`20261202t1310z-hop2-closeout`) passed API/PSA postflight (139 `v1` CRDs, 5 admission webhooks, 2 aggregated APIs, `openbao` and `ext-secrets-1-isolated` `restricted` PSA server dry-run + negative control), Keycloak + zero-lag CNPG replication + OIDC/admin/master-denial, OpenBao 3-voter unsealed quorum (`raftCommittedIndex=6768`) + ephemeral canary (0 retained values), Memories Redis/FalkorDB persistence digests matching Hop 1 + authenticated API/MCP/zero-tenant search, Forgejo UI/API/baseline consistency + runner Ready, registry `401` gates, and full workload/CronJob/zero-replica census. See the [sanitized Hop 2 summary](evidence/epic-4/4-1/20261202t1310z-hop2/summary.md).
 
 `verify_prerequisites.py --hop2-closeout` now cryptographically verifies `minor-hop-1.35-to-1.36.json`, `post-upgrade-health.json`, `upgrade-result.json`, and the sanitized `summary.md` against the pinned Administrator key (`66` top-level / `140` total unit tests passing). All prerequisite, procedure, structural, lineage, version, PVC, and workload checks pass; only the four Administrator SSH signatures on `20261202t1310z-hop2-closeout/{minor-hop-1.35-to-1.36.json,post-upgrade-health.json,upgrade-result.json}` and the sanitized `summary.md` remain outstanding. Story 4.1 therefore remains `in-progress`.
+
+## Signed Hop 2 closeout and completion — 2026-12-02
+
+The Administrator signed all four final closeout artifacts under namespace `hexalith-upgrade` with the pinned key (`SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk`):
+
+- `20261202t1310z-hop2-closeout/minor-hop-1.35-to-1.36.json.sig`: `e9ef050b4e35337479ebce206dd2e238c817216d61b5b4134d26702ba6d49ee7`
+- `20261202t1310z-hop2-closeout/post-upgrade-health.json.sig`: `2f1ba11e4b5ed8740e6ad899ce01e32d94f5c3849e232051a593d578cd15539b`
+- `20261202t1310z-hop2-closeout/upgrade-result.json.sig`: `717c8d5346fd9933c96af672dd1d58656ef7539e8db80b6364cab82c84f27992`
+- [summary.md.sig](evidence/epic-4/4-1/20261202t1310z-hop2/summary.md.sig): `9f595e0ddda106c7ec4f04782f0baf05d80e454439dbb8a9874f3e981b73b7ed` (covering [summary.md](evidence/epic-4/4-1/20261202t1310z-hop2/summary.md), SHA-256 `e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229`; checksummed in [SHA256SUMS](evidence/epic-4/4-1/20261202t1310z-hop2/SHA256SUMS))
+
+`verify_prerequisites.py --hop2-closeout ... --summary ...` returned `storyCompletionEligible: true`, `hop2CloseoutVerification.passed: true`, `summaryVerified: true`, `hop2ProcedureVerification.successorApproved: true`, `prerequisiteBlockingReasons: []`, and `blockingReasons: []`. Story 4.1 is `done`.
 
 ## Review Triage Log
 
