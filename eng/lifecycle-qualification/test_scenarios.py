@@ -41,10 +41,11 @@ def document(outcome='passed', cause=None, run_id=OWNER, role='owner', retention
         'diagnostics': [{'id': 'lifecycle', 'reference': 'lifecycle-0.json'}]}
 
 
-def run(doc, exit_code=0, retention_at_exit=None, containers_at_exit=0, final=None, rules=(), run_id=OWNER):
+def run(doc, exit_code=0, retention_at_exit=None, containers_at_exit=0, final=None, rules=(), run_id=OWNER, down_exit_code=0):
     first = scenarios.extract(doc)
-    return {'runId': run_id, 'environmentId': ENVIRONMENT, 'exitCode': exit_code, 'ruleIds': list(rules), 'first': first,
-            'final': scenarios.extract(final or doc), 'listedAtExit': {'retention': retention_at_exit} if retention_at_exit else None,
+    return {'runId': run_id, 'environmentId': ENVIRONMENT, 'exitCode': exit_code, 'downExitCode': down_exit_code,
+            'ruleIds': list(rules), 'first': first, 'final': scenarios.extract(final or doc),
+            'listedAtExit': {'retention': retention_at_exit} if retention_at_exit else None,
             'containersAtExit': containers_at_exit, 'containersAfter': 0, 'listedAfter': False}
 
 
@@ -69,7 +70,7 @@ def passing_rows():
                          {'namesFirstRun': True, 'firstUnaffected': True}),
         'owner-finish-hold': row('owner-finish-hold', {'owner': run(document())},
                                  {'holdAdmitted': True, 'passedWhileHeld': True, 'cleanupPending': True,
-                                  'refusal': ['HXR035', 'owner-passed'], 'holdEnded': True}),
+                                  'refusal': ['HXR035', 'owner-passed'], 'refusalExitCode': 3, 'holdEnded': True}),
         'owner-cancel-attached': row('owner-cancel-attached',
                                      {'owner': run(document('cancelled'), 130), 'attached': run(document('withdrawn', 'owner-cancelled', ATTACHED, 'attached'), 130, run_id=ATTACHED)},
                                      {'attachedEnd': ['withdrawn', 'owner-cancelled'], 'withdrawnBeforeTeardown': True}),
@@ -78,7 +79,7 @@ def passing_rows():
                                         'attached': run(attached_failed, 4, run_id=ATTACHED),
                                         'expiring': run(document('withdrawn', run_id=PEER, role='attached'), 130, run_id=PEER)},
                                        {'retainedAfterAttachedFailure': True, 'ownerUntouched': True, 'expiryEnd': ['withdrawn', 'expired'],
-                                        'expiryUnchanged': True, 'retryRefused': True}),
+                                        'expiryUnchanged': True, 'retryRefused': True, 'retryReasons': ['attachment-expired']}),
         'failure-then-cancellation': row('failure-then-cancellation',
                                          {'owner': run(document('cancelled', retention='failure-retained', cleanup='not-requested'), 130, 'failure-retained', 6,
                                                        document('cancelled', retention='released')),
@@ -145,6 +146,27 @@ class ManifestSuitesTests(unittest.TestCase):
                 self.assertEqual(driver.prepare(), 'h')
             built = [call.args[0][2] for call in run_cmd.call_args_list]
             self.assertEqual(built, ['tests/Owner/Owner.csproj', 'tests/Attached/AttachedQualification.Tests.csproj'])
+            for call in run_cmd.call_args_list:
+                self.assertEqual(call.kwargs['env']['X'], '1')
+                self.assertIn('-c', call.args[0])
+                self.assertIn('Release', call.args[0])
+                self.assertIn('-p:UseHexalithProjectReferences=false', call.args[0])
+                self.assertIn('-p:UseNuGetDeps=true', call.args[0])
+
+            # Nonzero prepare-build exit raises SystemExit with rule ids
+            with (patch.object(driver, 'tool', return_value=(3, {'outcome': {'ruleId': 'HXP020'}})),
+                  self.assertRaisesRegex(SystemExit, 'prepare-build refused: HXP020')):
+                driver.prepare()
+
+            # Nonzero dotnet build exit raises SystemExit naming compiler error codes
+            def fail_build(cmd, **kwargs):
+                kwargs['stdout'].write('Foo.cs(1,1): error CS1061: missing member\n')
+                return SimpleNamespace(returncode=1)
+
+            with (patch.object(driver, 'tool', return_value=(0, {'buildPreparation': {'environment': {'X': '1'}, 'mappingHash': 'h'}})),
+                  patch.object(scenarios.subprocess, 'run', side_effect=fail_build),
+                  self.assertRaisesRegex(SystemExit, r'Owner does not build in package mode \(CS1061\)')):
+                driver.prepare()
 
 
 class ExtractTests(unittest.TestCase):
@@ -505,21 +527,25 @@ class HardeningAndEvidenceTests(unittest.TestCase):
         scenarios._run(st, 'owner').update(exitCode=4, outcome='cancelled')
         self.assertEqual(scenarios.verdict('startup-timeout', st, '6.3.0'), ['exit-3', 'failed'])
 
-        # collision checks peer exitCode == 3 and _clean('peer') when peer issued a run
+        # collision checks peer exitCode == 3, peer containersAtExit == 0, and _clean('peer') when peer issued a run
         col = copy.deepcopy(rows['collision'])
-        scenarios._run(col, 'peer').update(exitCode=4, runId=PEER, toolVersion='6.3.0',
-                                           toolContentIdentity='sha256:' + '1' * 64, cleanup='pending',
+        scenarios._run(col, 'peer').update(exitCode=4, runId=PEER, environmentId=ENVIRONMENT, attemptId='f' * 32,
+                                           diagnosticIds=['lifecycle'], startup={'override': 'not-overridden'},
+                                           toolVersion='6.3.0', toolContentIdentity='sha256:' + '1' * 64,
+                                           downExitCode=0, containersAtExit=1, cleanup='pending',
                                            leftovers=[], containersAfter=1, listedAfter=False)
         failed = scenarios.verdict('collision', col, '6.3.0')
         self.assertIn('peer-exit-3', failed)
+        self.assertIn('peer-no-leftovers-at-exit', failed)
         self.assertIn('peer-clean', failed)
 
-        # owner-finish-hold accepts superset refusal and rejects exit code 0
+        # owner-finish-hold accepts superset refusal and rejects exit code 0 or explicit None
         ofh = copy.deepcopy(rows['owner-finish-hold'])
         ofh['facts'].update(refusal=['HXR035', 'owner-passed', 'extra'], refusalExitCode=3)
         self.assertEqual(scenarios.verdict('owner-finish-hold', ofh, '6.3.0'), [])
-        ofh['facts']['refusalExitCode'] = 0
-        self.assertEqual(scenarios.verdict('owner-finish-hold', ofh, '6.3.0'), ['refused-owner-passed'])
+        for bad_code in (0, None, True):
+            ofh['facts']['refusalExitCode'] = bad_code
+            self.assertEqual(scenarios.verdict('owner-finish-hold', ofh, '6.3.0'), ['refused-owner-passed'])
 
         # owner-cancel-attached checks attached outcome/cause/exitCode
         oca = copy.deepcopy(rows['owner-cancel-attached'])
@@ -527,31 +553,37 @@ class HardeningAndEvidenceTests(unittest.TestCase):
         self.assertEqual(scenarios.verdict('owner-cancel-attached', oca, '6.3.0'),
                          ['attached-outcome', 'attached-cause', 'attached-exit-130'])
 
-        # attached-failure-expiry checks owner/attached/expiring fields and non-None expiresAtUtc
+        # attached-failure-expiry checks owner/attached/expiring fields, retryReasons, and non-None expiresAtUtc
         afe = copy.deepcopy(rows['attached-failure-expiry'])
-        scenarios._run(afe, 'owner').update(exitCode=4, outcome='failed', retentionAtExit='not-retained', containersAtExit=0)
+        scenarios._run(afe, 'owner').update(exitCode=4, outcome='failed', cause='test-failure',
+                                            retentionAtExit='not-retained', containersAtExit=0, retention='failure-retained',
+                                            firstOutcomeStable=False)
         scenarios._run(afe, 'attached').update(exitCode=3, cause='startup-failure')
         scenarios._run(afe, 'expiring').update(exitCode=4, outcome='failed')
         afe['facts']['hold'] = {'expiresAtUtc': None}
+        afe['facts']['retryReasons'] = ['other']
         afe_failed = scenarios.verdict('attached-failure-expiry', afe, '6.3.0')
-        for expected in ('owner-exit-0', 'owner-passed', 'owner-failure-retained', 'resources-retained',
+        for expected in ('owner-exit-0', 'owner-passed', 'owner-tests-completed', 'owner-failure-retained',
+                         'resources-retained', 'released-after-down', 'first-outcome-stable',
                          'attached-exit-4', 'attached-test-failure', 'expiring-exit-130', 'expiring-withdrawn',
-                         'expiry-unchanged'):
+                         'expiry-unchanged', 'retry-expired-reason'):
             self.assertIn(expected, afe_failed)
 
         # failure-then-cancellation checks owner/attached fields
         ftc = copy.deepcopy(rows['failure-then-cancellation'])
-        scenarios._run(ftc, 'owner').update(exitCode=4, cause='test-failure', retentionAtExit='not-retained', containersAtExit=0)
+        scenarios._run(ftc, 'owner').update(exitCode=4, cause='test-failure', retentionAtExit='not-retained',
+                                            containersAtExit=0, retention='failure-retained', firstOutcomeStable=False)
         scenarios._run(ftc, 'attached').update(exitCode=3, cause='startup-failure')
         ftc_failed = scenarios.verdict('failure-then-cancellation', ftc, '6.3.0')
         for expected in ('attached-exit-4', 'attached-test-failure', 'owner-exit-130', 'owner-run-cancelled',
-                         'owner-failure-retained', 'resources-retained'):
+                         'owner-failure-retained', 'resources-retained', 'released-after-down', 'first-outcome-stable'):
             self.assertIn(expected, ftc_failed)
 
-        # _clean rejects nonzero downExitCode; summarize preserves explicit final=None, rejects all-None terminal, records downExitCode
-        bad_down = copy.deepcopy(rows['success'])
-        scenarios._run(bad_down, 'owner')['downExitCode'] = 3
-        self.assertEqual(scenarios.verdict('success', bad_down, '6.3.0'), ['clean'])
+        # _clean rejects nonzero and explicit None downExitCode; summarize preserves explicit final=None
+        for bad_down_code in (3, None):
+            bad_down = copy.deepcopy(rows['success'])
+            scenarios._run(bad_down, 'owner')['downExitCode'] = bad_down_code
+            self.assertEqual(scenarios.verdict('success', bad_down, '6.3.0'), ['clean'])
 
         missing_final = scenarios.summarize('owner', {**run(document()), 'final': None, 'downExitCode': 2})
         self.assertEqual(missing_final['downExitCode'], 2)
@@ -561,10 +593,14 @@ class HardeningAndEvidenceTests(unittest.TestCase):
         empty_terminal = scenarios.summarize('owner', {'runId': OWNER, 'first': {'outcome': None, 'cause': None, 'recordedAt': None}})
         self.assertFalse(empty_terminal['firstOutcomeStable'])
 
-        # verdict rejects None toolVersion and missing/conflicting toolContentIdentity on issued runs
+        # verdict rejects None toolVersion, missing/conflicting toolContentIdentity, and missing env/attempt/diag/override
         missing_ver = copy.deepcopy(rows['success'])
-        scenarios._run(missing_ver, 'owner').update(toolVersion=None, toolContentIdentity=None)
-        self.assertEqual(scenarios.verdict('success', missing_ver, '6.3.0'), ['tool-version', 'tool-content-identity'])
+        scenarios._run(missing_ver, 'owner').update(toolVersion=None, toolContentIdentity=None,
+                                                    environmentId=None, attemptId='', diagnosticIds=[],
+                                                    startup={'override': 'declared'})
+        self.assertEqual(scenarios.verdict('success', missing_ver, '6.3.0'),
+                         ['tool-version', 'tool-content-identity', 'environment-id', 'attempt-id',
+                          'diagnostic-ids', 'not-overridden'])
 
         conflict_cid = copy.deepcopy(rows['owner-cancel-attached'])
         scenarios._run(conflict_cid, 'attached')['toolContentIdentity'] = 'sha256:' + '2' * 64
@@ -573,28 +609,44 @@ class HardeningAndEvidenceTests(unittest.TestCase):
     def test_real_foreign_and_residue(self):
         driver = scenarios.Driver(Path('.'), Path('.'))
         driver.bind({}, OWNER, ENVIRONMENT)
-        docker_rows = [f'c-owned\t{OWNER}', 'c-foreign-1\tother', 'c-foreign-2\t']
+        driver.bind({}, ATTACHED, ENVIRONMENT, owner=False)
+        docker_rows = [f'c-owned\trunning\t{OWNER}', 'c-foreign-1\trunning\tother', 'c-foreign-2\texited\t']
         list_rows = [{'ownerRunId': OWNER, 'retention': 'released', 'cleanup': 'complete'},
-                     {'ownerRunId': PEER, 'retention': 'failure-retained', 'cleanup': 'pending'}]
+                     {'ownerRunId': PEER, 'retention': None, 'cleanup': 'pending',
+                      'attachedRunIds': [ATTACHED], 'failureRunIds': []}]
         with (patch.object(driver, 'docker_inventory', return_value=docker_rows),
               patch.object(driver, 'listing', return_value=list_rows)):
             snapshot = driver.foreign()
-        self.assertEqual(snapshot, {'containers': ['c-foreign-1', 'c-foreign-2'],
-                                    'list': [(PEER, 'failure-retained', 'pending')]})
+        self.assertEqual(snapshot, {'containers': [('c-foreign-1', 'running'), ('c-foreign-2', 'exited')],
+                                    'list': [(PEER, '', 'pending', (ATTACHED,), ())]})
+
+        # Container state change or foreign attachment mutation changes snapshot
+        docker_stopped = [f'c-owned\trunning\t{OWNER}', 'c-foreign-1\texited\tother', 'c-foreign-2\texited\t']
+        with (patch.object(driver, 'docker_inventory', return_value=docker_stopped),
+              patch.object(driver, 'listing', return_value=list_rows)):
+            self.assertNotEqual(driver.foreign(), snapshot)
 
         with (patch.object(driver, 'listing', return_value=list_rows),
-              patch.object(driver, 'containers', return_value=['c-owned'])):
-            self.assertEqual(driver.residue(), {'listedIssuedRuns': [OWNER], 'issuedContainers': 1})
+              patch.object(driver, 'containers', side_effect=lambda rid: ['c-owned'] if rid == OWNER else [])):
+            self.assertEqual(driver.residue(), {'listedIssuedRuns': sorted([OWNER, ATTACHED]), 'issuedContainers': 1})
 
     def test_release_handles_killpg_wait_stdout_and_down_errors_and_binds_post_exit(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             driver = scenarios.Driver(root, root)
             reported_stdout = root / 'owner.json'
-            reported_stdout.write_text(json.dumps({'runId': OWNER}) + '\n')
+            reported_stdout.write_text(json.dumps({'runId': OWNER}) + '\n', encoding='utf-8')
             missing_stdout = root / 'missing.json'
-            p1 = SimpleNamespace(pid=101, poll=lambda: None, wait=lambda timeout: (_ for _ in ()).throw(subprocess.TimeoutExpired('x', timeout)))
-            p2 = SimpleNamespace(pid=102, poll=lambda: None, wait=lambda timeout: 0)
+            p1_exited = False
+
+            def p1_wait(timeout):
+                if timeout == 180:
+                    raise subprocess.TimeoutExpired('x', timeout)
+                raise subprocess.TimeoutExpired('x', timeout)
+
+            p1 = SimpleNamespace(pid=101, poll=lambda: None if not p1_exited else -9, wait=p1_wait)
+            p2 = SimpleNamespace(pid=102, poll=lambda: 0 if p2_killed[0] else None, wait=lambda timeout: (p2_killed.__setitem__(0, True), 0)[1])
+            p2_killed = [False]
             driver.procs = [p1, p2]
             driver.current = {
                 'owner': {'label': 'owner', 'proc': p1, 'stdout': reported_stdout, 'knownStates': set()},
@@ -603,30 +655,41 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             driver.bind({}, PEER, ENVIRONMENT)
 
             kill_calls = []
+
             def fake_killpg(pid, sig):
                 kill_calls.append((pid, sig))
-                raise ProcessLookupError
+                raise PermissionError if pid == 102 else ProcessLookupError
 
             down_calls = []
+
             def fake_tool(*args, **kwargs):
                 down_calls.append(args)
                 if args[2] == PEER:
                     raise OSError('transient')
                 return 0, {}
 
-            with (patch.object(driver, 'discover', return_value=None),
+            discover_calls = [0]
+
+            def fake_discover(proc, known):
+                discover_calls[0] += 1
+                # Second call (before SIGKILL on p1) discovers newly written state
+                return None
+
+            with (patch.object(driver, 'discover', side_effect=fake_discover),
                   patch.object(scenarios.os, 'killpg', side_effect=fake_killpg),
                   patch.object(scenarios, 'read_json', return_value={'environmentId': ENVIRONMENT}),
                   patch.object(driver, 'tool', side_effect=fake_tool)):
                 driver._release()
 
             self.assertEqual(kill_calls, [(101, signal.SIGINT), (102, signal.SIGINT), (101, signal.SIGKILL)])
-            self.assertEqual(driver.procs, [])
+            # p1 timed out after SIGKILL so remains tracked for retry; p2 exited and was pruned
+            self.assertEqual(driver.procs, [p1])
+            self.assertGreaterEqual(discover_calls[0], 3)  # Initial discover x2 + pre-SIGKILL discover for p1
             self.assertEqual(driver.current['owner']['runId'], OWNER)
             self.assertEqual([call[2] for call in down_calls], [PEER, OWNER])
             self.assertEqual(driver.downed, {OWNER})
 
-    def test_launch_blocks_signals_around_popen_and_registration(self):
+    def test_launch_blocks_signals_in_parent_and_unblocks_in_child(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             driver = scenarios.Driver(root, root)
@@ -639,7 +702,7 @@ class HardeningAndEvidenceTests(unittest.TestCase):
                 return set()
 
             def fake_popen(*args, **kwargs):
-                events.append(('popen', len(driver.procs)))
+                events.append(('popen', len(driver.procs), callable(kwargs.get('preexec_fn'))))
                 return fake_proc
 
             with (patch.object(scenarios.signal, 'pthread_sigmask', side_effect=fake_mask),
@@ -649,11 +712,23 @@ class HardeningAndEvidenceTests(unittest.TestCase):
 
             self.assertIs(launched['proc'], fake_proc)
             self.assertEqual(driver.procs, [fake_proc])
-            self.assertEqual(events[0], ('mask', signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}))
-            self.assertEqual(events[1], ('popen', 0))
+            self.assertEqual(events[0], ('mask', signal.SIG_BLOCK, scenarios._SIGNALS))
+            self.assertEqual(events[1], ('popen', 0, True))
             self.assertEqual(events[2], ('mask', signal.SIG_SETMASK, set()))
 
-    def test_pause_resume_pidfd_and_oserror_cleanup(self):
+        # Real subprocess proof: child inherits unblocked SIGINT/SIGTERM/SIGHUP even when parent masks them
+        blocked = signal.pthread_sigmask(signal.SIG_BLOCK, scenarios._SIGNALS)
+        try:
+            probe = subprocess.run(
+                [sys.executable, '-c',
+                 'import signal; print(sorted(s.name for s in signal.pthread_sigmask(signal.SIG_BLOCK, set())))'],
+                capture_output=True, text=True, preexec_fn=lambda: scenarios._unblock_signals(blocked), check=True,
+            )
+            self.assertEqual(probe.stdout.strip(), '[]')
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+
+    def test_pause_resume_pidfd_ownership_and_starting_guards(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             driver = scenarios.Driver(root, root)
@@ -675,6 +750,49 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             self.assertEqual(closed, [99])
             self.assertEqual(driver.paused, [])
 
+            # Ownership mismatch (wrong group or wrong HEXALITH_G4_RUN_ID) sends no SIGSTOP and closes pidfd
+            for group_id, env_bytes in ((999, f'HEXALITH_G4_RUN_ID={OWNER}\0'.encode()),
+                                        (500, f'HEXALITH_G4_RUN_ID={PEER}\0'.encode())):
+                sent.clear()
+                closed.clear()
+                with (self.subTest(group_id=group_id),
+                      patch.object(driver, 'starting', return_value=777),
+                      patch.object(driver, 'group', return_value=group_id),
+                      patch.object(scenarios.os, 'pidfd_open', return_value=77, create=True),
+                      patch.object(scenarios.signal, 'pidfd_send_signal', side_effect=lambda fd, sig: sent.append((fd, sig)), create=True),
+                      patch.object(scenarios.os, 'close', side_effect=closed.append),
+                      patch.object(Path, 'read_bytes', return_value=env_bytes),
+                      self.assertRaisesRegex(scenarios.Failure, 'not owned by this run')):
+                    driver.pause(run_entry)
+                self.assertEqual(sent, [])
+                self.assertEqual(closed, [77])
+
+            # Starting predicate rejects non-starting status, non-int/bool/non-positive pid, and empty containers
+            with (patch.object(scenarios, 'read_json', return_value={'status': 'ready', 'appHostProcessId': 777}),
+                  self.assertRaisesRegex(scenarios.Failure, 'startup window missed')):
+                driver.pause(run_entry)
+
+            states = iter([
+                {'status': 'starting', 'appHostProcessId': True},
+                {'status': 'starting', 'appHostProcessId': 777},
+                {'status': 'starting', 'appHostProcessId': 777},
+            ])
+            containers = iter([[], ['c-1']])
+            sent.clear()
+            closed.clear()
+            with (patch.object(scenarios, 'read_json', side_effect=lambda _: next(states)),
+                  patch.object(driver, 'containers', side_effect=lambda _: next(containers)),
+                  patch.object(scenarios.time, 'sleep'),
+                  patch.object(driver, 'group', return_value=500),
+                  patch.object(scenarios.os, 'pidfd_open', return_value=66, create=True),
+                  patch.object(scenarios.signal, 'pidfd_send_signal', side_effect=lambda fd, sig: sent.append((fd, sig)), create=True),
+                  patch.object(scenarios.os, 'close', side_effect=closed.append),
+                  patch.object(Path, 'read_bytes', return_value=f'HEXALITH_G4_RUN_ID={OWNER}\0'.encode())):
+                self.assertEqual(driver.pause(run_entry), 777)
+                driver.resume()
+            self.assertEqual(sent, [(66, signal.SIGSTOP), (66, signal.SIGCONT)])
+            self.assertEqual(closed, [66])
+
             # OSError on /proc/{pid}/environ closes pidfd and raises Failure
             closed.clear()
             with (patch.object(driver, 'starting', return_value=777),
@@ -688,7 +806,7 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             self.assertEqual(closed, [88])
             self.assertEqual(driver.paused, [])
 
-    def test_starting_propagates_inventory_failure_and_non_exit_callback_failure(self):
+    def test_starting_propagates_inventory_failure_and_timeout_even_after_late_exit(self):
         driver = scenarios.Driver(Path('.'), Path('.'))
         waited = []
         proc = SimpleNamespace(poll=lambda: None, wait=lambda t: waited.append(t))
@@ -701,17 +819,140 @@ class HardeningAndEvidenceTests(unittest.TestCase):
         self.assertIs(type(error.exception), scenarios.Failure)
         self.assertEqual(waited, [])
 
+        # Timeout or callback failure is never misclassified as Refused even if proc exits nonzero right after
+        exited_proc = SimpleNamespace(poll=lambda: 3)
+        run_exited = {'label': 'owner', 'runId': OWNER, 'proc': exited_proc, 'stdout': Path('/nonexistent')}
+        with self.assertRaisesRegex(scenarios.Failure, 'startup window missed') as error:
+            driver.starting(run_exited, lambda: (_ for _ in ()).throw(scenarios.Failure('startup window missed')), 10, ' partial startup')
+        self.assertIs(type(error.exception), scenarios.Failure)
+        with self.assertRaisesRegex(scenarios.Failure, 'owner execution: timed out') as error:
+            driver.starting(run_exited, lambda: False, 0, ' execution')
+        self.assertIs(type(error.exception), scenarios.Failure)
+
     def test_attached_pre_admission_nonzero_exit_raises_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             driver = scenarios.Driver(root, root)
             stdout = root / 'attached.json'
-            stdout.write_text(json.dumps({'outcome': {'ruleId': 'HXR035'}}) + '\n')
+            stdout.write_text(json.dumps({'outcome': {'ruleId': 'HXR035'}}) + '\n', encoding='utf-8')
             launched = {'label': 'attached', 'proc': SimpleNamespace(poll=lambda: 3), 'stdout': stdout}
             with (patch.object(driver, 'attachments', return_value=[]),
                   patch.object(driver, 'launch', return_value=launched)):
                 with self.assertRaisesRegex(scenarios.Refused, 'attached refused before execution: HXR035'):
                     driver.attached({'runId': OWNER}, 60)
+
+    def test_env_scrubbing_settle_close_and_preflight_gates(self):
+        # Driver.__init__ scrubs CI, GITHUB_*, RUNNER_*, XDG_DATA_HOME and preserves unrelated vars
+        fake_env = {
+            'PATH': '/usr/bin', 'HOME': '/tmp/home', 'KEEP_ME': 'yes',
+            'CI': 'true', 'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'ci',
+            'RUNNER_TEMP': '/tmp/r', 'XDG_DATA_HOME': '/tmp/xdg',
+        }
+        with patch.dict(scenarios.os.environ, fake_env, clear=True):
+            scrubbed = scenarios.Driver(Path('.'), Path('.'))
+        for forbidden in ('CI', 'GITHUB_ACTIONS', 'GITHUB_WORKFLOW', 'RUNNER_TEMP', 'XDG_DATA_HOME'):
+            self.assertNotIn(forbidden, scrubbed.env)
+        self.assertEqual(scrubbed.env['KEEP_ME'], 'yes')
+        self.assertTrue(scrubbed.env['PATH'].startswith('/tmp/home/.dotnet/tools' + os.pathsep))
+        self.assertEqual(scrubbed.env['MSBUILDDISABLENODEREUSE'], '1')
+        self.assertEqual(scrubbed.env['DOTNET_CLI_USE_MSBUILD_SERVER'], '0')
+
+        # Driver.settle binds reported owner/peer runId, records exit inventory, survives missing stdout, raises on timeout
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            driver = scenarios.Driver(root, root)
+            stdout = root / 'peer.json'
+            stdout.write_text(json.dumps({'runId': PEER, 'outcome': {'ruleId': 'HXR031'}}) + '\n', encoding='utf-8')
+            peer_run = {'label': 'peer', 'proc': SimpleNamespace(wait=lambda s: 3), 'stdout': stdout, 'knownStates': set()}
+            with (patch.object(scenarios, 'read_json', return_value={'environmentId': ENVIRONMENT}),
+                  patch.object(driver, 'result', return_value=scenarios.extract(document('failed', run_id=PEER))),
+                  patch.object(driver, 'containers', return_value=['c-1']),
+                  patch.object(driver, 'listing', return_value={'retention': 'failure-retained'})):
+                settled = driver.settle(peer_run, 10)
+            self.assertEqual(settled['runId'], PEER)
+            self.assertEqual(settled['exitCode'], 3)
+            self.assertEqual(settled['containersAtExit'], 1)
+            self.assertEqual(settled['listedAtExit'], {'retention': 'failure-retained'})
+            self.assertIn(PEER, driver.owners)
+
+            missing_out = {'label': 'owner', 'proc': SimpleNamespace(wait=lambda s: 0), 'stdout': root / 'gone.json', 'knownStates': set()}
+            self.assertEqual(driver.settle(missing_out, 10)['output'], {})
+
+            timeout_run = {'label': 'owner', 'proc': SimpleNamespace(wait=lambda s: (_ for _ in ()).throw(subprocess.TimeoutExpired('x', s)))}
+            with self.assertRaisesRegex(scenarios.Failure, 'owner did not exit'):
+                driver.settle(timeout_run, 1)
+
+            # Driver.close marks downed only on code == 0 and records downExitCode/final/containersAfter/listedAfter
+            owner_run = {'label': 'owner', 'runId': OWNER}
+            with (patch.object(driver, 'tool', return_value=(3, {})),
+                  patch.object(driver, 'result', return_value=None),
+                  patch.object(driver, 'containers', return_value=['c-1']),
+                  patch.object(driver, 'listing', return_value={'retention': 'failure-retained'})):
+                driver.close(owner_run)
+            self.assertNotIn(OWNER, driver.downed)
+            self.assertEqual((owner_run['downExitCode'], owner_run['containersAfter'], owner_run['listedAfter']), (3, 1, True))
+
+            with (patch.object(driver, 'tool', return_value=(0, {})),
+                  patch.object(driver, 'result', return_value=scenarios.extract(document())),
+                  patch.object(driver, 'containers', return_value=[]),
+                  patch.object(driver, 'listing', return_value=None)):
+                driver.close(owner_run)
+            self.assertIn(OWNER, driver.downed)
+            self.assertEqual((owner_run['downExitCode'], owner_run['containersAfter'], owner_run['listedAfter']), (0, 0, False))
+
+            # Driver.preflight: happy path (including relative NUGET_PACKAGES and mixed-case prerelease) and all refusal gates
+            checkout, work = root / 'parties', root / 'work'
+            (checkout / '.config').mkdir(parents=True)
+            (checkout / 'module').mkdir(parents=True)
+            (checkout / 'references/Hexalith.Builds').mkdir(parents=True)
+            (checkout / scenarios.MANIFEST).write_text('{}', encoding='utf-8')
+            work.mkdir()
+            pf = scenarios.Driver(checkout, work)
+            dll = checkout / '.nuget-local/hexalith.builds.module.cli/6.10.0-preview.1/tools/net11.0/any/Hexalith.Builds.Module.Cli.dll'
+            dll.parent.mkdir(parents=True)
+            dll.touch()
+            (checkout / '.config/dotnet-tools.json').write_text(json.dumps({
+                'tools': {'hexalith.builds.module.cli': {'version': ' 6.10.0-Preview.1 '}}
+            }), encoding='utf-8')
+            pf.env['NUGET_PACKAGES'] = '.nuget-local'
+
+            with (patch.object(pf, 'git', side_effect=['b' * 40, '', 'b' * 40, '', 'a' * 40]),
+                  patch.object(scenarios.subprocess, 'run', side_effect=[
+                      SimpleNamespace(returncode=0),
+                      SimpleNamespace(returncode=0, stdout='6.10.0-preview.1+' + 'b' * 40 + '\n'),
+                  ])):
+                src, tool_info = pf.preflight()
+            self.assertEqual(src['revision'], 'a' * 40)
+            self.assertEqual(src['buildsRevision'], 'b' * 40)
+            self.assertEqual(tool_info['version'], '6.10.0-Preview.1')
+            self.assertEqual(pf.dll, dll.resolve())
+
+            # Dirty checkout
+            with (patch.object(pf, 'git', side_effect=['b' * 40, ' M file.cs']),
+                  self.assertRaisesRegex(SystemExit, 'tracked changes')):
+                pf.preflight()
+            # Mismatched Builds gitlink
+            with (patch.object(pf, 'git', side_effect=['b' * 40, '', 'c' * 40]),
+                  self.assertRaisesRegex(SystemExit, 'Initialize references/Hexalith.Builds')):
+                pf.preflight()
+            # Dirty Builds submodule
+            with (patch.object(pf, 'git', side_effect=['b' * 40, '', 'b' * 40, ' M Props/a.props']),
+                  self.assertRaisesRegex(SystemExit, 'Hexalith.Builds has tracked changes')):
+                pf.preflight()
+            # Version mismatch
+            with (patch.object(pf, 'git', side_effect=['b' * 40, '', 'b' * 40, '']),
+                  patch.object(scenarios.subprocess, 'run', side_effect=[
+                      SimpleNamespace(returncode=0),
+                      SimpleNamespace(returncode=0, stdout='6.9.0+abc\n'),
+                  ]),
+                  self.assertRaisesRegex(SystemExit, 'does not report the manifest version')):
+                pf.preflight()
+            # Zero DLLs found
+            pf.env['NUGET_PACKAGES'] = str(root / 'empty-nuget')
+            with (patch.object(pf, 'git', side_effect=['b' * 40, '', 'b' * 40, '']),
+                  patch.object(scenarios.subprocess, 'run', return_value=SimpleNamespace(returncode=0)),
+                  self.assertRaisesRegex(SystemExit, 'Expected exactly one restored')):
+                pf.preflight()
 
     def test_preflight_prepare_bind_group_provisioning_and_scenario_guards(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -719,13 +960,14 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             checkout, work = root / 'parties', root / 'work'
             (checkout / '.config').mkdir(parents=True)
             (checkout / 'module').mkdir(parents=True)
-            (checkout / 'module/hexalith.module-manifest.v2.json').write_text('{}')
+            (checkout / 'references/Hexalith.Builds').mkdir(parents=True)
+            (checkout / 'module/hexalith.module-manifest.v2.json').write_text('{}', encoding='utf-8')
             work.mkdir()
             driver = scenarios.Driver(checkout, work)
 
             # preflight: malformed dotnet-tools.json
-            (checkout / '.config/dotnet-tools.json').write_text('{}')
-            with (patch.object(driver, 'git', side_effect=['abc', '', 'abc']),
+            (checkout / '.config/dotnet-tools.json').write_text('{}', encoding='utf-8')
+            with (patch.object(driver, 'git', side_effect=['abc', '', 'abc', '']),
                   self.assertRaisesRegex(SystemExit, 'missing hexalith.builds.module.cli version')):
                 driver.preflight()
 
@@ -736,9 +978,9 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             dll.touch()
             (checkout / '.config/dotnet-tools.json').write_text(json.dumps({
                 'tools': {'hexalith.builds.module.cli': {'version': '6.10.0-Preview.1'}}
-            }))
+            }), encoding='utf-8')
             driver.env['NUGET_PACKAGES'] = str(nuget)
-            with (patch.object(driver, 'git', side_effect=['abc', '', 'abc']),
+            with (patch.object(driver, 'git', side_effect=['abc', '', 'abc', '']),
                   patch.object(scenarios.subprocess, 'run', side_effect=[SimpleNamespace(returncode=0), SimpleNamespace(returncode=1, stdout='')]),
                   self.assertRaisesRegex(SystemExit, 'failed to report its version')):
                 driver.preflight()
@@ -747,10 +989,19 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             (checkout / scenarios.MANIFEST).write_text(json.dumps({'modules': [{'tests': [
                 {'name': 'lifecycle-package', 'entry': 'a.csproj'},
                 {'name': 'attached-lifecycle-package', 'entry': 'b.csproj'},
-            ]}]}))
+            ]}]}), encoding='utf-8')
             with (patch.object(driver, 'tool', return_value=(0, {})),
                   self.assertRaisesRegex(SystemExit, 'invalid buildPreparation')):
                 driver.prepare()
+
+            # discover skips non-dict JSON and non-32-hex stems cleanly
+            state_dir = root / 'states'
+            state_dir.mkdir()
+            (state_dir / 'not-a-run-id.json').write_text(json.dumps({'runId': 'not-a-run-id'}), encoding='utf-8')
+            (state_dir / f'{OWNER}.json').write_text('[1, 2, 3]', encoding='utf-8')
+            driver.manifest_hash = 'a' * 64
+            with patch.object(scenarios, 'STATE', state_dir), patch.object(driver, 'provisioning_ids', return_value={OWNER}):
+                self.assertIsNone(driver.discover(SimpleNamespace(pid=os.getpid(), poll=lambda: None), set()))
 
             # bind rejects invalid run_id
             for bad in (None, 'short', 'g' * 32, '../escape'):
@@ -789,7 +1040,7 @@ class HardeningAndEvidenceTests(unittest.TestCase):
             self.assertFalse(facts['withdrawnBeforeTeardown'])
             close_mock.assert_called_once_with(owner_run)
 
-            # attached_failure_expiry requires nonzero retry exit code and non-None expiresAtUtc
+            # attached_failure_expiry requires nonzero retry exit code, non-None expiresAtUtc, and ends leaked hold on bypass
             expiring_run = {'label': 'expiring', 'runId': PEER, 'admitted': {'expiresAtUtc': None},
                             'lineage': {'originalAttachmentRequestId': 'r' * 32}}
             owner_live = {'label': 'owner', 'runId': OWNER, 'proc': SimpleNamespace(poll=lambda: None)}
@@ -802,11 +1053,45 @@ class HardeningAndEvidenceTests(unittest.TestCase):
                   patch.object(driver, 'recorded', return_value=None),
                   patch.object(scenarios, 'read_json', return_value={'status': 'ready'}),
                   patch.object(driver, 'attachment', return_value={'outcome': 'withdrawn', 'endReason': 'expired', 'expiresAtUtc': None}),
-                  patch.object(driver, 'admit', return_value=(0, {'diagnostics': [{'ruleId': 'HXR036'}]})),
+                  patch.object(driver, 'admit', return_value=(0, {'diagnostics': [{'ruleId': 'HXR036'}], 'attachment': {'attachedRunId': 'd' * 32}})),
+                  patch.object(driver, 'tool', return_value=(0, {})) as end_tool,
                   patch.object(driver, 'close')):
                 afe_facts = driver.attached_failure_expiry()
             self.assertFalse(afe_facts['expiryUnchanged'])
             self.assertFalse(afe_facts['retryRefused'])
+            end_tool.assert_called_once_with('attach', '--owner-run-id', OWNER, '--end', '--attached-run-id', 'd' * 32, '--outcome', 'cancelled')
+
+            # failure_then_cancellation rejects None == None and checks second_code == 0 and failureRunIds
+            with (patch.object(driver, 'owner', return_value=owner_live),
+                  patch.object(driver, 'ready'),
+                  patch.object(driver, 'attached', return_value=attached_run),
+                  patch.object(driver, 'control'),
+                  patch.object(driver, 'settle'),
+                  patch.object(driver, 'sigint'),
+                  patch.object(driver, 'listing', return_value={'retention': 'failure-retained', 'failureRunIds': []}),
+                  patch.object(driver, 'attachment', return_value=None),
+                  patch.object(driver, 'tool', return_value=(0, {})),
+                  patch.object(driver, 'close')):
+                ftc_facts = driver.failure_then_cancellation()
+            self.assertFalse(ftc_facts['secondEndFirstOutcome'])
+            self.assertFalse(ftc_facts['retentionUnchanged'])
+
+            # owner_finish_hold skips attach --end on failed initial admit and ends leaked hold on refusal bypass
+            with (patch.object(driver, 'owner', return_value=owner_live),
+                  patch.object(driver, 'ready'),
+                  patch.object(driver, 'admit', side_effect=[(3, {}), (0, {'attachment': {'attachedRunId': 'd' * 32}})]),
+                  patch.object(driver, 'control'),
+                  patch.object(driver, 'poll', return_value='passed'),
+                  patch.object(driver, 'listing', return_value={'cleanup': 'pending'}),
+                  patch.object(driver, 'containers', return_value=['c-1']),
+                  patch.object(scenarios.time, 'sleep'),
+                  patch.object(driver, 'tool', return_value=(0, {})) as ofh_tool,
+                  patch.object(driver, 'settle'),
+                  patch.object(driver, 'close')):
+                ofh_facts = driver.owner_finish_hold()
+            self.assertFalse(ofh_facts['holdAdmitted'])
+            self.assertFalse(ofh_facts['holdEnded'])
+            ofh_tool.assert_called_once_with('attach', '--owner-run-id', OWNER, '--end', '--attached-run-id', 'd' * 32, '--outcome', 'cancelled')
 
     def test_main_flaky_retry_dedup_disjoint_paths_residue_and_identity_gates(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -853,13 +1138,15 @@ class HardeningAndEvidenceTests(unittest.TestCase):
                                            '--scenario', 'success', '--skip-prepare'])
                 self.assertEqual(code, 1)
 
-            # Missing or conflicting tool content identities fail main()
+            # Missing, whitespace, multi-row partial missing, or conflicting tool content identities fail main()
             missing_id = copy.deepcopy(passed_retry)
             missing_id['runs'][0]['toolContentIdentity'] = None
+            blank_id = copy.deepcopy(passed_retry)
+            blank_id['runs'][0]['toolContentIdentity'] = '   '
             conflict_a = copy.deepcopy(passed_retry)
             conflict_b = copy.deepcopy(passed_retry)
             conflict_b['runs'][0]['toolContentIdentity'] = 'sha256:' + '2' * 64
-            for seq in ([missing_id], [conflict_a, conflict_b]):
+            for seq in ([missing_id], [blank_id], [conflict_a, missing_id], [conflict_a, conflict_b]):
                 with (self.subTest(identities=len(seq)),
                       patch.object(scenarios, 'Driver') as driver_type,
                       patch.object(scenarios.signal, 'signal'),
