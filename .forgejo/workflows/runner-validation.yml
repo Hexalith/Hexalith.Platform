@@ -6,7 +6,7 @@ on:
       runner_label:
         description: 'Target runner label (use forgejo-rootless-validate before cutover)'
         required: false
-        default: 'ubuntu-latest'
+        default: 'forgejo-rootless-validate'
         type: string
       attempt_id:
         description: 'Story 4.3 attempt identifier'
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   validate-rootless-runner:
-    runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
+    runs-on: ${{ github.event.inputs.runner_label || inputs.runner_label || 'ubuntu-latest' }}
     steps:
       - name: Checkout repository
         env:
@@ -105,6 +105,7 @@ jobs:
             {"category":"proxy-path","evidenceSha256":"30e73c4fae8051e190eff6eea7bc5b047fb72d3733f90f4fbc4085a494a6ee7c","measuredAbsence":true,"routeId":"no-proxy-configured"}
           ]
           JSON
+          rc=0
           PYTHONPATH=eng/runner-relocation python3 -B -m probe_isolation \
             --route-inventory /tmp/route-inventory.json \
             --attempt-id "${ATTEMPT_ID}" \
@@ -112,8 +113,9 @@ jobs:
             --host-id node1 \
             --runner-instance-id "${RUNNER_INSTANCE_ID}" \
             --same-host-rootless \
-            --output /tmp/in-job-probe-result.json
+            --output /tmp/in-job-probe-result.json || rc=$?
           echo "=== IN_JOB_PROBE_RESULT_BEGIN ==="
           cat /tmp/in-job-probe-result.json
           echo "=== IN_JOB_PROBE_RESULT_END ==="
           echo "VALIDATION_FINISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          exit "${rc}"
