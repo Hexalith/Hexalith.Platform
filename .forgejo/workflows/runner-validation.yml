@@ -68,7 +68,7 @@ jobs:
           mkdir -p /tmp/oci-smoke
           printf 'FROM scratch\nLABEL org.hexalith.story="4.3"\nCOPY probe.txt /probe.txt\n' > /tmp/oci-smoke/Dockerfile
           printf 'story-4-3-rootless-validation-%s\n' "${GITHUB_SHA}" > /tmp/oci-smoke/probe.txt
-          docker build -t "${IMAGE_REPO}:${IMAGE_TAG}" /tmp/oci-smoke
+          DOCKER_BUILDKIT=0 docker build -t "${IMAGE_REPO}:${IMAGE_TAG}" /tmp/oci-smoke
           printf '%s' "${REGISTRY_TOKEN}" | docker login "${REGISTRY_HOST}" -u "${REGISTRY_USER}" --password-stdin
           docker push "${IMAGE_REPO}:${IMAGE_TAG}" 2>&1 | tee /tmp/docker-push.log
           DIGEST=$(grep -oE 'sha256:[0-9a-f]{64}' /tmp/docker-push.log | tail -n 1 || true)
