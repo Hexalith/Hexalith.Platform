@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'done'
+status: 'in-progress'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -80,6 +80,66 @@ Paths relative to `../mcpcli-story-3-7-slice-1` (from `references/Hexalith.McpCl
 - Given a local profile in `Hexalith.McpCli`, when settings resolve, then gateway, issuer, audience, and token source bind atomically from one source with no mixing or fallback.
 - Given connected discovery against `GET /api/v1/routing/catalog` on CLI and stdio MCP, when operations are listed or described, then only served public operations with matching `RouteOperationContract.Digest` and served `eligibility == "agent-eligible"` report `executable: true`; non-agent-eligible, digest-mismatched, and unknown operations report `executable: false` with exact closed reasons.
 - Given offline inspection or a disabled module, when discovery runs, then offline marks every operation `executable: false` (`offline`), and disabled modules are omitted from connected lists and reported `executable: false` (`not_served`) on `describe` without enabling or rerouting.
+
+### Review Findings
+
+Connected-discovery group, 2026-12-03. Reviewed McpCli `4dea2534..9db85ec2` across 17 files (+2,309/−121) against the frozen Slice 1 spec and Epic 3 context. All four layers reported. The remaining review groups are profile/token binding and CLI/MCP integration.
+
+The Administrator resolved the output-contract decision and chose to leave all 13 patches open as action items. No candidate code changed.
+
+- [ ] [Review][Patch] Omit the envelope from gateway-only descriptions in both CLI and MCP. For `unknown_operation`, keep the served request schema and closed refusal fields. All other successful descriptions still require the envelope. [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:384]
+- [ ] [Review][Patch] Bound the metadata body read and return `gateway_unavailable` on deadline expiry while preserving caller cancellation [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:160]
+- [ ] [Review][Patch] Allow connected discovery with no usable local operations, including at MCP startup, without weakening offline, strict-mode, or execution rules [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:21]
+- [ ] [Review][Patch] Validate wire domains with EventStore's grammar and keep canonical display naming separate [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:267]
+- [ ] [Review][Patch] Normalize malformed Unicode to `invalid_metadata` without exposing decoder details [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:330]
+- [ ] [Review][Patch] Enforce EventStore's v3 maximum generation and operation count before processing entries [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:234]
+- [ ] [Review][Patch] Keep generated gateway-only operation names bound to the same route as catalog membership changes [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:260]
+- [ ] [Review][Patch] Normalize expected reflection and schema lifetime failures into owner-declaration diagnostics [src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:284]
+- [ ] [Review][Patch] Correct and validate the sample owner route declarations used by discovery parity tests [tests/Hexalith.McpCli.Sample.Contracts/SampleCatalogDeclarations.cs:27]
+- [ ] [Review][Patch] Update CLI and MCP discovery documentation for gateway requests, the new output fields, and metadata errors [README.md:650]
+- [ ] [Review][Patch] Make the discovery subprocess test drain both output streams and guarantee bounded child teardown [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:315]
+- [ ] [Review][Patch] Have size-limit tests assert how much of the response body was actually opened or read [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:234]
+- [ ] [Review][Patch] Cover rejection of duplicate served route IDs and reconciliation keys at the HTTP parser boundary [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:212]
+- [x] [Review][Defer] Check whether an enrolled DTO's serialized shape can diverge from its verified operation declaration at the same route key [src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:252] — deferred as unverified, medium if confirmed. Compare an actual enrolled descriptor and its owner's declaration under the same serializer settings, accounting for intentionally omitted envelope properties.
+
+Verification ran against the candidate worktree's existing Debug binaries. All 185 focused Core tests and 12 CLI/MCP discovery parity tests passed. Replaying a historical 44-operation Story 3.3 metadata response to the CLI over loopback also completed. This was not live Platform or exact-source CI acceptance.
+
+| ID | Layer | Verdict | Evidence and routing |
+|---|---|---|---|
+| 1 | Blind Hunter | high | With `ResponseHeadersRead`, the client timeout ends at the headers. The body read has only the caller token. Patch. |
+| 2 | Blind Hunter | medium | Each connected entry point returns `catalog_empty` before fetching if there are no local operations. Patch. |
+| 3 | Blind Hunter | medium | Deferred JSON Unicode decoding can throw outside the `JsonException` catch and becomes `internal_error`. Patch. |
+| 4 | Blind Hunter | medium | EventStore accepts consecutive interior hyphens in domains. McpCli's display grammar rejects the entire response. Patch. |
+| 5 | Blind Hunter | medium | The client omits the committed v3 producer bounds on generation and operation count. Patch. |
+| 6 | Blind Hunter | maybe-false | Tuple lookup proves attachment, not schema equivalence. No stale enrolled DTO/declaration pair was demonstrated. Defer. |
+| 7 | Blind Hunter | medium | Order is stable for an unchanged inventory, but adding or removing a colliding route can assign its former name to a different route. Patch. |
+| 8 | Blind Hunter | medium | The gateway does not supply the envelope rules that the unknown description asserts. Decision resolved by Administrator. Omit the envelope for gateway-only descriptions and enforce the distinction in the closed output schema. Patch. |
+| 9 | Blind Hunter | maybe-false | See Rejected. |
+| 10 | Blind Hunter | low | The `Operations` reflection lookup is outside its diagnostic boundary even though it can throw on ambiguous members. Patch. |
+| 11 | Blind Hunter | low | The fixture uses an unprefixed platform admission namespace that the EventStore declaration validator rejects. The parity stub serializes operation rows without validating admission. Patch. |
+| 12 | Blind Hunter | medium | The shipped guide documents removed fields and explicitly says connected discovery never makes gateway requests. Patch. |
+| 13 | Edge Case Hunter | high | Headers can arrive before an indefinitely stalled body read without a private deadline. Same root cause as 1. |
+| 14 | Edge Case Hunter | medium | Invalid Unicode is not normalized by the parser catch. Same root cause as 3. |
+| 15 | Edge Case Hunter | medium | Wire-domain syntax is narrower than the producer contract. Same root cause as 4. |
+| 16 | Edge Case Hunter | low | Schema elements from a disposed document can throw during owner digest computation, faulting the lazy catalog. Same incomplete declaration diagnostic boundary as 10. |
+| 17 | Edge Case Hunter | low | See Rejected. |
+| 18 | Edge Case Hunter | low | Sequential pipe draining can deadlock on child output and process disposal does not terminate a child. Patch. |
+| 19 | Edge Case Hunter | medium | The operations guide and usage examples still show the removed discovery fields. Same root cause as 12. |
+| 20 | Edge Case Hunter | medium | The local-empty gate also blocks MCP startup before any discovery tools can be called. Same root cause as 2. |
+| 21 | Verification Gap | medium | The parser's final byte-length guard can satisfy both current tests even if body reading is no longer bounded. Patch. |
+| 22 | Verification Gap | medium | Existing duplicate cases only exercise local descriptor or declaration conflicts. Neither wire duplicate guard is covered. Patch. |
+| 23 | Verification Gap | medium | Gateway-only discovery is tested with a nonempty local catalog, hiding the early return. Same root cause as 2. |
+| 24 | Verification Gap | medium | The publisher emits the EventStore domain unchanged. Same root cause as 4. |
+| 25 | Verification Gap | medium | Both heads can emit generic `internal_error` instead of `invalid_metadata`. Same root cause as 3. |
+| 26 | Acceptance Auditor | medium | The empty-local short circuit violates the frozen unknown-operation scenario. Same root cause as 2. |
+| 27 | Acceptance Auditor | medium | A valid served domain can invalidate all discovery. Same root cause as 4. |
+| 28 | Acceptance Auditor | medium | Malformed Unicode bypasses the specified metadata error. Same root cause as 3. |
+| 29 | Acceptance Auditor | medium | A generation or inventory impossible in a committed v3 snapshot is accepted. Same root cause as 5. |
+
+#### Rejected
+
+- 9 (Blind Hunter, low if confirmed). Request `no-store` does not force revalidation, but the supported EventStore origin sets response `no-store` on successful metadata responses, and the client performs a request on every discovery call. No stale intermediary response in the supported path was shown.
+- 17 (Edge Case Hunter, low). Collision retries are quadratic, but no material slowdown was shown for the byte-bounded, producer-limited inventory. Address correctness of name stability separately.
 
 ## Implementation Notes
 

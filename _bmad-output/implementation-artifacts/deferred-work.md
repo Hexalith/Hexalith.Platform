@@ -3218,3 +3218,9 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md`
   summary: Story 3.8 slice 3 — add a confidential `ui`-class client to Platform's realm contract, prove surface-class denial for every mapped client directly and across one cross-module hop (including confidential-client audience tokens and exchanged-token replay to internal hosts), and verify live local McpCli CLI and stdio MCP execution/refusal against the complete 7-module Platform environment once McpCli and EventStore releases are pinned.
   evidence: Split from Story 3.8 slice 1 under maintainer decision `1A + 2B + 3A` so `Hexalith.McpCli`'s connected execution gate and actor/surface refusal contract stabilize upstream and converge with Story 3.7 slices 2–3 and EventStore slice 2 before Platform tuple pinning and live verification.
+
+## Deferred from: code review of spec-3-7-discover-enabled-operations-through-connected-mcpcli.md (2026-12-03)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Verify whether an enrolled McpCli descriptor's serialized request shape can diverge from the owner operation declaration at the same route key.
+  evidence: Unverified, medium if confirmed. `src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:252` in candidate `9db85ec2` attaches a verified owner digest by route tuple. Settle by comparing an actual enrolled descriptor with its owner's declaration under the same serializer settings, accounting for intentional envelope omissions.

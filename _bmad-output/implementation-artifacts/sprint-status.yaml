@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 12-02-2026 22:47
+last_updated: 12-03-2026 00:27
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -180,7 +180,8 @@ development_status:
   3-5-provide-the-synthetic-tenant-in-local-and-ci-environments: done
   3-6-run-all-seven-mvp-modules-together-locally: in-progress
   # 2026-12-02: Slice 1 (connected discovery & atomic v2 profiles) complete on McpCli candidate 9db85ec2 (refs/hexalith-candidates/story-3-7-slice-1; 2566 tests passed, 0 failed); Slices 2–3 deferred in deferred-work.md.
-  3-7-discover-enabled-operations-through-connected-mcpcli: review
+  # 2026-12-03: Connected-discovery review resolved the output-contract decision, left 13 patches open, deferred 1 unverified follow-up, and rejected 2 findings. Profile/token binding and CLI/MCP integration reviews remain.
+  3-7-discover-enabled-operations-through-connected-mcpcli: in-progress
   # 2026-12-02: Slice 1 (connected execution gating & actor/surface refusal) complete on McpCli candidate 6ede0740 (refs/hexalith-candidates/story-3-8-slice-1; 2705 .NET + 109 Python tests passed, 0 failed); Slices 2–3 deferred in deferred-work.md.
   3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m: review
   3-9-prove-candidate-artifact-identity-in-ci-evidence: backlog
