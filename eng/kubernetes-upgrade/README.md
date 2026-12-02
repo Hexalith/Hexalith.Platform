@@ -125,8 +125,32 @@ prerequisites. The verifier checks the original Story 4.27 signatures and
 bindings at the signed retirement closeout time for historical acceptance.
 The next hop still needs current private native access and fresh post-Hop-1
 recovery evidence. For an approved V3, use `--hop2-procedure-signature` with
-the signature covering the exact bytes with `procedure_approved: true`.
+the Administrator detached signature covering the pinned `MAINTENANCE-V3.md`
+bytes (or a successor runbook with `procedure_approved: true`).
 The receipt stays closed even if all local verification checks pass.
+
+## Hop 2 execution and closeout verification
+
+The [2026-12-02 Hop 2 summary](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md) records the completed add-on upgrades (Calico `v3.32.4` / Tigera Operator `v1.42.8`, Velero `v1.19.0` / AWS plugin `v1.15.0`, OpenEBS LocalPV `4.6.0`), fresh Story 4.0 (`20261202t082339z`) and post-add-on etcd/node recovery, Hop 2 execution (`v1.35.11 → v1.36.7`, CoreDNS `v1.14.2`), and full non-destructive post-upgrade verification (`20261202t1310z-hop2-closeout`).
+
+Verify the final signed closeout packet and signed sanitized summary against the pinned Administrator key before transitioning Story 4.1 to `done`:
+
+```bash
+hop1_evidence="$HOME/hexalith-upgrade-evidence/evidence/epic-4/4-1/20261130t1740z-hop1"
+hop2_evidence="$HOME/hexalith-upgrade-evidence/evidence/epic-4/4-1/20261202t1310z-hop2"
+hop2_closeout="$HOME/hexalith-upgrade-evidence/evidence/epic-4/4-1/20261202t1310z-hop2-closeout"
+python3 -B eng/kubernetes-upgrade/verify_prerequisites.py \
+  --story40-bundle "$HOME/hexalith-recovery-evidence/4-0/20261202t082339z" \
+  --procedure-signature "$hop1_evidence/MAINTENANCE-V2.md.sig" \
+  --procedure-trust "$hop2_evidence/allowed_signers" \
+  --hop1-closeout "$hop1_evidence" \
+  --hop2-procedure-signature "$hop2_evidence/MAINTENANCE-V3.md.sig" \
+  --hop2-closeout "$hop2_closeout" \
+  --summary _bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md \
+  --components "$hop2_evidence/components.json"
+```
+
+`hop2CloseoutVerification.storyCompletionEligible` becomes `true` only when `minor-hop-1.35-to-1.36.json`, `post-upgrade-health.json`, `upgrade-result.json`, and the sanitized `summary.md` all carry valid Administrator `hexalith-upgrade` signatures and pass all lineage, version, PVC, and workload-outcome bindings.
 
 ## Retained two-hop preparation
 

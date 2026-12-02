@@ -32,6 +32,9 @@ HISTORICAL_MAINTENANCE_SHA256 = (
 DETACHED_APPROVAL_MAINTENANCE_SHA256 = (
     "da7b0074131c6caea2759e0e4e974f5dbe1414b4b92ec0d773e3ee8e1460f1e7"
 )
+DETACHED_APPROVAL_MAINTENANCE_V3_SHA256 = (
+    "4bcfa059224dce6d94ac6d666e06c4282e322f8d75a0a27715b09458a3227f7b"
+)
 STORY_427_ACCEPTED_RESULT_SHA256 = (
     "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
 )
@@ -136,6 +139,10 @@ def _is_nonempty_str(value: Any) -> bool:
 
 def _is_strict_int(value: Any) -> bool:
     return type(value) is int
+
+
+def _is_sha256_hex(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
 def parse_timestamp(value: Any) -> datetime | None:
@@ -908,7 +915,10 @@ def verify_procedures(
     # An external approval is valid only for the immutable runbook approved in the
     # incident channel. Keep normal signed-frontmatter approval for later runbooks.
     if hop2:
-        approval_bound = hop2_lineage_bound and succ_frontmatter_approved
+        approval_bound = hop2_lineage_bound and (
+            succ_sha == DETACHED_APPROVAL_MAINTENANCE_V3_SHA256
+            or succ_frontmatter_approved
+        )
     else:
         approval_bound = succ_sha == DETACHED_APPROVAL_MAINTENANCE_SHA256 or (
             procedure_signature is None and succ_frontmatter_approved
@@ -990,6 +1000,301 @@ def verify_hop1_closeout(
         "passed": not reasons,
         "records": records,
         "acceptedOutcome": outcome if not reasons else None,
+        "blockingReasons": reasons,
+    }
+
+
+HOP_2_REQUIRED_COMPONENTS = (
+    "apiServer",
+    "controllerManager",
+    "scheduler",
+    "kubeadm",
+    "kubelet",
+    "kubectl",
+    "kubeProxy",
+)
+HOP_2_REQUIRED_WORKLOAD_OUTCOMES = (
+    "keycloak",
+    "openbao",
+    "memories",
+    "forgejoAndRunner",
+)
+
+
+def verify_hop2_closeout(
+    directory: Path | None,
+    allowed_signers: Path,
+    now: datetime,
+    expected_fingerprint: str = PINNED_ADMIN_KEY_FINGERPRINT,
+    summary_path: Path | None = None,
+    summary_signature: Path | None = None,
+) -> dict[str, Any]:
+    now = _require_aware_utc(now)
+    records: dict[str, dict[str, Any]] = {}
+    parsed_docs: dict[str, dict[str, Any]] = {}
+    parsed_ts: dict[str, datetime] = {}
+    reasons: list[str] = []
+    principal = PINNED_ADMIN_PRINCIPAL
+    namespace = "hexalith-upgrade"
+
+    if directory is None:
+        reasons.append("signed-hop-2-closeout-directory-required")
+        return {
+            "passed": False,
+            "storyCompletionEligible": False,
+            "records": records,
+            "summaryVerified": False,
+            "acceptedResult": None,
+            "blockingReasons": reasons,
+        }
+    if directory.is_symlink() or not directory.is_dir():
+        reasons.append("signed-hop-2-closeout-directory-invalid")
+        return {
+            "passed": False,
+            "storyCompletionEligible": False,
+            "records": records,
+            "summaryVerified": False,
+            "acceptedResult": None,
+            "blockingReasons": reasons,
+        }
+
+    pinned_signers, trust_msg = read_pinned_allowed_signers(
+        allowed_signers, principal, namespace, expected_fingerprint
+    )
+    if pinned_signers is None:
+        reasons.append(f"hop-2-closeout-trust-root-invalid:{trust_msg}")
+
+    required_files = (
+        ("minor-hop-1.35-to-1.36.json", "recordedAt"),
+        ("post-upgrade-health.json", "recordedAt"),
+        ("upgrade-result.json", "completedAt"),
+    )
+    for name, ts_field in required_files:
+        data_path = directory / name
+        sig_path = directory / f"{name}.sig"
+        raw = _read_regular_file(data_path)
+        sig_raw = _read_regular_file(sig_path)
+        digest = sha256_bytes(raw) if raw is not None else None
+        sig_valid = False
+        sig_status = "missing-or-unreadable"
+        if raw is None:
+            reasons.append(f"hop-2-closeout-missing:{name}")
+        else:
+            if pinned_signers is not None:
+                sig_valid, sig_status = verify_ssh_signature_bytes(
+                    pinned_signers, principal, namespace, raw, sig_raw
+                )
+            else:
+                sig_status = f"trust-root-rejected:{trust_msg}"
+            if not sig_valid:
+                reasons.append(f"hop-2-closeout-signature-failed:{name}")
+            doc = _load_json_object(raw)
+            if doc is None:
+                reasons.append(f"hop-2-closeout-malformed:{name}")
+            else:
+                parsed_docs[name] = doc
+                if not (_is_strict_int(doc.get("schemaVersion")) and doc.get("schemaVersion") == 1):
+                    reasons.append(f"hop-2-closeout-schema-invalid:{name}")
+                ts = parse_timestamp(doc.get(ts_field))
+                if ts is None or ts > now:
+                    reasons.append(f"hop-2-closeout-timestamp-invalid:{name}")
+                else:
+                    parsed_ts[name] = ts
+                if doc.get("story") != "4.1" or doc.get("verificationResult") != "pass":
+                    reasons.append(f"hop-2-closeout-result-failed:{name}")
+        entry: dict[str, Any] = {
+            "present": raw is not None,
+            "sha256": digest,
+            "signatureValid": sig_valid,
+            "signatureStatus": sig_status,
+        }
+        if sig_raw is not None:
+            entry["signatureSha256"] = sha256_bytes(sig_raw)
+        records[name] = entry
+
+    hop2_ts = parsed_ts.get("minor-hop-1.35-to-1.36.json")
+    health_ts = parsed_ts.get("post-upgrade-health.json")
+    result_ts = parsed_ts.get("upgrade-result.json")
+    if hop2_ts is not None and health_ts is not None and result_ts is not None:
+        if result_ts < max(hop2_ts, health_ts):
+            reasons.append("hop-2-closeout-timestamp-order-invalid")
+
+    hop2_doc = parsed_docs.get("minor-hop-1.35-to-1.36.json")
+    health_doc = parsed_docs.get("post-upgrade-health.json")
+    result_doc = parsed_docs.get("upgrade-result.json")
+
+    hop2_sha = records.get("minor-hop-1.35-to-1.36.json", {}).get("sha256")
+    health_sha = records.get("post-upgrade-health.json", {}).get("sha256")
+    result_sha = records.get("upgrade-result.json", {}).get("sha256")
+    target_version: str | None = None
+
+    if hop2_doc is not None:
+        tv = hop2_doc.get("targetVersion")
+        if isinstance(tv, str) and re.fullmatch(r"v1\.36\.\d+", tv) is not None:
+            target_version = tv
+        else:
+            reasons.append("hop-2-closeout-target-version-invalid")
+        if hop2_doc.get("sourceVersion") != "v1.35.11":
+            reasons.append("hop-2-closeout-source-version-mismatch")
+        if hop2_doc.get("nodeReady") is not True or hop2_doc.get("nodeUnschedulable") is not False:
+            reasons.append("hop-2-closeout-node-not-ready-and-schedulable")
+        versions = hop2_doc.get("versions")
+        if not isinstance(versions, dict):
+            reasons.append("hop-2-closeout-versions-missing")
+        else:
+            for comp in HOP_2_REQUIRED_COMPONENTS:
+                if target_version is None or versions.get(comp) != target_version:
+                    reasons.append(f"hop-2-closeout-component-version-mismatch:{comp}")
+            for extra in ("coreDNS", "containerd", "externalEtcd"):
+                val = versions.get(extra)
+                if not (isinstance(val, str) and re.fullmatch(r"v?\d+\.\d+\.\d+", val) is not None):
+                    reasons.append(f"hop-2-closeout-component-missing-or-invalid:{extra}")
+        lineage = hop2_doc.get("hop1LineageSha256")
+        if (
+            not isinstance(lineage, dict)
+            or lineage.get("minor-hop-1.34-to-1.35.json") != HOP_1_OUTCOME_SHA256
+            or lineage.get("post-upgrade-health.json") != HOP_1_HEALTH_SHA256
+        ):
+            reasons.append("hop-2-closeout-hop1-lineage-mismatch")
+        rec_hashes = hop2_doc.get("recordSha256")
+        if (
+            not isinstance(rec_hashes, dict)
+            or not _is_nonempty_str(health_sha)
+            or rec_hashes.get("post-upgrade-health.json") != health_sha
+        ):
+            reasons.append("hop-2-closeout-health-binding-mismatch")
+
+    if health_doc is not None:
+        if (
+            health_doc.get("readyAndSchedulable") is not True
+            or health_doc.get("restoredWorkloadScope") is not True
+            or not _is_strict_int(health_doc.get("preservedWorkloadPvcs"))
+            or health_doc.get("preservedWorkloadPvcs") <= 0
+            or (target_version is not None and health_doc.get("kubernetesVersion") != target_version)
+        ):
+            reasons.append("hop-2-closeout-post-upgrade-health-invalid")
+
+    if result_doc is not None:
+        if result_doc.get("sourceVersion") != "v1.34.9":
+            reasons.append("upgrade-result-source-version-mismatch")
+        if target_version is None or result_doc.get("targetVersion") != target_version:
+            reasons.append("upgrade-result-target-version-mismatch")
+        final_versions = result_doc.get("finalClusterVersions")
+        if hop2_doc is not None:
+            if not (isinstance(final_versions, dict) and final_versions == hop2_doc.get("versions")):
+                reasons.append("upgrade-result-final-versions-mismatch")
+        elif not (isinstance(final_versions, dict) and len(final_versions) > 0):
+            reasons.append("upgrade-result-final-versions-mismatch")
+        if not _is_strict_int(result_doc.get("pvcCount")) or result_doc.get("pvcCount") <= 0:
+            reasons.append("upgrade-result-pvc-count-invalid")
+        if health_doc is not None and result_doc.get("pvcCount") != health_doc.get("preservedWorkloadPvcs"):
+            reasons.append("upgrade-result-pvc-count-mismatch")
+        h1 = result_doc.get("hop1")
+        if (
+            not isinstance(h1, dict)
+            or h1.get("result") != "pass"
+            or h1.get("outcomeSha256") != HOP_1_OUTCOME_SHA256
+            or h1.get("healthSha256") != HOP_1_HEALTH_SHA256
+        ):
+            reasons.append("upgrade-result-hop1-binding-mismatch")
+        h2 = result_doc.get("hop2")
+        if (
+            not isinstance(h2, dict)
+            or h2.get("result") != "pass"
+            or not _is_nonempty_str(hop2_sha)
+            or h2.get("outcomeSha256") != hop2_sha
+            or not _is_nonempty_str(health_sha)
+            or h2.get("healthSha256") != health_sha
+        ):
+            reasons.append("upgrade-result-hop2-binding-mismatch")
+        w_out = result_doc.get("workloadOutcomes")
+        if not isinstance(w_out, dict):
+            reasons.append("upgrade-result-workload-outcomes-missing")
+        else:
+            checked_keys: set[str] = set()
+            for wk in HOP_2_REQUIRED_WORKLOAD_OUTCOMES:
+                checked_keys.add(wk)
+                entry_w = w_out.get(wk)
+                if not isinstance(entry_w, dict) or entry_w.get("result") != "pass":
+                    reasons.append(f"upgrade-result-workload-outcome-failed:{wk}")
+            for wk, entry_w in sorted(w_out.items()):
+                if wk in checked_keys:
+                    continue
+                if not isinstance(entry_w, dict) or entry_w.get("result") != "pass":
+                    reasons.append(f"upgrade-result-workload-outcome-failed:{wk}")
+
+    if health_doc is not None or result_doc is not None:
+        health_pvc_digest = health_doc.get("pvcIdentityDigest") if health_doc is not None else None
+        result_pvc_digest = result_doc.get("pvcIdentityDigest") if result_doc is not None else None
+        if not (
+            _is_sha256_hex(health_pvc_digest)
+            and _is_sha256_hex(result_pvc_digest)
+            and health_pvc_digest == result_pvc_digest
+        ):
+            reasons.append("upgrade-result-pvc-identity-digest-mismatch")
+
+    summary_verified = False
+    summary_binding_failed = False
+    summary_entry: dict[str, Any] = {
+        "present": False,
+        "sha256": None,
+        "signatureValid": False,
+        "signatureStatus": "missing-or-unprovided",
+        "bindingsValid": False,
+    }
+    if summary_path is not None:
+        s_raw = _read_regular_file(summary_path)
+        s_sig_path = summary_signature or Path(f"{summary_path}.sig")
+        s_sig_raw = _read_regular_file(s_sig_path)
+        summary_entry["present"] = s_raw is not None
+        if s_raw is not None:
+            summary_entry["sha256"] = sha256_bytes(s_raw)
+        if s_sig_raw is not None:
+            summary_entry["signatureSha256"] = sha256_bytes(s_sig_raw)
+        if s_raw is not None and pinned_signers is not None:
+            s_ok, s_msg = verify_ssh_signature_bytes(
+                pinned_signers, principal, namespace, s_raw, s_sig_raw
+            )
+            summary_entry["signatureValid"] = s_ok
+            summary_entry["signatureStatus"] = s_msg
+            if s_ok:
+                try:
+                    summary_text = s_raw.decode("utf-8", errors="strict")
+                except UnicodeDecodeError:
+                    summary_binding_failed = True
+                else:
+                    if all(
+                        _is_nonempty_str(d) and d in summary_text
+                        for d in (hop2_sha, health_sha, result_sha)
+                    ):
+                        summary_entry["bindingsValid"] = True
+                        summary_verified = True
+                    else:
+                        summary_binding_failed = True
+        elif s_raw is not None:
+            summary_entry["signatureStatus"] = f"trust-root-rejected:{trust_msg}"
+    if summary_binding_failed:
+        reasons.append("signed-sanitized-summary-binding-mismatch")
+    elif not summary_verified:
+        reasons.append("signed-sanitized-summary-required")
+    records["summary.md"] = summary_entry
+
+    passed = not reasons
+    accepted_result = None
+    if passed and result_doc is not None:
+        accepted_result = {
+            "completedAt": result_doc.get("completedAt"),
+            "sourceVersion": result_doc.get("sourceVersion"),
+            "targetVersion": result_doc.get("targetVersion"),
+            "finalClusterVersions": result_doc.get("finalClusterVersions"),
+            "pvcCount": result_doc.get("pvcCount"),
+        }
+    return {
+        "passed": passed,
+        "storyCompletionEligible": passed,
+        "records": records,
+        "summaryVerified": summary_verified,
+        "acceptedResult": accepted_result,
         "blockingReasons": reasons,
     }
 
@@ -1180,6 +1485,9 @@ def evaluate_all(
     procedure_trust: Path | None = None,
     hop2_procedure_signature: Path | None = None,
     hop1_closeout: Path | None = None,
+    hop2_closeout: Path | None = None,
+    summary_path: Path | None = None,
+    summary_signature: Path | None = None,
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
     sprint_path = project_root / "_bmad-output/implementation-artifacts/sprint-status.yaml"
@@ -1221,6 +1529,9 @@ def evaluate_all(
         project_root,
         allowed_signers=procedure_trust or story427_trust,
         expected_fingerprint=expected_fingerprint,
+        expected_story427_accept_sha256=(
+            accept_sha if _is_nonempty_str(accept_sha) else STORY_427_ACCEPTED_RESULT_SHA256
+        ),
         procedure_signature=hop2_procedure_signature,
         hop2=True,
     )
@@ -1230,6 +1541,43 @@ def evaluate_all(
         now,
         expected_fingerprint=expected_fingerprint,
     )
+    hop2_closeout_res = (
+        verify_hop2_closeout(
+            hop2_closeout,
+            procedure_trust or story427_trust,
+            now,
+            expected_fingerprint=expected_fingerprint,
+            summary_path=summary_path,
+            summary_signature=summary_signature,
+        )
+        if (
+            hop2_closeout is not None
+            or summary_path is not None
+            or summary_signature is not None
+        )
+        else None
+    )
+    if hop2_closeout_res is not None:
+        prereq_blockers: list[str] = []
+        if s40_status != "done":
+            prereq_blockers.append(f"story-4.0-sprint-status:{s40_status}")
+        if s427_status != "done":
+            prereq_blockers.append(f"story-4.27-sprint-status:{s427_status}")
+        if not hop1_closeout_res["passed"]:
+            prereq_blockers.append("hop-1-closeout-not-verified")
+        if not hop2_retirement["passed"]:
+            prereq_blockers.append("story-4.27-historical-acceptance-not-verified")
+        if not hop2_proc["successorApproved"]:
+            prereq_blockers.append("hop-2-procedure-not-approved")
+        hop2_closeout_res["prerequisiteBlockingReasons"] = prereq_blockers
+        if prereq_blockers:
+            hop2_closeout_res["blockingReasons"] = [
+                *hop2_closeout_res["blockingReasons"],
+                *prereq_blockers,
+            ]
+        hop2_closeout_res["storyCompletionEligible"] = (
+            hop2_closeout_res["passed"] and not prereq_blockers
+        )
 
     comp = components if components is not None else dict(DEFAULT_POST_RETIREMENT_COMPONENTS)
     hop1_compat = evaluate_hop_compatibility("1.35", comp)
@@ -1270,7 +1618,7 @@ def evaluate_all(
     if components is None:
         hop2_blocking.append("fresh-post-hop-1-component-inventory-required")
 
-    return {
+    result: dict[str, Any] = {
         "schemaVersion": 1,
         "storyId": STORY_41,
         "evaluatedAt": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -1294,6 +1642,9 @@ def evaluate_all(
         "hop2AdditionalBlockers": hop2_compat["blockingReasons"],
         "hop2BlockingReasons": hop2_blocking,
     }
+    if hop2_closeout_res is not None:
+        result["hop2CloseoutVerification"] = hop2_closeout_res
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1361,6 +1712,21 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Local directory containing the signed Hop 1 outcome and workload closeout",
     )
+    parser.add_argument(
+        "--hop2-closeout",
+        type=Path,
+        help="Local directory containing the signed Hop 2 outcome, workload closeout, and final upgrade-result.json",
+    )
+    parser.add_argument(
+        "--summary",
+        type=Path,
+        help="Optional sanitized summary Markdown file to verify against the pinned Administrator signature",
+    )
+    parser.add_argument(
+        "--summary-signature",
+        type=Path,
+        help="Optional detached signature path for --summary (defaults to <summary>.sig)",
+    )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
 
@@ -1401,6 +1767,9 @@ def main(argv: list[str] | None = None) -> int:
         procedure_trust=args.procedure_trust,
         hop2_procedure_signature=args.hop2_procedure_signature,
         hop1_closeout=args.hop1_closeout,
+        hop2_closeout=args.hop2_closeout,
+        summary_path=args.summary,
+        summary_signature=args.summary_signature,
     )
     rendered = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output is not None:

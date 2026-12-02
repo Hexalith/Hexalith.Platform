@@ -945,8 +945,18 @@ class VerifyPrerequisitesTests(unittest.TestCase):
 
             _sign(key, "hexalith-upgrade", v2)
             self.assertFalse(verify(Path(f"{v2}.sig"))["successorSignatureValid"])
+
+            # Exact pinned MAINTENANCE-V3.md with detached Administrator signature passes.
             _sign(key, "hexalith-upgrade", v3)
             v3_signature = Path(f"{v3}.sig")
+            pinned_result = verify(v3_signature)
+            self.assertTrue(pinned_result["successorSignatureValid"])
+            self.assertTrue(pinned_result["successorApproved"])
+
+            # Modified procedure_approved: false draft fails closed even when signed.
+            modified_draft = draft + b"\n"
+            v3.write_bytes(modified_draft)
+            _sign(key, "hexalith-upgrade", v3)
             draft_result = verify(v3_signature)
             self.assertTrue(draft_result["successorSignatureValid"])
             self.assertFalse(draft_result["successorApproved"])
@@ -1119,6 +1129,590 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             self.assertTrue(parsed["compatibility"]["hop2_1_35_to_1_36"]["compatible"])
             self.assertEqual(parsed["evaluatedAt"], "2026-11-30T17:00:00Z")
             self.assertNotIn("/home/", out_file.read_text(encoding="utf-8"))
+
+    def test_hop2_closeout_verifies_signed_packet_and_fails_closed_on_unsigned_or_drifted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key, signers, fp = _create_keypair(
+                root, vp.PINNED_ADMIN_PRINCIPAL, "hexalith-upgrade"
+            )
+            now = vp.parse_timestamp("2026-12-02T15:10:00Z")
+            pvc_digest = "b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b"
+            versions = {
+                "apiServer": "v1.36.7",
+                "controllerManager": "v1.36.7",
+                "scheduler": "v1.36.7",
+                "kubeadm": "v1.36.7",
+                "kubelet": "v1.36.7",
+                "kubectl": "v1.36.7",
+                "kubeProxy": "v1.36.7",
+                "coreDNS": "v1.14.2",
+                "containerd": "2.3.3",
+                "externalEtcd": "3.6.5",
+            }
+            closeout_dir = root / "closeout"
+            closeout_dir.mkdir()
+            health_path = closeout_dir / "post-upgrade-health.json"
+            hop2_path = closeout_dir / "minor-hop-1.35-to-1.36.json"
+            result_path = closeout_dir / "upgrade-result.json"
+            summary_path = root / "summary.md"
+
+            def build_all(
+                *,
+                sign_all: bool = True,
+                health_overrides: dict | None = None,
+                hop2_overrides: dict | None = None,
+                result_overrides: dict | None = None,
+                sign_summary: bool = True,
+                summary_bytes: bytes | None = None,
+            ) -> tuple[str, str, str]:
+                health_doc = {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "recordedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "kubernetesVersion": "v1.36.7",
+                    "readyAndSchedulable": True,
+                    "restoredWorkloadScope": True,
+                    "preservedWorkloadPvcs": 30,
+                    "pvcIdentityDigest": pvc_digest,
+                }
+                if health_overrides:
+                    health_doc.update(health_overrides)
+                h_sha = _write_json(health_path, health_doc)
+
+                hop2_doc = {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "recordedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "sourceVersion": "v1.35.11",
+                    "targetVersion": "v1.36.7",
+                    "nodeReady": True,
+                    "nodeUnschedulable": False,
+                    "versions": dict(versions),
+                    "hop1LineageSha256": {
+                        "minor-hop-1.34-to-1.35.json": vp.HOP_1_OUTCOME_SHA256,
+                        "post-upgrade-health.json": vp.HOP_1_HEALTH_SHA256,
+                    },
+                    "recordSha256": {"post-upgrade-health.json": h_sha},
+                }
+                if hop2_overrides:
+                    hop2_doc.update(hop2_overrides)
+                m_sha = _write_json(hop2_path, hop2_doc)
+
+                result_doc = {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "completedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "sourceVersion": "v1.34.9",
+                    "targetVersion": "v1.36.7",
+                    "finalClusterVersions": dict(hop2_doc["versions"])
+                    if isinstance(hop2_doc.get("versions"), dict)
+                    else dict(versions),
+                    "pvcCount": 30,
+                    "pvcIdentityDigest": pvc_digest,
+                    "hop1": {
+                        "result": "pass",
+                        "outcomeSha256": vp.HOP_1_OUTCOME_SHA256,
+                        "healthSha256": vp.HOP_1_HEALTH_SHA256,
+                    },
+                    "hop2": {
+                        "result": "pass",
+                        "outcomeSha256": m_sha,
+                        "healthSha256": h_sha,
+                    },
+                    "workloadOutcomes": {
+                        "keycloak": {"result": "pass"},
+                        "openbao": {"result": "pass"},
+                        "memories": {"result": "pass"},
+                        "forgejoAndRunner": {"result": "pass"},
+                    },
+                }
+                if result_overrides:
+                    result_doc.update(result_overrides)
+                r_sha = _write_json(result_path, result_doc)
+
+                if summary_bytes is None:
+                    summary_path.write_text(
+                        f"# Sanitized Hop 2 closeout\n{m_sha}\n{h_sha}\n{r_sha}\n",
+                        encoding="utf-8",
+                    )
+                else:
+                    summary_path.write_bytes(summary_bytes)
+
+                for p in (health_path, hop2_path, result_path):
+                    sig = Path(f"{p}.sig")
+                    if sig.exists():
+                        sig.unlink()
+                    if sign_all:
+                        _sign(key, "hexalith-upgrade", p)
+                sum_sig = Path(f"{summary_path}.sig")
+                if sum_sig.exists():
+                    sum_sig.unlink()
+                if sign_summary:
+                    _sign(key, "hexalith-upgrade", summary_path)
+                return m_sha, h_sha, r_sha
+
+            # 1. Valid signed packet + bound signed summary passes
+            build_all()
+            ok = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertTrue(ok["passed"], ok["blockingReasons"])
+            self.assertTrue(ok["storyCompletionEligible"])
+            self.assertTrue(ok["summaryVerified"])
+            self.assertEqual(ok["acceptedResult"]["targetVersion"], "v1.36.7")
+
+            # 2. Symlinked directory & non-directory file fail closed
+            sym_dir = root / "sym-closeout"
+            sym_dir.symlink_to(closeout_dir)
+            sym_res = vp.verify_hop2_closeout(
+                sym_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(sym_res["passed"])
+            self.assertIn("signed-hop-2-closeout-directory-invalid", sym_res["blockingReasons"])
+
+            file_not_dir = vp.verify_hop2_closeout(
+                summary_path, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(file_not_dir["passed"])
+            self.assertIn("signed-hop-2-closeout-directory-invalid", file_not_dir["blockingReasons"])
+
+            # 3. Missing summary signature, cross-artifact substitution, and non-UTF-8 summary fail closed
+            build_all(sign_summary=False)
+            no_sum = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(no_sum["passed"])
+            self.assertIn("signed-sanitized-summary-required", no_sum["blockingReasons"])
+
+            build_all(summary_bytes=b"# Unrelated signed hexalith-upgrade artifact\n")
+            sub = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(sub["passed"])
+            self.assertFalse(sub["summaryVerified"])
+            self.assertIn("signed-sanitized-summary-binding-mismatch", sub["blockingReasons"])
+
+            build_all(summary_bytes=b"\xff\xfeinvalid-utf8")
+            bad_utf8 = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(bad_utf8["passed"])
+            self.assertFalse(bad_utf8["summaryVerified"])
+            self.assertIn("signed-sanitized-summary-binding-mismatch", bad_utf8["blockingReasons"])
+
+            # 4. Unsigned JSON records, invalid schemaVersion, non-passing result / wrong story
+            build_all(sign_all=False, sign_summary=False)
+            unsigned = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(unsigned["passed"])
+            self.assertIn(
+                "hop-2-closeout-signature-failed:upgrade-result.json",
+                unsigned["blockingReasons"],
+            )
+
+            build_all(
+                hop2_overrides={"schemaVersion": True, "story": "4.2"},
+                health_overrides={"schemaVersion": 2, "verificationResult": "fail"},
+                result_overrides={"schemaVersion": "1", "verificationResult": "incomplete"},
+            )
+            bad_meta = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(bad_meta["passed"])
+            for expected_code in (
+                "hop-2-closeout-schema-invalid:minor-hop-1.35-to-1.36.json",
+                "hop-2-closeout-schema-invalid:post-upgrade-health.json",
+                "hop-2-closeout-schema-invalid:upgrade-result.json",
+                "hop-2-closeout-result-failed:minor-hop-1.35-to-1.36.json",
+                "hop-2-closeout-result-failed:post-upgrade-health.json",
+                "hop-2-closeout-result-failed:upgrade-result.json",
+            ):
+                self.assertIn(expected_code, bad_meta["blockingReasons"])
+
+            # 5. Future timestamp and out-of-order completedAt < max(hop2_ts, health_ts) fail closed
+            build_all(result_overrides={"completedAt": "2026-12-02T15:11:00Z"})
+            fut = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(fut["passed"])
+            self.assertIn(
+                "hop-2-closeout-timestamp-invalid:upgrade-result.json",
+                fut["blockingReasons"],
+            )
+
+            build_all(
+                health_overrides={"recordedAt": "2026-12-02T15:05:00Z"},
+                result_overrides={"completedAt": "2026-12-02T15:04:59Z"},
+            )
+            order = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(order["passed"])
+            self.assertIn("hop-2-closeout-timestamp-order-invalid", order["blockingReasons"])
+
+            # 6. URI-prefixed / whitespace versions, non-semver extras, nodeReady/nodeUnschedulable, sourceVersion
+            build_all(
+                hop2_overrides={
+                    "sourceVersion": "v1.34.9",
+                    "targetVersion": "k8s://v1.36.7",
+                    "nodeReady": False,
+                    "nodeUnschedulable": True,
+                    "versions": {
+                        **versions,
+                        "kubelet": " v1.36.7",
+                        "coreDNS": "registry://v1.14.2",
+                        "containerd": "2.3.3 ",
+                        "externalEtcd": "3.6.5-rc.1",
+                    },
+                },
+                result_overrides={"sourceVersion": "v1.35.11"},
+            )
+            bad_ver = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(bad_ver["passed"])
+            for expected_code in (
+                "hop-2-closeout-target-version-invalid",
+                "hop-2-closeout-source-version-mismatch",
+                "hop-2-closeout-node-not-ready-and-schedulable",
+                "hop-2-closeout-component-version-mismatch:kubelet",
+                "hop-2-closeout-component-missing-or-invalid:coreDNS",
+                "hop-2-closeout-component-missing-or-invalid:containerd",
+                "hop-2-closeout-component-missing-or-invalid:externalEtcd",
+                "upgrade-result-source-version-mismatch",
+            ):
+                self.assertIn(expected_code, bad_ver["blockingReasons"])
+
+            # 7. Drifted Hop 1 lineage, recordSha256, result hop1/hop2, finalClusterVersions, pvcIdentityDigest, pvcCount, health_overrides, extra workloadOutcomes
+            build_all(
+                health_overrides={
+                    "readyAndSchedulable": False,
+                    "restoredWorkloadScope": False,
+                    "preservedWorkloadPvcs": 30,
+                    "kubernetesVersion": "v1.35.11",
+                    "pvcIdentityDigest": "a" * 64,
+                },
+                hop2_overrides={
+                    "hop1LineageSha256": {
+                        "minor-hop-1.34-to-1.35.json": "0" * 64,
+                        "post-upgrade-health.json": vp.HOP_1_HEALTH_SHA256,
+                    },
+                    "recordSha256": {"post-upgrade-health.json": "0" * 64},
+                },
+                result_overrides={
+                    "finalClusterVersions": {**versions, "coreDNS": "v1.13.1"},
+                    "pvcCount": 29,
+                    "pvcIdentityDigest": "b" * 64,
+                    "hop1": {
+                        "result": "pass",
+                        "outcomeSha256": "0" * 64,
+                        "healthSha256": vp.HOP_1_HEALTH_SHA256,
+                    },
+                    "hop2": {
+                        "result": "pass",
+                        "outcomeSha256": "0" * 64,
+                        "healthSha256": "0" * 64,
+                    },
+                    "workloadOutcomes": {
+                        "keycloak": {"result": "pass"},
+                        "openbao": {"result": "pass"},
+                        "memories": {"result": "pass"},
+                        "forgejoAndRunner": {"result": "pass"},
+                        "registries": {"result": "fail"},
+                    },
+                },
+            )
+            drifted = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(drifted["passed"])
+            for expected_code in (
+                "hop-2-closeout-hop1-lineage-mismatch",
+                "hop-2-closeout-health-binding-mismatch",
+                "hop-2-closeout-post-upgrade-health-invalid",
+                "upgrade-result-final-versions-mismatch",
+                "upgrade-result-pvc-count-mismatch",
+                "upgrade-result-pvc-identity-digest-mismatch",
+                "upgrade-result-hop1-binding-mismatch",
+                "upgrade-result-hop2-binding-mismatch",
+                "upgrade-result-workload-outcome-failed:registries",
+            ):
+                self.assertIn(expected_code, drifted["blockingReasons"])
+
+            # Bool pvcCount fails pvc-count-invalid
+            build_all(result_overrides={"pvcCount": True})
+            bool_pvc = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint=fp, summary_path=summary_path
+            )
+            self.assertFalse(bool_pvc["passed"])
+            self.assertIn("upgrade-result-pvc-count-invalid", bool_pvc["blockingReasons"])
+
+            # 8. None directory and wrong fingerprint fail closed
+            none_dir = vp.verify_hop2_closeout(None, signers, now, expected_fingerprint=fp)
+            self.assertFalse(none_dir["passed"])
+            build_all()
+            bad_fp = vp.verify_hop2_closeout(
+                closeout_dir, signers, now, expected_fingerprint="SHA256:wrong", summary_path=summary_path
+            )
+            self.assertFalse(bad_fp["passed"])
+
+    def test_evaluate_all_and_cli_hop2_closeout_prerequisite_gating_and_summary_signature(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            real_repo = Path(__file__).resolve().parents[2]
+            repo = root / "repo"
+            (repo / "_bmad-output/implementation-artifacts").mkdir(parents=True)
+            sprint = repo / "_bmad-output/implementation-artifacts/sprint-status.yaml"
+            sprint.write_text(
+                f"  {vp.STORY_40}: done\n  {vp.STORY_427}: done\n",
+                encoding="utf-8",
+            )
+            proc_dir = repo / "eng/kubernetes-upgrade"
+            proc_dir.mkdir(parents=True)
+            for name in ("MAINTENANCE.md", "MAINTENANCE-V2.md", "MAINTENANCE-V3.md"):
+                (proc_dir / name).write_bytes(
+                    (real_repo / "eng/kubernetes-upgrade" / name).read_bytes()
+                )
+
+            key, signers, fp = _create_keypair(
+                root,
+                vp.PINNED_ADMIN_PRINCIPAL,
+                "hexalith-recovery,hexalith-retirement,hexalith-upgrade",
+            )
+            b40 = self._build_story40_bundle(root, key)
+            a427, p427 = self._build_story427_bundle(root, key)
+            acc_doc = json.loads(a427.read_bytes())
+            acc_doc["finishedAt"] = "2026-11-30T16:25:32Z"
+            acc_sha = _write_json(a427, acc_doc)
+            _sign(key, "hexalith-retirement", a427)
+
+            _sign(key, "hexalith-upgrade", proc_dir / "MAINTENANCE-V2.md")
+            _sign(key, "hexalith-upgrade", proc_dir / "MAINTENANCE-V3.md")
+            v2_sig = proc_dir / "MAINTENANCE-V2.md.sig"
+            v3_sig = proc_dir / "MAINTENANCE-V3.md.sig"
+
+            hop1_dir = root / "hop1"
+            hop1_dir.mkdir()
+            h1_payload = {
+                "recordedAt": "2026-11-30T19:12:17Z",
+                "targetVersion": "v1.35.11",
+                "versions": {"kubelet": "v1.35.11"},
+            }
+            h1_out_sha = _write_json(hop1_dir / "minor-hop-1.34-to-1.35.json", h1_payload)
+            h1_hlth_sha = _write_json(hop1_dir / "post-upgrade-health.json", h1_payload)
+            _sign(key, "hexalith-upgrade", hop1_dir / "minor-hop-1.34-to-1.35.json")
+            _sign(key, "hexalith-upgrade", hop1_dir / "post-upgrade-health.json")
+
+            pvc_digest = "b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b"
+            versions = {
+                "apiServer": "v1.36.7",
+                "controllerManager": "v1.36.7",
+                "scheduler": "v1.36.7",
+                "kubeadm": "v1.36.7",
+                "kubelet": "v1.36.7",
+                "kubectl": "v1.36.7",
+                "kubeProxy": "v1.36.7",
+                "coreDNS": "v1.14.2",
+                "containerd": "2.3.3",
+                "externalEtcd": "3.6.5",
+            }
+            hop2_dir = root / "hop2"
+            hop2_dir.mkdir()
+            h2_hlth_sha = _write_json(
+                hop2_dir / "post-upgrade-health.json",
+                {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "recordedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "kubernetesVersion": "v1.36.7",
+                    "readyAndSchedulable": True,
+                    "restoredWorkloadScope": True,
+                    "preservedWorkloadPvcs": 30,
+                    "pvcIdentityDigest": pvc_digest,
+                },
+            )
+            h2_out_sha = _write_json(
+                hop2_dir / "minor-hop-1.35-to-1.36.json",
+                {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "recordedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "sourceVersion": "v1.35.11",
+                    "targetVersion": "v1.36.7",
+                    "nodeReady": True,
+                    "nodeUnschedulable": False,
+                    "versions": versions,
+                    "hop1LineageSha256": {
+                        "minor-hop-1.34-to-1.35.json": h1_out_sha,
+                        "post-upgrade-health.json": h1_hlth_sha,
+                    },
+                    "recordSha256": {"post-upgrade-health.json": h2_hlth_sha},
+                },
+            )
+            h2_res_sha = _write_json(
+                hop2_dir / "upgrade-result.json",
+                {
+                    "schemaVersion": 1,
+                    "story": "4.1",
+                    "completedAt": "2026-12-02T15:01:00Z",
+                    "verificationResult": "pass",
+                    "sourceVersion": "v1.34.9",
+                    "targetVersion": "v1.36.7",
+                    "finalClusterVersions": versions,
+                    "pvcCount": 30,
+                    "pvcIdentityDigest": pvc_digest,
+                    "hop1": {
+                        "result": "pass",
+                        "outcomeSha256": h1_out_sha,
+                        "healthSha256": h1_hlth_sha,
+                    },
+                    "hop2": {
+                        "result": "pass",
+                        "outcomeSha256": h2_out_sha,
+                        "healthSha256": h2_hlth_sha,
+                    },
+                    "workloadOutcomes": {
+                        "keycloak": {"result": "pass"},
+                        "openbao": {"result": "pass"},
+                        "memories": {"result": "pass"},
+                        "forgejoAndRunner": {"result": "pass"},
+                    },
+                },
+            )
+            for fname in ("post-upgrade-health.json", "minor-hop-1.35-to-1.36.json", "upgrade-result.json"):
+                _sign(key, "hexalith-upgrade", hop2_dir / fname)
+
+            summary_path = root / "summary.md"
+            summary_path.write_text(
+                f"# Summary\n{h2_out_sha}\n{h2_hlth_sha}\n{h2_res_sha}\n",
+                encoding="utf-8",
+            )
+            _sign(key, "hexalith-upgrade", summary_path)
+            detached_sig = root / "detached-summary.sig"
+            detached_sig.write_bytes(Path(f"{summary_path}.sig").read_bytes())
+            Path(f"{summary_path}.sig").unlink()
+
+            now = datetime(2026, 12, 2, 15, 10, tzinfo=timezone.utc)
+            with (
+                patch.object(vp, "STORY_427_ACCEPTED_RESULT_SHA256", acc_sha),
+                patch.object(vp, "HOP_1_OUTCOME_SHA256", h1_out_sha),
+                patch.object(vp, "HOP_1_HEALTH_SHA256", h1_hlth_sha),
+            ):
+                # Re-sign V3 with matching patched Hop 1 lineage + procedure_approved: true
+                v3_text = (proc_dir / "MAINTENANCE-V3.md").read_text(encoding="utf-8")
+                v3_text = (
+                    v3_text.replace(
+                        "bound_story_427_acceptance_sha256: '4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1'",
+                        f"bound_story_427_acceptance_sha256: '{acc_sha}'",
+                    )
+                    .replace(
+                        "bound_previous_hop_sha256: 'dc2d66ed33c6586c5526f69e748a040d83b19f75db26c016d1aaa4b8f6fd58fb'",
+                        f"bound_previous_hop_sha256: '{h1_out_sha}'",
+                    )
+                    .replace(
+                        "bound_previous_health_sha256: 'a8b9b582557b17386076c92d146dd8001bd2ae84e6ed7f9a73741bdd821fa317'",
+                        f"bound_previous_health_sha256: '{h1_hlth_sha}'",
+                    )
+                    .replace("procedure_approved: false", "procedure_approved: true")
+                )
+                (proc_dir / "MAINTENANCE-V3.md").write_text(v3_text, encoding="utf-8")
+                _sign(key, "hexalith-upgrade", proc_dir / "MAINTENANCE-V3.md")
+
+                # Full passing prerequisites + closeout + detached summary signature
+                rep_ok = vp.evaluate_all(
+                    repo, b40, signers, a427, p427, signers, now,
+                    expected_fingerprint=fp,
+                    procedure_signature=v2_sig,
+                    procedure_trust=signers,
+                    hop2_procedure_signature=v3_sig,
+                    hop1_closeout=hop1_dir,
+                    hop2_closeout=hop2_dir,
+                    summary_path=summary_path,
+                    summary_signature=detached_sig,
+                )
+                h2_res = rep_ok["hop2CloseoutVerification"]
+                self.assertTrue(h2_res["passed"], h2_res["blockingReasons"])
+                self.assertTrue(h2_res["storyCompletionEligible"], h2_res["blockingReasons"])
+                self.assertEqual(h2_res["prerequisiteBlockingReasons"], [])
+
+                # Missing hop1_closeout or non-done sprint status blocks storyCompletionEligible
+                sprint.write_text(
+                    f"  {vp.STORY_40}: in-progress\n  {vp.STORY_427}: done\n",
+                    encoding="utf-8",
+                )
+                rep_gated = vp.evaluate_all(
+                    repo, b40, signers, a427, p427, signers, now,
+                    expected_fingerprint=fp,
+                    procedure_signature=v2_sig,
+                    procedure_trust=signers,
+                    hop2_procedure_signature=v3_sig,
+                    hop1_closeout=None,
+                    hop2_closeout=hop2_dir,
+                    summary_path=summary_path,
+                    summary_signature=detached_sig,
+                )
+                h2_gated = rep_gated["hop2CloseoutVerification"]
+                self.assertTrue(h2_gated["passed"])
+                self.assertFalse(h2_gated["storyCompletionEligible"])
+                self.assertIn("story-4.0-sprint-status:in-progress", h2_gated["prerequisiteBlockingReasons"])
+                self.assertIn("hop-1-closeout-not-verified", h2_gated["prerequisiteBlockingReasons"])
+
+                # Passing --summary without --hop2-closeout does NOT silently drop closeout verification
+                sprint.write_text(
+                    f"  {vp.STORY_40}: done\n  {vp.STORY_427}: done\n",
+                    encoding="utf-8",
+                )
+                rep_sum_only = vp.evaluate_all(
+                    repo, b40, signers, a427, p427, signers, now,
+                    expected_fingerprint=fp,
+                    procedure_signature=v2_sig,
+                    procedure_trust=signers,
+                    hop2_procedure_signature=v3_sig,
+                    hop1_closeout=hop1_dir,
+                    hop2_closeout=None,
+                    summary_path=summary_path,
+                    summary_signature=detached_sig,
+                )
+                self.assertIn("hop2CloseoutVerification", rep_sum_only)
+                self.assertFalse(rep_sum_only["hop2CloseoutVerification"]["storyCompletionEligible"])
+                self.assertIn(
+                    "signed-hop-2-closeout-directory-required",
+                    rep_sum_only["hop2CloseoutVerification"]["blockingReasons"],
+                )
+
+                # CLI main() wiring with --hop2-closeout, --summary, and explicit --summary-signature
+                out_json = root / "cli-out.json"
+                with patch.object(
+                    vp, "evaluate_all", partial(vp.evaluate_all, expected_fingerprint=fp)
+                ):
+                    rc = vp.main([
+                        "--project-root", str(repo),
+                        "--story40-bundle", str(b40),
+                        "--story40-trust", str(signers),
+                        "--story427-accept", str(a427),
+                        "--story427-postflight", str(p427),
+                        "--story427-trust", str(signers),
+                        "--procedure-signature", str(v2_sig),
+                        "--procedure-trust", str(signers),
+                        "--hop2-procedure-signature", str(v3_sig),
+                        "--hop1-closeout", str(hop1_dir),
+                        "--hop2-closeout", str(hop2_dir),
+                        "--summary", str(summary_path),
+                        "--summary-signature", str(detached_sig),
+                        "--now", "2026-12-02T15:10:00Z",
+                        "--output", str(out_json),
+                    ])
+                self.assertEqual(rc, 0)
+                cli_parsed = json.loads(out_json.read_text(encoding="utf-8"))
+                self.assertTrue(cli_parsed["hop2CloseoutVerification"]["storyCompletionEligible"])
+                self.assertTrue(cli_parsed["hop2CloseoutVerification"]["summaryVerified"])
 
 
 if __name__ == "__main__":
