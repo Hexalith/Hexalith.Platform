@@ -1,0 +1,114 @@
+name: Forgejo Rootless Runner Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: 'Target runner label (use forgejo-rootless-validate before cutover)'
+        required: false
+        default: 'ubuntu-latest'
+        type: string
+      attempt_id:
+        description: 'Story 4.3 attempt identifier'
+        required: false
+        default: '20261202t1735z-relocation'
+        type: string
+      runner_instance_id:
+        description: 'Replacement runner UUID'
+        required: false
+        default: '86eafd7f-ae22-49a1-8765-9b1aca13b8d4'
+        type: string
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  validate-rootless-runner:
+    runs-on: ${{ inputs.runner_label || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Dependency restore and tool verification
+        run: |
+          echo "VALIDATION_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "VALIDATION_COMMIT=${GITHUB_SHA}"
+          echo "VALIDATION_JOB_ID=forgejo-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python3 --version
+          git --version
+          docker version
+
+      - name: Build verification
+        run: |
+          python3 -B -m py_compile eng/runner-relocation/*.py
+
+      - name: Unit tests
+        run: |
+          python3 -B -m unittest discover -s eng/runner-relocation -p 'test_*.py' -v
+
+      - name: Container build and authenticated digest push-pull
+        env:
+          REGISTRY_HOST: repository.tache.ai
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ github.token }}
+          IMAGE_REPO: repository.tache.ai/hexalith/runner-validation-smoke
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/oci-smoke
+          printf 'FROM scratch\nLABEL org.hexalith.story="4.3"\nCOPY probe.txt /probe.txt\n' > /tmp/oci-smoke/Dockerfile
+          printf 'story-4-3-rootless-validation-%s\n' "${GITHUB_SHA}" > /tmp/oci-smoke/probe.txt
+          docker build -t "${IMAGE_REPO}:${IMAGE_TAG}" /tmp/oci-smoke
+          printf '%s' "${REGISTRY_TOKEN}" | docker login "${REGISTRY_HOST}" -u "${REGISTRY_USER}" --password-stdin
+          docker push "${IMAGE_REPO}:${IMAGE_TAG}" 2>&1 | tee /tmp/docker-push.log
+          DIGEST=$(grep -oE 'sha256:[0-9a-f]{64}' /tmp/docker-push.log | tail -n 1 || true)
+          if [ -z "${DIGEST}" ]; then
+            DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE_REPO}:${IMAGE_TAG}" | sed 's|.*@||')
+          fi
+          echo "PUSHED_IMAGE_DIGEST=${DIGEST}"
+          test -n "${DIGEST}"
+          docker rmi -f "${IMAGE_REPO}:${IMAGE_TAG}" || true
+          docker pull "${IMAGE_REPO}@${DIGEST}"
+          PULLED=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE_REPO}@${DIGEST}" | sed 's|.*@||')
+          echo "PULLED_IMAGE_DIGEST=${PULLED}"
+          test "${DIGEST}" = "${PULLED}"
+          docker rmi -f "${IMAGE_REPO}@${DIGEST}" || true
+          docker logout "${REGISTRY_HOST}" || true
+
+      - name: In-job cluster isolation and absent-credential probe
+        env:
+          ATTEMPT_ID: ${{ inputs.attempt_id || '20261202t1735z-relocation' }}
+          RUNNER_INSTANCE_ID: ${{ inputs.runner_instance_id || '86eafd7f-ae22-49a1-8765-9b1aca13b8d4' }}
+          FORGEJO_JOB_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          cat > /tmp/route-inventory.json <<'JSON'
+          [
+            {"addressFamily":"ipv4","category":"control-plane-endpoint","mechanism":"direct-https","port":6443,"routeId":"k8s-control-plane-endpoint","sniVariant":"192.168.1.30","target":"192.168.1.30"},
+            {"addressFamily":"dns","category":"dns-alias-and-answers","mechanism":"direct-https","port":6443,"routeId":"dns-node1-kubekey-api","sniVariant":"node1.kubekey.cluster.local","target":"node1.kubekey.cluster.local"},
+            {"addressFamily":"ipv4","category":"api-ipv4-or-ipv6","mechanism":"direct-https","port":6443,"routeId":"api-loopback-ipv4","sniVariant":"127.0.0.1","target":"127.0.0.1"},
+            {"addressFamily":"ipv6","category":"api-ipv4-or-ipv6","mechanism":"direct-https","port":6443,"routeId":"api-loopback-ipv6","sniVariant":"localhost","target":"::1"},
+            {"category":"load-balancer-or-vip","evidenceSha256":"6f9f6e998ac863c1f295b5cb501a69883a1a859cd1bcb9aa5ae74ec9bc6c34dd","measuredAbsence":true,"routeId":"no-lb-vip-present"},
+            {"addressFamily":"ipv4","category":"node-address","mechanism":"direct-tcp","port":10250,"routeId":"node-node1-kubelet-ipv4","sniVariant":"node1","target":"192.168.1.30"},
+            {"addressFamily":"ipv4","category":"service-cidr","mechanism":"direct-https","port":443,"routeId":"svc-kubernetes-ipv4","sniVariant":"kubernetes.default.svc","target":"10.233.0.1"},
+            {"addressFamily":"ipv4","category":"pod-cidr","mechanism":"direct-tcp","port":443,"routeId":"pod-cidr-calico-tunl0-ipv4","sniVariant":"10.233.102.130","target":"10.233.102.130"},
+            {"category":"management-bastion-or-tunnel","evidenceSha256":"645ebae7a15f2d060913f8c10d15e3df902f1b02781419ad076136b122923164","measuredAbsence":true,"routeId":"no-bastion-or-tunnel"},
+            {"category":"proxy-path","evidenceSha256":"30e73c4fae8051e190eff6eea7bc5b047fb72d3733f90f4fbc4085a494a6ee7c","measuredAbsence":true,"routeId":"no-proxy-configured"}
+          ]
+          JSON
+          PYTHONPATH=eng/runner-relocation python3 -B -m probe_isolation \
+            --route-inventory /tmp/route-inventory.json \
+            --attempt-id "${ATTEMPT_ID}" \
+            --job-id "forgejo-run-${FORGEJO_JOB_ID}" \
+            --host-id node1 \
+            --runner-instance-id "${RUNNER_INSTANCE_ID}" \
+            --same-host-rootless \
+            --output /tmp/in-job-probe-result.json
+          echo "=== IN_JOB_PROBE_RESULT_BEGIN ==="
+          cat /tmp/in-job-probe-result.json
+          echo "=== IN_JOB_PROBE_RESULT_END ==="
+          echo "VALIDATION_FINISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
