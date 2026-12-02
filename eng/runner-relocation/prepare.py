@@ -245,6 +245,7 @@ def templates(attempt, operator, hashes):
         },
         'external-runner-job-matrix.json': {
             **common,
+            'placementMode': 'separate-host',
             'hostId': None,
             'runnerInstanceId': None,
             'validationLabelRuns': [],

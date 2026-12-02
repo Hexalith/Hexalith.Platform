@@ -21,6 +21,8 @@ import json
 import math
 import os
 from pathlib import Path
+import posixpath
+import re
 import socket
 import ssl
 import sys
@@ -88,6 +90,32 @@ DIRECT_MECHANISMS = {'direct-tcp', 'direct-http', 'direct-https', 'http', 'https
 PROXY_MECHANISMS = {'http-proxy': 'http', 'https-proxy': 'https'}
 AUDIT_SUPPLEMENT_REQUIRED_OUTCOMES = {'dns-failure', 'timeout', 'proxy-denied', 'proxy-unreachable'}
 MOUNT_FORBIDDEN_MARKERS = ('serviceaccount', '/etc/kubernetes', 'kubeconfig')
+HOST_RUNTIME_SOCKET_PATHS = (
+    '/var/run/docker.sock',
+    '/run/docker.sock',
+    '/var/run/podman/podman.sock',
+    '/run/podman/podman.sock',
+    '/run/user/0/docker.sock',
+    '/run/user/0/podman/podman.sock',
+    '/var/run/containerd/containerd.sock',
+    '/run/containerd/containerd.sock',
+    '/var/run/crio/crio.sock',
+    '/run/crio/crio.sock',
+    '/var/run/cri-dockerd.sock',
+    '/run/cri-dockerd.sock',
+)
+HOST_RUNTIME_ENV_NAMES = ('DOCKER_HOST', 'CONTAINER_HOST', 'PODMAN_HOST', 'CRI_RUNTIME_ENDPOINT')
+RUNTIME_SOCKET_BASENAMES = (
+    'docker.sock',
+    'podman.sock',
+    'containerd.sock',
+    'crio.sock',
+    'cri-dockerd.sock',
+)
+ROOTLESS_USER_RUNTIME_SOCK_RE = re.compile(
+    r'^/(?:var/)?run/user/([1-9][0-9]*)/(?:docker\.sock|podman/podman\.sock)$',
+)
+MAX_LINUX_UID = 2**32 - 1
 
 
 def _classify_connect_error(exc):
@@ -455,11 +483,47 @@ def check_absent_credentials(*, env=None, home_dir=None, mounts_path='/proc/moun
     return checks
 
 
-def check_absent_host_runtime_sockets(*, socket_paths=('/var/run/docker.sock', '/run/docker.sock',
-                                                       '/run/containerd/containerd.sock', '/run/crio/crio.sock'),
-                                      mounts_path='/proc/mounts'):
-    """Verify no host container-runtime socket is present or mounted inside a job container."""
-    markers = ('docker.sock', 'containerd.sock', 'crio.sock')
+def _normalize_posix_path(raw_path):
+    norm = posixpath.normpath(raw_path.strip()).lower()
+    while norm.startswith('//'):
+        norm = norm[1:]
+    return norm
+
+
+def _is_prohibited_runtime_socket_path(raw_path):
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        return False
+    norm = _normalize_posix_path(raw_path)
+    parts = [part for part in norm.split('/') if part]
+    if not any(part in RUNTIME_SOCKET_BASENAMES for part in parts):
+        return False
+    match = ROOTLESS_USER_RUNTIME_SOCK_RE.fullmatch(norm)
+    if match is not None and 0 < int(match.group(1)) < MAX_LINUX_UID:
+        return False
+    return True
+
+
+def _is_prohibited_runtime_env_value(raw_value):
+    if not isinstance(raw_value, str) or not raw_value.strip():
+        return False
+    text = raw_value.strip()
+    lower = text.lower()
+    if lower.startswith(('tcp://', 'http://', 'https://')):
+        return True
+    if lower.startswith('unix://'):
+        path = text[len('unix://'):]
+        if not path.startswith('/'):
+            return True
+        return _is_prohibited_runtime_socket_path(path)
+    if '://' in text:
+        return True
+    return _is_prohibited_runtime_socket_path(text)
+
+
+def check_absent_host_runtime_sockets(*, socket_paths=HOST_RUNTIME_SOCKET_PATHS,
+                                      mounts_path='/proc/mounts', env=None):
+    """Verify no host container-runtime socket is present, mounted, or targeted via env inside a job container."""
+    env_map = os.environ if env is None else env
     matching_mounts = []
     mounts_readable = False
     mounts_file = Path(mounts_path)
@@ -469,19 +533,24 @@ def check_absent_host_runtime_sockets(*, socket_paths=('/var/run/docker.sock', '
             mounts_readable = bool(lines) and all(len(parts) == 6 for parts in lines)
             if mounts_readable:
                 for parts in lines:
-                    haystack = f'{parts[0]} {parts[1]}'.lower()
-                    if any(marker in haystack for marker in markers):
+                    if _is_prohibited_runtime_socket_path(parts[0]) or _is_prohibited_runtime_socket_path(parts[1]):
                         matching_mounts.append(parts[1])
         except (OSError, UnicodeError):
             mounts_readable = False
     existing_sockets = [str(p) for p in socket_paths if _credential_path_present(Path(p))]
+    matched_host_socket_env_names = sorted(
+        name for name, value in env_map.items()
+        if name.upper() in HOST_RUNTIME_ENV_NAMES
+        and _is_prohibited_runtime_env_value(value)
+    )
     detail = {
         'checkedSocketPathsCount': len(socket_paths),
         'existingSocketPaths': existing_sockets,
         'mountsTableReadable': mounts_readable,
         'matchingRuntimeSocketMountsCount': len(matching_mounts),
+        'matchedHostSocketEnvNames': matched_host_socket_env_names,
     }
-    passed = mounts_readable and not existing_sockets and not matching_mounts
+    passed = mounts_readable and not existing_sockets and not matching_mounts and not matched_host_socket_env_names
     return {
         'check': 'no-host-runtime-socket-access',
         'passed': passed,
@@ -495,8 +564,7 @@ def run_probes(routes, *, attempt_id, job_id, host_id, runner_instance_id,
                mounts_path='/proc/mounts', sa_mount_dir=K8S_SA_MOUNT_DIR,
                kubeconfig_paths=KUBECONFIG_PATHS, inside_job_container=True,
                include_host_runtime_socket_check=False,
-               host_runtime_socket_paths=('/var/run/docker.sock', '/run/docker.sock',
-                                          '/run/containerd/containerd.sock', '/run/crio/crio.sock')):
+               host_runtime_socket_paths=HOST_RUNTIME_SOCKET_PATHS):
     prepare.require(all(prepare.identifier(value) for value in (attempt_id, job_id, host_id, runner_instance_id)),
                     'invalid-probe-identity')
     prepare.require(math.isfinite(timeout) and timeout > 0, 'invalid-probe-timeout')
@@ -512,6 +580,7 @@ def run_probes(routes, *, attempt_id, job_id, host_id, runner_instance_id,
         cred_checks.append(check_absent_host_runtime_sockets(
             socket_paths=host_runtime_socket_paths,
             mounts_path=mounts_path,
+            env=env,
         ))
     all_creds_absent = all(c['passed'] for c in cred_checks)
 

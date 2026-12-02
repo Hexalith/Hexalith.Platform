@@ -690,14 +690,79 @@ class ProbeIsolationTests(unittest.TestCase):
         self.assertEqual(2, cli_fail.returncode)
 
     def test_host_runtime_socket_check_for_same_host_rootless_mode(self):
-        # Clean environment passes
+        # Clean environment (including dedicated non-root user sockets in env and /proc/mounts) passes
+        rootless_mounts = self.root / 'rootless-mounts'
+        rootless_mounts.write_text(
+            'overlay / overlay rw 0 0\n'
+            'tmpfs /run/user/2001/docker.sock tmpfs rw 0 0\n'
+            'tmpfs /run/user/2001/podman/podman.sock tmpfs rw 0 0\n',
+        )
         clean = probe_isolation.check_absent_host_runtime_sockets(
             socket_paths=(str(self.root / 'no-docker.sock'), str(self.root / 'no-containerd.sock')),
-            mounts_path=str(self.mounts_ok),
+            mounts_path=str(rootless_mounts),
+            env={
+                'DOCKER_HOST': 'unix:///run/user/2001/docker.sock',
+                'PODMAN_HOST': 'unix:///run/user/2001/podman/podman.sock',
+                'CONTAINER_HOST': 'unix:///run/user/2001/podman/podman.sock',
+            },
         )
         self.assertEqual('no-host-runtime-socket-access', clean['check'])
         self.assertTrue(clean['passed'])
+        self.assertEqual([], clean['summary']['matchedHostSocketEnvNames'])
+        self.assertEqual(0, clean['summary']['matchingRuntimeSocketMountsCount'])
         self.assertTrue(prepare.sha(clean['evidenceSha256']))
+
+        # Default socket path list covers root Podman, root user 0, and cri-dockerd
+        for required_path in (
+            '/run/podman/podman.sock',
+            '/var/run/podman/podman.sock',
+            '/run/user/0/docker.sock',
+            '/run/user/0/podman/podman.sock',
+            '/run/cri-dockerd.sock',
+            '/var/run/cri-dockerd.sock',
+        ):
+            self.assertIn(required_path, probe_isolation.HOST_RUNTIME_SOCKET_PATHS)
+
+        # Host runtime sockets / normalized // / ./ / tcp:// / PODMAN_HOST / CONTAINER_HOST fail closed
+        for env_key, env_val in (
+            ('DOCKER_HOST', 'unix:///var/run/docker.sock'),
+            ('DOCKER_HOST', 'unix:////var/run/./docker.sock'),
+            ('DOCKER_HOST', 'unix:///run/user/0/docker.sock'),
+            ('DOCKER_HOST', 'tcp://127.0.0.1:2375'),
+            ('PODMAN_HOST', 'unix:///run/podman/podman.sock'),
+            ('PODMAN_HOST', 'unix:///run/user/0/podman/podman.sock'),
+            ('CONTAINER_HOST', 'https://192.168.1.30:2376'),
+            ('CRI_RUNTIME_ENDPOINT', 'unix:///run/containerd/containerd.sock'),
+            ('CRI_RUNTIME_ENDPOINT', 'unix:///run/cri-dockerd.sock'),
+        ):
+            with self.subTest(env_key=env_key, env_val=env_val):
+                res_env = probe_isolation.check_absent_host_runtime_sockets(
+                    socket_paths=(str(self.root / 'no-docker.sock'),),
+                    mounts_path=str(self.mounts_ok),
+                    env={env_key: env_val},
+                )
+                self.assertFalse(res_env['passed'])
+                self.assertEqual([env_key], res_env['summary']['matchedHostSocketEnvNames'])
+                self.assertNotIn(env_val, json.dumps(res_env))
+                prepare.no_sensitive_fields(res_env)
+
+        # Root podman mount and host-socket bind-mounted onto a user path both fail closed
+        for bad_line in (
+            'tmpfs /run/podman/podman.sock tmpfs rw 0 0\n',
+            'tmpfs /run/user/0/podman/podman.sock tmpfs rw 0 0\n',
+            'tmpfs /run/cri-dockerd.sock tmpfs rw 0 0\n',
+            '/var/run/docker.sock /run/user/2001/docker.sock none bind 0 0\n',
+        ):
+            with self.subTest(bad_mount=bad_line.strip()):
+                mfile = self.root / 'bad-runtime-mount'
+                mfile.write_text(bad_line)
+                res_m = probe_isolation.check_absent_host_runtime_sockets(
+                    socket_paths=(str(self.root / 'no-docker.sock'),),
+                    mounts_path=str(mfile),
+                    env={},
+                )
+                self.assertFalse(res_m['passed'])
+                self.assertEqual(1, res_m['summary']['matchingRuntimeSocketMountsCount'])
 
         # Existing socket path fails closed
         fake_sock = self.root / 'docker.sock'
@@ -760,6 +825,26 @@ class ProbeIsolationTests(unittest.TestCase):
         )
         self.assertFalse(report_fail['passed'])
         self.assertFalse(report_fail['allCredentialsAbsent'])
+
+        # run_probes forwards env to check_absent_host_runtime_sockets
+        report_env_fail = probe_isolation.run_probes(
+            [route],
+            attempt_id='a1', job_id='j1', host_id='node1', runner_instance_id='r1',
+            connector=lambda h, p, t: (_ for _ in ()).throw(OSError(errno.ECONNREFUSED, 'refused')),
+            env={'PATH': '/usr/bin', 'PODMAN_HOST': 'unix:///run/podman/podman.sock'},
+            home_dir=self.root,
+            mounts_path=str(self.mounts_ok),
+            sa_mount_dir=str(self.root / 'no-sa'),
+            kubeconfig_paths=(),
+            include_host_runtime_socket_check=True,
+            host_runtime_socket_paths=(str(self.root / 'no-docker.sock'),),
+        )
+        self.assertFalse(report_env_fail['passed'])
+        self.assertFalse(report_env_fail['allCredentialsAbsent'])
+        sock_check = next(c for c in report_env_fail['absentCredentialChecks']
+                          if c['check'] == 'no-host-runtime-socket-access')
+        self.assertFalse(sock_check['passed'])
+        self.assertEqual(['PODMAN_HOST'], sock_check['summary']['matchedHostSocketEnvNames'])
 
 
 if __name__ == '__main__':

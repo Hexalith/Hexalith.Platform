@@ -298,10 +298,12 @@ class BundleVerificationTests(unittest.TestCase):
         matrix = {
             **common,
             'capturedAt': self.ts(-15),
+            'placementMode': 'separate-host',
             'hostId': 'ci-runner-ext-01',
             'runnerInstanceId': 'forgejo-runner-ext-1',
             'validationLabelRuns': [{
                 'jobId': 'job-val-1',
+                'placementMode': 'separate-host',
                 'repository': 'hexalith/platform',
                 'branchOrRef': 'main',
                 'commitSha': 'a' * 40,
@@ -317,6 +319,7 @@ class BundleVerificationTests(unittest.TestCase):
             }],
             'normalTriggerRuns': [{
                 'jobId': 'job-norm-1',
+                'placementMode': 'separate-host',
                 'repository': 'hexalith/platform',
                 'branchOrRef': 'main',
                 'commitSha': 'b' * 40,
@@ -332,6 +335,7 @@ class BundleVerificationTests(unittest.TestCase):
             }],
             'postRemovalRuns': [{
                 'jobId': 'job-post-1',
+                'placementMode': 'separate-host',
                 'repository': 'hexalith/platform',
                 'branchOrRef': 'main',
                 'commitSha': 'c' * 40,
@@ -574,13 +578,24 @@ class BundleVerificationTests(unittest.TestCase):
             'runner-relocation-result.json': result,
         }
 
-    def _write_and_check(self, records=None, *, stage='final', auto_bind_result=True, auto_rehash_routes=False):
+    def _write_and_check(self, records=None, *, stage='final', auto_bind_result=True,
+                         auto_rehash_routes=False, same_host_evaluation=None):
         recs = copy.deepcopy(self.records if records is None else records)
         if auto_rehash_routes:
             inv_sha = prepare.digest(prepare.canonical(recs['cluster-isolation-proof.json']['routeInventory']))
             recs['administrator-decisions.json']['clusterRouteInventorySha256'] = inv_sha
             recs['cluster-isolation-proof.json']['routeInventorySha256'] = inv_sha
+        eval_file = self.bundle / 'same-host-job-evaluation.json'
+        if eval_file.exists():
+            eval_file.unlink()
         hashes = {}
+        if same_host_evaluation is not None:
+            eval_bytes = (
+                same_host_evaluation if isinstance(same_host_evaluation, bytes)
+                else prepare.canonical(same_host_evaluation)
+            )
+            prepare.write_new(eval_file, eval_bytes)
+            hashes['same-host-job-evaluation.json'] = prepare.digest(eval_bytes)
         hashes['source-baseline.json'] = self._sign_file('source-baseline.json', recs['source-baseline.json'])
         if recs['administrator-decisions.json'].get('sourceBaselineSha256') is None:
             recs['administrator-decisions.json']['sourceBaselineSha256'] = hashes['source-baseline.json']
@@ -974,17 +989,42 @@ class BundleVerificationTests(unittest.TestCase):
 
     def _build_same_host_rootless_records(self):
         records = copy.deepcopy(self.records)
+        proposal_sha = prepare.file_digest(prepare.PROJECT / verify_evidence.SAME_HOST_PROPOSAL_PATH)
+        evaluation = {
+            'schemaVersion': 1,
+            'story': '4.3',
+            'capturedAt': self.ts(-550),
+            'repositories': [{
+                'repository': 'Hexalith.Platform',
+                'workflows': [
+                    {
+                        'path': '.forgejo/workflows/folders-ci.yml',
+                        'sha256': '4' * 64,
+                        'classification': 'requires-rootless-engine-trial',
+                        'sameHostBlockers': [],
+                    },
+                    {
+                        'path': '.github/workflows/broker-candidate-qualification.yml',
+                        'sha256': '9' * 64,
+                        'classification': 'blocked-for-same-host',
+                        'sameHostBlockers': ['requires-host-docker-socket'],
+                    },
+                ],
+            }],
+        }
+        eval_sha = prepare.digest(prepare.canonical(evaluation))
+
         decisions = records['administrator-decisions.json']
         decisions['placementMode'] = 'same-host-rootless'
         decisions['targetHostId'] = 'node1'
         decisions['sameHostException'] = {
             'approvalReference': 'scp-2026-12-01-forgejo-runner-same-host-rootless',
-            'approvalDocumentSha256': '1' * 64,
+            'approvalDocumentSha256': proposal_sha,
             'dedicatedOsUser': 'forgejo-runner-ci',
             'rootlessContainerEngine': 'rootless-podman',
             'resourceQuotaPolicyReference': 'systemd-node1-runner-quota-v1',
             'workflowAllowlistReference': 'forgejo-allowlist-v1',
-            'workflowEvaluationSha256': '2' * 64,
+            'workflowEvaluationSha256': eval_sha,
             'blockedWorkflowsExcluded': True,
             'untrustedPullRequestsExcluded': True,
         }
@@ -1000,9 +1040,11 @@ class BundleVerificationTests(unittest.TestCase):
         ]
         attestation['sameHostRootlessControls'] = {
             'approvalReference': 'scp-2026-12-01-forgejo-runner-same-host-rootless',
-            'approvalDocumentSha256': '1' * 64,
+            'approvalDocumentSha256': proposal_sha,
             'dedicatedOsUser': 'forgejo-runner-ci',
             'dedicatedOsUid': 2001,
+            'dedicatedOsGid': 2001,
+            'primaryGroup': 'forgejo-runner-ci',
             'supplementaryGroups': ['forgejo-runner-ci'],
             'rootlessContainerEngine': 'rootless-podman',
             'privilegedContainersAllowed': False,
@@ -1018,7 +1060,7 @@ class BundleVerificationTests(unittest.TestCase):
             },
             'workflowAllowlist': {
                 'policyReference': 'forgejo-allowlist-v1',
-                'workflowEvaluationSha256': '2' * 64,
+                'workflowEvaluationSha256': eval_sha,
                 'blockedWorkflowsExcluded': True,
                 'untrustedPullRequestsExcluded': True,
                 'allowedWorkflows': [{
@@ -1074,34 +1116,61 @@ class BundleVerificationTests(unittest.TestCase):
         })
 
         matrix = records['external-runner-job-matrix.json']
+        matrix['placementMode'] = 'same-host-rootless'
         matrix['hostId'] = 'node1'
         for section in ('validationLabelRuns', 'normalTriggerRuns', 'postRemovalRuns'):
             for run in matrix[section]:
                 run['hostId'] = 'node1'
+                run['placementMode'] = 'same-host-rootless'
+                run['workflowPath'] = '.forgejo/workflows/folders-ci.yml'
+                run['workflowSha256'] = '4' * 64
+                run['untrustedPullRequest'] = False
         matrix['postRemovalRuns'][0]['startedAt'] = self.ts(-59)
         matrix['postRemovalRuns'][0]['finishedAt'] = self.ts(-15)
-        return records
+        return records, evaluation
 
     def test_same_host_rootless_passes_all_stages_and_enforces_hard_boundaries(self):
-        base = self._build_same_host_rootless_records()
+        base, evaluation = self._build_same_host_rootless_records()
         for stage in prepare.BUNDLE_STAGES:
             with self.subTest(stage=stage):
-                res = self._write_and_check(copy.deepcopy(base), stage=stage)
+                res = self._write_and_check(copy.deepcopy(base), stage=stage, same_host_evaluation=evaluation)
                 self.assertEqual('pass', res['verificationResult'], res)
                 self.assertFalse(res['mutationAuthorized'])
                 self.assertFalse(res['operationalAcceptance'])
                 self.assertFalse(res['complete'])
+                self.assertIn('same-host-job-evaluation.json', res['inputSha256'])
 
-        # Separate-host mode must still reject unexpected sameHostException and node1
+        # Separate-host mode must still reject unexpected sameHostException, missing no-recovery-executor, and node1
         sep = copy.deepcopy(self.records)
         sep['administrator-decisions.json']['sameHostException'] = base['administrator-decisions.json']['sameHostException']
         self.assertIn('unexpected-same-host-exception',
                       str(self._write_and_check(sep, stage='target-placement')['failures']))
 
-        # Negative cases under same-host-rootless
+        sep_no_rec = copy.deepcopy(self.records)
+        sep_no_rec['target-host-attestation.json']['nonCoResidencyChecks'] = [
+            c for c in sep_no_rec['target-host-attestation.json']['nonCoResidencyChecks']
+            if c['check'] != 'no-recovery-executor'
+        ]
+        self.assertIn('incomplete-non-coresidency-checks',
+                      str(self._write_and_check(sep_no_rec, stage='target-placement')['failures']))
+
+        # Missing or tampered same-host-job-evaluation.json fails closed
+        self.assertIn('missing-private-input',
+                      str(self._write_and_check(copy.deepcopy(base), stage='target-placement',
+                                                same_host_evaluation=None)['failures']))
+        tampered_eval = copy.deepcopy(evaluation)
+        tampered_eval['repositories'][0]['workflows'][0]['classification'] = 'no-container-engine-required'
+        self.assertIn('same-host-evaluation-digest-mismatch',
+                      str(self._write_and_check(copy.deepcopy(base), stage='target-placement',
+                                                same_host_evaluation=tampered_eval)['failures']))
+
+        # Negative cases under same-host-rootless (target-placement)
         mutations = [
             ('missing-same-host-exception-approval',
              lambda r: r['administrator-decisions.json'].__setitem__('sameHostException', None)),
+            ('unapproved-same-host-exception-document',
+             lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__(
+                 'approvalDocumentSha256', '0' * 64)),
             ('invalid-same-host-os-user',
              lambda r: r['administrator-decisions.json']['sameHostException'].__setitem__('dedicatedOsUser', 'root')),
             ('invalid-rootless-container-engine',
@@ -1114,8 +1183,16 @@ class BundleVerificationTests(unittest.TestCase):
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsUid', 0)),
             ('prohibited-root-runner-uid',
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsUid', True)),
+            ('prohibited-root-runner-gid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsGid', 0)),
+            ('prohibited-root-runner-gid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsGid', True)),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('primaryGroup', 'docker')),
             ('prohibited-same-host-group-membership',
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['docker'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['crio'])),
             ('prohibited-same-host-group-membership',
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['sudo'])),
             ('prohibited-privileged-containers',
@@ -1129,9 +1206,23 @@ class BundleVerificationTests(unittest.TestCase):
             ('prohibited-blocked-workflow-admitted',
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
                  'blockedCapabilities', ['requires-host-docker-socket'])),
-            ('matrix-repo-not-in-workflow-allowlist',
+            ('workflow-not-in-same-host-evaluation',
              lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
-                 'repository', 'hexalith/folders')),
+                 'workflowPath', '.forgejo/workflows/unscanned.yml')),
+            ('workflow-sha-mismatch-with-evaluation',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
+                 'sha256', '7' * 64)),
+            ('workflow-blocked-in-same-host-evaluation',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].update({
+                 'workflowPath': '.github/workflows/broker-candidate-qualification.yml',
+                 'sha256': '9' * 64,
+                 'blockedCapabilities': [],
+             })),
+            ('incomplete-non-coresidency-checks',
+             lambda r: r['target-host-attestation.json']['nonCoResidencyChecks'].__setitem__(
+                 slice(None),
+                 [c for c in r['target-host-attestation.json']['nonCoResidencyChecks'] if c['check'] != 'no-recovery-executor'],
+             )),
             ('failed-non-coresidency-check',
              lambda r: r['target-host-attestation.json']['nonCoResidencyChecks'][0].__setitem__('passed', False)),
             ('incomplete-same-host-isolation-checks',
@@ -1141,18 +1232,64 @@ class BundleVerificationTests(unittest.TestCase):
             with self.subTest(expected_reason=expected_reason):
                 rec = copy.deepcopy(base)
                 mutate(rec)
-                res = self._write_and_check(rec, stage='target-placement')
+                res = self._write_and_check(rec, stage='target-placement', same_host_evaluation=evaluation)
                 self.assertEqual('fail', res['verificationResult'])
                 self.assertIn(expected_reason, str(res['failures']))
 
-        # Isolation proof requires loopback route and no-host-runtime-socket-access under same-host-rootless
+        # Matrix repository missing from workflow allowlist (using a valid evaluated workflow from another repo)
+        other_eval = copy.deepcopy(evaluation)
+        other_eval['repositories'].append({
+            'repository': 'Hexalith.Folders',
+            'workflows': [{
+                'path': '.forgejo/workflows/folders-ci.yml',
+                'sha256': '4' * 64,
+                'classification': 'requires-rootless-engine-trial',
+                'sameHostBlockers': [],
+            }],
+        })
+        other_eval_sha = prepare.digest(prepare.canonical(other_eval))
+        rec_missing_repo = copy.deepcopy(base)
+        rec_missing_repo['administrator-decisions.json']['sameHostException']['workflowEvaluationSha256'] = other_eval_sha
+        rec_missing_repo['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['workflowEvaluationSha256'] = other_eval_sha
+        rec_missing_repo['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0]['repository'] = 'hexalith/folders'
+        self.assertIn('matrix-repo-not-in-workflow-allowlist',
+                      str(self._write_and_check(rec_missing_repo, stage='target-placement',
+                                                same_host_evaluation=other_eval)['failures']))
+
+        # Job matrix placementMode, allowlisted workflow binding, and untrusted PR rejections
+        matrix_mutations = [
+            ('job-matrix-placement-mode-mismatch',
+             lambda r: r['external-runner-job-matrix.json'].__setitem__('placementMode', 'separate-host')),
+            ('job-run-placement-mode-mismatch',
+             lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__('placementMode', 'separate-host')),
+            ('job-workflow-not-allowlisted',
+             lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__(
+                 'workflowPath', '.github/workflows/broker-candidate-qualification.yml')),
+            ('job-workflow-not-allowlisted',
+             lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__(
+                 'workflowSha256', '0' * 64)),
+            ('untrusted-pr-trigger-admitted',
+             lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__('untrustedPullRequest', True)),
+            ('untrusted-pr-trigger-admitted',
+             lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__('trigger', 'pull_request_target')),
+        ]
+        for expected_reason, mutate in matrix_mutations:
+            with self.subTest(matrix_failure=expected_reason):
+                rec = copy.deepcopy(base)
+                mutate(rec)
+                res = self._write_and_check(rec, stage='pre-cutover', same_host_evaluation=evaluation)
+                self.assertEqual('fail', res['verificationResult'])
+                self.assertIn(expected_reason, str(res['failures']))
+
+        # Isolation proof requires loopback API route, node-IP API route, and no-host-runtime-socket-access under same-host-rootless
         no_socket_check = copy.deepcopy(base)
         no_socket_check['cluster-isolation-proof.json']['absentCredentialChecks'] = [
             c for c in no_socket_check['cluster-isolation-proof.json']['absentCredentialChecks']
             if c['check'] != 'no-host-runtime-socket-access'
         ]
         self.assertIn('incomplete-absent-credential-checks',
-                      str(self._write_and_check(no_socket_check, stage='pre-cutover')['failures']))
+                      str(self._write_and_check(no_socket_check, stage='pre-cutover',
+                                                same_host_evaluation=evaluation)['failures']))
 
         no_loopback = copy.deepcopy(base)
         inv = copy.deepcopy(no_loopback['cluster-isolation-proof.json']['routeInventory'])
@@ -1169,7 +1306,305 @@ class BundleVerificationTests(unittest.TestCase):
                 p['destination'] = '192.168.1.30'
                 p['sniVariant'] = '192.168.1.30'
         self.assertIn('missing-same-host-loopback-route',
-                      str(self._write_and_check(no_loopback, stage='pre-cutover')['failures']))
+                      str(self._write_and_check(no_loopback, stage='pre-cutover',
+                                                same_host_evaluation=evaluation)['failures']))
+
+        # Node-IP API route missing from API categories fails closed under same-host-rootless
+        no_node_ip_api = copy.deepcopy(base)
+        inv2 = copy.deepcopy(no_node_ip_api['cluster-isolation-proof.json']['routeInventory'])
+        for e in inv2:
+            if e.get('routeId') == 'r-cp':
+                e['target'] = '10.200.0.10'
+                e['sniVariant'] = '10.200.0.10'
+        inv2_sha = prepare.digest(prepare.canonical(inv2))
+        no_node_ip_api['administrator-decisions.json']['clusterRouteInventorySha256'] = inv2_sha
+        no_node_ip_api['cluster-isolation-proof.json']['routeInventorySha256'] = inv2_sha
+        no_node_ip_api['cluster-isolation-proof.json']['routeInventory'] = inv2
+        for p in no_node_ip_api['cluster-isolation-proof.json']['jobContainerProbes']:
+            if p['routeId'] == 'r-cp':
+                p['destination'] = '10.200.0.10'
+                p['sniVariant'] = '10.200.0.10'
+        self.assertIn('missing-same-host-node-ip-api-route',
+                      str(self._write_and_check(no_node_ip_api, stage='pre-cutover',
+                                                same_host_evaluation=evaluation)['failures']))
+
+    def test_same_host_hardening_edge_cases_and_separate_host_placement_mode(self):
+        base, evaluation = self._build_same_host_rootless_records()
+
+        # 1. separate-host requires explicit placementMode on matrix and individual runs
+        for label, mutate, expected in (
+            ('matrix-missing', lambda r: r['external-runner-job-matrix.json'].pop('placementMode'),
+             'job-matrix-placement-mode-mismatch'),
+            ('matrix-wrong', lambda r: r['external-runner-job-matrix.json'].__setitem__('placementMode', 'same-host-rootless'),
+             'job-matrix-placement-mode-mismatch'),
+            ('run-missing', lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].pop('placementMode'),
+             'job-run-placement-mode-mismatch'),
+            ('run-wrong', lambda r: r['external-runner-job-matrix.json']['validationLabelRuns'][0].__setitem__('placementMode', 'same-host-rootless'),
+             'job-run-placement-mode-mismatch'),
+        ):
+            with self.subTest(sep_placement=label):
+                rec = copy.deepcopy(self.records)
+                mutate(rec)
+                res = self._write_and_check(rec, stage='pre-cutover')
+                self.assertEqual('fail', res['verificationResult'])
+                self.assertIn(expected, str(res['failures']))
+
+        # 2. Numeric '0' / all-digit groups, uint32 overflow, duplicate groups, cri-o, systemd-journal
+        group_uid_mutations = [
+            ('prohibited-root-runner-uid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsUid', 2**32 - 1)),
+            ('prohibited-root-runner-gid',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('dedicatedOsGid', 2**32 - 1)),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('primaryGroup', '0')),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('primaryGroup', '1000')),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['0'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['2001'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['ci-grp', 'CI-GRP'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['cri-o'])),
+            ('prohibited-same-host-group-membership',
+             lambda r: r['target-host-attestation.json']['sameHostRootlessControls'].__setitem__('supplementaryGroups', ['systemd-journal'])),
+        ]
+        for expected, mutate in group_uid_mutations:
+            with self.subTest(group_uid=expected):
+                rec = copy.deepcopy(base)
+                mutate(rec)
+                res = self._write_and_check(rec, stage='target-placement', same_host_evaluation=evaluation)
+                self.assertEqual('fail', res['verificationResult'])
+                self.assertIn(expected, str(res['failures']))
+
+        # 3. Digest-bound same-host-job-evaluation.json validation cases
+        def run_with_eval(eval_payload, *, mutate_rec=None, stage='target-placement'):
+            rec = copy.deepcopy(base)
+            raw_bytes = eval_payload if isinstance(eval_payload, bytes) else prepare.canonical(eval_payload)
+            digest_hex = prepare.digest(raw_bytes)
+            rec['administrator-decisions.json']['sameHostException']['workflowEvaluationSha256'] = digest_hex
+            rec['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['workflowEvaluationSha256'] = digest_hex
+            if mutate_rec is not None:
+                mutate_rec(rec)
+            return self._write_and_check(rec, stage=stage, same_host_evaluation=raw_bytes)
+
+        # Leading-underscore and uppercase .YML path passes
+        underscore_eval = copy.deepcopy(evaluation)
+        underscore_eval['repositories'][0]['workflows'][0]['path'] = '.forgejo/workflows/_smoke.YML'
+        res_underscore = run_with_eval(
+            underscore_eval,
+            mutate_rec=lambda r: (
+                r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0].__setitem__(
+                    'workflowPath', '.forgejo/workflows/_smoke.YML'),
+                [run.__setitem__('workflowPath', '.forgejo/workflows/_smoke.YML')
+                 for sec in ('validationLabelRuns', 'normalTriggerRuns', 'postRemovalRuns')
+                 for run in r['external-runner-job-matrix.json'][sec]],
+            ),
+            stage='pre-cutover',
+        )
+        self.assertEqual('pass', res_underscore['verificationResult'], res_underscore)
+
+        # Negative evaluation cases
+        eval_non_linux = copy.deepcopy(evaluation)
+        eval_non_linux['repositories'][0]['workflows'][0]['classification'] = 'non-linux-runner-required'
+        self.assertIn('workflow-blocked-in-same-host-evaluation',
+                      str(run_with_eval(eval_non_linux)['failures']))
+
+        eval_unknown_cls = copy.deepcopy(evaluation)
+        eval_unknown_cls['repositories'][0]['workflows'][0]['classification'] = 'custom-unreviewed'
+        self.assertIn('invalid-same-host-evaluation',
+                      str(run_with_eval(eval_unknown_cls)['failures']))
+
+        eval_prohibited_field = copy.deepcopy(evaluation)
+        eval_prohibited_field['token'] = 'secret-value'
+        self.assertIn('prohibited-evidence-field',
+                      str(run_with_eval(eval_prohibited_field)['failures']))
+
+        dup_key_bytes = b'{"schemaVersion": 1, "schemaVersion": 1, "story": "4.3"}\n'
+        self.assertIn('duplicate-json-key', str(run_with_eval(dup_key_bytes)['failures']))
+
+        eval_ambig_repo = copy.deepcopy(evaluation)
+        eval_ambig_repo['repositories'].append({'repository': 'hexalith/platform', 'workflows': []})
+        self.assertIn('ambiguous-same-host-evaluation-repo',
+                      str(run_with_eval(eval_ambig_repo)['failures']))
+
+        eval_dup_wf = copy.deepcopy(evaluation)
+        eval_dup_wf['repositories'][0]['workflows'].append(copy.deepcopy(eval_dup_wf['repositories'][0]['workflows'][0]))
+        self.assertIn('duplicate-same-host-evaluation-workflow',
+                      str(run_with_eval(eval_dup_wf)['failures']))
+
+        eval_missing_ts = copy.deepcopy(evaluation)
+        eval_missing_ts.pop('capturedAt')
+        self.assertIn('missing-evidence-time', str(run_with_eval(eval_missing_ts)['failures']))
+
+        eval_after_dec = copy.deepcopy(evaluation)
+        eval_after_dec['capturedAt'] = self.ts(-490)
+        self.assertIn('same-host-evaluation-after-decisions', str(run_with_eval(eval_after_dec)['failures']))
+
+        eval_skipped_sym = copy.deepcopy(evaluation)
+        eval_skipped_sym['summary'] = {'skippedSymlinkedReferences': ['Hexalith.Symlinked']}
+        self.assertIn('incomplete-same-host-evaluation', str(run_with_eval(eval_skipped_sym)['failures']))
+
+        # Cross-org repo & empty 'hexalith.' repo & normalized duplicate allowlist entries
+        cross_org_rec = copy.deepcopy(base)
+        cross_org_rec['administrator-decisions.json']['approvedJobMatrix'][0]['repository'] = 'untrusted-org/platform'
+        cross_org_rec['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'][0]['repository'] = 'untrusted-org/platform'
+        self.assertIn('unapproved-repo-org',
+                      str(self._write_and_check(cross_org_rec, stage='target-placement', same_host_evaluation=evaluation)['failures']))
+
+        empty_tail_eval = copy.deepcopy(evaluation)
+        empty_tail_eval['repositories'][0]['repository'] = 'hexalith.'
+        self.assertIn('invalid-same-host-evaluation', str(run_with_eval(empty_tail_eval)['failures']))
+
+        dup_norm_allowlist = copy.deepcopy(base)
+        dup_norm_allowlist['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'].append({
+            'repository': 'Hexalith.Platform',
+            'workflowPath': '.forgejo/workflows/folders-ci.yml',
+            'sha256': '4' * 64,
+            'blockedCapabilities': [],
+        })
+        self.assertIn('duplicate-allowlisted-workflow',
+                      str(self._write_and_check(dup_norm_allowlist, stage='target-placement', same_host_evaluation=evaluation)['failures']))
+
+        # 4. Incomplete allowlisted workflow coverage (2 allowlisted workflows in same repo, only 1 executed)
+        two_wf_eval = copy.deepcopy(evaluation)
+        two_wf_eval['repositories'][0]['workflows'].append({
+            'path': '.forgejo/workflows/folders-nightly.yml',
+            'sha256': '5' * 64,
+            'classification': 'requires-rootless-engine-trial',
+            'sameHostBlockers': [],
+        })
+        res_incomplete_wf = run_with_eval(
+            two_wf_eval,
+            mutate_rec=lambda r: r['target-host-attestation.json']['sameHostRootlessControls']['workflowAllowlist']['allowedWorkflows'].append({
+                'repository': 'hexalith/platform',
+                'workflowPath': '.forgejo/workflows/folders-nightly.yml',
+                'sha256': '5' * 64,
+                'blockedCapabilities': [],
+            }),
+            stage='pre-cutover',
+        )
+        self.assertIn('incomplete-allowlisted-workflow-coverage', str(res_incomplete_wf['failures']))
+
+        # 5. Unhashable workflowPath & malformed controls in validate_job_matrix
+        bad_wf_path = copy.deepcopy(base)
+        bad_wf_path['external-runner-job-matrix.json']['validationLabelRuns'][0]['workflowPath'] = ['unhashable']
+        self.assertIn('job-workflow-not-allowlisted',
+                      str(self._write_and_check(bad_wf_path, stage='pre-cutover', same_host_evaluation=evaluation)['failures']))
+
+        with self.assertRaisesRegex(prepare.EvidenceError, 'missing-same-host-rootless-controls'):
+            verify_evidence.validate_job_matrix(
+                base['external-runner-job-matrix.json'],
+                base['administrator-decisions.json'],
+                base['cluster-isolation-proof.json'],
+                attestation_captured_at=prepare.timestamp(base['target-host-attestation.json']['capturedAt']),
+                attestation={'sameHostRootlessControls': 'not-a-dict'},
+            )
+        with self.assertRaisesRegex(prepare.EvidenceError, 'invalid-same-host-workflow-allowlist'):
+            verify_evidence.validate_job_matrix(
+                base['external-runner-job-matrix.json'],
+                base['administrator-decisions.json'],
+                base['cluster-isolation-proof.json'],
+                attestation_captured_at=prepare.timestamp(base['target-host-attestation.json']['capturedAt']),
+                attestation={'sameHostRootlessControls': {'workflowAllowlist': {'allowedWorkflows': ['bad']}}},
+            )
+
+        # 6. Loopback in non-API category, wrong API port, proxy loopback, IPv6-only loopback on IPv4 node
+        def mutate_route_and_check(mutate_inv, expected):
+            rec = copy.deepcopy(base)
+            inv = copy.deepcopy(rec['cluster-isolation-proof.json']['routeInventory'])
+            mutate_inv(inv)
+            inv_sha = prepare.digest(prepare.canonical(inv))
+            rec['administrator-decisions.json']['clusterRouteInventorySha256'] = inv_sha
+            rec['cluster-isolation-proof.json']['routeInventorySha256'] = inv_sha
+            rec['cluster-isolation-proof.json']['routeInventory'] = inv
+            audit_events = []
+            pre_probes = self._build_probes_for_routes(
+                inv, prefix='pre', job_id='job-val-1', base_offset=-410, audit_events=audit_events,
+            )
+            for p in pre_probes:
+                p['hostId'] = 'node1'
+            rec['cluster-isolation-proof.json']['jobContainerProbes'] = pre_probes
+            rec['cluster-isolation-proof.json']['networkProxyAuditEvents'] = audit_events
+            res = self._write_and_check(rec, stage='pre-cutover', same_host_evaluation=evaluation)
+            self.assertEqual('fail', res['verificationResult'])
+            self.assertIn(expected, str(res['failures']))
+
+        # Loopback in service-cidr instead of API category
+        def move_loopback_to_svc(inv):
+            inv[:] = [e for e in inv if e.get('routeId') != 'r-loopback-api']
+            inv.append({
+                'category': 'api-ipv4-or-ipv6', 'measuredAbsence': True,
+                'measurementMethod': 'audit', 'observedAt': self.ts(-420), 'evidenceSha256': '9' * 64,
+            })
+            inv.append({
+                'routeId': 'r-svc-loop', 'category': 'service-cidr', 'addressFamily': 'ipv4',
+                'target': '127.0.0.1', 'port': 6443, 'sniVariant': '127.0.0.1',
+                'mechanism': 'direct-https', 'denyRuleApplied': True,
+            })
+        mutate_route_and_check(move_loopback_to_svc, 'missing-same-host-loopback-route')
+
+        # Loopback on wrong port (not control-plane API port 6443)
+        mutate_route_and_check(
+            lambda inv: next(e for e in inv if e.get('routeId') == 'r-loopback-api').__setitem__('port', 80),
+            'missing-same-host-loopback-route',
+        )
+
+        # Loopback via proxy instead of direct
+        def make_loopback_proxy(inv):
+            entry = next(e for e in inv if e.get('routeId') == 'r-loopback-api')
+            entry['addressFamily'] = 'proxy'
+            entry['mechanism'] = 'http-proxy'
+            entry['proxyUrl'] = 'http://proxy.internal.example:3128'
+        mutate_route_and_check(make_loopback_proxy, 'missing-same-host-loopback-route')
+
+        # IPv6 ::1 loopback alone on an IPv4 node
+        def make_loopback_v6_only(inv):
+            entry = next(e for e in inv if e.get('routeId') == 'r-loopback-api')
+            entry['addressFamily'] = 'ipv6'
+            entry['target'] = '::1'
+            entry['sniVariant'] = '::1'
+        mutate_route_and_check(make_loopback_v6_only, 'missing-same-host-loopback-route')
+
+        # 7. Symlinked and missing proposal path under validate_decisions
+        with tempfile.TemporaryDirectory(prefix='fake-proj-') as proj_dir:
+            proj = Path(proj_dir)
+            dec_copy = copy.deepcopy(base['administrator-decisions.json'])
+            baseline_sha = prepare.digest(prepare.canonical(base['source-baseline.json']))
+            dec_copy['sourceBaselineSha256'] = baseline_sha
+            with self.assertRaisesRegex(prepare.EvidenceError, 'unapproved-same-host-exception-document'):
+                verify_evidence.validate_decisions(
+                    dec_copy,
+                    base['source-baseline.json'],
+                    baseline_sha,
+                    project=proj,
+                )
+            proposal_dest = proj / verify_evidence.SAME_HOST_PROPOSAL_PATH
+            proposal_dest.parent.mkdir(parents=True)
+            proposal_dest.symlink_to(prepare.PROJECT / verify_evidence.SAME_HOST_PROPOSAL_PATH)
+            with self.assertRaisesRegex(prepare.EvidenceError, 'unapproved-same-host-exception-document'):
+                verify_evidence.validate_decisions(
+                    dec_copy,
+                    base['source-baseline.json'],
+                    baseline_sha,
+                    project=proj,
+                )
+
+        # 8. Post-cutover and final stage matrix run mutations
+        for stage, section in (('post-cutover', 'normalTriggerRuns'), ('final', 'postRemovalRuns')):
+            with self.subTest(stage=stage, section=section):
+                rec = copy.deepcopy(base)
+                rec['external-runner-job-matrix.json'][section][0]['untrustedPullRequest'] = True
+                res = self._write_and_check(rec, stage=stage, same_host_evaluation=evaluation)
+                self.assertEqual('fail', res['verificationResult'])
+                self.assertIn('untrusted-pr-trigger-admitted', str(res['failures']))
+
+                rec2 = copy.deepcopy(base)
+                rec2['external-runner-job-matrix.json'][section][0]['workflowSha256'] = '0' * 64
+                res2 = self._write_and_check(rec2, stage=stage, same_host_evaluation=evaluation)
+                self.assertEqual('fail', res2['verificationResult'])
+                self.assertIn('job-workflow-not-allowlisted', str(res2['failures']))
 
 
 if __name__ == '__main__':

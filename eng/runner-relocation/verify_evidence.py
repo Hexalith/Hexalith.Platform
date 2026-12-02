@@ -8,6 +8,7 @@ or establish operational acceptance.
 """
 from datetime import datetime, timezone
 import ipaddress
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -28,14 +29,19 @@ REQUIRED_NON_CORESIDENCY_CHECKS = (
     'not-node1',
     'not-designated-cluster-node',
     'no-staging-or-production-executor',
+    'no-recovery-executor',
     'no-module-code-sandbox',
 )
 REQUIRED_SAME_HOST_NON_CORESIDENCY_CHECKS = (
     'no-staging-or-production-executor',
+    'no-recovery-executor',
     'no-module-code-sandbox',
 )
 ALLOWED_PLACEMENT_MODES = ('separate-host', 'same-host-rootless')
 ALLOWED_ROOTLESS_ENGINES = ('rootless-podman', 'rootless-docker')
+SAME_HOST_PROPOSAL_PATH = Path(
+    '_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md',
+)
 REQUIRED_SAME_HOST_ROOTLESS_CHECKS = (
     'dedicated-non-root-os-user',
     'no-privileged-or-runtime-group-membership',
@@ -47,10 +53,30 @@ REQUIRED_SAME_HOST_ROOTLESS_CHECKS = (
     'scoped-forgejo-workflow-allowlist-enforced',
 )
 PROHIBITED_SAME_HOST_GROUPS = {
-    'root', 'sudo', 'wheel', 'admin', 'docker', 'containerd',
-    'kube', 'kubernetes', 'libvirt', 'adm',
+    '0', 'root', 'sudo', 'wheel', 'admin', 'docker', 'containerd', 'crio',
+    'cri-o', 'kube', 'kubernetes', 'k8s', 'microk8s', 'libvirt', 'lxc', 'lxd',
+    'incus', 'incus-admin', 'kvm', 'adm', 'shadow', 'disk', 'kmem', 'mem',
+    'systemd-journal',
+}
+MAX_LINUX_UGID = 2**32 - 1
+VALID_SAME_HOST_CLASSIFICATIONS = {
+    'no-container-engine-required',
+    'requires-rootless-engine-trial',
+    'non-linux-runner-required',
+    'blocked-for-same-host',
+}
+ALLOWLISTABLE_SAME_HOST_CLASSIFICATIONS = {
+    'no-container-engine-required',
+    'requires-rootless-engine-trial',
+}
+FORBIDDEN_SAME_HOST_TRIGGERS = {
+    'pull_request_target',
+    'pull-request-target',
+    'untrusted-pull-request',
+    'fork-pull-request',
 }
 LOOPBACK_IPS = {'127.0.0.1', '::1'}
+API_ROUTE_CATEGORIES = {'control-plane-endpoint', 'api-ipv4-or-ipv6'}
 REQUIRED_HARDENING_CHECKS = (
     'host-encryption',
     'os-patching',
@@ -93,7 +119,9 @@ REQUIRED_ABSENT_CREDENTIAL_CHECKS = (
 NORMAL_TRIGGERS = {'push', 'pull_request', 'schedule', 'release', 'tag'}
 RESERVED_CLUSTER_IDENTITIES = {'node1', '192.168.1.30'}
 GIT_SHA_RE = re.compile(r'[0-9a-f]{40}([0-9a-f]{24})?')
-WORKFLOW_PATH_RE = re.compile(r'\.(forgejo|gitea|github)/workflows/[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.ya?ml')
+WORKFLOW_PATH_RE = re.compile(
+    r'\.(forgejo|gitea|github)/workflows/[A-Za-z0-9_][A-Za-z0-9._-]{0,127}\.(?:[Yy][Aa]?[Mm][Ll])',
+)
 
 STAGE_FILES = {
     'target-placement': (
@@ -279,7 +307,7 @@ def validate_baseline(baseline):
     )
 
 
-def validate_decisions(decisions, baseline, baseline_hash):
+def validate_decisions(decisions, baseline, baseline_hash, *, project=prepare.PROJECT):
     prepare.require(
         prepare.sha(baseline_hash) and decisions.get('sourceBaselineSha256') == baseline_hash,
         'unapproved-baseline-bytes',
@@ -316,6 +344,24 @@ def validate_decisions(decisions, baseline, baseline_hash):
         prepare.require(isinstance(same_host, dict), 'missing-same-host-exception-approval')
         prepare.require(prepare.identifier(same_host.get('approvalReference')), 'missing-same-host-approval-reference')
         prepare.require(prepare.sha(same_host.get('approvalDocumentSha256')), 'missing-same-host-approval-digest')
+        project_root = Path(project)
+        proposal_file = project_root / SAME_HOST_PROPOSAL_PATH
+        cur = project_root
+        proposal_symlink = False
+        for part in SAME_HOST_PROPOSAL_PATH.parts:
+            cur = cur / part
+            if cur.is_symlink():
+                proposal_symlink = True
+                break
+        try:
+            proposal_valid = (
+                not proposal_symlink
+                and proposal_file.is_file()
+                and same_host['approvalDocumentSha256'] == prepare.file_digest(proposal_file)
+            )
+        except OSError:
+            proposal_valid = False
+        prepare.require(proposal_valid, 'unapproved-same-host-exception-document')
         os_user = same_host.get('dedicatedOsUser')
         prepare.require(prepare.identifier(os_user) and os_user.lower() != 'root', 'invalid-same-host-os-user')
         prepare.require(
@@ -422,7 +468,96 @@ def _baseline_node_ips(baseline):
     return ips
 
 
-def validate_target_host_attestation(attestation, baseline, decisions):
+def _normalize_repo_key(repo_name):
+    """Normalize repository references such as Hexalith.Folders or hexalith/folders."""
+    prepare.require(isinstance(repo_name, str) and bool(repo_name.strip()), 'invalid-same-host-evaluation')
+    text = repo_name.strip().lower()
+    if '/' in text:
+        parts = text.split('/')
+        prepare.require(len(parts) == 2 and parts[0] == 'hexalith', 'unapproved-repo-org')
+        tail = parts[1]
+    else:
+        tail = text
+    if tail.startswith('hexalith.'):
+        tail = tail[len('hexalith.'):]
+    prepare.require(bool(tail), 'invalid-same-host-evaluation')
+    return tail
+
+
+def _index_same_host_evaluation(evaluation, *, max_captured_at=None):
+    prepare.require(
+        isinstance(evaluation, dict)
+        and type(evaluation.get('schemaVersion')) is int
+        and evaluation['schemaVersion'] == 1
+        and evaluation.get('story') == '4.3'
+        and isinstance(evaluation.get('repositories'), list)
+        and bool(evaluation['repositories']),
+        'invalid-same-host-evaluation',
+    )
+    prepare.no_sensitive_fields(evaluation)
+    eval_captured = prepare.timestamp(evaluation.get('capturedAt'))
+    if max_captured_at is not None:
+        prepare.require(eval_captured <= max_captured_at, 'same-host-evaluation-after-decisions')
+    summary = evaluation.get('summary')
+    if summary is not None:
+        prepare.require(isinstance(summary, dict), 'invalid-same-host-evaluation')
+        skipped = summary.get('skippedSymlinkedReferences')
+        if skipped is not None:
+            prepare.require(isinstance(skipped, list) and not skipped, 'incomplete-same-host-evaluation')
+    index = {}
+    seen_repo_keys = {}
+    for repo_entry in evaluation['repositories']:
+        prepare.require(isinstance(repo_entry, dict), 'invalid-same-host-evaluation')
+        repo_name = repo_entry.get('repository')
+        prepare.require(prepare.repo_ref(repo_name), 'invalid-same-host-evaluation')
+        norm_key = _normalize_repo_key(repo_name)
+        prepare.require(norm_key not in seen_repo_keys, 'ambiguous-same-host-evaluation-repo')
+        seen_repo_keys[norm_key] = repo_name
+        workflows = repo_entry.get('workflows')
+        prepare.require(isinstance(workflows, list), 'invalid-same-host-evaluation')
+        for wf in workflows:
+            prepare.require(isinstance(wf, dict), 'invalid-same-host-evaluation')
+            wf_path = wf.get('path')
+            wf_sha = wf.get('sha256')
+            blockers = wf.get('sameHostBlockers')
+            classification = wf.get('classification')
+            prepare.require(
+                isinstance(wf_path, str) and WORKFLOW_PATH_RE.fullmatch(wf_path) is not None and '..' not in wf_path
+                and prepare.sha(wf_sha)
+                and isinstance(blockers, list) and all(prepare.identifier(b) for b in blockers)
+                and isinstance(classification, str) and classification in VALID_SAME_HOST_CLASSIFICATIONS,
+                'invalid-same-host-evaluation',
+            )
+            key = (norm_key, wf_path)
+            prepare.require(key not in index, 'duplicate-same-host-evaluation-workflow')
+            index[key] = {
+                'sha256': wf_sha,
+                'classification': classification,
+                'sameHostBlockers': blockers,
+            }
+    return index
+
+
+def _load_same_host_evaluation(bundle_dir, project, expected_sha256):
+    eval_path = prepare.private_path(bundle_dir / 'same-host-job-evaluation.json', project, file=True)
+    try:
+        raw = eval_path.read_bytes()
+    except OSError:
+        raise prepare.EvidenceError('same-host-evaluation-unreadable') from None
+    actual_sha = prepare.digest(raw)
+    prepare.require(actual_sha == expected_sha256, 'same-host-evaluation-digest-mismatch')
+    try:
+        parsed = json.loads(raw, object_pairs_hook=prepare.unique_object, parse_constant=prepare.reject_constant)
+    except prepare.EvidenceError:
+        raise
+    except (ValueError, UnicodeError, RecursionError):
+        raise prepare.EvidenceError('invalid-json') from None
+    prepare.require(isinstance(parsed, dict), 'invalid-same-host-evaluation')
+    prepare.no_sensitive_fields(parsed)
+    return parsed, actual_sha
+
+
+def validate_target_host_attestation(attestation, baseline, decisions, *, same_host_evaluation=None):
     prepare.require(attestation.get('accepted') is True, 'target-attestation-not-accepted')
     prepare.require(
         prepare.timestamp(decisions['capturedAt']) <= prepare.timestamp(attestation['capturedAt']),
@@ -483,13 +618,30 @@ def validate_target_host_attestation(attestation, baseline, decisions):
         prepare.require(
             controls.get('dedicatedOsUser') == same_host['dedicatedOsUser']
             and type(controls.get('dedicatedOsUid')) is int
-            and controls['dedicatedOsUid'] > 0,
+            and 0 < controls['dedicatedOsUid'] < MAX_LINUX_UGID,
             'prohibited-root-runner-uid',
+        )
+        prepare.require(
+            type(controls.get('dedicatedOsGid')) is int and 0 < controls['dedicatedOsGid'] < MAX_LINUX_UGID,
+            'prohibited-root-runner-gid',
+        )
+        primary_group = controls.get('primaryGroup')
+        prepare.require(
+            prepare.identifier(primary_group)
+            and not primary_group.isdigit()
+            and primary_group.lower() not in PROHIBITED_SAME_HOST_GROUPS,
+            'prohibited-same-host-group-membership',
         )
         groups = controls.get('supplementaryGroups')
         prepare.require(
             isinstance(groups, list)
-            and all(prepare.identifier(g) and g.lower() not in PROHIBITED_SAME_HOST_GROUPS for g in groups),
+            and all(
+                prepare.identifier(g)
+                and not g.isdigit()
+                and g.lower() not in PROHIBITED_SAME_HOST_GROUPS
+                for g in groups
+            )
+            and len({g.lower() for g in groups}) == len(groups),
             'prohibited-same-host-group-membership',
         )
         prepare.require(
@@ -525,6 +677,10 @@ def validate_target_host_attestation(attestation, baseline, decisions):
             and allowlist.get('untrustedPullRequestsExcluded') is True,
             'invalid-same-host-workflow-allowlist',
         )
+        eval_index = _index_same_host_evaluation(
+            same_host_evaluation,
+            max_captured_at=prepare.timestamp(decisions['capturedAt']),
+        )
         allowed_entries = allowlist.get('allowedWorkflows')
         prepare.require(isinstance(allowed_entries, list) and bool(allowed_entries), 'empty-same-host-workflow-allowlist')
         allowlisted_repos = set()
@@ -539,11 +695,20 @@ def validate_target_host_attestation(attestation, baseline, decisions):
                 and prepare.sha(wf.get('sha256')),
                 'invalid-same-host-workflow-allowlist',
             )
-            key = (repo, wf_path)
+            norm_repo = _normalize_repo_key(repo)
+            key = (norm_repo, wf_path)
             prepare.require(key not in seen_workflow_keys, 'duplicate-allowlisted-workflow')
             seen_workflow_keys.add(key)
             blockers = wf.get('blockedCapabilities')
             prepare.require(isinstance(blockers, list) and not blockers, 'prohibited-blocked-workflow-admitted')
+            eval_entry = eval_index.get(key)
+            prepare.require(eval_entry is not None, 'workflow-not-in-same-host-evaluation')
+            prepare.require(
+                eval_entry['classification'] in ALLOWLISTABLE_SAME_HOST_CLASSIFICATIONS
+                and not eval_entry['sameHostBlockers'],
+                'workflow-blocked-in-same-host-evaluation',
+            )
+            prepare.require(eval_entry['sha256'] == wf['sha256'], 'workflow-sha-mismatch-with-evaluation')
             allowlisted_repos.add(repo)
         matrix_repos = {item['repository'] for item in decisions['approvedJobMatrix']}
         prepare.require(matrix_repos <= allowlisted_repos, 'matrix-repo-not-in-workflow-allowlist')
@@ -772,11 +937,29 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
     prepare.require(baseline_ips <= node_targets, 'baseline-cluster-node-missing-from-routes')
     placement_mode = decisions.get('placementMode', 'separate-host')
     if placement_mode == 'same-host-rootless':
-        has_loopback = any(
-            _extract_ip_or_none(entry['target']) in LOOPBACK_IPS
+        api_ports = {
+            entry['port']
             for entry in concrete_routes.values()
-        )
-        prepare.require(has_loopback, 'missing-same-host-loopback-route')
+            if entry['category'] == 'control-plane-endpoint'
+            and entry['mechanism'] in probe_isolation.DIRECT_MECHANISMS
+            and entry.get('proxyUrl') is None
+        }
+        prepare.require(bool(api_ports), 'missing-same-host-node-ip-api-route')
+        direct_node_api_ips = {
+            ip
+            for entry in concrete_routes.values()
+            if entry['category'] in API_ROUTE_CATEGORIES
+            and entry['mechanism'] in probe_isolation.DIRECT_MECHANISMS
+            and entry.get('proxyUrl') is None
+            and entry['port'] in api_ports
+            and (ip := _extract_ip_or_none(entry['target'])) is not None
+        }
+        prepare.require(baseline_ips <= direct_node_api_ips, 'missing-same-host-node-ip-api-route')
+        required_loopbacks = {
+            '127.0.0.1' if ipaddress.ip_address(bip).version == 4 else '::1'
+            for bip in baseline_ips
+        }
+        prepare.require(required_loopbacks <= direct_node_api_ips, 'missing-same-host-loopback-route')
 
     val_runs = {
         run['jobId']: run
@@ -824,10 +1007,12 @@ def validate_cluster_isolation_proof(proof, baseline, decisions, attestation, ma
 
 def _validate_job_runs(runs, decisions, host_id, runner_id, *,
                        expected_labels, forbidden_labels, normal_trigger_required,
+                       placement_mode='separate-host', allowed_workflows=None,
                        not_before=None, not_after=None):
     prepare.require(isinstance(runs, list) and bool(runs), 'missing-job-matrix-runs')
     expected_repos = {item['repository']: item for item in decisions['approvedJobMatrix']}
     covered_repos = set()
+    covered_workflows = set()
     seen_jobs = set()
     min_start = None
     max_finish = None
@@ -844,6 +1029,20 @@ def _validate_job_runs(runs, decisions, host_id, runner_id, *,
             run.get('hostId') == host_id and run.get('runnerInstanceId') == runner_id,
             'job-runner-identity-mismatch',
         )
+        prepare.require(run.get('placementMode') == placement_mode, 'job-run-placement-mode-mismatch')
+        if placement_mode == 'same-host-rootless':
+            wf_path = run.get('workflowPath')
+            wf_sha = run.get('workflowSha256')
+            prepare.require(
+                isinstance(allowed_workflows, dict)
+                and isinstance(wf_path, str)
+                and prepare.sha(wf_sha)
+                and (repo, wf_path) in allowed_workflows
+                and wf_sha == allowed_workflows[(repo, wf_path)],
+                'job-workflow-not-allowlisted',
+            )
+            prepare.require(run.get('untrustedPullRequest') is False, 'untrusted-pr-trigger-admitted')
+            covered_workflows.add((repo, wf_path))
         commit_sha = run.get('commitSha')
         prepare.require(
             isinstance(commit_sha, str) and GIT_SHA_RE.fullmatch(commit_sha) is not None,
@@ -870,6 +1069,8 @@ def _validate_job_runs(runs, decisions, host_id, runner_id, *,
             prepare.require(trigger in NORMAL_TRIGGERS, 'non-normal-forgejo-trigger')
         else:
             prepare.require(prepare.identifier(trigger), 'missing-job-trigger')
+        if placement_mode == 'same-host-rootless':
+            prepare.require(trigger.lower() not in FORBIDDEN_SAME_HOST_TRIGGERS, 'untrusted-pr-trigger-admitted')
 
         prepare.require(run.get('outcome') == 'pass', 'job-matrix-run-failed')
         steps = run.get('steps')
@@ -883,15 +1084,40 @@ def _validate_job_runs(runs, decisions, host_id, runner_id, *,
         )
         covered_repos.add(repo)
     prepare.require(set(expected_repos) <= covered_repos, 'incomplete-approved-job-matrix-coverage')
+    if placement_mode == 'same-host-rootless':
+        expected_workflows = {k for k in allowed_workflows if k[0] in expected_repos}
+        prepare.require(expected_workflows <= covered_workflows, 'incomplete-allowlisted-workflow-coverage')
     return seen_jobs, min_start, max_finish
 
 
 def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at,
+                        attestation=None,
                         require_normal_triggers=False, require_post_removal=False,
                         val_not_after=None, quiesced_at=None, normal_not_after=None,
                         removal_finished_at=None, removal_captured_at=None):
     prepare.require(matrix.get('accepted') is True, 'job-matrix-not-accepted')
     captured_at = prepare.timestamp(matrix['capturedAt'])
+    placement_mode = decisions.get('placementMode', 'separate-host')
+    prepare.require(matrix.get('placementMode') == placement_mode, 'job-matrix-placement-mode-mismatch')
+    allowed_workflows = None
+    if placement_mode == 'same-host-rootless':
+        prepare.require(isinstance(attestation, dict), 'missing-same-host-rootless-controls')
+        controls = attestation.get('sameHostRootlessControls')
+        prepare.require(isinstance(controls, dict), 'missing-same-host-rootless-controls')
+        wf_allowlist = controls.get('workflowAllowlist')
+        prepare.require(isinstance(wf_allowlist, dict), 'invalid-same-host-workflow-allowlist')
+        allowlist = wf_allowlist.get('allowedWorkflows')
+        prepare.require(isinstance(allowlist, list) and bool(allowlist), 'empty-same-host-workflow-allowlist')
+        allowed_workflows = {}
+        for wf in allowlist:
+            prepare.require(
+                isinstance(wf, dict)
+                and isinstance(wf.get('repository'), str)
+                and isinstance(wf.get('workflowPath'), str)
+                and prepare.sha(wf.get('sha256')),
+                'invalid-same-host-workflow-allowlist',
+            )
+            allowed_workflows[(wf['repository'], wf['workflowPath'])] = wf['sha256']
     prepare.require(matrix.get('hostId') == decisions['targetHostId'], 'job-matrix-host-mismatch')
     prepare.require(
         matrix.get('runnerInstanceId') == isolation['runnerInstanceId'],
@@ -905,6 +1131,8 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
         expected_labels=[decisions['validationLabel']],
         forbidden_labels=decisions['productionLabels'],
         normal_trigger_required=False,
+        placement_mode=placement_mode,
+        allowed_workflows=allowed_workflows,
         not_before=attestation_captured_at,
         not_after=min(captured_at, val_not_after or captured_at),
     )
@@ -918,6 +1146,8 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
             expected_labels=decisions['productionLabels'],
             forbidden_labels=[decisions['validationLabel']],
             normal_trigger_required=True,
+            placement_mode=placement_mode,
+            allowed_workflows=allowed_workflows,
             not_before=quiesced_at,
             not_after=min(captured_at, normal_not_after or captured_at),
         )
@@ -932,6 +1162,8 @@ def validate_job_matrix(matrix, decisions, isolation, *, attestation_captured_at
             expected_labels=decisions['productionLabels'],
             forbidden_labels=[decisions['validationLabel']],
             normal_trigger_required=True,
+            placement_mode=placement_mode,
+            allowed_workflows=allowed_workflows,
             not_before=removal_finished_at,
             not_after=min(captured_at, removal_captured_at or captured_at),
         )
@@ -1337,11 +1569,23 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
             attestation = records['target-host-attestation.json']
 
             validate_baseline(baseline)
-            validate_decisions(decisions, baseline, hashes['source-baseline.json'])
+            validate_decisions(decisions, baseline, hashes['source-baseline.json'], project=project)
             approved_ops = set(decisions['operatorIds'])
             for rec in records.values():
                 prepare.require(rec.get('operator') in approved_ops, 'unapproved-record-operator')
-            validate_target_host_attestation(attestation, baseline, decisions)
+            same_host_evaluation = None
+            if decisions.get('placementMode', 'separate-host') == 'same-host-rootless':
+                same_host_evaluation, eval_hash = _load_same_host_evaluation(
+                    bundle_dir, project, decisions['sameHostException']['workflowEvaluationSha256'],
+                )
+                prepare.require(
+                    prepare.timestamp(same_host_evaluation.get('capturedAt')) <= start_clock,
+                    'stale-or-future-evidence',
+                )
+                hashes['same-host-job-evaluation.json'] = eval_hash
+            validate_target_host_attestation(
+                attestation, baseline, decisions, same_host_evaluation=same_host_evaluation,
+            )
             att_captured = prepare.timestamp(attestation['capturedAt'])
 
             if stage in ('pre-cutover', 'post-cutover', 'final'):
@@ -1352,6 +1596,7 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
                     validate_job_matrix(
                         matrix, decisions, isolation,
                         attestation_captured_at=att_captured,
+                        attestation=attestation,
                     )
                     validate_cluster_isolation_proof(isolation, baseline, decisions, attestation, matrix)
                 elif stage == 'post-cutover':
@@ -1366,6 +1611,7 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
                     validate_job_matrix(
                         matrix, decisions, isolation,
                         attestation_captured_at=att_captured,
+                        attestation=attestation,
                         require_normal_triggers=True,
                         val_not_after=prepare.timestamp(cp_disable['collectionStartedAt']),
                         quiesced_at=cp_clock,
@@ -1392,6 +1638,7 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
                     validate_job_matrix(
                         matrix, decisions, isolation,
                         attestation_captured_at=att_captured,
+                        attestation=attestation,
                         require_normal_triggers=True,
                         require_post_removal=True,
                         val_not_after=disabled_at,
@@ -1406,7 +1653,7 @@ def check_bundle(*, bundle_dir, stage, allowed_signers, principal, ssh_keygen,
                         removal_finished_at=ns_checked,
                     )
                     validate_final_result(result, records, hashes, principal)
-        except (ValueError, KeyError, TypeError) as err:
+        except (ValueError, KeyError, TypeError, OSError, UnicodeError, RecursionError) as err:
             condition = str(err) if isinstance(err, prepare.EvidenceError) else 'incomplete-evidence-schema'
             failures.append({'condition': condition})
 
