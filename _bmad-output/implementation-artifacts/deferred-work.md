@@ -3210,3 +3210,11 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md`
   summary: Check whether synchronous lifecycle CLI calls can leave descendants after a timeout and add process-group teardown where supported.
   evidence: Group A follow-up GA-BH-5 is unverified for the pinned CLI. A disposable process-tree fixture tied to a supported auxiliary command would show whether the direct subprocess exiting can leave active descendants.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md`
+  summary: Story 3.8 slice 2 — implement Contracts-declared actor-property validation against JWT `sub` and originating-surface attestation with cross-module hop surface enforcement in `Hexalith.EventStore`.
+  evidence: Split from Story 3.8 slice 1 under maintainer decision `1A + 2B + 3A` because `Hexalith.EventStore` `5.8.0` (`d118c1f86`) lacks Contracts actor-property metadata and originating-surface attestation, which require an upstream EventStore contract/runtime change and release before Platform pinning.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md`
+  summary: Story 3.8 slice 3 — add a confidential `ui`-class client to Platform's realm contract, prove surface-class denial for every mapped client directly and across one cross-module hop (including confidential-client audience tokens and exchanged-token replay to internal hosts), and verify live local McpCli CLI and stdio MCP execution/refusal against the complete 7-module Platform environment once McpCli and EventStore releases are pinned.
+  evidence: Split from Story 3.8 slice 1 under maintainer decision `1A + 2B + 3A` so `Hexalith.McpCli`'s connected execution gate and actor/surface refusal contract stabilize upstream and converge with Story 3.7 slices 2–3 and EventStore slice 2 before Platform tuple pinning and live verification.
