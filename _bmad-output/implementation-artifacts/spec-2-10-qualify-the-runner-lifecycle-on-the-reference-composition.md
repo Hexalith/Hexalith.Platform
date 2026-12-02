@@ -2,7 +2,7 @@
 title: '2.10 Qualify the runner lifecycle on the reference composition'
 type: 'feature'
 created: '2026-11-18'
-status: 'done'
+status: 'in-progress'
 route: 'dispatch'
 baseline_commit: 'a2d746475d77202ddd31d09980857eba9bf6b157'
 review_loop_iteration: 0
@@ -128,6 +128,44 @@ A row whose expectation fails is recorded as `failed`, with its diagnostic ids. 
 - [ ] Once the local reference scenarios and the required CI evidence pass, record Platform tool acceptance and pin the released version in Platform and Parties under Story 2.14's version compatibility rule.
 
 The original Story 2.8 runs supply both hosted cancellation cases. Each new candidate merge or release decision requires a fresh qualifying run under the [candidate evidence and attachment policy v1](../../docs/contracts/candidate-and-attachment-policy-v1.md).
+
+### Review Findings
+
+- [ ] [Review][Patch] Record `listedAtExit` (bool), `cleanupAtExit`, and `leftoversAtExit` in `summarize()` and verify them on non-retained scenarios with backward-compatible key-absence handling (`blind-hunter`) [`eng/lifecycle-qualification/scenarios.py:195-201, 224-281, 1001-1016`]
+- [ ] [Review][Patch] Isolate `Driver.tool()` in its own session (`start_new_session=True`) and unblock only `_SIGNALS` so terminal `SIGINT`/`SIGHUP` cannot kill `down` mid-cleanup (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:37-39, 457-461`]
+- [ ] [Review][Patch] Guard `isinstance(state, dict)` in `Driver.bind_reported_owner()` so non-dict state JSON cannot raise `AttributeError` inside `_release()` before the `down` loop (`blind-hunter+edge-case-hunter+verification-gap`) [`eng/lifecycle-qualification/scenarios.py:522-527`]
+- [ ] [Review][Patch] Guard `Driver.sigint()` against already-exited processes (`poll() is not None`) and `ProcessLookupError` to prevent signaling a reaped/recycled PID (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:694-695`]
+- [ ] [Review][Patch] Update `eng/lifecycle-qualification/README.md` to reflect the frozen 2026-12-01 Story 2.10 waiver (`6.10.0` on local `../parties` branch `qual/2-10-cli-6-10-0`) instead of requiring latest-released CLI and Platform gitlink (`acceptance-auditor`) [`eng/lifecycle-qualification/README.md:8-10, 32-42`]
+- [ ] [Review][Patch] Enforce AC 1 fields in `verdict()`: `sourceRevision`, `startup.effectiveSeconds == 600` and numeric `actualDurationSeconds >= 0` across all issued runs, shared `environmentId` on `attached`/`expiring` runs, and `firstOutcomeStable` on all issued runs (`acceptance-auditor+blind-hunter`) [`eng/lifecycle-qualification/scenarios.py:204-208, 316-338`]
+- [ ] [Review][Patch] Handle `KeyboardInterrupt` in `main()` so interrupted campaigns write `summary.json`/`README.md`, report residue/errors, return 130, and keep `_SIGNALS` masked through `residue()` and `CONTROLS` cleanup (`blind-hunter`) [`eng/lifecycle-qualification/scenarios.py:1040-1088`]
+- [ ] [Review][Patch] Register hold-only, refusal-bypass, and pre-admission attached run IDs in `self.ids` so leaked holds are detected by `residue()` and cleaned from `CONTROLS` (`blind-hunter`) [`eng/lifecycle-qualification/scenarios.py:595-605, 763-795, 856-881, 915-918`]
+- [ ] [Review][Patch] Include `firstAttempt['runs']` in `main()`'s `issued_runs` identity validation and emit `flaky` in the progress stdout line (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:1052-1075`]
+- [ ] [Review][Patch] Surface non-zero cleanup residue in `render()`, render `None` leftovers for `not-run` rows, and format non-single `contentIdentity` cleanly (`blind-hunter`) [`eng/lifecycle-qualification/scenarios.py:341-364, 1078`]
+- [ ] [Review][Patch] Compare `toolVersion` case-insensitively in `verdict()` and `main()` to match `Driver.preflight()`'s prerelease normalization (`edge-case-hunter+verification-gap`) [`eng/lifecycle-qualification/scenarios.py:324-325, 403, 422, 1074`]
+- [ ] [Review][Patch] Fix 2-column tab parsing in `Driver.foreign()` so `State` is not swapped into `run_label` (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:644-647`]
+- [ ] [Review][Patch] Guard `isinstance(..., dict)` on `state.get('executionContext')` in `Driver.discover()` so malformed state files cannot crash `_release()` (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:538-541`]
+- [ ] [Review][Patch] Guard `isinstance(state, dict)` in `Driver.pause()` polling to avoid `AttributeError` on non-dict state JSON (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:699-702`]
+- [ ] [Review][Patch] Validate `attachments.json` list/dict structure and non-empty `environmentId`/`originalAttachmentRequestId` in `Driver.attachments()` / `Driver.attached()` (`blind-hunter+edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:589-605`]
+- [ ] [Review][Patch] Validate `attachedRunIds` and `failureRunIds` are `None` or `list` in `Driver.listing()` so malformed inventory raises `InventoryFailure` instead of uncaught `TypeError` (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:629-633, 649-653, 994`]
+- [ ] [Review][Patch] Guard `rule_ids()` and `reasons()` against non-dict `outcome`, non-list `diagnostics`, and non-string/unhashable `ruleId`/`field` values (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:115-122`]
+- [ ] [Review][Patch] Fix broken pre-`SIGKILL` discovery-and-bind test in `test_scenarios.py` so `fake_discover` returns a state dict before `SIGKILL` with empty stdout (`blind-hunter+verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:633-690`]
+- [ ] [Review][Patch] Fix broken `failure_then_cancellation` test to exercise nonzero `second_code` with a valid matching attachment and assert `attachmentUnchanged` (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:1064-1077`]
+- [ ] [Review][Patch] Assert `Driver.owner_finish_hold()` emits `refusalExitCode` and fails `_refused_owner_passed()` on exit-0 bypass (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:1079-1094`]
+- [ ] [Review][Patch] Add valid ISO-8601 before/equal/after timestamp tests for `utc()` and `Driver.owner_cancel_attached()` `withdrawnBeforeTeardown` (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:1029-1041`]
+- [ ] [Review][Patch] Add unmocked unit tests for `Driver.release()` signal masking and `Driver.tool()` `subprocess.run` invocation (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:633-729`]
+- [ ] [Review][Patch] Add `Driver.discover()` unit tests for `appHostProcessId` process-group fallback and multi-match ambiguity refusal (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:458-476`]
+- [ ] [Review][Patch] Add unit tests for `Driver.attached()` post-admission binding (`owner=False`), `Driver.collision()`, and `Driver.listing(run_id=...)` (`verification-gap`) [`eng/lifecycle-qualification/test_scenarios.py:426-438, 832-843`]
+- [ ] [Review][Patch] Guard `round(actual, 1)` in `render()` against non-numeric or boolean `actualDurationSeconds` (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:351-355`]
+- [ ] [Review][Patch] Reject Python `bool` (`False == 0`) in `_is()`, `_clean()`, and `_startup()` numeric checks (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:187-208`]
+- [ ] [Review][Patch] Avoid trailing `os.pathsep` in `Driver.__init__` when `PATH` is unset or empty (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:374`]
+- [ ] [Review][Patch] Handle a pre-existing file or symlink at `work / 'prepared'` in `main()` instead of calling `shutil.rmtree` unconditionally (`edge-case-hunter`) [`eng/lifecycle-qualification/scenarios.py:1037-1038`]
+
+**Rejected:**
+- `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:218-221, 902-927`) — `low`: waiting on `ready(expiring)` inside a 45 s hold adds timing fragility beyond the spec matrix (already rejected as `BH-7`), and `facts['hold'] is None` is unreachable because `attached_failure_expiry()` always stores a dict.
+- `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:960-965, 980-988`) — `low`: `observe()` calling `close()` after `release()` is redundant only on already-failed error rows (`verdict()` short-circuits on `error` and `down` is idempotent; already rejected as `BH-10`/`BH2-3`).
+- `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:767-788`) — `low`: calling `os.killpg` on already-reaped leader PIDs risks signaling a recycled PGID, and sequential `proc.wait(180)` only matters when multiple processes hang simultaneously during teardown.
+- `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:383-455, 1027-1085`) — `low`: `--skip-prepare` is a local debugging flag (`BH2-12`), Dapr/Aspire probing belongs to the CLI, and extra preflight/evidence-overwrite guards add complexity beyond spec.
+- `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:195-215`, `test_scenarios.py:505-514`) — `low`: key-absence carve-outs for `downExitCode`/`refusalExitCode` intentionally preserve compatibility with committed `local-6-10-0-20261201/summary.json`; regression risk is covered by the `owner_finish_hold` `refusalExitCode` test patch.
 
 ## Implementation Notes
 

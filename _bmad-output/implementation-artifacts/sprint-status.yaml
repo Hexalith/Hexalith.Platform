@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 12-02-2026 00:45
+last_updated: 12-02-2026 01:23
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -116,7 +116,8 @@ development_status:
   #   passed on first attempt (zero retries, zero residue, foreign.unchanged=true) in evidence/2-10/local-6-10-0-20261201/.
   #   Step 4 three-layer review complete (42 findings triaged; all accepted patches applied; 34/34 driver tests pass).
   #   Remaining CI evidence and Platform-accepted tool record wait for Story 2.14 and CiCd story 21.
-  2-10-qualify-the-runner-lifecycle-on-the-reference-composition: review
+  # 2026-12-02 (Group A code review): 1 decision resolved (record listedAtExit/cleanupAtExit/leftoversAtExit), 28 patches left as action items in spec, 0 deferred, 5 rejected; Group B (evidence & spec) and Group C (legacy deletions) remain for follow-up runs.
+  2-10-qualify-the-runner-lifecycle-on-the-reference-composition: in-progress
   # 2026-11-10 user decision: takes over attached-test-execution-and-expiry-enforcement plus 2.10's missing producers.
   # 2026-11-10: parts 1-2 done (supervised attached suites and lifecycle observations); part 3 (Parties qualification caller) remains open in deferred-work.md.
   # 2026-11-10: part 2 code review pass 2 applied 15 patches in the Builds worktree as Builds 4ce510b2 on feat/2-11-lifecycle-reporting (pushed); 298/298 affected, full assembly 0 failures.
