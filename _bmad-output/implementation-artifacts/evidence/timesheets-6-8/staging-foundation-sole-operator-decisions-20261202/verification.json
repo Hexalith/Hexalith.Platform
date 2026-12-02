@@ -5,6 +5,10 @@
   "clusterMutationPerformed": false,
   "firstStageManifestRendered": false,
   "foundationLiveAcceptance": false,
+  "node1ReadOnlyStorageObservation": {
+    "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/node1-storage-observation.json",
+    "sha256": "1a0c0bb417df0b4d39e2cc54d9dd1a39b33de95d50ed946cca1917aff2efa0e2"
+  },
   "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
   "probeImageLocalQualification": {
     "image": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
@@ -21,11 +25,10 @@
     "assessExit": 2,
     "manifestDirectoryCreated": false,
     "planExit": 2,
-    "refusalCountAfterExpiry": 12,
-    "refusalCountInWindow": 11,
+    "refusalCountAfterExpiry": 11,
+    "refusalCountInWindow": 10,
     "remainingProblems": [
       "storage.backingDevice: required non-placeholder str",
-      "storage.productionBackingDevice: required non-placeholder str",
       "storage.compatibilityEvidence: required local evidence object with path and sha256 (unverified provenance only)",
       "storage.encryptionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
       "storage.custodyEvidence: required local evidence object with path and sha256 (unverified provenance only)",

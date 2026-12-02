@@ -209,7 +209,7 @@
       "prjquota"
     ],
     "parameters": {},
-    "productionBackingDevice": null,
+    "productionBackingDevice": "/dev/nvme1n1p1",
     "productionBasePath": "/var/openebs/local",
     "productionStorageClassName": "openebs-hostpath-retain",
     "projectQuota": {
@@ -228,22 +228,22 @@
     "volumeBindingMode": "WaitForFirstConsumer"
   },
   "target": {
-    "attemptId": "ts68-dec-20261201t235810z",
+    "attemptId": "ts68-dec-20261202t075452z",
     "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
     "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
     "context": "jpiquot@local",
     "credentialPublicIdentitySha256": "fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00",
-    "expiresAt": "2026-12-02T00:13:10Z",
+    "expiresAt": "2026-12-02T08:09:52Z",
     "identityEvidence": {
       "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/target-observation.json",
-      "sha256": "7848ea0efcedbea2c8764d1c2ea5946daf21927b6b6ccdda0caa0dbf2608fdb7"
+      "sha256": "6f9be57b3c8ca89c7f707cf5ac59d1f8528fdeb9d7d842fa46b764600f75d096"
     },
     "kubectl": {
       "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
       "sha256": "629d3f410e09bf49b64ae7079f7f0bda1191efed311f7d37fdbab0ad5b0ec2b7",
       "version": "v1.36.1"
     },
-    "observedAt": "2026-12-01T23:58:10Z",
+    "observedAt": "2026-12-02T07:54:52Z",
     "server": "https://192.168.1.30:6443"
   }
 }

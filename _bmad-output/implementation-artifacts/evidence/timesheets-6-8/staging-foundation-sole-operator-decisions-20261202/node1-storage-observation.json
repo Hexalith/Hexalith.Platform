@@ -1,0 +1,96 @@
+{
+  "disks": [
+    {
+      "device": "/dev/nvme0n1",
+      "model": "Samsung SSD 970 EVO Plus 1TB",
+      "role": "OS root (/dev/nvme0n1p2 ext4, 843 GB free) + /boot/efi",
+      "size": "931.5G",
+      "transport": "nvme"
+    },
+    {
+      "device": "/dev/nvme1n1",
+      "model": "Samsung SSD 970 EVO Plus 1TB",
+      "role": "Production OpenEBS (/dev/nvme1n1p1 ext4 -> /var/openebs/local, 927.6 GB free)",
+      "size": "931.5G",
+      "transport": "nvme"
+    },
+    {
+      "device": "/dev/nvme2n1",
+      "model": "Samsung SSD 970 EVO Plus 1TB",
+      "role": "/dev/nvme2n1p1 ext4 mounted at /var/backups/kube-migration (507,904 bytes used, 983.3 GB free)",
+      "size": "931.5G",
+      "transport": "nvme"
+    },
+    {
+      "device": "/dev/sda",
+      "model": "ST2000DM008-2FR102",
+      "role": "unmounted ntfs",
+      "size": "1.8T",
+      "transport": "sata"
+    },
+    {
+      "device": "/dev/sdb",
+      "model": "ST2000DM008-2FR102",
+      "role": "unmounted ntfs",
+      "size": "1.8T",
+      "transport": "sata"
+    },
+    {
+      "device": "/dev/sdc",
+      "model": "ST2000DM008-2FR102",
+      "role": "unmounted ntfs",
+      "size": "1.8T",
+      "transport": "sata"
+    },
+    {
+      "device": "/dev/sdd",
+      "model": "ST2000DM008-2FR102",
+      "role": "unmounted ntfs",
+      "size": "1.8T",
+      "transport": "sata"
+    }
+  ],
+  "host": {
+    "hostname": "node1",
+    "kernel": "7.0.0-34-generic",
+    "kernelModulesAvailable": {
+      "dm-crypt": true,
+      "xfs": true
+    },
+    "os": "Ubuntu 24.04.3 LTS",
+    "servicesActive": {
+      "containerd": "active",
+      "etcd": "active",
+      "kubelet": "active"
+    },
+    "userlandTools": {
+      "cryptsetup": "missing",
+      "etcdctl": "/usr/local/bin/etcdctl",
+      "kubeadm": "/usr/local/bin/kubeadm",
+      "kubelet": "/usr/local/bin/kubelet",
+      "losetup": "/usr/sbin/losetup",
+      "mkfs.xfs": "missing",
+      "xfs_quota": "missing"
+    }
+  },
+  "hostMutationPerformed": false,
+  "kind": "node1-read-only-storage-and-host-observation-v1",
+  "observedAt": "2026-12-02T07:54:45Z",
+  "productionOpenEbsMapping": {
+    "availableBytes": 927579963392,
+    "backingDevice": "/dev/nvme1n1p1",
+    "basePath": "/var/openebs/local",
+    "fstype": "ext4",
+    "sizeBytes": 983349346304,
+    "sourceSubpath": "/baremetal-openebs",
+    "underlyingMount": "/var/lib/libvirt/images/kube-green",
+    "usedBytes": 55752605696
+  },
+  "ssh": {
+    "clientKeyPublicFingerprint": "SHA256:yYjuKNqAYexlvmjRcq5mBuUYILzW2oijvf4PZHKTNyk",
+    "host": "192.168.1.30",
+    "hostKeyEd25519Fingerprint": "SHA256:cC09u9n08cO/+GKfx4TL6xMuFHQUiQXm3UFaF3TWFGw",
+    "sudoNopasswd": false,
+    "username": "jpiquot"
+  }
+}

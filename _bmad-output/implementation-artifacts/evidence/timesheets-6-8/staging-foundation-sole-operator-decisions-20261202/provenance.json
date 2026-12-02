@@ -5,11 +5,15 @@
     "sha256": "e56925303796e872a03e9f4eb35600c42f035369af5f1deca86af2e182243f5d"
   },
   "kind": "timesheets-6-8-sole-operator-decisions-provenance-v1",
-  "newlyResolvedFieldsCount": 28,
+  "newlyResolvedFieldsCount": 29,
   "ownerDecisionRecords": {
     "networkFlowReviewApproval": {
       "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/network-flow-review-approval.md",
       "sha256": "ea40bf117d9f0d64192ee54bb0c70dd22a3411287149c3b684ca08f41efa8e39"
+    },
+    "node1StorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/node1-storage-observation.json",
+      "sha256": "1a0c0bb417df0b4d39e2cc54d9dd1a39b33de95d50ed946cca1917aff2efa0e2"
     },
     "probeImageQualification": {
       "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification.json",
@@ -33,7 +37,7 @@
     }
   },
   "platformHead": "d7df5ae2dd226378a91d9f46ad83bc1bbeb3402d",
-  "remainingSubstantiveRefusalsCount": 11,
+  "remainingSubstantiveRefusalsCount": 10,
   "secureLocalCredentialReferences": {
     "inventoryReadOnlyContext": "~/.kube/config (context jpiquot@local; public cert SHA-256 fe03137074838e0331196425e1f009838c147ebfb3abaf30c0f594d2269e6e00)",
     "plannedStageKubeconfigDirectory": "~/.config/hexalith-staging-foundation/ (mode 0700/0600 outside repo; certs pending)",
@@ -45,7 +49,7 @@
   },
   "updatedInputs": {
     "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/candidate.sole-operator.inputs.json",
-    "sha256": "a013ef1f52f011918298290307eeab3fe7bca783e69a5ee5ae0b63b3a6fc5582"
+    "sha256": "651667d621c5e7a49e1c89b0cf1afbcd465187a96cd3e760610f680b54685440"
   },
   "userInstruction": "apply recommended (2026-12-02)"
 }

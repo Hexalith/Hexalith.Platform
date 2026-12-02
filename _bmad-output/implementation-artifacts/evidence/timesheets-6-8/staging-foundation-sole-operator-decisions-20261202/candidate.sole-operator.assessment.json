@@ -51,7 +51,6 @@
   "parentStoryStatus": "in-progress",
   "problems": [
     "storage.backingDevice: required non-placeholder str",
-    "storage.productionBackingDevice: required non-placeholder str",
     "storage.compatibilityEvidence: required local evidence object with path and sha256 (unverified provenance only)",
     "storage.encryptionEvidence: required local evidence object with path and sha256 (unverified provenance only)",
     "storage.custodyEvidence: required local evidence object with path and sha256 (unverified provenance only)",
