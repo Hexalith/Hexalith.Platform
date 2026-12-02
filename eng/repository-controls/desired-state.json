@@ -48,7 +48,7 @@
         "target": "tag",
         "enforcement": "active",
         "bypass_actors": [{"actor_id": 6775094, "actor_type": "User", "bypass_mode": "always"}],
-        "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
+        "conditions": {"ref_name": {"include": ["~ALL"], "exclude": ["refs/tags/v[0-9]*"]}},
         "rules": [{"type": "creation"}]
       },
       {
@@ -66,7 +66,11 @@
     "full_name": "Hexalith/Hexalith.Builds",
     "id": 952945989,
     "ruleset_id": 19196298,
-    "bypass_actors": [{"actor_id": 6775094, "actor_type": "User", "bypass_mode": "always"}]
+    "bypass_actors": [{"actor_id": 6775094, "actor_type": "User", "bypass_mode": "always"}],
+    "allowed_bypass_actors": [
+      [],
+      [{"actor_id": 6775094, "actor_type": "User", "bypass_mode": "always"}]
+    ]
   },
   "private_repositories": [
     {"name": "Hexalith.Operations", "full_name": "Hexalith/Hexalith.Operations"},

@@ -114,7 +114,8 @@ class PolicyTests(unittest.TestCase):
 
     def test_tag_creation_bypass_is_separate_from_immutability(self):
         create, immutable = self.policy["platform"]["rulesets"][1:]
-        self.assertEqual(create["conditions"]["ref_name"], {"include": ["~ALL"], "exclude": []})
+        self.assertEqual(create["conditions"]["ref_name"], {"include": ["~ALL"], "exclude": ["refs/tags/v[0-9]*"]})
+        self.assertEqual(immutable["conditions"]["ref_name"], {"include": ["~ALL"], "exclude": []})
         self.assertEqual({r["type"] for r in create["rules"]}, {"creation"})
         self.assertEqual({r["type"] for r in immutable["rules"]}, {"update", "deletion"})
         self.assertEqual(create["bypass_actors"], self.policy["builds"]["bypass_actors"])
@@ -513,6 +514,79 @@ class PolicyTests(unittest.TestCase):
         detail["rules"].reverse()
         detail["rules"][0]["parameters"]["allowed_merge_methods"] = ["merge", "squash", "rebase"]
         self.assertEqual(self.verify()["verification_result"], "pass")
+
+    def test_builds_empty_bypass_is_allowed_and_preserved_by_propose(self):
+        self.item("Builds.main_ruleset_detail")["data"]["bypass_actors"] = []
+        self.assertEqual(self.verify()["verification_result"], "pass")
+        proposal = controls.propose(self.discovery, self.policy)
+        payload = next(c["payload"] for c in proposal["changes"] if c["id"] == "builds-administrator-bypass")
+        self.assertEqual(payload["bypass_actors"], [])
+        self.item("Builds.main_ruleset_detail")["data"]["bypass_actors"] = [{"actor_id": 183023925, "actor_type": "User", "bypass_mode": "always"}]
+        self.assertIn("builds-settings-or-checks-changed", self.conditions(self.verify()))
+
+    def test_app_403_requires_fresh_bound_ui_attestation_and_selected_selection(self):
+        app = self.item("organization_installations")["data"]["installations"][1]
+        app_id = str(app["id"])
+        self.item(f"installation.{app_id}.repositories").update(
+            exit_code=1, data=None, error={"condition": "api-observation-unavailable", "status": 403},
+            pagination={"complete": False, "page_count": 1})
+        self.assertEqual(self.verify()["verification_result"], "blocked")
+        self.custody["ui_attestations"] = {
+            "app_exclusions": {
+                app_id: {
+                    "repository_selection": "selected",
+                    "existing_repository_access_preserved": True,
+                    "excluded_private_repository_ids": [10000, 10001],
+                    "evidence_reference": "github-ui-installation-check",
+                    "evidence_sha256": "2" * 64,
+                }
+            }
+        }
+        self.assertEqual(self.verify()["verification_result"], "pass")
+        self.custody["ui_attestations"]["app_exclusions"][app_id]["excluded_private_repository_ids"] = [10000]
+        self.assertIn("installed-app-not-excluded", self.conditions(self.verify()))
+        self.custody["ui_attestations"]["app_exclusions"][app_id]["excluded_private_repository_ids"] = [10000, 10001]
+        app["repository_selection"] = "all"
+        self.assertIn("all-repository-app-can-access-private-repositories", self.conditions(self.verify()))
+        app["repository_selection"] = "selected"
+        self.item(f"installation.{app_id}.repositories")["error"]["status"] = 500
+        self.assertIn("api-observation-unavailable", self.conditions(self.verify()))
+
+    def test_pat_404_requires_fresh_bound_ui_attestation_matching_status(self):
+        for name in ("fine_grained_pat_grants", "fine_grained_pat_requests"):
+            self.item(name).update(exit_code=1, data=None, error={"condition": "api-observation-unavailable", "status": 404},
+                                   pagination={"complete": False, "page_count": 1})
+        self.assertIn("api-observation-unavailable", self.conditions(self.verify()))
+        self.custody["ui_attestations"] = {
+            "org_pat_inventory": {
+                "complete": True,
+                "no_unauthorized_writable_grants_or_requests": True,
+                "api_unavailable_status": 404,
+                "evidence_reference": "github-ui-org-pat-check",
+                "evidence_sha256": "3" * 64,
+            }
+        }
+        self.assertEqual(self.verify()["verification_result"], "pass")
+        self.custody["ui_attestations"]["org_pat_inventory"]["api_unavailable_status"] = 403
+        self.assertIn("api-observation-unavailable", self.conditions(self.verify()))
+
+    def test_creation_preflight_ready_when_org_read_and_all_apps_selected_even_with_403_coverage(self):
+        ready = copy.deepcopy(self.baseline)
+        controls.index(ready)["organization"]["data"]["default_repository_permission"] = "read"
+        for app in controls.index(ready)["organization_installations"]["data"]["installations"]:
+            app["repository_selection"] = "selected"
+            self.put(ready, f"installation.{app['id']}.repositories", None,
+                     exit_code=1, error={"condition": "api-observation-unavailable", "status": 403},
+                     pagination={"complete": False, "page_count": 1})
+        proposal = controls.propose(ready, self.policy)
+        report = controls.preflight(proposal, ready, self.policy, ready, self.now)
+        for name in ("create-Hexalith.Operations", "create-Hexalith.Notifications"):
+            check = next(c for c in report["changes"] if c["id"] == name)
+            self.assertEqual(check["result"], "ready-for-human-review", check)
+        controls.index(ready)["organization_installations"]["data"]["installations"][0]["repository_selection"] = "all"
+        blocked = controls.preflight(proposal, ready, self.policy, ready, self.now)
+        check = next(c for c in blocked["changes"] if c["id"] == "create-Hexalith.Operations")
+        self.assertIn("exclude-all-repository-apps-first", check["problems"])
 
 
 class CollectorTests(unittest.TestCase):

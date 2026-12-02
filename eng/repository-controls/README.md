@@ -125,6 +125,13 @@ timestamp, or treat candidate lookup 404s as authoritative absence.
     repository permission endpoint. Inspect repository team grants and push/
     maintain/admin flags, including custom roles. Only the two named owners may
     write. Direct collaborator lists alone cannot establish the boundary.
+    Where GitHub restricts third-party `/user/installations/{id}/repositories`
+    (`403`) or org PAT endpoints (`403`/`404`) for an organization owner token,
+    confirm `0` installed Apps on each private repository and the org PAT
+    inventory in GitHub Settings UI, and bind those checks under
+    `ui_attestations` in the owner custody JSON (`app_exclusions` +
+    `org_pat_inventory`, each with `evidence_reference` and `evidence_sha256`).
+    Unattested 403/404 API errors remain blocked.
 11. Once exclusions and token settings are measured, a named writer may add a
     non-executable README in each new repository. This enables usable Git trees.
     An empty repository can return API errors for refs/trees and is explicitly

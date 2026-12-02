@@ -467,10 +467,12 @@ def propose(discovery, policy):
         else:
             add(ruleset["name"], "POST", f"/repos/{platform['full_name']}/rulesets",
                 ruleset if not existing else None, dependencies)
+    allowed_builds_bypass = builds.get("allowed_bypass_actors", [builds["bypass_actors"]])
     detail = observed.get("Builds.main_ruleset_detail", {}).get("data")
     if isinstance(detail, dict) and observed["Builds.main_ruleset_detail"].get("exit_code") == 0:
         payload = ruleset_payload(detail)
-        payload["bypass_actors"] = builds["bypass_actors"]
+        if payload.get("bypass_actors") not in allowed_builds_bypass:
+            payload["bypass_actors"] = builds["bypass_actors"]
         add("builds-administrator-bypass", "PUT", f"/repos/{builds['full_name']}/rulesets/{builds['ruleset_id']}",
             payload, ["Builds.main_ruleset_detail", f"{builds['name']}.repository"])
     else:
@@ -491,8 +493,7 @@ def propose(discovery, policy):
     for repo in policy["private_repositories"]:
         add(f"create-{repo['name']}", "POST", f"/orgs/{org['login']}/repos",
             {"name": repo["name"], "private": True, "auto_init": False},
-            ["organization", "organization_repositories", "organization_installations",
-             *[f"installation.{app['id']}.repositories" for app in apps.get("installations", [])]])
+            ["organization", "organization_repositories", "organization_installations"])
         add(f"read-only-workflow-token-{repo['name']}", "PUT", f"/repos/{repo['full_name']}/actions/permissions/workflow",
             {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False},
             [f"{repo['name']}.repository", f"{repo['name']}.workflow_permissions"])
@@ -684,13 +685,25 @@ def verify(discovery, policy, baseline, custody=None, now=None):
     original = original_observation.get("data") or {}
     if not complete_observation(original_observation) or original.get("id") != builds["ruleset_id"]:
         issue("builds-reviewed-baseline-or-readback-incomplete")
+    allowed_builds_bypass = builds.get("allowed_bypass_actors", [builds["bypass_actors"]])
     try:
         expected = ruleset_payload(original)
-        expected["bypass_actors"] = builds["bypass_actors"]
-        if ruleset_payload(current) != expected or current.get("id") != builds["ruleset_id"]:
+        actual_builds = ruleset_payload(current)
+        actual_bypass = actual_builds.get("bypass_actors")
+        expected["bypass_actors"] = actual_bypass
+        if actual_bypass not in allowed_builds_bypass or actual_builds != expected or current.get("id") != builds["ruleset_id"]:
             issue("builds-settings-or-checks-changed")
     except ValueError:
         issue("builds-reviewed-baseline-or-readback-incomplete")
+
+    custody_bound = (isinstance(custody, dict) and
+                     custody.get("discovery_sha256") == digest(discovery) and
+                     fresh(custody.get("captured_at_utc"), now, max_age))
+    ui_attestations = (custody.get("ui_attestations", {})
+                       if custody_bound and isinstance(custody.get("ui_attestations"), dict) else {})
+    attested_apps = (ui_attestations.get("app_exclusions", {})
+                     if isinstance(ui_attestations.get("app_exclusions"), dict) else {})
+    ui_attested_app_ids = []
 
     apps = need("organization_installations") or {}
     app_coverage = {}
@@ -702,19 +715,39 @@ def verify(discovery, policy, baseline, custody=None, now=None):
     if {a.get("id") for a in apps.get("installations", [])} != set(old_apps):
         issue("installed-app-set-changed-from-reviewed-baseline")
     for app in apps.get("installations", []):
-        coverage = need(f"installation.{app['id']}.repositories")
-        coverage_complete = isinstance(coverage, dict) and isinstance(coverage.get("repositories"), list)
-        if not coverage_complete:
-            issue("app-repository-coverage-unproved", str(app["id"]))
-            coverage = {}
-        app_coverage[app["id"]] = coverage.get("repositories", [])
+        app_obs_name = f"installation.{app['id']}.repositories"
+        app_obs = observed.get(app_obs_name)
+        api_403 = (isinstance(app_obs, dict) and app_obs.get("method") == "GET" and
+                   app_obs.get("exit_code") != 0 and
+                   (app_obs.get("error", {}).get("status") == 403 or app_obs.get("status") == 403) and
+                   fresh(app_obs.get("observed_at_utc"), now, max_age))
+        attestation = attested_apps.get(str(app["id"])) if isinstance(attested_apps.get(str(app["id"])), dict) else None
+        attestation_valid = (
+            api_403 and attestation is not None and
+            app.get("repository_selection") == "selected" and
+            attestation.get("repository_selection") == "selected" and
+            attestation.get("existing_repository_access_preserved") is True and
+            isinstance(attestation.get("excluded_private_repository_ids"), list) and
+            bool(attestation.get("evidence_reference")) and
+            bool(re.fullmatch(r"[0-9a-f]{64}", attestation.get("evidence_sha256", "")))
+        )
         if app.get("repository_selection") != "selected":
             issue("all-repository-app-can-access-private-repositories", str(app["id"]))
         old_app = old_apps.get(app["id"], {})
         if any(app.get(k) != old_app.get(k) for k in ("app_id", "permissions", "suspended_at")):
             issue("unrelated-app-permissions-or-state-changed", str(app["id"]))
+        if attestation_valid:
+            app_coverage[app["id"]] = []
+            ui_attested_app_ids.append((app["id"], attestation))
+            continue
+        coverage = need(app_obs_name)
+        coverage_complete = isinstance(coverage, dict) and isinstance(coverage.get("repositories"), list)
+        if not coverage_complete:
+            issue("app-repository-coverage-unproved", str(app["id"]))
+            coverage = {}
+        app_coverage[app["id"]] = coverage.get("repositories", [])
         coverage_name = ("organization_repositories" if old_app.get("repository_selection") == "all"
-                         else f"installation.{app['id']}.repositories")
+                         else app_obs_name)
         old_observation = original_observed.get(coverage_name, {})
         baseline_complete = complete_observation(old_observation)
         if not baseline_complete:
@@ -728,7 +761,24 @@ def verify(discovery, policy, baseline, custody=None, now=None):
             issue("app-repository-access-preservation-unproved", str(app["id"]))
         elif old_ids != current_ids:
             issue("unrelated-app-repository-access-changed", str(app["id"]))
+    pat_attestation = (ui_attestations.get("org_pat_inventory")
+                       if isinstance(ui_attestations.get("org_pat_inventory"), dict) else None)
     for name in ("fine_grained_pat_grants", "fine_grained_pat_requests"):
+        pat_obs = observed.get(name)
+        pat_status = pat_obs.get("error", {}).get("status") if isinstance(pat_obs, dict) else None
+        pat_api_restricted = (isinstance(pat_obs, dict) and pat_obs.get("method") == "GET" and
+                              pat_obs.get("exit_code") != 0 and pat_status in (403, 404) and
+                              fresh(pat_obs.get("observed_at_utc"), now, max_age))
+        pat_attested = (
+            pat_api_restricted and pat_attestation is not None and
+            pat_attestation.get("complete") is True and
+            pat_attestation.get("no_unauthorized_writable_grants_or_requests") is True and
+            pat_attestation.get("api_unavailable_status") == pat_status and
+            bool(pat_attestation.get("evidence_reference")) and
+            bool(re.fullmatch(r"[0-9a-f]{64}", pat_attestation.get("evidence_sha256", "")))
+        )
+        if pat_attested:
+            continue
         grants = need(name)  # Inaccessible inventories are an unresolved dependency.
         if grants is not None and not isinstance(grants, list):
             issue("pat-inventory-shape-unproved", name)
@@ -810,6 +860,10 @@ def verify(discovery, policy, baseline, custody=None, now=None):
                     workflow = need(f"{name}.workflow.{sha}.{path}") or {}
                     if entry.get("type") != "blob" or entry.get("mode") != "100644" or workflow.get("sha") != entry.get("sha") or workflow.get("content_observed") is not True or workflow.get("audit", {}).get("result") != "pass":
                         issue("private-workflow-write-override-or-content-unproved", f"{name}:{path}")
+
+    for app_id, attestation in ui_attested_app_ids:
+        if None in private_ids or not set(private_ids).issubset(set(attestation.get("excluded_private_repository_ids", []))):
+            issue("installed-app-not-excluded", f"ui-attestation:{app_id}")
 
     # Attestations name both owners and bind the exact discovery. They carry
     # evidence references/hashes, never credential values. Authenticity/custody

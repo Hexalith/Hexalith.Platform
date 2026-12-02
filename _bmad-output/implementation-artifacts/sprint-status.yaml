@@ -198,6 +198,7 @@ development_status:
   4-2-close-public-admin-exposure-and-anonymous-registry-reads: done
   # 2026-12-02: Signed same-host-rootless relocation 20261202t1735z-relocation verified (--stage final pass, 0 failures); rootless Podman runner v12.13.3 active on node1 (uid 1002), kube-global revoked, OpenEBS PVs securely erased with residual checks, namespace/forgejo-runner deleted by UID, and post-removal run 11 + 21/21 isolation probes passed.
   4-3-relocate-the-privileged-forgejo-runner: done
+  # 4.4: 2026-12-02 fresh read-only recheck (56/56 tests pass) stays blocked: org read/Free, CODEOWNERS, Platform main & immutable tags pass; live drift on Platform tag creation (24657217 excludes refs/tags/v[0-9]*), Builds main (19196298), and installed Apps (7 Apps: 5 all, 2 selected) needs human review; App selection/403 coverage, 404 PAT inventories, private repos, and dual-owner custody remain open.
   # 4.4: 2026-10-07 fresh discovery passes public controls; App/PAT/private repository/custody acceptance remains blocked.
   4-4-apply-publication-and-operations-repository-controls: in-progress
   # 2026-10-07: 44 local repository-control tests pass; live application, CODEOWNERS publication and owner custody evidence remain outstanding.
