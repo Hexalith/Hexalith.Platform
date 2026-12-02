@@ -3192,6 +3192,13 @@ status: open
   summary: Update the stale top summary paragraph in `docs/implementation/story-4-17-next-candidate-intake.md` (lines 3–8) to match PR #63's recorded Phase A Attempt 2 12/12 PASS.
   evidence: Lines 3–8 of `docs/implementation/story-4-17-next-candidate-intake.md` still reference the superseded `EventStore d8f53d92d` gitlink and pending hosted dispatch even though commit `d91e33b0` (PR #63) recorded Hosted Attempt 2 Run `46700491285` as 12/12 PASS at line 1118.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Story 3.7 slice 2 — implement interactive OIDC Authorization Code + PKCE (`S256`) login with OS credential store refresh material and source-mapped `ProjectReference` Contracts enrollment (`ModuleAssemblyManifest.targets`) in `Hexalith.McpCli`.
+  evidence: Split from Story 3.7 slice 1 under maintainer decision `1A + 2B + 3A` to keep connected discovery and atomic profile binding within the 900–1600 token scope without coupling cross-platform OS keyring plumbing and MSBuild target migration into the same change.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Story 3.7 slice 3 — emit run-scoped local McpCli profile metadata in `PlatformAppModel`, add Development-only local human user onboarding in `PlatformLocalRealm`, pin the released `Hexalith.McpCli`, and verify live connected discovery against the complete 7-module Platform environment.
+  evidence: Split from Story 3.7 slice 1 under maintainer decision `1A + 2B + 3A` so `Hexalith.McpCli`'s profile schema and §G connected-discovery contract stabilize and merge upstream before Platform emits matching profile descriptors and pins the release.
+
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md`
   summary: Allow a lifecycle rerun to assert the exact expected reference tuple without hardcoding the Story 2.10 waiver in the reusable driver.
   evidence: Group A follow-up GA-BH-1. Existing preflight checks coherence within the selected checkout, not equality with an explicitly approved revision and tool tuple.
