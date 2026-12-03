@@ -1,0 +1,61 @@
+{
+  "status": "blocked-before-enrollment",
+  "ownerScope": "Platform runner and evidence handoff for Hexalith.Projects Story 7.2",
+  "reviewInputs": {
+    "reference-bindings.json": "3dffadd64137694c5b1174ccf46085e0d410d815e772e3b3b8d53d2d52197eca",
+    "runner-handoff.txt": "ab721603080daf55a6c8d46244ce14c64665988d26538a3219ca3ce181956e08"
+  },
+  "referenceCommits": {
+    "Projects": "78718eb986195774975e1c1badb3377d21abd40b",
+    "Platform": "48560933950907204433377fb590fd4858aa01a7",
+    "Builds": "b25188c36e607bf5827d43ca0dfb1ee3bbd039c2"
+  },
+  "proposedManifestEntry": {
+    "name": "durable-story-7-2",
+    "executor": "mtp",
+    "entry": "tests/Hexalith.Projects.Story72.Qualification.Tests/Hexalith.Projects.Story72.Qualification.Tests.csproj",
+    "reportFormat": "trx",
+    "executionTimeoutSeconds": 300,
+    "stopTimeoutSeconds": 90,
+    "mode": "source"
+  },
+  "blockedFields": [
+    {
+      "field": "projects.tests[durable-story-7-2].entry, nativeCaseInventory, qualificationWorkerEntrypoints",
+      "owner": "Projects + Platform",
+      "decision": "Approve the distinct non-shipped suite, exact entry and two independently authenticated worker configurations and the measured execution/stop budgets. Approve the descriptor, durable discovery input, target grants and retained-store configuration. Do not select the 7.1 entry."
+    },
+    {
+      "field": "completionRead.verifiedTaskPrincipal, tenantBinding, expectedSetupMetadata, metadataClassificationDisposition, exactVersionAndValues, durableReceipt",
+      "owner": "Projects",
+      "decision": "Return the internal caller/read contract that uses the committed original actor without the original HTTP request. Bind exact Tenant/Project and expectedVersion + 1 and every normalized Setup value. Explicitly bind retained SetupMetadata and decide whether MetadataClassification is admission-only or persisted and observable. Persist the safe receipt before Succeeded. Denied, stale, wrong-scope, mismatched and later-version reads must withhold success."
+    },
+    {
+      "field": "eventStore.privateIntentAdmission, targetDerivation, fencedAppend, authoritativeOutcomeLookup",
+      "owner": "EventStore",
+      "decision": "Return the owner-supported versioned API/source/package that atomically admits private normalized intent, rehydrates original actor, and commits one event and recoverable outcome under expected version, stable task-step identity, current fence and authoritative deadline. Separate committed, absent, denied and unresolved lookup results."
+    },
+    {
+      "field": "folders.manageFolderAccessGrant, authorizedOwnerOperation, freshnessBoundary",
+      "owner": "Folders",
+      "decision": "Return the fresh authorization binding for manage_folder_access on the existing exact same-Tenant Folder for the committed original actor, at admission and before append. No read, coarse Administer, provisioning or workload-only substitute."
+    },
+    {
+      "field": "conversations.nativeMembershipTaskDelegation, ownerGrant, freshnessBoundary",
+      "owner": "Conversations",
+      "decision": "Approve the task-backed original-actor credential bridge for the real NativeMembershipOnly read, with exact Tenant, Conversation and native Project membership, current freshness and fail-closed refusal. Existing request-based read is reference, not restart proof."
+    },
+    {
+      "field": "provider.profile, retainedStoreIdentity, commitDeadlineAndClockSkew, takeoverFence, serializedSizeLimits",
+      "owner": "Platform + EventStore",
+      "decision": "Select and document the exact component, image, durability and keyspace sharing. Approve actual atomic append semantics, finite deadline and skew, monotonic takeover and stale-fence refusal, and tested size limits for intent, event, receipt, participant set and transport. A candidate PostgreSQL reference and the G-1 Redis probe establish no Setup guarantees."
+    },
+    {
+      "field": "g6.candidateSourceSha, effectiveOwnerGraph, ownerArtifactDigests, effectiveCatalog, observedRuntimeAndProviderDigests, runnerDigest",
+      "owner": "Platform + Builds + Projects",
+      "decision": "Approve the exact evaluated source/package closure and runner for a new attempt. Reconcile conflicting Folders and Conversations gitlinks between the reference roots. Acquire owner package/source-build evidence, both catalog receipts and the effective restore graph. Bind observed binaries/images, CI run/attempt, native TRX, independently observed append/recovery/read receipts and owned cleanup. A 7.1 green job is not evidence for the 7.2 result."
+    }
+  ],
+  "runAuthorization": "not requested or granted by this packet",
+  "nextDecision": "Keep the proposed entry unenrolled until Projects returns the read contract, EventStore returns the guarded append / outcome API, the authority owners approve the scoped credentials, and Platform/Builds resolve the exact topology, provider contract and catalog closure."
+}

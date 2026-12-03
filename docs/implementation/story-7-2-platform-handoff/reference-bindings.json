@@ -1,0 +1,283 @@
+{
+  "status": "blocked-not-enrolled-not-run",
+  "scope": "static reference inventory, not Story 7.2 qualification evidence or owner approval",
+  "handoffSha256": "ab721603080daf55a6c8d46244ce14c64665988d26538a3219ca3ce181956e08",
+  "referenceSources": {
+    "Projects": {
+      "commit": "78718eb986195774975e1c1badb3377d21abd40b",
+      "directGitlinks": {
+        "Hexalith.AI.Tools": "99fcfc60d8accf95d005fe4f22443b95442073f3",
+        "Hexalith.Builds": "b25188c36e607bf5827d43ca0dfb1ee3bbd039c2",
+        "Hexalith.CiCd": "d62076ce58d0b323a53526ace0c1187f3f5e1eba",
+        "Hexalith.Commons": "725a5c921833f555497c887b31f68d88c015350e",
+        "Hexalith.Conversations": "276c0ffc0c883a3f89db0b7c4bf4e2109cee4167",
+        "Hexalith.EventStore": "b100b81c756c257dd3b58fe21a465890323d1680",
+        "Hexalith.EventStore.PackageMode": "b100b81c756c257dd3b58fe21a465890323d1680",
+        "Hexalith.Folders": "c26184fcc8625d2e532b16e92ac1b2b144521928",
+        "Hexalith.FrontComposer": "5b24140bed54fb7bce54d6e431ce295d0f4f776e",
+        "Hexalith.McpCli": "f542d349478a54daf92782463ce591369a42bcca",
+        "Hexalith.Memories": "5c44869951c1b395e38ab094f3aefe0d247a4bdf",
+        "Hexalith.Parties": "9a32ee1adab03dae0d31b99c1dc3cd9c2a0b0f9a",
+        "Hexalith.Platform": "48560933950907204433377fb590fd4858aa01a7",
+        "Hexalith.Tenants": "a49508b7c4f26bbeeef9be39f2a82ccc78142c00"
+      },
+      "manifest": {
+        "path": "module/hexalith.module-manifest.v2.json",
+        "gitBlob": "44148c0379abe93e6558da390d672cd2137d3663",
+        "sha256": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092"
+      }
+    },
+    "Platform": {
+      "commit": "48560933950907204433377fb590fd4858aa01a7",
+      "directGitlinks": {
+        "Hexalith.AI.Tools": "f8171dc7ee0069f3021f7834ce6c9c0817c69b51",
+        "Hexalith.Agents": "a6964ff2e378e46131ec87a32c0beff7f02db335",
+        "Hexalith.Builds": "dd4b4864bc44cdde05e9273b1654eeaef56befde",
+        "Hexalith.ChatBot": "9d830a67ed26b96fa82b3bf753886baaaf646290",
+        "Hexalith.CiCd": "6ec3359527f486c74b23fbe1a6efb800aeeee7f2",
+        "Hexalith.Commons": "786a1c3d64e90af1fabf91ebd67d94612e5fe39a",
+        "Hexalith.Conversations": "9cf225e1d9bafb26f97c42a91960040cdcc6e791",
+        "Hexalith.EventStore": "b100b81c756c257dd3b58fe21a465890323d1680",
+        "Hexalith.Folders": "d0c26aa7db3bd058d6661faa74b8888acfb5c360",
+        "Hexalith.FrontComposer": "fc0bdb93e185bc72ba8b19fee5180085966f9c8e",
+        "Hexalith.McpCli": "d696329c9de74769127bef25a7a85164b9c10ef9",
+        "Hexalith.Memories": "0a7ed480eec50ab22faaa3c63070c25b290a54de",
+        "Hexalith.Parties": "11f8a6cba608ef79a5c8fe96c789c3fe6ab66b05",
+        "Hexalith.PolymorphicSerializations": "b49ac15ac8b3c7028c0280b688154cb4fd9b3909",
+        "Hexalith.Projects": "2a4e8e397e3b3c631fa611254558de83d37ff84f",
+        "Hexalith.Tenants": "b5cce6f814e692f41c7c91ff6adbe6626d19fb38",
+        "Hexalith.Timesheets": "979fff962d437f24541db64b3fc0a0072b784526",
+        "Hexalith.Works": "ee02305f8b5cfd07f20fd6e822f113080f1a371d"
+      },
+      "moduleIntake": {
+        "path": "eng/module-intake.json",
+        "gitBlob": "88a4b32be257e14ee9565642c871c7ad53b8cdd0",
+        "sha256": "118d764e94519c02db23849610f5d9209f8216477f050ad7c2caadf75a015227"
+      }
+    },
+    "Builds": {
+      "commit": "b25188c36e607bf5827d43ca0dfb1ee3bbd039c2",
+      "manifestSchema": {
+        "path": "schemas/hexalith.module-manifest.v2.json",
+        "gitBlob": "d9686d09ae41c9159fffb011ce970bbfce8330aa",
+        "sha256": "4a7ad6a2a9f52bf7ff7a9578635494a26ef2145de87b4b75fb739d04975b3e23"
+      }
+    }
+  },
+  "proposedManifestEntry": {
+    "name": "durable-story-7-2",
+    "executor": "mtp",
+    "entry": "tests/Hexalith.Projects.Story72.Qualification.Tests/Hexalith.Projects.Story72.Qualification.Tests.csproj",
+    "reportFormat": "trx",
+    "executionTimeoutSeconds": 300,
+    "stopTimeoutSeconds": 90,
+    "mode": "source"
+  },
+  "referenceCatalogs": {
+    "platformCatalog": {
+      "commit": "dd4b4864bc44cdde05e9273b1654eeaef56befde",
+      "path": "Props/Directory.Packages.props",
+      "gitBlob": "3ad972cb134ec368afbb36725e73a6d38d60459d",
+      "sha256": "d25b71e2f55c3bf2afd5e78424516831d933b2f3f550c4120597d9b56ca91519"
+    },
+    "buildsExecutionCatalog": {
+      "commit": "b25188c36e607bf5827d43ca0dfb1ee3bbd039c2",
+      "path": "Props/Directory.Packages.props",
+      "gitBlob": "4d4f5e38f62f7e2cf93eeddc6423b34743fc64de",
+      "sha256": "3d6318791d760658c23e2b4d81e74c111cd4c64c199ddd92f9de88ddfe854e9a",
+      "unevaluatedDefaultVersions": {
+        "Projects": "2.1.1",
+        "EventStore": "5.8.0",
+        "Folders": "2.4.0",
+        "Conversations": "2.3.0"
+      }
+    },
+    "referenceOverride": {
+      "path": "tools/qualification/g6-execution-catalog-override-2026-12-03.json",
+      "gitBlob": "6ac58c98a154e7708bc0a7f163396ff4e2e763c7",
+      "sha256": "f9bc4efb7c33526dc1fe8818479c1e416497fdabd444771352ed1c9621736fba"
+    },
+    "effectiveSetupCatalog": null
+  },
+  "referenceOwnerPackages": {
+    "EventStore": {
+      "source": "Platform module intake release record, not a measured Story 7.2 restore",
+      "version": "5.8.0",
+      "commit": "b100b81c756c257dd3b58fe21a465890323d1680",
+      "packages": [
+        {
+          "id": "Hexalith.EventStore.Admin.Abstractions",
+          "sha256": "a1ec533c0814ba69e6465b38b4aacb9ff6e73c3b69c084abfbd69634c4767bc9"
+        },
+        {
+          "id": "Hexalith.EventStore.Admin.Cli",
+          "sha256": "244c0144453bb2e409680c9e2c62c0389928159ed2c6ca6bc81d870c8b51d41e"
+        },
+        {
+          "id": "Hexalith.EventStore.Admin.Server",
+          "sha256": "91a2149e19a26c795dba4612d00a3b97ca5f3d633c92800197987a3ca52d5c08"
+        },
+        {
+          "id": "Hexalith.EventStore.Aspire",
+          "sha256": "2bddf25f3a034418d888e1693f82a34c31aac1d874d74855c4c77e21e5b57ae0"
+        },
+        {
+          "id": "Hexalith.EventStore.Client",
+          "sha256": "01c20cd740788a04edc0d9aa1e4ffe3d64634665af8486c1154ab40daa141016"
+        },
+        {
+          "id": "Hexalith.EventStore.Contracts",
+          "sha256": "01db22ae31e4025ae2237fbfc128f4b2bb753a9decd10603b0f86b1a7fd6f1e8"
+        },
+        {
+          "id": "Hexalith.EventStore.DomainService",
+          "sha256": "6afa7bcfef8e04431eba18f224334dbbc2e16af3c428c878cd4a721b1e4327d8"
+        },
+        {
+          "id": "Hexalith.EventStore.Gateway",
+          "sha256": "5adc5cf8108940b824dd6bbd9bee7709b8fdb50b6ceef6c6b4a59214f6e7e7ce"
+        },
+        {
+          "id": "Hexalith.EventStore.RestApi.Generators",
+          "sha256": "965bda60b50ae13a3fd1a9b4028507359429439731be37621d6e3951b22803ad"
+        },
+        {
+          "id": "Hexalith.EventStore.Server",
+          "sha256": "0de11a7ad2d0e96ea346640e41dcc726e71f2022879e82c0377dfb7d8638d483"
+        },
+        {
+          "id": "Hexalith.EventStore.ServiceDefaults",
+          "sha256": "45165fdd740e1a0a44d4f1a0da456dea80d0aa54179803e603004a815a7acb13"
+        },
+        {
+          "id": "Hexalith.EventStore.SignalR",
+          "sha256": "7e9045f6add35b8a5671ea999032a9e3980e4e14a17d326626ffbfc3b273fac2"
+        },
+        {
+          "id": "Hexalith.EventStore.Testing",
+          "sha256": "5d411deea21a7af04803cc83fd523f3ca1f0a6011f0b430298ef61cd1b842bc6"
+        },
+        {
+          "id": "Hexalith.EventStore.Testing.Integration",
+          "sha256": "aab6092be0d31b84d25072b1aa8fdc45069f515c8f53ba8c44881fc22857731c"
+        }
+      ],
+      "images": [
+        {
+          "name": "registry.hexalith.com/eventstore",
+          "digest": "sha256:597324bbf0203318c91b2935b224b833b7d89bbc0f57186b411fb720bafaf709"
+        }
+      ],
+      "attestation": {
+        "workflow": ".github/workflows/release.yml",
+        "ref": "refs/heads/main",
+        "buildsWorkflow": "Hexalith/Hexalith.Builds/.github/workflows/domain-release.yml",
+        "buildsSha": "29923b011061347e7f61ece16d59095889bde91a"
+      },
+      "evidence": [
+        "https://github.com/Hexalith/Hexalith.EventStore/releases/tag/v5.8.0",
+        "https://github.com/Hexalith/Hexalith.EventStore/actions/runs/46289530746"
+      ],
+      "classification": {
+        "changeClass": "additive",
+        "declarationSha256": "8bff132b15500a47a8d655ca8df668efac6d80ed1e9136ec7bb8710effaf828d"
+      }
+    },
+    "Folders": null,
+    "Conversations": null,
+    "Projects": null
+  },
+  "referenceRuntime": {
+    "policy": {
+      "path": "tools/qualification/g6-current-policy-2026-11-30-dapr-runtime-1192.json",
+      "gitBlob": "e511c5da9c657f758da758c2d28c8452d7635a33",
+      "sha256": "19d9afa1423f4853d37cf40e39442a82edce9ea0f08826687278e48392cb94fb"
+    },
+    "tuple": {
+      "dotnetSdk": "11.0.100",
+      "aspireSdk": "17.0.0",
+      "aspireCli": "17.0.0",
+      "communityToolkitAspireDapr": "17.0.0-preview.1.261120-0454",
+      "daprCli": "1.19.1",
+      "daprRuntime": "1.19.2",
+      "daprDotnetPackages": "1.19.1",
+      "fluentUi": "5.1.0",
+      "nSubstitute": "6.2.0",
+      "fluxor": "6.11.0"
+    },
+    "p1r": {
+      "path": "_bmad-output/implementation-artifacts/6-1-p1r-acceptance.json",
+      "gitBlob": "7e48e3984cc66f44bdddd71220a968835b89ee71",
+      "sha256": "c66dc5dccb7fafcc1928e3db523f532db01c1fc399abac80276f898f66857891"
+    },
+    "g1ProviderProbe": {
+      "path": "eng/durable-task-qualification/probe_state_store.py",
+      "gitBlob": "6e53323acaf65d176eb8d97764acb4a8b4c22dd3",
+      "sha256": "3fd2bb7a131ee5754262fe0c4cf6b2a7125305687832f4e8b96dbbaa1169e76b"
+    },
+    "note": "Digests occur in restored G-1 or G-6 inputs. No image was selected, pulled or observed for Story 7.2.",
+    "daprdG1": "daprio/daprd@sha256:ed471547b67db50c831d498b8ee861822fb037d9d594c38ac299546b425f575a",
+    "placementSchedulerG6": "daprio/dapr@sha256:bad0f85d4bcf62e76d995adca8dc460788f8bd60ec4b9dd4db0ccc77c935b928",
+    "postgresG6CandidateReference": "postgres@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636",
+    "redisG1": "redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+    "redisG6": "redis@sha256:c35b83ce044bb6d148c484d36e059ad28e02d5714ba6731fb55b6421e2ed0ccf"
+  },
+  "referenceRunner": {
+    "ProjectsG6Driver": {
+      "path": "tools/qualification/run_g6_current.py",
+      "gitBlob": "1651bf1a1ac4fa0afc2a118572acc5c031feeb6f",
+      "sha256": "cc5744a4b19ff46ea1108090d53dd6abca390ec38b3aa72cb794923b0347cbf3"
+    },
+    "ProjectsCiWorkflow": {
+      "path": ".github/workflows/ci.yml",
+      "gitBlob": "7df8cf8c26ded8cf453d7beef6fb0ed3591898b2",
+      "sha256": "fa0c0a0e447d5720c089c071265a262494a3538f469cbc7ebf9dedfa662516d2"
+    },
+    "ProjectsToolManifest": {
+      "path": ".config/dotnet-tools.json",
+      "gitBlob": "aefac09e99685879d0512141fd41e77c4ed39872",
+      "sha256": "a838e1d805be3ea95955233772aa87ac806395f98cb9a107ae076a8981618bce"
+    },
+    "ProjectsTools": {
+      "hexalith.frontcomposer.cli": {
+        "version": "6.4.0",
+        "commands": [
+          "frontcomposer"
+        ]
+      },
+      "hexalith.builds.evidence.cli": {
+        "version": "6.12.1",
+        "commands": [
+          "hexalith-evidence"
+        ]
+      },
+      "hexalith.builds.module.cli": {
+        "version": "6.12.1",
+        "commands": [
+          "hexalith-module"
+        ]
+      }
+    },
+    "BuildsCliSource": {
+      "path": "src/libraries/Hexalith.Builds.Module.Cli/ModuleCommandApplication.cs",
+      "gitBlob": "072b10b03dee3c3152f32615294595e495254010",
+      "sha256": "0d6570801491179fc98b7bd80af18db4047f43e7f88e1d647a4ae70fd05fc040"
+    }
+  },
+  "requiredUnobservedSetupEvidence": {
+    "approvedCandidateSourceAndDirectGitlinks": null,
+    "ownerReviewedCompletionAdapterAndMetadataContract": null,
+    "ownerApprovedSetupAppendDeadlineTakeoverAndSizeContract": null,
+    "realOwnerBindingsAndGrants": null,
+    "restoredOwnerPackageDigestsAndSourceBuildDigests": null,
+    "effectiveCatalogAndRestoreMapping": null,
+    "observedRuntimeAndProviderImageDigests": null,
+    "authenticatedWorkerIdentitiesAndTopology": null,
+    "runnerPackageAndExecutableDigests": null,
+    "governedCiRunAndAttempt": null,
+    "nativeTrxSha256AndCaseInventory": null,
+    "persistedAppendTakeoverAndReadReceipts": null,
+    "ownedCleanup": null,
+    "exactSourceG6Result": null
+  }
+}
