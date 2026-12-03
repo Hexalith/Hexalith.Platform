@@ -106,7 +106,9 @@ public static class PlatformAppModel
         string root = mapping.PlatformIdentity?.PlatformPath ?? mapping.Entries.Single(e => e.Identity == "Hexalith.Platform").Path!;
         bool timesheets = PlatformTimesheetsBinding.SelectRun(plan, root, builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled"));
         bool complete = plan.PlatformActiveModule == PlatformDeclarationSet.CompleteModule;
-        Dictionary<string, string> configuration = RunnerConfiguration(signingKey, complete);
+        bool developmentRun = builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode;
+        bool useGeneratedRealm = complete || (!timesheets && SelectsProjectsNativeRealm(plan, developmentRun));
+        Dictionary<string, string> configuration = RunnerConfiguration(signingKey, useGeneratedRealm);
         if (plan.PlatformActiveModule == PlatformFixturePackageQualification.Module && mapping.Mode == WorkspaceMode.Package)
             configuration[PlatformFixturePackageQualification.MarkerKey] = PlatformFixturePackageQualification.Marker;
 
@@ -116,12 +118,11 @@ public static class PlatformAppModel
             QualificationOwners = plan.QualificationOwners ?? [], QualificationOwnerProof = ownerProof,
             ActiveModule = plan.PlatformActiveModule, EventStoreSeedProject = seedProject, Configuration = configuration, RunPlan = plan,
             TimesheetsEnabled = timesheets, RetentionProfile = PlatformRetentionProfile.Select(plan, root),
-            CompleteRunner = complete, UseGeneratedRealm = complete,
+            CompleteRunner = complete, UseGeneratedRealm = useGeneratedRealm,
         };
         if (mapping.Mode == WorkspaceMode.Package && plan.PlatformActiveModule == "parties")
         {
             options = options with { PartiesRunProof = PlatformPartiesRunProof.Create(options, signingKey) };
-            bool developmentRun = builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode;
             if (PlatformCurrentOwnerProof.SelectsIntegration(options))
             {
                 var declarations = PlatformDeclarationSet.Load(options);
@@ -137,6 +138,25 @@ public static class PlatformAppModel
 
         Compose(builder, configureOptions(options));
     }
+
+    /// <summary>Identifies the exact Projects source probe that needs the run-owned OIDC realm.</summary>
+    /// <param name="plan">The runner-owned composition plan.</param>
+    /// <param name="developmentRun">Whether this is a local Development run.</param>
+    /// <returns>Whether this probe requires the generated realm.</returns>
+    internal static bool SelectsProjectsNativeRealm(CompositionRunPlan plan, bool developmentRun) =>
+        developmentRun
+        && plan.SourceMapping?.Mode == WorkspaceMode.Source
+        && plan.PlatformActiveModule == "projects"
+        && plan.SelectedTest is
+        {
+            ModuleId: "projects",
+            Name: "durable-story-7-1",
+            Executor: "mtp",
+            Entry: "tests/Hexalith.Projects.Platform.IntegrationTests/Hexalith.Projects.Platform.IntegrationTests.csproj",
+            Mode: "source",
+        } selected
+        && plan.SelectedTests.Count == 1
+        && plan.SelectedTests[0] == selected;
 
     /// <summary>Creates the runner-scoped input bindings that are kept in memory.</summary>
     internal static Dictionary<string, string> RunnerConfiguration(string signingKey, bool complete)
