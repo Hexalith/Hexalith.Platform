@@ -6,7 +6,7 @@ status: 'in-review'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
-review_loop_iteration: 1
+review_loop_iteration: 2
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md'
 ---
@@ -25,6 +25,8 @@ context:
 - **Discovery output (`3A`):** Amend closed §G schemas (`OperationSummary`, `OperationDescriptionDocument`) replacing `submittable`/`reason` with `executable`, `nonExecutableReason` (`offline`, `not_served`, `digest_mismatch`, `eligibility_denied`, `unknown_operation`, `read_only`), `servedEligibility`, and `contractDigestMatch`. Connected `modules`/`operations` list only gateway-served public operations (omitting disabled modules); `describe` on a disabled-module operation returns `executable: false`, `nonExecutableReason: "not_served"`; offline inspection always returns `executable: false`, `nonExecutableReason: "offline"`.
 
 **Decision (approved follow-up):** Keep known canonical module and operation names unchanged. Group gateway-only operations under separate, stable, clearly labeled routing-domain names such as `gateway-domain-party`, even when a verified local module uses that domain. Do not infer ownership. Reconcile command aliases only when the matching local owner route explicitly admits the local discriminator. Preserve the digest and served eligibility gates, and do not change the gateway schema or the execution path.
+
+**Decision (approved ambiguity follow-up):** In connected discovery, `describe` on a bundled name that ambiguously claims a served route returns the existing `catalog_invalid` error with a fixed message. Keep the route discoverable and non-executable under its gateway-only name. Keep `not_served` for absent routes, offline behavior unchanged, and the closed CLI/MCP schema unchanged.
 
 ## Boundaries & Constraints
 
@@ -51,6 +53,7 @@ context:
 | Disabled module | Bundled module/op absent from gateway metadata | Omitted from connected `modules`/`operations`; `describe` returns `executable: false`, `nonExecutableReason: "not_served"` | N/A |
 | Owner-declared command alias | Served command uses an owner's canonical short discriminator; the loaded Contracts uses its admitted fully qualified discriminator | Reconcile to the unchanged local operation name, and evaluate the verified operation digest and served eligibility normally | Never infer ownership or accept a global short-name match |
 | Gateway-only grouping | The gateway serves an unmatched route in the same domain as a matched route, or a domain resembles a local module name | Use a separate deterministic gateway-domain group and preserve the gateway-only description and refusal | Do not merge the group into a known or disabled module |
+| Ambiguous bundled bindings | Two bundled descriptors claim a served route but cannot be uniquely associated with it | Keep the served route visible as non-executable under its gateway-only name | Describing either ambiguous bundled name returns `catalog_invalid`; describing a genuinely absent route still returns `not_served` |
 | Offline mode | No connected gateway fetch | Bundled contracts inspectable; every op has `executable: false`, `nonExecutableReason: "offline"` | N/A |
 | Metadata error | `401`/`403`/`503`, malformed/extra fields, `schemaVersion != 3`, or >4 MiB | Fails closed; no offline fallback and no token leakage | Safe structured error (`gateway_unavailable` / `unauthorized` / `invalid_metadata`) |
 
@@ -74,6 +77,13 @@ Approved follow-up:
 - `src/Hexalith.McpCli.Core/Catalog/CatalogService.cs` -- Use the verified canonical discovery identity on the alias path, retain fail-closed handling for ambiguity, and keep gateway-only group names distinct from all local module names and each other. Preserve the closed MCP/CLI result shapes.
 - `tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests*.cs`, `tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs`, and `README.md` -- Cover the owner-authorized short-name case, undeclared short names, digest or eligibility refusals, shared-domain grouping, and unchanged local names. Replay the captured Story 3.3 Parties discovery response locally without treating it as live acceptance.
 
+Approved ambiguity and pending integration follow-up (all paths in the same isolated owner worktree):
+- `CatalogService.FetchAndReconcileAsync` and `DescribeAsync` -- Retain the requested bundled name's effective claim through exact or route-ID-qualified alias reconciliation, including duplicate literal bindings. When that claim actually reaches a served ambiguous key, return the existing closed `catalog_invalid` error with a fixed message. Keep gateway-only projection, literal fallback, eligibility, digest and execution unchanged. Observe cancellation after fetch, during reconciliation, and before connected success.
+- `GatewayCatalogMetadataClient.ParseAndValidate` -- Keep kind in the validated row and digest, but share the uniqueness namespace between public commands and queries for `(domain, messageType)`, as EventStore does. Verify the cross-kind duplicate, independently malformed root digest, exact and alias ambiguity, absent-route fallback, and post-fetch cancellation in `ConnectedDiscoveryTests*.cs`.
+- `ITokenSource.cs` and a private stdin I/O helper -- Keep the bounded strict decoder, exclusive single read, one-token-to-EOF rule, and failure latch. Make actual Linux redirected pipe reads cancellable without changing inherited descriptor flags or stranding a blocking reader. Cover the open pipe with a synthetic credential and verify no dispatch or disclosure. `CliRunner.cs` and `ConfigCommandTests.cs` -- Resolve the protected profile path only when output needs it, translate unsafe/invalid profile-home configuration to the existing safe `configuration_invalid`, and preserve output preflight before metadata.
+- `scripts/smoke-paired-tool.py` and `scripts/tests/test_paired_smoke.py` -- Exercise authenticated connected discovery in the installed package against a private loopback v3 fixture, keeping offline capture bytes and receipt compatibility. Assert credential redaction on both retained channels for completed and timed-out processes. `SharedHeadBoundaryTests.cs` -- Record an HTTP status only for an observed gateway response.
+- `CliMcpDiscoveryParityTests.cs` and its process harness -- Exercise a connected executable TSV row and the regular-file payload/stdin identity guard on each supported desktop OS. Keep Linux-only descriptor alias cases conditional. `README.md`, the §G addendum, and `tools/inventory-coverage/v1/README.md` -- Explain the fixed ambiguity response, metadata surface requirement and pre-execution discovery check, and name the current async coverage API.
+
 ## Tasks & Acceptance
 
 **Execution:**
@@ -86,11 +96,13 @@ Approved follow-up:
 - [x] `tests/Hexalith.McpCli.{Core,Cli,Mcp,Manifest}.Tests/` -- Cover all I/O matrix cases, CLI/MCP parity, closed schemas, and `DependencyPolicyTests`.
 
 - [x] Apply and verify the approved owner-alias reconciliation and separate gateway-only groups in the isolated McpCli worktree. Preserve the already-verified profile/token edits. Do not take on the other integration review items in this follow-up.
+- [x] Apply and verify the approved ambiguity behavior and remaining Slice 1 integration fixes listed above. Keep the prior verified candidate as the local baseline. Do not advance to Slices 2 or 3, change Platform code or gitlinks, publish, or present local checks as candidate acceptance.
 
 **Acceptance Criteria:**
 - Given a local profile in `Hexalith.McpCli`, when settings resolve, then gateway, issuer, audience, and token source bind atomically from one source with no mixing or fallback.
 - Given connected discovery against `GET /api/v1/routing/catalog` on CLI and stdio MCP, when operations are listed or described, then only served public operations with matching `RouteOperationContract.Digest` and served `eligibility == "agent-eligible"` report `executable: true`; non-agent-eligible, digest-mismatched, and unknown operations report `executable: false` with exact closed reasons.
 - Given offline inspection or a disabled module, when discovery runs, then offline marks every operation `executable: false` (`offline`), and disabled modules are omitted from connected lists and reported `executable: false` (`not_served`) on `describe` without enabling or rerouting.
+- Given connected metadata serving a route with ambiguous local bindings, when either ambiguous bundled operation is described, then both heads return the existing fixed `catalog_invalid` error and the gateway-only discovery row stays non-executable. Given no served route for those bindings, the bundled descriptions still report `not_served`.
 
 ### Review Findings
 
@@ -237,6 +249,7 @@ The resumed build applied all 17 profile and token binding patches in the isolat
 ## Spec Change Log
 
 - Approved follow-up resolves R2-BH-2 with separate stable groups and addresses R2-BH-1/R2-BH-6 on the alias path. Match only owner-declared aliases tied to a verified operation identity, avoiding the reproduced false `not_served` for `parties.create-party`. Keep open review items unrelated to the approved choices, the closed response contract, and the verified profile and token changes.
+- The approved ambiguity decision resolves R2-BH-5/R2-EC-2/R3-BH-7/R4-BH-4. Track active ambiguity separately from absence and reuse the already supported `catalog_invalid` error for affected bundled names. KEEP gateway-only visibility, stable names, exact and owner-verified alias lookup, fail-closed eligibility and digest gates, and unmodified execution. The pending integration patches from R2 and R4 belong to the same Slice 1 follow-up; they add no public feature or deployment step.
 
 
 ## Review Triage Log
@@ -354,8 +367,35 @@ Final follow-up verification passed with a clean Release build, 2,635 unit tests
 
 The verified follow-up is locally committed as `f74c8ca142a2d99df17d1276e293892fe20fe344` (tree `1eb47445aa4d606261c65c0e3abaa327241ad918`) and anchored at `refs/hexalith-candidates/story-3-7-slice-1`. The Platform McpCli gitlink remains `d696329c9de74769127bef25a7a85164b9c10ef9`. No publication, live Platform qualification, or exact-source CI acceptance was performed.
 
+### Resumed Slice 1 triage
+
+All three review lenses examined the committed McpCli diff from `4dea2534d4b5e20765acb16753f884e43bb6160d` to `f74c8ca142a2d99df17d1276e293892fe20fe344`. A disposable copy built in Release with zero warnings and errors. The review did not change candidate code or repeat live or exact-source qualification.
+
+| ID | Claim | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| R4-BH-1 | Redirected bearer stdin can outlast the request deadline | medium | patch, pending loopback | carried R2-EC-1. The clean candidate CLI still waited after 36 seconds when the synthetic token line was flushed but the pipe remained open. The probe terminated the child. |
+| R4-BH-2 | Catalog parser accepts cross-kind duplicate wire identities | medium | patch, pending loopback | carried R2-BH-3. `GatewayCatalogMetadataClient.cs` scopes the duplicate key by kind, unlike EventStore's shared public-message namespace. |
+| R4-BH-3 | Successful discovery can ignore cancellation after metadata fetch | medium | patch, pending loopback | carried R2-BH-4. `CatalogService.cs` checks for cancellation in suggestion paths but not in successful reconciliation after the fetch. |
+| R4-BH-4 | Ambiguous local bindings report `not_served` for a served route | medium | bad_spec, carried | carried R2-BH-5/R2-EC-2/R3-BH-7. `DuplicateLocalRouteKeysAreAmbiguousAndNonExecutableAsync` pins the false absence for both bundled names and the correct non-executable gateway-only row. The previous amendment deliberately left this output decision open. |
+| R4-BH-5 | Boundary evidence records HTTP 401 for a local refusal | medium | patch, pending loopback | carried R2-BH-11. `SharedHeadBoundaryTests.cs` asserts zero gateway requests but serializes the scenario's synthetic HTTP status. |
+| R4-BH-6 | The installed tool smoke covers only offline discovery | medium | patch, pending loopback | carried R2-BH-10. `smoke-paired-tool.py` deletes the smoke profile before the stdio run and never exercises the installed tool's connected catalog request. |
+| R4-BH-7 | The discovery guide omits the authenticated surface requirement | medium | patch, pending loopback | carried R2-BH-9. EventStore's controller rejects an identity with no resolved surface before returning metadata. |
+| R4-BH-8 | The copyable setup prompt invokes a write without checking its connected discovery verdict | medium | patch, pending loopback | `README.md` goes straight from listing modules to calling named operations. The list has no per-operation executability, and this slice does not change execution. Have the prompt describe the intended operations and stop if any is non-executable. |
+| R4-BH-9 | Windows file-backed stdin identity is not verified | medium | patch, pending loopback | carried R2-VG-3. `CliMcpDiscoveryParityTests.cs` skips the regular-file pair on Windows. |
+| R4-BH-10 | The connected table renderer lacks a positive executable case | medium | patch, pending loopback | carried R2-VG-1. Offline assertions cannot distinguish the intended renderer from one that always emits `false`. |
+| R4-BH-11 | No retained stderr or timeout canary protects smoke redaction | medium | patch, pending loopback | carried R2-VG-2. Completed subprocess redaction tests only assert stdout and timeout fixtures carry no credential canaries. |
+| R4-EC-1 | EOF waiting with redirected bearer stdin can overrun the deadline | medium | patch, pending loopback | carried R2-EC-1. Same blocking read as R4-BH-1. A separate .NET 11 probe confirmed cancellation does not interrupt the underlying console pipe read. |
+| R4-EC-2 | Invalid `MCPCLI_HOME` returns an opaque error when explicit connection flags and `--output` are used | medium | patch, pending loopback | Reproduced on the clean Release CLI. The explicit tuple resolves, then `CliRunner.cs` resolves the protected profile path for output preflight, where `InvalidDataException` becomes `internal_error`. Keep preflight and return the safe `configuration_invalid` diagnostic before contacting the gateway. |
+| R4-EC-3 | Inventory coverage documentation names the removed synchronous API | low | patch, pending loopback | `tools/inventory-coverage/v1/README.md` refers to `ICatalog.ListOperations`. The shipped interface and inventory implementation now use `ListOperationsAsync`. |
+| R4-VG-1 | Neither macOS nor Windows tests cover the regular-file stdin guard | medium | patch, pending loopback | Windows carries R2-VG-3. The same test also skips macOS, where the guard uses `/dev/fd/0`. Cover refusal for the same file and successful submission for a separate file on both platforms. |
+| R4-VG-2 | Timed-out release smoke captures are not checked for credential redaction | medium | patch, pending loopback | carried R2-VG-2. Same missing canary as R4-BH-11. |
+| R4-VG-3 | An otherwise valid catalog with a non-hexadecimal root digest is not tested | medium | patch, pending loopback | The host-wired malformed Unicode test fails before the digest shape check. A syntactically valid string with one non-hexadecimal character on an otherwise valid catalog is needed to detect a weakened check. |
+
+The outstanding output decision was resolved by the user. `describe` returns the existing `catalog_invalid` error with a fixed message when multiple bundled descriptors claim the served route. Keep the non-executable gateway-only listing and `not_served` for genuinely absent routes.
+
 ## Verification
 
 **Commands:**
 - `dotnet test` in `../mcpcli-story-3-7-slice-1` across `Core.Tests`, `Cli.Tests`, `Mcp.Tests`, and `Manifest.Tests` -- expected: 100% pass, zero skips, `DependencyPolicyTests` and closed output-schema tests green.
 - `git status` in `/home/administrator/projects/hexalith/platform` and `references/Hexalith.McpCli` -- expected: `references/Hexalith.McpCli` clean; Platform holds only the spec and `deferred-work.md` updates.
+- For the ambiguity/integration follow-up, build a disposable Release snapshot through `run-with-temp`, run the six ordinary test projects individually (Core, CLI, MCP, Manifest, Analyzers, Abstractions), run paired-smoke Python tests and a private installed Release package smoke, and replay the historical and pinned Parties fixtures. Keep existing platform/performance skips visible. Preserve useful logs outside the disposable directory. Windows/macOS regression execution and the native boundary suite are separate verification lanes; do not claim they ran on Linux.
