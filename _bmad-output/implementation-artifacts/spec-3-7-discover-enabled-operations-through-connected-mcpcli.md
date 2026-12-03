@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'done'
+status: 'in-progress'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -142,6 +142,64 @@ Verification ran against the candidate worktree's existing Debug binaries. All 1
 
 - 9 (Blind Hunter, low if confirmed). Request `no-store` does not force revalidation, but the supported EventStore origin sets response `no-store` on successful metadata responses, and the client performs a request on every discovery call. No stale intermediary response in the supported path was shown.
 - 17 (Edge Case Hunter, low). Collision retries are quadratic, but no material slowdown was shown for the byte-bounded, producer-limited inventory. Address correctness of name stability separately.
+
+#### Profile & token binding group (2026-12-03)
+
+Reviewed McpCli `4dea2534..f0e32b76` across 15 files (`+1,863 / −544`) against the frozen Slice 1 spec and Epic 3 context. All four layers reported (Blind Hunter: 13, Edge Case Hunter: 6, Verification Gap: 5 gaps + 2 other, Acceptance Auditor: 0). The remaining unreviewed group is CLI/MCP integration, runners & smoke (45 files).
+
+The Administrator resolved the profile-read decision (defer `_readProfile()` into the profile/offline branch) and chose to leave all 17 patches open as action items. No candidate code changed.
+
+- [ ] [Review][Patch] Defer `_readProfile()` in `SettingsResolver.Resolve` into the profile/offline branch so self-contained atomic flag and environment invocations succeed independently of on-disk `mcpcli.json` state (decision resolved by Administrator) [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:48]
+- [ ] [Review][Patch] Latch terminal failed stdin reads in `BearerStdinTokenSource` so a second `AcquireTokenAsync` call cannot consume unread tail bytes of a rejected input as a valid bearer token [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
+- [ ] [Review][Patch] Disable HTTP proxies in `HostFactory` for all loopback gateways (`SettingsResolver.IsLoopbackTokenAllowed`), not only `http` scheme URLs [src/Hexalith.McpCli/Hosting/HostFactory.cs:72]
+- [ ] [Review][Patch] Reject whitespace, control characters, and empty `@` userinfo delimiters in `SettingsResolver.IsAbsoluteHttpUri` [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:435]
+- [ ] [Review][Patch] Restore `JsonSerializer.Serialize` redaction assertions on `SettingsInput` and `ResolvedSettings` and add `ToString()`/`JsonSerializer` redaction tests for `TokenAcquisitionResult` and `TokenAcquisitionException` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:500]
+- [ ] [Review][Patch] Add a `bearer-stdin` PTY test in `profile-token-terminal.py` verifying unredirected stdin fails closed with `unauthorized` [tests/Hexalith.McpCli.Cli.Tests/profile-token-terminal.py:166]
+- [ ] [Review][Patch] Add tests verifying `ProfileStore.ValidateAdd` / `config profile add --token-input` rejects non-`loopback-token` sources upfront before prompting or touching the profile file [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:481]
+- [ ] [Review][Patch] Extend management-verb environment isolation tests to set invalid/partial `EVENTSTORE_GATEWAY`, `EVENTSTORE_ISSUER`, `EVENTSTORE_AUDIENCE`, and `EVENTSTORE_TOKEN_SOURCE` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:3775]
+- [ ] [Review][Patch] Add a resolution test verifying flag-supplied `bearer-env` captures `EVENTSTORE_TOKEN` with `Sources["token"] == "EVENTSTORE_TOKEN"` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:526]
+- [ ] [Review][Patch] Update `ConfigCommandTests.CurrentNamesInvalidProfileAllowlistSourceAsync` from a stale v1 fixture to a valid v2 profile so it exercises `allowedExtensions` validation again [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:1139]
+- [ ] [Review][Patch] Update `ProfileStoreTests.HostileTargetsFailWithoutMutation` fixtures to v2 base fields for unknown-field/extra-root/duplicate-key cases and `version: 3` for unsupported version [tests/Hexalith.McpCli.Core.Tests/ProfileStoreTests.cs:548]
+- [ ] [Review][Patch] Add rotation-TOCTOU test for `tokenSource` changing from `loopback-token` to `bearer-env` with unchanged `(gateway, issuer, audience)` and tighten `configuration_invalid` message assertions [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:188]
+- [ ] [Review][Patch] Use `volatile` (or `Volatile.Read`/`Volatile.Write`) on the double-checked cached token field in `BearerStdinTokenSource` [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
+- [ ] [Review][Patch] Reject leading/trailing whitespace in `SettingsResolver.IsValidAudience` and include the 256-character cap in audience error messages [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:450]
+- [ ] [Review][Patch] Distinguish legacy v1 profile documents in `ProfileStore.Read` with an actionable message explaining that v1 is retired and how to recreate v2 profiles [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:103]
+- [ ] [Review][Patch] Reject non-null `profile.Token` when `tokenInputPending` is true in `ProfileStore.ValidateProfile`, remove the redundant blank-token check, and remove stale `"with a token"` gateway wording [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:500]
+- [ ] [Review][Patch] Add positive `EVENTSTORE_URL` alias resolution coverage and `BearerStdinTokenSource` boundary/concurrency/empty/BOM/cancellation unit tests [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:52]
+
+| ID | Layer | Verdict | Evidence and routing |
+|---|---|---|---|
+| 1 | Blind Hunter | medium | `_acquired` is only set on success; after partial stdin consumption on failure, a second `AcquireTokenAsync` call reads unread tail bytes and can accept them as a valid token. Patch. |
+| 2 | Blind Hunter | low | `_acquired` is read outside `_gate` without `volatile`; direct `volatile` fix (skipping `IDisposable` since `SemaphoreSlim.AvailableWaitHandle` is never allocated). Patch. |
+| 3 | Blind Hunter | medium | `HostFactory` disables `UseProxy` only for `http` scheme, leaving `HTTPS_PROXY` active for `https://` loopback gateways permitted by `IsLoopbackTokenAllowed`. Patch. |
+| 4 | Blind Hunter | medium | `_readProfile()` runs before `hasFlagConnection`/`hasEnvConnection`, blocking self-contained flag/env runs when a v1/corrupt `mcpcli.json` exists even though `snapshot` is unused. Decision resolved by Administrator: defer `_readProfile()` to the profile/offline branch. Patch. |
+| 5 | Blind Hunter | medium | Verified in .NET 11: `Uri.TryCreate` accepts surrounding whitespace, `\r\n`, `\t`, and `https://@host/` (`UserInfo == ""`), persisting raw strings into `mcpcli.json` and `ToString()`. Patch. |
+| 6 | Blind Hunter | low | `IsValidAudience` accepts leading/trailing `' '` (risking silent JWT `aud` mismatch) and error messages omit the 256-char limit. Patch. |
+| 7 | Blind Hunter | low | `ProfileStore.Read` rejects v1 with a generic message without telling upgrading operators v1 is retired or how to recover. Patch. |
+| 8 | Blind Hunter | low | `ValidateProfile` skips token checks when `tokenInputPending == true` even if `profile.Token` is non-null, leaves dead line 526, and emits stale `"with a token"` wording on tokenless sources. Patch. |
+| 9 | Blind Hunter | false | See Rejected. |
+| 10 | Blind Hunter | low | See Rejected. |
+| 11 | Blind Hunter | medium | Baseline `4dea2534` had `JsonSerializer.Serialize` redaction assertions on `SettingsInput` and `ResolvedSettings` that this diff deleted; `TokenAcquisitionResult` also lacks redaction tests. Patch. |
+| 12 | Blind Hunter | low | Four integration sub-claims exist in `CliMcpDiscoveryParityTests.cs` (refuted); positive `EVENTSTORE_URL` alias and `BearerStdinTokenSource` boundary/concurrency/empty/BOM/cancellation tests are missing. Patch. |
+| 13 | Blind Hunter | medium | `RotateToken` TOCTOU when `tokenSource` changes with identical `(gateway, issuer, audience)` (`ProfileStore.cs:265`) is untested, and `SettingsAndRegistrationTests` only asserts `configuration_invalid`. Patch. |
+| 14 | Edge Case Hunter | medium | Same root cause as 1 (unlatched failed stdin reads). Patch. |
+| 15 | Edge Case Hunter | medium | Same root cause as 5 (whitespace/control characters accepted by `Uri.TryCreate`). Patch. |
+| 16 | Edge Case Hunter | medium | Same root cause as 5 (empty `@` userinfo bypasses `parsed.UserInfo.Length > 0`). Patch. |
+| 17 | Edge Case Hunter | medium | Same root cause as 3 (`HTTPS_PROXY` enabled for HTTPS loopback gateways). Patch. |
+| 18 | Edge Case Hunter | low | Same root cause as 8 (`ValidateAdd(..., tokenInput: true)` with non-null `profile.Token`). Patch. |
+| 19 | Edge Case Hunter | medium | Same root cause as 11 (deleted `JsonSerializer.Serialize` redaction assertions). Patch. |
+| 20 | Verification Gap | medium | Pre-verified: `!Console.IsInputRedirected` in `BearerStdinTokenSource.ReadDefaultStdinAsync` has no PTY test. Patch. |
+| 21 | Verification Gap | medium | Pre-verified: `ValidateAdd` pre-input rejection of `--token-input` for non-`loopback-token` profiles is untested. Patch. |
+| 22 | Verification Gap | medium | Pre-verified: `SettingsBootstrap.ResolvePresentation` stripping of `EVENTSTORE_GATEWAY`/`ISSUER`/`AUDIENCE`/`TOKEN_SOURCE` is untested. Patch. |
+| 23 | Verification Gap | medium | Pre-verified: flag-supplied `bearer-env` capturing `EVENTSTORE_TOKEN` is untested. Patch. |
+| 24 | Verification Gap | medium | Pre-verified (same root cause as 11): deleted JSON redaction checks and missing `TokenAcquisitionResult` redaction checks. Patch. |
+| 25 | Verification Gap | medium | Verified: `CurrentNamesInvalidProfileAllowlistSourceAsync` uses `"version":1` and fails on version check before reaching `allowedExtensions`. Patch. |
+| 26 | Verification Gap | medium | Verified: `HostileTargetsFailWithoutMutation` uses `"version":1` on parser-defense cases (masking parser regressions) and `"version":2` instead of `"version":3`. Patch. |
+
+##### Rejected (Profile & token binding group)
+
+- 9 (Blind Hunter, false). `SettingsResolver.ResolveAtomicConnection` already validates `TokenSourceKinds.IsValid(rawTokenSource)` at line 305, restricting `tokenSource` to the exact four handled constants; a `default:` arm is unreachable today.
+- 10 (Blind Hunter, low). Partially refuted: `CliMcpDiscoveryParityTests.cs:527-542` directly unit-tests `StaticBearerTokenHandler` malformed-token rejection. The remaining constructor null guard is on an `internal` class only constructed via `GetRequiredService<ITokenSource>()`, which does not warrant adding an unreached guard.
 
 ## Implementation Notes
 
