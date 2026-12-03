@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -87,19 +87,21 @@ Connected-discovery group, 2026-12-03. Reviewed McpCli `4dea2534..9db85ec2` acro
 
 The Administrator resolved the output-contract decision and chose to leave all 13 patches open as action items. No candidate code changed.
 
-- [ ] [Review][Patch] Omit the envelope from gateway-only descriptions in both CLI and MCP. For `unknown_operation`, keep the served request schema and closed refusal fields. All other successful descriptions still require the envelope. [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:384]
-- [ ] [Review][Patch] Bound the metadata body read and return `gateway_unavailable` on deadline expiry while preserving caller cancellation [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:160]
-- [ ] [Review][Patch] Allow connected discovery with no usable local operations, including at MCP startup, without weakening offline, strict-mode, or execution rules [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:21]
-- [ ] [Review][Patch] Validate wire domains with EventStore's grammar and keep canonical display naming separate [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:267]
-- [ ] [Review][Patch] Normalize malformed Unicode to `invalid_metadata` without exposing decoder details [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:330]
-- [ ] [Review][Patch] Enforce EventStore's v3 maximum generation and operation count before processing entries [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:234]
-- [ ] [Review][Patch] Keep generated gateway-only operation names bound to the same route as catalog membership changes [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:260]
-- [ ] [Review][Patch] Normalize expected reflection and schema lifetime failures into owner-declaration diagnostics [src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:284]
-- [ ] [Review][Patch] Correct and validate the sample owner route declarations used by discovery parity tests [tests/Hexalith.McpCli.Sample.Contracts/SampleCatalogDeclarations.cs:27]
-- [ ] [Review][Patch] Update CLI and MCP discovery documentation for gateway requests, the new output fields, and metadata errors [README.md:650]
-- [ ] [Review][Patch] Make the discovery subprocess test drain both output streams and guarantee bounded child teardown [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:315]
-- [ ] [Review][Patch] Have size-limit tests assert how much of the response body was actually opened or read [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:234]
-- [ ] [Review][Patch] Cover rejection of duplicate served route IDs and reconciliation keys at the HTTP parser boundary [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:212]
+The resumed build applied and verified all 13 connected-discovery patches locally. Profile/token binding and CLI/MCP integration still require review.
+
+- [x] [Review][Patch] Omit the envelope from gateway-only descriptions in both CLI and MCP. For `unknown_operation`, keep the served request schema and closed refusal fields. All other successful descriptions still require the envelope. [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:384]
+- [x] [Review][Patch] Bound the metadata body read and return `gateway_unavailable` on deadline expiry while preserving caller cancellation [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:160]
+- [x] [Review][Patch] Allow connected discovery with no usable local operations, including at MCP startup, without weakening offline, strict-mode, or execution rules [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:21]
+- [x] [Review][Patch] Validate wire domains with EventStore's grammar and keep canonical display naming separate [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:267]
+- [x] [Review][Patch] Normalize malformed Unicode to `invalid_metadata` without exposing decoder details [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:330]
+- [x] [Review][Patch] Enforce EventStore's v3 maximum generation and operation count before processing entries [src/Hexalith.McpCli.Core/Catalog/GatewayCatalogMetadataClient.cs:234]
+- [x] [Review][Patch] Keep generated gateway-only operation names bound to the same route as catalog membership changes [src/Hexalith.McpCli.Core/Catalog/CatalogService.cs:260]
+- [x] [Review][Patch] Normalize expected reflection and schema lifetime failures into owner-declaration diagnostics [src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:284]
+- [x] [Review][Patch] Correct and validate the sample owner route declarations used by discovery parity tests [tests/Hexalith.McpCli.Sample.Contracts/SampleCatalogDeclarations.cs:27]
+- [x] [Review][Patch] Update CLI and MCP discovery documentation for gateway requests, the new output fields, and metadata errors [README.md:650]
+- [x] [Review][Patch] Make the discovery subprocess test drain both output streams and guarantee bounded child teardown [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:315]
+- [x] [Review][Patch] Have size-limit tests assert how much of the response body was actually opened or read [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:234]
+- [x] [Review][Patch] Cover rejection of duplicate served route IDs and reconciliation keys at the HTTP parser boundary [tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests.cs:212]
 - [x] [Review][Defer] Check whether an enrolled DTO's serialized shape can diverge from its verified operation declaration at the same route key [src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:252] — deferred as unverified, medium if confirmed. Compare an actual enrolled descriptor and its owner's declaration under the same serializer settings, accounting for intentionally omitted envelope properties.
 
 Verification ran against the candidate worktree's existing Debug binaries. All 185 focused Core tests and 12 CLI/MCP discovery parity tests passed. Replaying a historical 44-operation Story 3.3 metadata response to the CLI over loopback also completed. This was not live Platform or exact-source CI acceptance.
@@ -149,6 +151,15 @@ Verification ran against the candidate worktree's existing Debug binaries. All 1
 - Independent verification in `../mcpcli-story-3-7-slice-1`: `ConnectedDiscoveryTests` 20/20, `TokenSourceTests` 3/3, `SettingsAndRegistrationTests` 56/56, `ProfileStoreTests` 96/96 (4 baseline Windows-only skips), `CliMcpDiscoveryParityTests` 3/3, `Mcp.Tests` 107/107, `Manifest.Tests` 455/455 (zero skips, all `DependencyPolicyTests` green). Implementer full-solution run also passed `Core.Tests` 1033/1033 (5 baseline skips), `Cli.Tests` 815/815 (11 baseline skips), `Analyzers.Tests` 19/19, `Abstractions.Tests` 20/20, and Release `ConformanceHost` build with 0 warnings.
 - Review patches (iteration 0, all 33 findings triaged -> 17 grouped patches, 0 deferred, 0 loopbacks): committed at `9db85ec2827cf088059b785c74ed3f254aab7a3c` in `/home/administrator/projects/hexalith/mcpcli-story-3-7-slice-1`, anchored at `refs/hexalith-candidates/story-3-7-slice-1`. Full post-patch verification passed with 0 warnings and 0 failures: `Core.Tests` 1079/1079 (5 baseline OS/perf skips), `Cli.Tests` 831/831 (11 baseline OS skips), `Mcp.Tests` 107/107, `Manifest.Tests` 455/455 (all `DependencyPolicyTests` green), `test_loopback.py` 65/65, `test_live_runner.py` 29/29.
 
+
+- Resumed connected-discovery build applied the 13 patches above in the isolated McpCli worktree. Gateway-only descriptions omit the envelope, keep the served request schema and closed refusal fields, and use stable aliases. Only connected discovery allows an empty local catalog. The metadata reader applies a request-wide deadline, bounded streaming, EventStore v3 domain and inventory validation, safe Unicode errors, and duplicate identity refusal. The sample declarations are validated against the owner contract and the CLI/MCP docs and subprocess tests were updated.
+- Fresh local Release verification: 2,530 passed and 16 existing skips across all six unit suites (Core 1,096, CLI 833, MCP 107, Manifest 455, Abstractions 20, Analyzers 19). All 57 focused connected discovery cases and DependencyPolicy passed. The full Core suite passed on retry after an initial existing profile file-lock test timeout. Sample validation passed 231 Python checks, all three conformance vectors, and all packaged loopback scenarios. This does not constitute live Platform or exact-source CI acceptance.
+- Matrix audit: atomic source, hosted plaintext refusal, and no mixing are covered by settings, profile, and config tests. Eligibility precedence, digest mismatch, unknown and disabled operations, offline discovery, and read-only coverage passed in connected discovery and CLI/MCP parity tests. HTTP, schema-shape, Unicode, deadline, and size refusals passed at the parser and head boundaries. The MCP schema tests verify that gateway-only descriptions forbid an envelope and known operations require one.
+
+- All patch groups from the resumed Slice 1 review were applied and verified. The pinned candidate is `f0e32b76b677c229650057a2b2566031c715a9c9` at `refs/hexalith-candidates/story-3-7-slice-1`. Its Git tree `d3ac6fa89742b429e7dddb9db1f0fe3fd022220b` exactly matches the disposable verification snapshot. The Platform McpCli gitlink remains `d696329c9de74769127bef25a7a85164b9c10ef9`.
+- Final clean-snapshot verification: Release solution build with no warnings or errors, 2,549 passed and 16 existing skips across all six local unit suites (Core 1,106, CLI 842, MCP 107, Manifest 455, Abstractions 20, Analyzers 19). The final run corrected two stale assertions in the pre-existing environment-override test to expect the approved v2 incomplete-tuple error without relaxing its no-write and no-leak checks. The paired-smoke and live-runner fixtures passed 41 Python tests. The locally staged package pair passed package validation and the installed-tool smoke, including its v2 config flow. No live Platform topology, hosted CI qualification, or publication was run.
+- Slice 1 is ready for human review. OIDC and source-mapped enrollment (Slice 2), Platform integration and live acceptance (Slice 3), and deferred review follow-ups remain in `deferred-work.md`.
+
 ## Spec Change Log
 
 ## Review Triage Log
@@ -190,6 +201,33 @@ Iteration 0 (2026-12-02): `blind-hunter` (14), `edge-case-hunter` (12), `verific
 | VG-5 | `SettingsResolver` token-source conflict rules (`bearer-stdin`/`oidc` token refusal, `EVENTSTORE_GATEWAY`+`EVENTSTORE_URL`, orphan `EVENTSTORE_TOKEN`) untested | medium | patch | Pre-verified: deleting those four guards leaves `SettingsAndRegistrationTests` and `ConfigCommandTests` green. |
 | VG-6 | `SharedHeadBoundaryTests.cs` still uses v1 `EVENTSTORE_URL` and expects unauthenticated request to reach forwarder | medium | patch | Pre-verified: live `[Trait("Category","Integration")]` boundary test fails immediately under v2 atomic resolution. |
 | VG-7 | `tools/conformance-vectors/v1/run_loopback.py` and `tools/live-topology/run_live.py` still write v1 profiles and partial `--url`/`EVENTSTORE_URL` | high | patch | Pre-verified: mocked Python unit tests hide immediate `configuration_invalid` breakage on real runs. |
+
+Resumed build review (2026-12-03), against the McpCli Slice 1 owner baseline `4dea2534d4b5e20765acb16753f884e43bb6160d` and the connected-discovery fixes. Three review layers reported 22 findings.
+
+| Finding | Claim | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| R1-BH-1 | Installed tool smoke uses v1 profile syntax and shape | high | patch | The Release CLI refused the smoke's actual arguments at config-add. Product CI and central release both call this smoke. |
+| R1-BH-2 | An inherited bearer-env credential can be reused after selecting another gateway | medium | defer | The operator-supplied token is the credential for the intentionally selected `bearer-env` provider, not a member of the atomic tuple. Both profiles can invoke that provider. Automatic prevention would change the approved bearer-env contract and needs a binding policy, preferably with the credential work in Slice 2. |
+| R1-BH-3 | Discovery contacts the gateway before result output preflight | medium | patch | All three CLI handlers called the catalog before checking output. The shared output contract requires predictable destination failures to prevent gateway requests. |
+| R1-BH-4 | A payload-file alias for stdin bypasses the bearer-stdin literal guard | medium | patch | `ReadPayloadAsync` opens any `@path` before authentication, including Unix aliases to redirected stdin. |
+| R1-BH-5 | Missing profile-add tuple members return invalid_arguments | medium | patch | Four explicit branches returned `Invalid` before profile validation. The frozen matrix specifies `configuration_invalid`. |
+| R1-BH-6 | Live runner substitutes conformance identity metadata | medium | patch | The native runner selected the live URL and bearer token but populated issuer and audience through loopback defaults. Pass through the fixture's known binding without running live qualification. |
+| R1-BH-7 | A verified owner declaration may not match the McpCli DTO schema | maybe-false | defer (carried) | The previous report remains open: route-tuple lookup alone does not establish shape equivalence, but neither an enrolled stale pair nor a comparison under the effective serializer was provided. |
+| R1-BH-8 | A unique digest should disambiguate duplicate local descriptors | false | reject | The catalog intentionally refuses to associate one served route with ambiguous local operation identities before digest comparison. `DuplicateLocalRouteKeysAreAmbiguousAndNonExecutableAsync` explicitly verifies this fail-closed policy. |
+| R1-BH-9 | Owner declaration exceptions can leak their message | medium | patch | Getter/enumeration exception text was copied into a diagnostic, and `CatalogProvider` logs diagnostics. |
+| R1-BH-10 | Intermediary can deliver a cached response despite request no-store | maybe-false | reject (carried) | The supported EventStore origin sets response no-store and every discovery call makes a fresh request. No stale intermediary response in that supported path was shown. |
+| R1-BH-11 | Nearest-name scoring is unbounded across connected names | medium | patch | A missed lookup applies full edit distance for each served candidate, multiplying request name length by candidate length and catalog size, without cancellation. |
+| R1-BH-12 | README operations table omits two columns | low | patch | The CLI table header contains `EXECUTABLE` and `REASON` between `KIND` and `DESCRIPTION`. |
+| R1-EC-1 | Long unknown operation scoring can ignore cancellation | medium | patch | Same root cause as R1-BH-11. |
+| R1-EC-2 | Injected stdin reader exception text can reach unauthorized output | medium | patch | The injectable reader was allowed to throw `InvalidDataException`, and the handler returned its message unredacted. |
+| R1-EC-3 | Native issuer/audience do not reach the live profile | medium | patch | Same root cause as R1-BH-6. |
+| R1-EC-4 | Repository agent guidance still mentions old discovery fields | low | defer | Agent-context guidance mentions the old fields despite the §G amendment. This fix belongs in a separate agent-context maintenance change. |
+| R1-EC-5 | Missing tuple members use the wrong error code | medium | patch | Same root cause as R1-BH-5. |
+| R1-EC-6 | A gateway-only domain can inherit an unrelated bundled module description | medium | patch | Summaries looked up descriptions using the rendered module name rather than a reconciled local operation. A matching name alone is not evidence that the bundled module contributed to the group. |
+| R1-EC-7 | Declaration getter/enumerator errors can include credentials | medium | patch | Same root cause as R1-BH-9. |
+| R1-VG-1 | Extra-field fixture also contains an invalid digest | medium | patch | The fixture still returns `invalid_metadata` with that extra field removed. Exercise just the extra field on a known-good row and assert the field-inventory denial. |
+| R1-VG-2 | No clean acceptance case at the inclusive body limit | medium | patch | The pre-verified cases assert rejection and read counts only above the cap. A `>` to `>=` regression at the header or parser boundary would survive. |
+| R1-VG-3 | Installed product smoke's fake misses v1/v2 breakage | high | patch | Same root cause as R1-BH-1. The unit fixture imitates v1, while the actual installed CLI refuses that configuration. |
 
 ## Verification
 

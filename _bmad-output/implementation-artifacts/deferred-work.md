@@ -3224,3 +3224,11 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
   summary: Verify whether an enrolled McpCli descriptor's serialized request shape can diverge from the owner operation declaration at the same route key.
   evidence: Unverified, medium if confirmed. `src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs:252` in candidate `9db85ec2` attaches a verified owner digest by route tuple. Settle by comparing an actual enrolled descriptor with its owner's declaration under the same serializer settings, accounting for intentional envelope omissions.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Decide how an operator-supplied bearer-env credential should be scoped when switching McpCli profiles.
+  evidence: R1-BH-2. The approved token source uses one caller-provided EVENTSTORE_TOKEN for the selected tuple, so the caller must replace it when switching to a different credential environment. Automatic binding needs an explicit credential-provider policy and should be considered with the Slice 2 OIDC work.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Update the McpCli repository's agent-context discovery descriptions after the connected-output amendment.
+  evidence: R1-EC-4. AGENTS.md, CLAUDE.md and .github/copilot-instructions.md still reference submittable or the old discovery ReasonFor convention. This is agent-context maintenance, not a runtime change.
