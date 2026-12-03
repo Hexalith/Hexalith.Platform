@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'done'
+status: 'in-progress'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -331,6 +331,59 @@ The Administrator chose to leave all 15 patches open as action items. No candida
 ##### Rejected (Group 3B)
 
 - 15 (Edge Case Hunter, false). `HostFactory.cs:54-69` intentionally routes `GatewayPipelineHttpLogger` and `GatewayHandlerHttpLogger` HTTP request diagnostics to stderr on every connected metadata fetch (documented at `README.md:423`); asserting `not result.stderr` in `connected_smoke` would break every real connected CLI run.
+
+#### CLI integration, config & discovery parity tests group (Group 3C, 2026-12-03)
+
+Reviewed McpCli `4dea2534..a02a9625` across 16 files (`+1,772 / −405`, 3,937 diff lines) against the frozen Slice 1 spec and Epic 3 context. All four layers reported (Blind Hunter: 14, Edge Case Hunter: 7, Verification Gap: 0, Acceptance Auditor: 2).
+
+The Administrator chose to leave all 13 patches open as action items. No candidate code changed.
+
+- [ ] [Review][Patch] Restore connected `--read-only` / `EVENTSTORE_READ_ONLY=true` discovery coverage across CLI and CLI/MCP parity (verifying writes report `executable: false`, `nonExecutableReason: "read_only"`, `contractDigestMatch: true`, reads stay `executable: true`, and connected `operations --format table` renders `read_only`) [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:103]
+- [ ] [Review][Patch] Restore `BothHeads.AssertDocument(..., isError: true)` and `HeadDiagnostics.AssertNoGateway(...)` assertions on the missing-token local-refusal branches in `ConfigCommandTests.OneSourceGatewayUrlAndTokenReachOnlyThatGatewayAsync` (also updating its stale v1 XML doc) and `PartiesRetirementSafetyTests.CredentialRefusalsPreserveTheCompleteGatewayErrorAsync` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:3409]
+- [ ] [Review][Patch] Restore exact `error.message` assertions per `(urlSource, tokenSource)` combination in `ConfigCommandTests.MixedGatewayUrlAndTokenSourcesFailBeforeTheGatewayAsync` so unrelated `configuration_invalid` regressions cannot pass silently [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:3287]
+- [ ] [Review][Patch] Add CLI tests in `ConfigCommandTests` verifying `config profile rotate-token` rejects `bearer-env`, `bearer-stdin`, and `oidc` profiles with `configuration_invalid` (`"Token rotation applies only to loopback-token profiles."`) before reading stdin/prompting or modifying `mcpcli.json`, and add a `--gateway` inline case to `InvalidRotationArgumentsDoNotChangeProfileAsync` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:405]
+- [ ] [Review][Patch] Assert `"decoder-secret"` does not appear in `cli.AllChannels` or `mcp.AllChannels` in the `"invalid-unicode"` scenario of `CliMcpDiscoveryParityTests.HostWiredCliAndMcpDiscoveryFailClosedOnTokenSourceAndMetadataErrorsAsync` [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:381]
+- [ ] [Review][Patch] Assert every discovery invocation (`modules`, `operations`, both `describe` calls) contacts the gateway and verify `"local-tok"` does not appear in stdout or stderr in `DiscoveryCommandTests.ConnectedDiscoveryFailsClosedWhenGatewayIsUnreachableAsync` [tests/Hexalith.McpCli.Cli.Tests/DiscoveryCommandTests.cs:609]
+- [ ] [Review][Patch] Raise `ProfileTokenInputTests.RunLinuxProbeAsync`'s outer deadline above `verify_redirected_descriptors`'s 62s inner budget (e.g. 75s), report `returncode`/`stderr` on non-JSON failure in `profile-token-terminal.py`'s `invoke()`, and assert `b"Sending HTTP request" not in stderr` in the open-socket deadline timeout case [tests/Hexalith.McpCli.Cli.Tests/ProfileTokenInputTests.cs:38]
+- [ ] [Review][Patch] Assert `mcp.Tool.Content` single `TextContentBlock` equality in `CliMcpDiscoveryParityTests.AssertBothHeadsEqualAsync`, extend `HostWiredCliAndMcpDiscoveryFailClosedOnTokenSourceAndMetadataErrorsAsync` to cover `operations` and `describe` fail-closed parity, and assert `HeadDiagnostics.AssertNoGateway` on local-refusal scenarios (`bearer-env-missing`, `oidc-refusal`) [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:767]
+- [ ] [Review][Patch] Add `EVENTSTORE_GATEWAY`, `EVENTSTORE_ISSUER`, `EVENTSTORE_AUDIENCE`, and `EVENTSTORE_TOKEN_SOURCE` inline cases to `ConfigCommandTests.CurrentNamesInvalidEnvironmentSourceAsync` and add positive `--url` alias coverage [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:1098]
+- [ ] [Review][Patch] Remove unused constant `DifferentDigest` in `CliMcpDiscoveryParityTests.cs` [tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs:29]
+- [ ] [Review][Patch] Restore multi-byte UTF-8 / JSON-escaped (`"caf\u00E9\""`) size-boundary coverage via the filler profile's `actor` field in `ConfigCommandTests.ProfileCreationSizeBoundaryEnforcesLimitThroughCliAsync` and update the stale `"nine"` XML doc/name in `HostBuildingVerbsIgnoreAdminStateAndReadOnlyTheNineVariablesAsync` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:2557]
+- [ ] [Review][Patch] Assert `"stdio-test-token"` is absent from captured transcripts and stderr diagnostics in `McpStdioProcessTests.cs` (`lines 38, 145, 248`) and verify a non-empty `Bearer ` `Authorization` header on `GET /api/v1/routing/catalog` in `QueryCliHarness.RespondAsync` [tests/Hexalith.McpCli.Cli.Tests/McpStdioProcessTests.cs:111]
+- [ ] [Review][Patch] Reject unrecognized CLI flags in `profile-token-terminal.py` (`elif not sys.argv[2:]: verify(...)` / `else: raise SystemExit(...)`) instead of silently running `verify()` [tests/Hexalith.McpCli.Cli.Tests/profile-token-terminal.py:287]
+
+| ID | Layer | Verdict | Evidence and routing |
+|---|---|---|---|
+| 1 | Blind Hunter | medium | Both `DiscoveryCommandTests` and `ReadOnlyCommandTests` dropped their connected read-only cases, and `CliMcpDiscoveryParityTests` omits `--read-only`/`EVENTSTORE_READ_ONLY`, leaving zero CLI or parity tests for connected `nonExecutableReason: "read_only"` or table rendering. Patch. |
+| 2 | Blind Hunter | medium | `ProfileStore.ValidateRotation` non-`loopback-token` refusal is only unit-tested in `Core.Tests/TokenSourceTests.cs:406`; `ConfigCommandTests` has no CLI test for `rotate-token` rejecting `bearer-env`/`bearer-stdin`/`oidc` profiles before reading input, and `InvalidRotationArgumentsDoNotChangeProfileAsync:472` only passes `--url` (not `--gateway`). Patch. |
+| 3 | Blind Hunter | medium | `MixedGatewayUrlAndTokenSourcesFailBeforeTheGatewayAsync:3287,3302` only checks `code == "configuration_invalid"`, omitting exact `error.message` assertions per `(urlSource, tokenSource)` pair so unrelated config failures pass undetected. Patch. |
+| 4 | Blind Hunter | medium | Early returns in `ConfigCommandTests:3409` (`!withToken`) and `PartiesRetirementSafetyTests:57` (`credential is null`) check only `error.code == "unauthorized"` and empty gateway requests, dropping `BothHeads.AssertDocument` (CLI exit `2`, MCP `IsError`, text/structured parity, `error.message`) and `HeadDiagnostics.AssertNoGateway`. Patch. |
+| 5 | Blind Hunter | medium | `CliMcpDiscoveryParityTests:381` embeds `"decoder-secret"` in the `"invalid-unicode"` payload, but `AssertBothHeadsEqualAsync:762-763` only checks `ShouldNotContain(SecretToken)`, leaving the canary unchecked. Patch. |
+| 6 | Blind Hunter | low | `CurrentNamesInvalidEnvironmentSourceAsync:1098` omits `EVENTSTORE_GATEWAY`, `EVENTSTORE_ISSUER`, `EVENTSTORE_AUDIENCE`, and `EVENTSTORE_TOKEN_SOURCE`, and positive `--url` alias usage is untested in `ConfigCommandTests` (`EVENTSTORE_GATEWAY`+`EVENTSTORE_URL` conflict and remote HTTP issuer are already covered in `Core.Tests`). Direct test-only addition. Patch. |
+| 7 | Blind Hunter | medium | `ConnectedDiscoveryFailsClosedWhenGatewayIsUnreachableAsync:603-629` runs 4 discovery commands, discards `stderr`, never checks `"local-tok"` absence, and asserts only `connections > 0` across the loop instead of per invocation. Patch. |
+| 8 | Blind Hunter | medium | `ProfileTokenInputTests.RunLinuxProbeAsync:38` sets a 55s outer deadline while `verify_redirected_descriptors` runs three sequential `dotnet` calls with `10 + 10 + 42 = 62s` inner timeouts; `invoke():244` also parses JSON without surfacing `returncode`/`stderr`, and line 274 omits `b"Sending HTTP request" not in stderr`. Patch. |
+| 9 | Blind Hunter | medium | `AssertBothHeadsEqualAsync:767` checks only `StructuredContent` (omitting `TextContentBlock` parity), and `HostWiredCliAndMcpDiscoveryFailClosedOnTokenSourceAndMetadataErrorsAsync:400` tests only `modules`/`list_modules` (omitting `operations`/`describe`) and omits `HeadDiagnostics.AssertNoGateway` on local refusals. Patch. |
+| 10 | Blind Hunter | low | See Rejected. |
+| 11 | Blind Hunter | low | `CliMcpDiscoveryParityTests.cs:29` declares `DifferentDigest` and never references it; direct 1-line deletion. Patch. |
+| 12 | Blind Hunter | low | `ProfileCreationSizeBoundaryEnforcesLimitThroughCliAsync:2551` dropped multi-byte UTF-8 / JSON-escaped bytes (still covered in `ProfileStoreTests:298`, trivially restored via filler `actor`), and `HostBuildingVerbsIgnoreAdminStateAndReadOnlyTheNineVariablesAsync:3435` still says `"nine"` for 13 variables. Direct correction. Patch. |
+| 13 | Blind Hunter | low | See Rejected. |
+| 14 | Blind Hunter | low | `McpStdioProcessTests.cs:38,145,248` passes `"stdio-test-token"` without asserting its absence from captured transcript/stderr, and `QueryCliHarness.cs:179` ignores `Authorization` on `GET /api/v1/routing/catalog`. Direct 4-line correction. Patch. |
+| 15 | Edge Case Hunter | low | See Rejected. |
+| 16 | Edge Case Hunter | low | See Rejected. |
+| 17 | Edge Case Hunter | low | `profile-token-terminal.py:287-290` falls through to `verify()` on any unrecognized `sys.argv[2:]` flag and exits 0; direct 2-line fix to fail fast on unknown arguments. Patch. |
+| 18 | Edge Case Hunter | medium | Same root cause as 8 (55s outer deadline in `ProfileTokenInputTests.cs:38` is shorter than the 62s inner timeout budget). Patch. |
+| 19 | Edge Case Hunter | medium | Same root cause as 1 (`ReadOnlyCommandTests.cs:147-176` dropped connected read-only discovery test without replacement). Patch. |
+| 20 | Edge Case Hunter | medium | Same root cause as 4 (`ConfigCommandTests.cs:3409-3417` early return dropped `BothHeads.AssertDocument` and channel assertions). Patch. |
+| 21 | Edge Case Hunter | medium | Same root cause as 4 (`PartiesRetirementSafetyTests.cs:57-67` early return dropped `BothHeads.AssertDocument` and channel assertions). Patch. |
+| 22 | Acceptance Auditor | medium | Same root cause as 1 (connected `--read-only` CLI and parity discovery coverage removed without replacement). Patch. |
+| 23 | Acceptance Auditor | medium | Same root cause as 4 (missing-token local-refusal branches drop closed error document, exit-code, MCP `IsError`, parity, and no-gateway assertions; `ConfigCommandTests.cs:3318-3320` XML doc still describes v1 no-token behavior). Patch. |
+
+##### Rejected (Group 3C)
+
+- 10 (Blind Hunter, low). `confirmation-required`/`step-up`, connected `unknown_operation` suggestions, `--kind` filtering, and `--lint` are already verified in `Core.Tests/ConnectedDiscoveryTests*.cs` and offline CLI tests; adding redundant CLI/MCP parity fixtures adds test boilerplate for negligible defect risk.
+- 13 (Blind Hunter, low). `McpStdioProcessTests.StartWithInputFile` is an `internal` test helper with a single caller (`CliMcpDiscoveryParityTests.cs:516`) that passes fixed non-empty CLI flags and temp paths without `"`; adding Windows `cmd.exe` escaping/rejection guards handles an unreached state.
+- 15 (Edge Case Hunter, low). Same as 13: no caller passes `"` or a trailing `\` to `StartWithInputFile`; adding guards handles an unreached state in a test-only helper.
+- 16 (Edge Case Hunter, low). Same as 13: no caller passes an empty string argument to `StartWithInputFile`; adding special-case quoting handles an unreached state in a test-only helper.
 
 ## Implementation Notes
 
