@@ -207,9 +207,21 @@ class UnifiedCatalogFaultTests(unittest.TestCase):
         names = {path.stem for directory in ("src", "tests") for path in (ROOT / directory).rglob("*.csproj")}
         # The attempt store uses the generic catalog and has no EventStore SDK dependency.
         generic_projects = {"Hexalith.Platform.AttemptStore", "Hexalith.Platform.AttemptStore.Tests"}
+        # Agents composition is opt-in until its packages are admitted to the owner lock.
+        opt_in_projects = {
+            "Hexalith.Platform.Agents.Host",
+            "Hexalith.Platform.Agents.Host.Tests",
+            "Hexalith.Platform.Agents.UiHost",
+        }
         self.assertEqual(len(PLATFORM_CONSUMERS), 33)
-        self.assertTrue(generic_projects.isdisjoint(PLATFORM_CONSUMERS))
-        self.assertEqual(names, set(PLATFORM_CONSUMERS) | generic_projects)
+        outside_tuple = generic_projects | opt_in_projects
+        self.assertTrue(outside_tuple.isdisjoint(PLATFORM_CONSUMERS))
+        self.assertEqual(names, set(PLATFORM_CONSUMERS) | outside_tuple)
+        solution_projects = {
+            Path(project.attrib["Path"]).stem
+            for project in ET.parse(ROOT / "Hexalith.Platform.slnx").iter("Project")
+        }
+        self.assertTrue(opt_in_projects.isdisjoint(solution_projects))
 
 
 if __name__ == "__main__":
