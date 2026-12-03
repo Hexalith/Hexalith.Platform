@@ -3,13 +3,13 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.2.2",
-      "contentHash": "Ysde7JII482P88l2j7qEfKtunS0jnmVeF0af/LGwZHhVQELK9xzJNd8I0UUF3Cp/48lLu+yXB+PiNPKl8RYSmA=="
+      "version": "2.2.3",
+      "contentHash": "ni2gc4ilSivcIIqtA7JJFIz9/t/SXOIuoz3aWbet3Tu2tTc3edxA4xMwJbN6+4GDFJkYsqZh7RvmEXzJlbC7hg=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.2.2",
-      "contentHash": "+3Ndg+9HzGcRhHDTLx8k+6LB4C1a3299cb3yyQZi0iLoXqsdjO319/ZCzJMNwrfB0RDupDK3yN6wt3JfX8fg4w=="
+      "version": "2.2.3",
+      "contentHash": "7r+It7Al31odX72i8W/UfeA/wDyaWzJxQ4oiizfu5+GYbbl6hqk22VpznfSXkuA3A34dA6D6yIWCw+S5UMW85w=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
@@ -63,8 +63,8 @@
     },
     {
       "id": "Hexalith.McpCli.Abstractions",
-      "version": "5.0.1",
-      "contentHash": "7KZUbQXSCoQGuafc+kVhbefG5iEVNrleyzvhaRceCp2+4HqPFCPXgarbrLr6ymlmOJcAd7N6W/gaCgEL3HmK7g=="
+      "version": "5.0.2",
+      "contentHash": "fga+ClvnTI84AKTxPssm9zbCkNb9BzRQj68tfv9zgIVyD+EsomvDZrp+jJdL3bIk1a1455Rc9B9tpvEcehCPgw=="
     },
     {
       "id": "Hexalith.Memories.Client.Rest",

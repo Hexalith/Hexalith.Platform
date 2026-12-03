@@ -43,15 +43,15 @@
   },
   "mcpcli": {
     "repository": "Hexalith.McpCli",
-    "version": "5.0.1",
-    "commit": "b82657a2d4323428c529a09dd959e34fbb2f4539",
+    "version": "5.0.2",
+    "commit": "c2d214ff435bebbeea6104d07e3644b91663eba4",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219"
   },
   "conversations": {
     "repository": "Hexalith.Conversations",
-    "version": "2.2.2",
-    "commit": "6824f9a7c30296b02224262d48f2d114565aeb00",
+    "version": "2.2.3",
+    "commit": "73c314592c3aff4f1abe3948fc7e9b05710c0d25",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
   }
