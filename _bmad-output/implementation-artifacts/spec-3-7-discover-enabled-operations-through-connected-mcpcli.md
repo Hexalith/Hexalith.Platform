@@ -2,11 +2,11 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md'
 ---
@@ -23,6 +23,8 @@ context:
 - **Scope (`1A`):** Implement Slice 1 in isolated worktree `../mcpcli-story-3-7-slice-1` from `origin/main` (`4dea2534`), kept by `refs/hexalith-candidates/story-3-7-slice-1`; keep `references/Hexalith.McpCli` and Platform code untouched. Slice 2 (OIDC PKCE + OS keyring + source-mapped `ModuleAssemblyManifest.targets`) and Slice 3 (Platform profile descriptor + local-realm dev user + live 7-module run) are recorded in `deferred-work.md`.
 - **Auth (`2B`):** Bind `(gateway, issuer, audience, tokenSource)` atomically from one source with zero cross-environment mixing/fallback; refuse plaintext tokens for non-loopback gateways; expose `ITokenSource` with local non-hosted token acquisition (`bearer-env` / `bearer-stdin` / loopback token) and fail cleanly if `oidc` login is requested before Slice 2.
 - **Discovery output (`3A`):** Amend closed §G schemas (`OperationSummary`, `OperationDescriptionDocument`) replacing `submittable`/`reason` with `executable`, `nonExecutableReason` (`offline`, `not_served`, `digest_mismatch`, `eligibility_denied`, `unknown_operation`, `read_only`), `servedEligibility`, and `contractDigestMatch`. Connected `modules`/`operations` list only gateway-served public operations (omitting disabled modules); `describe` on a disabled-module operation returns `executable: false`, `nonExecutableReason: "not_served"`; offline inspection always returns `executable: false`, `nonExecutableReason: "offline"`.
+
+**Decision (approved follow-up):** Keep known canonical module and operation names unchanged. Group gateway-only operations under separate, stable, clearly labeled routing-domain names such as `gateway-domain-party`, even when a verified local module uses that domain. Do not infer ownership. Reconcile command aliases only when the matching local owner route explicitly admits the local discriminator. Preserve the digest and served eligibility gates, and do not change the gateway schema or the execution path.
 
 ## Boundaries & Constraints
 
@@ -47,6 +49,8 @@ context:
 | Digest mismatch | Served op matches `(kind, domain, messageType)` with `served.Digest != local.Digest` | `executable: false`, `nonExecutableReason: "digest_mismatch"`, `contractDigestMatch: false` | N/A |
 | Unknown op | Gateway serves op absent from loaded `*.Contracts` | Shown in connected `modules`/`operations`/`describe` with `executable: false`, `nonExecutableReason: "unknown_operation"`, `contractDigestMatch: false` | N/A |
 | Disabled module | Bundled module/op absent from gateway metadata | Omitted from connected `modules`/`operations`; `describe` returns `executable: false`, `nonExecutableReason: "not_served"` | N/A |
+| Owner-declared command alias | Served command uses an owner's canonical short discriminator; the loaded Contracts uses its admitted fully qualified discriminator | Reconcile to the unchanged local operation name, and evaluate the verified operation digest and served eligibility normally | Never infer ownership or accept a global short-name match |
+| Gateway-only grouping | The gateway serves an unmatched route in the same domain as a matched route, or a domain resembles a local module name | Use a separate deterministic gateway-domain group and preserve the gateway-only description and refusal | Do not merge the group into a known or disabled module |
 | Offline mode | No connected gateway fetch | Bundled contracts inspectable; every op has `executable: false`, `nonExecutableReason: "offline"` | N/A |
 | Metadata error | `401`/`403`/`503`, malformed/extra fields, `schemaVersion != 3`, or >4 MiB | Fails closed; no offline fallback and no token leakage | Safe structured error (`gateway_unavailable` / `unauthorized` / `invalid_metadata`) |
 
@@ -65,6 +69,11 @@ Paths relative to `../mcpcli-story-3-7-slice-1` (from `references/Hexalith.McpCl
 - `_bmad-output/prds/prd-mcpcli-2026-09-21/addendum.md` -- Record versioned §G connected-discovery amendment.
 - `tests/Hexalith.McpCli.{Core,Cli,Mcp,Manifest}.Tests/` & `tests/Hexalith.McpCli.Sample.Contracts/` -- `[RouteCatalogDeclarationSource]` fixture, full I/O matrix tests, schema/CLI/MCP parity, and `DependencyPolicyTests`.
 
+Approved follow-up:
+- `src/Hexalith.McpCli.Core/Catalog/CatalogBuilder.cs` and `OperationDescriptor.cs` -- Keep the exact match behavior, but also attach canonical discovery identity when the same attributed owner source's verified operation has a unique, corresponding `Routes` declaration with the same route ID, kind, routing domain, canonical discriminator, and version. Reuse EventStore Contracts' `CommandDiscriminatorCompatibility.Matches` for explicitly declared command aliases and continue to send the original local wire name on execution. No new dependencies.
+- `src/Hexalith.McpCli.Core/Catalog/CatalogService.cs` -- Use the verified canonical discovery identity on the alias path, retain fail-closed handling for ambiguity, and keep gateway-only group names distinct from all local module names and each other. Preserve the closed MCP/CLI result shapes.
+- `tests/Hexalith.McpCli.Core.Tests/ConnectedDiscoveryTests*.cs`, `tests/Hexalith.McpCli.Cli.Tests/CliMcpDiscoveryParityTests.cs`, and `README.md` -- Cover the owner-authorized short-name case, undeclared short names, digest or eligibility refusals, shared-domain grouping, and unchanged local names. Replay the captured Story 3.3 Parties discovery response locally without treating it as live acceptance.
+
 ## Tasks & Acceptance
 
 **Execution:**
@@ -75,6 +84,8 @@ Paths relative to `../mcpcli-story-3-7-slice-1` (from `references/Hexalith.McpCl
 - [x] `src/Hexalith.McpCli/{Hosting,Cli}/*` & `src/Hexalith.McpCli.Mcp/McpToolHandlers.cs` -- Wire atomic profile flags/verbs, `ITokenSource` handler, and async discovery across CLI and stdio MCP.
 - [x] `_bmad-output/prds/prd-mcpcli-2026-09-21/addendum.md` -- Record versioned §G connected-discovery amendment.
 - [x] `tests/Hexalith.McpCli.{Core,Cli,Mcp,Manifest}.Tests/` -- Cover all I/O matrix cases, CLI/MCP parity, closed schemas, and `DependencyPolicyTests`.
+
+- [x] Apply and verify the approved owner-alias reconciliation and separate gateway-only groups in the isolated McpCli worktree. Preserve the already-verified profile/token edits. Do not take on the other integration review items in this follow-up.
 
 **Acceptance Criteria:**
 - Given a local profile in `Hexalith.McpCli`, when settings resolve, then gateway, issuer, audience, and token source bind atomically from one source with no mixing or fallback.
@@ -149,23 +160,25 @@ Reviewed McpCli `4dea2534..f0e32b76` across 15 files (`+1,863 / −544`) against
 
 The Administrator resolved the profile-read decision (defer `_readProfile()` into the profile/offline branch) and chose to leave all 17 patches open as action items. No candidate code changed.
 
-- [ ] [Review][Patch] Defer `_readProfile()` in `SettingsResolver.Resolve` into the profile/offline branch so self-contained atomic flag and environment invocations succeed independently of on-disk `mcpcli.json` state (decision resolved by Administrator) [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:48]
-- [ ] [Review][Patch] Latch terminal failed stdin reads in `BearerStdinTokenSource` so a second `AcquireTokenAsync` call cannot consume unread tail bytes of a rejected input as a valid bearer token [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
-- [ ] [Review][Patch] Disable HTTP proxies in `HostFactory` for all loopback gateways (`SettingsResolver.IsLoopbackTokenAllowed`), not only `http` scheme URLs [src/Hexalith.McpCli/Hosting/HostFactory.cs:72]
-- [ ] [Review][Patch] Reject whitespace, control characters, and empty `@` userinfo delimiters in `SettingsResolver.IsAbsoluteHttpUri` [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:435]
-- [ ] [Review][Patch] Restore `JsonSerializer.Serialize` redaction assertions on `SettingsInput` and `ResolvedSettings` and add `ToString()`/`JsonSerializer` redaction tests for `TokenAcquisitionResult` and `TokenAcquisitionException` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:500]
-- [ ] [Review][Patch] Add a `bearer-stdin` PTY test in `profile-token-terminal.py` verifying unredirected stdin fails closed with `unauthorized` [tests/Hexalith.McpCli.Cli.Tests/profile-token-terminal.py:166]
-- [ ] [Review][Patch] Add tests verifying `ProfileStore.ValidateAdd` / `config profile add --token-input` rejects non-`loopback-token` sources upfront before prompting or touching the profile file [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:481]
-- [ ] [Review][Patch] Extend management-verb environment isolation tests to set invalid/partial `EVENTSTORE_GATEWAY`, `EVENTSTORE_ISSUER`, `EVENTSTORE_AUDIENCE`, and `EVENTSTORE_TOKEN_SOURCE` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:3775]
-- [ ] [Review][Patch] Add a resolution test verifying flag-supplied `bearer-env` captures `EVENTSTORE_TOKEN` with `Sources["token"] == "EVENTSTORE_TOKEN"` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:526]
-- [ ] [Review][Patch] Update `ConfigCommandTests.CurrentNamesInvalidProfileAllowlistSourceAsync` from a stale v1 fixture to a valid v2 profile so it exercises `allowedExtensions` validation again [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:1139]
-- [ ] [Review][Patch] Update `ProfileStoreTests.HostileTargetsFailWithoutMutation` fixtures to v2 base fields for unknown-field/extra-root/duplicate-key cases and `version: 3` for unsupported version [tests/Hexalith.McpCli.Core.Tests/ProfileStoreTests.cs:548]
-- [ ] [Review][Patch] Add rotation-TOCTOU test for `tokenSource` changing from `loopback-token` to `bearer-env` with unchanged `(gateway, issuer, audience)` and tighten `configuration_invalid` message assertions [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:188]
-- [ ] [Review][Patch] Use `volatile` (or `Volatile.Read`/`Volatile.Write`) on the double-checked cached token field in `BearerStdinTokenSource` [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
-- [ ] [Review][Patch] Reject leading/trailing whitespace in `SettingsResolver.IsValidAudience` and include the 256-character cap in audience error messages [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:450]
-- [ ] [Review][Patch] Distinguish legacy v1 profile documents in `ProfileStore.Read` with an actionable message explaining that v1 is retired and how to recreate v2 profiles [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:103]
-- [ ] [Review][Patch] Reject non-null `profile.Token` when `tokenInputPending` is true in `ProfileStore.ValidateProfile`, remove the redundant blank-token check, and remove stale `"with a token"` gateway wording [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:500]
-- [ ] [Review][Patch] Add positive `EVENTSTORE_URL` alias resolution coverage and `BearerStdinTokenSource` boundary/concurrency/empty/BOM/cancellation unit tests [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:52]
+The resumed build applied all 17 profile and token binding patches in the isolated McpCli worktree. A fresh Release snapshot built with zero warnings and errors. All six unit suites passed with 2,609 passing tests and 16 baseline skips, including CLI/MCP discovery parity, the Linux credential-input terminal scenario, the metadata refusals, and dependency policy. Focused reruns passed 65 connected discovery cases, 23 CLI/MCP parity cases, and 124 dependency policy cases, all without skips. This is local verification only.
+
+- [x] [Review][Patch] Defer `_readProfile()` in `SettingsResolver.Resolve` into the profile/offline branch so self-contained atomic flag and environment invocations succeed independently of on-disk `mcpcli.json` state (decision resolved by Administrator) [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:48]
+- [x] [Review][Patch] Latch terminal failed stdin reads in `BearerStdinTokenSource` so a second `AcquireTokenAsync` call cannot consume unread tail bytes of a rejected input as a valid bearer token [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
+- [x] [Review][Patch] Disable HTTP proxies in `HostFactory` for all loopback gateways (`SettingsResolver.IsLoopbackTokenAllowed`), not only `http` scheme URLs [src/Hexalith.McpCli/Hosting/HostFactory.cs:72]
+- [x] [Review][Patch] Reject whitespace, control characters, and empty `@` userinfo delimiters in `SettingsResolver.IsAbsoluteHttpUri` [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:435]
+- [x] [Review][Patch] Restore `JsonSerializer.Serialize` redaction assertions on `SettingsInput` and `ResolvedSettings` and add `ToString()`/`JsonSerializer` redaction tests for `TokenAcquisitionResult` and `TokenAcquisitionException` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:500]
+- [x] [Review][Patch] Add a `bearer-stdin` PTY test in `profile-token-terminal.py` verifying unredirected stdin fails closed with `unauthorized` [tests/Hexalith.McpCli.Cli.Tests/profile-token-terminal.py:166]
+- [x] [Review][Patch] Add tests verifying `ProfileStore.ValidateAdd` / `config profile add --token-input` rejects non-`loopback-token` sources upfront before prompting or touching the profile file [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:481]
+- [x] [Review][Patch] Extend management-verb environment isolation tests to set invalid/partial `EVENTSTORE_GATEWAY`, `EVENTSTORE_ISSUER`, `EVENTSTORE_AUDIENCE`, and `EVENTSTORE_TOKEN_SOURCE` [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:3775]
+- [x] [Review][Patch] Add a resolution test verifying flag-supplied `bearer-env` captures `EVENTSTORE_TOKEN` with `Sources["token"] == "EVENTSTORE_TOKEN"` [tests/Hexalith.McpCli.Core.Tests/SettingsAndRegistrationTests.cs:526]
+- [x] [Review][Patch] Update `ConfigCommandTests.CurrentNamesInvalidProfileAllowlistSourceAsync` from a stale v1 fixture to a valid v2 profile so it exercises `allowedExtensions` validation again [tests/Hexalith.McpCli.Cli.Tests/ConfigCommandTests.cs:1139]
+- [x] [Review][Patch] Update `ProfileStoreTests.HostileTargetsFailWithoutMutation` fixtures to v2 base fields for unknown-field/extra-root/duplicate-key cases and `version: 3` for unsupported version [tests/Hexalith.McpCli.Core.Tests/ProfileStoreTests.cs:548]
+- [x] [Review][Patch] Add rotation-TOCTOU test for `tokenSource` changing from `loopback-token` to `bearer-env` with unchanged `(gateway, issuer, audience)` and tighten `configuration_invalid` message assertions [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:188]
+- [x] [Review][Patch] Use `volatile` (or `Volatile.Read`/`Volatile.Write`) on the double-checked cached token field in `BearerStdinTokenSource` [src/Hexalith.McpCli.Core/Settings/ITokenSource.cs:134]
+- [x] [Review][Patch] Reject leading/trailing whitespace in `SettingsResolver.IsValidAudience` and include the 256-character cap in audience error messages [src/Hexalith.McpCli.Core/Settings/SettingsResolver.cs:450]
+- [x] [Review][Patch] Distinguish legacy v1 profile documents in `ProfileStore.Read` with an actionable message explaining that v1 is retired and how to recreate v2 profiles [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:103]
+- [x] [Review][Patch] Reject non-null `profile.Token` when `tokenInputPending` is true in `ProfileStore.ValidateProfile`, remove the redundant blank-token check, and remove stale `"with a token"` gateway wording [src/Hexalith.McpCli.Core/Settings/ProfileStore.cs:500]
+- [x] [Review][Patch] Add positive `EVENTSTORE_URL` alias resolution coverage and `BearerStdinTokenSource` boundary/concurrency/empty/BOM/cancellation unit tests [tests/Hexalith.McpCli.Core.Tests/TokenSourceTests.cs:52]
 
 | ID | Layer | Verdict | Evidence and routing |
 |---|---|---|---|
@@ -218,7 +231,13 @@ The Administrator resolved the profile-read decision (defer `_readProfile()` int
 - Final clean-snapshot verification: Release solution build with no warnings or errors, 2,549 passed and 16 existing skips across all six local unit suites (Core 1,106, CLI 842, MCP 107, Manifest 455, Abstractions 20, Analyzers 19). The final run corrected two stale assertions in the pre-existing environment-override test to expect the approved v2 incomplete-tuple error without relaxing its no-write and no-leak checks. The paired-smoke and live-runner fixtures passed 41 Python tests. The locally staged package pair passed package validation and the installed-tool smoke, including its v2 config flow. No live Platform topology, hosted CI qualification, or publication was run.
 - Slice 1 is ready for human review. OIDC and source-mapped enrollment (Slice 2), Platform integration and live acceptance (Slice 3), and deferred review follow-ups remain in `deferred-work.md`.
 
+- The approved follow-up retains local operation names and execution routing. Discovery accepts the owner-declared alias only when a verified operation and a unique corresponding route from the same owner source agree, and the served canonical route ID matches. Gateway-only entries use separate `gateway-domain-*` groups without attributing ownership to a local module. Exact matching, digest checks, and served eligibility retain their previous behavior.
+- Fresh Release verification for this follow-up passed 2,628 unit tests with 16 baseline skips, including 84 focused connected discovery and 23 focused CLI/MCP parity cases. The unmodified 44-row Story 3.3 replay resolves `parties.create-party` to its canonical local description but correctly reports `digest_mismatch`. The pinned `Hexalith.Parties.Contracts` 4.0.3 assembly adds the result-schema property `resultPayloadOmissionReason`. A separate v3 fixture exported from that exact assembly reports matching digest, `agent-eligible`, and `executable: true` through the candidate CLI. Neither replay qualifies as a live Platform run.
+
 ## Spec Change Log
+
+- Approved follow-up resolves R2-BH-2 with separate stable groups and addresses R2-BH-1/R2-BH-6 on the alias path. Match only owner-declared aliases tied to a verified operation identity, avoiding the reproduced false `not_served` for `parties.create-party`. Keep open review items unrelated to the approved choices, the closed response contract, and the verified profile and token changes.
+
 
 ## Review Triage Log
 
@@ -286,6 +305,54 @@ Resumed build review (2026-12-03), against the McpCli Slice 1 owner baseline `4d
 | R1-VG-1 | Extra-field fixture also contains an invalid digest | medium | patch | The fixture still returns `invalid_metadata` with that extra field removed. Exercise just the extra field on a known-good row and assert the field-inventory denial. |
 | R1-VG-2 | No clean acceptance case at the inclusive body limit | medium | patch | The pre-verified cases assert rejection and read counts only above the cap. A `>` to `>=` regression at the header or parser boundary would survive. |
 | R1-VG-3 | Installed product smoke's fake misses v1/v2 breakage | high | patch | Same root cause as R1-BH-1. The unit fixture imitates v1, while the actual installed CLI refuses that configuration. |
+
+### Resumed integration review (2026-12-03)
+
+All three review layers reported against the McpCli Slice 1 owner baseline `4dea2534d4b5e20765acb16753f884e43bb6160d` and the current candidate worktree. The profile and token patches were verified independently. The fresh sample validation passed 231 Python tests and all three conformance vectors. Packaged sample loopback passed its enrollment, replay, and refusal scenarios. The verified worktree delta from `f0e32b76b677c229650057a2b2566031c715a9c9` has `git diff --binary` SHA-256 `cca33cba740c4c61ba009ba6a6b301094777bec495217764e51abf722d103886`. The candidate ref still points at that base commit. No live Platform or exact-source CI acceptance was claimed.
+
+| ID | Claim | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| R2-BH-1 | Exact discriminator join reports an enabled Parties command as not served | high | bad_spec | Replaying the retained Story 3.3 v3 catalog returned `not_served` for `parties.create-party`. The served row is `party-create-party-composite` with `CreatePartyComposite` and `agent-eligible`. The installed operation uses the fully qualified wire name, explicitly accepted by the owner's `clr-short-name-v1` rule. The Code Map needs to account for the verified owner route and preserve digest and eligibility checks. |
+| R2-BH-2 | A gateway-only domain can appear as an unrelated local module, or under a second name for the same domain | medium | intent_gap | `CatalogService` uses `Module.Name` for matched rows and the wire domain for unmatched rows. The metadata contract does not carry owner module identity. The frozen output agreement says to show unknown operations but does not choose between inferring a module from the domain or using a separate stable namespace. |
+| R2-BH-3 | Different public kinds can reuse the same domain and discriminator | medium | patch, pending loopback | EventStore's validator uses the shared `message` namespace for commands and queries. The McpCli wire parser includes kind in the uniqueness key, so it admits a response the producer cannot commit. |
+| R2-BH-4 | Successful reconciliation can ignore cancellation after fetch | medium | patch, pending loopback | `CatalogService.FetchAndReconcileAsync` does not check the caller token after the fetch returns or while projecting the served inventory. The cancellation checks in `Suggest` only run on misses. |
+| R2-BH-5 | Describing either of two local descriptors for a served route says `not_served` | medium | bad_spec | `CatalogService` removes ambiguous keys and then takes the ordinary local fallback. The route was served, but cannot safely be attached to a local operation. Preserve refusal and distinguish local ambiguity from an absent served route. |
+| R2-BH-6 | Verified operation digests are not tied to their owner route inventory | medium | bad_spec, grouped with R2-BH-1 | `CatalogBuilder` checks the digest and public tuple, but does not bind it to a unique owner route ID. EventStore's compiled reader joins the two inventories. Alias reconciliation must not trust an unpaired operations row. |
+| R2-BH-7 | Switching profiles can reuse the caller's inherited bearer | medium | defer, carried | R1-BH-2 already tracks the explicit `bearer-env` credential-binding policy. No runtime credential-policy change was approved for this slice. |
+| R2-BH-8 | Request `no-store` does not require revalidation of cached content | maybe-false | reject, carried | Finding 9 and R1-BH-10 already verified the supported origin returns `no-store` and each lookup makes a fresh request. No stale intermediary response in that path was demonstrated. |
+| R2-BH-9 | The operator guide omits the metadata surface-claim requirement | medium | patch, pending loopback | EventStore's metadata controller forbids requests without a resolved surface. The connected guide describes bearer sources but does not tell operators how to distinguish this refusal. |
+| R2-BH-10 | The installed paired smoke checks only offline discovery | medium | patch, pending loopback | `smoke-paired-tool.py` runs offline discovery before the config smoke, which removes the profile before stdio validation. The Release subprocess suite and sample loopback exercise connected discovery, but those do not run the installed distribution. |
+| R2-BH-11 | Boundary evidence records an HTTP 401 for a local refusal | medium | patch, pending loopback | `SharedHeadBoundaryTests` checks zero gateway requests on missing token but records the scenario's constant status 401. Keep that status only for responses that actually crossed the gateway boundary. |
+| R2-EC-1 | A valid bearer stdin line without EOF can outlast the configured request deadline on Linux | medium | patch, pending loopback | The real subprocess remained blocked past 30 seconds with redirected stdin still open. `ReadBoundedStdinAsync` requires EOF and the console pipe read does not observe cancellation while awaiting it. Preserve the one-token-to-EOF contract and propagate the caller cancellation. |
+| R2-EC-2 | A served route with ambiguous local descriptors is mislabeled absent | medium | bad_spec, grouped with R2-BH-5 | Same local fallback. Ambiguity is a catalog problem and does not make the served route disappear. |
+| R2-EC-3 | Repo guidance still documents the removed discovery fields | low | defer, carried | R1-EC-4 already records the same stale agent-context guidance. |
+| R2-VG-1 | Connected operations TSV has no positive executable-row test | medium | patch, pending loopback | All asserted TSV rows are offline. A renderer that always writes false would pass the existing tests. |
+| R2-VG-2 | Paired smoke redaction is unpinned for stderr and partial timeout output | medium | patch, pending loopback | The smoke fixtures assert token canaries only in stdout and do not supply them in timeout output. |
+| R2-VG-3 | Windows stdin-file identity guard has no applicable regression test | medium | patch, pending loopback | The same-file and separate-file cases are Linux-only. They never reach the distinct Windows handle comparison. |
+
+The approver chose separate, stable groups for gateway-only operations. This follow-up covers that decision and the owner-declared command alias regression. Keep known operation names stable and preserve the already-verified profile/token patches, the closed response contract, and fail-closed eligibility and digest rules. The full Story 3.7 remains in progress.
+
+### Focused review of the approved alias and grouping follow-up
+
+| ID | Claim | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| R3-BH-1 | Canonical alias indexing discards literal discovery when only the original wire name is served | medium | patch | The index replaces the original key before looking at the response. Preserve literal lookup without borrowing the digest of a different canonical owner route. |
+| R3-BH-2 | An alias for a different route ID can suppress a valid exact match | medium | patch, grouped with R3-BH-1 | The initial index discards competing entries by tuple before checking whether an alias's route ID is served. |
+| R3-BH-3 | Separate canonical keys can hide duplicate original outbound identities | medium | patch, grouped with R3-BH-1 | Commands with one outbound key can be inserted under different alias keys. Keep the existing raw-key ambiguity refusal regardless of alias. |
+| R3-BH-4 | Nonpublic or unpaired declarations can also claim an alias | maybe-false | defer for owner inventory validation | The module checks unique publicly verified operation candidates, and the EventStore commit validator rejects competing handler aliases in its assembled declaration set. No supported committed catalog with conflicting owner declarations was demonstrated. A case where enrollment admits such a local owner assembly alongside an otherwise valid catalog would settle the cross-inventory question. |
+| R3-BH-5 | Local owner sources can reuse a route ID across distinct tuples | maybe-false | defer for owner inventory validation | Compiled upstream certification rejects duplicate owner route IDs. The new alias path requires unique pairing within the same attributed source and a served route-ID and digest match. Whether duplicate IDs across sources can reach a supported enrolled candidate with a misleading public result has not been demonstrated. |
+| R3-BH-6 | A nonterminating optional Routes enumerable can stall catalog construction | low | reject | The newly read getter and enumerable run trusted owner code just as Operations already does. No enrolled owner source exhibits this behavior. An inventory count limit would not bound a blocked getter or iterator. |
+| R3-BH-7 | Ambiguous local descriptions use the same reason as an absent gateway route | medium | bad_spec, carried | R2-BH-5 and R2-EC-2 already record the existing ambiguity-output decision. This follow-up preserves fail-closed behavior and does not change the closed output contract. |
+| R3-BH-8 | A long synthetic name can exceed the optional typo-suggestion input budget | low | reject | Some names grow beyond the existing suggestion cutoff. Exact invocation still works and the schema does not promise a suggestion for every miss. Keep the bounded edit-distance workload. |
+| R3-BH-9 | Gateway-only operation text implies no local Contracts are loaded | low | patch | A valid local catalog may exist even when a served row cannot be matched. Describe the lack of a match instead. |
+| R3-EC-1 | Original wire lookup disappears for an alias when only the original route is served | medium | patch, grouped with R3-BH-1 | Same replacement of the original lookup key. |
+| R3-VG-1 | The mismatched-kind fixture exercises the validator instead of the join | medium | patch | Use an independently valid query declaration so that removing the kind check would allow the wrong association. |
+| R3-VG-2 | Exact owner matches are not tested with a changed served route ID | medium | patch | Exact tuple matching must retain the local name and report a digest mismatch. Only the alias path binds the served route ID. |
+| R3-VG-3 | No test proves a throwing optional Routes inventory preserves exact matching | medium | patch | The existing tests omit Routes or throw from Operations. Check that the alias-local failure leaves otherwise verified exact discovery intact. |
+
+Final follow-up verification passed with a clean Release build, 2,635 unit tests, 16 baseline skips, and both Parties replays. The review patch preserves literal lookup when only the original wire discriminator is served, without reusing the canonical alias digest. When both forms are served, the verified canonical match keeps the local name once. Duplicate outbound identities still refuse execution. The initial concurrent run and immediate retry exceeded the 500 ms cold-catalog benchmark. Interleaved measurements from fresh candidate and baseline builds showed no candidate slowdown: candidate 418–474 ms and baseline 452–525 ms. The candidate then passed the full Core rerun. [Local verification](../../../verification-story-3-7-final-20261203/final-core.log)
+
+The verified follow-up is locally committed as `f74c8ca142a2d99df17d1276e293892fe20fe344` (tree `1eb47445aa4d606261c65c0e3abaa327241ad918`) and anchored at `refs/hexalith-candidates/story-3-7-slice-1`. The Platform McpCli gitlink remains `d696329c9de74769127bef25a7a85164b9c10ef9`. No publication, live Platform qualification, or exact-source CI acceptance was performed.
 
 ## Verification
 

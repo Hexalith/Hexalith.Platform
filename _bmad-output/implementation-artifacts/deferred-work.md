@@ -3232,3 +3232,7 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
   summary: Update the McpCli repository's agent-context discovery descriptions after the connected-output amendment.
   evidence: R1-EC-4. AGENTS.md, CLAUDE.md and .github/copilot-instructions.md still reference submittable or the old discovery ReasonFor convention. This is agent-context maintenance, not a runtime change.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Verify whether McpCli enrollment can admit an owner alias claim that conflicts with another compiled declaration.
+  evidence: R3-BH-4 and R3-BH-5, unverified. EventStore certifies the assembled route and operation inventories, while McpCli pairs an alias to the verified operation within its attributed source. Settle whether an actually enrolled assembly can have a competing unpaired or nonpublic alias, or duplicate an ID across attributed sources, while still being matched against an otherwise valid catalog.
