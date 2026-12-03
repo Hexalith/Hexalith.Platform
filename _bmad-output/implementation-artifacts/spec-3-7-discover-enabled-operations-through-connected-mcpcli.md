@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -421,6 +421,10 @@ All three lenses reviewed the isolated follow-up delta from `f74c8ca142a2d99df17
 | R5-VG-1 | Connected MCP token disclosure is not covered by a redaction and refusal regression | medium | patch | Existing leaking-tool cases exercise connected CLI or ambient MCP credentials, not the synthetic connected MCP credential. Check both retained stream canaries and absence of a success receipt. |
 | R5-VG-2 | Explicit `send` and `query` invalid-home output preflight lacks direct coverage | medium | patch | Discovery uses a different path from the executor callback. Exercise valid explicit calls with and without `--output` and assert that refusal does not dispatch or create an output file. |
 | R5-VG-3 | Named FIFO access can be lost when an inherited read handle is reopened | medium | patch | Same root cause as R5-BH-1. Add a Linux regression with a readable inherited descriptor and inaccessible FIFO inode. |
+
+Slice 1 review patches are complete on the local McpCli candidate `a223dcfd0356d558eba54841c86b4272f320fbef` (tree `b968cdacc2f95c697b12c96f35b554f63149fcaf`), anchored at `refs/hexalith-candidates/story-3-7-slice-1`. The fixed ambiguity message no longer implies a single served route. Linux inherited pipe, FIFO, and stream-socket tests passed, as did cancellation, protected output preflight, and authenticated discovery smoke with per-call request and redaction checks.
+
+The identical source tree built in Release with zero warnings and errors. The isolated Core rerun cleared the only initial failure, measuring 403.5 ms against the unchanged 500 ms cold-catalog limit. Across all six suites, 2,651 tests passed with 16 baseline skips after the rerun. Sample conformance, 15 paired-smoke tests, the installed CLI/MCP package smoke, and both Parties metadata replays passed. The Platform gitlink is unchanged. Windows and macOS native deadline checks remain deferred with Slices 2 and 3. No live Platform qualification, exact-source CI acceptance, or publication was run. [Local verification](../../../verification-story-3-7-resume-20261203/)
 
 ## Verification
 
