@@ -95,7 +95,7 @@ public sealed class PlatformFileEntryMappingTests : IDisposable
 
         InvalidDataException refusal = Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(builder));
 
-        refusal.Message.ShouldBe("Hexalith.EventStore: identity.dependencies: mapped source declaration is unavailable.");
+        refusal.Message.ShouldBe("Hexalith.EventStore: identity.dependencies: mapped source declaration 'module/hexalith.module-manifest.v2.json' is unavailable.");
         builder.Resources.ShouldBeEmpty();
     }
 

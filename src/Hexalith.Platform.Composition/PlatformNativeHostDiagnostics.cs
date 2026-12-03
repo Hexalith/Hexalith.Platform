@@ -13,6 +13,7 @@ internal sealed class PlatformNativeHostDiagnostics
     private readonly long _origin = Stopwatch.GetTimestamp();
     private readonly object _gate = new();
     private readonly CancellationTokenSource _stop = new();
+    private readonly Task _watcher;
     private readonly List<PosixSignalRegistration> _signals = [];
     private readonly int _pid = Environment.ProcessId;
     private int _observations;
@@ -32,7 +33,14 @@ internal sealed class PlatformNativeHostDiagnostics
                 _signals.Add(PosixSignalRegistration.Create(signal, context => Record("signal-observed", signal: context.Signal.ToString())));
         // The observer does not cancel a signal, suppress an exception, stop a resource or change a deadline.
         Record("capture-started");
-        _ = WatchAsync(notifications, resources);
+        _watcher = WatchAsync(notifications, resources);
+    }
+
+    // Drain in-flight resource observations without unregistering process-lifetime hooks.
+    internal async Task StopResourceObservationAsync()
+    {
+        await _stop.CancelAsync().ConfigureAwait(false);
+        await _watcher.ConfigureAwait(false);
     }
 
     private async Task WatchAsync(ResourceNotificationService notifications, IReadOnlyList<IResource> resources)
