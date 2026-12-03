@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class TupleCollectorTests(unittest.TestCase):
     def test_every_positive_inventory_executes_only_on_the_candidate(self):
         for filename, suite, expected in (
-                ('tuple-ci-current-suites.json', 'current', 447),
+                ('tuple-ci-current-suites.json', 'current', 448),
                 ('tuple-ci-base-suites.json', 'base', 28),
                 ('tuple-ci-extension-suites.json', 'extensions', 27)):
             profile = json.loads((ROOT / 'eng' / filename).read_bytes())
