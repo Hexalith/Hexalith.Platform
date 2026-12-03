@@ -3240,3 +3240,13 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
   summary: Verify the connected bearer-stdin deadline against open redirected pipes on macOS and Windows.
   evidence: R5-BH-4/R5-EC-3, unverified, medium if reproduced. These platforms retain their existing console stream. Run the synthetic open-writer scenario on each native OS and compare the configured deadline with observed process exit before extending the Linux fix.
+
+## Deferred from: Group 3A/3B follow-up review of Story 3.7 (2026-12-03)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Validate the native runner's private gateway URL before performing preflight.
+  evidence: GAB-BH-7. The unchanged gateway URL guard in McpCli `tools/live-topology/run_live.py` permits empty query or fragment delimiters and does not check the port on a numeric loopback URL. The Slice 1 patch was limited to issuer and audience.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Verify and harden native-runner receipt and terminal redaction for encoded credentials.
+  evidence: GAB-BH-8. The baseline runner's final redaction uses literal substitution even though exceptions can contain encoded text. Extend receipt and terminal tests with synthetic credentials and preserve native evidence contracts.

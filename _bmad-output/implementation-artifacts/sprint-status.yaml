@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 12-03-2026 15:28
+last_updated: 12-03-2026 16:33
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -186,7 +186,9 @@ development_status:
   # 2026-12-03: Slice 1 review fixes verified locally on McpCli a223dcfd0356d558eba54841c86b4272f320fbef. Native deadline checks, Slices 2–3, and hosted qualification remain open.
   # 2026-12-03: CLI/MCP wiring & tests review (Group 3A, 4dea2534..a223dcfd, 30 files) left 6 patches open as action items (1 high, 5 medium), deferred 0, and rejected 13 findings. Group 3B (scripts/runners/docs) and Group 3C (CLI integration/config/parity tests) remain.
   # 2026-12-03: Scripts, conformance/live runners & docs review (Group 3B, 4dea2534..a223dcfd, 9 files) left 15 patches open as action items (10 medium, 5 low), deferred 0, and rejected 1 finding. Group 3C (CLI integration/config/parity tests, 16 files) remains.
-  3-7-discover-enabled-operations-through-connected-mcpcli: in-progress
+  # 2026-12-03: Applied and locally verified all 21 Group 3A/3B patches on McpCli tree ec29cf3c0ae659252829239d6a1221dfe6177540. Group 3C review and full Story 3.7 qualification remain open.
+  # 2026-12-03: Follow-up review fixes passed local verification on McpCli tree 03983b40558fbafa5163239ae6a30ebeb998cce1 (2,666 unit tests passed, 16 baseline skips). Slice 1 spec complete at local McpCli candidate a02a9625a9e72f233b9003708a803ea39e64be3f. Platform integration and qualification remain open.
+  3-7-discover-enabled-operations-through-connected-mcpcli: review
   # 2026-12-02: Slice 1 (connected execution gating & actor/surface refusal) complete on McpCli candidate 6ede0740 (refs/hexalith-candidates/story-3-8-slice-1; 2705 .NET + 109 Python tests passed, 0 failed); Slices 2–3 deferred in deferred-work.md.
   3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m: review
   3-9-prove-candidate-artifact-identity-in-ci-evidence: backlog
