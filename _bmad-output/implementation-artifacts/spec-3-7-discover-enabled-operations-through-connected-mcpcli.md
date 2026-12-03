@@ -2,7 +2,7 @@
 title: '3.7 slice 1: Connected McpCli discovery and atomic profile binding'
 type: 'feature'
 created: '2026-12-02'
-status: 'done'
+status: 'in-progress'
 route: 'dispatch'
 baseline_commit: '29d7845c784923ae4c8a03897f8c99b0af9c4252'
 story_key: '3-7-discover-enabled-operations-through-connected-mcpcli'
@@ -225,6 +225,60 @@ The resumed build applied all 17 profile and token binding patches in the isolat
 
 - 9 (Blind Hunter, false). `SettingsResolver.ResolveAtomicConnection` already validates `TokenSourceKinds.IsValid(rawTokenSource)` at line 305, restricting `tokenSource` to the exact four handled constants; a `default:` arm is unreachable today.
 - 10 (Blind Hunter, low). Partially refuted: `CliMcpDiscoveryParityTests.cs:527-542` directly unit-tests `StaticBearerTokenHandler` malformed-token rejection. The remaining constructor null guard is on an `internal` class only constructed via `GetRequiredService<ITokenSource>()`, which does not warrant adding an unreached guard.
+
+#### CLI/MCP wiring & tests group (Group 3A, 2026-12-03)
+
+Reviewed McpCli `4dea2534..a223dcfd` across 30 files (`+587 / −255`, 1,820 diff lines) against the frozen Slice 1 spec and Epic 3 context. All four layers reported (Blind Hunter: 14, Edge Case Hunter: 5, Verification Gap: 3, Acceptance Auditor: 0). Remaining unreviewed follow-up groups: Group 3B (scripts, conformance/live runners & docs, 9 files) and Group 3C (CLI integration, config & discovery parity tests, 16 files).
+
+The Administrator chose to leave all 6 patches open as action items. No candidate code changed.
+
+- [ ] [Review][Patch] Inspect fd 0 directly via `SafeFileHandle(0, ownsHandle: false)` (`fstat` / `statx(..., AT_EMPTY_PATH)`) in `OutputFileType.IsStandardInput` on Unix instead of path-based `/dev/fd/0` and `/proc/self/fd/0`, treating `EBADF` (closed stdin) as `false` [src/Hexalith.McpCli/Cli/OutputFileType.cs:55]
+- [ ] [Review][Patch] Restore `BoundaryHeads.AssertDocument(..., isError: true)`, `error.message`, and `HeadDiagnostics.AssertNoGateway(..., process: true)` assertions on the `missing-token` local-refusal branch in `SharedHeadBoundaryTests` (and `BoundaryProcessHarnessTests`), and clear dead `Status: 401` / `Reason` constants from the `missing-token` tuple [tests/Hexalith.McpCli.Integration.Tests/SharedHeadBoundaryTests.cs:68]
+- [ ] [Review][Patch] Add direct `OperationExecutor.ExecuteAsync` unit tests in `ExecutionFailureTests` throwing `TokenAcquisitionException` for both commands and queries (`unauthorized` and `oidc` `configuration_invalid`) asserting exact serialized `OperationError` JSON (`code` + `message`) and single gateway call [tests/Hexalith.McpCli.Core.Tests/ExecutionFailureTests.cs:25]
+- [ ] [Review][Patch] Validate a real connected `read_only` `describe_operation` document in `McpOutputSchemaTests.GatewayAndAvailabilityErrorsValidateAsync` (`hasUrl: true, readOnly: true`) and cover `gateway_unavailable`, `unauthorized`, and `invalid_metadata` in `ErrorCodesDiscriminateTheirDocumentShapesAsync` [tests/Hexalith.McpCli.Mcp.Tests/McpOutputSchemaTests.cs:274]
+- [ ] [Review][Patch] Add cancellation-propagation tests in `McpExecutionTests` for MCP discovery tools (`list_modules`, `list_operations`, `describe_operation`) verifying `CancellationToken` forwarding to `ICatalog` and `OperationCanceledException` propagation [tests/Hexalith.McpCli.Mcp.Tests/McpExecutionTests.cs:24]
+- [ ] [Review][Patch] Add caller-cancellation tests in `ExecutionFailureCommandTests` for connected CLI discovery commands (`modules`, `operations`, `describe`) verifying exit `130`, empty stdout, and single gateway request [tests/Hexalith.McpCli.Cli.Tests/ExecutionFailureCommandTests.cs:55]
+
+| ID | Layer | Verdict | Evidence and routing |
+|---|---|---|---|
+| 1 | Blind Hunter | high | On macOS `stat("/dev/fd/0")` inspects the `devfs` character device (`OutputTargetKind.Device`) rather than the redirected regular file's dev/ino, always returning `false` and defeating `--payload @<file>` stdin separation; on Linux `/proc/self/fd/0` breaks under `PR_SET_DUMPABLE=0` or missing `/proc`. Patch. |
+| 2 | Blind Hunter | false | See Rejected. |
+| 3 | Blind Hunter | low | See Rejected. |
+| 4 | Blind Hunter | low | See Rejected. |
+| 5 | Blind Hunter | low | See Rejected. |
+| 6 | Blind Hunter | false | See Rejected. |
+| 7 | Blind Hunter | medium | Confirmed gap: zero Core unit tests cover `OperationExecutor.ExecuteAsync` catching `TokenAcquisitionException` (same root cause as 20). Second sub-claim (`catalog_empty` vs `unknown_operation` on execution with 0 local contracts) is disproved: spec explicitly preserves execution rules. Patch. |
+| 8 | Blind Hunter | false | See Rejected. |
+| 9 | Blind Hunter | false | See Rejected. |
+| 10 | Blind Hunter | medium | Splitting `scenario.Token is null` out of `AssertGatewayRefusal` dropped CLI exit code `2`, MCP `IsError`, text/structured parity, `error.message`, and `HeadDiagnostics.AssertNoGateway`, and left dead `Status: 401`/`Reason` metadata on `missing-token`. Patch. |
+| 11 | Blind Hunter | medium | Keeping `Settings(hasUrl: false, readOnly: true)` makes both operations return `offline` under v2, so `GatewayAndAvailabilityErrorsValidateAsync` no longer validates a real connected `read_only` `describe_operation` document; `ErrorCodesDiscriminateTheirDocumentShapesAsync` omits the 3 new error codes on advertised MCP schemas. Patch. |
+| 12 | Blind Hunter | false | See Rejected. |
+| 13 | Blind Hunter | low | See Rejected. |
+| 14 | Blind Hunter | false | See Rejected. |
+| 15 | Edge Case Hunter | low | See Rejected. |
+| 16 | Edge Case Hunter | false | See Rejected. |
+| 17 | Edge Case Hunter | false | See Rejected. |
+| 18 | Edge Case Hunter | medium | Same root cause as 1: path-based `/proc/self/fd/0` lookup fails with `IOException` on restricted `/proc` or closed fd 0 (`EBADF`) and returns `Missing` without `/proc`. Patch. |
+| 19 | Edge Case Hunter | medium | Same root cause as 10: removed `AssertGatewayRefusal` dropped CLI exit code `2`, MCP `IsError`, and text/structured parity checks on `missing-token`. Patch. |
+| 20 | Verification Gap | medium | Pre-verified: no Core unit test covers `OperationExecutor.cs:43-46` (`TokenAcquisitionException` forwarding for command/query, `error.message`, and `oidc` `configuration_invalid`), and `BoundaryProcessHarnessTests.cs:192-198` / `SharedHeadBoundaryTests.cs:68-77` only check `error.code == "unauthorized"`. Patch. |
+| 21 | Verification Gap | medium | Pre-verified: `McpExecutionTests` only tests cancellation on `send_command`; dropping `cancellationToken` in `McpToolHandlers.cs:18,40,56` or `GuardAsync` passes every test. Patch. |
+| 22 | Verification Gap | medium | Pre-verified: `ExecutionFailureCommandTests` only tests cancellation on `send`; dropping `token` in `CliRunner.cs:334,367,393` passes every test. Patch. |
+
+##### Rejected (Group 3A)
+
+- 2 (Blind Hunter, false). On Windows, a closed or absent stdin handle returns `IsInvalid == true` or `GetFileType == 0`, so `Inspect(handle)` is never invoked; if `GetFileType == 1` (`FILE_TYPE_DISK`) and `GetFileInformationByHandle` fails, failing closed protects stdin separation rather than silently bypassing it. `GetStdHandle` has no A/W alias and its last error is unread.
+- 3 (Blind Hunter, low). Embedded NUL bytes in `@path` cannot be passed via OS `argv` (`execve`/`CreateProcess`), so adding a NUL guard only affects synthetic in-process calls; the generic `"Unable to read the payload file."` message is intentional and pinned by `CliMcpDiscoveryParityTests.cs:524`.
+- 4 (Blind Hunter, low). Simultaneous unwritable `--output` and `--strict` catalog diagnostics rarely coincide, both fail locally with exit `2` and zero gateway requests, and reordering would add a preflight callback parameter to the public `ICatalog` interface.
+- 5 (Blind Hunter, low). Pre-existing recursive global operator flags on `list`/`remove`/`use`/`set` are unlikely to cause harm and would require new guards across four verbs; per-field missing-flag messages in `AddProfileAsync` are intentional and pinned by `ConfigCommandTests.cs:2376,3054,3064`.
+- 6 (Blind Hunter, false). `AddMcpCliCore` accepts `ResolvedSettings` produced by `SettingsResolver`, which enforces absolute query/fragment-free `Gateway` URIs and atomic 4-tuples; in offline mode `CatalogService` short-circuits on `!availability.HasGatewayUrl` before touching `IGatewayCatalogMetadataClient`, matching `IEventStoreGatewayClient`, and hypothetical invalid inputs already fail loudly.
+- 8 (Blind Hunter, false). The 5-column TSV format (`NAME\tKIND\tEXECUTABLE\tREASON\tDESCRIPTION`) is the intentionally documented and tested compact table summary (`README.md:663`, `CliOutputContractTests.cs:1157`); full fields (`servedEligibility`, `contractDigestMatch`) are provided in default JSON output and `describe`.
+- 9 (Blind Hunter, false). MCP tool descriptions are concise summaries under the 8,000-character advertisement budget (`McpOutputSchemaTests.cs:33`), while the advertised JSON `OutputSchema` is the normative contract for conditional `envelope` omission on non-executable `unknown_operation`.
+- 12 (Blind Hunter, false). `McpProtocolTests.cs:133-134,156` already asserts full `JsonElement.DeepEquals` between MCP responses and `ICatalog` documents, whose fields (`servedEligibility`, `contractDigestMatch`, `executable`, `nonExecutableReason`) are pinned by `ConnectedDiscoveryTests` and `ResultDocumentSchemaTests`.
+- 13 (Blind Hunter, low). `InventoryCoverageGate` is a test-only helper whose `ICatalog` is always an offline `CatalogService` or completed mock `Task.FromResult` (zero async I/O), and making it async would cascade across `EnrolledInventoryCoverageGate`, `ConformanceHost`, and ~20 synchronous test methods for negligible benefit.
+- 14 (Blind Hunter, false). Literal issuer/audience assertions in `TopologyLaunchTests.cs:402-404` independently detect drift in `TopologyConfiguration`, and `StdioGateway.cs:40-42` produces identical digest and `JsonElement` values in a test fixture with zero behavioral harm.
+- 15 (Edge Case Hunter, low). `null` `call.Operation` does not throw unhandled `NullReferenceException` (caught at `OperationExecutor.cs:51` as `internal_error`), and both CLI (`CliRunner.cs:419,508`) and MCP (`McpCliMcpServiceCollectionExtensions.cs:74-83`) reject null/whitespace before `ExecuteAsync`, so adding an executor guard addresses an unreachable state for real callers.
+- 16 (Edge Case Hunter, false). Same refutation as 6: `SettingsResolver.IsAbsoluteHttpUri` guarantees `ResolvedSettings.Gateway` is an absolute HTTP(S) URI without query or fragment, and relative URIs already fail loudly.
+- 17 (Edge Case Hunter, false). Same refutation as 6: `CatalogService` short-circuits on `!availability.HasGatewayUrl` in offline mode, so `IGatewayCatalogMetadataClient.FetchAsync` is never called offline, and direct misuse fails loudly.
 
 ## Implementation Notes
 

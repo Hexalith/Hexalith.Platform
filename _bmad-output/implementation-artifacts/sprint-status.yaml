@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 09-28-2026 14:28
-last_updated: 12-03-2026 12:19
+last_updated: 12-03-2026 13:20
 project: platform
 project_key: NOKEY
 tracking_system: file-system
@@ -184,7 +184,8 @@ development_status:
   # 2026-12-03: Slice 1 review patches complete on McpCli candidate f0e32b76b677c229650057a2b2566031c715a9c9; local Release and installed package smoke passed. Slices 2–3 and live acceptance remain deferred.
   # 2026-12-03: Profile/token-binding review (Group 1, 4dea2534..f0e32b76) resolved the deferred profile-read decision, left 17 patches open as action items, deferred 0, and rejected 2 findings. CLI/MCP integration review remains.
   # 2026-12-03: Slice 1 review fixes verified locally on McpCli a223dcfd0356d558eba54841c86b4272f320fbef. Native deadline checks, Slices 2–3, and hosted qualification remain open.
-  3-7-discover-enabled-operations-through-connected-mcpcli: review
+  # 2026-12-03: CLI/MCP wiring & tests review (Group 3A, 4dea2534..a223dcfd, 30 files) left 6 patches open as action items (1 high, 5 medium), deferred 0, and rejected 13 findings. Group 3B (scripts/runners/docs) and Group 3C (CLI integration/config/parity tests) remain.
+  3-7-discover-enabled-operations-through-connected-mcpcli: in-progress
   # 2026-12-02: Slice 1 (connected execution gating & actor/surface refusal) complete on McpCli candidate 6ede0740 (refs/hexalith-candidates/story-3-8-slice-1; 2705 .NET + 109 Python tests passed, 0 failed); Slices 2–3 deferred in deferred-work.md.
   3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m: review
   3-9-prove-candidate-artifact-identity-in-ci-evidence: backlog
