@@ -139,10 +139,11 @@ class Context:
 
     def run_candidate(self, operation, payload):
         # Story 4.20 mounts the exact release-bound McpCli candidate at this fixed path.
-        command = ['/candidate/hexalith', '--url', self.invocation['verificationEndpoint'],
-                   '--tenant', self.invocation['syntheticTenant'], '--read-only', '--format', 'json',
+        command = ['/candidate/hexalith', '--tenant', self.invocation['syntheticTenant'], '--read-only', '--format', 'json',
                    'query', operation, '--payload', json.dumps(payload)]
-        environment = {'PATH': '/usr/bin:/bin', 'EVENTSTORE_TOKEN': self.token,
+        # McpCli resolves the endpoint and bearer credential together from one source.
+        environment = {'PATH': '/usr/bin:/bin', 'EVENTSTORE_URL': self.invocation['verificationEndpoint'],
+                       'EVENTSTORE_TOKEN': self.token,
                        'DOTNET_CLI_TELEMETRY_OPTOUT': '1', 'HOME': '/tmp/check-client'}
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, env=environment, bufsize=0) as process:
