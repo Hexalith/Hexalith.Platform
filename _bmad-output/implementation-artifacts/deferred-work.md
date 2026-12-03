@@ -3236,3 +3236,7 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
   summary: Verify whether McpCli enrollment can admit an owner alias claim that conflicts with another compiled declaration.
   evidence: R3-BH-4 and R3-BH-5, unverified. EventStore certifies the assembled route and operation inventories, while McpCli pairs an alias to the verified operation within its attributed source. Settle whether an actually enrolled assembly can have a competing unpaired or nonpublic alias, or duplicate an ID across attributed sources, while still being matched against an otherwise valid catalog.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
+  summary: Verify the connected bearer-stdin deadline against open redirected pipes on macOS and Windows.
+  evidence: R5-BH-4/R5-EC-3, unverified, medium if reproduced. These platforms retain their existing console stream. Run the synthetic open-writer scenario on each native OS and compare the configured deadline with observed process exit before extending the Linux fix.
