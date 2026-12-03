@@ -16,11 +16,10 @@ public static class AgentsOwningProcessComposition
         TimeProvider actualClock = clock ?? TimeProvider.System;
         using var compositionBudget=new CancellationTokenSource(TimeSpan.FromSeconds(30));
         bool independent;
-        try { independent=InstalledCredentialIndependence.CheckAsync(installation.SpoolAuthority,installation.Recorder,compositionBudget.Token).ConfigureAwait(false).GetAwaiter().GetResult()
-            && InstalledCredentialIndependence.CheckAsync(installation.ProtectionEngine,installation.ProtectionObserver,compositionBudget.Token).ConfigureAwait(false).GetAwaiter().GetResult(); }
+        try { independent=HaveIndependentCredentialsAsync(installation,compositionBudget.Token).ConfigureAwait(false).GetAwaiter().GetResult(); }
         catch(Exception) { independent=false; }
         if (!independent)
-            throw new ArgumentException("Independent spool/recorder and engine/observer installations required.");
+            throw new ArgumentException("Independent replay/spool/recorder and engine/observer installations required.");
         var transport = new DaprSecretsInvoker(dapr);
         if(installation.ExportDeliveryDenialOriginals is not null && privateDeliveryOwner is null) throw new InvalidOperationException("InstalledPrivateExportKeyDeliveryActorOwnerAndNativeAuthorityPorts");
         privateDeliveryOwner?.RegisterInstalledPrivateExportKeyDeliveryOwner(transport,installation.ExportDeliveryDenialOriginals,actualClock);
@@ -38,7 +37,6 @@ public static class AgentsOwningProcessComposition
         if (compromiseMissing is not null) throw new InvalidOperationException("Missing installed owning-process input: " + compromiseMissing);
         services.AddPrivateSecurityDenialRecorder(spool);
         services.AddSingleton(protection);
-        services.AddHostedService<Fr34ProtectionStartupGate>();
         services.AddSingleton(provider=>
         {
             try { return new AgentsIngressReadiness(provider.GetRequiredService<TrustedEnvelopeReplayVerifier>(),provider.GetRequiredService<PlatformSecurityDenialRecorder>(),
@@ -47,12 +45,20 @@ public static class AgentsOwningProcessComposition
             catch(Exception) { throw new InvalidOperationException("DependencyNotAvailable: InstalledConstructiblePrivateIngressAuthenticatorHmacProviderAndProfileGraph"); }
         });
         services.AddHostedService(provider=>provider.GetRequiredService<AgentsIngressReadiness>());
+        services.AddHostedService<Fr34ProtectionStartupGate>();
         services.AddPrivateSecurityObservationDrainWorker(spool, installation.DrainInterval, installation.DrainMaximumCount);
         services.AddHealthChecks().AddCheck<Fr34ProtectionReadinessCheck>("agents-protection-fr34", tags: ["ready"])
             .AddCheck("agents-security-audit", new SpoolReadiness(spool), tags: ["ready"])
             .AddCheck<AgentsIngressReadiness>("agents-private-ingress",tags:["ready"]);
         return services;
     }
+
+    internal static async Task<bool> HaveIndependentCredentialsAsync(AgentsOwningProcessInstallation installation,CancellationToken token)
+        => await InstalledCredentialIndependence.CheckAsync(installation.SpoolAuthority,installation.Recorder,token).ConfigureAwait(false)
+            && await InstalledCredentialIndependence.DistinctMountedCredentialsAsync(installation.ReplayAuthority,installation.Recorder,token).ConfigureAwait(false)
+            && await InstalledCredentialIndependence.DistinctMountedCredentialsAsync(installation.ReplayAuthority,installation.SpoolAuthority,token).ConfigureAwait(false)
+            && await InstalledCredentialIndependence.CheckAsync(installation.ProtectionEngine,installation.ProtectionObserver,token).ConfigureAwait(false);
+
     internal static bool Independent(IndependentDaprAuthorityBinding first,IndependentDaprAuthorityBinding second)
     {
         using var budget=new CancellationTokenSource(TimeSpan.FromSeconds(30));

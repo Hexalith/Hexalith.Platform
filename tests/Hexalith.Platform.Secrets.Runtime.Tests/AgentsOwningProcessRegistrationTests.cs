@@ -27,9 +27,9 @@ public sealed class AgentsOwningProcessRegistrationTests
         dapr.GetStateAndETagAsync<SecuritySpoolSnapshot>("fixture-spool","system/security-observations/fixture-epoch",Arg.Any<ConsistencyMode?>(),Arg.Any<IReadOnlyDictionary<string,string>>(),Arg.Any<CancellationToken>())
             .Returns(_=>storageOutage?Task.FromException<(SecuritySpoolSnapshot,string)>(new IOException("isolated spool storage outage")):Task.FromResult((new SecuritySpoolSnapshot("fixture-epoch",0,[]),"fixture-etag")));
         using var provider=services.BuildServiceProvider();var startup=provider.GetServices<IHostedService>().OfType<Fr34ProtectionStartupGate>().Single();
+        var ingress=provider.GetServices<IHostedService>().OfType<AgentsIngressReadiness>().Single();await ingress.StartingAsync(TestContext.Current.CancellationToken);
         try { await startup.StartAsync(TestContext.Current.CancellationToken); }catch(Exception error) { throw new InvalidOperationException("Fixture methods: "+string.Join(",",fixture.Methods),error); }fixture.Canaries.Count.ShouldBe(1);
         provider.GetRequiredService<TrustedEnvelopeReplayVerifier>().ShouldNotBeNull();provider.GetRequiredService<PlatformSecurityDenialRecorder>().ShouldNotBeNull();
-        var ingress=provider.GetServices<IHostedService>().OfType<AgentsIngressReadiness>().Single();await ingress.StartAsync(TestContext.Current.CancellationToken);
         var health=provider.GetRequiredService<HealthCheckService>();
         async Task<HealthStatus> Audit()=> (await health.CheckHealthAsync(registration=>registration.Name=="agents-security-audit",TestContext.Current.CancellationToken)).Entries["agents-security-audit"].Status;
         async Task<HealthStatus> Ingress()=> (await health.CheckHealthAsync(registration=>registration.Name=="agents-private-ingress",TestContext.Current.CancellationToken)).Entries["agents-private-ingress"].Status;
@@ -41,6 +41,8 @@ public sealed class AgentsOwningProcessRegistrationTests
         fixture.ProjectCredential("spool");fixture.ProjectCredential("recorder");(await Ingress()).ShouldBe(HealthStatus.Healthy);fixture.RotateProjectedCredential("recorder");(await Ingress()).ShouldBe(HealthStatus.Healthy);
         fixture.ReplayTtlSeconds=1;keyRead=async ()=> { await Task.Yield();readyClock.Offset=TimeSpan.FromSeconds(3); };(await Ingress()).ShouldBe(HealthStatus.Unhealthy);keyRead=null;readyClock.Offset=TimeSpan.Zero;fixture.ReplayTtlSeconds=30;(await Ingress()).ShouldBe(HealthStatus.Healthy);
         fixture.CopyCredential("spool","recorder");(await Ingress()).ShouldBe(HealthStatus.Unhealthy);fixture.RotateCredential("recorder");(await Ingress()).ShouldBe(HealthStatus.Healthy);
+        fixture.CopyCredential("replay","recorder");(await Ingress()).ShouldBe(HealthStatus.Unhealthy);fixture.RotateCredential("recorder");(await Ingress()).ShouldBe(HealthStatus.Healthy);
+        keyRead=()=> { fixture.CopyCredential("replay","recorder");return Task.CompletedTask; };(await Ingress()).ShouldBe(HealthStatus.Unhealthy);keyRead=null;fixture.RotateCredential("recorder");(await Ingress()).ShouldBe(HealthStatus.Healthy);
         fixture.Canaries.Count.ShouldBe(canaries);fixture.Methods.ShouldNotContain("replay-register-exact");fixture.Methods.ShouldNotContain("security-observation-append");
         (await Audit()).ShouldBe(HealthStatus.Healthy);storageOutage=true;(await Audit()).ShouldBe(HealthStatus.Unhealthy);storageOutage=false;(await Audit()).ShouldBe(HealthStatus.Healthy);
         for(int count=2;count<=3;count++) { var report=await health.CheckHealthAsync(registration=>registration.Name=="agents-protection-fr34",TestContext.Current.CancellationToken);report.Entries["agents-protection-fr34"].Status.ShouldBe(HealthStatus.Healthy);fixture.Canaries.Count.ShouldBe(count); }
@@ -50,7 +52,7 @@ public sealed class AgentsOwningProcessRegistrationTests
         provider.GetService<ITrustedEnvelopeReplayRegistrar>().ShouldBeNull();provider.GetService<ReplicatedSecurityObservationSpool>().ShouldBeNull();
     }
     [Theory]
-    [InlineData("spool-key")][InlineData("engine-key")][InlineData("spool-credential")][InlineData("engine-credential")][InlineData("copied-bearer")][InlineData("copied-bearer-newline")][InlineData("spaced-path-bearer")][InlineData("hardlink-bearer")][InlineData("distinct")]
+    [InlineData("spool-key")][InlineData("engine-key")][InlineData("spool-credential")][InlineData("engine-credential")][InlineData("copied-bearer")][InlineData("copied-bearer-newline")][InlineData("spaced-path-bearer")][InlineData("hardlink-bearer")][InlineData("copied-replay-bearer")][InlineData("distinct")]
     public void ActualCompositionRequiresDistinctImportedKeysAndNormalizedPrivateBindings(string mutation)
     {
         using var fixture=new Authorities();using var dapr=Substitute.For<DaprClient>();var services=new ServiceCollection().AddLogging();
@@ -66,6 +68,7 @@ public sealed class AgentsOwningProcessRegistrationTests
         if(mutation=="spool-credential") recorder=recorder with { CredentialReference="file:"+Path.Combine(Path.GetDirectoryName(spool.CredentialReference[5..])!,".",Path.GetFileName(spool.CredentialReference[5..])) };
         if(mutation=="engine-credential") observer=observer with { CredentialReference=engine.CredentialReference };
         if(mutation=="copied-bearer") fixture.CopyCredential("spool","recorder");
+        if(mutation=="copied-replay-bearer") fixture.CopyCredential("replay","spool");
         if(mutation=="copied-bearer-newline") fixture.CopyCredentialWithNewline("spool","recorder");
         if(mutation=="spaced-path-bearer") recorder=recorder with { CredentialReference=fixture.SpacedAlias("spool","recorder") };
         if(mutation=="hardlink-bearer") fixture.LinkCredential("engine","observer");
@@ -89,9 +92,22 @@ public sealed class AgentsOwningProcessRegistrationTests
         {
             provider.GetRequiredService<TrustedEnvelopeReplayVerifier>().ShouldNotBeNull();provider.GetRequiredService<PlatformSecurityDenialRecorder>().ShouldNotBeNull();
             var gate=provider.GetRequiredService<AgentsIngressReadiness>();(await gate.CheckHealthAsync(new(),TestContext.Current.CancellationToken)).Status.ShouldBe(HealthStatus.Unhealthy);
-            (await Should.ThrowAsync<InvalidOperationException>(()=>gate.StartAsync(TestContext.Current.CancellationToken))).Message.ShouldContain("InstalledCurrentPrivateIngress");
+            (await Should.ThrowAsync<InvalidOperationException>(()=>gate.StartingAsync(TestContext.Current.CancellationToken))).Message.ShouldContain("InstalledCurrentPrivateIngress");
         }
         fixture.Methods.ShouldNotContain("replay-register-exact");fixture.Canaries.ShouldBeEmpty();
+    }
+    [Fact]
+    public async Task HostedStartupRefusesBeforeCanaryOrWorkerEvenWhenServicesStartConcurrently()
+    {
+        using var fixture=new Authorities();using var dapr=Substitute.For<DaprClient>();
+        var builder=Host.CreateApplicationBuilder();builder.Services.Configure<HostOptions>(options=>options.ServicesStartConcurrently=true);
+        var config=new SecretsRuntimeConfiguration { CompromiseSubscriptionReference="compromise",CompromiseSubscriberCredentialReference="file:/fixture",CompromiseGuardMirrorReference="guard",CurrentRevocationReference="revocations",CallTimeout=TimeSpan.FromSeconds(5),Issuer="issuer",Audience="audience" };
+        builder.Services.AddInstalledAgentsOwningProcess(dapr,new(fixture.Binding("spool"),fixture.Binding("recorder"),fixture.Binding("replay"),config,new("issuer","audience","tenant"),fixture.Binding("engine"),fixture.Binding("observer"),fixture.Target,TimeSpan.FromSeconds(5),1),Substitute.For<IGovernanceScopeGuard>());
+        using IHost host=builder.Build();
+
+        (await Should.ThrowAsync<InvalidOperationException>(()=>host.StartAsync(TestContext.Current.CancellationToken))).Message.ShouldContain("InstalledCurrentPrivateIngress");
+
+        dapr.ReceivedCalls().ShouldBeEmpty();fixture.Canaries.ShouldBeEmpty();
     }
     private sealed class ReadinessClock:TimeProvider { internal TimeSpan Offset;public override DateTimeOffset GetUtcNow()=>DateTimeOffset.UtcNow+Offset; }
     private sealed class Authorities:IDisposable

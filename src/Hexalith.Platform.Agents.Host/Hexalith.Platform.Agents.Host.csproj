@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Hexalith.Platform.Custody/Hexalith.Platform.Custody.csproj" />
+    <ProjectReference Include="../Hexalith.Platform.Protection/Hexalith.Platform.Protection.csproj" />
     <ProjectReference Include="../Hexalith.Platform.Secrets.Runtime/Hexalith.Platform.Secrets.Runtime.csproj" />
     <ProjectReference Include="$(HexalithAgentsRoot)src/Hexalith.Agents.Contracts/Hexalith.Agents.Contracts.csproj"
                       AdditionalProperties="$(_AgentsSiblingProperties)" />

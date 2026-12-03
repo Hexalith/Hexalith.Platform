@@ -14,6 +14,18 @@ When `Platform:Agents:Enabled=true` is configured with a validated deployment pr
 
 ## Verification modes
 
+### Explicit private owning-process binding
+
+The runnable Platform DomainService selects the installed private graph only when its `Agents:OwningProcess` configuration section is supplied. Without that section the host retains the unavailable admission, spool and protection defaults. The profile's/AppHost's public reference strings do not populate this section or install credentials. Supply it to the owning process through the installation, never through an AppHost credential handoff.
+
+The section takes `RuntimeReferenceFile` (an absolute public Secrets runtime configuration path), `DrainIntervalSeconds`, `DrainMaximumCount`, and `ProtectionTarget` (`EngineId`, `EngineVersion`, `CustodyTargetId`, `TenantId`). Each of `ReplayAuthority`, `SpoolAuthority`, `Recorder`, `ProtectionEngine`, `ProtectionObserver`, and `GuardAuthority` takes `AppId`, `EnrollmentId`, `Scope`, `TrustRevision`, `PublicAnchorFile` (absolute P-256 public PEM path), and `CredentialFile` (absolute mounted bearer path). Use regular files at canonical, symlink-free paths for the runtime configuration and public anchors. The bearer reader supports projected credential symlinks. The guard app ID must equal the configured compromise-mirror reference.
+
+The private graph refuses missing configuration, stale HMAC profiles and shared replay/spool/recorder bearer bytes. The replay and recorder roles can belong to the same EventStore owner. Their separation comes from distinct bearer identities and the receiver's exact method and role grants, not an assumed split of the owner's service or signing key. The startup check evaluates the private ingress graph before the FR-34 canary or drain worker starts. The raw registrar, recorder, spool and guard do not enter general DI.
+
+This verifies a source-level binding only. The default executable still uses the unavailable tenant, actor, approver, audit-grant and installed-availability backends unless authoritative owner bindings are integrated. It does not derive a trusted admission context from public requests or grant cross-process gateway proof authority. The installed inventory must reconcile these process bindings to the exact accepted public profile. Real spool replicas, credential enrollment, exact recovery ACLs and retained outcomes remain installed evidence requirements. This section does not install or activate any consumer dependency.
+
+### Full and component checks
+
 Default full verification without `--profile` runs the verifier (Custody, EventStore Guard, and persisted composed-host `Hexalith.Platform.Agents.Host.Tests` suites) and then exits 1:
 
 ```bash

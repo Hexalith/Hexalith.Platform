@@ -70,6 +70,20 @@ public sealed class DaprSecretsInvoker(DaprClient client) : ISecretsCredentialBo
         =>UseMountedBearerAsync(reference,value=>Encoding.ASCII.GetString(value),cancellationToken);
     internal static Task<byte[]?> ReadMountedBearerIdentityAsync(string reference,CancellationToken cancellationToken)
         =>UseMountedBearerAsync(reference,value=>SHA256.HashData(value),cancellationToken);
+
+    /// <summary>Checks an exact mounted credential using the transport's bounded reader without returning credential material.</summary>
+    public static async Task<bool> IsMountedCredentialReadableAsync(string reference,CancellationToken cancellationToken=default)
+    {
+        try
+        {
+            byte[] fingerprint=await BoundedRegularFile.RunAcquisitionAsync(async token=>await ReadMountedBearerIdentityAsync(reference,token).ConfigureAwait(false)
+                ??throw new IOException("Installed private credential mount required."),cancellationToken).ConfigureAwait(false);
+            CryptographicOperations.ZeroMemory(fingerprint);
+            return true;
+        }
+        catch(Exception) { cancellationToken.ThrowIfCancellationRequested();return false; }
+    }
+
     private delegate T MountedBearerConsumer<T>(ReadOnlySpan<byte> value);
     private static async Task<T?> UseMountedBearerAsync<T>(string reference,MountedBearerConsumer<T> use,CancellationToken cancellationToken) where T:class
     {

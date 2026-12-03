@@ -10,6 +10,12 @@ internal static class InstalledCredentialIndependence
         if(first.AppId==second.AppId || AgentsOwningProcessComposition.NormalizeCredential(first.CredentialReference)==AgentsOwningProcessComposition.NormalizeCredential(second.CredentialReference)) return false;
         using var a=ECDsa.Create();using var b=ECDsa.Create();a.ImportFromPem(first.PublicKeyPem);b.ImportFromPem(second.PublicKeyPem);
         if(a.ExportSubjectPublicKeyInfo().AsSpan().SequenceEqual(b.ExportSubjectPublicKeyInfo())) return false;
+        return await DistinctMountedCredentialsAsync(first,second,token).ConfigureAwait(false);
+    }
+
+    internal static async Task<bool> DistinctMountedCredentialsAsync(IndependentDaprAuthorityBinding first,IndependentDaprAuthorityBinding second,CancellationToken token)
+    {
+        if(AgentsOwningProcessComposition.NormalizeCredential(first.CredentialReference)==AgentsOwningProcessComposition.NormalizeCredential(second.CredentialReference)) return false;
         byte[]? left=null,right=null;
         try
         {
