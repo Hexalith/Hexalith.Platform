@@ -18,6 +18,7 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
     private ResourceLoggerService? _logs;
     private ResourceNotificationService? _notifications;
     private Task? _stateWatcher;
+    private PlatformNativeHostDiagnostics? _hostDiagnostics;
     private Task? _dispose;
 
     /// <inheritdoc />
@@ -41,7 +42,7 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
             }
             _logs = startup.Services.GetRequiredService<ResourceLoggerService>();
             _notifications = startup.Services.GetRequiredService<ResourceNotificationService>();
-            _ = new PlatformNativeHostDiagnostics(directory, startup.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>(), _notifications, startup.Model.Resources.ToArray());
+            _hostDiagnostics = new PlatformNativeHostDiagnostics(directory, startup.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>(), _notifications, startup.Model.Resources.ToArray());
             // Public notifications supply the allocated producer key after early registration.
             _stateWatcher = WatchStatesAsync();
             return Task.CompletedTask;
@@ -136,6 +137,7 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
         bool drainTimedOut = _stop.IsCancellationRequested;
         await _stop.CancelAsync().ConfigureAwait(false);
         if (_stateWatcher is not null) await _stateWatcher.ConfigureAwait(false);
+        if (_hostDiagnostics is not null) await _hostDiagnostics.StopResourceObservationAsync().ConfigureAwait(false);
         foreach (PlatformDaprDiagnosticResource resource in _resources.Values)
         {
             try
