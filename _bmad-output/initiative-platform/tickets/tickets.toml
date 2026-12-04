@@ -24,14 +24,14 @@ id = 4
 slug = "epic-publish-retained-releases-and-run-the-isolated-staging-environment"
 title = "Publish retained releases and run the isolated staging environment"
 covers = ["R10", "R12", "R15"]
-after = []
+after = [{ epic = 3, needs = "Use the composed host, catalog generator, local realm and connected McpCli where individual stories require them." }]
 
 [[epic]]
 id = 5
 slug = "epic-gate-every-release-on-exact-release-staging-evidence"
 title = "Gate every release on exact-release staging evidence"
 covers = ["R6", "R13"]
-after = []
+after = [{ epic = 4, needs = "Use the accepted staging deployment and first in-place restore before accepting exact-release candidate evidence." }]
 
 [[epic]]
 id = 6
@@ -45,7 +45,7 @@ id = 7
 slug = "epic-control-production-access-explicitly"
 title = "Control production access explicitly"
 covers = ["R11", "R12", "R15"]
-after = []
+after = [{ epic = 4, needs = "Combine the accepted staging-side isolation results with the production matrix." }]
 
 [[epic]]
 id = 8
