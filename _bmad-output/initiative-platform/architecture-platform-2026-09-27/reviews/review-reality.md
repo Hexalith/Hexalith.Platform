@@ -10,7 +10,7 @@ Verdict: **PASS.** The spine correctly separates adopted architecture, observed 
 
 ## Evidence checked
 
-- Read the current [spine](../ARCHITECTURE-SPINE.md) and [.memlog.md](../.memlog.md), root `apphost.cs`, `global.json`, relevant `DaprSelfHostedMtls.cs` declarations, and the existing Memories reconciliation evidence.
+- Read the current [spine](../architecture-platform-2026-09-27.md) and [.memlog.md](../.memlog.md), root `apphost.cs`, `global.json`, relevant `DaprSelfHostedMtls.cs` declarations, and the existing Memories reconciliation evidence.
 - All nine local Markdown links in the spine resolve to existing files, including the canonical sibling McpCli input. The frontmatter's PRD/addendum and memlog sources also exist.
 - The five Stack rows match repository declarations exactly: .NET SDK **10.0.401** with `latestPatch` roll-forward; Aspire AppHost **13.5.4**; Docker/Redis hosting **13.5.4**; CommunityToolkit Dapr hosting **13.5.1-beta.757**; EventStore.Aspire **3.106.0**. These establish declared pins, not the active installed SDK, latest available versions, or a qualified production combination.
 

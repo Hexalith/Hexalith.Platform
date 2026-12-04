@@ -1,4 +1,6 @@
 ---
+title: "KubeSphere to Rancher migration"
+type: "spec"
 id: SPEC-kubesphere-to-rancher
 status: approved
 created: 2026-10-01
@@ -12,7 +14,7 @@ Administrator approved the complete course correction with “I approve” on 20
 
 ## Intent and authority
 
-Replace KubeSphere 4.2.1 with Rancher community because the desired open-source baseline excludes its current additional license restrictions and the installed version's documented Kubernetes boundary blocks the proposed supported hop. Use the [Platform spine](../../planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md)'s Cluster management convention under existing AD-1/3/6/7/8/12; retain AD-1 through AD-15 and all product capability IDs.
+Replace KubeSphere 4.2.1 with Rancher community because the desired open-source baseline excludes its current additional license restrictions and the installed version's documented Kubernetes boundary blocks the proposed supported hop. Use the [Platform spine](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md)'s Cluster management convention under existing AD-1/3/6/7/8/12; retain AD-1 through AD-15 and all product capability IDs.
 
 Rancher runs on a dedicated private single-node K3s management VM and imports the existing kubeadm workload cluster. It is shared infrastructure outside the Aspire application composition and retained application Helm package. Native kubeadm, external-etcd recovery and independently retained private native access remain authoritative. Required agents are trusted shared administration with inventoried privileges; application deployment writers and staging/production isolation remain enforced. Single-node management and same-host placement establish no HA or site resilience.
 
@@ -20,10 +22,10 @@ Rancher runs on a dedicated private single-node K3s management VM and imports th
 
 | Stage | Scoped input | Completion condition |
 | --- | --- | --- |
-| Qualification | [4.26](../../implementation-artifacts/4-26-qualify-rancher-and-the-management-migration.md) | Exact supported version direction, current ownership/dependency census, tested native access, isolated retirement rehearsal and reviewable removal scope. VM procurement may remain scheduled. |
-| Retirement | [4.27](../../implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md) | Exact approved retirement attempt, signed workload/PVC preservation, private native access and no remaining KubeSphere runtime/admission blocker. |
-| Native Kubernetes hop | [4.1](../../implementation-artifacts/4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu.md) | Fresh post-retirement recovery point and every current signed per-hop gate; actual supported patch and protected-workload verification. |
-| Replacement manager | [4.28](../../implementation-artifacts/4-28-deploy-rancher-and-register-the-existing-cluster.md) | Qualified private deployment/import, access/authority tests, management backup/isolated restore and native operations with manager unavailable. |
+| Qualification | [4.26](../tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-qualify-rancher-and-the-management-migration-plan.md) | Exact supported version direction, current ownership/dependency census, tested native access, isolated retirement rehearsal and reviewable removal scope. VM procurement may remain scheduled. |
+| Retirement | [4.27](../tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-retire-kubesphere-without-changing-workload-data-plan.md) | Exact approved retirement attempt, signed workload/PVC preservation, private native access and no remaining KubeSphere runtime/admission blocker. |
+| Native Kubernetes hop | [4.1](../tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backups-plan.md) | Fresh post-retirement recovery point and every current signed per-hop gate; actual supported patch and protected-workload verification. |
+| Replacement manager | [4.28](../archive-v6/4-28-deploy-rancher-and-register-the-existing-cluster.md) | Qualified private deployment/import, access/authority tests, management backup/isolated restore and native operations with manager unavailable. |
 | Hosted gates | 4.14, 6.6/6.23, 7.6, Epic 8 and 9.2 | Rancher qualification before staging; management included in G1 currency/access, G2 recovery and G3 recurring checks. |
 
 Story 4.2 closes existing public administration independently; it can use its approved private native-CLI option. Story 4.3 and all other urgent work retain their current requirements. Console installation/procurement does not block retirement or the native hop. Delayed upgrade delays staging; the old staging-on-1.34-after-end-of-life waiver is superseded.

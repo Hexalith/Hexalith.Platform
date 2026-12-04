@@ -1,4 +1,7 @@
 ---
+title: "Hexalith Platform"
+type: "spec"
+created: "2026-11-27"
 id: SPEC-platform
 companions:
   - ../../planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md
@@ -20,7 +23,7 @@ sources:
 
 **Vision to realize, driven by a pain.** Each Hexalith module wires its own hosting today: domain AppHosts, per-module Dapr plumbing, file-existence source switches. The only root composition is an opt-in Works preview, and no hosted Kubernetes or domain configuration exists. As a result, developers cannot reliably run the whole system, or one module with only its dependencies. CI has no shared real-service environment, and there is no gated, recoverable path to production. Hexalith Platform gives the internal team one solution for development, testing, staging and production. Platform owns shared hosting, composition, promotion and recovery; modules keep their domain behavior. It serves developers, team members using hosted environments (including through McpCli), automated CI workflows, Administrator (the production authority and recovery owner) and a named recovery deputy, who receives every notification and can restore, verify and reopen service when Administrator is unavailable. The designated Kubernetes installation and a shared Keycloak server already exist. The MVP proves the model on seven modules before the rest enroll through the same schema.
 
-Mechanism authority is the adopted [architecture spine](../../planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md) (final, updated 2026-11-27). This spec cites its decisions as AD-1..AD-15 and its sections by name, and re-decides none of them.
+Mechanism authority is the adopted [architecture spine](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) (final, updated 2026-11-27). This spec cites its decisions as AD-1..AD-15 and its sections by name, and re-decides none of them.
 
 ## Capabilities
 

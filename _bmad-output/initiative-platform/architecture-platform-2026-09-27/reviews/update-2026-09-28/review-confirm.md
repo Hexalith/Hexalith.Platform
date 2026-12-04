@@ -49,7 +49,7 @@ Every high finding in the six reviews has landed, either as the proposed wording
 | RB-21 | addressed | Terms L37 covers tiers, attempt, lock, epoch, rollback set, mode, gateway versus Gateway, CI and the Builds release record |
 | RB-22 | addressed | Writers appear only in Binding classes (AD-2 points there); Attempt ownership L278: "Shared-infrastructure changes hold both locks (Release tiers)"; "one named change owner" moved to L242 |
 | RB-23 | addressed | AD-3 L88: "`--rollback-on-failure`, `helm rollback` and any controller-driven rollback are forbidden; the only automatic recovery is the one in Automatic recovery" |
-| RB-24 | addressed | (a) L231 "bypasses ingress"; (b) AD-6 L114 "in production by Administrator, in staging by the staging management client"; (c) L474 "`_bmad-output/specs/spec-platform/SPEC.md`" |
+| RB-24 | addressed | (a) L231 "bypasses ingress"; (b) AD-6 L114 "in production by Administrator, in staging by the staging management client"; (c) L474 "`_bmad-output/initiative-platform/spec-platform/spec-platform.md`" |
 | RB-25 | addressed | AD-9 L149: "No module builds a custom or pluggable Dapr component only to route a named exception through Dapr." |
 | RB-26 | addressed (defer, landed) | Owned work L467: "Image and dependency vulnerability policy" |
 | RB-27 | deferred-ok | Only the assignee clause needed text: Diagnostics L233 "assigned to Administrator and mentioning the recovery deputy". The rest was flagged for the reality lens. |

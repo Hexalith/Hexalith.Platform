@@ -1,4 +1,5 @@
 ---
+type: "sprint-change-proposal"
 title: 'Bound Story 2.8 execution and separate reference qualification'
 created: '2026-11-08'
 status: 'approved-applied-to-planning'
@@ -18,9 +19,9 @@ The user asked whether the story was overengineered and requested execution-time
 
 Evidence inspected:
 
-- [Original 2.8, 2.9 and 2.10 boundaries](epics.md#story-28-run-ci-integration-on-disposable-runners-with-guaranteed-cleanup).
-- [Latest stop/save record](../implementation-artifacts/handoff-2-8-stop-save-20261108.md): interim original-baseline diff of 422,978,926 bytes / 5,973,132 lines, with historical source/HTML/CSS/policy reading queues.
-- Active 2.8 spec before correction: 703,727 bytes / 1,812 lines. Its complete original bytes are [archived](../implementation-artifacts/evidence/2-8/course-correction-20261108/implementation-history-before-course-correction.md), with an exact [manifest](../implementation-artifacts/evidence/2-8/course-correction-20261108/history-manifest.json).
+- [Original 2.8, 2.9 and 2.10 boundaries](../archive-v6/epics.md#story-28-run-ci-integration-on-disposable-runners-with-guaranteed-cleanup).
+- [Latest stop/save record](../../implementation-artifacts/handoff-2-8-stop-save-20261108.md): interim original-baseline diff of 422,978,926 bytes / 5,973,132 lines, with historical source/HTML/CSS/policy reading queues.
+- Active 2.8 spec before correction: 703,727 bytes / 1,812 lines. Its complete original bytes are [archived](../../implementation-artifacts/evidence/2-8/course-correction-20261108/implementation-history-before-course-correction.md), with an exact [manifest](../../implementation-artifacts/evidence/2-8/course-correction-20261108/history-manifest.json).
 - Actual historical GitHub job timings, observed read-only on 2026-11-08:
 
 | Parties manual matrix | Successful baseline | Failed qualification |
@@ -41,7 +42,7 @@ Baseline time totals 45m 56s; qualification totals 29m 20s. These are job durati
 
 **Architecture:** Add a CI qualification execution convention consistent with AD-4/5/10. No component, topology, API, schema, trust model, production mechanism or architecture diagram changes.
 
-**Policy conflict found during correction:** Published [candidate-and-attachment policy v1](../../docs/contracts/candidate-and-attachment-policy-v1.md#evidence-reuse-and-lineage) prohibits cross-decision result reuse, even for identical bytes. The earlier suggestion to share a successful baseline is therefore limited to original-result inspection and non-accepting diagnostics. Reusing verified setup assets is allowed without treating them as test results. A broader test-result reuse mechanism is outside this correction and requires a versioned policy decision, adoption and requalification.
+**Policy conflict found during correction:** Published [candidate-and-attachment policy v1](../../../docs/contracts/candidate-and-attachment-policy-v1.md#evidence-reuse-and-lineage) prohibits cross-decision result reuse, even for identical bytes. The earlier suggestion to share a successful baseline is therefore limited to original-result inspection and non-accepting diagnostics. Reusing verified setup assets is allowed without treating them as test results. A broader test-result reuse mechanism is outside this correction and requires a versioned policy decision, adoption and requalification.
 
 **UX:** No affected product screen, interaction, accessibility or wireframe was identified; no standalone Platform UX artifact is required for this CI-only correction.
 

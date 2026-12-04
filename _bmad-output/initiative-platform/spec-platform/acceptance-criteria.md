@@ -2,7 +2,7 @@
 
 Testable consequences for each capability, taken from PRD FR-N (CAP-N = FR-N) and NFR-1..NFR-3. PRD thresholds are kept verbatim. Where the spine makes a rule stricter, this file cites the spine clause instead of restating it. Record every demonstration as [success-measures.md](success-measures.md) requires.
 
-Spine: `../../planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (RRA = its Release and Recovery Acceptance table).
+Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md` (RRA = its Release and Recovery Acceptance table).
 
 ## CAP-1 — Complete local environment
 

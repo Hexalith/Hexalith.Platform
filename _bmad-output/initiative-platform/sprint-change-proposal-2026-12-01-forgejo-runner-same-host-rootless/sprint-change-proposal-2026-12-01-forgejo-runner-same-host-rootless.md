@@ -1,4 +1,6 @@
 ---
+type: "sprint-change-proposal"
+created: "2026-12-01"
 title: 'Sprint Change Proposal — Bounded same-host rootless Forgejo runner option on node1 (Story 4.3 / AR-59)'
 date: '2026-12-01'
 project: 'platform'
@@ -20,8 +22,8 @@ trigger_story: '4-3-relocate-the-privileged-forgejo-runner'
 
 **Supporting evidence:**
 
-1. **Observed live exposure ([2026-12-01 read-only observation](../implementation-artifacts/evidence/epic-4/4-3/20261201t1309z-read-only-observation/source-observation.json)):** `192.168.1.30` is confirmed to be `node1`. Namespace `forgejo-runner` still enforces Pod Security `privileged`; `Deployment/forgejo-runner` (`uid: 7721f550-9873-487f-a617-e827b5c9f0c9`, `resourceVersion: 53619130`) still runs a privileged `dind` container on `node1`, mounts persistent local OpenEBS PV caches (`Delete` reclaim policy), and inherits Calico policy permissions via shared `ClusterRoleBinding/calico-tiered-policy-passthrough` (`system:authenticated`).
-2. **Static 19-repository workflow evaluation ([2026-12-01 same-host job evaluation](../implementation-artifacts/evidence/epic-4/4-3/20261201t1726z-same-host-job-evaluation/same-host-job-evaluation.json)):** Across `Hexalith.Platform` and all 18 direct `references/*` submodules, there are **0** `.forgejo/workflows/` files, **0** `.gitea/workflows/` files, and **121** `.github/workflows/` files:
+1. **Observed live exposure ([2026-12-01 read-only observation](../../implementation-artifacts/evidence/epic-4/4-3/20261201t1309z-read-only-observation/source-observation.json)):** `192.168.1.30` is confirmed to be `node1`. Namespace `forgejo-runner` still enforces Pod Security `privileged`; `Deployment/forgejo-runner` (`uid: 7721f550-9873-487f-a617-e827b5c9f0c9`, `resourceVersion: 53619130`) still runs a privileged `dind` container on `node1`, mounts persistent local OpenEBS PV caches (`Delete` reclaim policy), and inherits Calico policy permissions via shared `ClusterRoleBinding/calico-tiered-policy-passthrough` (`system:authenticated`).
+2. **Static 19-repository workflow evaluation ([2026-12-01 same-host job evaluation](../../implementation-artifacts/evidence/epic-4/4-3/20261201t1726z-same-host-job-evaluation/same-host-job-evaluation.json)):** Across `Hexalith.Platform` and all 18 direct `references/*` submodules, there are **0** `.forgejo/workflows/` files, **0** `.gitea/workflows/` files, and **121** `.github/workflows/` files:
    - **20 workflows statically blocked for unprivileged same-host execution** (23 blocker hits across 20 unique workflows): 2 require host runtime sockets (`/var/run/docker.sock`), 7 require `docker/setup-qemu-action` / `binfmt` kernel registration, 2 require a disposable `kind` cluster, 11 invoke host `sudo`, bare `apt-get install`, or Playwright `--with-deps`, and 1 targets a dedicated `self-hosted` runner group.
    - **14 workflows require a dedicated rootless container-engine trial** (including `Hexalith.Folders/.github/workflows/ci.yml` using `dapr init` and `nightly-drift.yml` creating a disposable Docker network and test containers).
    - **85 workflows declare no container engine**, and **2 workflows require non-Linux runners**.
@@ -52,7 +54,7 @@ trigger_story: '4-3-relocate-the-privileged-forgejo-runner'
 - **PRD (`addendum.md`):** Line 397 mandates moving the privileged CI runner off the cluster node unconditionally, and `Accepted risks` (lines 402–418) does not yet record the same-host rootless runner's shared-kernel/shared-host residual risk or its separate-host migration triggers. Core PRD goals, FR-1–FR-12, NFR-1–NFR-3, and MVP scope are **unaffected** (`NFR-3`: CI still receives zero hosted-environment credentials or cluster access).
 - **Architecture (`ARCHITECTURE-SPINE.md`):** Owned-work row G1 (`line 582`) mandates a separate machine or VM unconditionally; `Accepted risks` (`line 596`) needs the bounded same-host rootless runner risk entry and triggers. `AD-7` (`line 146`) requires no change because deployment/recovery executors remain off `node1`.
 - **Platform spec (`sequencing.md`):** Lines 24 and 127 summarize the spine G1 row as strictly off the cluster node and must be re-derived from the amended spine row.
-- **Epics & Context (`epics.md`, `epic-4-context.md`):** `AR-59` (`line 589`), Early-track table (`line 727`), Story 4.3 (`lines 2170–2187`), and `epic-4-context.md` (`line 46`) require aligned wording.
+- **Epics & Context (`../archive-v6/epics.md`, `epic-4-context.md`):** `AR-59` (`line 589`), Early-track table (`line 727`), Story 4.3 (`lines 2170–2187`), and `epic-4-context.md` (`line 46`) require aligned wording.
 - **UI/UX specifications:** No impact (`N/A`).
 
 ### Technical Impact
@@ -81,7 +83,7 @@ trigger_story: '4-3-relocate-the-privileged-forgejo-runner'
 
 ## 4. Detailed change proposals (Batch)
 
-### A. PRD Addendum (`_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md`)
+### A. PRD Addendum (`_bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md`)
 
 #### Proposal A1 — Remaining qualification and ownership table (`line 397`)
 
@@ -124,7 +126,7 @@ Later architecture decisions add:
 
 ---
 
-### B. Architecture Spine (`_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`)
+### B. Architecture Spine (`_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`)
 
 #### Proposal B1 — Owned work G1 row (`line 582`)
 
@@ -156,7 +158,7 @@ A single node and shared kernel with no node or site HA, including the shared Ke
 
 ---
 
-### C. Platform Spec (`_bmad-output/specs/spec-platform/sequencing.md`)
+### C. Platform Spec (`_bmad-output/initiative-platform/spec-platform/sequencing.md`)
 
 #### Proposal C1 — G1 required-first list (`line 24`)
 
@@ -174,9 +176,9 @@ A single node and shared kernel with no node or site HA, including the shared Ke
 
 ---
 
-### D. Epics & Epic 4 Context (`_bmad-output/planning-artifacts/epics.md`, `_bmad-output/implementation-artifacts/epic-4-context.md`)
+### D. Epics & Epic 4 Context (`_bmad-output/initiative-platform/archive-v6/epics.md`, `_bmad-output/initiative-platform/archive-v6/epic-4-context.md`)
 
-#### Proposal D1 — `AR-59` (`epics.md`, `line 589`)
+#### Proposal D1 — `AR-59` (`../archive-v6/epics.md`, `line 589`)
 
 **OLD:**
 ```markdown
@@ -188,7 +190,7 @@ A single node and shared kernel with no node or site HA, including the shared Ke
   - Forgejo runner relocation: remove the privileged in-cluster runner and `forgejo-runner` namespace; run the replacement either on a separate non-cluster host/VM or as a qualified unprivileged rootless host service on `node1` (no privileged containers, host runtime sockets, or Kubernetes access; host egress denies, strict quotas, and explicit trusted-repository allowlist), never shared with any executor host.
 ```
 
-#### Proposal D2 — Early independent track table (`epics.md`, `line 727`)
+#### Proposal D2 — Early independent track table (`../archive-v6/epics.md`, `line 727`)
 
 **OLD:**
 ```markdown
@@ -200,7 +202,7 @@ A single node and shared kernel with no node or site HA, including the shared Ke
 | Replace and remove the privileged in-cluster Forgejo runner (separate host/VM or qualified unprivileged rootless host service on `node1`, never shared with an executor) | 4 | Must happen before staging opens; removes active privileged DinD and Calico RBAC exposure. |
 ```
 
-#### Proposal D3 — Story 4.3 (`epics.md`, `lines 2170–2187`)
+#### Proposal D3 — Story 4.3 (`../archive-v6/epics.md`, `lines 2170–2187`)
 
 **OLD:**
 ```markdown
@@ -245,7 +247,7 @@ So that no privileged CI workload, host runtime socket, or cluster authority sha
 **Then** allowlisted jobs pass (including measured rootless trials for container-using jobs such as `Hexalith.Folders` CI and nightly smoke) with no credentials or network access to the designated cluster's API, nodes, services, or namespaces, and statically blocked workflows remain excluded from the same-host runner
 ```
 
-#### Proposal D4 — Epic 4 Context (`_bmad-output/implementation-artifacts/epic-4-context.md`, `line 46`)
+#### Proposal D4 — Epic 4 Context (`_bmad-output/initiative-platform/archive-v6/epic-4-context.md`, `line 46`)
 
 **OLD:**
 ```markdown
@@ -263,7 +265,7 @@ So that no privileged CI workload, host runtime socket, or cluster authority sha
 
 ### E. Story 4.3 Implementation Spec & Offline Verifier (`4-3-relocate-the-privileged-forgejo-runner.md` and `eng/runner-relocation/`)
 
-#### Proposal E1 — Story 4.3 Implementation Spec (`_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md`)
+#### Proposal E1 — Story 4.3 Implementation Spec (`_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-relocate-the-privileged-forgejo-runner-plan.md`)
 
 Update the spec to formalize two explicit signed placement modes (`separate-host` default vs. `same-host-rootless` referencing this approved Sprint Change Proposal):
 
@@ -292,7 +294,7 @@ Update `verify_evidence.py`, `prepare.py`, `probe_isolation.py`, `README.md`, an
 
 | Role | Responsibilities | Completion criteria |
 | --- | --- | --- |
-| **Platform Product Owner / Developer** | Apply approved Proposals A–E1 across `addendum.md`, `ARCHITECTURE-SPINE.md`, `sequencing.md`, `epics.md`, `epic-4-context.md`, and Story 4.3 spec; keep `sprint-status.yaml` tracker IDs and Story 4.3 `in-progress` status intact. | All planning docs consistent, links valid, no conflicting separate-host-only wording left in G1/AR-59/Story 4.3, and `AD-7` executor separation intact. |
+| **Platform Product Owner / Developer** | Apply approved Proposals A–E1 across `addendum.md`, `ARCHITECTURE-SPINE.md`, `sequencing.md`, `../archive-v6/epics.md`, `epic-4-context.md`, and Story 4.3 spec; keep `sprint-status.yaml` tracker IDs and Story 4.3 `in-progress` status intact. | All planning docs consistent, links valid, no conflicting separate-host-only wording left in G1/AR-59/Story 4.3, and `AD-7` executor separation intact. |
 | **Platform Developer** | Implement Proposal E2 in `eng/runner-relocation/` (`verify_evidence.py`, `prepare.py`, `probe_isolation.py`, `README.md`, `test_*.py`). | All existing 50 tests + new `same-host-rootless` positive/negative tests pass; `separate-host` mode remains strictly fail-closed on `node1`. |
 | **Administrator (Live Operations)** | Supply the signed 5 Administrator decision groups (with `placementMode: same-host-rootless`, non-root user, pinned rootless engine & runner digests, systemd/cgroup quotas, host egress-deny rules, scoped Forgejo allowlist starting with `Hexalith.Folders`, secret-store enrollment/rotation, and storage erasure + residual check procedure), provision/harden the rootless host service on `192.168.1.30`, run the live validation matrix + `probe_isolation.py`, cut over, revoke old credentials, securely erase OpenEBS runner volumes, remove `namespace/forgejo-runner`, and sign `runner-relocation-result.json`. | `prepare.py check-bundle --stage final` passes on the signed private evidence attempt; sanitized summary committed to Story 4.3; `namespace/forgejo-runner` and privileged `dind` absent from `node1`. |
 

@@ -6,7 +6,7 @@ This document exists to help the internal Platform team understand the agreed pr
 
 ## Exact measurement
 
-Executed `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`.
+Executed `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`.
 
 - Document total: **7,204 words**.
 - FR-4: **499 words** across 16 testable-consequence bullets.

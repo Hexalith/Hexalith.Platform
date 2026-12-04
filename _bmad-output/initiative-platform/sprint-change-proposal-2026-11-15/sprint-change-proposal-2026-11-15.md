@@ -1,4 +1,5 @@
 ---
+type: "sprint-change-proposal"
 title: 'Retire historical tuple-replay lanes and decouple Platform from release identities'
 created: '2026-11-15'
 status: 'approved-applied-to-planning'

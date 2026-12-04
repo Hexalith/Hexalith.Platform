@@ -1,6 +1,6 @@
 # Cross-document consistency review — PRD update 2026-09-28
 
-- **Reviewed:** `prds/prd-platform-2026-09-27/prd.md` (397 lines), `prds/prd-platform-2026-09-27/addendum.md` (355 lines), both `updated: 2026-09-28`. The reference was `architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (487 lines, frontmatter `status: draft`, run-3 confirmation pending). Downstream, `_bmad-output/specs/spec-platform/` (SPEC.md plus companions) was also checked.
+- **Reviewed:** `prds/prd-platform-2026-09-27/prd.md` (397 lines), `prds/prd-platform-2026-09-27/addendum.md` (355 lines), both `updated: 2026-09-28`. The reference was `architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (487 lines, frontmatter `status: draft`, run-3 confirmation pending). Downstream, `_bmad-output/initiative-platform/spec-platform/` (SPEC.md plus companions) was also checked.
 - **Scope:** only this report was written. No other document was edited.
 - **Line references:** 1-based, written `prd:N`, `add:N`, `spine:N`, `spec:N` (SPEC.md), `ac:N` (acceptance-criteria.md), `gl:N` (glossary.md), `sm:N` (success-measures.md), `seq:N` (sequencing.md).
 
@@ -234,7 +234,7 @@ Older superseded text outside these patterns is reported in CON-12 and CON-13.
 
 ## Spec follow-up (expected, not defects)
 
-`_bmad-output/specs/spec-platform/SPEC.md` and its companions exist. They predate this PRD update and call the spine "final" (spec:23), while the spine is now `draft`. prd:356 already assigns spec synchronization to the spec owners. The conflicts with the updated PRD are:
+`_bmad-output/initiative-platform/spec-platform/spec-platform.md` and its companions exist. They predate this PRD update and call the spine "final" (spec:23), while the spine is now `draft`. prd:356 already assigns spec synchronization to the spec owners. The conflicts with the updated PRD are:
 
 1. **Release modes.**
    - ac:97 lets approval permit only "a pre-G3 release or a separately planned incompatible release". It omits the empty/degraded attempt and the maximum duration.

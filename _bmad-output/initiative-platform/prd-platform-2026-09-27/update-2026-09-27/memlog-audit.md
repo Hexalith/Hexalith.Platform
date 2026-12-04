@@ -1,6 +1,6 @@
 # PRD update: decision-log audit
 
-Audited on 2026-09-27 against the updated [PRD](../prd.md), [addendum](../addendum.md), and the first 77 entries of [.memlog.md](../.memlog.md). Entry numbers below count each bullet in order; frontmatter is excluded. The audit is a source-accounting exercise, not runtime verification or a new product decision.
+Audited on 2026-09-27 against the updated [PRD](../prd-platform-2026-09-27.md), [addendum](../addendum.md), and the first 77 entries of [.memlog.md](../.memlog.md). Entry numbers below count each bullet in order; frontmatter is excluded. The audit is a source-accounting exercise, not runtime verification or a new product decision.
 
 **Verdict:** all substantive decisions and changes have a current destination or an explicit historical/superseded disposition. No unaccounted product requirement was found. Later accepted decisions govern the differences identified below; they are not omissions to restore from the original brief.
 

@@ -1,6 +1,6 @@
 # Adversarial Review — Hexalith Platform PRD
 
-Reviewed 2026-09-27: `prd.md` and `addendum.md` (both `status: final`). Earlier review reports and `.memlog.md` were read only to avoid repeating findings that were already resolved. This is a requirements-contract review. It does not validate implementation or infrastructure.
+Reviewed 2026-09-27: `prd-platform-2026-09-27.md` and `addendum.md` (both `status: final`). Earlier review reports and `.memlog.md` were read only to avoid repeating findings that were already resolved. This is a requirements-contract review. It does not validate implementation or infrastructure.
 
 ## Summary
 

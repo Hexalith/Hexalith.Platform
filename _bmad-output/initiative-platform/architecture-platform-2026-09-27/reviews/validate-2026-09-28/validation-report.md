@@ -2,7 +2,7 @@
 
 **CHANGES REQUIRED** — Five independent lenses found 10 distinct items: 6 high, 3 medium and 1 low. Structural lint and technology verification pass; recovery, authorization and mutation-control rules need correction before the affected implementation work.
 
-Target: [ARCHITECTURE-SPINE.md](../../ARCHITECTURE-SPINE.md), updated 2026-09-28. SHA-256: `79f0d65346e9b644de605791a0183e42182bacf7e25b79060ad9e00a2a356c06`.
+Target: [ARCHITECTURE-SPINE.md](../../architecture-platform-2026-09-27.md), updated 2026-09-28. SHA-256: `79f0d65346e9b644de605791a0183e42182bacf7e25b79060ad9e00a2a356c06`.
 
 Standalone review of the existing September 28 initiative-level contract, including its aligned spec and documented decisions. Existing workspace edits are input to this validation. The spine, source memlog, spec and implementation are unchanged.
 
@@ -40,7 +40,7 @@ The production/staging recovery runner correctly performs in-place recovery on i
 
 **Existing safeguards considered:** AD-7 already authorizes these in-place executors; the conflict is in the reused endpoint restriction. The correction preserves the accepted executor split and module-owned hook execution.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:277](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:309](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:314](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:129](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:277](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:309](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:314](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:129](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** RB-1, ADVR-1
 
@@ -56,7 +56,7 @@ Executor A reads and validates epoch e before a mutation, then its request is de
 
 **Existing safeguards considered:** The CAS-capable record store, signed records, per-job credentials and monotonic epochs protect ownership records but do not require stale writes to be rejected by Kubernetes, the catalog or other mutation targets.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:278](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:279](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:126](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:223](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:278](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:279](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:126](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:223](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** ADVR-2
 
@@ -72,7 +72,7 @@ HotReload is disabled but consumer restart is specified only for changed Compone
 
 **Existing safeguards considered:** The environment-layer row already requires restarts for changed Components, and readiness compares attempt-bound digests. It does not bind the other Dapr resource changes to a consuming-sidecar restart.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:140](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:240](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:241](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:140](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:240](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:241](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** RB-3
 
@@ -90,7 +90,7 @@ AD-14 explicitly allows an externally reachable bearer host to accept its confid
 
 **Existing safeguards considered:** AD-14 already requires client classes, effective originating surface on chains, constrained exchange and per-client negative tests. The audience-only alternative weakens how a bearer host establishes that surface; its removal implements the existing policy.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:199](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:200](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:201](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:203](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:204](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:438](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:199](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:200](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:201](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:203](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:204](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:438](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** SEC-1
 
@@ -108,7 +108,7 @@ Identity-event export permits a bounded lag, yet DR restores admission from an o
 
 **Existing safeguards considered:** Event-export lag is bounded and monitored; DR rotates keys and replays exported revocations. None recovers an acknowledged identity revocation that had not reached surviving storage. The accepted lost-window exception explicitly covers module-owned revocations.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:117](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:203](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:247](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:286](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:290](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:312](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:315](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:316](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:437](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:481](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:117](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:203](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:247](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:286](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:290](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:312](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:315](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:316](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:437](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:481](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** SEC-2
 
@@ -124,7 +124,7 @@ The in-place data-restore branch reuses DR steps 3–6, omitting not only D5's e
 
 **Existing safeguards considered:** The failed approved-release path already closes production user ingress, and D5 intentionally excludes old-instance fencing, Keycloak restore and cutover. That does not quiesce background writers or prepare compatible recovery workloads; staging reset also needs an explicit admission boundary.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:274](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:275](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:277](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:278](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:311](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:312](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:314](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:245](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:274](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:275](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:277](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:278](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:311](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:312](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:314](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:245](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** REC-1
 
@@ -140,7 +140,7 @@ Administrator signs a clear for stop S1 naming the verified working baseline. Be
 
 **Existing safeguards considered:** Only Administrator can clear the stop, and releases still have a health precheck. Neither requires a clear to acknowledge a later stop for an incident beyond that health check.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:223](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:278](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:283](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:276](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:223](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:278](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:283](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:276](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** ADVR-3
 
@@ -156,7 +156,7 @@ A staging E2E unit obeys the explicit exception by creating a run-scoped tenant 
 
 **Existing safeguards considered:** The exception is restricted to staging and marked test tenants. The fixed synthetic-tenant admission rule and executor sandbox otherwise remain appropriately restrictive.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:127](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:232](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:437](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:273](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:127](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:232](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:437](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:273](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** ADVR-4
 
@@ -172,7 +172,7 @@ Attempt ownership covers DR and in-place data restore, while 'each attempt' timi
 
 **Existing safeguards considered:** The four-hour outage-to-service RTO and unchanged outage timestamp are explicit and remain valid. The ambiguity is which phase/lifetime fields a recovery attempt records for executor and monitor agreement.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:277](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:278](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:279](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:282](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:287](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:288](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:311](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:277](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:278](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:279](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:282](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:287](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:288](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:311](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** REC-2
 
@@ -188,7 +188,7 @@ The recovery-hook row names the first DR drill as its milestone even though stag
 
 **Existing safeguards considered:** The First shared versions preamble says consumers wait, but the explicit first-drill milestone is later than the mandatory staging recovery-point/reset consumers. Move the named milestone to the earliest consumer.
 
-**Evidence:** [ARCHITECTURE-SPINE.md:441](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:273](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:274](../../ARCHITECTURE-SPINE.md); [ARCHITECTURE-SPINE.md:277](../../ARCHITECTURE-SPINE.md)
+**Evidence:** [ARCHITECTURE-SPINE.md:441](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:273](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:274](../../architecture-platform-2026-09-27.md); [ARCHITECTURE-SPINE.md:277](../../architecture-platform-2026-09-27.md)
 
 **Reviewer findings:** RB-2
 

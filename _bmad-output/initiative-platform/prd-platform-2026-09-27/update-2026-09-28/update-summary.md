@@ -42,7 +42,7 @@ The PRD's downstream table routes these items:
 - tenant-lifecycle review;
 - spec synchronization.
 
-`_bmad-output/specs/spec-platform/SPEC.md` predates this update, and the [consistency review](review-consistency.md) lists its expected follow-up. Final document status does not establish runtime qualification.
+`_bmad-output/initiative-platform/spec-platform/spec-platform.md` predates this update, and the [consistency review](review-consistency.md) lists its expected follow-up. Final document status does not establish runtime qualification.
 
 ## Verification
 

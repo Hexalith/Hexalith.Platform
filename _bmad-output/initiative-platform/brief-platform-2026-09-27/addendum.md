@@ -30,13 +30,13 @@ The following observations describe the working tree inspected on 2026-09-27, in
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Root README](../../../../README.md), lines 3–21 | Platform is already described as the Aspire host for domain modules and the owner of shared hosting concerns. Agents composition remains planned. |
-| [Root AppHost](../../../../apphost.cs), lines 24–45 | The current host has an opt-in Works preview. It resolves a sibling `../works` checkout and nested EventStore source projects and rejects running that preview outside Development. |
-| [Root AppHost](../../../../apphost.cs), lines 95–165 | The Works preview composes EventStore, its admin host, Works, and EventStore Operations with Dapr resources. This establishes one composition, not general module selection. |
-| [Root README](../../../../README.md), line 53 onward | The Works AppHost remains the supported rollback composition until the migration parity gate passes. Consolidation is already underway. |
-| [Agents composition plan](../../../../docs/ext-host-1-agents-composition.md), line 24 onward | Complete Agents wiring and live evidence are assigned to Agents Story 5.6. |
-| [Root submodule declarations](../../../../.gitmodules) | Sixteen module/component repositories are referenced. Repository references alone do not establish runtime integration. |
-| [Shared Hexalith instructions](../../../../references/Hexalith.AI.Tools/hexalith-llm-instructions.md), lines 123–134 and 242 onward | Shared guidance places hosting outside domain modules and calls for source references and Debug assets during local development. |
+| [Root README](../../../README.md), lines 3–21 | Platform is already described as the Aspire host for domain modules and the owner of shared hosting concerns. Agents composition remains planned. |
+| [Root AppHost](../../../apphost.cs), lines 24–45 | The current host has an opt-in Works preview. It resolves a sibling `../works` checkout and nested EventStore source projects and rejects running that preview outside Development. |
+| [Root AppHost](../../../apphost.cs), lines 95–165 | The Works preview composes EventStore, its admin host, Works, and EventStore Operations with Dapr resources. This establishes one composition, not general module selection. |
+| [Root README](../../../README.md), line 53 onward | The Works AppHost remains the supported rollback composition until the migration parity gate passes. Consolidation is already underway. |
+| [Agents composition plan](../../../docs/ext-host-1-agents-composition.md), line 24 onward | Complete Agents wiring and live evidence are assigned to Agents Story 5.6. |
+| [Root submodule declarations](../../../.gitmodules) | Sixteen module/component repositories are referenced. Repository references alone do not establish runtime integration. |
+| [Shared Hexalith instructions](../../../references/Hexalith.AI.Tools/hexalith-llm-instructions.md), lines 123–134 and 242 onward | Shared guidance places hosting outside domain modules and calls for source references and Debug assets during local development. |
 
 The declared references are AI.Tools, Agents, Builds, ChatBot, Commons, Conversations, EventStore, Folders, FrontComposer, Memories, Parties, PolymorphicSerializations, Projects, Tenants, Timesheets, and Works. This is the current inventory, not a permanent limit on platform coverage or a claim that each reference runs as a server.
 
@@ -46,7 +46,7 @@ No Platform reference was found in the immediate module `.gitmodules` files insp
 
 The user-specified `mcpcli` is the sibling **Hexalith.McpCli** repository at `../mcpcli`. It is not present in Platform's root `.gitmodules` inventory inspected for this brief.
 
-The [McpCli README](../../../../../mcpcli/README.md), lines 1 and 40 onward, describes a shared CLI and MCP server for decorated Contracts libraries. Both interfaces send commands and queries through the EventStore gateway, which routes them to module servers. The [executable project](../../../../../mcpcli/src/Hexalith.McpCli/Hexalith.McpCli.csproj) defines the `hexalith` .NET tool. The README currently documents MCP over stdio, with HTTP transport reserved for later work.
+The [McpCli README](../../../../mcpcli/README.md), lines 1 and 40 onward, describes a shared CLI and MCP server for decorated Contracts libraries. Both interfaces send commands and queries through the EventStore gateway, which routes them to module servers. The [executable project](../../../../mcpcli/src/Hexalith.McpCli/Hexalith.McpCli.csproj) defines the `hexalith` .NET tool. The README currently documents MCP over stdio, with HTTP transport reserved for later work.
 
 The user established the usage contexts: developers run locally with Aspire; other users use staging or production on Kubernetes. McpCli must support these contexts as part of the MVP. The transport, process placement, and exposure of hosted MCP access remain architecture work. The current stdio-only documentation does not establish that hosted integration is already available.
 
@@ -54,7 +54,7 @@ The README also reports an empty catalog pending module enrollment, including Pr
 
 ## Module repository integration
 
-The user identified the shared instructions as the source of the existing submodule policy. [hexalith-llm-instructions.md](../../../../references/Hexalith.AI.Tools/hexalith-llm-instructions.md), lines 29–31 and 299–303, delegates Git rules to [hexalith-git-instructions.md](../../../../references/Hexalith.AI.Tools/hexalith-git-instructions.md). Its submodule section, lines 39–44, permits initializing or updating only root-declared `references/` submodules, prohibits nested initialization and recursive or remote updates, and requires accidentally initialized nested submodules to be deinitialized.
+The user identified the shared instructions as the source of the existing submodule policy. [hexalith-llm-instructions.md](../../../references/Hexalith.AI.Tools/hexalith-llm-instructions.md), lines 29–31 and 299–303, delegates Git rules to [hexalith-git-instructions.md](../../../references/Hexalith.AI.Tools/hexalith-git-instructions.md). Its submodule section, lines 39–44, permits initializing or updating only root-declared `references/` submodules, prohibits nested initialization and recursive or remote updates, and requires accidentally initialized nested submodules to be deinitialized.
 
 Applying that policy gives two workspace contexts:
 

@@ -1,3 +1,8 @@
+---
+title: "Sprint change proposal for production currency readiness"
+type: "sprint-change-proposal"
+created: "2026-11-27"
+---
 # Sprint change proposal for production currency readiness
 
 **Date** 2026-11-27 · **Scope** Moderate · **Approach** Direct adjustment within the existing stories
@@ -6,15 +11,15 @@
 
 | Severity | Readiness finding | Evidence |
 | --- | --- | --- |
-| High | The 9.2 draft waited for the 8.17 drill caller. The drill needs working production from 6.23, and the first release needs the 9.2 check at admission. | [Policy v1 decision 2](../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) · [9.2 draft](../implementation-artifacts/spec-9-2-run-the-shared-infrastructure-currency-check.md) and its prior wording at `f87f1593` · [Story 6.23](epics.md#story-623-deploy-the-reference-release-to-production-with-ingress-closed-and-reach-g1) |
-| Medium | The stop and approval criteria described lost-window reviews without stating when the report could be absent. | [AR-44](epics.md#additional-requirements) · [Story 6.10](epics.md#story-610-keep-a-durable-per-cause-promotion-stop) · [Story 6.18](epics.md#story-618-run-administrator-approved-attempts-into-empty-or-degraded-production) · [Story 9.5](epics.md#story-95-rehearse-the-promotion-stop-and-approval-rules-sm-5-part-2) |
-| Low | The 9.2 notification criterion began with a failed check. It did not exercise the passing weekly result that still requires an issue. | [Policy v1 notification rule](../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) · [Story 9.2](epics.md#story-92-run-the-shared-infrastructure-currency-check) |
+| High | The 9.2 draft waited for the 8.17 drill caller. The drill needs working production from 6.23, and the first release needs the 9.2 check at admission. | [Policy v1 decision 2](../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) · [9.2 draft](../archive-v6/spec-9-2-run-the-shared-infrastructure-currency-check.md) and its prior wording at `f87f1593` · [Story 6.23](../archive-v6/epics.md#story-623-deploy-the-reference-release-to-production-with-ingress-closed-and-reach-g1) |
+| Medium | The stop and approval criteria described lost-window reviews without stating when the report could be absent. | [AR-44](../archive-v6/epics.md#additional-requirements) · [Story 6.10](../archive-v6/epics.md#story-610-keep-a-durable-per-cause-promotion-stop) · [Story 6.18](../archive-v6/epics.md#story-618-run-administrator-approved-attempts-into-empty-or-degraded-production) · [Story 9.5](../archive-v6/epics.md#story-95-rehearse-the-promotion-stop-and-approval-rules-sm-5-part-2) |
+| Low | The 9.2 notification criterion began with a failed check. It did not exercise the passing weekly result that still requires an issue. | [Policy v1 notification rule](../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) · [Story 9.2](../archive-v6/epics.md#story-92-run-the-shared-infrastructure-currency-check) |
 
 ## 2. Impact analysis
 
 - Epic 6 owns the first-release admission integration and the no-recovery branch for stop clearance and approval. Epic 8 owns the drill integration. Epic 9 owns the shared currency contract, weekly schedule and full G3 qualification. Story 4.9 still supplies the authoritative inventory and qualified pairing. Epic 10's full-composition releases use the same gate.
 - FR-8 and FR-10 in the PRD, the architecture spine's production preconditions and Owned work, and the Platform spec describe the same approval, check and delivery order. Policy v1 and AR-44 supply the requirements. The weekly notification uses the existing private GitHub issue channel, so the implementation needs a scheduled caller and delivery evidence within the existing operations design.
-- Implementation spans the evaluator and evidence record, locked production admission, drill runner and scheduler. The repository assigns Platform no standalone UI for these paths. [UX coverage in the epic plan](epics.md#ux-design-requirements)
+- Implementation spans the evaluator and evidence record, locked production admission, drill runner and scheduler. The repository assigns Platform no standalone UI for these paths. [UX coverage in the epic plan](../archive-v6/epics.md#ux-design-requirements)
 
 ## 3. Delivery sequence
 
@@ -51,6 +56,6 @@ Planning edits are recorded. Live qualification and deployment remain delivery w
 
 ## Hosted-profile v2 delivery order
 
-The November 27 architecture update supersedes the delivery-order notes at the end of the adopted hosted-profile v2 authority boundary and in the adoption record's remaining requirements. Story 6.14 delivers Story 9.2's evaluator and signed evidence contract before Story 6.23. Once 6.23 establishes working production, the weekly check starts and Story 8.17 integrates the drill caller when its recovery inputs are ready. The adopted v2 format, exact adoption bytes, independent coverage, qualification, ratification and publication requirements continue to govern Story 4.9. [Adopted profile companion](../../docs/contracts/hosted-profile-binding-v2.md#independent-coverage-and-authority-boundary) · [Adoption record](../../docs/contracts/hosted-profile-v2-adoption.json)
+The November 27 architecture update supersedes the delivery-order notes at the end of the adopted hosted-profile v2 authority boundary and in the adoption record's remaining requirements. Story 6.14 delivers Story 9.2's evaluator and signed evidence contract before Story 6.23. Once 6.23 establishes working production, the weekly check starts and Story 8.17 integrates the drill caller when its recovery inputs are ready. The adopted v2 format, exact adoption bytes, independent coverage, qualification, ratification and publication requirements continue to govern Story 4.9. [Adopted profile companion](../../../docs/contracts/hosted-profile-binding-v2.md#independent-coverage-and-authority-boundary) · [Adoption record](../../../docs/contracts/hosted-profile-v2-adoption.json)
 
-The [architecture validation](architecture/architecture-platform-2026-09-27/reviews/validate-2026-11-27/validation-report.md) also binds signed final admission evidence, the pre-admission refusal disposition, distinct v2 profile digests, both renewed production baseline records, the drill observation boundary and AR-44 recovery history. Stories 4.9 and 4.19 split event-export measurement from bounded staging acceptance. Story 4.9 qualifies the executor Helm pin separately. Stories 9.6 and 9.8 qualify the adopted currency cases and audit the exact final admission result for each automatic rollout. [Architecture spine](architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md#currency-evidence-authority)
+The [architecture validation](../architecture-platform-2026-09-27/reviews/validate-2026-11-27/validation-report.md) also binds signed final admission evidence, the pre-admission refusal disposition, distinct v2 profile digests, both renewed production baseline records, the drill observation boundary and AR-44 recovery history. Stories 4.9 and 4.19 split event-export measurement from bounded staging acceptance. Story 4.9 qualifies the executor Helm pin separately. Stories 9.6 and 9.8 qualify the adopted currency cases and audit the exact final admission result for each automatic rollout. [Architecture spine](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#currency-evidence-authority)

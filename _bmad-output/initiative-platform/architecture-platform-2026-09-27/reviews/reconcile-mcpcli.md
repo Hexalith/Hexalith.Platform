@@ -4,7 +4,7 @@ Date: 2026-09-27
 
 Verdict: **PASS, with explicit downstream reconciliation work.** Platform AD-11 preserves McpCli's generic tool, shared core, static Contracts enrollment, stdio transport and EventStore HTTPS gateway. Connected environment discovery is an accepted addition, not a conflict merely because the earlier McpCli design does not implement it. No additional blocking Platform decision was found.
 
-Reviewed: [Platform spine](../ARCHITECTURE-SPINE.md) and [McpCli spine](/home/administrator/projects/hexalith/mcpcli/_bmad-output/planning-artifacts/architecture/architecture-mcpcli-2026-09-22/ARCHITECTURE-SPINE.md). Read McpCli `AGENTS.md` and its permitted baseline after confirming that the root `.gitmodules` declares `references/Hexalith.AI.Tools`. No nested dependencies, runtime sources or external services were changed. README inspection was unnecessary for this architectural comparison.
+Reviewed: [Platform spine](../architecture-platform-2026-09-27.md) and [McpCli spine](/home/administrator/projects/hexalith/mcpcli/_bmad-output/planning-artifacts/architecture/architecture-mcpcli-2026-09-22/ARCHITECTURE-SPINE.md). Read McpCli `AGENTS.md` and its permitted baseline after confirming that the root `.gitmodules` declares `references/Hexalith.AI.Tools`. No nested dependencies, runtime sources or external services were changed. README inspection was unnecessary for this architectural comparison.
 
 ## Required implementation and source reconciliation
 

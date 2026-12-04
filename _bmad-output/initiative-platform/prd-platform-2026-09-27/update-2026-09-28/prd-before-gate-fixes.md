@@ -9,11 +9,11 @@ updated: 2026-09-28
 
 ## Document purpose
 
-This PRD defines the requirements for the team's internal Hexalith Platform. It builds on the [completed platform brief](../../briefs/brief-platform-2026-09-27/brief.md) and [brief addendum](../../briefs/brief-platform-2026-09-27/addendum.md), supplemented by product-owner decisions captured during PRD coaching. This revision reconciles the [2026-09-28 validation findings](validation-report.md) and the later user-accepted decisions in the [Platform architecture](../../architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md). Product requirements belong here; implementation decisions and supporting rationale belong in the [PRD addendum](addendum.md).
+This PRD defines the requirements for the team's internal Hexalith Platform. It builds on the [completed platform brief](../../../planning-artifacts/prds/briefs/brief-platform-2026-09-27/brief.md) and [brief addendum](../../../planning-artifacts/prds/briefs/brief-platform-2026-09-27/addendum.md), supplemented by product-owner decisions captured during PRD coaching. This revision reconciles the [2026-09-28 validation findings](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/validation-report.md) and the later user-accepted decisions in the [Platform architecture](../../../planning-artifacts/prds/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md). Product requirements belong here; implementation decisions and supporting rationale belong in the [PRD addendum](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/addendum.md).
 
 This document sets the product requirements for architecture and implementation planning. Implementation mechanisms and readiness evidence are assigned to the downstream owners listed at the end; the requirements do not establish deployed capability.
 
-The [update summary](update-2026-09-28/update-summary.md) records the resolved findings, selected policies and final document checks; the [previous update summary](update-2026-09-27/update-summary.md) remains for history.
+The [update summary](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/update-2026-09-28/update-summary.md) records the resolved findings, selected policies and final document checks; the [previous update summary](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/update-2026-09-27/update-summary.md) remains for history.
 
 ## Vision
 
@@ -101,7 +101,7 @@ A module developer can define the servers required for development and testing i
 - EventStore, Memories and McpCli use module-owner-declared minimum compositions from the Platform workspace. Their technical roles do not require inventing domain dependencies or a separate module-workspace workflow.
 - Dependencies continue to follow the active root repository's direct-reference policy in FR-2.
 
-The module configuration defines one server list for development and integration testing in the MVP. Platform runs these servers as real services. The repository configuration-file example is preserved in the [addendum](addendum.md#module-owned-configuration-example).
+The module configuration defines one server list for development and integration testing in the MVP. Platform runs these servers as real services. The repository configuration-file example is preserved in the [addendum](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/addendum.md#module-owned-configuration-example).
 
 ### Local and CI testing
 
@@ -283,7 +283,7 @@ A user can discover and invoke the commands and queries published by enabled mod
 - Server-side checks enforce authenticated caller identity, calling surface and current permissions on every invocation. Caller-supplied actor or surface values cannot grant authority; using a public client's token for a direct gateway call must not bypass UI-only or human-confirmation restrictions.
 - Acceptance names the enrolled operations actually demonstrated, proves allowed invocation through CLI and MCP, and proves refusal of ineligible, disabled, mismatched-contract and unauthorized operations. An empty executable catalog cannot satisfy the positive demonstration.
 
-The accepted architecture uses `Hexalith.McpCli` and the selected environment's EventStore gateway; McpCli stdio is the MVP MCP surface and its CLI head is the Hexalith-owned command-line surface. Proprietary module and technical-module MCP servers, plug-ins, and CLIs are obsolete migration sources, including EventStore Admin tools. Platform does not add or publish another proprietary Hexalith MCP/CLI surface. A legacy surface is retired after its owner-approved operation inventory, replacement or withdrawal decision, authorization, compatibility, and acceptance evidence pass. Enrollment, authentication and readiness qualification remain implementation work under the [McpCli context](addendum.md#mcpcli-context).
+The accepted architecture uses `Hexalith.McpCli` and the selected environment's EventStore gateway; McpCli stdio is the MVP MCP surface and its CLI head is the Hexalith-owned command-line surface. Proprietary module and technical-module MCP servers, plug-ins, and CLIs are obsolete migration sources, including EventStore Admin tools. Platform does not add or publish another proprietary Hexalith MCP/CLI surface. A legacy surface is retired after its owner-approved operation inventory, replacement or withdrawal decision, authorization, compatibility, and acceptance evidence pass. Enrollment, authentication and readiness qualification remain implementation work under the [McpCli context](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/addendum.md#mcpcli-context).
 
 ## Cross-cutting non-functional requirements
 
@@ -314,7 +314,7 @@ The Platform MVP recovery envelope governs stricter infrastructure RPO/RTO or av
 
 Sharing infrastructure must not give staging users, workloads, pods or automation access to production data, credentials or administrative authority. Deployment, smoke-test, backup, recovery and identity-management identities have only their declared environment and purpose permissions; CI receives no hosted-environment credentials. Access enforcement holds at direct service, data, routing and administration boundaries. Restored production copies remain restricted production data even in a recovery environment.
 
-Verify rejection of staging-only users, application credentials, automation credentials and pods attempting production operations, data/secret access, routing claims or identity administration, including direct requests and restored copies. Also prove permitted access for an explicitly authorized production user and denial after admission revocation, including after restoration when the revocation was made just before the failure. The existing Keycloak server remains the identity provider; accepted environment and identity mechanisms are recorded in the [addendum](addendum.md#hosted-architecture-questions). Repeat the relevant checks after access changes, shared-infrastructure changes and restoration.
+Verify rejection of staging-only users, application credentials, automation credentials and pods attempting production operations, data/secret access, routing claims or identity administration, including direct requests and restored copies. Also prove permitted access for an explicitly authorized production user and denial after admission revocation, including after restoration when the revocation was made just before the failure. The existing Keycloak server remains the identity provider; accepted environment and identity mechanisms are recorded in the [addendum](../../../planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/addendum.md#hosted-architecture-questions). Repeat the relevant checks after access changes, shared-infrastructure changes and restoration.
 
 ## Success measures
 

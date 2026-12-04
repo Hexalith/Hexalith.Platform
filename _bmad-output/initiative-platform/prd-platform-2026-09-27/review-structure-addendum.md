@@ -4,7 +4,7 @@ This document exists to help internal developers, architects, and the product ow
 
 Structure model: **Strategic/Context (Pyramid)**, with conceptual explanation inside each decision. Style guide: Microsoft Writing Style Guide. Audience: humans. Scope: editorial structure only; the selected policies and technical claims were not reconsidered.
 
-Exact baseline: **4,802 words**, measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md`. No length target was supplied. Counts below are the script's section-body counts; moves preserve headings and bodies unchanged.
+Exact baseline: **4,802 words**, measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md`. No length target was supplied. Counts below are the script's section-body counts; moves preserve headings and bodies unchanged.
 
 | Pass | Original Text | Revised Text | Changes |
 | --- | --- | --- | --- |

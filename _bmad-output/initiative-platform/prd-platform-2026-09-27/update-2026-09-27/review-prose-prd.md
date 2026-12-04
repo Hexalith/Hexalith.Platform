@@ -4,7 +4,7 @@ This document exists to help the internal Platform team understand and implement
 
 **Readers:** humans. **Style guide:** Microsoft Writing Style Guide. The voice is direct, technical and normative: named actors, stable requirement IDs, explicit failure behavior and measurable limits. Preserve those choices, the deliberate repetition of acceptance policy, and the approved structure changes. No content or policy change is proposed.
 
-Executed `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md` after the structure edits. Exact total: **7,215 words**. Relevant section counts: FR-2 **154**, FR-7 **394**, FR-9 **507**. Individual snippet counts below use the same script's `word_count` function.
+Executed `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md` after the structure edits. Exact total: **7,215 words**. Relevant section counts: FR-2 **154**, FR-7 **394**, FR-9 **507**. Individual snippet counts below use the same script's `word_count` function.
 
 | Pass | Original Text | Revised Text | Changes |
 | --- | --- | --- | --- |

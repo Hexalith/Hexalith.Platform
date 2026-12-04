@@ -1,4 +1,5 @@
 ---
+type: "brief"
 title: "Product Brief: Hexalith Platform"
 status: complete
 created: 2026-09-27

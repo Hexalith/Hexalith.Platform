@@ -8,7 +8,7 @@ Inputs:
 - Its `addendum.md` and `.memlog.md`, including the final update decisions and gate fixes.
 - `architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`, draft run-3 gate-fix version, 487 lines, and the latest architecture memlog entries.
 
-Line references below refer to the versions read for this report. Paths are relative to `_bmad-output/planning-artifacts/` unless stated otherwise.
+Line references below refer to the versions read for this report. Paths are relative to `_bmad-output/initiative-platform/` unless stated otherwise.
 
 ## Outcome
 

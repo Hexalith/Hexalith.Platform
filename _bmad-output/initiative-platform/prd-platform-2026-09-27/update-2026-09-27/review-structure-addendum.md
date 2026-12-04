@@ -17,7 +17,7 @@ The addendum is a useful reference with detailed option mechanics, advantages, c
 
 ## Exact word metrics
 
-Command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md`.
+Command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md`.
 
 **Current total: 7,264 words.** Counts below are the script's direct per-heading section counts; parent rows do not include child sections. The document total is reported independently by the same script.
 

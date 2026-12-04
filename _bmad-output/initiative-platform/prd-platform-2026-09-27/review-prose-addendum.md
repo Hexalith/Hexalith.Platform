@@ -4,7 +4,7 @@ This document exists to help internal developers, architects, and the product ow
 
 The document uses a direct technical voice, explicit distinctions between observed implementation and accepted requirements, and repeated how-it-works/advantages/limitations explanations requested by the user. Preserve those choices, the practical examples, and the source qualifiers. The two accepted structure moves are present; no passages were cut or merged. This pass uses the Microsoft Writing Style Guide and addresses communication rather than technical policy or stylistic preference.
 
-Exact current baseline: **4,802 words**, measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md`. No length target was supplied.
+Exact current baseline: **4,802 words**, measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md`. No length target was supplied.
 
 | Pass | Original Text | Revised Text | Changes |
 | --- | --- | --- | --- |

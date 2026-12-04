@@ -1,3 +1,8 @@
+---
+title: "Hexalith.Platform sprint change proposal for the November code audit"
+type: "sprint-change-proposal"
+created: "2026-11-19"
+---
 # Hexalith.Platform sprint change proposal for the November code audit
 
 **Status.** Approved on 19 November 2026 after individual review of all 13 items. The Product Owner and Platform maintainers take the implementation handoff through the sprint tracker.

@@ -1,3 +1,8 @@
+---
+title: "Sprint Change Proposal — 2026-11-18: Stop over-proving the CI lifecycle"
+type: "sprint-change-proposal"
+created: "2026-11-18"
+---
 # Sprint Change Proposal — 2026-11-18: Stop over-proving the CI lifecycle
 
 - **Trigger:** Story 2.8, *Run CI integration on disposable runners with guaranteed cleanup*
@@ -85,7 +90,7 @@ This needs no new epic or stories. The existing ones already cover every item:
 
 ## 4. Detailed change proposals
 
-### Stories (`_bmad-output/planning-artifacts/epics.md`)
+### Stories (`_bmad-output/initiative-platform/archive-v6/epics.md`)
 
 **E1. Story 2.8: add closure after the "Execution boundary" paragraph.** The acceptance criteria are unchanged.
 
@@ -115,7 +120,7 @@ Acceptance criterion 3:
 > **Then** it uses no hardcoded declaration-hash or image-digest allowlist and no measured image cohort (`PlatformPartiesPackageCatalogQualification`, `PlatformCurrentOwnerProof`)
 > **And** each test project declares one package integration profile, so `platform-current-package` is retired
 
-### PRD (`prds/prd-platform-2026-09-27/prd.md`)
+### PRD (`../prd-platform-2026-09-27/prd-platform-2026-09-27.md`)
 
 **E4. FR-4: add a bullet after "Cleanup can be retried safely…" (line 147).**
 
@@ -132,7 +137,7 @@ Sentence 2:
 - OLD: "Full reference qualification remains necessary before accepting runner lifecycle capability."
 - NEW: "Story 2.10, as rescoped on 2026-11-18, is the reference qualification required before accepting runner lifecycle capability."
 
-### Architecture (`architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`)
+### Architecture (`../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`)
 
 **E6. AD-10 "Stop and cleanup" (line 173): append a sentence.**
 

@@ -7,7 +7,7 @@
 - Decisions: `.memlog.md` lines 243–253.
 - Findings being closed: `reviews/validate-2026-09-28/validation-report.md` and `findings.json`.
 - Inputs: `prds/prd-platform-2026-09-27/prd.md` and `addendum.md`, `sprint-change-proposal-2026-09-27.md`.
-- Spec companion: `_bmad-output/specs/spec-platform/*.md`.
+- Spec companion: `_bmad-output/initiative-platform/spec-platform/*.md`.
 - Nothing except this file was modified. Line numbers refer to the current spine unless another file is named.
 
 ## (a) VAL item landing against memlog decisions

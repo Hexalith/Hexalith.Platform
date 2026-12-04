@@ -7,8 +7,8 @@
 Reviewed only the 2026-10-01 management migration against:
 
 - `ARCHITECTURE-SPINE.md`, especially Cluster management, Release tiers, Stack, Structural Seed, G1 infrastructure currency and Accepted risks.
-- `_bmad-output/specs/spec-platform/SPEC.md` and all six declared companions: architecture spine, acceptance criteria, success measures, sequencing, glossary and brownfield observations.
-- `_bmad-output/specs/spec-kubesphere-to-rancher/SPEC.md`.
+- `_bmad-output/initiative-platform/spec-platform/spec-platform.md` and all six declared companions: architecture spine, acceptance criteria, success measures, sequencing, glossary and brownfield observations.
+- `_bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md`.
 - Approved `sprint-change-proposal-2026-10-01.md`, Stories 4.26/4.28, the operations handoff and retained 2026-10-01 maintenance-continuation evidence.
 
 Repository reads and primary-source browsing only. No cluster command, deployment, credential export or live-state mutation was performed. Existing unrelated technology decisions were outside this lens. Candidates are qualification inputs, not deployment pins; the approved topology and requirements were treated as settled authority.

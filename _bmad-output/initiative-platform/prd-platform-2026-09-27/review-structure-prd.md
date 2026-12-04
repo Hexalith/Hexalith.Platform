@@ -8,7 +8,7 @@ The structure already supports lookup through stable requirement IDs, capability
 
 ## Word metrics
 
-Exact command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`.
+Exact command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`.
 
 Document total: **4,784 words**. Relevant section bodies: Glossary **505**, Confirmed MVP scope **100**, Target users and jobs **104**, MVP non-goals **86**, FR-4 **358**, Success measures **367**, Counter-metrics **157**. Section counts exclude their headings; the document total includes headings. Exact passage deltas below use the script's whitespace-token counting rule for these English passages.
 

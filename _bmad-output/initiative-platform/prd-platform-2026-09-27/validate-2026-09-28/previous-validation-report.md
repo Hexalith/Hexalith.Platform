@@ -1,6 +1,6 @@
 # Validation Report — Hexalith Platform
 
-- **PRD:** `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`
+- **PRD:** `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`
 - **Rubric:** `.claude/skills/bmad-prd/assets/prd-validation-checklist.md`
 - **Run at:** 2026-09-27T21:54:47+02:00
 - **Grade:** Fair

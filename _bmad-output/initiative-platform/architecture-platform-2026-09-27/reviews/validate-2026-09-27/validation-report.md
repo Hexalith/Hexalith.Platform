@@ -1,6 +1,6 @@
 # Validation Report: Hexalith Platform Architecture Spine
 
-Spine: [ARCHITECTURE-SPINE.md](../../ARCHITECTURE-SPINE.md) (status final). Validated 2026-09-27. Machine-readable results: [findings.json](findings.json).
+Spine: [ARCHITECTURE-SPINE.md](../../architecture-platform-2026-09-27.md) (status final). Validated 2026-09-27. Machine-readable results: [findings.json](findings.json).
 
 **Verdict: FAIL.** 2 critical and 36 high clusters block handoff to epics. The critical blockers are ownership of the shared EventStore host and the trust boundary of the deployment runner. The user must decide 24 discuss items before a bmad-architecture Update applies 41 autofixes. Structural lint reports zero findings.
 

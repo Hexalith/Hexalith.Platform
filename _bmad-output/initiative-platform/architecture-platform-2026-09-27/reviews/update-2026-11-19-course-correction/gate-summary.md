@@ -2,7 +2,7 @@
 
 19 November 2026 · Approved combined course correction · Platform base `54d90be3`
 
-**The architecture passes review for implementation.** All nine findings from the November 19 validation have an approved disposition and an existing story owner. The rubric, adversarial and implementation reviewers agreed on the handoff. The spine linter returned zero findings for AD-1 through AD-15. [Original validation](../validate-2026-11-19/validation-report.md) · [Approved proposal](../../../../sprint-change-proposal-2026-11-19-architecture-validation.md) · [Corrected spine](../../ARCHITECTURE-SPINE.md)
+**The architecture passes review for implementation.** All nine findings from the November 19 validation have an approved disposition and an existing story owner. The rubric, adversarial and implementation reviewers agreed on the handoff. The spine linter returned zero findings for AD-1 through AD-15. [Original validation](../validate-2026-11-19/validation-report.md) · [Approved proposal](../../../sprint-change-proposal-2026-11-19-architecture-validation/sprint-change-proposal-2026-11-19-architecture-validation.md) · [Corrected spine](../../architecture-platform-2026-09-27.md)
 
 | Finding | What changed | Evidence still required |
 | --- | --- | --- |
@@ -16,8 +16,8 @@
 | V8 · Rollback witness | Policy v2 requires a new idempotent command when one exists. An exact catalog comparison proving none was added permits an existing idempotent command on the affected write path. Both cases require baseline readback of candidate-written state and events. | Stories 5.1 and 5.8 exercise both witnesses and their refusals. Builds and Platform must record adoption before using v2. |
 | V9 · Version authority | The spine distinguishes the historical probe from the current SDK, AppHost and CLI manifests. | Stories 2.10 and 2.14 own tool acceptance and dependency reconciliation. |
 
-**Story 4.5 remains in progress.** The live qualifier stopped before cluster creation because `kind` was unavailable. Its Dapr 1.18.7 pin also differs from the checked-out Builds catalog at 1.19.1. A fresh run needs the required tools and reconciled inputs. [Render evidence](../../../../../implementation-artifacts/evidence/4-5/component-ownership-20261119/render-check.json) · [Qualification procedure](../../../../../../eng/helm-qualification/README.md)
+**Story 4.5 remains in progress.** The live qualifier stopped before cluster creation because `kind` was unavailable. Its Dapr 1.18.7 pin also differs from the checked-out Builds catalog at 1.19.1. A fresh run needs the required tools and reconciled inputs. [Render evidence](../../../../implementation-artifacts/evidence/4-5/component-ownership-20261119/render-check.json) · [Qualification procedure](../../../../../eng/helm-qualification/README.md)
 
-**Policy v2 requires explicit adoption.** Builds and Platform must record the committed Platform revision, matching policy bytes and pinned v1 base, then qualify the enforcing writers and evaluator. Existing decisions and evidence retain their producing policy identifiers. [Staging evidence policy v2](../../../../../../docs/contracts/staging-evidence-policy-v2.md) · [Story handoffs](../../../../epics.md)
+**Policy v2 requires explicit adoption.** Builds and Platform must record the committed Platform revision, matching policy bytes and pinned v1 base, then qualify the enforcing writers and evaluator. Existing decisions and evidence retain their producing policy identifiers. [Staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md) · [Story handoffs](../../../archive-v6/epics.md)
 
 [Rubric review](review-rubric.md) · [Adversarial review](review-adversarial.md) · [Implementation and toolchain review](review-reality.md)

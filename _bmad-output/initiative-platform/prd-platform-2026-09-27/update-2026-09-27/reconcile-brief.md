@@ -1,8 +1,8 @@
 # PRD update: original brief reconciliation
 
-**Input:** [Product Brief: Hexalith Platform](../../../briefs/brief-platform-2026-09-27/brief.md).
+**Input:** [Product Brief: Hexalith Platform](../../brief-platform-2026-09-27/brief-platform-2026-09-27.md).
 
-**Targets:** updated [PRD](../prd.md) and [addendum](../addendum.md), checked on 2026-09-27.
+**Targets:** updated [PRD](../prd-platform-2026-09-27.md) and [addendum](../addendum.md), checked on 2026-09-27.
 
 **Verdict:** no material omission or unresolved contradiction with the original brief. Broader original statements are appropriately qualified by later accepted coaching and architecture decisions. Requirements remain acceptance targets; the update does not claim deployed capability.
 

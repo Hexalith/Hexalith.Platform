@@ -4,9 +4,9 @@ Extracted 2026-09-27 for PRD creation. This is a faithful source digest, not a n
 
 ## Sources and authority
 
-- **B** — [Completed product brief](../../briefs/brief-platform-2026-09-27/brief.md), especially lines 10–65. Primary distilled product input.
-- **A** — [Completed supporting addendum](../../briefs/brief-platform-2026-09-27/addendum.md), lines 10–113. User constraints, dated repository observations, unconfirmed proposals, and architecture questions.
-- **M** — [Brief decision log](../../briefs/brief-platform-2026-09-27/.memlog.md), lines 6–38. Audit context distinguishes user decisions from provisional assumptions and superseded proposals.
+- **B** — [Completed product brief](../brief-platform-2026-09-27/brief-platform-2026-09-27.md), especially lines 10–65. Primary distilled product input.
+- **A** — [Completed supporting addendum](../brief-platform-2026-09-27/addendum.md), lines 10–113. User constraints, dated repository observations, unconfirmed proposals, and architecture questions.
+- **M** — [Brief decision log](../brief-platform-2026-09-27/.memlog.md), lines 6–38. Audit context distinguishes user decisions from provisional assumptions and superseded proposals.
 
 Both source documents are complete (B:1–6; A:1–6). The user accepted the five MVP success outcomes and authorized brief finalization (M:34). Repository observations concern the working tree inspected on 2026-09-27, including uncommitted work; they do not establish deployed capability (A:25,29).
 

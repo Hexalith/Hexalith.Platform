@@ -1,4 +1,6 @@
 ---
+type: "sprint-change-proposal"
+created: "2026-09-27"
 title: Sprint Change Proposal — Unified Hexalith MCP and CLI ownership
 date: 2026-09-27
 status: approved — planning alignment applied; migration backlog open
@@ -13,7 +15,7 @@ Administrator directed that any PRD or architecture topic about a Hexalith-owned
 
 The change applies to Hexalith-owned module presentation and operator tools. Mentions of external tooling such as Aspire, Dapr, `dotnet`, Azure, and GitHub CLIs are outside this retirement. Domain and platform operations still need their current authorization, audit, response, and UX guarantees. Historical evidence may name old components if clearly labeled historical.
 
-**Evidence:** [McpCli PRD](../../references/Hexalith.McpCli/_bmad-output/planning-artifacts/prds/prd-mcpcli-2026-09-21/prd.md) §2.2, §3, FR-21/FR-22, §8.3; [McpCli addendum](../../references/Hexalith.McpCli/_bmad-output/planning-artifacts/prds/prd-mcpcli-2026-09-21/addendum.md) §D; [platform PRD](prds/prd-platform-2026-09-27/prd.md) FR-12; [platform architecture](architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md) AD-11/AD-14. The working tree already had unrelated platform PRD edits and a staged McpCli submodule; this course correction preserved them.
+**Evidence:** [McpCli PRD](../../../references/Hexalith.McpCli/_bmad-output/planning-artifacts/prds/prd-mcpcli-2026-09-21/prd.md) §2.2, §3, FR-21/FR-22, §8.3; [McpCli addendum](../../../references/Hexalith.McpCli/_bmad-output/planning-artifacts/prds/prd-mcpcli-2026-09-21/addendum.md) §D; [platform PRD](../prd-platform-2026-09-27/prd-platform-2026-09-27.md) FR-12; [platform architecture](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) AD-11/AD-14. The working tree already had unrelated platform PRD edits and a staged McpCli submodule; this course correction preserved them.
 
 ## 2. Impact analysis
 

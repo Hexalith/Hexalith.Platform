@@ -14,7 +14,7 @@ This document exists to help human Platform readers understand accepted decision
 
 ## Exact word metrics
 
-Measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md` after the structure changes.
+Measured with `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md` after the structure changes.
 
 | Scope | Current exact words | Exact preview with all three fixes |
 | --- | ---: | ---: |

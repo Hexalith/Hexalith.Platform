@@ -4,11 +4,11 @@ Extraction only. No PRD, addendum, memlog, architecture or source mutations; no 
 
 ## Artifact and source scope
 
-- Primary: `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md` (385 lines; 7,276 whitespace-delimited words; final, updated 2026-09-27).
+- Primary: `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md` (385 lines; 7,276 whitespace-delimited words; final, updated 2026-09-27).
 - Supporting: same workspace `addendum.md` (350 lines), `.memlog.md` (88 lines).
-- Original inputs: `_bmad-output/planning-artifacts/briefs/brief-platform-2026-09-27/brief.md` and `addendum.md`.
+- Original inputs: `_bmad-output/initiative-platform/brief-platform-2026-09-27/brief-platform-2026-09-27.md` and `addendum.md`.
 - Latest finalized revision evidence: PRD workspace `update-2026-09-27/update-summary.md`, `reconcile-validation.md`, `reconcile-architecture.md`, `reconcile-brief.md`, `reconcile-brief-addendum.md`.
-- Current downstream contract: `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (read only for explicit policy consistency; not implementation acceptance).
+- Current downstream contract: `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md` (read only for explicit policy consistency; not implementation acceptance).
 - The root PRD workspace `validation-report.md` is historical: the subsequent update summary explicitly says all substantive findings were dispositioned. Do not reproduce its old grade or findings without current-text verification.
 
 ## Structure and calibrated stakes

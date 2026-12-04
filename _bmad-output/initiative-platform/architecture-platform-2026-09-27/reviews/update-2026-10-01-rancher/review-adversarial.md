@@ -8,10 +8,10 @@ Applied the configured bmad-architecture adversarial lens: construct independent
 
 Inputs:
 
-- Approved `_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-01.md`, particularly A1–A6, E5–E7 and E10–E14.
+- Approved `_bmad-output/initiative-platform/sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md`, particularly A1–A6, E5–E7 and E10–E14.
 - `ARCHITECTURE-SPINE.md`, with stable AD-1, AD-3, AD-6, AD-7, AD-8 and AD-12, Cluster management, Release tiers and Recovery sequence.
-- `_bmad-output/planning-artifacts/epics.md`, Stories 4.26–4.28, 7.6, 8.4, 8.9, 8.11 and 8.17.
-- `_bmad-output/specs/spec-kubesphere-to-rancher/SPEC.md` and the Platform spec's management constraints, CAP-9/CAP-10 and sequencing.
+- `_bmad-output/initiative-platform/archive-v6/epics.md`, Stories 4.26–4.28, 7.6, 8.4, 8.9, 8.11 and 8.17.
+- `_bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md` and the Platform spec's management constraints, CAP-9/CAP-10 and sequencing.
 - New 4.26–4.28 implementation inputs and `eng/cluster-management/{README,QUALIFICATION,RETIRE-KUBESPHERE,RANCHER}.md`.
 
 This is a document and contract review. No cluster operations were performed. No live inventory, compatibility qualification, retirement, manager deployment, credential revocation or restore is asserted.

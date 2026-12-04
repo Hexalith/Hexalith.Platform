@@ -1,4 +1,6 @@
 ---
+title: "Interaction custody through Dapr"
+type: "spec"
 id: SPEC-ext-secrets-1-interaction-custody
 created: 2026-10-20
 companions:

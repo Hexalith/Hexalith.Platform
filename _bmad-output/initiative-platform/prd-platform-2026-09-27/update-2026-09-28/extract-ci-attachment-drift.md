@@ -2,7 +2,7 @@
 
 Extracted 2026-09-28 for the PRD update. Source material only; no PRD, addendum or architecture file was edited.
 
-Sources (all under `_bmad-output/planning-artifacts/`):
+Sources (all under `_bmad-output/initiative-platform/`):
 
 - PRD `prds/prd-platform-2026-09-27/prd.md` (385 lines, frontmatter `updated: 2026-09-27`), addendum `.../addendum.md` (350 lines), PRD memlog `.../.memlog.md`.
 - Validation finding detail: `.../validate-2026-09-28/review-adversarial.md` (A1 L9–19, A2 L21–31).
@@ -231,4 +231,4 @@ Ordered by likely PRD impact.
 
 ### 3.5 Related pending alignment noted by the architecture itself
 
-Memlog L241 ends update run 2 with: "Source-alignment offers pending: PRD addendum (tool identity, notification recipients, deputy follow-up), _bmad-output/specs/spec-platform/SPEC.md, McpCli spine/PRD …". "Tool identity" is the addendum.md:34 supersession in 1.3(c). "Notification recipients" and "deputy follow-up" fall under the excluded deputy and ops-repo topics.
+Memlog L241 ends update run 2 with: "Source-alignment offers pending: PRD addendum (tool identity, notification recipients, deputy follow-up), _bmad-output/initiative-platform/spec-platform/spec-platform.md, McpCli spine/PRD …". "Tool identity" is the addendum.md:34 supersession in 1.3(c). "Notification recipients" and "deputy follow-up" fall under the excluded deputy and ops-repo topics.

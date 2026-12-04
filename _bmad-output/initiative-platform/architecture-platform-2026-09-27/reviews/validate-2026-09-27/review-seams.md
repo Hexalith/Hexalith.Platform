@@ -2,7 +2,7 @@
 Verdict: FAIL — the spine names owners for the artifact slots it lists (enrollment schema, routing catalog instance, secret contract, production profile), but the composed shared-EventStore-host artifact, how often the profile changes and who approves it, the identity-claim contract, the test-environment handoff, and the first shared version of most cross-team shapes are unowned or ordered nowhere, so teams working in parallel would build halves that do not fit.
 
 Path keys used below (line numbers are from the files as read on 2026-09-27):
-- **SP** = `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`; **ML** = same folder `.memlog.md`; **PRD** = `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md` (+ `addendum.md`)
+- **SP** = `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`; **ML** = same folder `.memlog.md`; **PRD** = `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md` (+ `addendum.md`)
 - **ES** = `references/Hexalith.EventStore/_bmad-output/planning-artifacts/architecture.md`
 - **MEM** = `references/Hexalith.Memories/_bmad-output/planning-artifacts/architecture/architecture-memories-2026-09-09/ARCHITECTURE-SPINE.md`
 - **MCP** = `../mcpcli/_bmad-output/planning-artifacts/architecture/architecture-mcpcli-2026-09-22/ARCHITECTURE-SPINE.md`

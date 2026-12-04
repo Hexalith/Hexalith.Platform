@@ -4,7 +4,7 @@
 
 ## Scope
 
-Reviewed the three new AD-9 bullets (*Canonical hosting*, *Local bindings*, *Local security*) in `ARCHITECTURE-SPINE.md`, the corresponding changes to `docs/platform-apphost-form.md`, and the new memlog evidence against `_bmad-output/implementation-artifacts/spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`. Earlier spine decisions and unrelated documentation are out of scope.
+Reviewed the three new AD-9 bullets (*Canonical hosting*, *Local bindings*, *Local security*) in `ARCHITECTURE-SPINE.md`, the corresponding changes to `docs/platform-apphost-form.md`, and the new memlog evidence against `_bmad-output/initiative-platform/tickets/epic-develop-a-module-against-its-minimum-environment/tickets/story-ratify-local-dapr-conventions-and-bind-component-names-plan.md`. Earlier spine decisions and unrelated documentation are out of scope.
 
 ## Reality and version evidence
 
@@ -44,7 +44,7 @@ No source edits were made during this review; only this review artifact was upda
 
 ## Implementation evidence update — 2026-10-15
 
-The temporary fixture path referenced in R1 was reused during reruns and now contains the successful corrected run; the original failed raw log is not retained. On the subsequent recheck, this reviewer read the retained [fixture result](../../../../implementation-artifacts/evidence/story-1-7/security/result.txt): runtime 1.18.2 and CLI 1.18.0, allowed invocation 200, denied caller/verb/path 403, declarative delivery, dead-letter delivery and owned-resource cleanup with no leftovers. The retained [effective runtime commands](../../../../implementation-artifacts/evidence/story-1-7/security/runtime-commands.json) include `--enable-mtls` and `--sentry-address` for all three fixture applications. This confirms evidence from the executed fixture; this reviewer did not rerun it. Zero programmatic registrations is not a claim of zero discovery probes. The fixture does not qualify released owner applications or package images. Other source-smoke results remain separately described in [Story 1.7 verification](../../../../implementation-artifacts/evidence/story-1-7/verification.md).
+The temporary fixture path referenced in R1 was reused during reruns and now contains the successful corrected run; the original failed raw log is not retained. On the subsequent recheck, this reviewer read the retained [fixture result](../../../implementation-artifacts/evidence/story-1-7/security/result.txt): runtime 1.18.2 and CLI 1.18.0, allowed invocation 200, denied caller/verb/path 403, declarative delivery, dead-letter delivery and owned-resource cleanup with no leftovers. The retained [effective runtime commands](../../../implementation-artifacts/evidence/story-1-7/security/runtime-commands.json) include `--enable-mtls` and `--sentry-address` for all three fixture applications. This confirms evidence from the executed fixture; this reviewer did not rerun it. Zero programmatic registrations is not a claim of zero discovery probes. The fixture does not qualify released owner applications or package images. Other source-smoke results remain separately described in [Story 1.7 verification](../../../implementation-artifacts/evidence/story-1-7/verification.md).
 
 ## Scoped contract recheck — physical topics, owner routes and CLI resources
 

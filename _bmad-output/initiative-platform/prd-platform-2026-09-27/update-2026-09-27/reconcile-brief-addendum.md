@@ -1,8 +1,8 @@
 # PRD update: original brief-addendum reconciliation
 
-**Input:** [Hexalith Platform: Supporting Context](../../../briefs/brief-platform-2026-09-27/addendum.md).
+**Input:** [Hexalith Platform: Supporting Context](../../brief-platform-2026-09-27/addendum.md).
 
-**Targets:** updated [PRD](../prd.md) and [addendum](../addendum.md), checked on 2026-09-27.
+**Targets:** updated [PRD](../prd-platform-2026-09-27.md) and [addendum](../addendum.md), checked on 2026-09-27.
 
 **Verdict:** no material omission. User constraints are captured as requirements; historical repository evidence and technical rationale remain in the supporting document or its explicitly linked source. Earlier unknowns are distinguished from accepted later decisions and implementation evidence still required.
 

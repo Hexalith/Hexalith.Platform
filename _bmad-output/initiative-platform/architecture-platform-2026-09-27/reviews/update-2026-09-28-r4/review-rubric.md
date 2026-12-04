@@ -4,7 +4,7 @@
 
 **Counts:** 0 critical, 0 high, 2 medium, 0 low. **Actions:** 2 autofix; 0 discuss; 0 additional deferrals.
 
-Reviewed 2026-09-28 against the full 499-line `../../ARCHITECTURE-SPINE.md`, SHA-256 `5e51d120fc7acc3f6fec709b1ea73e37970cdbd9992bd89fe6ee9b2fef5659d2`, status draft. Inputs: the full current Platform PRD, the update-4 memlog tail, applicable earlier decision entries, `confirm-r3.md`, and this run's clean `lint.json`. The reviewer gate's good-spine checklist governs this review. Source files were not edited; this report is the only write.
+Reviewed 2026-09-28 against the full 499-line `../../architecture-platform-2026-09-27.md`, SHA-256 `5e51d120fc7acc3f6fec709b1ea73e37970cdbd9992bd89fe6ee9b2fef5659d2`, status draft. Inputs: the full current Platform PRD, the update-4 memlog tail, applicable earlier decision entries, `confirm-r3.md`, and this run's clean `lint.json`. The reviewer gate's good-spine checklist governs this review. Source files were not edited; this report is the only write.
 
 The user's latest decision is binding: degraded non-empty repair requires valid baseline compatibility evidence or a named data-restore recovery. Failure removes candidate workloads and retains data; this path never acquires automatic rollback. All previously accepted risks, run-3 G-1–G-5 decisions, module overrides and later-stop behavior remain binding.
 

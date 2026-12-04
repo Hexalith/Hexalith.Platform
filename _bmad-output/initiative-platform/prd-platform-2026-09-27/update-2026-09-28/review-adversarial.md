@@ -1,7 +1,7 @@
 # Adversarial PRD review: 2026-09-28 update
 
 Reviewed: 2026-09-28
-Artifacts: `../prd.md` (draft, updated 2026-09-28), `../addendum.md`, `../.memlog.md` entries 89–101. Architecture spine consulted only to confirm intent.
+Artifacts: `../prd-platform-2026-09-27.md` (draft, updated 2026-09-28), `../addendum.md`, `../.memlog.md` entries 89–101. Architecture spine consulted only to confirm intent.
 Prior review: `../validate-2026-09-28/review-adversarial.md` (A1, A2).
 
 **Verdict: Not ready to finalize as written.** There is one high finding: the interim rule leaves no clear way to ship a fix when a verified baseline stops working. There are 11 medium findings. Most are in the new attachment, CI-binding, promotion-stop and post-recovery rules. Each can be fixed with targeted wording and none reverses a user decision.

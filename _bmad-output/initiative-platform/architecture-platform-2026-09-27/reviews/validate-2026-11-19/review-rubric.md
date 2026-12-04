@@ -2,7 +2,7 @@
 
 19 November 2026 · Initiative spine · Platform commit `54d90be3`
 
-**Verdict.** Revise the staging and promotion rules before teams use the spine to implement those gates. The capability map covers all 12 functional and three non-functional requirements, but the following instructions can produce different acceptance outcomes from the adopted policies. Three findings are high and one is medium. References below use paths relative to the repository root. “Spine” refers to `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`.
+**Verdict.** Revise the staging and promotion rules before teams use the spine to implement those gates. The capability map covers all 12 functional and three non-functional requirements, but the following instructions can produce different acceptance outcomes from the adopted policies. Three findings are high and one is medium. References below use paths relative to the repository root. “Spine” refers to `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`.
 
 ## High · R1 · A promotion evaluator can miss the adopted image vulnerability decision
 
@@ -26,7 +26,7 @@ The staging row describes a baseline upgrade and rollback-set rehearsal for a pr
 
 **Disposition.** Reference the policy’s four preparation branches from the staging rule and production precondition 9. For an approved incompatible release with retained data, a passing E2E run and a documented but unrehearsed restore must refuse admission.
 
-**Evidence.** Spine lines 229–232, 242, 315, 317–318 and 353. `docs/contracts/staging-evidence-policy-v1.md` lines 313–335. `_bmad-output/planning-artifacts/epics.md` line 794.
+**Evidence.** Spine lines 229–232, 242, 315, 317–318 and 353. `docs/contracts/staging-evidence-policy-v1.md` lines 313–335. `_bmad-output/initiative-platform/archive-v6/epics.md` line 794.
 
 ## Medium · R4 · The attestation handoff falls after its first consumer
 
@@ -34,7 +34,7 @@ The publication workflow must verify every intake-pinned module image attestatio
 
 **Disposition.** Move the module image attestation handoff to first publication and cite the publication story’s refusal case. Preserve the separate scan and promotion gates.
 
-**Evidence.** Spine lines 240, 247 and 525. `_bmad-output/planning-artifacts/epics.md` lines 400, 799, 2295 and 2306.
+**Evidence.** Spine lines 240, 247 and 525. `_bmad-output/initiative-platform/archive-v6/epics.md` lines 400, 799, 2295 and 2306.
 
 ## Remaining rubric checks
 

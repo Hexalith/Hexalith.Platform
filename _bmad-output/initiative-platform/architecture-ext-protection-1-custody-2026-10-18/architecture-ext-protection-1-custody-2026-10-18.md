@@ -1,4 +1,5 @@
 ---
+title: "Architecture Spine — EXT-PROTECTION-1 custody"
 name: EXT-PROTECTION-1 custody
 type: architecture-spine
 purpose: build-substrate
@@ -29,9 +30,9 @@ companions:
 
 **Hexagonal custody boundary with a recoverable state machine.** Provider-neutral ports surround separately governed current authority and physical epoch erasure. Actors/restored application state are projections, never physical authority.
 
-AD-16–AD-25 are **ADOPTED** at architecture level following owner approval, qualified by the subsequent explicit Dapr-only instruction. The [decision](../../../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md) and [approval record](../../../../docs/implementation/ext-secrets-1-erasure-authority-2026-10-20/OWNER-APPROVAL.md) define scope. Shared-cut/recoverable publication is the accepted physical criterion; one cross-service native transaction is not claimed. Component/provider feasibility, installation and qualification remain incomplete. No direct native-adapter exception or mandatory cloud dependency is adopted, and no register/status changes here.
+AD-16–AD-25 are **ADOPTED** at architecture level following owner approval, qualified by the subsequent explicit Dapr-only instruction. The [decision](../../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md) and [approval record](../../../docs/implementation/ext-secrets-1-erasure-authority-2026-10-20/OWNER-APPROVAL.md) define scope. Shared-cut/recoverable publication is the accepted physical criterion; one cross-service native transaction is not claimed. Component/provider feasibility, installation and qualification remain incomplete. No direct native-adapter exception or mandatory cloud dependency is adopted, and no register/status changes here.
 
-AD-26 carries the already accepted history policy into this slice. AD-27/AD-28 recommend its physical enforcement and shared recovery boundaries; their construction remains subject to the precise [owner decisions](../../../../docs/implementation/ext-protection-1-custody-design-2026-10-18.md#remaining-owner-decisions). Interaction pending-erasure tolerance never relaxes history expiry. AWS remains an unaccepted reference profile; no qualifying backend for either domain is established here.
+AD-26 carries the already accepted history policy into this slice. AD-27/AD-28 recommend its physical enforcement and shared recovery boundaries; their construction remains subject to the precise [owner decisions](../../../docs/implementation/ext-protection-1-custody-design-2026-10-18.md#remaining-owner-decisions). Interaction pending-erasure tolerance never relaxes history expiry. AWS remains an unaccepted reference profile; no qualifying backend for either domain is established here.
 
 ## Inherited Invariants
 

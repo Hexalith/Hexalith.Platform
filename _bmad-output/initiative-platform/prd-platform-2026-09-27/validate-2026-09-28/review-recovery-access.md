@@ -8,11 +8,11 @@ Reviewed the current PRD, addendum and PRD decision log, the supplied orientatio
 
 Paths below are relative to the project root:
 
-- **PRD:** `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`
-- **Addendum:** `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/addendum.md`
-- **PRD log:** `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/.memlog.md`
-- **Spine:** `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`
-- **Architecture log:** `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/.memlog.md`
+- **PRD:** `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`
+- **Addendum:** `_bmad-output/initiative-platform/prd-platform-2026-09-27/addendum.md`
+- **PRD log:** `_bmad-output/initiative-platform/prd-platform-2026-09-27/.memlog.md`
+- **Spine:** `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
+- **Architecture log:** `_bmad-output/initiative-platform/architecture-platform-2026-09-27/.memlog.md`
 
 All locations are 1-based line numbers.
 

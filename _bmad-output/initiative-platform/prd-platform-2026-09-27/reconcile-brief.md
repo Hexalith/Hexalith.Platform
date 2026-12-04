@@ -7,7 +7,7 @@ source: ../../briefs/brief-platform-2026-09-27/brief.md
 
 # Brief reconciliation
 
-Compared the original [platform brief](../../briefs/brief-platform-2026-09-27/brief.md) against the current [PRD](prd.md), [supporting addendum](addendum.md), and accepted later decisions in the PRD workspace's `.memlog.md`. This is source reconciliation, not a runtime or infrastructure assessment.
+Compared the original [platform brief](../brief-platform-2026-09-27/brief-platform-2026-09-27.md) against the current [PRD](prd-platform-2026-09-27.md), [supporting addendum](addendum.md), and accepted later decisions in the PRD workspace's `.memlog.md`. This is source reconciliation, not a runtime or infrastructure assessment.
 
 **Result: no missing brief requirements or contradictions found.** The PRD preserves the brief's scope and constraints, resolves its product questions with the recorded user decisions, and assigns the remaining implementation work to downstream owners.
 

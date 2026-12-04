@@ -1,9 +1,12 @@
 ---
+title: "Sprint Change Proposal — Implementation Readiness Corrections"
+type: "sprint-change-proposal"
+created: "2026-09-28"
 date: 2026-09-28
 status: approved
 mode: batch
 scope: moderate
-trigger: _bmad-output/planning-artifacts/implementation-readiness.md
+trigger: _bmad-output/initiative-platform/implementation-readiness/implementation-readiness.md
 decision: direct-adjustment
 ---
 
@@ -11,7 +14,7 @@ decision: direct-adjustment
 
 ## 1. Issue Summary
 
-The 2026-09-28 implementation-readiness gate returned **CONCERNS**. The plan remains implementable, the MVP remains valid, and the G1 → G2 → G3 order remains correct, but `epics.md` contains 19 sequencing, coverage, sizing, and architecture-freshness findings (C-01–C-19).
+The 2026-09-28 implementation-readiness gate returned **CONCERNS**. The plan remains implementable, the MVP remains valid, and the G1 → G2 → G3 order remains correct, but `../archive-v6/epics.md` contains 19 sequencing, coverage, sizing, and architecture-freshness findings (C-01–C-19).
 
 The trigger is a planning-artifact consistency problem discovered before implementation, not an implementation failure or a strategic pivot. The evidence is the readiness report's trace from the finalized PRD, specification package, and architecture update 4 into individual stories. The most urgent corrections are:
 
@@ -28,16 +31,16 @@ The change is limited to backlog artifacts. It does not change FR-1–FR-12, NFR
 | --- | --- | --- |
 | 1.1 Triggering story | [N/A] | No implementation story triggered the change; the implementation-readiness gate did. |
 | 1.2 Core problem | [x] | Planning decomposition is inconsistent with already-approved requirements and architecture. |
-| 1.3 Evidence | [x] | C-01–C-19 cite exact source and `epics.md` locations. |
+| 1.3 Evidence | [x] | C-01–C-19 cite exact source and `../archive-v6/epics.md` locations. |
 | 2.1 Current epic viability | [x] | Every affected epic remains viable after direct edits. |
 | 2.2 Epic-level changes | [x] | Split oversized work, move or narrow forward-dependent criteria, and add missing stories/prerequisites. |
 | 2.3 Remaining epics | [x] | Epics 2–10 reviewed; Epics 1, 11, and 12 require no substantive scope change. |
 | 2.4 Obsolete/new epics | [N/A] | No epic is obsolete and no new epic is required. |
 | 2.5 Order and priority | [x] | Early independent work and recovery-dependent stories are resequenced. |
 | 3.1 PRD conflict | [x] | No PRD edit; the MVP remains achievable. |
-| 3.2 Architecture conflict | [x] | Architecture is current; `epics.md` must be brought into alignment with update 4. |
+| 3.2 Architecture conflict | [x] | Architecture is current; `../archive-v6/epics.md` must be brought into alignment with update 4. |
 | 3.3 UI/UX conflict | [N/A] | No UX contract exists and Platform exposes no product UI of its own. |
-| 3.4 Other artifacts | [!] | `sprint-status.yaml` must be regenerated after approval and the `epics.md` edit. |
+| 3.4 Other artifacts | [!] | `sprint-status.yaml` must be regenerated after approval and the `../archive-v6/epics.md` edit. |
 | 4.1 Direct adjustment | [x] Viable | Medium planning effort, low product risk, medium coordination risk. |
 | 4.2 Rollback | [x] Not viable | No completed implementation must be reverted. |
 | 4.3 MVP review | [x] Not required | No scope or goal reduction is justified. |
@@ -46,7 +49,7 @@ The change is limited to backlog artifacts. It does not change FR-1–FR-12, NFR
 | 6.1 Checklist review | [x] | All applicable items are addressed. |
 | 6.2 Proposal accuracy | [x] | Changes trace to C-01–C-19 and preserve source authority. |
 | 6.3 User approval | [!] | Pending explicit approval. |
-| 6.4 Sprint status update | [!] | Run sprint planning after the approved `epics.md` edit. |
+| 6.4 Sprint status update | [!] | Run sprint planning after the approved `../archive-v6/epics.md` edit. |
 | 6.5 Final handoff | [!] | Pending approval; proposed recipients are Product Owner and Developer. |
 
 ## 3. Impact Analysis
@@ -73,7 +76,7 @@ The change is limited to backlog artifacts. It does not change FR-1–FR-12, NFR
 - **Architecture spine:** no change. It is the authority the backlog must match.
 - **Specification package:** no change. It already contains the missing ordering and acceptance rules.
 - **UX:** not applicable.
-- **`epics.md`:** edit the requirements inventory, external-prerequisite register, epic summaries, dependency flow, early-independent track, and affected stories.
+- **`../archive-v6/epics.md`:** edit the requirements inventory, external-prerequisite register, epic summaries, dependency flow, early-independent track, and affected stories.
 - **`sprint-status.yaml`:** regenerate after the approved edit; do not hand-edit story keys.
 
 ### Technical and delivery impact
@@ -93,7 +96,7 @@ Choose **Direct Adjustment**.
 
 The source requirements and architecture are already coherent. The defects are in story decomposition, ordering, and coverage, so rollback or MVP reduction would add risk without solving the problem.
 
-- **Planning effort:** Medium. One coordinated `epics.md` edit plus sprint-plan regeneration.
+- **Planning effort:** Medium. One coordinated `../archive-v6/epics.md` edit plus sprint-plan regeneration.
 - **Implementation effort:** The same product scope, divided into more independently executable stories. Some work is pulled earlier; no capability is added.
 - **Timeline impact:** Near-term sequencing changes. Kubernetes backup and upgrade work, repository controls, deputy nomination, monitoring, and capacity procurement start earlier. G1/G2/G3 targets do not change.
 - **Change risk:** Medium, primarily story renumbering and dependency/reference updates.
@@ -101,7 +104,7 @@ The source requirements and architecture are already coherent. The defects are i
 
 ## 5. Detailed Change Proposals
 
-The identifiers below refer to the current `epics.md` unless a proposal explicitly says “new”. Renumbering is mechanical and must update every internal reference, coverage-map entry, prerequisite entry, and regenerated sprint-status key.
+The identifiers below refer to the current `../archive-v6/epics.md` unless a proposal explicitly says “new”. Renumbering is mechanical and must update every internal reference, coverage-map entry, prerequisite entry, and regenerated sprint-status key.
 
 ### Proposal A — Move candidate policy ahead of CI evidence (C-01)
 
@@ -663,7 +666,7 @@ Every prose reference, dependency-flow item, FR/AR coverage-map entry, External 
   - confirm that the direct-adjustment path preserves priority;
   - accept the conditional Epic 5 post-baseline closure.
 - **Developer agent**
-  - apply the approved edits to `epics.md` atomically;
+  - apply the approved edits to `../archive-v6/epics.md` atomically;
   - update all references and prerequisite rows;
   - validate that every C-01–C-19 finding is closed by the edited text.
 - **Sprint-planning workflow**
@@ -676,7 +679,7 @@ Every prose reference, dependency-flow item, FR/AR coverage-map entry, External 
 
 The correction is complete when:
 
-1. Every readiness finding C-01–C-19 maps to an explicit edited passage in `epics.md`.
+1. Every readiness finding C-01–C-19 maps to an explicit edited passage in `../archive-v6/epics.md`.
 2. No story accepts evidence before its policy or contract exists.
 3. No recovery story claims usable recovery-point, data-restore, or erasure-continuity evidence before Epic 8 creates it.
 4. Shared-infrastructure and environment-layer ownership matches architecture update 4.
@@ -689,7 +692,7 @@ The correction is complete when:
 
 **Decision:** Approved by Administrator on 2026-09-28.
 
-Approval authorizes the `epics.md` correction and subsequent sprint-plan regeneration. No source requirements, architecture decisions, code, or deployed systems are changed by this approval.
+Approval authorizes the `../archive-v6/epics.md` correction and subsequent sprint-plan regeneration. No source requirements, architecture decisions, code, or deployed systems are changed by this approval.
 
 ## 9. Workflow Execution Log
 
@@ -698,10 +701,10 @@ Approval authorizes the `epics.md` correction and subsequent sprint-plan regener
 - **Approved approach:** Direct adjustment within the existing epic structure.
 - **Scope classification:** Moderate.
 - **Artifacts modified by this workflow:** This Sprint Change Proposal only.
-- **Artifacts authorized for the implementation handoff:** `epics.md`, followed by regenerated `sprint-status.yaml`.
+- **Artifacts authorized for the implementation handoff:** `../archive-v6/epics.md`, followed by regenerated `sprint-status.yaml`.
 - **Unaffected source artifacts:** PRD, architecture spine, specification package, and UX.
 - **Routed to:** Product Owner / planning owner and Developer agent.
 - **Product Owner responsibility:** Maintain priority, approve the final story boundaries, and accept the conditional Epic 5 post-baseline closure.
 - **Developer responsibility:** Apply the approved story edits and renumbering atomically, update every reference and prerequisite, and verify closure of C-01–C-19.
-- **Sprint-planning responsibility:** Regenerate and validate `sprint-status.yaml` after `epics.md` is corrected.
+- **Sprint-planning responsibility:** Regenerate and validate `sprint-status.yaml` after `../archive-v6/epics.md` is corrected.
 - **Handoff status:** Complete; implementation has not yet been performed.

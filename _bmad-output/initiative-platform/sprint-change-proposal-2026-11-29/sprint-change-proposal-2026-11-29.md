@@ -1,8 +1,10 @@
 ---
+type: "sprint-change-proposal"
+created: "2026-11-29"
 title: 'Sprint Change Proposal: Reconcile AD-26 Approval Path, Break Hosted Qualification Cycle, and Specify G2 Memories Adapter Conformance'
 date: '2026-11-29'
 project: 'platform'
-trigger_gate: '_bmad-output/planning-artifacts/implementation-readiness.md (November 29, 2026 readiness gate: IR-2026-11-29-1, IR-2026-11-29-2, IR-2026-11-29-3)'
+trigger_gate: '_bmad-output/initiative-platform/implementation-readiness/implementation-readiness.md (November 29, 2026 readiness gate: IR-2026-11-29-1, IR-2026-11-29-2, IR-2026-11-29-3)'
 status: 'approved'
 approved_date: '2026-11-29'
 review_mode: 'Batch'
@@ -17,13 +19,13 @@ scope_classification: 'Moderate'
 
 ## 1. Issue Summary
 
-The [November 29, 2026 implementation readiness gate](implementation-readiness.md#november-29-2026-readiness-gate) reviewed Platform revision `76e63499` and its pinned EventStore revision `0eaa531ad` and returned **FAIL** with two High conflicts blocking the hosted release handoff and one Medium gap blocking G2 readiness:
+The [November 29, 2026 implementation readiness gate](../implementation-readiness/implementation-readiness.md#november-29-2026-readiness-gate) reviewed Platform revision `76e63499` and its pinned EventStore revision `0eaa531ad` and returned **FAIL** with two High conflicts blocking the hosted release handoff and one Medium gap blocking G2 readiness:
 
 | Finding ID | Severity | Core Problem | Supporting Evidence |
 | --- | --- | --- | --- |
-| **IR-2026-11-29-1** | High | **AD-26 approval paths conflict.** Platform's Kafka-only handoff and broker intake still require separate authenticated Architecture and Platform deployment decisions (and reference the retired custom seal/registry/24-hour cooldown preparation package). Pinned EventStore AD-26 (`2026-11-29` simplification) retires custom ratification seals, `owner-role-registry.json`, JSON issue-comment approvals, line-range digests, and 24-hour main-push windows, replacing AD-26 ratification with a GitHub PR updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` carrying passing qualification CI evidence and explicit maintainer approval/merge (peer review via GitHub once ≥2 human maintainers exist). | [Platform Kafka handoff](sprint-change-proposal-2026-11-26-kafka-only.md#approved-changes) · [Broker intake](../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26) · [EventStore AD-26](../../references/Hexalith.EventStore/_bmad-output/planning-artifacts/architecture.md#ad-26---production-runs-only-on-a-proven-fail-closed-profile-assumption) · [EventStore 2026-11-29 proposal](../../references/Hexalith.EventStore/_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md) |
-| **IR-2026-11-29-2** | High | **Hosted runtime qualification has a circular dependency.** Story 4.9's `ProductionProfileV2` inventory cannot be ratified until Story 4.16 (staging Dapr envelope) and Story 4.17 (broker qualification) pass. Story 4.17's broker selection needs staging evidence from Story 4.16 (and intake text also cites Story 4.9's inventory). Story 4.16 explicitly consumes "the Dapr inventory from Story 4.9". No pre-ratification candidate inputs or suppliers are formally bound for 4.16 and 4.17, nor is exact constituent-digest convergence enforced at Story 4.9 and Story 4.22. | [Story 4.9 handoff](../implementation-artifacts/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md#implementation-notes) · [Story 4.16](epics.md#story-416-apply-the-staging-dapr-trust-domain-and-runtime-policy) · [Story 4.17](epics.md#story-417-select-and-qualify-the-durable-production-broker) · [Broker intake](../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26) · [Story 4.5 lock](../../eng/helm-qualification/dapr-1.19.2.json) |
-| **IR-2026-11-29-3** | Medium | **G2 lacks an explicit acceptance check for Memories adapter conformance.** The External Prerequisites Register points to a nonexistent "Epic 8 adapter-conformance story". Story 8.13 owns `AR-60 (Memories conformance)` and Story 8.19 references it for G2, but Story 8.13's AC only checks migration of transitional direct Redis coordination to Dapr and specifies neither how to prove containment of the three named AD-9 adapter boundaries (`memories-falkordb-graph`, `memories-redis-search-vector`, `memories-set-nx-preflight-dedup`) nor what concrete evidence G2 requires. | [External Prerequisites Register](epics.md#external-prerequisites-register) · [Story 8.13](epics.md#story-813-preserve-memories-erasure-continuity-through-recovery) · [Story 8.19](epics.md#story-819-open-production-to-users-g2) · [G2 sequencing](../specs/spec-platform/sequencing.md#g2--users-admitted-ingress-open) · [AD-9](architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md#ad-9--dapr-runtime-boundary-with-named-capability-exceptions-adopted-amended) · [Memories manifest](../../references/Hexalith.Memories/module/hexalith.module-manifest.v2.json) |
+| **IR-2026-11-29-1** | High | **AD-26 approval paths conflict.** Platform's Kafka-only handoff and broker intake still require separate authenticated Architecture and Platform deployment decisions (and reference the retired custom seal/registry/24-hour cooldown preparation package). Pinned EventStore AD-26 (`2026-11-29` simplification) retires custom ratification seals, `owner-role-registry.json`, JSON issue-comment approvals, line-range digests, and 24-hour main-push windows, replacing AD-26 ratification with a GitHub PR updating `AD-26` from `[ASSUMPTION]` to `[ADOPTED]` carrying passing qualification CI evidence and explicit maintainer approval/merge (peer review via GitHub once ≥2 human maintainers exist). | [Platform Kafka handoff](../sprint-change-proposal-2026-11-26-kafka-only/sprint-change-proposal-2026-11-26-kafka-only.md#approved-changes) · [Broker intake](../../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26) · [EventStore AD-26](../../../references/Hexalith.EventStore/_bmad-output/planning-artifacts/architecture.md#ad-26---production-runs-only-on-a-proven-fail-closed-profile-assumption) · [EventStore 2026-11-29 proposal](../../../references/Hexalith.EventStore/_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-29.md) |
+| **IR-2026-11-29-2** | High | **Hosted runtime qualification has a circular dependency.** Story 4.9's `ProductionProfileV2` inventory cannot be ratified until Story 4.16 (staging Dapr envelope) and Story 4.17 (broker qualification) pass. Story 4.17's broker selection needs staging evidence from Story 4.16 (and intake text also cites Story 4.9's inventory). Story 4.16 explicitly consumes "the Dapr inventory from Story 4.9". No pre-ratification candidate inputs or suppliers are formally bound for 4.16 and 4.17, nor is exact constituent-digest convergence enforced at Story 4.9 and Story 4.22. | [Story 4.9 handoff](../archive-v6/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md#implementation-notes) · [Story 4.16](../archive-v6/epics.md#story-416-apply-the-staging-dapr-trust-domain-and-runtime-policy) · [Story 4.17](../archive-v6/epics.md#story-417-select-and-qualify-the-durable-production-broker) · [Broker intake](../../../docs/implementation/story-4-17-next-candidate-intake.md#kafka-only-successor--2026-11-26) · [Story 4.5 lock](../../../eng/helm-qualification/dapr-1.19.2.json) |
+| **IR-2026-11-29-3** | Medium | **G2 lacks an explicit acceptance check for Memories adapter conformance.** The External Prerequisites Register points to a nonexistent "Epic 8 adapter-conformance story". Story 8.13 owns `AR-60 (Memories conformance)` and Story 8.19 references it for G2, but Story 8.13's AC only checks migration of transitional direct Redis coordination to Dapr and specifies neither how to prove containment of the three named AD-9 adapter boundaries (`memories-falkordb-graph`, `memories-redis-search-vector`, `memories-set-nx-preflight-dedup`) nor what concrete evidence G2 requires. | [External Prerequisites Register](../archive-v6/epics.md#external-prerequisites-register) · [Story 8.13](../archive-v6/epics.md#story-813-preserve-memories-erasure-continuity-through-recovery) · [Story 8.19](../archive-v6/epics.md#story-819-open-production-to-users-g2) · [G2 sequencing](../spec-platform/sequencing.md#g2--users-admitted-ingress-open) · [AD-9](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-9--dapr-runtime-boundary-with-named-capability-exceptions-adopted-amended) · [Memories manifest](../../../references/Hexalith.Memories/module/hexalith.module-manifest.v2.json) |
 
 **Issue Category:** Cross-repository governance alignment (`IR-2026-11-29-1`), specification/dependency deadlock (`IR-2026-11-29-2`), and acceptance-criteria/traceability gap (`IR-2026-11-29-3`).
 
@@ -49,15 +51,15 @@ The [November 29, 2026 implementation readiness gate](implementation-readiness.m
 - **Architecture (`ARCHITECTURE-SPINE.md`):** Two rows in `Owned work` require targeted alignment:
   - `Shared runtime and profile evidence` (L568): record the acyclic candidate-to-ratification sequence and reconciled EventStore AD-26 PR+CI+maintainer ratification path.
   - `G2 / Memories conformance and continuity` (L587): align adapter-boundary conformance with Story 8.13's exact-release declaration, automated boundary-containment, and hosted binding checks.
-- **Platform Spec (`_bmad-output/specs/spec-platform/sequencing.md`):** Two sections require targeted alignment:
+- **Platform Spec (`_bmad-output/initiative-platform/spec-platform/sequencing.md`):** Two sections require targeted alignment:
   - `Owned work by gate` → `First staging deployment` (L114): clarify candidate inputs for 4.16 and 4.17 before 4.9 ratifies the inventory consumed by 4.22.
   - `G2 — Users admitted, ingress open` (L55): tie Memories adapter-boundary conformance explicitly to Story 8.13's release-bound G2 evidence.
-- **Epics (`epics.md`) & Sprint Tracker (`sprint-status.yaml`):** Update External Prerequisites Register (L678, L688), Epic 4 & Epic 8 notes, Stories 4.9, 4.16, 4.17, 4.22, 8.13, and 8.19; refresh evidence comments in `sprint-status.yaml` without altering any of the 12 epic IDs, 151 story keys, or statuses.
-- **Planning & Implementation Handoff Docs:** Update `sprint-change-proposal-2026-11-26-kafka-only.md`, `docs/implementation/story-4-17-next-candidate-intake.md`, non-frozen sections of `spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md`, and `epic-4-context.md`.
+- **Epics (`../archive-v6/epics.md`) & Sprint Tracker (`sprint-status.yaml`):** Update External Prerequisites Register (L678, L688), Epic 4 & Epic 8 notes, Stories 4.9, 4.16, 4.17, 4.22, 8.13, and 8.19; refresh evidence comments in `sprint-status.yaml` without altering any of the 12 epic IDs, 151 story keys, or statuses.
+- **Planning & Implementation Handoff Docs:** Update `../sprint-change-proposal-2026-11-26-kafka-only/sprint-change-proposal-2026-11-26-kafka-only.md`, `docs/implementation/story-4-17-next-candidate-intake.md`, non-frozen sections of `spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md`, and `epic-4-context.md`.
 - **UI/UX:** No conflicts (`N/A` — Platform exposes no product UI for these paths).
 - **Hash-Locked Historical Records (MUST REMAIN UNTOUCHED byte-for-byte):**
   - `docs/contracts/ad26-preparation/*` — bound by SHA-256 in `docs/contracts/ad26-preparation/design-approval.json` and `approved-review-index.json`. Preserved intact as historical records of the earlier 24-vector / custom-seal preparation package.
-  - `docs/contracts/hosted-profile-binding-v2.md` and `docs/contracts/hosted-profile-v2-adoption.json` — bound by SHA-256 `00bc3998...`. Preserved intact; this proposal supersedes only the retired custom-ratification wording via `sprint-change-proposal-2026-11-29.md` (mirroring how `sprint-change-proposal-2026-11-27.md` superseded its delivery-order notes without mutating the adopted file).
+  - `docs/contracts/hosted-profile-binding-v2.md` and `docs/contracts/hosted-profile-v2-adoption.json` — bound by SHA-256 `00bc3998...`. Preserved intact; this proposal supersedes only the retired custom-ratification wording via `sprint-change-proposal-2026-11-29.md` (mirroring how `../sprint-change-proposal-2026-11-27/sprint-change-proposal-2026-11-27.md` superseded its delivery-order notes without mutating the adopted file).
   - `<frozen-after-approval>` block (lines 14–45) of `spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md` — bound by `adoptedFrozenIntentSha256` in `hosted-profile-v2-adoption.json`. Preserved intact; reconciliation is recorded in a dated handoff section below `</frozen-after-approval>`.
 
 ### Technical & Operational Impact
@@ -104,7 +106,7 @@ flowchart TD
 
 ## 4. Detailed Change Proposals (Batch)
 
-### 4.1 Epics & Stories (`_bmad-output/planning-artifacts/epics.md`)
+### 4.1 Epics & Stories (`_bmad-output/initiative-platform/archive-v6/epics.md`)
 
 #### Edit E-1: External Prerequisites Register (lines 678 & 688)
 
@@ -350,7 +352,7 @@ flowchart TD
 
 ### 4.2 Architecture & Platform Spec
 
-#### Edit A-1: Architecture Spine (`_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`, lines 568 & 587)
+#### Edit A-1: Architecture Spine (`_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`, lines 568 & 587)
 
 **OLD (line 568):**
 ```markdown
@@ -376,7 +378,7 @@ flowchart TD
 
 ---
 
-#### Edit S-1: Platform Sequencing Spec (`_bmad-output/specs/spec-platform/sequencing.md`, lines 55 & 114)
+#### Edit S-1: Platform Sequencing Spec (`_bmad-output/initiative-platform/spec-platform/sequencing.md`, lines 55 & 114)
 
 **OLD (line 55):**
 ```markdown
@@ -404,7 +406,7 @@ flowchart TD
 
 ### 4.3 Handoff, Intake, Context & Tracker Artifacts
 
-#### Edit H-1: Platform Kafka-Only Sprint Change Proposal (`_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-26-kafka-only.md`, line 27 & footer)
+#### Edit H-1: Platform Kafka-Only Sprint Change Proposal (`_bmad-output/initiative-platform/sprint-change-proposal-2026-11-26-kafka-only/sprint-change-proposal-2026-11-26-kafka-only.md`, line 27 & footer)
 
 **OLD (line 27):**
 ```markdown
@@ -458,7 +460,7 @@ Story 4.9 reconciles these exact observed Dapr and Kafka constituent digests int
 
 ---
 
-#### Edit H-3: Story 4.9 Spec (`_bmad-output/implementation-artifacts/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md`, non-frozen sections only)
+#### Edit H-3: Story 4.9 Spec (`_bmad-output/initiative-platform/archive-v6/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md`, non-frozen sections only)
 
 **Preservation constraint:** Lines 14–45 (`<frozen-after-approval>`) MUST NOT be modified so `adoptedFrozenIntentSha256` in `docs/contracts/hosted-profile-v2-adoption.json` stays valid.
 
@@ -496,7 +498,7 @@ The [November 29 sprint change proposal](../planning-artifacts/sprint-change-pro
 
 ---
 
-#### Edit H-4: Epic 4 Context (`_bmad-output/implementation-artifacts/epic-4-context.md`, lines 60 & 76) & Sprint Tracker (`_bmad-output/implementation-artifacts/sprint-status.yaml`)
+#### Edit H-4: Epic 4 Context (`_bmad-output/initiative-platform/archive-v6/epic-4-context.md`, lines 60 & 76) & Sprint Tracker (`_bmad-output/initiative-platform/archive-v6/sprint-status.yaml`)
 
 - **`epic-4-context.md` (line 60 & line 76):** Update the Runtime bullet and Cross-Story Dependencies so they state the acyclic pre-ratification candidate flow (`4.5 lock -> 4.16 & 4.17 -> 4.9 ratified ProductionProfileV2 -> 4.22`) and the reconciled EventStore AD-26 PR+CI+maintainer approval path.
 - **`sprint-status.yaml`:** Preserve all 12 epic IDs, 151 story keys, and current statuses (`39 done`, `12 in-progress`, `100 backlog`); add concise dated reconciliation comments on `4-9`, `4-16`, `4-17`, and `8-13` pointing to `sprint-change-proposal-2026-11-29.md`, and update `last_updated` after applying the approved edits.
@@ -511,7 +513,7 @@ The [November 29 sprint change proposal](../planning-artifacts/sprint-change-pro
   2. **Platform Hosted Maintainer & EventStore 3.21 / 3.19 Owner (Epic 4 delivery):** Execute Story 4.16 against Story 4.5's Dapr candidate lock (`eng/helm-qualification/dapr-1.19.2.json`) + Builds + Stories 4.14–4.15; execute Story 4.17 Phase A (Kafka-only 12-vector qualification on EventStore 3.21's versioned lock + Platform candidate config + Story 4.5 runtime parity) and Phase B (staging broker proof consuming 4.16); converge exact constituent digests and EventStore's AD-26 ratification PR into Story 4.9's ratified `ProductionProfileV2` / `deploy/dapr/production-profile.yaml` before Story 4.22.
   3. **Memories & Platform Maintainers (Epic 8 / G2 delivery):** Deliver Memories' automated AD-9 adapter-boundary containment test suite, remove `memories-redis-coordination` from `hexalith.module-manifest.v2.json` after completing Redis-to-Dapr migration, verify hosted secret/component binding parity, and produce Story 8.13's release-bound G2 conformance record consumed by Story 8.19.
 - **Success Criteria:**
-  - All three November 29 readiness gate findings (`IR-2026-11-29-1`, `IR-2026-11-29-2`, `IR-2026-11-29-3`) are resolved across `epics.md`, `ARCHITECTURE-SPINE.md`, `sequencing.md`, `sprint-change-proposal-2026-11-26-kafka-only.md`, `story-4-17-next-candidate-intake.md`, `spec-4-9-...md`, `epic-4-context.md`, and `sprint-status.yaml`.
+  - All three November 29 readiness gate findings (`IR-2026-11-29-1`, `IR-2026-11-29-2`, `IR-2026-11-29-3`) are resolved across `../archive-v6/epics.md`, `ARCHITECTURE-SPINE.md`, `sequencing.md`, `../sprint-change-proposal-2026-11-26-kafka-only/sprint-change-proposal-2026-11-26-kafka-only.md`, `story-4-17-next-candidate-intake.md`, `spec-4-9-...md`, `epic-4-context.md`, and `sprint-status.yaml`.
   - All hash-locked historical artifacts (`ad26-preparation/*`, `hosted-profile-binding-v2.md`, `hosted-profile-v2-adoption.json`, `spec-4-9` frozen intent block) remain unmodified.
   - No circular dependency remains between Stories 4.5, 4.9, 4.16, 4.17, and 4.22, and every pre-ratification candidate input names its exact artifact and supplier.
   - Story 8.13 and Story 8.19 explicitly define the exact G2 Memories AD-9 adapter-boundary checks and required release-bound evidence.
@@ -523,14 +525,14 @@ The [November 29 sprint change proposal](../planning-artifacts/sprint-change-pro
 
 - **2026-11-29 — Approval & Application:** Owner approved this Sprint Change Proposal in **Batch** mode and directed immediate application of all proposed planning edits (`E-1`–`E-8`, `A-1`, `S-1`, `H-1`–`H-4`).
 - **Artifacts updated:**
-  - `_bmad-output/planning-artifacts/epics.md` (External Prerequisites Register L678 & L688, Epic 4 notes, Epic 8 prerequisites, Stories 4.9, 4.16, 4.17, 4.22, 8.13, 8.19)
-  - `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (`Owned work` rows for Shared runtime/profile evidence and G2 Memories conformance)
-  - `_bmad-output/specs/spec-platform/sequencing.md` (G2 Memories conformance row and First staging deployment row)
-  - `_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-26-kafka-only.md` (AD-26 approval path reconciliation)
+  - `_bmad-output/initiative-platform/archive-v6/epics.md` (External Prerequisites Register L678 & L688, Epic 4 notes, Epic 8 prerequisites, Stories 4.9, 4.16, 4.17, 4.22, 8.13, 8.19)
+  - `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md` (`Owned work` rows for Shared runtime/profile evidence and G2 Memories conformance)
+  - `_bmad-output/initiative-platform/spec-platform/sequencing.md` (G2 Memories conformance row and First staging deployment row)
+  - `_bmad-output/initiative-platform/sprint-change-proposal-2026-11-26-kafka-only/sprint-change-proposal-2026-11-26-kafka-only.md` (AD-26 approval path reconciliation)
   - `docs/implementation/story-4-17-next-candidate-intake.md` (AD-26 reconciliation and Phase A / Phase B pre-ratification candidate inputs & suppliers)
-  - `_bmad-output/implementation-artifacts/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md` (non-frozen handoff section, task, and verification line)
-  - `_bmad-output/implementation-artifacts/epic-4-context.md` (Runtime and Cross-Story Dependencies)
-  - `_bmad-output/implementation-artifacts/sprint-status.yaml` (reconciliation comments on `4-9`, `4-16`, `4-17`, `8-13` and `last_updated` refresh; all 12 epics / 151 story keys and statuses preserved)
+  - `_bmad-output/initiative-platform/archive-v6/spec-4-9-ratify-the-hosted-runtime-and-identity-event-contracts.md` (non-frozen handoff section, task, and verification line)
+  - `_bmad-output/initiative-platform/archive-v6/epic-4-context.md` (Runtime and Cross-Story Dependencies)
+  - `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` (reconciliation comments on `4-9`, `4-16`, `4-17`, `8-13` and `last_updated` refresh; all 12 epics / 151 story keys and statuses preserved)
 - **Verification passed:**
   - `sprint-status.yaml` YAML validation: **12 epics, 151 stories** (`39 done`, `12 in-progress`, `100 backlog`).
   - Hash-locked historical artifacts preserved byte-for-byte: `docs/contracts/hosted-profile-binding-v2.md` (`00bc3998...`), `spec-4-9` `<frozen-after-approval>` block (`23aac5a3...`), and all 7 files bound by `docs/contracts/ad26-preparation/design-approval.json`.

@@ -7,7 +7,7 @@
 - **Since the last run:** The 2026-09-27 update closed most earlier findings (reviewers confirmed the composed host, binding classes, rollback sets, separate executors, off-site monitor and per-environment data isolation), but the later AD-11 amendment regressed memlog V-48's deploy/route prohibition without a memlog entry, and the final PRD's deputy, synthetic-admission and timing changes were never carried. The added security, operability and brownfield lenses and the live-cluster checks surfaced the Builds-runner overlap, hardcoded Dapr names, DR-sequence gaps and trust-root findings.
 - **Lint:** `lint_spine.py` returned ok=true with 0 findings.
 
-Subject: [ARCHITECTURE-SPINE.md](../../ARCHITECTURE-SPINE.md) (status final, updated 2026-09-27, 15 ADs). 64 clusters merged from 154 source IDs (127 findings from 8 lenses plus 27 prior-run items still open). Clusters: 27 high, 30 medium, 7 low, no critical. Dispositions: 38 autofix, 24 discuss, 1 defer, 1 ignore. Machine-readable data: [findings.json](findings.json).
+Subject: [ARCHITECTURE-SPINE.md](../../architecture-platform-2026-09-27.md) (status final, updated 2026-09-27, 15 ADs). 64 clusters merged from 154 source IDs (127 findings from 8 lenses plus 27 prior-run items still open). Clusters: 27 high, 30 medium, 7 low, no critical. Dispositions: 38 autofix, 24 discuss, 1 defer, 1 ignore. Machine-readable data: [findings.json](findings.json).
 
 ## Lenses
 

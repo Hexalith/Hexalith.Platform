@@ -4,7 +4,7 @@
 
 Reviewed 2026-11-19T13:11:28+01:00 at Platform revision `cb57dd4f`.
 
-[Product requirements](../prd.md) · [PRD addendum](../addendum.md) · [BMAD quality rubric](../../../../../.agents/skills/bmad-prd/assets/prd-validation-checklist.md)
+[Product requirements](../prd-platform-2026-09-27.md) · [PRD addendum](../addendum.md) · [BMAD quality rubric](../../../../.agents/skills/bmad-prd/assets/prd-validation-checklist.md)
 
 ## Overall verdict
 
@@ -12,7 +12,7 @@ The seven-module scope, developer workflows and recovery objectives are well def
 
 The November 18 changes are present in FR-4 and the execution clarification. Story 2.8’s recorded CI runs count toward runner lifecycle qualification under their original identities. A new candidate merge or release decision still needs its own qualifying run. The Story 2.10 execution spec contains older instructions that obscure this distinction.
 
-[Platform brief](../../../briefs/brief-platform-2026-09-27/brief.md) · [September findings and resolutions](../update-2026-09-28/update-summary.md) · [November 18 approved correction](../../../sprint-change-proposal-2026-11-18.md)
+[Platform brief](../../brief-platform-2026-09-27/brief-platform-2026-09-27.md) · [September findings and resolutions](../update-2026-09-28/update-summary.md) · [November 18 approved correction](../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md)
 
 ## Dimension verdicts
 
@@ -42,7 +42,7 @@ The addendum says the pre-production support exception lasts “until G1.” The
 
 **Suggested change.** Mark the waiver superseded in the risk entry. State the accepted order there: retire KubeSphere, complete the supported Kubernetes upgrade, qualify private Rancher management, then start staging.
 
-[Addendum, lines 370, 408 and 412](../addendum.md) · [PRD, line 414](../prd.md) · [October 1 decision, line 269](../../../sprint-change-proposal-2026-10-01.md) · [Architecture, lines 262 and 536](../../../architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md)
+[Addendum, lines 370, 408 and 412](../addendum.md) · [PRD, line 414](../prd-platform-2026-09-27.md) · [October 1 decision, line 269](../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md) · [Architecture, lines 262 and 536](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md)
 
 #### SM-5 can reject a permitted release on healthy production
 
@@ -52,7 +52,7 @@ SM-5 calls for “refusal of approval when production is neither empty nor degra
 
 **Suggested change.** Test the two cases on the same healthy baseline. Refuse a request invoking the empty/degraded exception. Accept an otherwise eligible pre-G3 or incompatible release under its own approval rules. List both authorized ways to clear a stop, including the verified attempt that can clear only the stop the Administrator observed.
 
-[PRD, lines 50, 181, 230, 235–241, 384–385 and 394](../prd.md) · [Acceptance criteria, line 104](../../../../specs/spec-platform/acceptance-criteria.md)
+[PRD, lines 50, 181, 230, 235–241, 384–385 and 394](../prd-platform-2026-09-27.md) · [Acceptance criteria, line 104](../../spec-platform/acceptance-criteria.md)
 
 #### The CI handoff reopens the choice of commit that qualifies a merge
 
@@ -62,7 +62,7 @@ The handoff asks owners to define “pull-request head or merge result,” evide
 
 **Suggested change.** Link policy v1 from FR-4 and the handoff row. Record these choices as settled and leave tool adoption, enforcement and integration qualification with Platform and Builds.
 
-[PRD, lines 125–126, 137, 161, 411 and 420](../prd.md) · [Candidate policy v1, lines 28–43, 79–84 and 244–246](../../../../../docs/contracts/candidate-and-attachment-policy-v1.md)
+[PRD, lines 125–126, 137, 161, 411 and 420](../prd-platform-2026-09-27.md) · [Candidate policy v1, lines 28–43, 79–84 and 244–246](../../../../docs/contracts/candidate-and-attachment-policy-v1.md)
 
 ### Medium (3)
 
@@ -74,7 +74,7 @@ The PRD routes staging reruns, evidence age, changes to required checks and infr
 
 **Suggested change.** Link the two policies in the applicable handoff rows. Retain outstanding implementation, testing and operator evidence against each policy and identify any genuinely open bound separately.
 
-[PRD, lines 179, 407–409 and 415–416](../prd.md) · [Staging policy v1, lines 76–96, 100–137 and 186–204](../../../../../docs/contracts/staging-evidence-policy-v1.md) · [Infrastructure currency policy v1, lines 50–134](../../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md)
+[PRD, lines 179, 407–409 and 415–416](../prd-platform-2026-09-27.md) · [Staging policy v1, lines 76–96, 100–137 and 186–204](../../../../docs/contracts/staging-evidence-policy-v1.md) · [Infrastructure currency policy v1, lines 50–134](../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md)
 
 #### Story 2.10 still directs engineers to repeat superseded hosted work
 
@@ -84,7 +84,7 @@ FR-4 and the approved epic accept the always-run cleanup record on disposable ho
 
 **Suggested change.** Point the execution spec to the November 18 scope. Keep the historical runs under their original identities. Run reference scenarios locally and use normal Parties CI success and failure with cleanup under the declared dependencies. Reserve the fresh-run rule for new candidate merge or release decisions.
 
-[PRD, lines 145–149 and 161](../prd.md) · [Story 2.10 execution spec, lines 46, 68, 72 and 634–636](../../../../implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md) · [Epics, lines 1503 and 1560–1567](../../../epics.md) · [November 18 decision, lines 37–41 and 99–108](../../../sprint-change-proposal-2026-11-18.md)
+[PRD, lines 145–149 and 161](../prd-platform-2026-09-27.md) · [Story 2.10 execution spec, lines 46, 68, 72 and 634–636](../../tickets/epic-test-modules-against-real-services-locally-and-in-ci/tickets/story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md) · [Epics, lines 1503 and 1560–1567](../../archive-v6/epics.md) · [November 18 decision, lines 37–41 and 99–108](../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md)
 
 #### The handoff lists completed specification work as a prerequisite
 
@@ -94,7 +94,7 @@ The PRD tells spec owners to synchronize recovery and deployment wording before 
 
 **Suggested change.** Replace the spec-owner prerequisite with a link to the completed reconciliation. Identify the remaining upstream documentation work and preserve the separate implementation and qualification gates.
 
-[PRD, line 422](../prd.md) · [Specification sequencing, lines 221–227](../../../../specs/spec-platform/sequencing.md)
+[PRD, line 422](../prd-platform-2026-09-27.md) · [Specification sequencing, lines 221–227](../../spec-platform/sequencing.md)
 
 ### Low (1)
 
@@ -106,7 +106,7 @@ The frontmatter dates this revision November 8. The hosted cleanup rule and the 
 
 **Suggested change.** Date the existing content through November 18 and link the November amendment in the revision summary. Use the actual edit date for any subsequent update.
 
-[PRD, lines 5, 12, 16, 148 and 161](../prd.md) · [November 18 decision, lines 7 and 118–133](../../../sprint-change-proposal-2026-11-18.md)
+[PRD, lines 5, 12, 16, 148 and 161](../prd-platform-2026-09-27.md) · [November 18 decision, lines 7 and 118–133](../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md)
 
 ## Mechanical notes
 

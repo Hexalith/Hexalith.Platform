@@ -4,7 +4,7 @@
 
 **Pass for downstream product and implementation planning, with one medium clarification.** The PRD makes the internal platform's scope, authority, gates and acceptance outcomes concrete, while the addendum preserves the accepted trade-offs and selected architecture without claiming deployed capability. One addendum qualification row should distinguish controls needed for every production attempt from the later G3 automation rehearsal, so an approved pre-G3 release cannot treat its common controls as optional.
 
-Reviewed the complete current [PRD](../prd.md) and [addendum](../addendum.md) against all seven dimensions of the installed PRD quality rubric. Stakes: internal platform feeding architecture and implementation stories. Severity counts: **0 critical, 0 high, 1 medium, 0 low**. No main document was edited by this review.
+Reviewed the complete current [PRD](../prd-platform-2026-09-27.md) and [addendum](../addendum.md) against all seven dimensions of the installed PRD quality rubric. Stakes: internal platform feeding architecture and implementation stories. Severity counts: **0 critical, 0 high, 1 medium, 0 low**. No main document was edited by this review.
 
 ## Decision-readiness — strong
 

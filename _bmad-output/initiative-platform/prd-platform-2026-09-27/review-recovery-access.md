@@ -1,6 +1,6 @@
 # Focused PRD review: recovery and environment access
 
-Reviewed: 2026-09-27. Scope: `prd.md` and `addendum.md`; the decision log was consulted to confirm the adopted recovery policy and shared Keycloak requirement. This is a requirements review, not an implementation or infrastructure validation.
+Reviewed: 2026-09-27. Scope: `prd-platform-2026-09-27.md` and `addendum.md`; the decision log was consulted to confirm the adopted recovery policy and shared Keycloak requirement. This is a requirements review, not an implementation or infrastructure validation.
 
 ## Verdict
 
@@ -10,7 +10,7 @@ Finding counts: **0 critical, 1 high, 3 medium, 0 low**. Findings R1–R3 are co
 
 ## R1 — High: acceptance can pass without demonstrating successful rollback
 
-**Location:** `prd.md`, Success measures, SM-5 (line 294 in reviewed draft); FR-8 (lines 178–185).
+**Location:** `prd-platform-2026-09-27.md`, Success measures, SM-5 (line 294 in reviewed draft); FR-8 (lines 178–185).
 
 SM-5 currently permits a controlled deployment-failure rehearsal to show “verified recovery or an accurate failed/unverified result.” An implementation that attempts rollback but never successfully restores the previous release could therefore satisfy the stated acceptance measure by accurately reporting every failure. Correct failure reporting is necessary, but does not demonstrate the promised automatic rollback capability.
 
@@ -20,7 +20,7 @@ SM-5 currently permits a controlled deployment-failure rehearsal to show “veri
 
 ## R2 — Medium: rollback verification can be read as requiring the failed release's new smoke suite
 
-**Location:** `prd.md`, FR-8 second testable consequence (line 183); `addendum.md`, Production rollback policy and rationale → Recovery and its limits, second bullet.
+**Location:** `prd-platform-2026-09-27.md`, FR-8 second testable consequence (line 183); `addendum.md`, Production rollback policy and rationale → Recovery and its limits, second bullet.
 
 Recovery requires the “same” production-safe smoke tests used for deployment verification. Read literally, a smoke check for a feature or module introduced by the failed release must also pass after restoring a previous release that does not provide that feature. This can report a correct rollback as failed and leave the required verification behavior ambiguous.
 
@@ -30,7 +30,7 @@ Recovery requires the “same” production-safe smoke tests used for deployment
 
 ## R3 — Medium: missing check definitions are not explicitly a closed gate
 
-**Location:** `prd.md`, FR-6 testable consequences and closing paragraph (lines 149–155), FR-7 smoke-test ownership (line 167), and SM-C1 (line 299).
+**Location:** `prd-platform-2026-09-27.md`, FR-6 testable consequences and closing paragraph (lines 149–155), FR-7 smoke-test ownership (line 167), and SM-C1 (line 299).
 
 The document blocks absent results for required tests and requires modules to supply flow lists at enrollment. It does not explicitly say what happens if the required-test declaration itself is missing, unreadable, or not discovered. An implementation could accidentally produce an empty required set and consider all required checks passing without ever obtaining the module's declaration. This affects both staging E2E eligibility and the production smoke suite.
 
@@ -40,7 +40,7 @@ The document blocks absent results for required tests and requires modules to su
 
 ## R4 — Medium: the recovery handoff does not explicitly cover the required shared identity dependency
 
-**Location:** `prd.md`, FR-9 backup coverage and restore verification (lines 199–204), NFR-2 (lines 262–271), and downstream recovery work (line 316); `addendum.md`, Disaster recovery approach → Selected approach and operational scope; Hosted architecture questions.
+**Location:** `prd-platform-2026-09-27.md`, FR-9 backup coverage and restore verification (lines 199–204), NFR-2 (lines 262–271), and downstream recovery work (line 316); `addendum.md`, Disaster recovery approach → Selected approach and operational scope; Hosted architecture questions.
 
 The existing shared Keycloak server is required for access and resides on the designated Kubernetes installation. Backup inventory is assigned to deployed modules, while the recovery handoff lists topology/storage/backup/capacity without explicitly assigning recovery coverage for shared supporting services. Recovering application data within four hours is insufficient if the failed infrastructure also hosted the identity service and there is no usable way to restore authorized access. Production authorization must also remain isolated after the recovery procedure restores configuration or identity state.
 

@@ -6,10 +6,10 @@ Date: 2026-09-27. Scope: read-only reconciliation of product documents against a
 
 ## Inputs and precedence
 
-- [Current PRD](../prd.md) and [supporting addendum](../addendum.md).
-- [Accepted architecture spine](../../../architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md), final update, AD-1 through AD-15.
-- [Architecture decision log](../../../architecture/architecture-platform-2026-09-27/.memlog.md), especially accepted update themes and final gate decisions at lines 173–203.
-- [Architecture update gate](../../../architecture/architecture-platform-2026-09-27/reviews/update-2026-09-27/gate-summary.md): document handoff PASS, explicitly distinct from production qualification.
+- [Current PRD](../prd-platform-2026-09-27.md) and [supporting addendum](../addendum.md).
+- [Accepted architecture spine](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md), final update, AD-1 through AD-15.
+- [Architecture decision log](../../architecture-platform-2026-09-27/.memlog.md), especially accepted update themes and final gate decisions at lines 173–203.
+- [Architecture update gate](../../architecture-platform-2026-09-27/reviews/update-2026-09-27/gate-summary.md): document handoff PASS, explicitly distinct from production qualification.
 - [PRD decision log](../.memlog.md): later explicit user choices for deputy authority and RTO response coverage govern older source wording.
 
 The latest accepted spine governs its older exploratory log entries. In particular, the final named Memories adapters supersede the earlier FalkorDB-only exception; executor/target enforcement on GitHub Free supersedes earlier reliance on private GitHub Environments; and the off-site monitor plus hourly dead-man check supersedes GitHub scheduling as the primary monitor. The update uses these final decisions rather than combining incompatible historical alternatives.

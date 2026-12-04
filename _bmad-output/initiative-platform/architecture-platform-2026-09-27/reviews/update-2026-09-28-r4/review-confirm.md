@@ -2,7 +2,7 @@
 
 **Verdict: PASS. Remaining findings: 0 Critical, 0 High, 0 Medium, 0 Low.** ADV4-1/2, RB4-1/2 and REC4-1 are closed. CF3-1–4 remain closed, and the finalized PRD adoption items P1–P5 are present. No new policy choice is required.
 
-Reviewed 2026-09-28 against the 505-line `../../ARCHITECTURE-SPINE.md`, SHA-256 `d3b935c693c23044492dd48a7187b82b2f413772375d0e18211f26519926d501`. This snapshot includes the recovery-point coverage correction and the final prose reflow. References use stable section and row names.
+Reviewed 2026-09-28 against the 505-line `../../architecture-platform-2026-09-27.md`, SHA-256 `d3b935c693c23044492dd48a7187b82b2f413772375d0e18211f26519926d501`. This snapshot includes the recovery-point coverage correction and the final prose reflow. References use stable section and row names.
 
 Scope: the named run-4 findings, run-3 confirmation corrections and PRD reconciliation P1–P5. No unrelated review scope was added. Only this confirmation report was written; no spine, decision log, code or runtime was changed.
 

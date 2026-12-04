@@ -1,6 +1,6 @@
 # Recovery and access review
 
-Date: 2026-09-27. Reviewed the current [PRD](../prd.md) and [supporting addendum](../addendum.md) against the user's selected deputy authority, RTO coverage policy and all-checks review request.
+Date: 2026-09-27. Reviewed the current [PRD](../prd-platform-2026-09-27.md) and [supporting addendum](../addendum.md) against the user's selected deputy authority, RTO coverage policy and all-checks review request.
 
 **Verdict: PASS for document handoff.** No actionable critical, high, medium or low findings were identified in this review. The requirements distinguish application recovery, disaster recovery, production access and promotion authority, and give the named edge cases a testable outcome. Implementation qualification remains required; this review is not production authorization or evidence of a passed runtime test.
 

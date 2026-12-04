@@ -4,7 +4,7 @@ Date: 2026-09-27
 
 Verdict: **PASS with one minor evidence clarification.** The spine retains the Platform MVP, all twelve functional requirements and all three non-functional outcomes. No blocking conflict was found. Two wording findings were corrected by the parent agent during reconciliation and verified below. This is document reconciliation, not implementation or production-readiness verification.
 
-Reviewed inputs: [architecture spine](../ARCHITECTURE-SPINE.md), [authoritative Platform PRD](../../../prds/prd-platform-2026-09-27/prd.md), and [supporting addendum](../../../prds/prd-platform-2026-09-27/addendum.md). The user's adoption of the twelve decisions and explicit override of Folders' stronger operational requirements take precedence. Those decisions were not reopened.
+Reviewed inputs: [architecture spine](../architecture-platform-2026-09-27.md), [authoritative Platform PRD](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md), and [supporting addendum](../../prd-platform-2026-09-27/addendum.md). The user's adoption of the twelve decisions and explicit override of Folders' stronger operational requirements take precedence. Those decisions were not reopened.
 
 ## Findings
 

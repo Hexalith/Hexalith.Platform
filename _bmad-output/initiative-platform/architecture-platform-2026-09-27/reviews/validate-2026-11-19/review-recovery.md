@@ -2,7 +2,7 @@
 
 Reviewed the initiative architecture at Platform commit `54d90be3` on 19 November 2026. The release gate needs revision before Platform and Builds can implement it independently. Three high-severity findings affect admission or staging restore and one medium finding affects ordinary compatible releases.
 
-In the citations below, “spine” refers to the initiative’s `ARCHITECTURE-SPINE.md`. “PRD” refers to `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`. Contract paths are relative to the repository root.
+In the citations below, “spine” refers to the initiative’s `ARCHITECTURE-SPINE.md`. “PRD” refers to `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`. Contract paths are relative to the repository root.
 
 ## High — The spine leaves an adopted scan threshold open
 
@@ -24,7 +24,7 @@ The spine describes a reset ahead of a later candidate when the baseline cannot 
 
 ## Medium — A compatible candidate with no new idempotent command lacks a rehearsal case
 
-NFR-1 requires exercise of a newly introduced idempotent command “where applicable.” Both the spine and policy require at least one candidate-new command for the baseline-compatible branch. The epic’s acceptance criterion repeats it. A UI-only patch can generate normal state and events and demonstrate that the baseline reads them, yet introduce no new command type. One team can mark that subcheck inapplicable and another can refuse the same compatible release. Evidence: PRD line 349; spine line 315; `docs/contracts/staging-evidence-policy-v1.md` lines 317–325; `_bmad-output/planning-artifacts/epics.md` lines 3056–3058.
+NFR-1 requires exercise of a newly introduced idempotent command “where applicable.” Both the spine and policy require at least one candidate-new command for the baseline-compatible branch. The epic’s acceptance criterion repeats it. A UI-only patch can generate normal state and events and demonstrate that the baseline reads them, yet introduce no new command type. One team can mark that subcheck inapplicable and another can refuse the same compatible release. Evidence: PRD line 349; spine line 315; `docs/contracts/staging-evidence-policy-v1.md` lines 317–325; `_bmad-output/initiative-platform/archive-v6/epics.md` lines 3056–3058.
 
 **Disposition.** Ask the policy owners whether “new” means a newly introduced command type or a new command invocation. Define evidence for a release introducing no such type and retain the baseline-readability proof. If this changes the fixed v1 rule, publish and adopt a successor.
 

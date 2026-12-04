@@ -2,7 +2,7 @@
 
 **PASS.** The approved migration slice is reconciled across the PRD/addendum, spine, spec, epics, current stories and operational handoff. No unresolved migration-specific review finding remains. This is a planning/consistency gate, not live migration or operational qualification evidence.
 
-Administrator approved the [complete proposal](../../../../sprint-change-proposal-2026-10-01.md) with “I approve.” The existing spine was amended through the architecture update workflow, preserving AD-1 through AD-15. The scope was the approved replacement, not a new platform architecture or workload distribution.
+Administrator approved the [complete proposal](../../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md) with “I approve.” The existing spine was amended through the architecture update workflow, preserving AD-1 through AD-15. The scope was the approved replacement, not a new platform architecture or workload distribution.
 
 | Independent lens and input reconciliation | Result |
 | --- | --- |
@@ -25,4 +25,4 @@ These clarify already approved preservation, authority, version/procedure qualif
 
 The architecture linter reports zero findings. Markdown links/fences/whitespace, canonical heading/story IDs, criterion placement, YAML parsing and dependency consistency pass. Every previous sprint status is preserved; exactly three backlog entries are added. Existing signed continuation evidence and the exact hashed maintenance proposal remain byte-for-byte intact. Removing only the approved dependency/addendum from active 4.1, and the approved README append, reproduces their earlier content byte-for-byte.
 
-The [migration spec](../../../../../specs/spec-kubesphere-to-rancher/SPEC.md), three scoped implementation inputs and [operator package](../../../../../../eng/cluster-management/README.md) provide PO/Developer/Administrator/QA handoff. Next is Story 4.26 qualification. Exact pins, resource allowlists, private endpoint/authentication, capacity and live acceptance outcomes remain that implementation work. No cluster operation was run for this planning update.
+The [migration spec](../../../spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md), three scoped implementation inputs and [operator package](../../../../../eng/cluster-management/README.md) provide PO/Developer/Administrator/QA handoff. Next is Story 4.26 qualification. Exact pins, resource allowlists, private endpoint/authentication, capacity and live acceptance outcomes remain that implementation work. No cluster operation was run for this planning update.

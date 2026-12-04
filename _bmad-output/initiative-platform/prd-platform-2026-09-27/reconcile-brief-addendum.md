@@ -7,7 +7,7 @@ source: ../../briefs/brief-platform-2026-09-27/addendum.md
 
 # Brief addendum reconciliation
 
-Compared the original [brief addendum](../../briefs/brief-platform-2026-09-27/addendum.md) with the current [PRD](prd.md), [PRD addendum](addendum.md), and accepted decisions in the PRD workspace's `.memlog.md`. This review checks preservation of source intent and constraints; it does not verify repository or deployment readiness.
+Compared the original [brief addendum](../brief-platform-2026-09-27/addendum.md) with the current [PRD](prd-platform-2026-09-27.md), [PRD addendum](addendum.md), and accepted decisions in the PRD workspace's `.memlog.md`. This review checks preservation of source intent and constraints; it does not verify repository or deployment readiness.
 
 ## Result
 

@@ -1,6 +1,6 @@
 # Validation Report — Hexalith Platform
 
-- **PRD:** `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`
+- **PRD:** `_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`
 - **Rubric:** `.agents/skills/bmad-prd/assets/prd-validation-checklist.md`
 - **Run at:** 2026-09-28T09:05:23.726568+00:00
 - **Grade:** Fair
@@ -14,7 +14,7 @@ The recovery and access review changes the consolidated gate: two high-priority 
 
 Three medium findings remain: CI integration evidence does not explicitly bind the exercised module artifact to the candidate source revision; accepted attachment does not define the outcome when the environment owner finishes; and the addendum still describes obsolete operations-repository writer and deputy controls. The consolidated grade is Fair because of the two high findings. All seven rubric dimensions are strong when the PRD is assessed for internal coherence.
 
-This validation assesses requirements and their consistency with the inspected architecture snapshot. It does not establish production qualification. PRD and addendum source text is unchanged. The already modified architecture and its decision log were inspected read-only; their hashes are recorded in validate-2026-09-28/source-snapshot.json. In finding locations, ARCHITECTURE-SPINE.md and architecture .memlog.md refer to _bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/.
+This validation assesses requirements and their consistency with the inspected architecture snapshot. It does not establish production qualification. PRD and addendum source text is unchanged. The already modified architecture and its decision log were inspected read-only; their hashes are recorded in validate-2026-09-28/source-snapshot.json. In finding locations, ARCHITECTURE-SPINE.md and architecture .memlog.md refer to _bmad-output/initiative-platform/architecture-platform-2026-09-27/.
 
 ## Dimension verdicts
 

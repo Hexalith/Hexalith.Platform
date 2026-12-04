@@ -6,7 +6,7 @@ This document exists to help the internal development, operations, and architect
 
 ## Word metrics
 
-Exact command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/prd.md`.
+Exact command: `uv run .agents/skills/bmad-review/scripts/word_metrics.py _bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md`.
 
 Current total: **4,773 words**. The FR-9 body contains **292 words**. The script returned per-heading counts for the entire current document. No arbitrary length target applies.
 

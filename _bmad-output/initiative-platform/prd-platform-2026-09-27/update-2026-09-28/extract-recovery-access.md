@@ -235,7 +235,7 @@ At PRD level, say "the promotion-stop state Administrator observed", "a stop rec
 - **:236:** "GitHub issues in a private notification repository with the operations repository's writer set, raised through an issues-only credential, assigned to Administrator and mentioning the recovery deputy, are the single accepted notification path."
 - **:292:** "deputy hours count toward coverage only after the G2 deputy proof."
 - **:478 (G2 owned work):** "the deputy's identity, minimum permissions, key custody, alert delivery and rehearsed restore and reopen".
-- **:480:** "re-sync `_bmad-output/specs/spec-platform/SPEC.md` and the PRD addendum (tool identity, notification recipients, deputy follow-up) with this spine".
+- **:480:** "re-sync `_bmad-output/initiative-platform/spec-platform/spec-platform.md` and the PRD addendum (tool identity, notification recipients, deputy follow-up) with this spine".
 - **:481:** "Adopt environments, protected branches and runner groups once anyone beyond the named writers gains write or admin on the operations repository."
 - **:487 (accepted risk):** "two named writers of the operations repository, each able to change what executors run".
 - **:458 (owned work):** "set the organization base repository permission to read or none; create the operations and notification repositories with only the named writers."

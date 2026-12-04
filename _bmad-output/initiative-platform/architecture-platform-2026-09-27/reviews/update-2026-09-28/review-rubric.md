@@ -308,7 +308,7 @@
 - **Findings and fixes:**
   - **(a)** "ingress terminates TLS and routes but makes no authorization decision, and no external caller bypasses it to reach pods." Here "it" can bind to the gateway, which would forbid module UI and Tenants BFF routes. Replace "bypasses it" with "bypasses ingress".
   - **(b)** "The contract version is bound in the release record and applied forward-only by Administrator before the attempt that needs it" conflicts with "staging provisioning uses a staging-only management client". Replace with "applied forward-only before the attempt that needs it — in production by Administrator, in staging by the staging management client".
-  - **(c)** "re-sync `specs/spec-platform/SPEC.md`" points to a path that does not exist. The file is `_bmad-output/specs/spec-platform/SPEC.md`.
+  - **(c)** "re-sync `specs/spec-platform/SPEC.md`" points to a path that does not exist. The file is `_bmad-output/initiative-platform/spec-platform/spec-platform.md`.
 - **Failure scenario:** For (a), a small agent treats the UI routes as a bypass and rejects them at admission. For (b), staging realm application is blocked on Administrator.
 - **Disposition:** autofix.
 

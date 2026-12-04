@@ -5,7 +5,7 @@ Reviewed: 2026-10-18. Reviewer scope: the architecture gate's good-spine rubric 
 Artifacts reviewed:
 
 - `docs/implementation/ext-protection-1-custody-design-2026-10-18.md`
-- `_bmad-output/planning-artifacts/architecture/architecture-ext-protection-1-custody-2026-10-18/ARCHITECTURE-SPINE.md`
+- `_bmad-output/initiative-platform/architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md`
 - Input A: `docs/implementation/ext-secrets-1-dek-provider-decision-2026-10-18.md`
 - Input B: `../eventstore/docs/implementation/ext-protection-1-owner-acceptance.md`
 - Supporting sources: actual Platform lifecycle/wrap/authority contracts; EventStore manifest, key, binding and consumption-owner sources; parent Platform architecture AD-6 through AD-12 and its dependency/operating envelope.

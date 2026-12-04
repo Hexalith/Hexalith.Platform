@@ -21,16 +21,16 @@ The reviewed Platform range is `f043a2f242762233091abdaa5bbe1ab777bd0f12..9a43e1
 
 | Evidence | Available and checked scope |
 | --- | --- |
-| Declared intent | `planning-artifacts/epics.md:868-1288`, all 13 `spec-1-*.md` stories, `epic-1-context.md`, Platform architecture spine and PRD |
+| Declared intent | `planning-artifacts/epics.md:868-1288`, all 13 `spec-1-*.md` stories, `../../archive-v6/epic-1-context.md`, Platform architecture spine and PRD |
 | Delivery state | Sprint script: `story_count: 13`, `pending_stories: []`; all 13 story frontmatters also `done`, with no unchecked task boxes. The script's `done_stories` array includes other epics, so only scoped keys/count were used. |
 | Git history | Script evidence: Platform 262 commits, 11 merges/11 measured; Builds 198 commits, 27 merges/12 measured. Non-merge churn and first-parent merge churn are kept separate. Builds side-branch merges are unmeasured; no claim of exhaustive merge-only coverage. |
-| Owning repositories | Exact before/after gitlinks for Builds, EventStore, Memories, Tenants, McpCli and Parties are retained in `evidence/epic-1-retro-2026-10-22/aggregate-measurements.json`. Builds received full script attribution; other owners received targeted primary-file/evidence checks, not whole-history reviews. |
-| Release and runtime records | `evidence/1-10` through `evidence/1-13`, Story 1.9 specification verification records, SM-2 records, per-story review decisions and deferred-work ledger. Latest accepted tool is `4.35.2+4248b8c…`. |
+| Owning repositories | Exact before/after gitlinks for Builds, EventStore, Memories, Tenants, McpCli and Parties are retained in `../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/aggregate-measurements.json`. Builds received full script attribution; other owners received targeted primary-file/evidence checks, not whole-history reviews. |
+| Release and runtime records | `../../../implementation-artifacts/evidence/1-10` through `../../../implementation-artifacts/evidence/1-13`, Story 1.9 specification verification records, SM-2 records, per-story review decisions and deferred-work ledger. Latest accepted tool is `4.35.2+4248b8c…`. |
 | Process evidence | Story implementation/review logs and retained owner decisions exist. Complete original conversation/session logs are not present in the project; process analysis is restricted to explicit retained records. |
 | Prior retrospective | None: Epic 1 is the first epic; no existing retrospective or sprint action list. |
 | Workspace caveat | Preexisting dirty Builds `Props/Directory.Packages.props` is preserved. Current local builds consume that working copy; they are not clean release-source qualification. |
 
-Raw full diffs were staged in a unique temporary directory. Review lenses use bounded Epic 1 code projections (Platform composition/entry/kit/tests and Builds tooling/CLI/schema/tests); concurrent custody, infrastructure and shared Story 5.4 code is excluded except at shared composition boundaries. No claim is made that the entire concurrent range was independently reviewed. Durable script outputs are under `evidence/epic-1-retro-2026-10-22/`.
+Raw full diffs were staged in a unique temporary directory. Review lenses use bounded Epic 1 code projections (Platform composition/entry/kit/tests and Builds tooling/CLI/schema/tests); concurrent custody, infrastructure and shared Story 5.4 code is excluded except at shared composition boundaries. No claim is made that the entire concurrent range was independently reviewed. Durable script outputs are under `../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/`.
 
 
 
@@ -40,7 +40,7 @@ Team discussion was not requested and was skipped. Three independent bmad-review
 
 | Story | Evidence and limits |
 | --- | --- |
-| 1.1 Schema and validation | Current released CLI jointly validates the five real owner declarations with exit 0 (`evidence/epic-1-retro-2026-10-22/joint-manifests.json`). Story spec records schema, semantic and packaged-validator checks. No fresh full Builds schema suite was run here. |
+| 1.1 Schema and validation | Current released CLI jointly validates the five real owner declarations with exit 0 (`../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/joint-manifests.json`). Story spec records schema, semantic and packaged-validator checks. No fresh full Builds schema suite was run here. |
 | 1.2 Catalog authority | Catalog consumption and AppHost pair checks pass in the current Release build (`composition-build.txt`). In-range tools other than the exact pin remain an explicitly accepted compatibility caveat (Story 1.9 spec:79); this is not evidence of universal embedded-catalog parity. |
 | 1.3 Active-root mapping | **Gap F1:** declaration-derived active identity was deferred until 1.5/1.12, but the final resolver still uses the directory name. Binding reproduction fails for the renamed active identity. |
 | 1.4 Platform/package identity | Implemented local identity/range/catalog guards are covered by the story record and current source. Successful full package startup is not claimed: release-provenance refusal is an accepted boundary from 1.6. |
@@ -49,14 +49,14 @@ Team discussion was not requested and was skipped. Three independent bmad-review
 | 1.7 Dapr conventions | Rendered ACL/subscription/component tests execute in the suite. Fresh live security fixture was attempted and timed out at its first permitted invocation; no current live-security pass is claimed. Historical live evidence remains historical. |
 | 1.8 Readiness/debug/diagnostics | Retained real startup, deadline, cleanup and debugger records exist in story evidence. SDK Degraded/HTTP 200 is the owner's defined readiness behavior, not a new failure. Full current-pin startup/debug/edit was not rerun. |
 | 1.9 Accepted release pin | Fresh current CLI prints `4.35.2+4248b8c70cb35ba79fdd7e4dd63049d4c73211a0`. Current suite includes passing pin/range/tag and published-tool kit checks; retained pass-5 publication/empty-cache evidence is in `evidence/1-13/README.md:7-43`. |
-| 1.10 EventStore/Memories | `evidence/1-10/final-verification.json` and `evidence/1-11/memories-pinned-proof.txt` retain readiness/debug/cleanup proof at their recorded pins. These do not qualify every later owner revision. |
-| 1.11 McpCli | `evidence/1-11/pinned-proof.json` and transcript retain offline breakpoint, mapped Debug DLL/PDB and cleanup evidence with 4.34.0. Connected execution remains Epic 3 scope. |
-| 1.12 Parties | Owner-approved integration at Parties `45c033c` is retained (`evidence/1-12/approved-integration.json`). Original live candidates are unreachable and later deltas are annotated; the owner accepted that disposition (spec:73,132). Current kit enrollment still fails, including the real catalog-selector regression F3. |
+| 1.10 EventStore/Memories | `../../../implementation-artifacts/evidence/1-10/final-verification.json` and `../../../implementation-artifacts/evidence/1-11/memories-pinned-proof.txt` retain readiness/debug/cleanup proof at their recorded pins. These do not qualify every later owner revision. |
+| 1.11 McpCli | `../../../implementation-artifacts/evidence/1-11/pinned-proof.json` and transcript retain offline breakpoint, mapped Debug DLL/PDB and cleanup evidence with 4.34.0. Connected execution remains Epic 3 scope. |
+| 1.12 Parties | Owner-approved integration at Parties `45c033c` is retained (`../../../implementation-artifacts/evidence/1-12/approved-integration.json`). Original live candidates are unreachable and later deltas are annotated; the owner accepted that disposition (spec:73,132). Current kit enrollment still fails, including the real catalog-selector regression F3. |
 | 1.13 Enrollment kit | Published 4.35.2 restore/static acceptance and five kit tests pass. **Gap F2:** following the guide does not register a new owner's executable binding before the run/debug recipe. Static PASS does not prove SM-2; template human gates correctly stay pending. |
 
 ## Findings
 
-Each finding has an instance disposition and a prevention disposition. Prior deferred findings are carried by reference; the retrospective does not append duplicate entries to `deferred-work.md`.
+Each finding has an instance disposition and a prevention disposition. Prior deferred findings are carried by reference; the retrospective does not append duplicate entries to `../../deferred-work.md`.
 
 ### Architecture delta and spec reconciliation
 
@@ -74,7 +74,7 @@ The explicit Story 1.3 decision deferred declared identity until Stories 1.5/1.1
 - **Prevention:** follow the published guide from a module absent from the default binding table before calling the kit complete. This proposes a documentation/contract reconciliation; it does not automatically expand the declaration schema or add domain code to Platform.
 - **Provenance:** adversarial lens, rechecked against the actual default caller and binding failure branch.
 
-**F3 — The reference module's catalog fallback returned after adoption.** Current Parties `Directory.Packages.props:6-13` has file-existence-selected direct/sibling/ancestor Builds imports. The exact released 4.35.2 CLI now reports a failing `dependency-selectors` row for this file (`evidence/epic-1-retro-2026-10-22/current-parties-adoption.json`). Git status and the checked declaration/build-file hashes were unchanged (`current-parties-adoption-check.json`). This confirms the existing true-positive finding in `deferred-work.md:993-998` and the pass-5 release evidence (`evidence/1-13/README.md:31-36`). Other adoption failures from intentionally uninitialized nested references, historical code/evidence and pending inventory are not treated as new regressions or permission to initialize nested submodules.
+**F3 — The reference module's catalog fallback returned after adoption.** Current Parties `Directory.Packages.props:6-13` has file-existence-selected direct/sibling/ancestor Builds imports. The exact released 4.35.2 CLI now reports a failing `dependency-selectors` row for this file (`../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/current-parties-adoption.json`). Git status and the checked declaration/build-file hashes were unchanged (`current-parties-adoption-check.json`). This confirms the existing true-positive finding in `deferred-work.md:993-998` and the pass-5 release evidence (`evidence/1-13/README.md:31-36`). Other adoption failures from intentionally uninitialized nested references, historical code/evidence and pending inventory are not treated as new regressions or permission to initialize nested submodules.
 
 - **Instance: defer to the Parties owner's already-recorded enrollment work, tracked by A3.** Restore tool-mapped catalog authority in a way compatible with ordinary owner release CI, then gate the actual reference checkout's relevant adoption rows.
 - **Prevention:** test the real pinned consumer as well as a synthetic kit fixture after owner build-file changes. Historical approval of the 1.12 integration does not mean the later enrollment validator passed.
@@ -88,7 +88,7 @@ The explicit Story 1.3 decision deferred declared identity until Stories 1.5/1.1
 
 ### Verification gaps and delivery process
 
-**F4 — Broad verification still stops before several intended assertions.** The current Release composition suite runs 223 cases: 206 pass, 10 fail, 7 opt-in cases skip (`evidence/epic-1-retro-2026-10-22/composition-tests.txt`, final summary). All ten failure names are in the retained Story 1.10 failure set; no new failing case name was introduced in this run (`verification-summary.json`; `evidence/1-10/failure-membership-final.txt`). Matching names is not proof of an unchanged root cause. Current diagnostics show the production release-snapshot guard refusing old EventStore 3.120.0 provenance against catalog 3.126.1; other fixture failures encounter missing executable entries or an earlier validation error before the intended assertion.
+**F4 — Broad verification still stops before several intended assertions.** The current Release composition suite runs 223 cases: 206 pass, 10 fail, 7 opt-in cases skip (`../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/composition-tests.txt`, final summary). All ten failure names are in the retained Story 1.10 failure set; no new failing case name was introduced in this run (`verification-summary.json`; `../../../implementation-artifacts/evidence/1-10/failure-membership-final.txt`). Matching names is not proof of an unchanged root cause. Current diagnostics show the production release-snapshot guard refusing old EventStore 3.120.0 provenance against catalog 3.126.1; other fixture failures encounter missing executable entries or an earlier validation error before the intended assertion.
 
 The reference declaration script exits 1 at `scripts/test-reference-module-declarations.py:698`: its extra-secrets policy fixture unexpectedly produces public HXP020 `tests[0].entry` diagnostics. Earlier printed PASS rows do not establish that the remaining negative matrix executed (`reference-declarations.txt`, final traceback).
 
@@ -96,7 +96,7 @@ The reference declaration script exits 1 at `scripts/test-reference-module-decla
 - **Prevention:** a focused passing adoption class must report the unresolved broad gate; Story 2.8 should consume a meaningful Platform integration result rather than inheriting perpetual known failures.
 - **Provenance:** fresh execution plus historical comparison and primary fixture assertion.
 
-**F5 — Source integration and runtime evidence can move apart across repositories.** The 1.12 evidence explicitly identifies unavailable pre-rebase proof revisions and two runtime changes after the original live run (`evidence/1-12/README.md:16-43`; spec-1-12:73). The owner chose to annotate those candidates and deltas instead of rerunning the required 4.34.0 combination; that accepted historical decision is preserved. Later SM-2 evidence uses 4.35.0 and pending module-owner acceptance. The 4.35.2 release changes catalog package versions relative to prior tools (`evidence/1-13/pass-5/release/runtime-input-comparison.json`); fresh static validation is not a new full runtime qualification. Release gitlink drift and rollback are directly documented (`evidence/1-13/README.md:45-70`). These records support a provenance lesson, not an invented explanation of what any session intended.
+**F5 — Source integration and runtime evidence can move apart across repositories.** The 1.12 evidence explicitly identifies unavailable pre-rebase proof revisions and two runtime changes after the original live run (`evidence/1-12/README.md:16-43`; spec-1-12:73). The owner chose to annotate those candidates and deltas instead of rerunning the required 4.34.0 combination; that accepted historical decision is preserved. Later SM-2 evidence uses 4.35.0 and pending module-owner acceptance. The 4.35.2 release changes catalog package versions relative to prior tools (`../../../implementation-artifacts/evidence/1-13/pass-5/release/runtime-input-comparison.json`); fresh static validation is not a new full runtime qualification. Release gitlink drift and rollback are directly documented (`evidence/1-13/README.md:45-70`). These records support a provenance lesson, not an invented explanation of what any session intended.
 
 - **Instance: accept the already-approved historical limitations; proposed process action A5** for Story 2.8/3.11. Preserve reachable evidence commits or complete content-addressed source bundles; record the tested tuple and runtime delta at final integration, and require rerun or an explicit signed-off deviation before claiming current-tuple live acceptance.
 - **Prevention:** perform this check after upstream integration and final parent pins, not only before rebase/publication. Original missing sessions prevent a broader process-cause analysis.
@@ -124,7 +124,7 @@ The reference declaration script exits 1 at `scripts/test-reference-module-decla
 
 An unrelated Tenants AppHost was already running, as reported by `aspire ps --format Json --non-interactive`. It and the baseline containers were left running. The security fixture changes only Sentry transport to a fresh host port and uses direct pinned daprd, so it does not qualify the ordinary Aspire/Dapr launcher. The temporary published-assembly test-output copy was removed. No full current-pin `run/debug → readiness → breakpoint/edit → down` was completed in this retrospective. Historical successful executions are cited at their recorded revisions only; passing tests are not used as a substitute for a fresh full-system run.
 
-Durable verification artifacts are under `evidence/epic-1-retro-2026-10-22/`. The fixture logs and transport adaptation record are retained. No source fix, publication, deployment or external message was performed.
+Durable verification artifacts are under `../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/`. The fixture logs and transport adaptation record are retained. No source fix, publication, deployment or external message was performed.
 
 ## Previous-retro follow-through
 
@@ -154,7 +154,7 @@ All owners are proposed accountable maintainer roles. All changes below await th
 
 The machine verdict means the epic is not accepted on the current evidence. A human may explicitly override it to `accepted-with-open-items`; any such decision must name the accepted gaps and remain recorded here. No override is inferred from historical story approval. The retrospective lifecycle key can still become `done`: it records completion of this review, not acceptance of the epic. Story/epic implementation states are left for their owning workflows.
 
-Final tracking write succeeded through the bundled comment-preserving script: `epic-1-retrospective: optional → done`, six action items added, zero previous items updated. The script echoed `verdict: rejected`; the authoritative machine verdict remains this document’s frontmatter. Exact result: `evidence/epic-1-retro-2026-10-22/sprint-update-result.json`.
+Final tracking write succeeded through the bundled comment-preserving script: `epic-1-retrospective: optional → done`, six action items added, zero previous items updated. The script echoed `verdict: rejected`; the authoritative machine verdict remains this document’s frontmatter. Exact result: `../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/sprint-update-result.json`.
 
 ## Open questions
 

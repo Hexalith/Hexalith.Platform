@@ -1,3 +1,8 @@
+---
+title: "Sprint Change Proposal: currency-check trigger wording (2026-11-26)"
+type: "sprint-change-proposal"
+created: "2026-11-26"
+---
 # Sprint Change Proposal: currency-check trigger wording (2026-11-26)
 
 **Scope:** Minor, wording only. **Mode:** batch, direct edit approved by Administrator in chat (sole owner). **Route:** applied directly; no backlog change.
@@ -6,7 +11,7 @@
 
 On 2026-11-26 Administrator decided that the `production-attempt` currency trigger means admission of a production release promotion, automatic or Administrator-approved. Separately admitted rollbacks, configuration-only changes, rotations, catalog activations outside a release, baseline re-deploys, and infrastructure-kind or recovery-kind attempts are outside it. The check runs at release admission, at every monthly drill and on a weekly schedule. Only a failed release-admission check blocks automatic promotion. Drill and weekly results are recorded but add no attempt block and set no promotion stop. A weekly failure, or a known end of life within 30 days, notifies Administrator.
 
-[Policy v1](../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) decision 2 records this decision and is frozen at Platform `8c79c18874a3a767d60be63c2ce4020a73991f96`. The planning sources still said "each/every production attempt" and gave drill and weekly results no exemption from the block. The 9.1 code review deferred this wording fix (`deferred-work.md`).
+[Policy v1](../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#2-cadence-and-triggers) decision 2 records this decision and is frozen at Platform `8c79c18874a3a767d60be63c2ce4020a73991f96`. The planning sources still said "each/every production attempt" and gave drill and weekly results no exemption from the block. The 9.1 code review deferred this wording fix (`deferred-work.md`).
 
 ## 2. Impact
 
@@ -26,7 +31,7 @@ Direct adjustment: low effort, low risk, no timeline impact. Rollback and MVP re
 | 1 | `prd.md` Remaining work row (line 428) | "Check at each production attempt, at the monthly drill and weekly." / "Failure blocks automatic promotion." | "Check at admission of each production release promotion (automatic or Administrator-approved), at every monthly drill and weekly; policy v1 decision 2 lists the attempts outside this trigger." / "A failed release-admission check blocks automatic promotion. Monthly-drill and weekly results add no attempt block and set no promotion stop; a weekly failure, or a known end of life within 30 days, notifies Administrator." |
 | 2 | Spine G3 row (line 564) | "Check each production attempt, monthly drill and weekly schedule. A failure blocks automatic promotion." | "Check at admission of each production release promotion, automatic or Administrator-approved, at every monthly drill and on a weekly schedule; other attempt kinds are outside the trigger (policy v1 decision 2). Only a failed release-admission check blocks automatic promotion. Monthly-drill and weekly results are recorded, add no attempt block and set no promotion stop; a weekly failure, or a known end of life within 30 days, notifies Administrator." |
 | 3 | Spine Production profile row (line 252). Added during the sweep: this row is the source that AR-31 copies. | "checked at each production attempt and monthly drill" | "checked at production release admission, at every monthly drill and weekly (G3)" |
-| 4 | `epics.md` AR-31 (line 448) | "checked at each production attempt and monthly drill" | "checked at production release admission, at every monthly drill and weekly" |
+| 4 | `../archive-v6/epics.md` AR-31 (line 448) | "checked at each production attempt and monthly drill" | "checked at production release admission, at every monthly drill and weekly" |
 | 5 | Story 9.1 AC | "the check still runs at every production attempt and every monthly drill" | "the check still runs at admission of every production release attempt, at every monthly drill and on a weekly schedule" |
 | 6 | Story 9.2 statement | "at every production attempt and every drill" | "at every production release admission, every monthly drill and on a weekly schedule" |
 | 7 | Story 9.2 AC 1 | "Given a production attempt or a monthly drill … each deployed shared component, including Rancher, required agents, management-cluster distribution and backup operator, with …" | "Given admission of a production release attempt, a monthly drill or the weekly schedule … each deployed shared component, including Rancher, required agents, the management-cluster distribution and the backup operator, and each environment-layer provider with …". The wording comes from the 9.2 draft spec. Environment-layer providers are already in the policy v1 decision 1 inventory. |
