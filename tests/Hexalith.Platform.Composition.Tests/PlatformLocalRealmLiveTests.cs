@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -16,6 +17,9 @@ using Aspire.Hosting.Testing;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.EventStore.Aspire;
+using Hexalith.EventStore.Authorization;
+using Hexalith.EventStore.Contracts.Authorization;
+using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.Contracts.Streams;
 using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
@@ -27,6 +31,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Shouldly;
+using Probe = PlatformLocalRealm.FoldersProbeEnrollment;
 
 [Collection("Platform file entry")]
 public sealed partial class PlatformLocalRealmLiveTests
@@ -34,9 +39,223 @@ public sealed partial class PlatformLocalRealmLiveTests
     private const string _loopback = "http://127.0.0.1:45678/callback";
     private const string _testUser = "realm-live-user";
     private const string _testPasswordName = "HEXALITH_LOCAL_REALM_LIVE_TEST_PASSWORD";
+    private const string _profileFixtureClient = "probe-profile-fixture";
     private const string _exchangeGrant = "urn:ietf:params:oauth:grant-type:token-exchange";
     private const string _accessType = "urn:ietf:params:oauth:token-type:access_token";
     private const string _refreshType = "urn:ietf:params:oauth:token-type:refresh_token";
+
+    [Fact]
+    public async Task LiveFoldersProbePkceTokenPassesOnlyItsGatewayAdmissionAsync()
+    {
+        if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_LIVE_SMOKE") != "1")
+        {
+            Assert.Skip("Set HEXALITH_PLATFORM_LIVE_SMOKE=1 to start Keycloak 26.6.4.");
+        }
+
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using var workspace = new PlatformLocalRealmTests.TestRealmWorkspace();
+        var plan = PlatformLocalRealmTests.FoldersProbePlan(workspace.Path, CompositionPortAllocator.Allocate(1).UiHttp);
+        string containerName = "platform-folders-probe-" + plan.RunId;
+        string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) + """${example}"\é""";
+        string otherPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var builder = PlatformLocalRealmTests.CreateFoldersProbeBuilder();
+        builder.Configuration[PlatformAppModel.FoldersProbeSetting] = "true";
+        builder.Configuration["Parameters:" + Probe.PasswordParameter] = password;
+        var selected = PlatformAppModel.SelectFoldersProbe(builder, plan).ShouldNotBeNull();
+        var prepared = PlatformLocalRealm.PrepareDevelopment([PlatformLocalRealmTests.PreviewDeclarations()[0]], plan.Ports.EventStoreHttp,
+            plan.TenantNamespace, foldersProbe: selected);
+        var realm = prepared.AddResource(builder, workspace.Path);
+        var authority = new Uri(realm.Authority);
+        var keycloak = realm.Keycloak.Resource;
+        var mounts = keycloak.Annotations.OfType<ContainerMountAnnotation>().ToArray();
+        string import = mounts.Single(mount => mount.Target.StartsWith(PlatformLocalRealm.ImportContainerDirectory, StringComparison.Ordinal)).Source!;
+        JsonNode rendered = JsonNode.Parse(File.ReadAllText(import))!;
+        // A second human in the same realm and group must not inherit the probe subject's mapped grants.
+        AddFixtureUser(rendered)["groups"] = new JsonArray("/" + Probe.AdmissionGroup);
+        JsonNode profileUser = rendered["users"]!.AsArray()
+            .Single(user => user!["username"]!.GetValue<string>() == Probe.Username)!;
+        // The account API requires a self-service role. Scope it to the fixture client only.
+        profileUser["clientRoles"] = new JsonObject { ["account"] = new JsonArray("manage-account") };
+        rendered["clientScopeMappings"]!["account"] = new JsonArray(new JsonObject
+        {
+            ["client"] = _profileFixtureClient,
+            ["roles"] = new JsonArray("manage-account"),
+        });
+        JsonArray clients = rendered["clients"]!.AsArray();
+        JsonNode profileClient = clients.Single(client => client!["clientId"]!.GetValue<string>() == "mcpcli")!.DeepClone();
+        profileClient["clientId"] = _profileFixtureClient;
+        profileClient["protocolMappers"] = new JsonArray(
+            PlatformOwnerServices.Mapper("account-audience", "oidc-audience-mapper", new()
+            {
+                ["included.client.audience"] = "account", ["access.token.claim"] = "true",
+            }),
+            PlatformOwnerServices.Mapper("account-roles", "oidc-usermodel-client-role-mapper", new()
+            {
+                ["usermodel.clientRoleMapping.clientId"] = "account", ["claim.name"] = "resource_access.account.roles",
+                ["jsonType.label"] = "String", ["multivalued"] = "true", ["access.token.claim"] = "true",
+            }));
+        clients.Add(profileClient);
+        // Make these attributes writable in this fixture, so the read-only SPI
+        // (not Keycloak's default filtering of unmanaged inputs) has to protect the probe claims.
+        rendered["components"] = new JsonObject
+        {
+            ["org.keycloak.userprofile.UserProfileProvider"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "declarative-user-profile",
+                ["providerId"] = "declarative-user-profile",
+                ["config"] = new JsonObject
+                {
+                    ["kc.user.profile.config"] = new JsonArray(JsonSerializer.Serialize(new
+                    {
+                        attributes = new[] { "username", "firstName", "lastName", "email", "probe-edit-control",
+                            Probe.AttributePrefix + "tenant", Probe.AttributePrefix + "domain", Probe.AttributePrefix + "permission" }.Select(name => new
+                        {
+                            name, permissions = new { view = new[] { "admin", "user" }, edit = new[] { "admin", "user" } },
+                        }),
+                    })),
+                },
+            }),
+        };
+        File.WriteAllText(import, rendered.ToJsonString());
+
+        Dictionary<string, string> environment = new(StringComparer.Ordinal) { [_testPasswordName] = otherPassword };
+        foreach (var (name, value) in await PlatformLocalRealmTests.RealmEnvironmentAsync(builder, keycloak, token))
+        {
+            environment.Add(name, value is IValueProvider provider ? (await provider.GetValueAsync(token))! : (string)value);
+        }
+
+        var arguments = new List<string>
+        {
+            "run", "--detach", "--name", containerName, "--publish", $"127.0.0.1:{authority.Port}:8080",
+        };
+        foreach (var mount in mounts)
+        {
+            arguments.AddRange(["--volume", mount.Source + ":" + mount.Target + ":ro"]);
+        }
+        foreach (string key in environment.Keys)
+        {
+            arguments.AddRange(["--env", key]);
+        }
+        arguments.Add(PlatformLocalRealm.Image);
+        arguments.AddRange(PlatformLocalRealm.StartupArguments);
+
+        try
+        {
+            var start = await DockerAsync(arguments, environment, token);
+            start.ExitCode.ShouldBe(0, start.ErrorOutput);
+            using var browser = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            {
+                BaseAddress = new Uri(authority.AbsoluteUri + "/protocol/openid-connect/"),
+                Timeout = TimeSpan.FromSeconds(10),
+            };
+            await WaitForDiscoveryAsync(browser, authority, containerName, token);
+            await VerifyProbeAttributesAreReadOnlyAsync(browser, authority, password, plan.TenantNamespace, token);
+            string signedProbeToken = await VerifyMcpCliAsync(browser, password, token, Probe.Username);
+            string signedOtherToken = await VerifyMcpCliAsync(browser, otherPassword, token);
+            var keys = new JsonWebKeySet(await browser.GetStringAsync("certs", token));
+            var validation = new TokenValidationParameters
+            {
+                ValidIssuer = authority.AbsoluteUri,
+                ValidAudience = "hexalith-eventstore",
+                ValidAlgorithms = ["RS256"],
+                IssuerSigningKeys = keys.GetSigningKeys(),
+                ValidateIssuerSigningKey = true,
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+            };
+            var handler = new JsonWebTokenHandler();
+            var probe = await ValidatePrincipalAsync(signedProbeToken);
+            var other = await ValidatePrincipalAsync(signedOtherToken);
+            probe.FindFirst("sub")!.Value.ShouldNotBe(other.FindFirst("sub")!.Value);
+            probe.FindFirst("sub")!.Value.ShouldNotBe(Probe.Username);
+            probe.FindAll("eventstore:tenant").Select(claim => claim.Value).ShouldBe([plan.TenantNamespace]);
+            probe.FindAll("eventstore:domain").Select(claim => claim.Value).ShouldBe(["folders"]);
+            probe.FindAll("eventstore:permission").Select(claim => claim.Value).ShouldBe(["Hexalith.Folders.Commands.CreateFolder"]);
+            probe.Claims.Where(claim => claim.Type.StartsWith("eventstore:", StringComparison.Ordinal)).Select(claim => claim.Type)
+                .Order(StringComparer.Ordinal).ShouldBe(["eventstore:domain", "eventstore:permission", "eventstore:surface", "eventstore:tenant"]);
+            other.Claims.Where(claim => claim.Type.StartsWith("eventstore:", StringComparison.Ordinal)).Select(claim => claim.Type)
+                .ShouldBe(["eventstore:surface"]);
+
+            var tenant = new ClaimsTenantValidator();
+            var rbac = new ClaimsRbacValidator();
+            var createFolder = new RouteOperationContract("folders-create-folder", "v1", "public", "agent-eligible", default, default,
+                string.Empty, "command", Probe.Domain, Probe.CreateFolder);
+            RouteCatalogSurfacePolicy.Allows(createFolder, probe).ShouldBeTrue();
+            RouteCatalogSurfacePolicy.Allows(createFolder with { Eligibility = "UI-only" }, probe).ShouldBeFalse();
+            RouteCatalogSurfacePolicy.Allows(createFolder with { Ingress = "internal" }, probe).ShouldBeFalse();
+            (await tenant.ValidateAsync(probe, plan.TenantNamespace, token)).CanonicalTenantId.ShouldBe(plan.TenantNamespace);
+            (await rbac.ValidateAsync(probe, plan.TenantNamespace, Probe.Domain, Probe.CreateFolder, "command", token)).IsAuthorized.ShouldBeTrue();
+            (await tenant.ValidateAsync(probe, plan.ForeignTenantNamespace, token)).ReasonCode.ShouldBe(AuthorizationFailureReason.TenantMismatch);
+            (await tenant.ValidateAsync(other, plan.TenantNamespace, token)).ReasonCode.ShouldBe(AuthorizationFailureReason.PrincipalNotMember);
+            (await rbac.ValidateAsync(probe, plan.TenantNamespace, Probe.Domain, "Hexalith.Folders.Commands.GrantFolderAccess", "command", token))
+                .ReasonCode.ShouldBe(AuthorizationFailureReason.InsufficientPermission);
+            (await rbac.ValidateAsync(probe, plan.TenantNamespace, "projects", Probe.CreateFolder, "command", token))
+                .ReasonCode.ShouldBe(AuthorizationFailureReason.InsufficientRole);
+
+            async Task<ClaimsPrincipal> ValidatePrincipalAsync(string signed)
+            {
+                var result = await handler.ValidateTokenAsync(signed, validation);
+                result.IsValid.ShouldBeTrue("the access token must validate against this run's OIDC signing keys and contract");
+                return new ClaimsPrincipal(result.ClaimsIdentity);
+            }
+        }
+        finally
+        {
+            await RemoveOwnedContainerAsync(containerName);
+        }
+    }
+
+    private static async Task VerifyProbeAttributesAreReadOnlyAsync(HttpClient browser, Uri authority, string password, string tenant,
+        CancellationToken cancellation)
+    {
+        var account = new Uri(authority.AbsoluteUri + "/account/");
+        string verifier = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+        string access = await SignInWithPkceAsync(browser, Probe.Username, password, _profileFixtureClient, _loopback,
+            AuthorizationPath(_profileFixtureClient, _loopback, verifier, "openid"), verifier, cancellation);
+        JsonWebToken accountToken = new(access);
+        accountToken.Audiences.ShouldBe(["account"]);
+        using JsonDocument payload = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(accountToken.EncodedPayload));
+        JsonElement roles = payload.RootElement.GetProperty("resource_access");
+        roles.EnumerateObject().Select(role => role.Name).ShouldBe(["account"]);
+        roles.GetProperty("account").GetProperty("roles").EnumerateArray().Select(role => role.GetString()).ShouldContain("manage-account");
+
+        async Task<HttpResponseMessage> AccountRequestAsync(HttpMethod method, JsonNode? profile = null)
+        {
+            using var request = new HttpRequestMessage(method, account);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            if (profile is not null) request.Content = JsonContent.Create(profile);
+            return await browser.SendAsync(request, cancellation);
+        }
+
+        using HttpResponseMessage response = await AccountRequestAsync(HttpMethod.Get);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        JsonNode profile = JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellation)).ShouldNotBeNull();
+        profile["attributes"] = new JsonObject
+        {
+            [Probe.AttributePrefix + "tenant"] = new JsonArray(tenant),
+            [Probe.AttributePrefix + "domain"] = new JsonArray(Probe.Domain),
+            [Probe.AttributePrefix + "permission"] = new JsonArray(Probe.CreateFolder),
+            ["probe-edit-control"] = new JsonArray("updated"),
+        };
+        using HttpResponseMessage allowed = await AccountRequestAsync(HttpMethod.Post, profile);
+        allowed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        foreach (var (suffix, value) in new[] { ("tenant", "foreign-tenant"), ("domain", "other-domain"), ("permission", "commands:*") })
+        {
+            JsonNode changed = profile.DeepClone();
+            changed["attributes"]![Probe.AttributePrefix + suffix] = new JsonArray(value);
+            using HttpResponseMessage denied = await AccountRequestAsync(HttpMethod.Post, changed);
+            denied.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await denied.Content.ReadAsStringAsync(cancellation)).ShouldContain("updateReadOnlyAttributesRejectedMessage");
+        }
+
+        using HttpResponseMessage updated = await AccountRequestAsync(HttpMethod.Get);
+        updated.StatusCode.ShouldBe(HttpStatusCode.OK);
+        JsonNode.Parse(await updated.Content.ReadAsStringAsync(cancellation))!["attributes"]!["probe-edit-control"]![0]!
+            .GetValue<string>().ShouldBe("updated");
+    }
 
     [Fact]
     public async Task LiveRealmEnforcesMcpCliGrantsAndExchangeBoundaries()
@@ -132,20 +351,25 @@ public sealed partial class PlatformLocalRealmLiveTests
         }
     }
 
-    private static void AddFixtureUser(JsonNode realm) => realm["users"]!.AsArray().Add(new JsonObject
+    private static JsonObject AddFixtureUser(JsonNode realm)
     {
-        ["username"] = _testUser,
-        ["firstName"] = "Realm",
-        ["lastName"] = "Test",
-        ["email"] = "realm-test@example.test",
-        ["emailVerified"] = true,
-        ["enabled"] = true,
-        ["credentials"] = new JsonArray(new JsonObject
+        var user = new JsonObject
         {
-            ["type"] = "password",
-            ["value"] = "${" + _testPasswordName + "}",
-        }),
-    });
+            ["username"] = _testUser,
+            ["firstName"] = "Realm",
+            ["lastName"] = "Test",
+            ["email"] = "realm-test@example.test",
+            ["emailVerified"] = true,
+            ["enabled"] = true,
+            ["credentials"] = new JsonArray(new JsonObject
+            {
+                ["type"] = "password",
+                ["value"] = "${" + _testPasswordName + "}",
+            }),
+        };
+        realm["users"]!.AsArray().Add(user);
+        return user;
+    }
 
     private static void AddExchangeFixtures(JsonNode realm, Dictionary<string, string> secrets)
     {
@@ -209,42 +433,64 @@ public sealed partial class PlatformLocalRealmLiveTests
         throw new InvalidOperationException("The local realm never became ready.\n" + logs.Output + logs.ErrorOutput);
     }
 
-    private static async Task<string> VerifyMcpCliAsync(HttpClient browser, string password, CancellationToken cancellation)
+    private static async Task<string> VerifyMcpCliAsync(HttpClient browser, string password, CancellationToken cancellation, string username = _testUser)
     {
         string verifier = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
-        string challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-        string AuthorizationPath(string scope) => QueryHelpers.AddQueryString("auth", new Dictionary<string, string?>
-        {
-            ["client_id"] = "mcpcli",
-            ["redirect_uri"] = _loopback,
-            ["response_type"] = "code",
-            ["scope"] = scope,
-            ["state"] = "realm-live-state",
-            ["code_challenge"] = challenge,
-            ["code_challenge_method"] = "S256",
-        });
+        string McpAuthorization(string scope) => AuthorizationPath("mcpcli", _loopback, verifier, scope);
 
-        using (HttpResponseMessage offline = await browser.GetAsync(AuthorizationPath("openid offline_access"), cancellation))
+        using (HttpResponseMessage offline = await browser.GetAsync(McpAuthorization("openid offline_access"), cancellation))
         {
             offline.StatusCode.ShouldBe(HttpStatusCode.Redirect);
             QueryHelpers.ParseQuery(offline.Headers.Location!.Query)["error"].ToString().ShouldBe("invalid_scope");
         }
         using (HttpResponseMessage plain = await browser.GetAsync(
-            AuthorizationPath("openid").Replace("code_challenge_method=S256", "code_challenge_method=plain", StringComparison.Ordinal), cancellation))
+            McpAuthorization("openid").Replace("code_challenge_method=S256", "code_challenge_method=plain", StringComparison.Ordinal), cancellation))
         {
             plain.StatusCode.ShouldBe(HttpStatusCode.Redirect);
             QueryHelpers.ParseQuery(plain.Headers.Location!.Query)["error"].ToString().ShouldBe("invalid_request");
         }
+        using (HttpResponseMessage nonLoopback = await browser.GetAsync(McpAuthorization("openid").Replace(
+            Uri.EscapeDataString(_loopback), Uri.EscapeDataString("https://example.test/callback"), StringComparison.Ordinal), cancellation))
+        {
+            nonLoopback.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
         await RequireOAuthRefusalAsync(browser, "token", new()
         {
-            ["grant_type"] = "password", ["client_id"] = "mcpcli", ["username"] = _testUser, ["password"] = password,
+            ["grant_type"] = "password", ["client_id"] = "mcpcli", ["username"] = username, ["password"] = password,
         }, "unauthorized_client", cancellation);
         await RequireOAuthRefusalAsync(browser, "auth/device", new()
         {
             ["client_id"] = "mcpcli",
         }, "unauthorized_client", cancellation);
 
-        using HttpResponseMessage pageResponse = await browser.GetAsync(AuthorizationPath("openid"), cancellation);
+        string jwt = await SignInWithPkceAsync(browser, username, password, "mcpcli", _loopback, McpAuthorization("openid"), verifier, cancellation);
+        JsonWebToken access = new(jwt);
+        access.Alg.ShouldBe("RS256");
+        access.GetClaim("sub").Value.ShouldNotBeNullOrEmpty();
+        access.GetClaim("azp").Value.ShouldBe("mcpcli");
+        access.Audiences.ShouldBe(["hexalith-eventstore"]);
+        access.Claims.Where(claim => claim.Type == RouteCatalogSurfacePolicy.ClaimType).Select(claim => claim.Value)
+            .ShouldBe(["agent"]);
+        access.Claims.Select(claim => claim.Type).Intersect(["realm_access", "resource_access", "roles", "role"]).ShouldBeEmpty();
+        return jwt;
+    }
+
+    private static string AuthorizationPath(string client, string redirectUri, string verifier, string scope) =>
+        QueryHelpers.AddQueryString("auth", new Dictionary<string, string?>
+        {
+            ["client_id"] = client,
+            ["redirect_uri"] = redirectUri,
+            ["response_type"] = "code",
+            ["scope"] = scope,
+            ["state"] = "realm-live-state",
+            ["code_challenge"] = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
+            ["code_challenge_method"] = "S256",
+        });
+
+    private static async Task<string> SignInWithPkceAsync(HttpClient browser, string username, string password, string client,
+        string redirectUri, string authorizationPath, string verifier, CancellationToken cancellation)
+    {
+        using HttpResponseMessage pageResponse = await browser.GetAsync(authorizationPath, cancellation);
         pageResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
         string page = await pageResponse.Content.ReadAsStringAsync(cancellation);
         Match action = LoginAction().Match(page);
@@ -256,30 +502,21 @@ public sealed partial class PlatformLocalRealmLiveTests
         loginRequest.Headers.TryAddWithoutValidation("Cookie", cookies);
         loginRequest.Content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["username"] = _testUser, ["password"] = password,
+            ["username"] = username, ["password"] = password,
         });
         using HttpResponseMessage response = await browser.SendAsync(loginRequest, cancellation);
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         Uri redirect = response.Headers.Location!;
-        redirect.GetLeftPart(UriPartial.Path).ShouldBe(_loopback);
+        redirect.GetLeftPart(UriPartial.Path).ShouldBe(redirectUri);
         var query = QueryHelpers.ParseQuery(redirect.Query);
         query["state"].ToString().ShouldBe("realm-live-state");
         query["code"].ToString().ShouldNotBeNullOrEmpty();
 
-        string jwt = await AcquireAccessTokenAsync(browser, new()
+        return await AcquireAccessTokenAsync(browser, new()
         {
-            ["grant_type"] = "authorization_code", ["client_id"] = "mcpcli", ["redirect_uri"] = _loopback,
+            ["grant_type"] = "authorization_code", ["client_id"] = client, ["redirect_uri"] = redirectUri,
             ["code"] = query["code"].ToString(), ["code_verifier"] = verifier,
         }, cancellation);
-        JsonWebToken access = new(jwt);
-        access.Alg.ShouldBe("RS256");
-        access.GetClaim("sub").Value.ShouldNotBeNullOrEmpty();
-        access.GetClaim("azp").Value.ShouldBe("mcpcli");
-        access.Audiences.ShouldBe(["hexalith-eventstore"]);
-        access.Claims.Where(claim => claim.Type == RouteCatalogSurfacePolicy.ClaimType).Select(claim => claim.Value)
-            .ShouldBe(["agent"]);
-        access.Claims.Select(claim => claim.Type).Intersect(["realm_access", "resource_access", "roles", "role"]).ShouldBeEmpty();
-        return jwt;
     }
 
     private static async Task VerifyExchangeAsync(HttpClient browser, string agent, Dictionary<string, string> secrets, CancellationToken cancellation)

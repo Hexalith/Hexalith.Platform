@@ -3,14 +3,211 @@ namespace Hexalith.Platform.Composition.Tests;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Globalization;
+using System.Security.Cryptography;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Hexalith.Builds.Tooling.CandidatePolicy;
 using Hexalith.Builds.Tooling.Manifest;
+using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Shouldly;
+using Probe = PlatformLocalRealm.FoldersProbeEnrollment;
 
 public sealed class PlatformLocalRealmTests
 {
     internal static readonly Uri RealmUrl = new("http://127.0.0.1:19273/realms/hexalith-local");
     internal const string SyntheticTenant = "realm-test-tenant";
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FoldersProbeAddsOnlyAnOptedInHumanAndKeycloakSecretAsync(bool? enabled)
+    {
+        using var workspace = new TestRealmWorkspace();
+        var plan = FoldersProbePlan(workspace.Path, RealmUrl.Port);
+        var builder = CreateFoldersProbeBuilder();
+        string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)) + """${example}"\é""";
+        string settings = System.IO.Path.Combine(workspace.Path, "secrets.json");
+        if (enabled is not null)
+            File.WriteAllText(settings, new JsonObject
+            {
+                [PlatformAppModel.FoldersProbeSetting] = true,
+                ["Parameters:" + Probe.PasswordParameter] = password,
+            }.ToJsonString());
+        if (enabled == false) builder.Configuration[PlatformAppModel.FoldersProbeSetting] = "false";
+        var selection = PlatformAppModel.SelectFoldersProbe(builder, plan, settings);
+        var realm = PlatformLocalRealm.PrepareDevelopment([PreviewDeclarations()[0]], plan.Ports.EventStoreHttp, plan.TenantNamespace,
+            operatorGrants: [PlatformOperatorGrant.GlobalAdministrator], foldersProbe: selection);
+        var resource = realm.AddResource(builder, workspace.Path);
+        var gateway = builder.AddResource(new ProjectResource("eventstore"));
+        resource.ConfigureValidator(gateway, builder.Configuration, "hexalith-eventstore", "eventstore");
+
+        string import = File.ReadAllText(System.IO.Path.Combine(workspace.Path, "hexalith-local-realm.json"));
+        import.ShouldBe(realm.Import);
+        import.Contains(password, StringComparison.Ordinal).ShouldBeFalse();
+        var document = JsonNode.Parse(import)!;
+        var human = document["users"]!.AsArray().Where(user => user!["serviceAccountClientId"] is null).ToArray();
+        var mcp = document["clients"]!.AsArray().Single(client => client!["clientId"]!.GetValue<string>() == "mcpcli")!;
+        var parameters = builder.Resources.OfType<ParameterResource>().Where(parameter => parameter.Name == Probe.PasswordParameter).ToArray();
+        var keycloakEnvironment = await RealmEnvironmentAsync(builder, resource.Keycloak.Resource, TestContext.Current.CancellationToken);
+        var gatewayEnvironment = await RealmEnvironmentAsync(builder, gateway.Resource, TestContext.Current.CancellationToken);
+        gatewayEnvironment.Keys.ShouldNotContain(Probe.PasswordEnvironment);
+        resource.Credentials.Keys.ShouldNotContain(Probe.Username);
+        resource.Credentials.Keys.ShouldNotContain(Probe.PasswordParameter);
+        if (enabled != true)
+        {
+            selection.ShouldBeNull();
+            human.ShouldBeEmpty();
+            parameters.ShouldBeEmpty();
+            keycloakEnvironment.Keys.ShouldNotContain(Probe.PasswordEnvironment);
+            keycloakEnvironment.Keys.ShouldNotContain(Probe.ReadOnlyAttributesEnvironment);
+            mcp["protocolMappers"]!.AsArray().Count.ShouldBe(2);
+            return;
+        }
+
+        JsonNode user = human.ShouldHaveSingleItem()!;
+        user["username"]!.GetValue<string>().ShouldBe("folders-probe");
+        user["groups"]!.AsArray().Select(group => group!.GetValue<string>()).ShouldBe(["/hexalith-synthetic-admission"]);
+        user["clientRoles"].ShouldBeNull();
+        user["realmRoles"].ShouldBeNull();
+        user["credentials"]!.AsArray().ShouldHaveSingleItem()!["value"]!.GetValue<string>().ShouldBe("${" + Probe.PasswordEnvironment + "}");
+        var claims = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["tenant"] = plan.TenantNamespace, ["domain"] = "folders", ["permission"] = "Hexalith.Folders.Commands.CreateFolder",
+        };
+        user["attributes"]!.AsObject().Count.ShouldBe(claims.Count);
+        foreach (var (suffix, value) in claims)
+        {
+            string attribute = Probe.AttributePrefix + suffix;
+            user["attributes"]![attribute]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(value);
+            JsonNode mapper = mcp["protocolMappers"]!.AsArray()
+                .Single(entry => entry!["config"]!["claim.name"]?.GetValue<string>() == "eventstore:" + suffix)!;
+            mapper["protocolMapper"]!.GetValue<string>().ShouldBe("oidc-usermodel-attribute-mapper");
+            mapper["config"]!["user.attribute"]!.GetValue<string>().ShouldBe(attribute);
+            mapper["config"]!["claim.value"].ShouldBeNull();
+        }
+
+        var parameter = parameters.ShouldHaveSingleItem();
+        parameter.Secret.ShouldBeTrue();
+        parameter.Default.ShouldBeNull();
+        keycloakEnvironment[Probe.PasswordEnvironment].ShouldBeSameAs(parameter);
+        keycloakEnvironment[Probe.ReadOnlyAttributesEnvironment].ShouldBe(Probe.AttributePrefix + "*");
+        string? valueInEnvironment = await parameter.GetValueAsync(TestContext.Current.CancellationToken);
+        string.Equals(JsonSerializer.Deserialize<string>("\"" + valueInEnvironment + "\""), password, StringComparison.Ordinal).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("file")]
+    [InlineData("hosted")]
+    [InlineData("works")]
+    [InlineData("hosted-run")]
+    [InlineData("works-run")]
+    [InlineData("individual")]
+    [InlineData("production")]
+    [InlineData("publish")]
+    [InlineData("test")]
+    [InlineData("test-batch")]
+    [InlineData("candidate")]
+    [InlineData("qualification")]
+    [InlineData("qualification-binding")]
+    [InlineData("fixture")]
+    [InlineData("prepared")]
+    [InlineData("missing-password")]
+    [InlineData("blank-password")]
+    public void FoldersProbeRefusesIncompatibleProfileOrMissingPasswordBeforeResources(string scenario)
+    {
+        var builder = CreateFoldersProbeBuilder(scenario == "production" ? "Production" : "Development", scenario == "publish");
+        builder.Configuration[PlatformAppModel.FoldersProbeSetting] = "true";
+        builder.Configuration["Parameters:" + Probe.PasswordParameter] = scenario switch
+        {
+            "missing-password" => string.Empty, "blank-password" => "  ", _ => "fixture-password-not-for-diagnostics",
+        };
+        var plan = FoldersProbePlan(PlatformTestRepository.Root, RealmUrl.Port);
+        var test = new ModuleTestSelection("folders", "probe", "mtp", "test.csproj", "manifest-hash", "entry-hash",
+            1, 1, default, default, default, "source");
+        plan = scenario switch
+        {
+            "individual" => plan with { PlatformActiveModule = "folders" },
+            "test" => plan with { SelectedTest = test },
+            "test-batch" => plan with { SelectedTests = [test] },
+            "candidate" => plan with { CandidatePolicy = new CandidatePolicyBinding(plan.RunId, plan.AttemptId, 1, default, default, default) },
+            "qualification" => plan with { QualificationOwners = ["folders"] },
+            "qualification-binding" => plan with { QualificationOwnersBinding = "qualification-binding" },
+            "fixture" => plan with { FixtureProducerBinding = "fixture-binding" },
+            "prepared" => plan with { PreparedNativeBuildBinding = "prepared-binding" },
+            _ => plan,
+        };
+        if (scenario is "hosted" or "works")
+            builder.Configuration[scenario == "hosted" ? "Platform:Hosted:Enabled" : "Platform:Works:Enabled"] = "true";
+        if (scenario is "hosted-run" or "works-run")
+            builder.Configuration[scenario == "hosted-run" ? "Platform:Hosted:Enabled" : "Platform:Works:Enabled"] = " true ";
+
+        var failure = Should.Throw<InvalidDataException>(() =>
+        {
+            if (scenario is "file" or "hosted" or "works") PlatformAppModel.ComposeEntry(builder);
+            else PlatformAppModel.ComposeRun(builder, plan, "not-a-real-signing-key", seedProject: null);
+        });
+        failure.Message.ShouldBe(scenario is "missing-password" or "blank-password"
+            ? PlatformAppModel.FoldersProbeCredentialRefusal : PlatformAppModel.FoldersProbeProfileRefusal);
+        builder.Resources.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FoldersProbeOptionalLocalSettingsRefuseOnlyWhenTheirInputsAreNeeded()
+    {
+        using var workspace = new TestRealmWorkspace();
+        string settings = System.IO.Path.Combine(workspace.Path, "secrets.json");
+        var builder = CreateFoldersProbeBuilder();
+        var plan = FoldersProbePlan(workspace.Path, RealmUrl.Port);
+        File.WriteAllText(settings, new JsonObject { [PlatformAppModel.FoldersProbeSetting] = true }.ToJsonString());
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.SelectFoldersProbe(builder, plan, settings))
+            .Message.ShouldBe(PlatformAppModel.FoldersProbeCredentialRefusal);
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.SelectFoldersProbe(builder, plan: null, settings))
+            .Message.ShouldBe(PlatformAppModel.FoldersProbeProfileRefusal);
+
+        File.WriteAllText(settings, "{\"Parameters:folders-probe-password\": \"not-for-diagnostics\"");
+        PlatformAppModel.SelectFoldersProbe(builder, plan: null, settings).ShouldBeNull();
+        const string unreadable = "Platform:FoldersProbe:Enabled could not read the local probe settings.";
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.SelectFoldersProbe(builder, plan, settings)).Message.ShouldBe(unreadable);
+
+        builder.Configuration[PlatformAppModel.FoldersProbeSetting] = "true";
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.SelectFoldersProbe(builder, plan, settings)).Message.ShouldBe(unreadable);
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.SelectFoldersProbe(builder, plan: null, settings))
+            .Message.ShouldBe(PlatformAppModel.FoldersProbeProfileRefusal);
+        builder.Resources.ShouldBeEmpty();
+    }
+
+    internal static CompositionRunPlan FoldersProbePlan(string workspace, int port)
+    {
+        var ports = CompositionPortAllocator.Allocate(1, includeSecondEventStore: false, excludedPorts: new HashSet<int> { port }) with { EventStoreHttp = port };
+        return CompositionRunPlanFactory.Create(CompositionRunPlanFactory.NewRunId(), workspace, workspace, ports, [], [],
+            platformDeclarationPaths: [System.IO.Path.Combine(PlatformTestRepository.Root, PlatformDeclarationSet.CompleteManifest)],
+            platformActiveModule: PlatformDeclarationSet.CompleteModule);
+    }
+
+    internal static IDistributedApplicationBuilder CreateFoldersProbeBuilder(string environment = "Development", bool publish = false) =>
+        DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            Args = publish ? ["--environment", environment, "--publisher", "manifest"] : ["--environment", environment],
+            DisableDashboard = true,
+        });
+
+    internal static async Task<Dictionary<string, object>> RealmEnvironmentAsync(IDistributedApplicationBuilder builder,
+        IResourceWithEnvironment resource, CancellationToken cancellationToken)
+    {
+        var context = new EnvironmentCallbackContext(builder.ExecutionContext, resource, cancellationToken: cancellationToken);
+        foreach (var annotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+            await annotation.Callback(context);
+        return context.EnvironmentVariables;
+    }
+
+    internal sealed class TestRealmWorkspace : IDisposable
+    {
+        internal string Path { get; } = Directory.CreateTempSubdirectory("platform-folders-probe-").FullName;
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
+    }
 
     [Fact]
     public void GeneratesTheSameImportFromTheSameInputsAndUsesOnlySecretPlaceholders()

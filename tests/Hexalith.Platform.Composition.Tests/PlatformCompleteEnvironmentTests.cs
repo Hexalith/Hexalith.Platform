@@ -1892,18 +1892,55 @@ public sealed class PlatformCompleteEnvironmentTests
             builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(root, "test-dcp-not-started");
             builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(root, "test-dashboard-not-started");
 
-            PlatformAppModel.Compose(builder, new PlatformCompositionOptions
-            {
-                PlatformRoot = root, Mapping = mapping, ActiveModule = PlatformDeclarationSet.CompleteModule, DeclarationPaths = [manifest],
-                RunPlan = plan, CompleteRunner = true, UseGeneratedRealm = true,
-            });
+            string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            const string passwordParameter = "folders-probe-password";
+            builder.Configuration[PlatformAppModel.FoldersProbeSetting] = "true";
+            builder.Configuration["Parameters:" + passwordParameter] = password;
+            PlatformAppModel.ComposeRun(builder, plan, "not-used-with-the-generated-realm", seedProject: null);
 
             ContainerResource keycloak = builder.Resources.OfType<ContainerResource>().Single(resource => resource.Name == "platform-local-realm");
             string realmMount = keycloak.Annotations.OfType<ContainerMountAnnotation>()
                 .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source!;
             renderedDirectory = Path.GetDirectoryName(realmMount)!;
             // The scheduled task adds the relay's four permissions to the cutover role, one per scope.
-            JsonNode realm = JsonNode.Parse(await File.ReadAllTextAsync(realmMount, TestContext.Current.CancellationToken))!;
+            string import = await File.ReadAllTextAsync(realmMount, TestContext.Current.CancellationToken);
+            import.Contains(password, StringComparison.Ordinal).ShouldBeFalse();
+            JsonNode realm = JsonNode.Parse(import)!;
+            JsonNode probe = realm["users"]!.AsArray().Single(user => user!["username"]!.GetValue<string>() == "folders-probe")!;
+            probe["attributes"]!["hexalith-folders-probe-tenant"]![0]!.GetValue<string>().ShouldBe(plan.TenantNamespace);
+            JsonNode mcp = realm["clients"]!.AsArray().Single(client => client!["clientId"]!.GetValue<string>() == "mcpcli")!;
+            foreach (string claim in new[] { "surface", "tenant", "domain", "permission" })
+            {
+                JsonNode mapper = mcp["protocolMappers"]!.AsArray()
+                    .Single(item => item!["config"]!["claim.name"]?.GetValue<string>() == "eventstore:" + claim)!["config"]!;
+                mapper["access.token.claim"]!.GetValue<string>().ShouldBe("true");
+                mapper["id.token.claim"]!.GetValue<string>().ShouldBe("false");
+                mapper["userinfo.token.claim"]!.GetValue<string>().ShouldBe("false");
+            }
+            string instance = await File.ReadAllTextAsync(Path.Combine(renderedDirectory, "realm-instance.json"), TestContext.Current.CancellationToken);
+            instance.Contains(password, StringComparison.Ordinal).ShouldBeFalse();
+            instance.ShouldNotContain(passwordParameter);
+            JsonNode.Parse(instance)!["syntheticTenantId"]!.GetValue<string>().ShouldBe(plan.TenantNamespace);
+            var parameter = builder.Resources.OfType<ParameterResource>().Single(resource => resource.Name == passwordParameter);
+            parameter.Secret.ShouldBeTrue();
+            foreach (var other in builder.Resources.OfType<ProjectResource>().Where(resource => resource.Name is "eventstore" or "folders"))
+            {
+                var environment = await PlatformLocalRealmTests.RealmEnvironmentAsync(builder, other, TestContext.Current.CancellationToken);
+                environment.Values.ShouldNotContain(parameter);
+                environment.Keys.ShouldNotContain(PlatformLocalRealm.FoldersProbeEnrollment.PasswordEnvironment);
+                if (other.Name == "eventstore")
+                {
+                    string catalogPath = (string)environment["EventStore__RouteCatalog__DevelopmentBootstrap__CatalogPath"];
+                    string catalogDigest = (string)environment["EventStore__RouteCatalog__DevelopmentBootstrap__RootDigest"];
+                    var catalog = RouteCatalogCodec.Decode(await File.ReadAllBytesAsync(catalogPath, TestContext.Current.CancellationToken), catalogDigest);
+                    RouteOperationContract operation = catalog.Operations!.Single(operation => operation.RouteId == "folders-create-folder");
+                    operation.Ingress.ShouldBe("public");
+                    operation.Eligibility.ShouldBe("agent-eligible");
+                    operation.Kind.ShouldBe("command");
+                    operation.Domain.ShouldBe("folders");
+                    operation.MessageType.ShouldBe("Hexalith.Folders.Commands.CreateFolder");
+                }
+            }
             realm["clients"]!.AsArray().Single(client => client!["clientId"]!.GetValue<string>() == PlatformRealmOperator.ClientId)!["optionalClientScopes"]!.AsArray()
                 .Select(scope => scope!.GetValue<string>()).ShouldBe(
                 [

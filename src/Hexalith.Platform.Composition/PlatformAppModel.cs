@@ -9,7 +9,9 @@ using Aspire.Hosting.ApplicationModel;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
+using Hexalith.EventStore.Contracts.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.UserSecrets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Aspire.Hosting.Lifecycle;
@@ -18,10 +20,16 @@ using YamlDotNet.RepresentationModel;
 /// <summary>The single Platform-owned declaration composition used by the file AppHost and Builds.</summary>
 public static class PlatformAppModel
 {
+    internal const string FoldersProbeSetting = "Platform:FoldersProbe:Enabled";
+    internal const string FoldersProbeUserSecretsId = "hexalith-platform-folders-probe";
+    internal const string FoldersProbeProfileRefusal = "Platform:FoldersProbe:Enabled requires a complete interactive Builds Development run without test, candidate, or qualification attachments.";
+    internal const string FoldersProbeCredentialRefusal = "Platform:FoldersProbe:Enabled requires the folders-probe-password secret parameter.";
+
     /// <summary>Routes the thin file entry while refusing incompatible local topologies.</summary>
     public static void ComposeEntry(IDistributedApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        _ = SelectFoldersProbe(builder, plan: null);
         if (builder.Configuration.GetValue<bool>("Platform:Hosted:Enabled"))
         {
             PlatformHostedPublishing.ComposeNativeProbe(builder);
@@ -37,7 +45,7 @@ public static class PlatformAppModel
         if (works && builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled"))
             throw new InvalidOperationException("Hexalith.Timesheets: Platform:Timesheets:Enabled cannot be combined with Platform:Works:Enabled; select one Development composition.");
         if (works) WorksPreviewModel.Compose(builder);
-        else Compose(builder);
+        else ComposeFileEntry(builder);
     }
 
     /// <summary>Validates and binds the complete set, without adding any resources.</summary>
@@ -52,6 +60,12 @@ public static class PlatformAppModel
     public static void Compose(IDistributedApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+        _ = SelectFoldersProbe(builder, plan: null);
+        ComposeFileEntry(builder);
+    }
+
+    private static void ComposeFileEntry(IDistributedApplicationBuilder builder)
+    {
         bool timesheets = builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled");
         if (timesheets && (!builder.Environment.IsDevelopment() || !builder.ExecutionContext.IsRunMode))
             throw new InvalidOperationException("Hexalith.Timesheets: Platform:Timesheets:Enabled requires a Development run. A qualified release and production profile are unavailable.");
@@ -73,7 +87,7 @@ public static class PlatformAppModel
         SourceMapping mapping = mappingPath is null
             ? WorkspaceRootResolver.ResolveAsync(declaration ?? Path.Combine(builder.AppHostDirectory, "hexalith-platform.json"), WorkspaceMode.Source, CancellationToken.None).GetAwaiter().GetResult()
             : SourceMapping.LoadVerified(mappingPath, hash ?? string.Empty);
-        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || isCompleteManifest || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") });
+        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || isCompleteManifest || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") }, foldersProbe: null);
     }
 
     /// <summary>Composes the key-bearing Builds runner handoff, keeping its package-mode gateway seed.</summary>
@@ -100,6 +114,7 @@ public static class PlatformAppModel
 
     internal static void ComposeRun(IDistributedApplicationBuilder builder, CompositionRunPlan plan, string signingKey, string? seedProject, Func<PlatformCompositionOptions, PlatformCompositionOptions> configureOptions)
     {
+        var foldersProbe = SelectFoldersProbe(builder, plan);
         PlatformQualificationOwnerProof? ownerProof = plan.QualificationOwners is not null || plan.QualificationOwnersBinding is not null
             ? PlatformQualificationOwnerProof.Create(plan, signingKey) : null;
         SourceMapping mapping = plan.SourceMapping ?? throw new InvalidDataException("Platform v2 composition requires the command-resolved source mapping.");
@@ -136,7 +151,82 @@ public static class PlatformAppModel
         if (CompositionFixtureProducer.RequiresProof(plan) || plan.FixtureProducerBinding is not null)
             options = options with { FixturePackageProof = PlatformFixturePackageQualification.Authenticate(options, signingKey) };
 
-        Compose(builder, configureOptions(options));
+        Compose(builder, configureOptions(options), foldersProbe);
+    }
+
+    internal static PlatformLocalRealm.FoldersProbeEnrollment? SelectFoldersProbe(IDistributedApplicationBuilder builder, CompositionRunPlan? plan,
+        string? localSettingsPath = null)
+    {
+        // Builds intentionally scrubs arbitrary variables before starting the AppHost. Keep this dedicated
+        // operator-owned input outside the checkout and never add its contents to general host configuration.
+        string? explicitOptIn = builder.Configuration[FoldersProbeSetting];
+        if (explicitOptIn is not null && !IsEnabled(explicitOptIn)) return null;
+
+        bool eligible = builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode
+            && plan is { Schema: CompositionRunPlan.SupportedSchema, PlatformActiveModule: PlatformDeclarationSet.CompleteModule,
+                IsPlatformComposition: true, SelectedTest: null, SelectedTests.Count: 0, CandidatePolicy: null,
+                QualificationOwners: null, QualificationOwnersBinding: null, FixtureProducerBinding: null,
+                PreparedNativeBuild: null, PreparedNativeBuildBinding: null, ExecutionTiming: null }
+            && CompositionRunPlanFactory.IsRunId(plan.RunId)
+            && TenantCanonicalizer.TryCanonicalize(plan.TenantNamespace, out string canonicalTenant) && canonicalTenant == plan.TenantNamespace
+            && !new[] { "Hosted", "Works", "Agents", "Timesheets" }.Any(profile =>
+                bool.TryParse(builder.Configuration[$"Platform:{profile}:Enabled"], out bool enabled) && enabled);
+        if (explicitOptIn is not null && !eligible) throw new InvalidDataException(FoldersProbeProfileRefusal);
+
+        IConfigurationRoot? local = null;
+        try
+        {
+            string? Setting(string key) => builder.Configuration[key] ?? (local ??= LoadLocalSettings())?[key];
+
+            if (explicitOptIn is null && !IsEnabled(Setting(FoldersProbeSetting), refuseInvalid: eligible)) return null;
+            if (!eligible) throw new InvalidDataException(FoldersProbeProfileRefusal);
+
+            string? password = Setting("Parameters:" + PlatformLocalRealm.FoldersProbeEnrollment.PasswordParameter);
+            if (string.IsNullOrWhiteSpace(password))
+                throw new InvalidDataException(FoldersProbeCredentialRefusal);
+            return new PlatformLocalRealm.FoldersProbeEnrollment(password);
+        }
+        finally
+        {
+            (local as IDisposable)?.Dispose();
+        }
+
+        static bool IsEnabled(string? value, bool refuseInvalid = true)
+        {
+            if (value is null) return false;
+            if (bool.TryParse(value, out bool parsed)) return parsed;
+            if (!refuseInvalid) return false;
+            throw new InvalidDataException("Platform:FoldersProbe:Enabled must be true or false.");
+        }
+
+        IConfigurationRoot? LoadLocalSettings()
+        {
+            string path;
+            try
+            {
+                path = localSettingsPath ?? PathHelper.GetSecretsPathFromSecretsId(FoldersProbeUserSecretsId);
+            }
+            catch (InvalidOperationException) when (localSettingsPath is null)
+            {
+                // .NET cannot find a per-user root. There is no optional local store to read.
+                return null;
+            }
+            try
+            {
+                using FileStream stream = File.OpenRead(path);
+                return new ConfigurationBuilder().AddJsonStream(stream).Build();
+            }
+            catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or JsonException)
+            {
+                if (eligible || explicitOptIn is not null)
+                    throw new InvalidDataException("Platform:FoldersProbe:Enabled could not read the local probe settings.");
+                return null;
+            }
+        }
     }
 
     /// <summary>Identifies the exact Projects source probe that needs the run-owned OIDC realm.</summary>
@@ -215,6 +305,13 @@ public static class PlatformAppModel
 
     /// <summary>Adds exactly the prepared environment, with owner readiness and lifecycle metadata.</summary>
     public static void Compose(IDistributedApplicationBuilder builder, PlatformCompositionOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        _ = SelectFoldersProbe(builder, plan: null);
+        Compose(builder, options, foldersProbe: null);
+    }
+
+    private static void Compose(IDistributedApplicationBuilder builder, PlatformCompositionOptions options, PlatformLocalRealm.FoldersProbeEnrollment? foldersProbe)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(options);
@@ -366,7 +463,7 @@ public static class PlatformAppModel
                     operatorGrants = relayBinding.Grants;
 #endif
                 preparedRealm = PlatformLocalRealm.PrepareDevelopment(declarations, localPorts.EventStoreHttp, tenant,
-                    catalog?.GatewayQueryDomains, operatorGrants, realmContainerRunId);
+                    catalog?.GatewayQueryDomains, operatorGrants, realmContainerRunId, foldersProbe);
                 realm = preparedRealm.AddResource(builder, rendered);
                 if (preparedRealm.Transport is null && options.RunPlan is { } realmRun)
                     realm.Keycloak.WithContainerRuntimeArgs("--label", $"{CompositionEnvironment.ContainerRunLabel}={realmRun.RunId}");
