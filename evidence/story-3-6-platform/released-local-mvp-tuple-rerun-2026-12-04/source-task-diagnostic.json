@@ -1,0 +1,101 @@
+{
+  "scope": "instrumented task diagnostic only",
+  "candidateAcceptance": false,
+  "instrumentation": "Private PATH shim on the exact mapped Tenants task only. The original interpreter, arguments, output bytes and exit status were preserved. The observer retained only allowlisted stderr phrases, numeric HTTP status codes, and the exit code.",
+  "platformRevision": "b77d797e41a8530e382d02fb7e1b743df08e0a88",
+  "buildsRevision": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+  "runId": "f080034b3401520e9a7ff73b3b85b04d",
+  "sourceMappingHash": "7af8018f300e1725ccebd07207826bc07e1200e389f4d7eadd33c83d55f0efd7",
+  "sameEntriesAsUninstrumentedReplay": true,
+  "startup": {
+    "schema": "hexalith.g4-startup-report.v1",
+    "runId": "f080034b3401520e9a7ff73b3b85b04d",
+    "ruleId": "HXR021",
+    "durationSeconds": 522.8221153,
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "effectiveDeadlineJustification": null,
+    "effectiveDeadlineModuleId": null,
+    "failingTask": "tenants/create-synthetic-tenant"
+  },
+  "releaseToolResult": {
+    "status": "failed",
+    "outcome": {
+      "exitCode": "TopologyOrLifecycle",
+      "phase": "Topology",
+      "category": "TopologyOrLifecycle",
+      "ruleId": "HXR021"
+    },
+    "diagnostics": [
+      {
+        "ruleId": "HXR021",
+        "phase": "Topology",
+        "category": "TopologyOrLifecycle",
+        "message": "Startup task 'tenants/create-synthetic-tenant' failed before the deadline. deadline='600s' diagnostics='<scratch>/source/data/hexalith-builds/g4-runs/diagnostics/f080034b3401520e9a7ff73b3b85b04d'.",
+        "field": "tenants/create-synthetic-tenant",
+        "hint": "Inspect the preserved startup diagnostics.",
+        "source": null,
+        "location": null,
+        "row": null
+      }
+    ],
+    "runId": "f080034b3401520e9a7ff73b3b85b04d"
+  },
+  "resourceReadiness": {
+    "healthyCount": 33,
+    "unready": []
+  },
+  "taskObservation": {
+    "task": "tenants/create-synthetic-tenant",
+    "exitCode": 1,
+    "markers": [
+      "The gateway did not confirm the synthetic tenant command."
+    ]
+  },
+  "taskHttpStatuses": [
+    500
+  ],
+  "teardown": {
+    "status": "completed",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "diagnostics": [
+      {
+        "ruleId": "HXI001",
+        "phase": "Cleanup",
+        "category": "None",
+        "message": "Runner-owned invocation cleanup completed.",
+        "field": "down",
+        "hint": null,
+        "source": null,
+        "location": null,
+        "row": null
+      }
+    ],
+    "runId": "f080034b3401520e9a7ff73b3b85b04d",
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    }
+  },
+  "cleanupObservation": {
+    "remainingContainers": [],
+    "workspacePresent": false,
+    "remainingObservedRunNetworks": [],
+    "observedRunContainerNetworkIds": [
+      "948a2ab8e30121ec041ba282f0e0c0bfe87d79601b07c0017917285b2e87e2d7"
+    ],
+    "remainingTaggedProcessIds": []
+  },
+  "additionalNetworkCleanup": []
+}

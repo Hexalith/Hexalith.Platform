@@ -1,0 +1,35 @@
+{"step": "pkce-login-page", "status": 200}
+{"step": "pkce-login", "status": 302}
+{"step": "pkce-exchange", "status": 200}
+{"step": "issuer-discovery", "status": 200}
+{"step": "issuer-jwks", "status": 200}
+{"step": "run-probe-pkce-scopes", "observed": true}
+{"step": "local-admin-login", "status": 200}
+{"step": "owner-enroll", "status": 201}
+{"step": "owner-client-enroll", "status": 201}
+{"step": "pkce-login-page", "status": 200}
+{"step": "pkce-login", "status": 302}
+{"step": "pkce-exchange", "status": 200}
+{"step": "issuer-discovery", "status": 200}
+{"step": "issuer-jwks", "status": 200}
+{"step": "first-tenant-owner", "status": 202}
+{"step": "first-tenant-owner-command-state", "state": "Completed"}
+{"step": "add-probe-nonowner", "status": 202}
+{"step": "add-probe-nonowner-command-state", "state": "Completed"}
+{"step": "owner-membership-projected", "observed": true}
+{"step": "probe-membership-projected", "observed": true}
+{"step": "initialize-organization-acl", "status": 202}
+{"step": "acl-baseline-projected", "observed": true}
+{"step": "before-grant-create", "status": 503}
+{"step": "before-grant-create-response-shape", "supportedCode": "read_model_unavailable", "supportedCategory": "read_model_unavailable", "metadataOnly": true, "retryable": true, "detailAbsent": true, "problemJson": true}
+{"error": "negative operation did not preserve the expected safe denial"}
+{"step": "acl-baseline-projected", "observed": true}
+{"step": "before-grant-create", "status": 503}
+{"step": "before-grant-create-response-shape", "supportedCode": "read_model_unavailable", "supportedCategory": "read_model_unavailable", "metadataOnly": true, "retryable": true, "detailAbsent": true, "problemJson": true}
+{"step": "no-folder-created-by-denial", "observed": true}
+{"step": "acl-specific-negative-confirmed", "observed": false}
+{"step": "grant-create-folder", "status": 202}
+{"step": "create-only-grant-projected", "observed": true}
+{"step": "after-grant-create", "status": 503}
+{"step": "after-grant-create-response-shape", "supportedCode": "read_model_unavailable", "supportedCategory": "read_model_unavailable", "metadataOnly": true, "retryable": true, "detailAbsent": true, "problemJson": true}
+{"error": "positive operation was not accepted"}

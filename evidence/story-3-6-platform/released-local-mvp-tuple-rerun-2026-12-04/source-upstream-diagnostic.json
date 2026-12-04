@@ -1,0 +1,102 @@
+{
+  "scope": "instrumented upstream diagnostic only",
+  "candidateAcceptance": false,
+  "baseRevision": "c5a38d0fe6621bf114c6d423b72660745161c40c",
+  "diagnosticRevision": "c063d469b3f4681b14705703ffc144e0511be546",
+  "runId": "5b1bf671c59fd620da763fe060c004f5",
+  "mode": "source",
+  "allocation": {
+    "schema": "hexalith.g4-run-state.v1",
+    "runId": "5b1bf671c59fd620da763fe060c004f5",
+    "attemptId": "35bfdd19ccd94fbc5820f016782334ed",
+    "environmentId": "28b5b62c6c67f15e1faab319ae40de28",
+    "manifestHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupDeadlineUtc": "2026-12-04T12:19:44.717886+00:00",
+    "createdAt": "2026-12-04T12:09:44.717886+00:00",
+    "environmentWorkIssued": true
+  },
+  "sourceMappingHash": "053d6e9dc96b81e1df00591354868d8d46d5460f69bf49288e6c42f270638629",
+  "startup": {
+    "status": "ready",
+    "diagnosticCodes": [
+      "HXI010"
+    ],
+    "durationSeconds": 400.1840894,
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupTasks": [
+      {
+        "taskId": "tenants/create-synthetic-tenant",
+        "status": "passed",
+        "startedAt": "2026-12-04T12:16:21.3796064+00:00",
+        "finishedAt": "2026-12-04T12:16:24.3877848+00:00"
+      }
+    ]
+  },
+  "healthyResources": 33,
+  "safeUpstreamProbe": [
+    "gateway-status:bound-submit:202",
+    "relay-stage:bootstrap-bound-submit:202:none",
+    "gateway-status:status-poll:200",
+    "relay-stage:bootstrap-status-poll:200:none",
+    "gateway-status:bound-submit:202",
+    "relay-stage:create-bound-submit:202:none",
+    "gateway-status:status-poll:200",
+    "relay-stage:create-status-poll:200:none"
+  ],
+  "teardown": {
+    "status": "completed",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "diagnostics": [
+      {
+        "ruleId": "HXI001",
+        "phase": "Cleanup",
+        "category": "None",
+        "message": "Runner-owned invocation cleanup completed.",
+        "field": "down",
+        "hint": null,
+        "source": null,
+        "location": null,
+        "row": null
+      }
+    ],
+    "runId": "5b1bf671c59fd620da763fe060c004f5",
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    }
+  },
+  "observedNetworkIds": [
+    "1e4f3a3945ebfb075d8df6a004297665e43b3fe0ccb5f9cad85eb38261e5a431"
+  ],
+  "additionalNetworkCleanup": [
+    {
+      "id": "1e4f3a3945ebfb075d8df6a004297665e43b3fe0ccb5f9cad85eb38261e5a431",
+      "name": "aspire-session-network-vmvmpppj-Hexalith.Builds.Module",
+      "exitCode": 0,
+      "absent": true
+    }
+  ],
+  "verifiedRemainingContainerIds": [],
+  "verifiedRemainingNetworkIds": [],
+  "verifiedRemainingTaggedProcessIds": [],
+  "outcome": {
+    "exitCode": "Success",
+    "phase": "None",
+    "category": "None",
+    "ruleId": null
+  }
+}

@@ -47,6 +47,7 @@ public sealed class PlatformCompleteEnvironmentTests
     {
         PlatformModuleDeclaration gateway = ReadManifest(Path.Combine(Declarations, "eventstore.json"));
         PlatformModuleDeclaration tenants = ReadManifest(Path.Combine(Declarations, "tenants.json"));
+        PlatformModuleDeclaration folders = ReadManifest(Path.Combine(Declarations, "folders.json"));
         PlatformModuleDeclaration selector = ReadManifest(Path.Combine(PlatformTestRepository.Root, PlatformDeclarationSet.CompleteManifest));
         var conversations = new PlatformModuleDeclaration("conversations.json", JsonDocument.Parse("""
             {
@@ -67,7 +68,7 @@ public sealed class PlatformCompleteEnvironmentTests
             """).RootElement.Clone());
 
         var queryDomains = new Dictionary<string, string[]> { ["conversation"] = ["conversations"] };
-        var prepared = PlatformLocalRealm.PrepareDevelopment([gateway, tenants, selector, conversations],
+        var prepared = PlatformLocalRealm.PrepareDevelopment([gateway, tenants, folders, selector, conversations],
             PlatformLocalRealmTests.RealmUrl.Port, PlatformLocalRealmTests.SyntheticTenant, queryDomains);
         JsonNode realm = JsonNode.Parse(prepared.Import)!;
         var clients = realm["clients"]!.AsArray();
@@ -92,6 +93,32 @@ public sealed class PlatformCompleteEnvironmentTests
         queryGrant["bindings"]!["eventstore:bound-domain"]![0]!.GetValue<string>().ShouldBe("conversations");
         queryGrant["bindings"]!["eventstore:bound-tenant"]![0]!.GetValue<string>().ShouldBe(PlatformLocalRealmTests.SyntheticTenant);
         queryGrant["allowUnbound"]!.GetValue<bool>().ShouldBeFalse();
+
+        foreach (var (workload, environment) in new[]
+        {
+            ("folders", "HEXALITH_LOCAL_REALM_BINDINGS_FOLDERS"),
+            ("folders-workers", "HEXALITH_LOCAL_REALM_BINDINGS_FOLDERS_WORKERS"),
+        })
+        {
+            string json = JsonSerializer.Deserialize<string>('"' + grants[environment] + '"')!;
+            var sourceGrants = JsonNode.Parse(json)!.AsArray();
+            sourceGrants.Count.ShouldBe(2);
+            JsonNode source = sourceGrants.Single(grant => !grant!["allowUnbound"]!.GetValue<bool>())!;
+            source["clientId"]!.GetValue<string>().ShouldBe(workload);
+            source["workload"]!.GetValue<string>().ShouldBe(workload);
+            source["audience"]!.GetValue<string>().ShouldBe("eventstore");
+            source["operations"]!.AsArray().Select(value => value!.GetValue<string>())
+                .ShouldBe(["eventstore:stream-read", "eventstore:stream-scan-native"]);
+            source["bindings"]!["eventstore:bound-tenant"]!.AsArray().Select(value => value!.GetValue<string>())
+                .ShouldBe([PlatformLocalRealmTests.SyntheticTenant]);
+            source["bindings"]!["eventstore:bound-domain"]!.AsArray().Select(value => value!.GetValue<string>())
+                .ShouldBe(["folders"]);
+            source["allowQueryAuthorityDigest"]!.GetValue<bool>().ShouldBeFalse();
+            JsonNode unbound = sourceGrants.Single(grant => grant!["allowUnbound"]!.GetValue<bool>())!;
+            unbound["operations"]!.AsArray().Select(value => value!.GetValue<string>())
+                .ShouldBe(["eventstore:trusted-effect"]);
+            unbound["bindings"]!.AsObject().ShouldBeEmpty();
+        }
     }
 
     [Fact]
@@ -1129,6 +1156,9 @@ public sealed class PlatformCompleteEnvironmentTests
             ]);
             Dictionary<string, object> foldersEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "folders"));
             foldersEnv.ContainsKey("Memories__BaseAddress").ShouldBeFalse();
+            foldersEnv["Authentication__WorkloadIssuer__EnableResourceBindingRequests"].ShouldBe("true");
+            Dictionary<string, object> foldersWorkersEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "folders-workers"));
+            foldersWorkersEnv["Authentication__WorkloadIssuer__EnableResourceBindingRequests"].ShouldBe("true");
 
             Dictionary<string, object> conversationsEnv = await EvaluateEnvironmentAsync(builder.Resources.Single(resource => resource.Name == "conversations"));
             conversationsEnv["Authentication__WorkloadJwtBearer__Authority"].ShouldBe(issuer);

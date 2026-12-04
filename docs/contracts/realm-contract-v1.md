@@ -148,6 +148,13 @@ Aspire binds the same per-run secret to Keycloak and the calling workload.
 The import records the synthetic tenant identifier as a realm attribute.
 Tenant creation and synthetic client provisioning belong to Story 3.5.
 
+When Folders is selected in Development, the domain and worker workloads
+each get a separate binding for native stream metadata reads and scans
+against EventStore. The grants are limited to the run's synthetic tenant and
+the `folders` domain. Their existing trusted-effect operation retains its
+separate unbound grant. These bindings do not add any permission to the human
+probe.
+
 The .NET assembly ships the Keycloak 26.6.4 requester-audience policy and the
 existing workload-binding provider, and mounts both JARs read-only with the
 import. The import uses environment placeholders for the configured grants

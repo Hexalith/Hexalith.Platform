@@ -118,8 +118,14 @@ internal static class PlatformLocalRealm
     {
         var contract = PlatformRealmContract.Load();
         var clients = contract.SelectClients(SelectDevelopmentDeclarations(contract, declarations));
-        if (gatewayQueryDomains is { Count: > 0 })
-            clients = clients.Select(client => client.Id == "eventstore" ? client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] } : client).ToArray();
+        clients = clients.Select(client => client.Id switch
+        {
+            "eventstore" when gatewayQueryDomains is { Count: > 0 } =>
+                client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] },
+            "folders" or "folders-workers" =>
+                client with { BoundOperations = [EventStoreWorkloadOperations.GatewayStreamRead, EventStoreWorkloadOperations.GatewayNativeSourceScan] },
+            _ => client,
+        }).ToArray();
         return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants, containerRunId, foldersProbe);
     }
 
@@ -267,7 +273,7 @@ internal static class PlatformLocalRealm
             .Order(StringComparer.Ordinal)
             .ToArray();
         return new PreparedRealm(realmUrl, realm.Realm, import, secrets,
-            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe);
+            clients.Where(client => client.BoundOperations is not null).ToArray(), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe);
     }
 
     private static string RenderImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
@@ -603,7 +609,7 @@ internal static class PlatformLocalRealm
     }
 
     internal sealed class PreparedRealm(Uri url, string name, string import, IReadOnlyDictionary<string, string> secrets,
-        Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers,
+        IReadOnlyList<Client> boundClients, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers,
         PlatformRealmTransport? transport, FoldersProbeEnrollment? foldersProbe)
     {
         internal string Import => import;
@@ -616,7 +622,7 @@ internal static class PlatformLocalRealm
 
         internal IReadOnlyDictionary<string, string> WorkloadBindingEnvironment(DateTimeOffset now)
         {
-            if (boundClient?.BoundOperations is not { } boundOperations)
+            if (boundClients.Count == 0)
             {
                 return new Dictionary<string, string>();
             }
@@ -629,40 +635,54 @@ internal static class PlatformLocalRealm
                 [EventStoreWorkloadAuthenticationDefaults.DomainBindingClaimType] = Strings(domains),
             };
 
-            JsonArray grants = new();
-            if (boundClient.Id == "works")
-            {
-                string gateway = boundClient.Audiences.Single();
-                grants.Add(Grant("works-bound-gateway", gateway, boundOperations, Bindings(["work"], syntheticTenantId), allowUnbound: false));
-                grants.Add(Grant("works-trusted-effect", gateway, [EventStoreWorkloadOperations.TrustedEffect], new JsonObject(), allowUnbound: true));
-            }
-            else
-            {
-                foreach (string audience in boundClient.Audiences)
-                {
-                    grants.Add(Grant("eventstore-unbound-" + audience, audience, boundClient.Operations, new JsonObject(), allowUnbound: true));
-                    if (gatewayQueryDomains?.TryGetValue(audience, out string[]? domains) == true)
-                    {
-                        string[] tenants = audience == "tenants" ? [syntheticTenantId, "system"] : [syntheticTenantId];
-                        grants.Add(Grant("eventstore-bound-query-" + audience, audience, boundOperations,
-                            Bindings(domains, tenants), allowUnbound: false, allowQueryAuthorityDigest: true));
-                    }
-                }
-            }
-            return new Dictionary<string, string>(StringComparer.Ordinal)
+            var environment = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [_bindingSignerEnd] = expiresAt.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                // Keycloak substitutes the environment value into the JSON stream before parsing the attribute.
-                [BindingGrantsEnvironmentName(boundClient.Id)] = JsonEncodedText.Encode(grants.ToJsonString()).ToString(),
             };
+            foreach (Client client in boundClients)
+            {
+                string[] boundOperations = client.BoundOperations!;
+                JsonArray grants = new();
+                if (client.Id == "works")
+                {
+                    string gateway = client.Audiences.Single();
+                    grants.Add(Grant(client.Id, "works-bound-gateway", gateway, boundOperations, Bindings(["work"], syntheticTenantId), allowUnbound: false));
+                    grants.Add(Grant(client.Id, "works-trusted-effect", gateway, [EventStoreWorkloadOperations.TrustedEffect], new JsonObject(), allowUnbound: true));
+                }
+                else if (client.Id is "folders" or "folders-workers")
+                {
+                    string gateway = client.Audiences.Single();
+                    grants.Add(Grant(client.Id, client.Id + "-bound-source", gateway, boundOperations,
+                        Bindings(["folders"], syntheticTenantId), allowUnbound: false));
+                    grants.Add(Grant(client.Id, client.Id + "-trusted-effect", gateway, [EventStoreWorkloadOperations.TrustedEffect],
+                        new JsonObject(), allowUnbound: true));
+                }
+                else
+                {
+                    foreach (string audience in client.Audiences)
+                    {
+                        grants.Add(Grant(client.Id, "eventstore-unbound-" + audience, audience, client.Operations, new JsonObject(), allowUnbound: true));
+                        if (gatewayQueryDomains?.TryGetValue(audience, out string[]? domains) == true)
+                        {
+                            string[] tenants = audience == "tenants" ? [syntheticTenantId, "system"] : [syntheticTenantId];
+                            grants.Add(Grant(client.Id, "eventstore-bound-query-" + audience, audience, boundOperations,
+                                Bindings(domains, tenants), allowUnbound: false, allowQueryAuthorityDigest: true));
+                        }
+                    }
+                }
 
-            JsonObject Grant(string id, string audience, string[] operations, JsonObject permittedBindings, bool allowUnbound,
+                // Keycloak substitutes the environment value into the JSON stream before parsing the attribute.
+                environment.Add(BindingGrantsEnvironmentName(client.Id), JsonEncodedText.Encode(grants.ToJsonString()).ToString());
+            }
+            return environment;
+
+            JsonObject Grant(string clientId, string id, string audience, string[] operations, JsonObject permittedBindings, bool allowUnbound,
                 bool allowQueryAuthorityDigest = false) => new()
             {
                 ["grantId"] = id,
                 ["revision"] = 1,
-                ["clientId"] = boundClient.Id,
-                ["workload"] = boundClient.Id,
+                ["clientId"] = clientId,
+                ["workload"] = clientId,
                 ["audience"] = audience,
                 ["operations"] = Strings(operations),
                 ["bindings"] = permittedBindings,
@@ -704,7 +724,7 @@ internal static class PlatformLocalRealm
                     .WithEnvironment("KC_HTTP_PORT", url.Port.ToString(CultureInfo.InvariantCulture))
                     .WithHealthCheck(check);
             }
-            if (boundClient is not null)
+            if (boundClients.Count > 0)
             {
                 string bindingPath = Path.Combine(workspace, Path.GetFileName(BindingContainerPath));
                 WriteWorkloadBindingPolicy(bindingPath);
@@ -725,12 +745,13 @@ internal static class PlatformLocalRealm
             }
             foldersProbe?.Bind(builder, keycloak);
 
-            return new RealmResource(keycloak, url.AbsoluteUri, credentials, boundClient?.Id, gatewayCallers);
+            return new RealmResource(keycloak, url.AbsoluteUri, credentials,
+                boundClients.Select(client => client.Id).ToHashSet(StringComparer.Ordinal), gatewayCallers);
         }
     }
 
     internal sealed record RealmResource(IResourceBuilder<ContainerResource> Keycloak, string Authority,
-        IReadOnlyDictionary<string, IResourceBuilder<ParameterResource>> Credentials, string? BoundClient, IReadOnlyList<string> GatewayCallers)
+        IReadOnlyDictionary<string, IResourceBuilder<ParameterResource>> Credentials, IReadOnlySet<string> BoundClients, IReadOnlyList<string> GatewayCallers)
     {
         internal void ConfigureDevelopment<T>(IResourceBuilder<T> resource, PlatformServerBinding server, IConfiguration configuration)
             where T : IResourceWithEnvironment, IResourceWithWaitSupport
@@ -745,7 +766,7 @@ internal static class PlatformLocalRealm
                 .WithEnvironment("Authentication__Workload__Audience", server.AppId)
                 .WithEnvironment("Authentication__Workload__AllowedCallers__0", "eventstore");
 
-            if (Credentials.ContainsKey(server.AppId)) ConfigureWorkloadIssuer(resource, server.AppId, allowBindings: BoundClient == server.AppId);
+            if (Credentials.ContainsKey(server.AppId)) ConfigureWorkloadIssuer(resource, server.AppId, allowBindings: BoundClients.Contains(server.AppId));
             if (server.ResourceId == "eventstore")
             {
                 string[] callers = GatewayCallers
