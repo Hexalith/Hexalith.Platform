@@ -1,0 +1,73 @@
+{
+  "platformRevision": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+  "candidateAcceptance": false,
+  "checks": {
+    "intake": "pass",
+    "builds-tuple": "pass",
+    "tool-lock": "pass",
+    "owner-lock-and-snapshots": {
+      "status": "pass",
+      "packages": 24,
+      "catalog": {
+        "path": "Props/Directory.Packages.props",
+        "sourceRevision": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+        "blob": "2f8f69a054f0e74801c58685504163ad5d4d82a6",
+        "sha256": "814f341a725f01b838d741b31fac1801def01e612339224f2df59c3beca95117"
+      }
+    },
+    "sdk-gates": {
+      "status": "pass",
+      "cases": 355
+    },
+    "catalog-builder": {
+      "status": "pass",
+      "cases": 15,
+      "eventStore": "5.8.0",
+      "tenants": "8.1.3",
+      "sampleSourceCommit": "b100b81c756c257dd3b58fe21a465890323d1680",
+      "sampleSourceTransport": "local Git objects for the declared immutable commit"
+    },
+    "owner-package-lock-reader": {
+      "status": "pass",
+      "cases": 22
+    },
+    "tuple-audit": {
+      "status": "graph-verified",
+      "suite": "current",
+      "projects": 33
+    },
+    "composition-build": {
+      "status": "pass",
+      "configuration": "Release",
+      "warningCount": 11,
+      "errorCount": 0,
+      "warnings": "CS0618 Aspire AddProject deprecations"
+    },
+    "PlatformCompleteEnvironmentTests": {
+      "status": "pass",
+      "total": 36,
+      "failed": 0,
+      "succeeded": 36,
+      "skipped": 0
+    },
+    "PlatformPackageCatalogQualificationTests": {
+      "status": "pass",
+      "total": 23,
+      "failed": 0,
+      "succeeded": 23,
+      "skipped": 0
+    },
+    "PlatformRealmTransportTests": {
+      "status": "pass",
+      "total": 6,
+      "failed": 0,
+      "succeeded": 6,
+      "skipped": 0
+    }
+  },
+  "focusedTests": {
+    "total": 65,
+    "failed": 0,
+    "skipped": 0
+  }
+}

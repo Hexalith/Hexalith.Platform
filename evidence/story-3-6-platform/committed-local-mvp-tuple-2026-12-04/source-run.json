@@ -1,0 +1,1102 @@
+{
+  "scope": "clean exact local replay; not candidate acceptance",
+  "platformRevision": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+  "builds": "6.13.1+f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+  "mode": "source",
+  "startedAt": "2026-12-04T14:16:29.075626+00:00",
+  "candidateAcceptance": false,
+  "directReferences": {
+    "references/Hexalith.AI.Tools": "9540dfce435f1ec2b30f3ce4d1c2999b304c6de0",
+    "references/Hexalith.Agents": "43171bd8b3aac8b092937994c82f76aed1eb5d6e",
+    "references/Hexalith.Builds": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+    "references/Hexalith.ChatBot": "2862538d2e5ffc7b07ad8070ff114b295373b374",
+    "references/Hexalith.CiCd": "0fafcc7e7512506684de38b277d36ff5c5b2c293",
+    "references/Hexalith.Commons": "d44453c1a1a3ac2723da78ff6db866443246f946",
+    "references/Hexalith.Conversations": "3a7471a83587f31359a231b788434521b180def5",
+    "references/Hexalith.EventStore": "591819cf312415f84c20e8bde169fffafb67054c",
+    "references/Hexalith.Folders": "1e764c8137253f869ad38072e3d5fde7e66a1c56",
+    "references/Hexalith.FrontComposer": "14218b10ca8d21c0d1d4a7d0b3e26e925bf3bb26",
+    "references/Hexalith.McpCli": "e0d3395afcbdcfb921853992f32fc25681ecbc6b",
+    "references/Hexalith.Memories": "b10157b89071f1f9fe2a95702a83574f71ef89c1",
+    "references/Hexalith.Parties": "e69377e90307d289690bd8f4db1d866d93565aff",
+    "references/Hexalith.PolymorphicSerializations": "2083fd379582f6722fd17cf6b62245b9561b43d6",
+    "references/Hexalith.Projects": "5a42aabc6b35186d180b66dd04e0ca26a3cf3f1d",
+    "references/Hexalith.Tenants": "7023a1b767d0fe743c96066e1dcfca9e74d64fbc",
+    "references/Hexalith.Timesheets": "35ab880009b5d09d63296d8855bd66df28bdffcc",
+    "references/Hexalith.Works": "2bd6fbd5f131e0b38d56c713fec76b164cfbf201"
+  },
+  "allocation": {
+    "schema": "hexalith.g4-run-state.v1",
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "attemptId": "4d4e6dc5a00c561c95fbad77c7b81711",
+    "environmentId": "e1a6baac1e3a8a832adb321fd9b32d11",
+    "manifestHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupDeadlineUtc": "2026-12-04T14:26:29.6976368+00:00",
+    "createdAt": "2026-12-04T14:16:29.6976368+00:00",
+    "environmentWorkIssued": true
+  },
+  "processExitCode": 0,
+  "realm": {
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "issuer": "http://127.0.0.1:17054/realms/hexalith-local",
+    "syntheticTenantId": "g4t-509477122d0e"
+  },
+  "run": {
+    "status": "ready",
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "diagnosticRuleIds": [
+      "HXI010"
+    ]
+  },
+  "teardown": {
+    "status": "completed",
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    },
+    "diagnosticRuleIds": [
+      "HXI001"
+    ],
+    "exitCode": 0,
+    "independentChecks": {
+      "remainingContainers": [],
+      "workspacePresent": false,
+      "remainingObservedRunNetworks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e"
+      ],
+      "remainingProcessIds": [],
+      "remainingRunVolumes": [],
+      "privateProbeSettingsPresent": false,
+      "remainingObservedNetworksAfterSupplementalCleanup": []
+    },
+    "supplementalNetworkRemoval": [
+      {
+        "id": "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        "name": "aspire-session-network-bhkfefvh-Hexalith.Builds.Module",
+        "exitCode": 0,
+        "absent": true
+      }
+    ]
+  },
+  "descriptor": {
+    "schema": "hexalith.g4-run-plan.v1",
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "attemptId": "4d4e6dc5a00c561c95fbad77c7b81711",
+    "environmentId": "e1a6baac1e3a8a832adb321fd9b32d11",
+    "sourceMappingHash": "b343a9acf5b0cc1e61a59b570957d8a07c7fa96aa88a0c4fa15cbc560903dab5",
+    "platformActiveModule": "platform",
+    "platformDeclarationHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "platformIdentity": {
+      "commit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "compositionCommit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "checkoutCommit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "platformPath": "<scratch>/platform",
+      "releaseTag": null,
+      "catalogCommit": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+      "toolVersionRange": "[6.13.1, 7.0.0-0)",
+      "recordPath": "<scratch>/platform/hexalith-platform.json",
+      "isPlatformRepository": true
+    },
+    "tenantNamespace": "g4t-509477122d0e",
+    "effectiveDeadline": {
+      "timeoutSeconds": 600,
+      "isOverride": false,
+      "justification": null,
+      "moduleId": null,
+      "timeout": "00:10:00"
+    },
+    "startupDeadlineUtc": "2026-12-04T14:26:29.6976368+00:00",
+    "ports": {
+      "redis": 28521,
+      "placement": 14571,
+      "placementHealth": 24929,
+      "placementMetrics": 11926,
+      "placementRaft": 26662,
+      "scheduler": 25112,
+      "schedulerHealth": 26297,
+      "schedulerMetrics": 12217,
+      "schedulerEtcdClient": 27509,
+      "schedulerEtcdPeer": 21359,
+      "eventStoreDaprHttp": 17726,
+      "eventStoreHttp": 23670,
+      "uiHttp": 24513,
+      "moduleHttp": [
+        26830
+      ],
+      "eventStoreDaprGrpc": 24971,
+      "eventStoreDaprInternalGrpc": 18020,
+      "eventStoreDaprMetrics": 11007,
+      "moduleDapr": [
+        {
+          "http": 21048,
+          "grpc": 12111,
+          "internalGrpc": 19311,
+          "metrics": 18324
+        }
+      ],
+      "secondEventStoreHttp": null,
+      "secondEventStoreDapr": null
+    }
+  },
+  "verifiedSourceMapping": {
+    "Mode": "source",
+    "ContentHash": "b343a9acf5b0cc1e61a59b570957d8a07c7fa96aa88a0c4fa15cbc560903dab5",
+    "ActiveModule": "platform",
+    "PlatformIdentity": {
+      "Commit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "CompositionCommit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "CheckoutCommit": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+      "PlatformPath": "<scratch>/platform",
+      "ReleaseTag": null,
+      "CatalogCommit": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+      "ToolVersionRange": "[6.13.1, 7.0.0-0)",
+      "RecordPath": "<scratch>/platform/hexalith-platform.json",
+      "IsPlatformRepository": true
+    },
+    "Entries": [
+      {
+        "Identity": "Hexalith.AI.Tools",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.AI.Tools"
+      },
+      {
+        "Identity": "Hexalith.Agents",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Agents"
+      },
+      {
+        "Identity": "Hexalith.Builds",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Builds"
+      },
+      {
+        "Identity": "Hexalith.ChatBot",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.ChatBot"
+      },
+      {
+        "Identity": "Hexalith.CiCd",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.CiCd"
+      },
+      {
+        "Identity": "Hexalith.Commons",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Commons"
+      },
+      {
+        "Identity": "Hexalith.Conversations",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Conversations"
+      },
+      {
+        "Identity": "Hexalith.EventStore",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.EventStore"
+      },
+      {
+        "Identity": "Hexalith.Folders",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Folders"
+      },
+      {
+        "Identity": "Hexalith.FrontComposer",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.FrontComposer"
+      },
+      {
+        "Identity": "Hexalith.McpCli",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.McpCli"
+      },
+      {
+        "Identity": "Hexalith.Memories",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Memories"
+      },
+      {
+        "Identity": "Hexalith.Parties",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Parties"
+      },
+      {
+        "Identity": "Hexalith.PolymorphicSerializations",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.PolymorphicSerializations"
+      },
+      {
+        "Identity": "Hexalith.Projects",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Projects"
+      },
+      {
+        "Identity": "Hexalith.Tenants",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Tenants"
+      },
+      {
+        "Identity": "Hexalith.Timesheets",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Timesheets"
+      },
+      {
+        "Identity": "Hexalith.Works",
+        "Origin": "source",
+        "Path": "<scratch>/platform/references/Hexalith.Works"
+      },
+      {
+        "Identity": "platform",
+        "Origin": "source",
+        "Path": "<scratch>/platform"
+      }
+    ]
+  },
+  "loadedSupportContainers": [
+    {
+      "name": "/dapr-placement-mtls-npfdfcej",
+      "containerId": "e6d354ddb1f13c4f61df276a69146dc50238107e53cb0eefec25613e04d51867",
+      "configuredReference": "daprio/dapr:1.19.2",
+      "observedImageId": "sha256:16ca01236a97825e30b19ef9c89c7c9006fabdd9036a6d7e8947662371418851",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/dapr-scheduler-mtls-fhfpcjqn",
+      "containerId": "793cdfa249bcfe9b3bc6fe898a68f125acb7bd910b69675bd05eee34eba73ac8",
+      "configuredReference": "daprio/dapr:1.19.2",
+      "observedImageId": "sha256:16ca01236a97825e30b19ef9c89c7c9006fabdd9036a6d7e8947662371418851",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/dapr-sentry-mhwzsuvy",
+      "containerId": "b8fad8be0c2b813a9424c7080a38a4561b4304ca6ce984896fe183aeb083133d",
+      "configuredReference": "daprio/sentry:1.19.2",
+      "observedImageId": "sha256:9c18a914aa1689935ed264fed38b98baabfe3e4c4b91959912a4d804518d8835",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/hexalith-g4-509477122d0e209cdedf010e17eddc87-redis",
+      "containerId": "060f68571ec54da195e8d5db5f102d8d9ef963463f59e981174ab40c6cb3cf64",
+      "configuredReference": "docker.io/library/redis@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf",
+      "observedImageId": "sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/memories-graph-wfdjuryc",
+      "containerId": "0211ed93674f7548982c59dfcdb33daa4778df7ca418bbf2a1981a1d9c17b1b0",
+      "configuredReference": "falkordb/falkordb:latest",
+      "observedImageId": "sha256:bef8acb1d8ed9ff8d2ea251767e75c6c05cfa759f7c6bc7e1c122f27d0ea4d7f",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/memories-vectors-ruqagvds",
+      "containerId": "23e60e4a24a8bafa76ec388c745d4f1cddbf62113bbe6128003a64f6b1bff6ce",
+      "configuredReference": "redis/redis-stack:latest",
+      "observedImageId": "sha256:5d5154123426693540ea6c1d9e638eae2bf2024879c839db6fcfdd7717e817c7",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    },
+    {
+      "name": "/platform-local-realm-mjbxzqxb",
+      "containerId": "74502a1edc6fd5d688486155e5c006278c5ea166e96f73e4b7de4cafc5d55018",
+      "configuredReference": "quay.io/keycloak/keycloak:26.6.4",
+      "observedImageId": "sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+      "state": "running",
+      "health": null,
+      "networks": [
+        "3714b74f4a77d3dddd7875d29b9cfc8171be0e1f9814a48c1fc8e9727966353e",
+        null
+      ]
+    }
+  ],
+  "readiness": {
+    "schema": "hexalith.g4-run-readiness.v1",
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "observedAt": "2026-12-04T14:21:44.2538012+00:00",
+    "startupDurationSeconds": 314.6352075,
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "effectiveDeadlineJustification": null,
+    "effectiveDeadlineModuleId": null,
+    "eventStoreEndpoint": "http://localhost:23670",
+    "startupTaskResults": [
+      {
+        "taskId": "tenants/create-synthetic-tenant",
+        "status": "passed",
+        "startedAt": "2026-12-04T14:21:41.0345473+00:00",
+        "finishedAt": "2026-12-04T14:21:43.821888+00:00"
+      }
+    ],
+    "resources": [
+      {
+        "name": "conversations",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "conversations",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:44745"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534463+00:00"
+      },
+      {
+        "name": "conversations-api",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "conversations",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:42115"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534515+00:00"
+      },
+      {
+        "name": "conversations-api-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "conversations",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:22401"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:15181"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:23388"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534562+00:00"
+      },
+      {
+        "name": "conversations-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "conversations",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:25827"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:16898"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:22959"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534604+00:00"
+      },
+      {
+        "name": "dapr-placement-mtls",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "platform",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:14571"
+          },
+          {
+            "name": "health",
+            "protocol": "http",
+            "uri": "http://localhost:34233"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534652+00:00"
+      },
+      {
+        "name": "dapr-scheduler-mtls",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "platform",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:25112"
+          },
+          {
+            "name": "health",
+            "protocol": "http",
+            "uri": "http://localhost:43513"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534688+00:00"
+      },
+      {
+        "name": "dapr-sentry",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "platform",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:14382"
+          },
+          {
+            "name": "health",
+            "protocol": "http",
+            "uri": "http://localhost:38419"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534725+00:00"
+      },
+      {
+        "name": "eventstore",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "eventstore",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:23670"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534417+00:00"
+      },
+      {
+        "name": "eventstore-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "eventstore",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:24971"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:17726"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:11007"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534777+00:00"
+      },
+      {
+        "name": "folders",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "folders",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:39055"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534819+00:00"
+      },
+      {
+        "name": "folders-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "folders",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:17359"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:27175"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:15954"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534864+00:00"
+      },
+      {
+        "name": "folders-workers",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "folders",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:41631"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534911+00:00"
+      },
+      {
+        "name": "folders-workers-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "folders",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:15856"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:24695"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:22363"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534956+00:00"
+      },
+      {
+        "name": "memories",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:42931"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535+00:00"
+      },
+      {
+        "name": "memories-access-telemetry",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:40845"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535044+00:00"
+      },
+      {
+        "name": "memories-access-telemetry-clock",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:40147"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535084+00:00"
+      },
+      {
+        "name": "memories-access-telemetry-clock-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:22429"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:18630"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:23840"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535124+00:00"
+      },
+      {
+        "name": "memories-access-telemetry-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:18010"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:29733"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:27032"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.253517+00:00"
+      },
+      {
+        "name": "memories-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:18537"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:27227"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:23002"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535214+00:00"
+      },
+      {
+        "name": "memories-domain-service",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:39473"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535263+00:00"
+      },
+      {
+        "name": "memories-domain-service-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:23903"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:24780"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:24092"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535304+00:00"
+      },
+      {
+        "name": "memories-graph",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "tcp",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:33941"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535334+00:00"
+      },
+      {
+        "name": "memories-vectors",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "memories",
+        "endpoints": [
+          {
+            "name": "tcp",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:12776"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535374+00:00"
+      },
+      {
+        "name": "parties",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "parties",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:37663"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535413+00:00"
+      },
+      {
+        "name": "parties-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "parties",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:12425"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:20168"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:29097"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535454+00:00"
+      },
+      {
+        "name": "platform-local-realm",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "platform",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://127.0.0.1:17054"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535493+00:00"
+      },
+      {
+        "name": "projects",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "projects",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:33049"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535538+00:00"
+      },
+      {
+        "name": "projects-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "projects",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:22814"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:15168"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:21805"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535579+00:00"
+      },
+      {
+        "name": "redis",
+        "kind": "container",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "platform",
+        "endpoints": [
+          {
+            "name": "tcp",
+            "protocol": "tcp",
+            "uri": "tcp://localhost:28521"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2534344+00:00"
+      },
+      {
+        "name": "tenants",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "tenants",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:37369"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.253562+00:00"
+      },
+      {
+        "name": "tenants-api",
+        "kind": "project",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "tenants",
+        "endpoints": [
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:44647"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535664+00:00"
+      },
+      {
+        "name": "tenants-api-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "tenants",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:10222"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:11201"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:23248"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535706+00:00"
+      },
+      {
+        "name": "tenants-dapr-cli",
+        "kind": "executable",
+        "state": "Healthy",
+        "detail": "module-ready",
+        "moduleId": "tenants",
+        "endpoints": [
+          {
+            "name": "grpc",
+            "protocol": "http",
+            "uri": "http://localhost:17060"
+          },
+          {
+            "name": "http",
+            "protocol": "http",
+            "uri": "http://localhost:13100"
+          },
+          {
+            "name": "metrics",
+            "protocol": "http",
+            "uri": "http://localhost:16078"
+          }
+        ],
+        "observedAt": "2026-12-04T14:21:44.2535753+00:00"
+      }
+    ],
+    "unreadyResources": []
+  },
+  "runtime": {
+    "runId": "509477122d0e209cdedf010e17eddc87",
+    "gatewayReady": {
+      "status": 200,
+      "checks": {
+        "dapr-sidecar": "Healthy",
+        "dapr-actor-placement": "Healthy",
+        "dapr-statestore": "Healthy",
+        "dapr-pubsub": "Healthy",
+        "dapr-configstore": "Healthy",
+        "dapr-app-channel-token": "Healthy",
+        "eventstore-extensions": "Healthy",
+        "route-catalog": "Healthy",
+        "projection-delivery-writer-protocol": "Healthy",
+        "projection-delivery-unresolved-conflict": "Healthy"
+      },
+      "extensionStatus": "Loaded EventStore extensions: folders@1 (Hexalith.Folders.EventStoreExtensions), projects@1 (Hexalith.Projects.EventStoreExtensions)."
+    },
+    "loadedMappedFiles": {
+      "Hexalith.Folders.Server.dll": {
+        "relativePath": "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.Server.dll",
+        "sha256": "6480e6c0cd8a70b2b62ba2b9695b51013055fe69b1d50fe5f5a58ec176c17357"
+      },
+      "Hexalith.Folders.EventStoreExtensions.dll": {
+        "relativePath": "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Folders.EventStoreExtensions.dll",
+        "sha256": "8ad7286aabf03ff1011d2eba64bdb7f8b51d2f8485c259efd9e8f0743c3b3fda"
+      },
+      "Hexalith.Projects.EventStoreExtensions.dll": {
+        "relativePath": "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Projects.EventStoreExtensions.dll",
+        "sha256": "58e9432490d462ab012972d29252b2c3aae15065ea9c96b46015dde1b16bb9e4"
+      }
+    },
+    "mcpCli": {
+      "relativePath": "tools/mcpcli/bin/Hexalith.McpCli/debug/Hexalith.McpCli.dll",
+      "sha256": "460f13acc7fcecb3ca714004f447325460f2ae79615ae78fa4246389e51f6712",
+      "helpExitCode": 0,
+      "mappedContractsSha256": {
+        "Hexalith.EventStore.Contracts.dll": "e56ab74de7c0fd2e167c71cc5fa343efefded9256cbb093bb8b85451e8407dc4",
+        "Hexalith.Tenants.Contracts.dll": "f3f5ae24ebf68da802bf936bb4e328df72e3ca5bec031bc492c2ab8712d9c63e",
+        "Hexalith.Parties.Contracts.dll": "7eedf9a9a8feb5798eb52634b9158cf5f7fddd079044b310d54f2533872af91b",
+        "Hexalith.Projects.Contracts.dll": "c190fd5ebe1a0e56fbde09f3adc6101b5d4124f21cc208eb3cd9d8e12edbc488"
+      }
+    },
+    "foldersProbeLogin": {
+      "status": "passed",
+      "runId": "509477122d0e209cdedf010e17eddc87",
+      "issuer": "http://127.0.0.1:17054/realms/hexalith-local",
+      "syntheticTenantId": "g4t-509477122d0e",
+      "surface": "agent",
+      "domain": "folders",
+      "permission": "Hexalith.Folders.Commands.CreateFolder",
+      "audience": "hexalith-eventstore",
+      "signingAlgorithm": "RS256",
+      "signatureCheckedAgainstIssuerJwks": true,
+      "noRoleOrExtraEventStoreGrants": true,
+      "signedSubjectPresent": true,
+      "signedSubjectSha256": "b391bb5b69cb690f447cd9f3e0e4623253c0dec0eca41f0287c04352ccc68715"
+    },
+    "workloadRuntimeConfiguration": {
+      "folders": {
+        "resourceBindingRequestsEnabled": true,
+        "boundStreamProofKeyPresent": true,
+        "nativeSourceScanProofKeyPresent": true
+      },
+      "folders-workers": {
+        "resourceBindingRequestsEnabled": true,
+        "boundStreamProofKeyPresent": true,
+        "nativeSourceScanProofKeyPresent": true
+      },
+      "eventstore": {
+        "foldersMetadataOnlyCaller": true,
+        "foldersWorkersMetadataOnlyCaller": true
+      }
+    }
+  },
+  "foldersOwnerProbeEvidence": {
+    "status": "not executed",
+    "reason": "Local harness rejected the descriptor localhost gateway before provisioning; signed probe login passed."
+  }
+}

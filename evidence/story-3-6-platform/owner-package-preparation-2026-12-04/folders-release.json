@@ -1,0 +1,60 @@
+{
+  "scope": "read-only release identity inspection and disposable owner verification; no authenticated successor or Platform runtime acceptance",
+  "catalog": {
+    "builds": "6.13.1+f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+    "foldersVersion": "2.5.0"
+  },
+  "ownerMainAndPlatformGitlink": "1e764c8137253f869ad38072e3d5fde7e66a1c56",
+  "latestOfficialRelease": {
+    "tag": "v2.6.0",
+    "revision": "9d51727270a598ce79287fdc0780231c38176733",
+    "publishedAt": "2026-12-03T20:28:03Z",
+    "commitsBehindOwnerMain": 24,
+    "signedPermissionFixPresent": false,
+    "packages": [
+      {
+        "id": "Hexalith.Folders.Contracts",
+        "archiveSha512": "xLEgRXHP4KjpYBvkiO44zR7GPeVB8eeNJ8a2uMxUylnVERT1XeHskVi72ue3vEkpBwL8r1jJtytXFpGd4IXJ1A==",
+        "repositorySignatureVerified": true,
+        "packageRepositoryCommit": "9d51727270a598ce79287fdc0780231c38176733"
+      },
+      {
+        "id": "Hexalith.Folders.EventStoreExtensions",
+        "archiveSha512": "9Zqk7oZB3jHetz+TNxlterABLBF1EuL0FhGfblD5xHdNPSODcRMkjK/NeTOuJNR2VXGNUfoV+cm4axTEFQf2dw==",
+        "repositorySignatureVerified": true,
+        "packageRepositoryCommit": "9d51727270a598ce79287fdc0780231c38176733"
+      }
+    ],
+    "registry": [
+      {
+        "repository": "registry.hexalith.com/hexalith-folders-server",
+        "indexDigest": "sha256:96fd244117fe3e8cacf0960d7a06148235327e9bfc1fb82c6ad2e0a559eadc29",
+        "linuxAmd64ManifestDigest": "sha256:64634606d0eddf07e723ff3fc110952348cca25c79e04c27dc8cff97b641e60f",
+        "imageConfigRevision": "9d51727270a598ce79287fdc0780231c38176733"
+      },
+      {
+        "repository": "registry.hexalith.com/hexalith-folders-workers",
+        "indexDigest": "sha256:559abdb92ee0fb55eb6aff99a89d3b6ec6481887efde2ece078ac885247f20d3",
+        "linuxAmd64ManifestDigest": "sha256:cbdf711d00168b8de33f833155dbb210aa7828e5b040accc08219d7d6d0c2c27",
+        "imageConfigRevision": "9d51727270a598ce79287fdc0780231c38176733"
+      }
+    ]
+  },
+  "localOwnerVerification": {
+    "revision": "1e764c8137253f869ad38072e3d5fde7e66a1c56",
+    "testFilter": "*CreateFolderWirePermission*",
+    "tests": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "localNuGetArchiveVersion": "0.0.0-localverification",
+    "localPackedIds": ["Hexalith.Folders.Contracts", "Hexalith.Folders.EventStoreExtensions"],
+    "localContainerArchiveTag": "story3-6-localverification",
+    "localContainerRepositories": ["hexalith-folders-server", "hexalith-folders-workers"],
+    "localContainerPlatform": "linux/amd64",
+    "localArchiveRevisionMetadataMatchesOwnerMain": true,
+    "localArchivesDiscarded": true
+  },
+  "authenticatedSuccessorAvailable": false
+}

@@ -1,0 +1,61 @@
+{
+  "scope": "disposable owner-only package build diagnostic; no Platform selector, runtime, publication or candidate acceptance",
+  "ownerBase": "e0d3395afcbdcfb921853992f32fc25681ecbc6b",
+  "recordedPlatformBaseline": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+  "builds": "6.13.1+f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+  "method": "Materialized the Builds package-mode mapping and reused the released Tooling assembly's McpCliBuildArguments and VerifyMcpCliContractsAsync against disposable owner source archives. Switched only the McpCli UniqueIds override for the after case.",
+  "unmodified": {
+    "rule": "NU1109",
+    "dependency": "Hexalith.McpCli -> Hexalith.Projects.Contracts 2.2.0 -> Hexalith.Commons.UniqueIds (>= 3.0.5)",
+    "centralPin": "3.0.4"
+  },
+  "ownerPatch": {
+    "branch": "fix/projects-contracts-uniqueids",
+    "commit": "8e36c8f0e76e4504c8874cb23798c1045644b9c3",
+    "diffSha256": "af8601e487d02515c9518464a057795142abd5a3fa32707f9e7ccf3601d1d572",
+    "diskLocation": "/home/administrator/projects/hexalith/mcpcli-story-3-6-package-fix",
+    "centralPin": "3.0.5",
+    "releaseBuildExitCode": 0,
+    "warnings": 0,
+    "contractsVerifierPassed": true,
+    "cliHelpExitCode": 0,
+    "restoredPackages": [
+      {
+        "id": "Hexalith.Projects.Contracts",
+        "version": "2.2.0",
+        "nuGetContentSha512": "8UmeeMrhw8keLhYgPVVD/ebCryAlzk2hMY1WE+n9POVSjxXWcQH1ZG+Heum8c+vNtlc7hyv7JwyHepBE+2W48A==",
+        "archiveSha512": "FLbR/G8RHsR+Ew/REr4iCOiCvXFXa2vq+aV+QdZ2rXr4Kvangocp3isGrLrIeU88maC9Z9vdmkpt65Zwia/qIA==",
+        "repositorySignatureVerified": true,
+        "archiveMatchesPlatformLock": true
+      },
+      {
+        "id": "Hexalith.Commons.UniqueIds",
+        "version": "3.0.5",
+        "nuGetContentSha512": "JBu0023bLgtjD685X0jma5snEC5YCH7rdryq9TXEHlywaN7VFHYyl6bot7nhSydrk7SXnNil2v7Q7ads8lg6aQ==",
+        "archiveSha512": "IWrSz9ZLtcny2gofFftUR0PMD8q/40oPuxGRWWXjg78YDJQ4kF12U4uP4QvfMnORiXlTujQM+Sx6x2WCrpYULw==",
+        "repositorySignatureVerified": true
+      }
+    ]
+  },
+  "normalOwnerVerification": {
+    "ownerBuildsCatalog": "6.12.4+a22f775d9a96b6cf5e4f065bf8ed24106577ba99",
+    "solutionRestoreExitCode": 0,
+    "releaseSolutionBuildExitCode": 0,
+    "xUnitDependencyPolicyAndAspireHelper": {
+      "passed": 138,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedNativePackagePolicy": {
+      "passed": 2,
+      "failed": 0
+    },
+    "broaderNativeToolingSuite": "Not completed. Stopped the optional broad fixture suite after independently passing both native package-policy controls."
+  },
+  "platformGitlinkUnchangedAndClean": true,
+  "latestOfficialMcpCliReleaseObserved": {
+    "tag": "v5.0.3",
+    "revision": "4dea2534d4b5e20765acb16753f884e43bb6160d",
+    "centralUniqueIdsPin": "3.0.4"
+  }
+}

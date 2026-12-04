@@ -1,0 +1,112 @@
+{
+  "scope": "clean exact local replay; not candidate acceptance",
+  "platformRevision": "aef3f2c9888a7fdce3bc801a4362418abb7cb64c",
+  "builds": "6.13.1+f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+  "mode": "package",
+  "startedAt": "2026-12-04T14:16:03.921575+00:00",
+  "candidateAcceptance": false,
+  "directReferences": {
+    "references/Hexalith.AI.Tools": "9540dfce435f1ec2b30f3ce4d1c2999b304c6de0",
+    "references/Hexalith.Agents": "43171bd8b3aac8b092937994c82f76aed1eb5d6e",
+    "references/Hexalith.Builds": "f484b4f1f0b0c614ceca920e11a34cc46b4f9a51",
+    "references/Hexalith.ChatBot": "2862538d2e5ffc7b07ad8070ff114b295373b374",
+    "references/Hexalith.CiCd": "0fafcc7e7512506684de38b277d36ff5c5b2c293",
+    "references/Hexalith.Commons": "d44453c1a1a3ac2723da78ff6db866443246f946",
+    "references/Hexalith.Conversations": "3a7471a83587f31359a231b788434521b180def5",
+    "references/Hexalith.EventStore": "591819cf312415f84c20e8bde169fffafb67054c",
+    "references/Hexalith.Folders": "1e764c8137253f869ad38072e3d5fde7e66a1c56",
+    "references/Hexalith.FrontComposer": "14218b10ca8d21c0d1d4a7d0b3e26e925bf3bb26",
+    "references/Hexalith.McpCli": "e0d3395afcbdcfb921853992f32fc25681ecbc6b",
+    "references/Hexalith.Memories": "b10157b89071f1f9fe2a95702a83574f71ef89c1",
+    "references/Hexalith.Parties": "e69377e90307d289690bd8f4db1d866d93565aff",
+    "references/Hexalith.PolymorphicSerializations": "2083fd379582f6722fd17cf6b62245b9561b43d6",
+    "references/Hexalith.Projects": "5a42aabc6b35186d180b66dd04e0ca26a3cf3f1d",
+    "references/Hexalith.Tenants": "7023a1b767d0fe743c96066e1dcfca9e74d64fbc",
+    "references/Hexalith.Timesheets": "35ab880009b5d09d63296d8855bd66df28bdffcc",
+    "references/Hexalith.Works": "2bd6fbd5f131e0b38d56c713fec76b164cfbf201"
+  },
+  "allocation": {
+    "schema": "hexalith.g4-run-state.v1",
+    "runId": "1f3a4821deb0d5a743a801b43605e858",
+    "attemptId": "eb5da259ec06f708940e9cea8437a410",
+    "environmentId": "ac9bd274dd44c787524fba7f35fe7aed",
+    "manifestHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupDeadlineUtc": "2026-12-04T14:26:04.5132983+00:00",
+    "createdAt": "2026-12-04T14:16:04.5132983+00:00",
+    "environmentWorkIssued": true
+  },
+  "processExitCode": 3,
+  "run": {
+    "status": "failed",
+    "runId": "1f3a4821deb0d5a743a801b43605e858",
+    "outcome": {
+      "exitCode": "TopologyOrLifecycle",
+      "phase": "Topology",
+      "category": "TopologyOrLifecycle",
+      "ruleId": "HXR020"
+    },
+    "diagnosticRuleIds": [
+      "HXR020"
+    ]
+  },
+  "teardown": {
+    "status": "completed",
+    "runId": "1f3a4821deb0d5a743a801b43605e858",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    },
+    "diagnosticRuleIds": [
+      "HXI001"
+    ],
+    "exitCode": 0,
+    "independentChecks": {
+      "remainingContainers": [],
+      "workspacePresent": false,
+      "remainingObservedRunNetworks": [],
+      "remainingProcessIds": [],
+      "remainingRunVolumes": [],
+      "privateProbeSettingsPresent": false,
+      "remainingObservedNetworksAfterSupplementalCleanup": []
+    }
+  },
+  "startup": {
+    "schema": "hexalith.g4-startup-report.v1",
+    "runId": "1f3a4821deb0d5a743a801b43605e858",
+    "ruleId": "HXR020",
+    "durationSeconds": 15.338018,
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "effectiveDeadlineJustification": null,
+    "effectiveDeadlineModuleId": null,
+    "failingTask": null,
+    "resources": []
+  },
+  "packageRestoreFailure": {
+    "code": "NU1109",
+    "dependencyChain": "Hexalith.Projects.Contracts 2.2.0 -> Hexalith.Commons.UniqueIds (>= 3.0.5)",
+    "reviewedOwnerOverrideChain": "Hexalith.McpCli -> Hexalith.Commons.UniqueIds (>= 3.0.4)",
+    "lockedProjectsContracts": {
+      "id": "Hexalith.Projects.Contracts",
+      "version": "2.2.0",
+      "contentHash": "FLbR/G8RHsR+Ew/REr4iCOiCvXFXa2vq+aV+QdZ2rXr4Kvangocp3isGrLrIeU88maC9Z9vdmkpt65Zwia/qIA=="
+    },
+    "projectsContractsRequiresUniqueIds": "3.0.5",
+    "descriptorCreated": false,
+    "observedContainerCount": 0
+  }
+}
