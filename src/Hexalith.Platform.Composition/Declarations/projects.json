@@ -254,7 +254,18 @@
           "reason": "Declare the existing Projects domain server and supported workload callbacks; keep compatibility HTTP ingress disabled in Platform."
         },
         "recoveryInventory": []
-      }
+      },
+      "tests": [
+        {
+          "name": "durable-story-7-1",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Projects.Platform.IntegrationTests/Hexalith.Projects.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "source"
+        }
+      ]
     }
   ]
 }

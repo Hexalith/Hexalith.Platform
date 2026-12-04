@@ -3,13 +3,13 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.3.0",
-      "contentHash": "f3HaK/NjuTNVD8DBZ9O/44nkloxuE0QMB9oiAL6fXKQmDjfyirjPSHx6UnmHosw17jmK5hmEz7lfMyBi+nvOYw=="
+      "version": "2.4.0",
+      "contentHash": "G0grrgJ37tRIwDOP8aOHy03ruc7YeUGz5sKCapNpdjKuMGm44dIsOBP3rEtaIZYL7ACuj8/fG9arB+V3WrWLdA=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.3.0",
-      "contentHash": "/QSgLqBIkapZUsjRxL7XxG2B5JKAGF69PVjaiZRh+WHpPpRny5S+D10JFBS+7aL9r5gb5Nbv3HwvvqRRa2R36Q=="
+      "version": "2.4.0",
+      "contentHash": "l+KE4eXq/61EgKH09MK23dr3yMZfDlmQ+xwY6x3bPTdih8ErGyk8G/vFe1TP5iOdy0zFGHSThhIYAhu4DHiAbw=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
@@ -53,13 +53,13 @@
     },
     {
       "id": "Hexalith.Folders.Contracts",
-      "version": "2.4.0",
-      "contentHash": "TWpIbq7/ijTGuh7qL8BDC0SMBdqGmQPbx2rGaEibuK6y7iK5uwAzWz7vM1lqQ64XYmg4hBY+vU2Kqq+TpOu+dQ=="
+      "version": "2.5.0",
+      "contentHash": "R1J7w3/GOU+AnSe2PXHxA1NDHM2fo0o8W31IYF92TH3JAHb4aV2vdyIjIs4DfCu7lG0O4svjeInBBCUSvtOpOQ=="
     },
     {
       "id": "Hexalith.Folders.EventStoreExtensions",
-      "version": "2.4.0",
-      "contentHash": "M/IUA/eEPNEBzRET5Ec6/JKPjGeHLb34J6/GFLUwYzPXKr+W77Q2uPZ0XqGKaD/6soQMGEvLJUK3mIDyhPDNUw=="
+      "version": "2.5.0",
+      "contentHash": "TYqRsltBoH+/X3hpqp1gY8ahBwWie9UjgujisqBKGjrMb0m6Y6Gn6kloaHz4Mcjq3l9LGYlVyQMbRYK0rKAPRg=="
     },
     {
       "id": "Hexalith.McpCli.Abstractions",
@@ -98,13 +98,13 @@
     },
     {
       "id": "Hexalith.Projects.Contracts",
-      "version": "2.1.1",
-      "contentHash": "H5ztmafSvSYKgGpFUT3DBUoRpiI2rOEZ5/YVtO2uh85Vzf/LXXC9H4d3J3d6sybeZM29PZKAG1iIv/nx0oxsTQ=="
+      "version": "2.2.0",
+      "contentHash": "FLbR/G8RHsR+Ew/REr4iCOiCvXFXa2vq+aV+QdZ2rXr4Kvangocp3isGrLrIeU88maC9Z9vdmkpt65Zwia/qIA=="
     },
     {
       "id": "Hexalith.Projects.EventStoreExtensions",
-      "version": "2.1.1",
-      "contentHash": "sCKooXiv+wy/jz1wI7/2Vr7SKDKCjDX3/syzjgn8S7g4H9BX1tp1fTnz7el5nHDD7PpW8WjbkMWQmATQVbWVlw=="
+      "version": "2.2.0",
+      "contentHash": "xNdjC5ynSvF1WS7st6VdIUcasv1IpUfWJw2EuZVqaDd5lLHaNHTHIcWMPzMc4Oitq2QPxpHVWxO7aGI1ANB9tw=="
     },
     {
       "id": "Hexalith.Tenants.Client",

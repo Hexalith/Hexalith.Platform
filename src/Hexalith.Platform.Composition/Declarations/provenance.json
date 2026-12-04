@@ -29,17 +29,17 @@
   },
   "folders": {
     "repository": "Hexalith.Folders",
-    "version": "2.4.0",
-    "commit": "153124f7195a86f62201298e953f86a505803bd1",
+    "version": "2.5.0",
+    "commit": "20bb1e3b31283c36ab4f18c342075fec2df5b231",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
   },
   "projects": {
     "repository": "Hexalith.Projects",
-    "version": "2.1.1",
-    "commit": "135995eb9f7c0d45805b096b9f2bede5c84e87d0",
+    "version": "2.2.0",
+    "commit": "78718eb986195774975e1c1badb3377d21abd40b",
     "source": "module/hexalith.module-manifest.v2.json",
-    "sha256": "e3685bd53b4a46d4985893a6d3240670a53e722b0b6ad6391318fed05b78a32a"
+    "sha256": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092"
   },
   "mcpcli": {
     "repository": "Hexalith.McpCli",
@@ -50,8 +50,8 @@
   },
   "conversations": {
     "repository": "Hexalith.Conversations",
-    "version": "2.3.0",
-    "commit": "49549aad6d676c8657fa93eb16b851b1c2bc1631",
+    "version": "2.4.0",
+    "commit": "bbbe67c2f31fca12743e248d23975100c28cb0e8",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
   }
