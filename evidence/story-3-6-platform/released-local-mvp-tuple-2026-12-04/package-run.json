@@ -1,0 +1,96 @@
+{
+  "scope": "local verification only",
+  "allocation": {
+    "schema": "hexalith.g4-run-state.v1",
+    "runId": "0cd3263756070236844c66c6f549823a",
+    "attemptId": "b8116f20332665297ee7b3cb06306b8b",
+    "environmentId": "1dccad18deb35e60313785e35e141516",
+    "mode": "package",
+    "manifestHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupDeadlineUtc": "2026-12-04T10:18:44.6199325+00:00",
+    "createdAt": "2026-12-04T10:08:44.6199325+00:00",
+    "environmentWorkIssued": true
+  },
+  "run": {
+    "status": "failed",
+    "outcome": {
+      "exitCode": "TopologyOrLifecycle",
+      "phase": "Topology",
+      "category": "TopologyOrLifecycle",
+      "ruleId": "HXR020"
+    },
+    "diagnostics": [
+      {
+        "ruleId": "HXR020",
+        "phase": "Topology",
+        "category": "TopologyOrLifecycle",
+        "message": "McpCli run-scoped build failed: McpCli '<scratch>/platform/references/Hexalith.McpCli/src/Hexalith.McpCli/Hexalith.McpCli.csproj' could not build: 263756070236844c66c6f549823a/tools/source/Hexalith.McpCli/src/Hexalith.McpCli/Hexalith.McpCli.csproj : error NU1109:  Hexalith.McpCli -> Hexalith.Projects.Contracts 2.2.0 -> Hexalith.Commons.UniqueIds (>= 3.0.5)  <scratch>/data/hexalith-builds/g4-workspaces/0cd3263756070236844c66c6f549823a/tools/source/Hexalith.McpCli/src/Hexalith.McpCli/Hexalith.McpCli.csproj : error NU1109:  Hexalith.McpCli -> Hexalith.Commons.UniqueIds (>= 3.0.4)     0 Warning(s)     1 Error(s)  Time Elapsed 00:00:02.45 deadline='600s' diagnostics='<scratch>/data/hexalith-builds/g4-runs/diagnostics/0cd3263756070236844c66c6f549823a'.",
+        "field": "<scratch>/platform/references/Hexalith.McpCli/src/Hexalith.McpCli/Hexalith.McpCli.csproj",
+        "hint": "Correct the named McpCli build input; no resources were started.",
+        "source": null,
+        "location": null,
+        "row": null
+      }
+    ],
+    "runId": "0cd3263756070236844c66c6f549823a",
+    "platformRevision": "b8a9f92697f5849eb86b23fd36c9001e2d8b81de",
+    "mode": "package",
+    "processExitCode": 3,
+    "qualificationCredit": false
+  },
+  "startup": {
+    "schema": "hexalith.g4-startup-report.v1",
+    "runId": "0cd3263756070236844c66c6f549823a",
+    "ruleId": "HXR020",
+    "durationSeconds": 20.116398,
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "resources": []
+  },
+  "loadedImages": [],
+  "descriptor": null,
+  "teardown": {
+    "status": "completed",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "diagnostics": [
+      {
+        "ruleId": "HXI001",
+        "phase": "Cleanup",
+        "category": "None",
+        "message": "Runner-owned invocation cleanup completed.",
+        "field": "down",
+        "hint": null,
+        "source": null,
+        "location": null,
+        "row": null
+      }
+    ],
+    "runId": "0cd3263756070236844c66c6f549823a",
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    },
+    "platformRevision": "b8a9f92697f5849eb86b23fd36c9001e2d8b81de",
+    "processExitCode": 0,
+    "qualificationCredit": false
+  },
+  "cleanupObservation": [
+    "runId=0cd3263756070236844c66c6f549823a",
+    "remainingContainers=0",
+    "remainingNamedNetworks=0",
+    "workspacePresent=false"
+  ]
+}

@@ -44,6 +44,7 @@ public static class PlatformServerBindings
         ["conversations/domain"] = "registry.hexalith.com/conversations",
         ["folders/domain"] = "registry.hexalith.com/hexalith-folders-server",
         ["folders/workers"] = "registry.hexalith.com/hexalith-folders-workers",
+        ["projects/domain"] = "registry.hexalith.com/projects",
     };
 
     /// <summary>Gets the repository identity owning a declaration.</summary>

@@ -36,6 +36,29 @@ internal static class PlatformLocalRealm
     internal const string ImportContainerDirectory = "/opt/keycloak/data/import/";
     internal static readonly string[] StartupArguments = ["start-dev", "--import-realm", "--features-disabled=token-exchange"];
 
+    internal sealed class FoldersProbeEnrollment(string password)
+    {
+        internal const string Username = "folders-probe";
+        internal const string PasswordParameter = "folders-probe-password";
+        internal const string PasswordEnvironment = "HEXALITH_LOCAL_REALM_FOLDERS_PROBE_PASSWORD";
+        internal const string ReadOnlyAttributesEnvironment = "KC_SPI_USER_PROFILE__DECLARATIVE_USER_PROFILE__READ_ONLY_ATTRIBUTES";
+        internal const string AttributePrefix = "hexalith-folders-probe-";
+        internal const string AdmissionGroup = "hexalith-synthetic-admission";
+        internal const string Domain = "folders";
+        internal const string CreateFolder = "Hexalith.Folders.Commands.CreateFolder";
+
+        internal void Bind(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> keycloak)
+        {
+            // Keycloak substitutes placeholders in the JSON stream. Escape JSON and placeholder syntax
+            // without restricting the operator's password alphabet or writing a resolved import.
+            string encoded = JsonEncodedText.Encode(password).ToString().Replace("$", "\\u0024", StringComparison.Ordinal);
+            var parameter = builder.AddParameter(PasswordParameter, () => encoded, publishValueAsDefault: false, secret: true);
+            keycloak.WithEnvironment(PasswordEnvironment, parameter)
+                // Keycloak quotes the literal prefix and expands only the trailing asterisk.
+                .WithEnvironment(ReadOnlyAttributesEnvironment, AttributePrefix + "*");
+        }
+    }
+
     private static readonly JsonSerializerOptions RealmJson = new() { WriteIndented = true };
 
     /// <summary>Renders an import from validated selected module declarations and caller-supplied run values.</summary>
@@ -88,15 +111,16 @@ internal static class PlatformLocalRealm
     /// <param name="gatewayQueryDomains">The gateway's bound query domains by audience.</param>
     /// <param name="operatorGrants">The single grants the local operator may request; null renders no operator.</param>
     /// <param name="containerRunId">The owning Development package run when the realm also serves containers.</param>
+    /// <param name="foldersProbe">The run-only human enrollment, if explicitly enabled.</param>
     internal static PreparedRealm PrepareDevelopment(IReadOnlyList<PlatformModuleDeclaration> declarations, int port, string syntheticTenantId,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        string? containerRunId = null)
+        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null)
     {
         var contract = PlatformRealmContract.Load();
         var clients = contract.SelectClients(SelectDevelopmentDeclarations(contract, declarations));
         if (gatewayQueryDomains is { Count: > 0 })
             clients = clients.Select(client => client.Id == "eventstore" ? client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] } : client).ToArray();
-        return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants, containerRunId);
+        return PrepareLocal(contract, clients, port, syntheticTenantId, gatewayQueryDomains, operatorGrants, containerRunId, foldersProbe);
     }
 
     /// <summary>Supplies Platform-owned workload principal bindings for enabled Development servers when the complete selector manifest is absent.</summary>
@@ -176,7 +200,7 @@ internal static class PlatformLocalRealm
 
     private static PreparedRealm PrepareLocal(PlatformRealmContract contract, IReadOnlyList<Client> clients, int port, string syntheticTenantId,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        string? containerRunId = null)
+        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null)
     {
         var secrets = clients.Where(client => contract.Model.Classes[client.Surface] == "confidential")
             .ToDictionary(client => client.Id, _ => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), StringComparer.Ordinal);
@@ -184,13 +208,13 @@ internal static class PlatformLocalRealm
         string host = containerRunId is null ? "127.0.0.1" : PlatformRealmTransport.Host;
         var realmUrl = new UriBuilder(Uri.UriSchemeHttp, host, port, "/realms/" + contract.Model.Realm).Uri;
         var transport = containerRunId is null ? null : new PlatformRealmTransport(containerRunId, realmUrl);
-        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants, transport);
+        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants, transport, foldersProbe);
     }
 
     private static PreparedRealm Prepare(PlatformRealmContract contract, IReadOnlyList<Client> clients,
         Uri realmUrl, string syntheticTenantId, IReadOnlyDictionary<string, string> clientSecrets,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        PlatformRealmTransport? transport = null)
+        PlatformRealmTransport? transport = null, FoldersProbeEnrollment? foldersProbe = null)
     {
         ArgumentNullException.ThrowIfNull(realmUrl);
         ArgumentNullException.ThrowIfNull(clientSecrets);
@@ -234,7 +258,7 @@ internal static class PlatformLocalRealm
             throw new ArgumentException("Run secrets must match the selected confidential realm clients.", nameof(clientSecrets));
         }
 
-        string import = RenderImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants);
+        string import = RenderImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants, foldersProbe is not null);
         string[] gatewayCallers = clients
             .Where(client => client.Surface == "service"
                 && client.Id is not ("eventstore" or PlatformRealmContract.ConversationsReader or PlatformRealmOperator.ClientId)
@@ -243,11 +267,11 @@ internal static class PlatformLocalRealm
             .Order(StringComparer.Ordinal)
             .ToArray();
         return new PreparedRealm(realmUrl, realm.Realm, import, secrets,
-            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport);
+            clients.SingleOrDefault(client => client.BoundOperations is not null), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe);
     }
 
     private static string RenderImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
-        IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null)
+        IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null, bool foldersProbe = false)
     {
         HashSet<string> selectedServices = clients.Where(client => client.Surface == "service")
             .Select(client => client.Id).ToHashSet(StringComparer.Ordinal);
@@ -360,6 +384,7 @@ internal static class PlatformLocalRealm
                 {
                     mappers.Add(AudienceMapper(audience, clientAudience: false));
                 }
+                if (foldersProbe && client.Id == "mcpcli") RenderFoldersProbe(tenant, mappers, users);
             }
 
             JsonObject clientJson = new()
@@ -456,6 +481,49 @@ internal static class PlatformLocalRealm
         return root.ToJsonString(RealmJson) + "\n";
     }
 
+    private static void RenderFoldersProbe(string tenant, JsonArray mappers, JsonArray users)
+    {
+        JsonObject attributes = new();
+        foreach (var (suffix, value) in new (string Suffix, string Value)[]
+        {
+            ("tenant", tenant), ("domain", FoldersProbeEnrollment.Domain), ("permission", FoldersProbeEnrollment.CreateFolder),
+        })
+        {
+            string attribute = FoldersProbeEnrollment.AttributePrefix + suffix;
+            attributes[attribute] = new JsonArray(value);
+            // These attributes are provisioned only on this subject and are read-only to end-user profiles.
+            mappers.Add(PlatformOwnerServices.Mapper(attribute, "oidc-usermodel-attribute-mapper", new()
+            {
+                ["user.attribute"] = attribute,
+                ["claim.name"] = "eventstore:" + suffix,
+                ["jsonType.label"] = "String",
+                ["multivalued"] = "false",
+                ["aggregate.attrs"] = "false",
+                ["access.token.claim"] = "true",
+                ["id.token.claim"] = "false",
+                ["userinfo.token.claim"] = "false",
+            }));
+        }
+
+        users.Add(new JsonObject
+        {
+            ["username"] = FoldersProbeEnrollment.Username,
+            ["firstName"] = "Folders",
+            ["lastName"] = "Probe",
+            ["email"] = "folders-probe@example.test",
+            ["emailVerified"] = true,
+            ["enabled"] = true,
+            ["groups"] = new JsonArray("/" + FoldersProbeEnrollment.AdmissionGroup),
+            ["attributes"] = attributes,
+            ["credentials"] = new JsonArray(new JsonObject
+            {
+                ["type"] = "password",
+                ["value"] = Placeholder(FoldersProbeEnrollment.PasswordEnvironment),
+                ["temporary"] = false,
+            }),
+        });
+    }
+
     /// <summary>Renders the instance-only local operator: a confidential service account with one optional scope per grant.</summary>
     /// <remarks>Its tokens carry the gateway user audience and only the grants each request names; it has no workload, tenant or surface claim.</remarks>
     private static void RenderOperator(IReadOnlyList<PlatformOperatorGrant> grants, JsonArray scopes, JsonArray clients, JsonArray users)
@@ -536,7 +604,7 @@ internal static class PlatformLocalRealm
 
     internal sealed class PreparedRealm(Uri url, string name, string import, IReadOnlyDictionary<string, string> secrets,
         Client? boundClient, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers,
-        PlatformRealmTransport? transport)
+        PlatformRealmTransport? transport, FoldersProbeEnrollment? foldersProbe)
     {
         internal string Import => import;
 
@@ -655,6 +723,7 @@ internal static class PlatformLocalRealm
                 keycloak.WithEnvironment(SecretEnvironmentName(client), parameter);
                 credentials.Add(client, parameter);
             }
+            foldersProbe?.Bind(builder, keycloak);
 
             return new RealmResource(keycloak, url.AbsoluteUri, credentials, boundClient?.Id, gatewayCallers);
         }

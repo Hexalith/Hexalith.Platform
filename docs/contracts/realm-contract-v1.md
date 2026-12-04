@@ -63,10 +63,74 @@ A separately mounted Platform client-policy executor enforces the requester
 audience even when the requester originally obtained the subject token.
 Refresh-token exchange is disabled. [Keycloak token exchange](https://www.keycloak.org/securing-apps/token-exchange).
 
-The local realm starts with empty `hexalith-admission` and
+By default the local realm starts with empty `hexalith-admission` and
 `hexalith-synthetic-admission` groups. Keycloak stores user and admin
 events locally, including admin event details. Refresh tokens are revoked
 on use, with zero reuse, a 30-minute idle timeout and a 10-hour session limit.
+
+## Run-scoped Folders probe caller
+
+Set `Platform:FoldersProbe:Enabled` to `true` for an interactive complete
+Development run of the Builds runner. Direct AppHost, individual-module,
+hosted, Works, native-test, candidate and qualification profiles do not support
+the probe. The opt-in requires the caller-supplied Aspire secret parameter
+`folders-probe-password` (`Parameters:folders-probe-password` in configuration).
+There is no default password. Without the opt-in, no probe identity or
+credential resource is created.
+
+The Builds runner sanitizes the environment it passes to its AppHost. Use
+the dedicated .NET User Secrets store `hexalith-platform-folders-probe` to
+configure the runner without putting the password in arguments, checkout
+configuration or shell history. This example prompts without echo and passes
+the two settings on standard input. The store is local, outside the checkout
+and not encrypted, so use a disposable password for this run. From the
+repository root, restore its pinned tool with `dotnet tool restore`.
+
+```bash
+(
+  umask 077
+  set -o pipefail
+  python3 -c 'import getpass, json; print(json.dumps({"Platform:FoldersProbe:Enabled": True, "Parameters:folders-probe-password": getpass.getpass("Folders probe password: ")}))' |
+    dotnet user-secrets set --id hexalith-platform-folders-probe
+) && dotnet tool run hexalith-module -- run --manifest module/hexalith.module-manifest.v2.json
+```
+
+The runner records the issuer and run ID in
+`platform-components/realm-instance.json` within the run workspace.
+In that realm, sign in as `folders-probe` using the existing public
+`mcpcli` authorization-code flow with PKCE S256 and a loopback redirect.
+The signed access token has this run's issuer and tenant, the
+`hexalith-eventstore` audience, the `agent` surface, the `folders` domain and
+only the `Hexalith.Folders.Commands.CreateFolder` permission. The three
+authorization grants come from protected attributes of that subject, not
+from the client or an inherited group grant. The password is bound only to
+Keycloak. The probe has no workload credentials or operator authority.
+
+Stop the same run with
+`dotnet tool run hexalith-module -- down --run-id <run-id>`
+to remove its realm, subject and sessions. Clear the dedicated local inputs
+with `dotnet user-secrets clear --id hexalith-platform-folders-probe` so later
+runs do not opt in. Keep any token material out of logs and generated
+artifacts.
+
+This enrollment proves the EventStore gateway admission boundary only.
+Membership in `hexalith-synthetic-admission` is not a gateway authorization
+check and does not create owner-side state. To exercise a real Folders write,
+owners must separately complete the following steps.
+
+1. Use an authorized Tenants principal to submit `AddUserToTenant` for the
+   run's synthetic tenant and the probe's signed `sub`, not its username.
+   Give the probe a non-owner membership role.
+2. Wait for Folders to project `UserAddedToTenant` for that subject into its
+   tenant membership state. A successful Tenants submission is not proof of
+   projection delivery.
+3. Use a separate, already projected `TenantOwner` to run Folders'
+   `InitializeOrganizationAclBaseline` for the target organization, never
+   the probe caller. Provide the Folders ACL grant for that subject and
+   organization to perform `create_folder`.
+
+The probe does not run these owner operations, implement the McpCli login
+or credential store, or establish whole-environment acceptance.
 
 ## Generation
 
