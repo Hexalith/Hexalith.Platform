@@ -356,6 +356,37 @@ def retained_json(ref):
     return json.loads(snapshot(ref["path"], ref["sha256"]))
 
 
+def dapr_selection(profile):
+    """Select an exact campaign runtime, without changing the historical default."""
+    inputs = profile["inputs"]
+    require(len(inputs["toolchain"]) == len(inputs["runtimeImages"]) == 1, "input-group-ambiguous")
+    runtime = retained_json(inputs["runtimeImages"][0])
+    require(type(runtime) is dict and set(runtime) == {"version", "image", "linuxAmd64Manifest"}
+            and all(type(value) is str for value in runtime.values()), "runtime-invalid")
+    root = Path(__file__).resolve().parent
+    toolchain = json.loads((root / "toolchain.json").read_bytes())
+    version = runtime["version"]
+    images = None
+    if version == "1.19.2":
+        lock_path = str(root / "dapr-1.19.2.json")
+        locks = [ref for ref in inputs["source"] if ref["path"] == lock_path]
+        require(len(locks) == 1, "runtime-lock-unbound")
+        lock = retained_json(locks[0])
+        require(lock["schema"] == "hexalith.helm-qualification.dapr-candidate.v1"
+                and lock["dapr"]["version"] == version, "runtime-lock-invalid")
+        dapr = lock["dapr"]
+        toolchain["dapr"] = {key: dapr[key] for key in ("version", "url", "sha256")}
+        images = {name: pin["releaseTag"] + "@" + pin["indexDigest"] for name, pin in dapr["images"].items()}
+        require(runtime["image"] == images["daprd"] and runtime["linuxAmd64Manifest"]
+                == dapr["images"]["daprd"]["linuxAmd64"].split("@", 1)[1], "runtime-lock-drifted")
+    else:
+        require(version == "1.18.7", "runtime-invalid")
+        require(re.fullmatch(r"ghcr.io/dapr/daprd:1\.18\.7@sha256:[0-9a-f]{64}", runtime["image"]) is not None
+                and re.fullmatch(r"sha256:[0-9a-f]{64}", runtime["linuxAmd64Manifest"]) is not None, "runtime-unpinned")
+    require(retained_json(inputs["toolchain"][0]) == toolchain, "toolchain-drifted")
+    return runtime, toolchain, images
+
+
 def receipt(value):
     """The retained receipt must actually contain these claimed operands."""
     body = {k: v for k, v in value.items() if k != "evidence"}
@@ -403,12 +434,8 @@ def validate_bound(profile, *, now_ms, check_freshness=True):
     graph = json.loads((chart_root / "reference-graph.json").read_bytes())
     configured = configure_application(values, graph)
     require(canonical(values) == canonical(configured), "application-configuration-drifted")
-    require(len(inputs["toolchain"]) == len(inputs["runtimeImages"]) == len(inputs["backendImages"]) == len(inputs["workloadPlan"]) == 1, "input-group-ambiguous")
-    require(retained_json(inputs["toolchain"][0]) == json.loads((Path(__file__).parent / "toolchain.json").read_bytes()), "toolchain-drifted")
-    runtime = retained_json(inputs["runtimeImages"][0])
-    require(type(runtime) is dict and set(runtime) == {"version", "image", "linuxAmd64Manifest"} and runtime["version"] == "1.18.7", "runtime-invalid")
-    require(re.fullmatch(r"ghcr.io/dapr/daprd:1\.18\.7@sha256:[0-9a-f]{64}", runtime["image"]) is not None
-            and re.fullmatch(r"sha256:[0-9a-f]{64}", runtime["linuxAmd64Manifest"]) is not None, "runtime-unpinned")
+    require(len(inputs["backendImages"]) == len(inputs["workloadPlan"]) == 1, "input-group-ambiguous")
+    dapr_selection(profile)
     backend = retained_json(inputs["backendImages"][0])
     require(type(backend) is dict and set(backend) == {"postgresql", "postgresqlLinuxAmd64Manifest", "openbao", "openbaoLinuxAmd64Manifest"}, "backend-incomplete")
     require(backend["postgresql"] == "docker.io/library/postgres:18.6-trixie@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722"

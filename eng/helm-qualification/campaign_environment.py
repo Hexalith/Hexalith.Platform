@@ -37,19 +37,20 @@ def label(obj, run_id, namespace=None):
     return obj
 
 
-def dapr_values(images):
-    """Keys checked against the pinned 1.18.7 chart, including its digest branch.
+def dapr_values(images, *, version='1.18.7'):
+    """Render the persistent campaign topology for the selected pinned chart.
 
     Replication exercises member faults on one kind node; it is not node HA.
     Placement's three 256Mi claims fit inside the existing control allowance.
     Scheduler's quota is below the measured-required 1Gi per-member filesystem.
     """
+    require(version in ('1.18.7', '1.19.2'), 'dapr-version-drift')
     require(set(images) == {'operator', 'placement', 'scheduler', 'sentry', 'injector', 'daprd'}, 'dapr-images-incomplete')
     for name, value in images.items():
         image(value)
-        require(value.startswith('ghcr.io/dapr/' + name + ':1.18.7@sha256:'), 'dapr-version-drift')
+        require(value.startswith(f'ghcr.io/dapr/{name}:{version}@sha256:'), 'dapr-version-drift')
     values = {'global': {'ha': {'enabled': True, 'replicaCount': 3}, 'scheduler': {'enabled': True},
-                        'mtls': {'enabled': True}, 'tag': '1.18.7'},
+                        'mtls': {'enabled': True}, 'tag': version},
               'dapr_placement': {'volumeclaims': {'storageSize': '256Mi', 'storageClassName': 'standard'}},
               'dapr_scheduler': {'cluster': {'inMemoryStorage': False, 'storageSize': '1Gi', 'storageClassName': 'standard'},
                                  'etcdSpaceQuota': '536870912',
@@ -68,7 +69,7 @@ def dapr_values(images):
     return values
 
 
-def validate_dapr_render(objects):
+def validate_dapr_render(objects, expected_images=None):
     states = {o['metadata']['name']: o for o in objects if o.get('kind') == 'StatefulSet'}
     require({'dapr-placement-server', 'dapr-scheduler-server'} <= set(states), 'fault-topology-missing')
     for name, size in (('dapr-placement-server', '256Mi'), ('dapr-scheduler-server', '1Gi')):
@@ -76,10 +77,39 @@ def validate_dapr_render(objects):
         claims = states[name]['spec']['volumeClaimTemplates']
         require(len(claims) == 1 and claims[0]['spec']['resources']['requests']['storage'] == size
                 and claims[0]['spec']['storageClassName'] == 'standard', 'persistent-member-allocation')
+    observed_images = {}
+    sidecar_images = []
     for obj in objects:
         if obj.get('kind') in {'Deployment', 'StatefulSet'}:
-            for container in obj['spec']['template']['spec']['containers']:
-                image(container['image'])
+            pod = obj['spec']['template']['spec']
+            containers = pod['containers']
+            if expected_images is not None:
+                containers = containers + pod.get('initContainers', [])
+                name = (obj['kind'], obj['metadata']['name'])
+                require(name not in observed_images, 'duplicate-dapr-controller')
+                observed_images[name] = [image(container['image']) for container in containers]
+                sidecar_images.extend((name, env.get('value')) for container in containers
+                                      for env in container.get('env', []) if env['name'] == 'SIDECAR_IMAGE')
+            else:
+                for container in containers:
+                    image(container['image'])
+    if expected_images is not None:
+        injector = ('Deployment', 'dapr-sidecar-injector')
+        require(observed_images == {
+            ('Deployment', 'dapr-operator'): [expected_images['operator']],
+            ('Deployment', 'dapr-sentry'): [expected_images['sentry']],
+            injector: [expected_images['injector']],
+            ('StatefulSet', 'dapr-placement-server'): [expected_images['placement']],
+            ('StatefulSet', 'dapr-scheduler-server'): [expected_images['scheduler']],
+        } and sidecar_images == [(injector, expected_images['daprd'])], 'dapr-rendered-image-drift')
+
+
+def validate_dapr_overrides(objects, expected_sidecar):
+    """Reject a template that would bypass the campaign injector's pinned default."""
+    for obj in objects:
+        if obj.get('kind') in {'Deployment', 'StatefulSet', 'DaemonSet', 'Job'}:
+            annotations = obj['spec']['template'].get('metadata', {}).get('annotations', {})
+            require(annotations.get('dapr.io/sidecar-image', expected_sidecar) == expected_sidecar, 'dapr-sidecar-override-drift')
 
 
 def supplemental_budget(objects):

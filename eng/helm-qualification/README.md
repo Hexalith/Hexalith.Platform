@@ -291,7 +291,19 @@ provide the resolved-package evidence. No package version is changed.
 `campaign_capacity.py` adds an explicit `PG-FINITE-CAMPAIGN-1` candidate beside
 this qualifier. The existing synthetic qualifier remains chart/admission-only;
 its Scheduler-disabled fixtures are not a full Memories environment or launcher.
-No toolchain pin or historical fixture allocation changes. Inspect the candidate
+The legacy campaign and its default toolchain still use Dapr 1.18.7. A new
+campaign can select 1.19.2 by binding [its existing release lock](dapr-1.19.2.json)
+in the profile's `source` inputs, using the lock's daprd index and linux/amd64
+manifest in `runtimeImages`, and replacing only the `dapr` entry in its retained
+`toolchain` input with the lock's version, URL and chart digest. The lifecycle
+plan must use that chart digest and all six versioned index references from the
+same lock. Its prepared render must retain the five control-plane image pins and
+the injector's pinned sidecar default. Explicit mismatched sidecar overrides,
+including on the reporter, fail before infrastructure commands. The suspended,
+zero-retry reporter policy and all existing capacity and authority gates remain
+in force. This route selection does not qualify a profile or authorize a trial.
+
+Inspect the candidate
 without creating a Qualification object, downloading tools or contacting a cluster:
 
 ```bash

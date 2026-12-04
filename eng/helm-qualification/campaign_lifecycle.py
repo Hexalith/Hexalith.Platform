@@ -319,6 +319,14 @@ def original_admission(plan):
                 issuer=item['issuer'], key=read_private(item['key']['path'], item['key']['sha256']), key_sha256=item['key']['sha256'])
 
 
+def campaign_dapr(profile, plan):
+    runtime, toolchain, expected_images = capacity.dapr_selection(profile)
+    require(plan['assets']['dapr']['sha256'] == toolchain['dapr']['sha256'], 'asset-pin-drift')
+    images = plan['environment']['daprImages']
+    require(expected_images is None or images == expected_images, 'dapr-images-drift')
+    return environment.dapr_values(images, version=runtime['version']), expected_images
+
+
 def admit(plan, plan_sha, action):
     now = clock(plan)
     require(now < plan['window']['expiresUtcMs'], 'reservation-expired')
@@ -341,8 +349,9 @@ def admit(plan, plan_sha, action):
     require(set(plan['assets']) == {'dapr', 'gateway', 'network'}, 'assets-incomplete')
     for name, ref in plan['assets'].items():
         capacity.reference(ref)
-        if name in pins:
+        if name != 'dapr' and name in pins:
             require(ref['sha256'] == pins[name]['sha256'], 'asset-pin-drift')
+    _, candidate_images = campaign_dapr(profile, plan)
     commands = {v['commandId']: v for v in capacity.retained_json(profile['inputs']['workloadPlan'][0])['commandInventory']}
     for fault in plan['environment']['faultWindows']:
         require(set(fault) == {'commandId', 'commandSha256', 'resourceId', 'startSeconds', 'endSeconds', 'replicas', 'allowRolloutRestart', 'scenario', 'changes', 'metricAllowances'}, 'fault-window-shape')
@@ -365,6 +374,8 @@ def admit(plan, plan_sha, action):
     holders = plan['environment']['leaseHolders']
     require(isinstance(holders, list) and holders and len(holders) == len(set(holders)) and all(re.fullmatch(r'story-27-4/owner-6775094/[0-9a-f]{32}', v) for v in holders), 'exact-qualification-holders-required')
     topology = environment.topology(profile, plan['environment'], plan['runId'])
+    if candidate_images is not None:
+        environment.validate_dapr_overrides(topology, candidate_images['daprd'])
     supplemental = [*capacity.retained_json(plan['environment']['providerObjects']), *capacity.retained_json(plan['environment']['reporterObjects'])]
     network = documents(capacity.snapshot(plan['assets']['network']['path'], plan['assets']['network']['sha256']).decode())
     environment.supplemental_budget([*supplemental, *network])
@@ -708,9 +719,12 @@ class CampaignQualification(Qualification):
         require(set(self.record.get('preparedInputs', {})) == expected_names, 'prepared-inputs-missing')
         held = {name: read_private(self.evidence / name, digest) for name, digest in self.record['preparedInputs'].items()}
         require(strict(held['environment.json']) == {'apiVersion': 'v1', 'kind': 'List', 'items': objects}, 'prepared-environment-drift')
-        require(strict(held['dapr-values.json']) == environment.dapr_values(self.plan['environment']['daprImages']), 'prepared-dapr-values-drift')
+        values, candidate_images = campaign_dapr(profile, self.plan)
+        require(strict(held['dapr-values.json']) == values, 'prepared-dapr-values-drift')
         require(any(hashlib.sha256(held['application.yaml']).hexdigest() == r['sha256'] for r in profile['inputs']['render']), 'prepared-application-drift')
-        environment.validate_dapr_render(documents(held['dapr.yaml'].decode()))
+        if candidate_images is not None:
+            environment.validate_dapr_overrides(documents(held['application.yaml'].decode()), candidate_images['daprd'])
+        environment.validate_dapr_render(documents(held['dapr.yaml'].decode()), candidate_images)
         # Re-render Dapr locally with held values before the first infrastructure
         # command. An edited render cannot define the runtime comparison baseline.
         rendered = self.run([self.helm, 'template', 'dapr', self.plan['assets']['dapr']['path'], '--namespace', 'dapr-system', '-f', '-'],
@@ -1286,7 +1300,8 @@ def prepare_admitted(plan, profile, objects, now, expected, evidence, runner=Cam
         'cleanup': {'disposition': 'not-requested', 'remainingNodeIds': [], 'unverified': True}}
     atomic(evidence / runner.state_name, record, exclusive=True)
     atomic(evidence / 'environment.json', {'apiVersion': 'v1', 'kind': 'List', 'items': objects})
-    atomic(evidence / 'dapr-values.json', environment.dapr_values(plan['environment']['daprImages']))
+    dapr_values, candidate_images = campaign_dapr(profile, plan)
+    atomic(evidence / 'dapr-values.json', dapr_values)
     q = runner(evidence)
     try:
         atomic(evidence / 'test-environment.json', q.descriptor())
@@ -1294,9 +1309,11 @@ def prepare_admitted(plan, profile, objects, now, expected, evidence, runner=Cam
         # Render the actual chart with the verified Helm binary, offline only.
         rendered = q.run([q.helm, 'template', 'reference', CHART, '--namespace', q.record['target']['namespace'], '-f', profile['inputs']['values'][0]['path']], timeout=30).stdout.encode()
         require(any(hashlib.sha256(rendered).hexdigest() == r['sha256'] for r in profile['inputs']['render']), 'render-drift')
+        if candidate_images is not None:
+            environment.validate_dapr_overrides(documents(rendered.decode()), candidate_images['daprd'])
         atomic(evidence / 'application.yaml', rendered)
         dapr = q.run([q.helm, 'template', 'dapr', plan['assets']['dapr']['path'], '--namespace', 'dapr-system', '-f', evidence / 'dapr-values.json'], timeout=30).stdout
-        environment.validate_dapr_render(documents(dapr))
+        environment.validate_dapr_render(documents(dapr), candidate_images)
         atomic(evidence / 'dapr.yaml', dapr.encode())
         q.record['preparedInputs'] = {name: sha(evidence / name) for name in ('environment.json', 'dapr-values.json', 'application.yaml', 'dapr.yaml')}
         q.save()
