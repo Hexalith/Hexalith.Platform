@@ -871,4 +871,3 @@ All paths are relative to `references/Hexalith.Folders` unless they start with `
 | Gap 3. Type forwarders unchecked | Low | Patch (group C) | `ContractTypeForwardingTests` compares the forwarded set with the 17 exported contract types. |
 | Gap other 1. Manifest never validated | Low | Reject | Same as Blind 11. |
 | Gap other 2. Legacy projection handler literal | Low | Patch (group B) | Same root cause as Blind 7. |
-

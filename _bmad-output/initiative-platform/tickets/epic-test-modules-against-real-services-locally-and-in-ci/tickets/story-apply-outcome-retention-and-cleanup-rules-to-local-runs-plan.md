@@ -782,4 +782,3 @@ Configure a persistent HEXALITH_DAPR_HOME containing isolated Dapr binaries matc
 ## Review Triage Log
 
 All findings and evidence are recorded individually in `../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/review-triage.json`: B1–B3 and B6–B10 medium, patched; B4–B5 low, patched; F1 medium, patched; F2 false, first host snapshots were already backed up before replacement. No new deferral. The reviewer confirmed the remaining substantive corrections.
-

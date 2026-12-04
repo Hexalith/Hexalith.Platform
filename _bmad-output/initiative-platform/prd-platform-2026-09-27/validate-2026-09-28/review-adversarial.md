@@ -1,7 +1,7 @@
 # Adversarial PRD review
 
 Reviewed: 2026-09-28  
-Artifact: `../prd-platform-2026-09-27.md`, with `../addendum.md` and `../.memlog.md`  
+Artifact: `../prd-platform-2026-09-27.md`, with `../addendum.md` and `../.memlog.md`<br>
 Verdict: **Ready for planning with two medium clarifications.** No critical or high findings.
 
 The current requirements explicitly close the material release-gate and McpCli bypasses examined: all enrolled modules contribute checks, declarations and check changes require corresponding evidence, both release modes retain the staging gate, automatic promotion requires current-baseline compatibility, and McpCli acceptance requires positive execution as well as server-enforced refusals. Missing implementation or qualification evidence is not counted as a PRD defect. The two remaining findings concern local/CI evidence and shared test-environment lifecycle.

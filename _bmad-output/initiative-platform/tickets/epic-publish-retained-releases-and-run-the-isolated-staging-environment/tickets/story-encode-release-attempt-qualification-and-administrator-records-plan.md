@@ -373,4 +373,3 @@ The source is Platform revision `e899cf23dda711fbd85db9ec2b87365d9453ab60`, with
 
 - Build the Debug `test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj` with `-m:1` in a `run-with-temp` workspace. Run the built test assembly's ReleaseRecords cases, then the module suite. Retain results outside `TMPDIR`.
 - Run `git diff --check` in Builds and Platform.
-

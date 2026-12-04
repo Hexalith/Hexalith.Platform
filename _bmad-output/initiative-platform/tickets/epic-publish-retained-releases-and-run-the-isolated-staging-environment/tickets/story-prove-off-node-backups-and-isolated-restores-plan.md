@@ -544,4 +544,3 @@ The live cluster is a single control-plane/worker node at v1.34.9 with external 
 - `rg '^### Story 4\.(0|1|2|3):' _bmad-output/initiative-platform/archive-v6/epics.md` -- exactly the activated stories are present with stable identifiers.
 - `rg '^status:|^route:' _bmad-output/implementation-artifacts/{4-0-*,4-1-*,4-2-*,4-3-*}.md` -- story files have valid workflow states.
 - `git diff --check` -- changed text has no whitespace errors.
-

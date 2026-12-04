@@ -254,4 +254,3 @@ So that every release knows exactly which module artifacts it contains and how b
 - `python3 -B eng/module_intake.py --check` and `validate` -- both passed.
 - `run-with-temp npm run test:source-release` -- 85 passed.
 - `actionlint .github/workflows/tuple-ci.yml` and `git diff --check` -- both passed.
-

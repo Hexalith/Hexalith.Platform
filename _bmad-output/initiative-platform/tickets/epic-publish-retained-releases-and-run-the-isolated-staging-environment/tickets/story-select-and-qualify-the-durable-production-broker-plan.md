@@ -1895,4 +1895,3 @@ One Blind Hunter pass (floor N = 4; 12 findings). All 12 were verified against t
 - `curl -fsSL https://api.github.com/repos/dapr/components-contrib/compare/release-1.19...78808be217cc4aea768acbedd0161ab9db04a0b4` -- expected: `diverged`. The same compare from `ac89e0966ca5d9ff4dce4ae2ef0045c33e2660ee` gives `behind_by` 0.
 - `curl -fsSL 'https://api.github.com/repos/dapr/components-contrib/releases?per_page=1'` -- expected: the latest release is `v1.19.0`.
 - `git diff --check`, and `grep -cE '</?(content|invoke|parameter)'` on both new files -- expected: clean, and 0.
-

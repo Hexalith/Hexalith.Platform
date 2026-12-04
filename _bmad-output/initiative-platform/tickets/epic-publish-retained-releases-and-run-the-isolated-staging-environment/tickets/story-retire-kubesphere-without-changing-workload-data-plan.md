@@ -4301,4 +4301,3 @@ host's root-owned multicall env hardlink; revision 4 corrects only that runtime
 inventory check, with private/tool single-link checks retained. Actual positive,
 wrong-anchor and fabricated-qualification checks pass. Adapter/input bytes and
 all 164 offline unit results are unchanged. No source/provider action followed.
-

@@ -881,4 +881,3 @@ Pass 1 (2026-11-10). Layers: verification-gap (VG), blind (B), edge-case (E).
 - `dotnet build test/Hexalith.Builds.Module.Tests -c Debug -nodeReuse:false` (in the worktree) -- expected: 0 warnings/errors and a fresh DLL timestamp
 - `dotnet exec <bin>/Hexalith.Builds.Module.Tests.dll -class <C>`, with C in AttachedSuiteExecutionTests, AttachAdmissionTests, ModuleTestSelectionTests, CiRunLifecycleTests, TestResultWriterTests, TestEnvironmentContractReaderTests, ModuleRunnerReviewRegressionTests, LocalRunSourceReviewTests, NativeTestExecutorTests -- expected: all pass
 - Full Module.Tests assembly -- expected: only the known load flakes, each passing when rerun alone
-
