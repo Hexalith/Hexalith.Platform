@@ -1,7 +1,7 @@
 ---
 type: migration
 title: BMad Method v6 to v7 migration
-status: in-progress
+status: done
 created: 2026-12-04
 ---
 
@@ -717,19 +717,216 @@ The following top-level files also stay in place as standalone inputs or unrecog
 
 Record the results below. Recheck failures after correction. These checks do not claim candidate or runtime acceptance.
 
-- [ ] Every pre-migration file is accounted for in the moved, archived, joined or unchanged paths.
-- [ ] Each document run kept its name and descendants and has a correctly named main file or router. Required directories exist.
-- [ ] Dated and numbered document versions survive in the approved locations.
-- [ ] The tickets.py status command succeeds and reconciles classic and explicitly added story counts and statuses. Backlog is counted separately.
-- [ ] Find joins each expected plan by ID. Every accepted story is exactly one entry and no epic story leaves were created.
-- [ ] All plan types, statuses and evidenced baselines are correct. Verify the nine active stories, historic plan dispositions and the retrospective.
-- [ ] Initiative and epic coverage IDs resolve and the PRD coverage map traces to entry criteria.
-- [ ] Recheck for eligible pre-release spec folders and folded capability references. No eligible folder was present in the preflight.
-- [ ] Every live rewritten path resolves. Already-dead paths are listed separately. Retained evidence and archived sources preserve their bytes.
-- [ ] Personal config names the active initiative and core.output_folder resolves.
-- [ ] Every configured module folder remains resolvable or has its approved override.
-- [ ] Git store matches the approved topology. No duplicate repository ownership. No backup path is staged or committed.
+- [x] Every pre-migration file is accounted for in the moved, archived, joined or unchanged paths.
+- [x] Each document run kept its name and descendants and has a correctly named main file or router. Required directories exist.
+- [x] Dated and numbered document versions survive in the approved locations.
+- [x] The tickets.py status command succeeds and reconciles classic and explicitly added story counts and statuses. Backlog is counted separately.
+- [x] Find joins each expected plan by ID. Every accepted story is exactly one entry and no epic story leaves were created.
+- [x] All plan types, statuses and evidenced baselines are correct. Verify the nine active stories, historic plan dispositions and the retrospective.
+- [x] Initiative and epic coverage IDs resolve and the PRD coverage map traces to entry criteria. See disclosed epic-level assignments without direct v6 entry tags below.
+- [x] Recheck for eligible pre-release spec folders and folded capability references. No eligible folder was present in the preflight.
+- [x] Every live rewritten path resolves. Already-dead paths are listed separately. Retained evidence and archived sources preserve their bytes.
+- [x] Personal config names the active initiative and core.output_folder resolves.
+- [x] Every configured module folder remains resolvable or has its approved override.
+- [x] Git store matches the approved topology. No duplicate repository ownership. No backup path is staged or committed.
 - [x] Recursive comparison confirmed the backup covered both source trees before drafting. Reconfirm recovery and unchanged source input at execution.
-- [ ] Every question, answer, exception and result is recorded. Recheck the preview-to-v7 detector after this migration.
+- [x] Every question, answer, exception and result is recorded. Recheck the preview-to-v7 detector after this migration.
 
-Approval is required before moving artifacts or creating migration commits.
+The user approved this plan before any artifacts moved or commits were created.
+
+## Execution and verification results
+
+- User approval recorded on 2026-12-04 after the request to carry active work forward. Applied on local branch `bmad/method-v7-migration`.
+- BMad status validated 12 epics and 151 classic tickets. 53 plans joined by ID, including all 9 active plans. The board remains at 98 backlog, 44 done, 7 in progress and 2 in review. Standalone backlog has no new tickets.
+- Counted 28,155 pre-migration output files or symlinks. Each has a destination or stays at its original path. Byte verification passed for every retained or archived file, including the sprint board, the epic decomposition, evidence and the deferred-work ledger.
+- Verified 401 exact tracked-file renames, the main documents’ names and metadata, the PO coverage targets and the 53 typed plans. Archive versions and companion files remain present.
+- The final branch diff passed Git whitespace checks and contains no tracked changes outside `_bmad-output/`.
+- Verified the active initiative by running the BMad status command without an explicit folder. Setup-owned legacy files and keys are unchanged. No PO template override needed cleaning, so broad v6 installer cleanup was not run.
+- The original source has no eligible pre-release spec. After relocation, a helper pass mistook the renamed Rancher spec for a pre-release spec. Its uncommitted changes were reverted and the original Rancher memlog verified byte for byte. The Method preview ticket-folder detector did not match after migration.
+- Validated 1,685 resolved path targets in migrated documents and plan text. The separately listed path-preservation and baseline exceptions below do not change story status.
+- Operational and CI compatibility are not verified. The external references in the plan remain unchanged, including the two engineering consumers of the former platform architecture path. Update the live repository consumers before merging this branch.
+
+### Status reconciliation and missing baselines
+
+- 3.7: seed build record `done`, joined board plan `in-review`. The historic record is retained.
+- 3.8: seed build record `done`, joined board plan `in-review`. The historic record is retained.
+- 4.11: seed build record `done`, joined board plan `in-progress`. The historic record is retained.
+- 4.14: seed build record `done`, joined board plan `in-progress`. The historic record is retained.
+- 4.17: seed build record `done`, joined board plan `in-progress`. The historic record is retained.
+- 4.27: seed build record `in-progress`, joined board plan `done`. The historic record is retained.
+- 1.8: no resolvable Platform baseline recorded in `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`. No baseline inferred.
+- 4.26: no resolvable Platform baseline recorded in `_bmad-output/implementation-artifacts/4-26-qualify-rancher-and-the-management-migration.md`. No baseline inferred.
+
+### Coverage not assigned to a specific entry
+
+The PRD FR/NFR coverage map is represented in the initiative and each PRD requirement is traced to at least one entry. The following architecture obligations or epic-local PRD assignments did not have a directly matching v6 story Covers tag in that epic. Their source text and epic requirement remain authoritative. No new claim is inferred from this migration.
+
+- Epic 1 · AR-2
+- Epic 1 · AR-4
+- Epic 3 · AR-47
+- Epic 5 · AR-19
+- Epic 5 · AR-46
+- Epic 7 · AR-27
+
+### Existing unresolved citations
+
+Found 120 unique local citation candidates not resolvable in the v6 source view. They are reported separately and were not treated as migration-created missing files. External repositories and historical placeholders may be represented here.
+
+<details>
+<summary>V6 unresolved citation candidates</summary>
+
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261015t140709z-s427-expired-recovery-preparation/TIMESHEETS-REVIEWED-PACKET.md`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/memories-drain-publisher-incident/intake-recovery/restore-result.json`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/memories-role-order-correction/INCIDENT-ACTION.md`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/oidc-listener-correction/INCIDENT-ACTION.md`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/intake-recovery-owner-acceptance-20261101t171845z/incident-decision.json`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/owner-acceptance-20261101t162030z/incident-decision.json`
+- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/role-order-owner-acceptance-20261101t165550z/incident-decision.json`
+- `_bmad-output/implementation-artifacts/4-3-relocate-the-privileged-forgejo-runner.md` · `../../references/Hexalith.Folders/.github/workflows/nightly-drift.yml`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/audit-refresh.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/closure-20261008-287o7ox5/final-verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/dotnet-test.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/packages-0.0.0-story11.20261008.4/g4-tool-package-inventory.json`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/platform-tests.xml`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-module-tests.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-tests.xml`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-build.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-module-tests.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-contracts.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-gate.log`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-tests.xml`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md` · `../../references/Hexalith.Builds/artifacts/story-1-1-validation/verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md` · `../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008-v3/verification.json`
+- `_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md` · `../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008/review1-verification.json`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.github/workflows/release.yml`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-audit-Server-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-audit-focused-Contracts-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-audit-focused-Testing-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-audit-task.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-Contracts-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-Server-pinned-source-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-Testing-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-python.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-release-fixture-rerun.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/.synthetic-tenant-current-main-task-hook.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-current-main/docs/synthetic-tenant-task.md`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-task/.synthetic-tenant-final-Contracts-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-task/.synthetic-tenant-final-Server-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-task/.synthetic-tenant-final-Testing-test.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../tenants-synthetic-tenant-task/.synthetic-tenant-python.log`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../worktree-backups/story-3-5-platform-tenants-adoption.diff`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../worktree-backups/story-3-5-platform-tenants-intake.diff`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../worktree-backups/tenants-synthetic-tenant-task-current-main.diff`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../../worktree-backups/tenants-synthetic-tenant-task.diff`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Runtime/CompositionDeclarationClosure.cs:48`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../src/Hexalith.Platform.Composition/PlatformNativeTestPreparation.cs:149`
+- `_bmad-output/implementation-artifacts/spec-3-5-provide-the-synthetic-tenant-in-local-and-ci-environments.md` · `../../tests/Hexalith.Platform.Composition.Tests/PlatformAppModelTests.cs:98`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/debug-final-targets.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/platform-input-refusal.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/projects-implementation.patch`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/projects-reviewed.patch`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/release-final-targets.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/reviewed-closure.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/reviewed-debug.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/reviewed-release.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-adopt-projects-in-local-composition.md` · `../../../projects-story-3-6-evidence/reviewed-tools.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-qualify-the-complete-package-environment.md` · `../../../builds-story-3-6-release-prep.SSJ1zITp/`
+- `_bmad-output/implementation-artifacts/spec-3-6-qualify-the-complete-package-environment.md` · `../../../story-3-6-transport-evidence.EdrtCXCK/`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-admission-resume.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-apphost-suite.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-approved-main.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-check.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-ci-gates-resume.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-contracts-confirmed.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-contracts-final-resume.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-final-manifest-workers.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-final-package-closure.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-image-inventory.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-integration-rehearsal.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-live-admission-resume.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-live-baseline-resume.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-main-live-admission.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-main-release-dry-run.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-package-only-host.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-preintegration-live-admission.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-release-dry-run.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-release-identity-fix.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-release-review-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-review-patches-ci.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-review-patches.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-route-parity.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-scaffold-correction.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-scaffold-push.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-server-confirmed.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-run-all-seven-mvp-modules-together-locally.md` · `../../../folders-story-3-6-worker-pd10-review-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-commitlint.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-final-retry.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-final-verification.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-implementation.diff`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-matrix-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-release-verification.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-retry-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-review-apphost-check.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-review-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-6-select-complete-environment-in-builds.md` · `../../../builds-story-3-6-tests.log`
+- `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md` · `verify(...`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261015t140709z-s427-expired-recovery-preparation/TIMESHEETS-REVIEWED-PACKET.md`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/memories-drain-publisher-incident/intake-recovery/restore-result.json`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/memories-role-order-correction/INCIDENT-ACTION.md`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/continuation-20261101t140315z/oidc-listener-correction/INCIDENT-ACTION.md`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/intake-recovery-owner-acceptance-20261101t171845z/incident-decision.json`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/owner-acceptance-20261101t162030z/incident-decision.json`
+- `_bmad-output/implementation-artifacts/spec-4-27-retire-kubesphere-without-changing-workload-data.md` · `../../../../../hexalith-retirement-investigation-evidence/20261031t160723z-s427-operational-resume/role-order-owner-acceptance-20261101t165550z/incident-decision.json`
+- `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/.memlog.md` · `Hexalith.McpCli`
+- `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/reviews/update-2026-09-27/review-pragmatism.md` · `FR-6–FR-9,`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `../../architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `../../briefs/brief-platform-2026-09-27/addendum.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `../../briefs/brief-platform-2026-09-27/brief.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `addendum.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `addendum.md#hosted-architecture-questions`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `addendum.md#mcpcli-context`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `addendum.md#module-owned-configuration-example`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `update-2026-09-27/update-summary.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `update-2026-09-28/update-summary.md`
+- `_bmad-output/planning-artifacts/prds/prd-platform-2026-09-27/update-2026-09-28/prd-before-gate-fixes.md` · `validation-report.md`
+
+</details>
+
+### Frozen cited paths preserved
+
+10 matched references in frozen approved text would have been rewritten in live prose. Retained the original text verbatim for historical provenance. The corresponding current location is recorded here.
+
+<details>
+<summary>Frozen citation map</summary>
+
+- `_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md` · `../planning-artifacts/sprint-change-proposal-2026-11-18.md` → `_bmad-output/initiative-platform/sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md`
+- `_bmad-output/implementation-artifacts/spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md` · `spec-2-14-retire-sdk42-catalog-views.md` → `_bmad-output/initiative-platform/archive-v6/spec-2-14-retire-sdk42-catalog-views.md`
+- `_bmad-output/implementation-artifacts/spec-2-14-pin-builds-and-owner-modules-by-released-version.md` · `deferred-work.md` → `_bmad-output/initiative-platform/deferred-work.md`
+- `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md` · `deferred-work.md` → `_bmad-output/initiative-platform/deferred-work.md`
+- `_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md` · `deferred-work.md` → `_bmad-output/initiative-platform/deferred-work.md`
+- `_bmad-output/implementation-artifacts/spec-4-27-record-drain-publisher-absence.md` · `evidence/epic-4/4-27/` → `_bmad-output/implementation-artifacts/evidence/epic-4/4-27`
+- `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md` · `deferred-work.md` → `_bmad-output/initiative-platform/deferred-work.md`
+- `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md` · `spec-4-8-maintain-the-module-intake-manifest.md` → `_bmad-output/initiative-platform/archive-v6/spec-4-8-maintain-the-module-intake-manifest.md`
+- `_bmad-output/implementation-artifacts/spec-4-8-maintain-the-module-intake-manifest-2.md` · `sprint-status.yaml` → `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml`
+- `_bmad-output/implementation-artifacts/spec-5-4-ext-host-1-full-qualification-verifier.md` · `evidence/` → `_bmad-output/implementation-artifacts/evidence`
+
+</details>
+
+### Local checkpoints
+
+- `7d572a5a7752` · chore(bmad): approve Method v7 migration checkpoint
+- `b2329edf6471` · chore(bmad): move initiative document runs
+- `fe930bd321d7` · chore(bmad): relocate v6 plans and archive tracking sources
+- `21749d1c1654` · chore(bmad): build v7 epic and story ticket tree
+- `25835451c385` · chore(bmad): move the deferred work ledger unchanged
+- `0fd7bf45e8a1` · chore(bmad): rewrite live references and document metadata
+- `5e1edfb14157` · chore(bmad): finalize v7 store layout and empty folders
+- `c946b78f` · chore(bmad): normalize migrated plan endings
+
+No files outside the approved migration scope were edited. No commits were pushed. The verified backup is retained and can be removed by the user after review.
