@@ -930,3 +930,10 @@ Found 120 unique local citation candidates not resolvable in the v6 source view.
 - `c946b78f` · chore(bmad): normalize migrated plan endings
 
 No files outside the approved migration scope were edited. No commits were pushed. The verified backup is retained and can be removed by the user after review.
+
+## Merge-readiness follow-up
+
+- Updated the default AppHost pin verifier and Works snapshot to use the relocated architecture. Updated the runner relocation sources and live runbook links.
+- The Kubernetes prerequisite verifier and Timesheets preparation now resolve live v7 ticket plans. The archived sprint board remains data for historical assertions only. The Timesheets preparation binds the ticket reader, breakdown, plan membership and plan bytes in its input evidence.
+- Kept already-issued receipts, historical preservation verifiers, pinned digests and sibling-repository paths unchanged. To reproduce a historical receipt, use its exact recorded source tree.
+- Passing local regressions covered pin alignment, Works snapshot inputs, Kubernetes prerequisites, Timesheets preparation, runner relocation and staging foundation. Helm-dependent Timesheets chart cases were skipped because Helm was unavailable. No candidate or live qualification is claimed.

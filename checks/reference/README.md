@@ -57,7 +57,7 @@ HXS006 while the three owned Tenants blockers remain:
 - `tenant-read-smoke`: safe synthetic tenant-read admission is unresolved.
 
 The owned follow-up is recorded in
-[`deferred-work.md`](../../_bmad-output/implementation-artifacts/deferred-work.md).
+[`deferred-work.md`](../../_bmad-output/initiative-platform/deferred-work.md).
 Story 4.11 stays `in-progress` until the mappings and required hosted evidence
 are resolved. The scoped compatible implementation can be reviewed independently.
 

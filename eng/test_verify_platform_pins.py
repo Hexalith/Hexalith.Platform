@@ -43,6 +43,15 @@ SPINE = """### AD-9 — Dapr runtime boundary [ADOPTED, AMENDED]
 
 
 class VerifyPlatformPinsTests(unittest.TestCase):
+    def test_default_spine_reads_the_migrated_architecture(self):
+        from test_current_catalog_view import gitlink_catalog
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = pathlib.Path(directory) / "catalog.props"
+            catalog.write_bytes(gitlink_catalog())
+            result = subprocess.run([sys.executable, str(SCRIPT), "--catalog", str(catalog)],
+                                    capture_output=True, text=True, timeout=90)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_file_host_aligns_with_the_gitlink_catalog_and_refuses_an_invalid_binding(self):
         from test_current_catalog_view import gitlink_catalog
         owner = SCRIPT.parents[1]

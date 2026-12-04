@@ -3,7 +3,7 @@
 
 ## hexalith-platform
 
-Platform-owned Aspire composition root, operational-policy host, and EXT-HOST-1 delivery target for Hexalith modules. Built on .NET 11 / Aspire 17 with C# services, Python engineering verifiers, Node source-release tooling, and isolated infrastructure providers (Java/Maven Keycloak SPIs, Dapr pluggable component, Go transport fixture). Architecture and specs live in `_bmad-output/planning-artifacts/architecture/` and `_bmad-output/specs/`; operational guides and contracts live in `docs/` and `docs/contracts/`.
+Platform-owned Aspire composition root, operational-policy host, and EXT-HOST-1 delivery target for Hexalith modules. Built on .NET 11 / Aspire 17 with C# services, Python engineering verifiers, Node source-release tooling, and isolated infrastructure providers (Java/Maven Keycloak SPIs, Dapr pluggable component, Go transport fixture). Architecture, active tickets, and initiative specs live in `_bmad-output/initiative-platform/`, with standalone specs in `_bmad-output/specs/`; operational guides and contracts live in `docs/` and `docs/contracts/`.
 
 ## Policy
 
@@ -25,7 +25,7 @@ Platform-owned Aspire composition root, operational-policy host, and EXT-HOST-1 
 - Touching Agents composition (`Platform:Agents:Enabled`), `src/Hexalith.Platform.Agents.{Host,UiHost}/`, or `eng/verify-agents-host.sh`: read `docs/ext-host-1-agents-composition.md`.
 - Touching local Development realm, Folders probe secrets, or container OIDC transport: read `docs/contracts/realm-contract-v1.md`.
 - Touching Keycloak workload-binding SPI, run-owned enrollment, or local realm JARs: read `docs/security/workload-binding-enrollment.md` and `infrastructure/keycloak-workload-binding/`.
-- Touching custody/protection/secrets architecture: read `_bmad-output/planning-artifacts/architecture/architecture-ext-protection-1-custody-2026-10-18/ARCHITECTURE-SPINE.md` and `deploy/erasure-root/` (prepared-only manifests; never apply directly).
+- Touching custody/protection/secrets architecture: read `_bmad-output/initiative-platform/architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md` and `deploy/erasure-root/` (prepared-only manifests; never apply directly).
 - Touching finite-campaign Helm/Dapr qualification (`eng/helm-qualification/`): read `eng/helm-qualification/README.md`.
 - Touching reference check suites (`checks/reference/`): read `checks/reference/README.md`.
 

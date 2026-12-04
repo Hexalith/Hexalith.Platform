@@ -46,7 +46,7 @@ class PrepareTests(unittest.TestCase):
         init(self.source)
         git(self.source, "add", ".")
         git(self.source, "commit", "--quiet", "-m", "fixture")
-        for relative in prepare.PLATFORM_FILES:
+        for relative in prepare.platform_input_paths(PROJECT):
             destination = self.platform / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROJECT / relative, destination)
@@ -91,6 +91,8 @@ class PrepareTests(unittest.TestCase):
         self.assertIn("/api/timesheets/magic-links/confirm/submit", {r["path"] for r in first["publicRouteAllowlist"]})
         self.assertIn("/api/timesheets/magic-links/adjust/submit", {r["path"] for r in first["publicRouteAllowlist"]})
         self.assertTrue(all(p["status"] == "missing" for p in first["prerequisites"]))
+        self.assertEqual(set(first["hostingBacklog"]), set(prepare.BACKLOG))
+        self.assertIn(str(prepare.STATUS), first["platform"]["inputsSha256"])
         hash_value = first.pop("preparationSha256")
         self.assertEqual(hash_value, prepare.sha256(prepare.canonical(first)))
 
@@ -170,6 +172,17 @@ class PrepareTests(unittest.TestCase):
 
         with patch.object(prepare, "source_identity", side_effect=changed_platform):
             self.refused()
+
+    def test_reads_live_ticket_state_and_refuses_duplicate_plans(self):
+        status_data = {str(prepare.STATUS): b"".join(
+            f'[[entry]]\nid = {key[2:]}\nv6_key = "{key}-fixture"\n'.encode() for key in prepare.BACKLOG),
+            "one-plan.md": b'---\nticket: 17\nstatus: "in-review"\n---\n'}
+        observed = prepare.backlog(status_data)
+        self.assertEqual(observed["4-17"]["status"], "in-review")
+        self.assertEqual(observed["4-22"]["status"], "backlog")
+        status_data["duplicate-plan.md"] = b"---\nticket: '017'\nstatus: done\n---\n"
+        with self.assertRaises(prepare.PreparationRefused):
+            prepare.backlog(status_data)
 
     def test_source_changes_during_preparation_refuse_without_output(self):
         original = prepare.source_identity

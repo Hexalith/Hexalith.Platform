@@ -67,7 +67,10 @@ for group in properties.findall("PropertyGroup"):
         if item.tag == "HexalithAspireHostingDaprVersion" and not item.get("Condition"):
             selected["CommunityToolkit.Aspire.Hosting.Dapr"] = item.text
 canonical = ("Hexalith.EventStore.Aspire", "Hexalith.EventStore.ServiceDefaults", "CommunityToolkit.Aspire.Hosting.Dapr")
-spine = arguments.spine or arguments.root / "_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md"
+spine = arguments.spine or (
+    arguments.root / "_bmad-output/initiative-platform/architecture-platform-2026-09-27"
+    / "architecture-platform-2026-09-27.md"
+)
 record = spine.read_text() if spine.is_file() else ""
 decision = re.search(r"(?ms)^### AD-9\b[^\n]*\[(ADOPTED(?:,[^\]]*)?)\][^\n]*\n(.*?)(?=^### |\Z)", record)
 hosting = re.search(r"(?m)^\s*- \*Canonical hosting:\* ([^\n]+)", decision.group(2)) if decision else None

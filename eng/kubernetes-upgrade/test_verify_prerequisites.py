@@ -18,6 +18,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_prerequisites as vp
 
 
+def _write_ticket_states(root: Path, story40: str, story427: str) -> None:
+    breakdown = root / vp.BREAKDOWN
+    breakdown.parent.mkdir(parents=True, exist_ok=True)
+    breakdown.write_text(
+        f'[[entry]]\nid = 0\nv6_key = "{vp.STORY_40}"\n\n'
+        f'[[entry]]\nid = 27\nv6_key = "{vp.STORY_427}"\n',
+        encoding="utf-8",
+    )
+    for ident, status in ((0, story40), (27, story427)):
+        (breakdown.parent / f"story-{ident}-plan.md").write_text(
+            f'---\nticket: {ident}\nstatus: "{status}"\ntype: feature\n---\n', encoding="utf-8",
+        )
+
+
 def _write_json(path: Path, payload: dict) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -1030,17 +1044,17 @@ class VerifyPrerequisitesTests(unittest.TestCase):
     def test_read_story_status_and_evaluate_all_blockers_and_naive_now(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.assertEqual(vp.read_story_status(root / "missing.yaml", vp.STORY_40), "missing")
-            dup = root / "dup.yaml"
-            dup.write_text(f"  {vp.STORY_40}: done\n  {vp.STORY_40}: in-progress\n", encoding="utf-8")
-            self.assertEqual(vp.read_story_status(dup, vp.STORY_40), "unresolved")
+            self.assertEqual(vp.read_story_status(root, vp.STORY_40), "missing")
+            _write_ticket_states(root, "in-progress", "done")
+            dup = (root / vp.BREAKDOWN).parent / "story-duplicate-plan.md"
+            dup.write_text('---\nticket: 0\nstatus: done\n---\n', encoding="utf-8")
+            self.assertEqual(vp.read_story_status(root, vp.STORY_40), "unresolved")
 
             repo = root / "repo"
-            (repo / "_bmad-output/implementation-artifacts").mkdir(parents=True)
-            (repo / "_bmad-output/implementation-artifacts/sprint-status.yaml").write_text(
-                f"  {vp.STORY_40}: in-progress\n  {vp.STORY_427}: in-progress\n",
-                encoding="utf-8",
-            )
+            _write_ticket_states(repo, "in-progress", "in-progress")
+            archived = repo / "_bmad-output/initiative-platform/archive-v6/sprint-status.yaml"
+            archived.parent.mkdir(parents=True)
+            archived.write_text(f"  {vp.STORY_40}: done\n  {vp.STORY_427}: done\n", encoding="utf-8")
             (repo / "eng/kubernetes-upgrade").mkdir(parents=True)
             real_repo = Path(__file__).resolve().parents[2]
             (repo / "eng/kubernetes-upgrade/MAINTENANCE.md").write_bytes(
@@ -1466,12 +1480,7 @@ class VerifyPrerequisitesTests(unittest.TestCase):
             root = Path(tmp)
             real_repo = Path(__file__).resolve().parents[2]
             repo = root / "repo"
-            (repo / "_bmad-output/implementation-artifacts").mkdir(parents=True)
-            sprint = repo / "_bmad-output/implementation-artifacts/sprint-status.yaml"
-            sprint.write_text(
-                f"  {vp.STORY_40}: done\n  {vp.STORY_427}: done\n",
-                encoding="utf-8",
-            )
+            _write_ticket_states(repo, "done", "done")
             proc_dir = repo / "eng/kubernetes-upgrade"
             proc_dir.mkdir(parents=True)
             for name in ("MAINTENANCE.md", "MAINTENANCE-V2.md", "MAINTENANCE-V3.md"):
@@ -1642,11 +1651,8 @@ class VerifyPrerequisitesTests(unittest.TestCase):
                 self.assertTrue(h2_res["storyCompletionEligible"], h2_res["blockingReasons"])
                 self.assertEqual(h2_res["prerequisiteBlockingReasons"], [])
 
-                # Missing hop1_closeout or non-done sprint status blocks storyCompletionEligible
-                sprint.write_text(
-                    f"  {vp.STORY_40}: in-progress\n  {vp.STORY_427}: done\n",
-                    encoding="utf-8",
-                )
+                # Missing hop1_closeout or non-done ticket status blocks storyCompletionEligible.
+                _write_ticket_states(repo, "in-progress", "done")
                 rep_gated = vp.evaluate_all(
                     repo, b40, signers, a427, p427, signers, now,
                     expected_fingerprint=fp,
@@ -1665,10 +1671,7 @@ class VerifyPrerequisitesTests(unittest.TestCase):
                 self.assertIn("hop-1-closeout-not-verified", h2_gated["prerequisiteBlockingReasons"])
 
                 # Passing --summary without --hop2-closeout does NOT silently drop closeout verification
-                sprint.write_text(
-                    f"  {vp.STORY_40}: done\n  {vp.STORY_427}: done\n",
-                    encoding="utf-8",
-                )
+                _write_ticket_states(repo, "done", "done")
                 rep_sum_only = vp.evaluate_all(
                     repo, b40, signers, a427, p427, signers, now,
                     expected_fingerprint=fp,

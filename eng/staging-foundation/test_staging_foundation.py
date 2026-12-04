@@ -258,7 +258,7 @@ class ApplyPlanTests(unittest.TestCase):
         self.assertFalse(assessment["liveAcceptance"])
         self.assertEqual(assessment["storyStatus"], "in-progress")
         self.assertIn("4-14-build-staging-namespaces-storage-and-pod-and-network-isolati: in-progress",
-                      (PROJECT / "_bmad-output/implementation-artifacts/sprint-status.yaml").read_text())
+                      (PROJECT / "_bmad-output/initiative-platform/archive-v6/sprint-status.yaml").read_text())
         source_index = json.loads((PROJECT / "eng/staging-secrets/source-evidence.json").read_text())
         pins = [source for source in source_index["sources"] if source.get("id", "").startswith("foundation-")]
         self.assertEqual(len(pins), 6)

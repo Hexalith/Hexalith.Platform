@@ -272,6 +272,6 @@ The historical inventory does not establish today's resource versions, health, F
 
 ## Approved management migration ordering — 2026-10-01
 
-The [approved correction](../../_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-01.md) introduces [qualification and retirement handoff](../cluster-management/README.md): 4.26 qualifies retirement, 4.27 retires KubeSphere, 4.1 clears its full gate and upgrades, then 4.28 qualifies private Rancher. Rancher installation is not an upgrade prerequisite.
+The [approved correction](../../_bmad-output/initiative-platform/sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md) introduces [qualification and retirement handoff](../cluster-management/README.md): 4.26 qualifies retirement, 4.27 retires KubeSphere, 4.1 clears its full gate and upgrades, then 4.28 qualifies private Rancher. Rancher installation is not an upgrade prerequisite.
 
 `MAINTENANCE.md` and its SHA-256 identify the original proposal. The Administrator approved the exact `MAINTENANCE-V2.md` digest and full outage for Hop 1 after the post-retirement workload, controller, and admission census. The Hop 2 handoff above records the remaining approvals and proofs.

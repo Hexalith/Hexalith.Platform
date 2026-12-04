@@ -86,6 +86,18 @@ class WorksHostSnapshotTests(unittest.TestCase):
         self.assertNotEqual(observed["observedOriginCommit"], self.commit)
         self.assertEqual(observed["originCommit"], self.commit)
 
+    def test_migrated_architecture_is_exported_and_bound(self):
+        name = "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md"
+        path = self.origin / name
+        path.parent.mkdir(parents=True)
+        path.write_text("architecture bound by the verifier")
+        exported = self.root / "architecture-export"
+        manifest = self.root / "architecture-binding.json"
+        bound = snapshot.create(self.origin, exported, manifest)
+        self.assertIn(name, bound["workingOverlays"])
+        self.assertEqual((exported / name).read_bytes(), path.read_bytes())
+        snapshot.verify(manifest, exported)
+
     def test_changed_missing_added_and_linked_export_inputs_refuse(self):
         for change in ("change", "missing", "added", "link"):
             with self.subTest(change=change):

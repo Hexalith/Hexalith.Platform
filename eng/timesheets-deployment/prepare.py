@@ -11,7 +11,11 @@ import re
 import secrets
 import stat
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import method_ticket_status as ticket_status
 
 
 SCRIPT = Path(__file__).resolve()
@@ -22,8 +26,11 @@ GENERATOR = "eng/timesheets-deployment/prepare.py"
 OWNER_REPORT = "docs/deployed-magic-link-acceptance.md"
 OWNER_REPORT_SHA256 = "f3fa3e844f0e23f732371e80258945feede0866b0608e5768457433ebacb2118"
 PIN = "references/Hexalith.Timesheets"
-SPINE = Path("_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md")
-STATUS = Path("_bmad-output/implementation-artifacts/sprint-status.yaml")
+INITIATIVE = Path("_bmad-output/initiative-platform")
+SPINE = INITIATIVE / "architecture-platform-2026-09-27/architecture-platform-2026-09-27.md"
+STATUS = ticket_status.BREAKDOWN
+STATUS_READER = "eng/method_ticket_status.py"
+EXECUTING_STATUS_READER_SHA256 = hashlib.sha256(Path(ticket_status.__file__).read_bytes()).hexdigest()
 BACKLOG = ("4-14", "4-15", "4-16", "4-17", "4-22")
 SOURCE_FILES = (
     "src/Hexalith.Timesheets/Hexalith.Timesheets.csproj",
@@ -49,8 +56,8 @@ PLATFORM_FILES = (
     "src/Hexalith.Platform.Composition/PlatformServerBindings.cs",
     "references/Hexalith.Builds/schemas/hexalith.module-manifest.v2.json",
     "references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Manifest/PlatformManifestValidator.cs",
-    "_bmad-output/specs/spec-platform/SPEC.md", str(SPINE),
-    "_bmad-output/planning-artifacts/epics.md", str(STATUS), ".gitmodules",
+    str(INITIATIVE / "spec-platform/spec-platform.md"), str(SPINE),
+    str(ticket_status.EPIC / (ticket_status.EPIC.name + ".md")), str(STATUS), STATUS_READER, ".gitmodules",
     *(f"src/Hexalith.Platform.Composition/Declarations/{owner}.json" for owner in ("eventstore", "tenants", "memories")),
     *(f"references/Hexalith.{owner}/module/hexalith.module-manifest.v2.json" for owner in ("EventStore", "Tenants", "Memories")),
 )
@@ -223,11 +230,23 @@ def declaration_policy(data):
     return module
 
 
-def backlog(root):
-    text = read_file(root, str(STATUS)).decode("utf-8")
+def platform_input_paths(root):
+    try:
+        return (*PLATFORM_FILES, *map(str, ticket_status.plan_paths(root)))
+    except (OSError, ValueError):
+        raise PreparationRefused("missing-or-ambiguous-hosting-backlog") from None
+
+
+def backlog(input_bytes):
+    try:
+        statuses = ticket_status.story_statuses(input_bytes[str(STATUS)],
+            (data for path, data in input_bytes.items() if path.endswith("-plan.md")))
+    except (UnicodeError, ValueError):
+        raise PreparationRefused("missing-or-ambiguous-hosting-backlog") from None
     result = {}
     for number in BACKLOG:
-        matches = re.findall(r"^  (" + re.escape(number) + r"-[a-z0-9-]+): ([a-z-]+)\s*$", text, re.MULTILINE)
+        matches = [(key, status) for key, status in statuses.items()
+                   if re.fullmatch(re.escape(number) + r"-[a-z0-9-]+", key)]
         require(len(matches) == 1, "missing-or-ambiguous-hosting-backlog")
         result[number] = {"key": matches[0][0], "status": matches[0][1]}
     return result
@@ -255,8 +274,10 @@ def build_plan(platform_root, source_root):
     platform = repository_root(platform_root)
     source = repository_root(source_root)
     platform_revision = revision(platform)
-    inputs = {p: sha256(read_file(platform, p)) for p in PLATFORM_FILES}
+    input_bytes = {p: read_file(platform, p) for p in platform_input_paths(platform)}
+    inputs = {p: sha256(data) for p, data in input_bytes.items()}
     require(inputs[GENERATOR] == EXECUTING_SCRIPT_SHA256, "executing-generator-mismatch")
+    require(inputs[STATUS_READER] == EXECUTING_STATUS_READER_SHA256, "executing-status-reader-mismatch")
     declaration_policy(read_file(platform, str(DECLARATION)))
     candidate = source_identity(source)
     declared, indexed = gitlink(platform), gitlink(platform, index=True)
@@ -326,7 +347,7 @@ def build_plan(platform_root, source_root):
         "retainedRelease": {"configuration": "Release", "proposedImageRepository": "registry.hexalith.com/timesheets",
                             "imageDigest": None, "chartOciDigest": None,
                             "packageIdentities": [], "provenance": None, "rollbackPackageDigest": None},
-        "hostingBacklog": backlog(platform), "prerequisites": required,
+        "hostingBacklog": backlog(input_bytes), "prerequisites": required,
         "approvalBoundary": "Review this preparation before requesting infrastructure approval. No approval, receipt, grant or gate override is accepted by this tool. Approval of infrastructure does not establish provider authority or module acceptance.",
         "executionSequence": ["Approve the exact proposed infrastructure and bind current observed identities.",
                               "Complete and qualify environment-layer/hosted composition and owner operational providers.",
@@ -342,7 +363,8 @@ def build_plan(platform_root, source_root):
     require(revision(platform) == platform_revision and gitlink(platform) == declared
             and gitlink(platform, index=True) == indexed and checkout_snapshot(direct) == checkout,
             "platform-identity-changed-during-preparation")
-    require(all(sha256(read_file(platform, p)) == value for p, value in inputs.items()),
+    require(platform_input_paths(platform) == tuple(inputs)
+            and all(sha256(read_file(platform, p)) == value for p, value in inputs.items()),
             "platform-input-changed-during-preparation")
     require(source_identity(source) == candidate, "source-changed-during-preparation")
     require(sha256(read_file(HERE, SCRIPT.name)) == EXECUTING_SCRIPT_SHA256, "executing-generator-changed")

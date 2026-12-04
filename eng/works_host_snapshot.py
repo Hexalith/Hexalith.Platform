@@ -29,8 +29,10 @@ DEPENDENCY_BUILD_RESOURCES = {
     "Hexalith.Parties": ("scripts/PartiesRuntimeBuildOutput.targets",),
     "Hexalith.Tenants": ("tools/CatalogArtifactVerifier",),
 }
-VERIFIER_DOCUMENTS = {"docs/ext-host-1-agents-composition.md",
-    "_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md"}
+VERIFIER_DOCUMENTS = {
+    "docs/ext-host-1-agents-composition.md",
+    "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
+}
 # The Composition graph embeds this plan even though adjacent qualification tools are unrelated.
 REALM_BUILD_INPUTS = {
     "docs/contracts/schemas/hexalith.realm-contract.v1.json",

@@ -305,7 +305,7 @@ class CandidateTests(unittest.TestCase):
         for name, sha in candidate.SOURCE_PINS.items():
             self.assertEqual(sha, candidate.digest((HERE / name).read_bytes()))
         self.assertEqual(6, len(pins["foundationPins"]))
-        sprint = (candidate.PROJECT / "_bmad-output/implementation-artifacts/sprint-status.yaml").read_text()
+        sprint = (candidate.PROJECT / "_bmad-output/initiative-platform/archive-v6/sprint-status.yaml").read_text()
         self.assertIn("4-14-build-staging-namespaces-storage-and-pod-and-network-isolati: in-progress", sprint)
 
     def test_no_process_or_network_calls_and_no_dispatcher(self):

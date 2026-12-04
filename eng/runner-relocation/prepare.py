@@ -19,12 +19,16 @@ import subprocess
 
 PROJECT = Path(__file__).resolve().parents[2]
 ARTIFACTS = Path('_bmad-output/implementation-artifacts')
-STORY = ARTIFACTS / '4-3-relocate-the-privileged-forgejo-runner.md'
+INITIATIVE = Path('_bmad-output/initiative-platform')
+EPIC = INITIATIVE / 'tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment'
+STORY = EPIC / 'tickets/story-relocate-the-privileged-forgejo-runner-plan.md'
+PROPOSAL = 'sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless'
+SAME_HOST_PROPOSAL = INITIATIVE / PROPOSAL / (PROPOSAL + '.md')
 SOURCES = (
     STORY,
-    ARTIFACTS / 'epic-4-context.md',
+    INITIATIVE / 'archive-v6/epic-4-context.md',
     ARTIFACTS / 'evidence/epic-4/initial-cluster-inventory.md',
-    Path('_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md'),
+    SAME_HOST_PROPOSAL,
     Path('eng/runner-relocation/prepare.py'),
     Path('eng/runner-relocation/verify_evidence.py'),
     Path('eng/runner-relocation/collect_source.py'),

@@ -18,6 +18,9 @@ import sys
 from tempfile import TemporaryDirectory
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from method_ticket_status import BREAKDOWN, plan_paths, story_statuses
+
 
 STORY_40 = "4-0-prove-off-node-backups-and-isolated-restores"
 STORY_41 = "4-1-upgrade-the-cluster-off-kubernetes-1-34-after-verified-backu"
@@ -169,20 +172,21 @@ def parse_semver(value: Any) -> tuple[int, int, int] | None:
     return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
 
-def read_story_status(sprint_status_path: Path, story_key: str) -> str:
-    raw = _read_regular_file(sprint_status_path)
+def read_story_status(project_root: Path, story_key: str) -> str:
+    try:
+        plans = plan_paths(project_root)
+    except (OSError, ValueError):
+        return "unresolved"
+    raw = _read_regular_file(project_root / BREAKDOWN)
     if raw is None:
         return "missing"
     try:
-        content = raw.decode("utf-8")
-    except UnicodeError:
+        inputs = [_read_regular_file(project_root / plan) for plan in plans]
+        if any(value is None for value in inputs):
+            return "unresolved"
+        return story_statuses(raw, inputs).get(story_key, "unresolved")
+    except (UnicodeError, ValueError):
         return "unresolved"
-    matches = re.findall(
-        rf"^  {re.escape(story_key)}: ([a-z-]+)\s*(?:#.*)?$",
-        content,
-        re.MULTILINE,
-    )
-    return matches[0] if len(matches) == 1 else "unresolved"
 
 
 def _ssh_public_key_fingerprint(key_type: str, key_b64: str) -> str | None:
@@ -1490,9 +1494,8 @@ def evaluate_all(
     summary_signature: Path | None = None,
 ) -> dict[str, Any]:
     now = _require_aware_utc(now)
-    sprint_path = project_root / "_bmad-output/implementation-artifacts/sprint-status.yaml"
-    s40_status = read_story_status(sprint_path, STORY_40)
-    s427_status = read_story_status(sprint_path, STORY_427)
+    s40_status = read_story_status(project_root, STORY_40)
+    s427_status = read_story_status(project_root, STORY_427)
 
     s40_res = verify_story_40(
         story40_bundle,

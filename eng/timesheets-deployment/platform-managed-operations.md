@@ -3,7 +3,7 @@
 Hexalith.Platform manages **both staging and production**. The owner clarified
 this responsibility in the Timesheets Story 3.6 continuation on 2026-10-17.
 It agrees with the Platform specification's [ownership and single-composition
-constraints](../../_bmad-output/specs/spec-platform/SPEC.md#constraints).
+constraints](../../_bmad-output/initiative-platform/spec-platform/spec-platform.md#constraints).
 
 | Responsibility | Owning module |
 | --- | --- |

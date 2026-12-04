@@ -39,9 +39,7 @@ REQUIRED_SAME_HOST_NON_CORESIDENCY_CHECKS = (
 )
 ALLOWED_PLACEMENT_MODES = ('separate-host', 'same-host-rootless')
 ALLOWED_ROOTLESS_ENGINES = ('rootless-podman', 'rootless-docker')
-SAME_HOST_PROPOSAL_PATH = Path(
-    '_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-01-forgejo-runner-same-host-rootless.md',
-)
+SAME_HOST_PROPOSAL_PATH = prepare.SAME_HOST_PROPOSAL
 REQUIRED_SAME_HOST_ROOTLESS_CHECKS = (
     'dedicated-non-root-os-user',
     'no-privileged-or-runtime-group-membership',

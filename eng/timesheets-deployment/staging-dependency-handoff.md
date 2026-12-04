@@ -236,7 +236,7 @@ Three independent reviews completed. Corrected malformed/ambiguous target
 selection, future dates and UTC-overflow handling; added explicit pending
 pre-upgrade health and approved-gate/procedure/postflight bindings. The
 pre-existing absence of an immutable preparation-source archive remains in the
-[deferred ledger](../../_bmad-output/implementation-artifacts/deferred-work.md).
+[deferred ledger](../../_bmad-output/initiative-platform/deferred-work.md).
 This is an operational audit prerequisite; source hashes alone supply no
 retained Release artifact or execution authority.
 
