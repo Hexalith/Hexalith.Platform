@@ -25,6 +25,13 @@ case must already exist in the declared run-scoped tenant. Staging tenant/case
 provisioning and authorization are executor prerequisites; the suite never mints
 credentials, grants administrator privileges or creates/deletes tenants.
 
+The McpCli reference runner puts the executor's verification endpoint and
+short-lived credential in the candidate's isolated environment as
+`EVENTSTORE_URL` and `EVENTSTORE_TOKEN`. This keeps the v5.x connection
+settings in one source and the credential off the command line. The v1
+invocation supplies no issuer or audience for a candidate that requires the
+newer v2 connection contract.
+
 Build and call the source tool (the source command is not a released tool pin):
 
 ```bash

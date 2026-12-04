@@ -3,6 +3,7 @@ import copy
 import datetime as dt
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -194,14 +195,14 @@ class ReferenceSuiteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / 'candidate'
             processes = []
-            expected_arguments = ['--url', self.endpoint, '--tenant', 'synthetic-tenant', '--read-only',
+            launches = []
+            expected_arguments = ['--tenant', 'synthetic-tenant', '--read-only',
                                   '--format', 'json', 'query', 'parties.get-party', '--payload', '{"PartyId": "fixture-party"}']
+            expected_environment = {'PATH': '/usr/bin:/bin', 'EVENTSTORE_URL': self.endpoint, 'EVENTSTORE_TOKEN': TOKEN,
+                                    'DOTNET_CLI_TELEMETRY_OPTOUT': '1', 'HOME': '/tmp/check-client'}
 
             def launch(command, **options):
-                self.assertEqual(command[0], '/candidate/hexalith')
-                self.assertEqual(command[1:], expected_arguments)
-                self.assertEqual(options['env'], {'PATH': '/usr/bin:/bin', 'EVENTSTORE_TOKEN': TOKEN,
-                                                 'DOTNET_CLI_TELEMETRY_OPTOUT': '1', 'HOME': '/tmp/check-client'})
+                launches.append((command, options['env']))
                 process = original_popen([str(candidate), *command[1:]], **options)
                 processes.append(process)
                 return process
@@ -209,14 +210,18 @@ class ReferenceSuiteTests(unittest.TestCase):
             prelude = ('#!' + sys.executable + '\nimport json, os, sys, time\n'
                        + 'if sys.argv[1:] != ' + repr(expected_arguments) + ': sys.exit(19)\n'
                        + 'if os.environ.get("EVENTSTORE_TOKEN") != ' + repr(TOKEN) + ': sys.exit(20)\n'
-                       + 'if "HEXALITH_CHECK_TOKEN" in os.environ: sys.exit(21)\n'
+                       + 'if os.environ.get("EVENTSTORE_URL") != ' + repr(self.endpoint) + ': sys.exit(21)\n'
+                       + 'if "HEXALITH_CHECK_TOKEN" in os.environ or "EVENTSTORE_PROFILE" in os.environ: sys.exit(22)\n'
                        + 'print(' + repr(TOKEN) + ', file=sys.stderr)\n')
             behaviors = [('passed', 'print(json.dumps({"document":{"id":"fixture-party"}}))\n', 'passed'),
                          ('nonzero', 'sys.exit(7)\n', 'failed'),
                          ('invalid', 'print(' + repr(TOKEN) + ')\n', 'incomplete'),
                          ('overflow', 'while True: os.write(1, b"x" * 65536)\n', 'failed'),
                          ('timeout', 'time.sleep(60)\n', 'timed-out')]
-            with mock.patch('runner.subprocess.Popen', side_effect=launch):
+            with mock.patch('runner.subprocess.Popen', side_effect=launch), mock.patch.dict(os.environ, {
+                'EVENTSTORE_URL': 'https://ambient.invalid', 'EVENTSTORE_TOKEN': 'ambient-test-token',
+                'EVENTSTORE_PROFILE': 'ambient-test-profile', 'HEXALITH_CHECK_TOKEN': TOKEN,
+            }):
                 for mode, behavior, outcome in behaviors:
                     candidate.write_text(prelude + behavior)
                     candidate.chmod(0o700)
@@ -229,6 +234,7 @@ class ReferenceSuiteTests(unittest.TestCase):
                             self.assertNotIn(TOKEN, json.dumps(result))
                             self.assertIsNotNone(processes[-1].poll())
             self.assertEqual(len(processes), 6)
+            self.assertEqual(launches, [(['/candidate/hexalith', *expected_arguments], expected_environment)] * 6)
 
     def test_corrupted_or_id_only_party_projections_are_refused(self):
         descriptor = self.descriptor('parties')
