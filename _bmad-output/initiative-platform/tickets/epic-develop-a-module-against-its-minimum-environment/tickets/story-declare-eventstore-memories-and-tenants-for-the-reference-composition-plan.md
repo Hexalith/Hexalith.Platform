@@ -1,15 +1,20 @@
 ---
+ticket: 5
+status: "done"
+type: "feature"
+v6_key: "1-5-declare-eventstore-memories-and-tenants-for-the-reference-co"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md"
+baseline_revision: "6f703dd0227d8fac023ad97d909c5aaa42115578"
+v6_record_status: "done"
 title: '1.5 Declare EventStore, Memories and Tenants for the reference composition'
-type: 'feature'
 epic: 1
 story: 5
 created: '2026-10-11'
-status: 'done'
 route: 'dispatch'
 baseline_commit: '6f703dd0227d8fac023ad97d909c5aaa42115578'
 review_loop_iteration: 12
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -51,7 +56,7 @@ context:
 - references/Hexalith.Memories/src/Hexalith.Memories.AccessTelemetry/Program.cs and Capability/AccessTelemetryCapabilityProbeHostedService.cs: the enabled telemetry host registers a recurring capability probe whose Dapr implementation saves and deletes state. src/Hexalith.Memories.Server/Hosting/MemoriesServerServiceCollectionExtensions.cs and WorkflowReplaySafetyHostedService.cs: the default-enabled startup safety gate mutates the Redis in-flight registry and has a real disable setting.
 - references/Hexalith.EventStore/src/Hexalith.EventStore/Extensions/ServiceCollectionExtensions.cs and Authentication/DaprInternalAuthenticationOptions.cs: the gateway binds internal workload audience, callers and assertion lifetime. ServiceDefaults/Authentication/WorkloadAssertionIssuerOptions.cs: outbound assertion identity, lifetime and scope-prefix inputs.
 - references/Hexalith.Tenants/deploy/dapr/accesscontrol.eventstore.yaml and deploy/dapr/README.md: the documented production EventStore receiver policy is a distinct owner copy; tests/Hexalith.Tenants.Server.Tests/Configuration/EventPublicationConfigurationTests.cs asserts its caller rules.
-- _bmad-output/planning-artifacts/epics.md: Story 1.5 acceptance at 1016; Story 1.7 binds component names; Story 3.5 and the owner-work table defer synthetic-tenant creation.
+- _bmad-output/initiative-platform/archive-v6/epics.md: Story 1.5 acceptance at 1016; Story 1.7 binds component names; Story 3.5 and the owner-work table defer synthetic-tenant creation.
 
 ## Tasks & Acceptance
 
@@ -496,3 +501,33 @@ Iteration 9: `python3 scripts/test-reference-module-declarations.py` passed the 
 - `dotnet test --project tests/Hexalith.Tenants.IntegrationTests/Hexalith.Tenants.IntegrationTests.csproj --no-build --filter-class '*TenantsApiStructuralTests'` in Tenants — passes; the platform handler retains Dapr routing-header ownership.
 - `git -C references/Hexalith.Tenants diff -- src/Hexalith.Tenants.AppHost/Program.cs` — empty.
 - `git diff --check` in each changed repository — clean.
+
+## v6 story contract
+
+As the EventStore, Memories or Tenants owner,
+I want my module declared through the Platform schema,
+So that Platform can compose it as a real service for the reference composition and for the modules that depend on it.
+
+**Repo:** Hexalith.EventStore, Hexalith.Memories, Hexalith.Tenants (owner review) · **Covers:** FR-3, AR-8, AR-9, AR-10
+
+**Acceptance Criteria:**
+
+**Given** the EventStore, Memories and Tenants declarations
+**When** validated
+**Then** each declares its app and resource identities, its logical Dapr roles with their configuration keys, and usable readiness checks
+**And** each declares independently executable startup tasks with their scopes and authority classes when such tasks exist; an empty task list is valid when none exists
+**And** in-process hosted services are not represented as executable tasks or claimed complete by readiness alone
+
+**Given** Memories' declaration
+**When** validated
+**Then** the FalkorDB graph, the Redis search/vector indexes and the SET NX preflight-dedup row are its only declared provider-SDK exceptions (AD-9)
+**And** its remaining direct Redis coordination is marked transitional, which does not block local enrollment
+
+**Given** the EventStore and Memories minimum environments
+**When** declared
+**Then** they contain no invented domain dependency
+
+**Given** Tenants' existing AppHost
+**When** this story lands
+**Then** that AppHost is frozen, with no new cross-module wiring
+**And** Tenants adopting Platform in its own workspace remains module-owned work, outside this story

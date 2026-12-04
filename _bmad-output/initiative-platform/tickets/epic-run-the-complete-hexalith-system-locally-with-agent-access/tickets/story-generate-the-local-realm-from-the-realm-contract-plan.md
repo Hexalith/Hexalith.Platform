@@ -1,14 +1,19 @@
 ---
+ticket: 4
+status: "done"
+type: "feature"
+v6_key: "3-4-generate-the-local-realm-from-the-realm-contract"
+v6_source: "_bmad-output/implementation-artifacts/spec-3-4-generate-the-local-realm-from-the-realm-contract.md"
+baseline_revision: "3a87b90739a248a62b526beb928813899bb9c262"
+v6_record_status: "done"
 title: '3.4 Generate the local realm from the realm contract'
-type: 'feature'
 created: '2026-11-24'
-status: 'done'
 route: 'dispatch'
 story_key: '3-4-generate-the-local-realm-from-the-realm-contract'
 baseline_commit: '3a87b90739a248a62b526beb928813899bb9c262'
 review_loop_iteration: 1
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-3-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -148,7 +153,7 @@ Reviewed the story’s implementation and follow-up fixes against `291348e1`. Th
 - Both provider JARs rebuilt byte-identically. All 19 Works snapshot tests and both sparse build input checks passed. The source scan found no legacy signing key or issuer.
 
 - After review, all 25 generator cases, 22 Works model cases, both gated live cases, and 19 snapshot tests passed. The independent final wrappers exited successfully. The source preview used aligned EventStore sources and version 5.5.1 with Commons 3.0.2. The live Docker endpoint and OIDC issuer shared the same fixed loopback port. The full Composition test project built with the selected EventStore 4.2.0 tuple. The selected 5.1.0 build excluded one unrelated older fixture from scratch MSBuild inputs. Both embedded providers rebuilt byte-identically.
-- Final evidence is in [the live preview result](../../TestResults/realm-final-preview-final.log), [the Works model result](../../TestResults/realm-final-model-final.log), and [the standalone Keycloak result](../../TestResults/realm-review-keycloak.log). The cross-repository parity verifier awaits the deferred Works owner fixture adoption.
+- Final evidence is in [the live preview result](../../../../../TestResults/realm-final-preview-final.log), [the Works model result](../../../../../TestResults/realm-final-model-final.log), and [the standalone Keycloak result](../../../../../TestResults/realm-review-keycloak.log). The cross-repository parity verifier awaits the deferred Works owner fixture adoption.
 
 - The review patch pass (2026-11-24) applied all 10 patch items. A preview without a non-empty `Platform:Works:SyntheticTenantId` allocates its tenant and writes `WORKS_PREVIEW_SYNTHETIC_TENANT allocated=<id> reuse=--Platform:Works:SyntheticTenantId=<id>`. V1 refuses every declared optional scope after the public-client `offline_access` check. `build-policy.sh` uses its own `mktemp -d` directory, removed by an `EXIT` trap.
 - Package-mode builds with the Commons 3.0.2 override passed. The generator class passed 41 of 41 cases and the gated standalone Keycloak test passed. The Works model class passed 23 of 23. Its first run failed once in `ExplicitSdkSourceRootSelectsEverySdkEntryProject` (selected child build exit 1), and that test and the full class then passed. Both provider JARs rebuilt byte-identically with the new script. In a detached scratch worktree, seven mutations each failed their new test: bound grant operations, the `works` rule, the scope rule, the audience ternary, the issuer `Workload` value, the `ValidAudiences` override and the empty-tenant convention. The gated source-mode Works preview live test passed in 145 s on its second attempt. On the first attempt, every Dapr sidecar was refused on the test Redis host port and exited, while that container kept running until cleanup. A later probe of the same publish connected at once, so the failure looks environmental. Logs are in `TestResults/realm-patch-*.log`.
@@ -244,10 +249,33 @@ These are planner decisions:
 - User and admin events are enabled with details and stored locally.
 - Refresh tokens are revoked on use (`refreshTokenMaxReuse=0`), with a 30-minute idle and 10-hour maximum session.
 - The admission groups are `hexalith-admission` and `hexalith-synthetic-admission`, both empty locally.
-- Follow-ups for default and runner adoption, Works tests and EventStore claims are recorded in `deferred-work.md`.
+- Follow-ups for default and runner adoption, Works tests and EventStore claims are recorded in `../../../deferred-work.md`.
 
 ## Verification
 
 Build the Composition and Works test projects with the selected Platform EventStore and Builds source roots. Use the verification-only Commons 3.0.2 override if the current dependency graph requires it. Run the realm and Works model classes, including gated `HEXALITH_PLATFORM_LIVE_SMOKE=1` assertions against Keycloak and the actual preview. Check both sparse export selections, rebuild the embedded providers byte-identically, and scan `src` for the old key and issuer.
 
 Put `$HOME/.dotnet/tools` (pwsh) on `PATH`. Pass `-nodeReuse:false` to project builds and set `MSBUILDDISABLENODEREUSE=1` for the file AppHost build, whose CLI rejects that switch. Run each built test DLL with `dotnet exec <project>/bin/<Configuration>/<tfm>/<assembly>.dll` (xUnit v3 `-class` or `-method` filters) and check the DLL timestamp first. `dotnet test` on the slnx runs zero tests. Keep temporary mutations in a disposable workspace.
+
+## v6 story contract
+
+As a developer,
+I want the local identity realm generated from the same versioned realm contract that staging and production use,
+So that local identity behaves like hosted identity and no development key becomes trust.
+
+**Repo:** Hexalith.Platform · **Covers:** AR-25, AR-26, AR-27, AR-50 (HS256 removal) · **Prerequisites:** realm-contract claim names and semantics from EventStore
+
+**Acceptance Criteria:**
+
+**Given** the value-free, versioned realm contract
+**When** the local realm is generated
+**Then** it contains the surface classes `ui`, `agent` and `service`, a distinct client per calling surface mapped to exactly one class, the token-exchange permissions and preconditions, the admission groups, the refresh-token settings and the synthetic tenant identifier
+
+**Given** the public McpCli client
+**When** it is generated
+**Then** it is an `agent`-class public client without `offline_access`
+**And** full scope is disabled, with audiences and roles mapped explicitly
+
+**Given** the Works preview
+**When** the local realm lands
+**Then** the preview's HS256 key is removed

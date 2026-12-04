@@ -1,14 +1,19 @@
 ---
+ticket: 3
+status: "done"
+type: "feature"
+v6_key: "2-3-make-local-composition-resources-run-scoped"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md"
+baseline_revision: "6fbe5a024650382e25bac7d47ac919457e8d393c"
+v6_record_status: "done"
 title: '2.3 Make local composition resources run-scoped'
-type: 'feature'
 created: '2026-10-22'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '6fbe5a024650382e25bac7d47ac919457e8d393c'
 story_key: '2-3-make-local-composition-resources-run-scoped'
 context:
-  - '_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -57,7 +62,7 @@ User-approved exception (2026-10-23): align the root file AppHost SDK and Docker
 - [x] `tests/Hexalith.Platform.Composition.Tests/PlatformRunIsolationTests.cs`, `PlatformDaprToolchainTests.cs`, `PlatformRetentionProfileTests.cs`, `PlatformDaprBindingsTests.cs` — test the matrix, allocated addresses in actual executable callbacks, independent certificates/storage/discovery and retained security behavior; update obsolete fixed-resource assertions.
 - [x] `tests/Hexalith.Platform.Composition.Tests/PlatformConcurrentRunTests.cs` — gated real-run proof using two Builds sessions selecting the six-server reference graph; verify readiness, disjoint resources, independent persisted data, and survivor health after stopping its peer.
 - [x] `README.md`, `docs/platform-apphost-form.md` — replace the one-run restriction with scoped-resource inventory, prerequisites and verification instructions; distinguish legacy fixtures and preview scope.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — update only this story as implementation progresses. Save verification under `_bmad-output/implementation-artifacts/evidence/2-3/`.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — update only this story as implementation progresses. Save verification under `_bmad-output/implementation-artifacts/evidence/2-3/`.
 
 - [x] `references/Hexalith.EventStore/Directory.Packages.props` — preserve identical cryptography versions while avoiding duplicate catalog entries; retain the older-catalog fallback and verify both evaluation cases.
 - [x] Final required qualification — pass normal builds after the independent Builds lifecycle work stabilizes, diagnose the gateway HXR027/HTTP-503 cutover failure, and rerun the expanded concurrent-native-listener proof plus file-entry smoke.
@@ -86,7 +91,7 @@ Code review 2026-10-23 (round 3; Blind Hunter, Edge Case Hunter, Verification Ga
 - [x] [Review][Patch] Test refusal of a symlinked per-run credential child [DaprSelfHostedMtls.cs:39]
 - [x] [Review][Patch] Assert the Works preview's selected `RuntimePath` and control-plane addresses before the test substitutes its fixture runtime [src/Hexalith.Platform.Composition/WorksPreviewModel.cs:249]
 - [x] [Review][Patch] Document where failed file-entry workspaces (with `composition-failure.txt` and run secrets) are retained and how to remove them [src/Hexalith.Platform.Composition/PlatformCompositionWorkspace.cs:15]
-- [x] [Review][Patch] Correct the occupied-port docs: raw Docker output (not redacted), written to fixed `evidence/2-3/occupied-port` (not the concurrent evidence override) [docs/platform-apphost-form.md:184]
+- [x] [Review][Patch] Correct the occupied-port docs: raw Docker output (not redacted), written to fixed `../../../../implementation-artifacts/evidence/2-3/occupied-port` (not the concurrent evidence override) [docs/platform-apphost-form.md:184]
 - [x] [Review][Patch] Replace the stale "control-plane ports 50001, 51005 and 51006 must be available" sentence [docs/works-host-parity.md:191]
 - [x] [Review][Patch] Complete the concurrent-proof command block (Builds Module AppHost Debug build), remove doubled blank lines, align "descriptor migration/adoption" wording with README [docs/platform-apphost-form.md:156]
 - [x] [Review][Patch] Correct the evidence index: EventStore relies on catalog pins (both pinned Builds catalogs declare all five packages at 10.0.13); no conditional older-catalog fallback exists [_bmad-output/implementation-artifacts/evidence/2-3/README.md:20]
@@ -309,7 +314,7 @@ Baseline `aspire start --apphost /home/administrator/projects/hexalith/platform/
 - Gated occupied-port proof: one passed, zero skipped, 2.409 seconds. Docker refused the occupied model-derived Sentry binding; diagnostics and a separately owned listener/marker survived candidate-only cleanup.
 - Required normal builds remain separately blocked by independent Builds analyzer changes; a later source dependency build failed in EventStore.Contracts. Supplemental builds pass with the documented narrowed compiler settings.
 - Existing file-entry live smoke was executed and failed before resources on independent Custody/EventStore package-contract compilation. Its graph/native callback tests pass, but that live path is not qualified by the Builds result.
-- Full commands, revisions, startup/readiness/resource observations, persisted values, cleanup and limitations: [verification index](evidence/2-3/README.md). No gitlinks were staged and no foreign application was stopped.
+- Full commands, revisions, startup/readiness/resource observations, persisted values, cleanup and limitations: [verification index](../../../../implementation-artifacts/evidence/2-3/README.md). No gitlinks were staged and no foreign application was stopped.
 
 ### Final verification gate after review corrections (2026-10-22)
 
@@ -319,7 +324,7 @@ The normal Composition Debug build passed with zero warnings/errors after a narr
 
 The latest Builds normal build now fails 37 analyzer checks in that independent lifecycle work. Latest file-entry smoke was executed and failed before AppHost resources started on those same errors. Latest concurrent proof was executed and failed HXR027, `cutover-timeout;health-HTTP-503`, before first-session readiness. Its final native-listener overlap assertions remain unexecuted. The earlier 403.261-second concurrency pass is retained as historical evidence, not final-tree qualification.
 
-The required current build/live gate is unresolved, so this spec remains `in-review` and sprint story 2.3 remains `in-progress`. Descriptor/attachment/lifecycle policy is explicitly outside the frozen intent; no changes were made to that independent work and no readiness, source-identity or mTLS guard was weakened. Both failed concurrent runs have no labelled containers or recorded processes remaining. See the [verification index](evidence/2-3/README.md), [startup diagnostics](evidence/2-3/live-concurrent-qualified/startup-failure.json), and [cleanup audit](evidence/2-3/final-cleanup-audit.json).
+The required current build/live gate is unresolved, so this spec remains `in-review` and sprint story 2.3 remains `in-progress`. Descriptor/attachment/lifecycle policy is explicitly outside the frozen intent; no changes were made to that independent work and no readiness, source-identity or mTLS guard was weakened. Both failed concurrent runs have no labelled containers or recorded processes remaining. See the [verification index](../../../../implementation-artifacts/evidence/2-3/README.md), [startup diagnostics](../../../../implementation-artifacts/evidence/2-3/live-concurrent-qualified/startup-failure.json), and [cleanup audit](../../../../implementation-artifacts/evidence/2-3/final-cleanup-audit.json).
 
 ### Resumed final verification gate — 2026-10-23
 
@@ -329,13 +334,13 @@ The direct file-entry smoke passes all six servers and owned shutdown in 115.514
 
 The final expanded concurrent proof passes in 225.417 seconds: both six-server sessions ready together; all 24 native listeners per run inventoried and disjoint; separate credentials/discovery/storage; distinct persisted values under identical keys; fresh survivor readiness and values after peer shutdown; both final owned cleanups successful. The first cleanup-harness revision exposed by-ID shutdown's missing live-session stdin channel. Successful sessions now retain their original shutdown path, while failed starts are tracked by ID for retry; the final proof covers that correction.
 
-The original running AppHost is unchanged, no labelled proof containers remain, and source hashes stayed stable during the final proof. No gitlinks were staged, independent edits adopted, checks disabled or tools repinned. The initial broader suite's unrelated release-pin and unchanged test-host content-root failures remain explicitly recorded, separate from the passing story gate. See the [complete resumed verification](evidence/2-3/resume-20261023T065107Z/README.md) and [cleanup audit](evidence/2-3/resume-20261023T065107Z/cleanup-audit.json).
+The original running AppHost is unchanged, no labelled proof containers remain, and source hashes stayed stable during the final proof. No gitlinks were staged, independent edits adopted, checks disabled or tools repinned. The initial broader suite's unrelated release-pin and unchanged test-host content-root failures remain explicitly recorded, separate from the passing story gate. See the [complete resumed verification](../../../../implementation-artifacts/evidence/2-3/resume-20261023T065107Z/README.md) and [cleanup audit](../../../../implementation-artifacts/evidence/2-3/resume-20261023T065107Z/cleanup-audit.json).
 
 ### Round-3 review patch verification — 2026-10-23
 
 All fifteen Patch findings are implemented and verified. The normal Composition and Works integration Debug builds pass with zero warnings/errors. The affected ordinary Composition suite passes 143 cases (147 total, four expected live skips); eight focused matrix cases and thirteen Works hosting/harness cases pass without skips. The bounded occupied-port proof passes in 2.410 seconds with both task containers removed and the separately owned listener/marker preserved through candidate cleanup.
 
-No production composition source changed. Works test-harness trust and replica setup now read the composed Sentry credential mount. Model coverage asserts Redis ownership, rendered Sentry identity, disjoint native listener ports, persistence flags, callback-written receipts, credential-child symlink refusal and original Works runtime/control-plane selection. Documentation now identifies shared developer build outputs, failure-retained file-entry workspaces, fixed raw occupied-port evidence, complete proof builds and the current catalog-only cryptography pins. The existing deferred Works preview live qualification remains deferred. Commands, revisions, hashes and full results are in [round-3 patch evidence](evidence/2-3/review-patches-20261023/README.md).
+No production composition source changed. Works test-harness trust and replica setup now read the composed Sentry credential mount. Model coverage asserts Redis ownership, rendered Sentry identity, disjoint native listener ports, persistence flags, callback-written receipts, credential-child symlink refusal and original Works runtime/control-plane selection. Documentation now identifies shared developer build outputs, failure-retained file-entry workspaces, fixed raw occupied-port evidence, complete proof builds and the current catalog-only cryptography pins. The existing deferred Works preview live qualification remains deferred. Commands, revisions, hashes and full results are in [round-3 patch evidence](../../../../implementation-artifacts/evidence/2-3/review-patches-20261023/README.md).
 
 ### Final review and current qualification — 2026-10-23
 
@@ -343,13 +348,13 @@ All sixteen accepted Patch findings are implemented. The final Composition, Buil
 
 The current file-entry gate is blocked before resource creation. The Builds catalog now selects Aspire 13.6.3, while the unchanged file AppHost directives still select 13.6.1 integrations; NuGet refuses the Kubernetes, Keycloak and Redis downgrades (NU1605). The earlier passing file-entry receipt remains historical and does not qualify this changed dependency state. No pin or readiness check was weakened. The spec remains `in-review`, and sprint story 2.3 remains `in-progress`.
 
-A private Aspire 13.6.3 installation and a private Dapr 1.18.7 tool home resolved the concurrent runner's prerequisite failures without changing global tools or repository pins. The latter reused binaries from the already cached pinned image; its stopped extraction container was removed. The file-entry pin-alignment proposal is saved but unapplied because the frozen intent preserves tool pins. See [current verification and proposed correction](evidence/2-3/review-final-20261023/README.md).
+A private Aspire 13.6.3 installation and a private Dapr 1.18.7 tool home resolved the concurrent runner's prerequisite failures without changing global tools or repository pins. The latter reused binaries from the already cached pinned image; its stopped extraction container was removed. The file-entry pin-alignment proposal is saved but unapplied because the frozen intent preserves tool pins. See [current verification and proposed correction](../../../../implementation-artifacts/evidence/2-3/review-final-20261023/README.md).
 
 ### Completed after approved Aspire alignment — 2026-10-23
 
 The user approved the prepared upgrade to Aspire 13.6.3. The five root file AppHost SDK/integration directives now match the existing catalog selections; all other pins remain unchanged. The direct file-entry smoke passes without skips in 152.089 seconds, asserting readiness for all six servers and successful owned shutdown. Source hashes remained stable and both pre-existing AppHosts were preserved.
 
-The current qualification gate is complete: the ordinary suites, normal builds, occupied-port proof, strengthened concurrent proof and direct file-entry smoke all pass. The spec is `done`; sprint story 2.3 is `review` per the Build workflow. Independent lifecycle/provider findings and Works preview live qualification remain explicitly deferred. See [approved alignment evidence](evidence/2-3/review-final-20261023/approved-aspire-13-6-3/README.md).
+The current qualification gate is complete: the ordinary suites, normal builds, occupied-port proof, strengthened concurrent proof and direct file-entry smoke all pass. The spec is `done`; sprint story 2.3 is `review` per the Build workflow. Independent lifecycle/provider findings and Works preview live qualification remain explicitly deferred. See [approved alignment evidence](../../../../implementation-artifacts/evidence/2-3/review-final-20261023/approved-aspire-13-6-3/README.md).
 
 ### Current-tree final-state patches and qualification — 2026-10-23
 
@@ -357,7 +362,7 @@ All seven pending final-state Patch findings are complete. Works preserves defau
 
 The current EventStore source exposed obsolete failure-name aliases in Tenants. A clean-owner compatibility correction replaces eight references with their identical wire-value names, preserving dependency selections and behavior. Both owner Debug/source test-project builds pass without warnings/errors; 285 authority/audit query cases and 119 audit persistence integration cases pass without skips. The required live gates then pass: concurrent six-server proof in 312.595 seconds and direct file-entry smoke in 142.294 seconds (wall time), with stable source hashes and unchanged staged gitlinks. All owned cleanup succeeds.
 
-The separate Tenants AppHost remains running, but its observed PIDs changed during qualification; no workflow lifecycle call targeted that host. The strict unchanged-PID wrapper audit is explicitly retained as failed, separate from the two passing live test processes. macOS execution and Works preview live qualification are not claimed. See the [current-tree qualification, matrix audit and inventory limitation](evidence/2-3/current-tree-20261023T210837Z/README.md).
+The separate Tenants AppHost remains running, but its observed PIDs changed during qualification; no workflow lifecycle call targeted that host. The strict unchanged-PID wrapper audit is explicitly retained as failed, separate from the two passing live test processes. macOS execution and Works preview live qualification are not claimed. See the [current-tree qualification, matrix audit and inventory limitation](../../../../implementation-artifacts/evidence/2-3/current-tree-20261023T210837Z/README.md).
 
 ### Final workflow review disposition — 2026-10-23
 
@@ -372,3 +377,25 @@ The spec is `done`; sprint story 2.3 is `review`, as the Build workflow requires
 All seven Patch findings are applied. The isolation model test now asserts the host `--user` runtime argument on `redis`, `memories-vectors` and `memories-graph` for both entry paths. The missing-runtime test now uses the real `app.StartAsync` ordering: BeforeStart fails before hosted services are resolved, and the workspace, rendered configuration and `composition-failure.txt` survive host disposal. README and docs now cover `--isolated` for a concurrent direct run, the Works harness control-plane port defaults and overrides, failed Works preview workspace retention, and migration from the removed shared issuer directory and scheduler volume. Two doc wrapping fixes are included. No production source changed.
 
 The Composition test Debug build passes with zero warnings and zero errors (`-m:1 -nodeReuse:false`). The five focused cases pass. The `PlatformAppModelTests` partial class passes 170 cases, with only the four gated live tests skipped. Live gates were not rerun because no production source changed.
+
+## v6 story contract
+
+As a developer,
+I want every port, volume and shared resource of a composition to be scoped to its run,
+So that two runs on one machine never collide.
+
+**Repo:** Hexalith.Platform, Hexalith.Builds · **Covers:** AR-2, AR-15 (reconcile fixed resources)
+
+**Acceptance Criteria:**
+
+**Given** `DaprSelfHostedMtls.cs`
+**When** this story lands
+**Then** the fixed host ports 50001, 51005 and 51006 and the scheduler volume `hexalith-platform-dapr-scheduler` are allocated per run
+
+**Given** the dapr-init Redis, the fixture lock, fixed-port Keycloak and the shared certificate directory
+**When** a run starts
+**Then** each is run-scoped or explicitly shared read-only, with the choice recorded
+
+**Given** two runs of the reference composition started on one machine
+**When** both reach readiness
+**Then** neither uses the other's ports, volumes or data

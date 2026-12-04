@@ -1,15 +1,20 @@
 ---
+ticket: 2
+status: "done"
+type: "feature"
+v6_key: "2-2-define-the-test-environment-descriptor-and-result-contract"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-2-define-the-test-environment-descriptor-and-result-contract.md"
+baseline_revision: "46a5b3a289892fc06a4db7afc0db8b765aed4a3b"
+v6_record_status: "done"
 title: '2.2 Define the test environment descriptor and result contract'
-type: 'feature'
 created: '2026-10-22'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '46a5b3a289892fc06a4db7afc0db8b765aed4a3b'
 builds_baseline_commit: '2210aaaf54c779b8763dbf1e8767bdc1b422bc6d'
 story_key: '2-2-define-the-test-environment-descriptor-and-result-contract'
 context:
-  - '_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
   - 'docs/contracts/candidate-and-attachment-policy-v1.md'
 ---
 
@@ -61,7 +66,7 @@ Paths below are workspace-relative; Builds changes belong to its own repository.
 - [x] `references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/TestEnvironment/TestEnvironmentContractReader.cs` and `TestEnvironmentContractReadResult.cs` in that directory — implement descriptor/result reads returning detached validated JSON or diagnostics, explicit version/policy refusal and bounded strict parsing; never return partial documents or fetch remote schemas.
 - [x] `references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj` — embed mirrors; `references/Hexalith.Builds/src/libraries/Hexalith.Builds.Module.Cli/Hexalith.Builds.Module.Cli.csproj` — include both packaged schemas; document consumption in Builds `README.md` while preserving its existing edits.
 - [x] `references/Hexalith.Builds/test/Hexalith.Builds.Module.Tests/TestEnvironmentContractReaderTests.cs` and `references/Hexalith.Builds/test/fixtures/module/test-environment-v1/descriptor.json` and `result.json` there — test published/embedded agreement, endpoint consumption, every matrix row, four outcomes, hold boundaries and later population; samples confer no runtime qualification.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — synchronize only Story 2.2 as the workflow advances; preserve Epic 2 and unrelated statuses.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — synchronize only Story 2.2 as the workflow advances; preserve Epic 2 and unrelated statuses.
 
 **Acceptance Criteria:**
 
@@ -130,7 +135,7 @@ Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor —
 
 Rejected (pass 4):
 
-- false — Blind/Auditor: "a Story 2.4 section in the 2.2 contract doc contradicts it". The section came from concurrent Story 2.4 work in Platform `dcb01b1`, together with the `evidence/2-4` files. It documents 2.4 adoption within the stated "Stories 2.3–2.10 own … provisioning" split; review it under Story 2.4.
+- false — Blind/Auditor: "a Story 2.4 section in the 2.2 contract doc contradicts it". The section came from concurrent Story 2.4 work in Platform `dcb01b1`, together with the `../../../../implementation-artifacts/evidence/2-4` files. It documents 2.4 adoption within the stated "Stories 2.3–2.10 own … provisioning" split; review it under Story 2.4.
 - false — Auditor: the same Story 2.4 section reported as out-of-scope provisioning content. Same refutation: it is not a Story 2.2 change.
 - false — Edge (claim): "the producing-decision patch was not applied to the reader". R3-B10 approved a documentation patch only, and doc line 93 now names `producingDecisionId` → `decision.requestId`.
 - low — Blind: decision/candidate/tool/reuseLineage cross-field references are unchecked. Same disposition as pass 2: proof verification belongs to Epic 3, the Story 2.4 producer leaves these `not-yet-populated`, and the fix adds guards.
@@ -260,3 +265,35 @@ The four surviving corrections are patches to existing entry points and represen
 - From Builds: `dotnet build test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj -c Debug -m:1 -nodeReuse:false` passed on the shared tree with **zero warnings and zero errors**. The first two attempts failed on analyzer rules S3358 and IDE0046 in the new method; restructuring the ternary fixed both, and no rules were suppressed. Fresh DLLs: Tooling 10:22:20, tests 10:22:26.
 - The built assembly with `-class` `TestEnvironmentContractReaderTests`, `PlatformManifestValidationTests`, `NativeTestExecutorTests` and `NativeTestReportLoaderTests` passed **410 tests**: 230 contract cases (205 plus the 25 new ones), 145 manifest, 16 native-executor and 19 native-report cases, with zero errors/failures/skips/not-run. `TestEnvironmentProvisioningTests` passed 28. Re-running the auditor's six late-pass probes against the new reader: all are refused with HXT107, the control fixture is valid, and the at-expiry `terminal-outcome` control is still HXT107.
 - Platform canonical/mirror parity unittest passes; `git diff --check` is clean in both repositories. The frozen intent SHA-256 remains `95765eb38845f04298b2cbb115c0e4912a8998d4188c885f9e04fff2f0f609b8`. No commits, pushes, services, releases or pin changes were made; the concurrent Story 4.1 Platform changes were left untouched.
+
+## v6 story contract
+
+As a module test author,
+I want a versioned environment descriptor and result contract from the runner,
+So that my tests consume endpoints and composition identity instead of starting their own AppHost.
+
+**Repo:** Hexalith.Platform (contract), Hexalith.Builds (implementation in `hexalith-module`) · **Covers:** FR-4, AR-13, AR-14
+
+**Acceptance Criteria:**
+
+**Given** the contract
+**When** it is published as a versioned schema
+**Then** the descriptor carries:
+- run and owner identity;
+- composition identity and mode;
+- per-resource endpoints;
+- the run-scoped catalog instance name;
+- the synthetic tenant identifier field;
+- expected and loaded artifact-identity fields;
+- the candidate-revision or baseline-only label;
+- attachment holds
+
+**And** the result contract carries each run's terminal outcome, one of passed, failed, cancelled or withdrawn
+
+**Given** a descriptor from an unsupported contract version
+**When** a consumer reads it
+**Then** it fails, naming the supported versions
+
+**Given** fields that Epic 3 populates (loaded identities, candidate label)
+**When** this story lands
+**Then** those fields are defined and marked not-yet-populated, so Epic 3 adds values without a version change

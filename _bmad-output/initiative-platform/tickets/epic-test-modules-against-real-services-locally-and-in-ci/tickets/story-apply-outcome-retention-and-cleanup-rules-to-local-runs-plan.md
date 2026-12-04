@@ -1,8 +1,13 @@
 ---
+ticket: 5
+status: "done"
+type: "feature"
+v6_key: "2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md"
+baseline_revision: "654d2299fbba59ea1998c0a2791e5b928131e38f"
+v6_record_status: "done"
 title: '2.5 Apply outcome, retention and cleanup rules to local runs'
-type: 'feature'
 created: '2026-10-24'
-status: 'done'
 qualification_status: 'source-live-qualified'
 qualification_evidence: 'evidence/2-5/live-requalification-20261028/verification.json'
 route: 'dispatch'
@@ -11,7 +16,7 @@ baseline_commit: '654d2299fbba59ea1998c0a2791e5b928131e38f'
 builds_baseline_commit: '3052386abb54ff111f498a8f6424300ea7cdda93'
 story_key: '2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs'
 context:
-  - '_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
   - 'docs/contracts/test-environment-v1.md'
 ---
 
@@ -65,7 +70,7 @@ Paths `B/` = `references/Hexalith.Builds/`; `R/` = `B/src/libraries/Hexalith.Bui
 - [x] `B/src/libraries/Hexalith.Builds.Module.Cli/ModuleCommandApplication.cs`, new `R/CompositionRunListing.cs` — add read-only listing, independent of manifest drift, using durable identity and disposition.
 - [x] New `T/LocalRunLifecycleTests.cs`, `T/TestResultWriterTests.cs`, `T/CompositionRunListingTests.cs`; existing `T/CompositionEngineTests.cs`, `T/ModuleRunnerReviewRegressionTests.cs`, `T/CompositionRedactionTests.cs` — cover every matrix row, cross-process outcome/cleanup races, bounded FIFO handling, partial-startup results and secret-bearing inputs.
 - [x] New `tests/Hexalith.Platform.Composition.Tests/PlatformLocalRunLifecycleTests.cs`, extend `eng/test-environment-provisioning/suite.py` — exercise real success cleanup, failed/partial-startup retention, explicit cleanup/retry and preservation of an independently started peer; inspect actual resources and retained results.
-- [x] `B/README.md`, `docs/contracts/test-environment-v1.md`, `_bmad-output/implementation-artifacts/sprint-status.yaml` — document commands/result locations and synchronize completion with retained evidence under `evidence/2-5/`.
+- [x] `B/README.md`, `docs/contracts/test-environment-v1.md`, `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — document commands/result locations and synchronize completion with retained evidence under `../../../../implementation-artifacts/evidence/2-5/`.
 
 **Acceptance Criteria:**
 
@@ -84,7 +89,7 @@ Paths `B/` = `references/Hexalith.Builds/`; `R/` = `B/src/libraries/Hexalith.Bui
 - Final reviewed verification: 534/534 affected Builds tests, one four-scenario real-service proof (278.032 seconds), and relocated-evidence audit pass. Both Debug builds have zero warnings/errors. All 21 individual review/audit findings are corrected; nothing is deferred. Final source fingerprints, immutable runtime/archive fields, diagnostic hashes and exact-owner cleanup audits pass. Package runtime qualification remains unavailable under the existing authority gate.
 
 
-- 2026-10-25 review corrections: all 15 patch findings below are implemented. The final unchanged source passes all 584 affected Builds tests (142.164 seconds), both individual Debug builds with zero warnings/errors, current schema byte parity, and the relocated retained-evidence audit. Exact commands, full test XML, source fingerprints, individual patch mappings, and superseded observations are retained under `evidence/2-5/review-fixes-20261025/`. The command preserves its first terminal outcome while later archive/cleanup errors remain diagnostic and incomplete cleanup stays retryable. Fresh live verification was not run: Docker is unavailable in this WSL distribution and installed Aspire is 13.6.1 while the catalog requires 13.6.3. Package runtime qualification remains unavailable under the existing authority gate. The two explicit review deferrals remain; the story and sprint status stay `in-progress` for remaining review/qualification.
+- 2026-10-25 review corrections: all 15 patch findings below are implemented. The final unchanged source passes all 584 affected Builds tests (142.164 seconds), both individual Debug builds with zero warnings/errors, current schema byte parity, and the relocated retained-evidence audit. Exact commands, full test XML, source fingerprints, individual patch mappings, and superseded observations are retained under `../../../../implementation-artifacts/evidence/2-5/review-fixes-20261025/`. The command preserves its first terminal outcome while later archive/cleanup errors remain diagnostic and incomplete cleanup stays retryable. Fresh live verification was not run: Docker is unavailable in this WSL distribution and installed Aspire is 13.6.1 while the catalog requires 13.6.3. Package runtime qualification remains unavailable under the existing authority gate. The two explicit review deferrals remain; the story and sprint status stay `in-progress` for remaining review/qualification.
 
 ## Spec Change Log
 
@@ -230,7 +235,7 @@ All three reviewers completed before triage. Each finding received its own verdi
 
 ### Parent broad verification after follow-up patches
 
-The first full post-patch lane ran 598 cases: 595 passed, three failed, no errors/skips/unrun cases. Both Debug builds passed without warnings/errors. The failed run is retained under `evidence/2-5/review-fixes-20261025/pre-final-parent/`.
+The first full post-patch lane ran 598 cases: 595 passed, three failed, no errors/skips/unrun cases. Both Debug builds passed without warnings/errors. The failed run is retained under `../../../../implementation-artifacts/evidence/2-5/review-fixes-20261025/pre-final-parent/`.
 
 | Finding | Verdict | Route and evidence |
 | --- | --- | --- |
@@ -240,7 +245,7 @@ The first full post-patch lane ran 598 cases: 595 passed, three failed, no error
 
 ### Final resumed-build result
 
-All accepted review patches and all three parent verification corrections are implemented. Final unchanged-source verification passes 598/598 Builds cases (146.897 seconds), 1/1 Platform cleanup-helper case, both individual Debug builds without warnings/errors, current schema parity and the retained-evidence audit. `evidence/2-5/review-fixes-20261025/final-parent/` retains exact commands, full XML, all seven matrix rows, 30 source fingerprints and the per-finding passing tests. The historical 595/598 run remains retained and is superseded.
+All accepted review patches and all three parent verification corrections are implemented. Final unchanged-source verification passes 598/598 Builds cases (146.897 seconds), 1/1 Platform cleanup-helper case, both individual Debug builds without warnings/errors, current schema parity and the retained-evidence audit. `../../../../implementation-artifacts/evidence/2-5/review-fixes-20261025/final-parent/` retains exact commands, full XML, all seven matrix rows, 30 source fingerprints and the per-finding passing tests. The historical 595/598 run remains retained and is superseded.
 
 The build spec is done and sprint entry moves to review. Fresh real-service and package qualification remain unavailable for the recorded Docker/Aspire and authoritative-artifact prerequisites. The two pre-existing deferrals remain; no accepted finding from this resumed review is left unfixed.
 
@@ -311,7 +316,7 @@ Probe sources: `/tmp/edge-lifecycle-repro.91HGEL/Program.cs` (R2/R4/R8), `/tmp/b
 
 All thirteen accepted patch items R1–R13 are implemented. Parent inspection of the implementation diff and final XML confirms that all thirteen finding mappings and all seven matrix rows reference executed passing cases. The frozen intent and original baseline revisions are unchanged.
 
-Final unchanged-source verification: 617/617 affected Builds cases pass (260.216 seconds), the Platform cleanup-helper passes 1/1, and both individual Debug builds have zero warnings/errors. Schema parity, relocated retained-evidence validation, 33 source fingerprints and the portable-PDB audit pass. All three Tooling PDBs match all 195 current source documents; independent Platform/Builds generated version stamps and runtime hashes are retained separately. The earlier failing and superseded observations remain archived. Exact commands, full XML and per-finding evidence are in [the verification archive](evidence/2-5/committed-review-fixes-20261025/verification.json), [finding mapping](evidence/2-5/committed-review-fixes-20261025/review-findings-verification.json) and [matrix audit](evidence/2-5/committed-review-fixes-20261025/matrix-audit.json).
+Final unchanged-source verification: 617/617 affected Builds cases pass (260.216 seconds), the Platform cleanup-helper passes 1/1, and both individual Debug builds have zero warnings/errors. Schema parity, relocated retained-evidence validation, 33 source fingerprints and the portable-PDB audit pass. All three Tooling PDBs match all 195 current source documents; independent Platform/Builds generated version stamps and runtime hashes are retained separately. The earlier failing and superseded observations remain archived. Exact commands, full XML and per-finding evidence are in [the verification archive](../../../../implementation-artifacts/evidence/2-5/committed-review-fixes-20261025/verification.json), [finding mapping](../../../../implementation-artifacts/evidence/2-5/committed-review-fixes-20261025/review-findings-verification.json) and [matrix audit](../../../../implementation-artifacts/evidence/2-5/committed-review-fixes-20261025/matrix-audit.json).
 
 The older post-initialize null-read deferral is resolved by returning the durable issued state directly. The ordinary-lane non-Linux observation gap is resolved by verified/unverified process-discovery tests. Native Windows/macOS queries remain unqualified on this Linux host. D1, cancellation-aware claim transaction contention, remains the pre-existing deferred item. Docker is now available (29.8.2); installed Aspire remains 13.6.1 against catalog 13.6.3, so no fresh live qualification is claimed. Package qualification still requires authoritative published release declarations. Independent workflow review follows.
 
@@ -360,7 +365,7 @@ All thirteen resumed accepted fixes and all eleven additional workflow patch gro
 
 The first parent full lane (631/632) and the first test correction remain archived. The sole full-lane failure was an obsolete HXT008 proxy for an exhausted metadata read; the published finite metadata allowance permits that read. The corrected regression verifies the original committed outcome and timestamp, no repeated resource cleanup, and no fabricated recording error. The parent also guards publication-inspection I/O failures/cancellation so they leave cleanup pending without discarding a committed outcome. No production source changed after the final source snapshot.
 
-Exact commands, full XML, runtime/source identities, individual patch verification and the seven-row audit are retained in [final verification](evidence/2-5/final-workflow-review-20261025/verification.json), [review finding verification](evidence/2-5/final-workflow-review-20261025/review-findings-verification.json), and [matrix audit](evidence/2-5/final-workflow-review-20261025/matrix-audit.json). D1 and the two separately recorded pre-existing scanner/deletion limitations remain deferred. No accepted patch remains open.
+Exact commands, full XML, runtime/source identities, individual patch verification and the seven-row audit are retained in [final verification](../../../../implementation-artifacts/evidence/2-5/final-workflow-review-20261025/verification.json), [review finding verification](../../../../implementation-artifacts/evidence/2-5/final-workflow-review-20261025/review-findings-verification.json), and [matrix audit](../../../../implementation-artifacts/evidence/2-5/final-workflow-review-20261025/matrix-audit.json). D1 and the two separately recorded pre-existing scanner/deletion limitations remain deferred. No accepted patch remains open.
 
 Build workflow complete: the spec is `done`, sprint tracking is `review`, and Builds source/tests are committed locally as `b215213da90f7a25f7a181f8d4b394226148ac59`. The Platform completion commit records this tracking/evidence and its Builds gitlink. No push was performed by this workflow.
 
@@ -441,7 +446,7 @@ Decision resolution (owner, 2026-10-25): **all three recommendations adopted**. 
 
 All sixteen accepted patch items P1–P16 are implemented. The owner decisions Q1(a), Q2(a) and Q3(c) are preserved. The broad Module lane passed 668/668 cases. A subsequent isolated `archiveMetadata:false` correction prevents optional archival from using the survivor metadata allowance; all eleven final focused retention cases pass, including a sentinel assertion and the original cause/time/survivor checks. The final full Evidence lane passes 182/182 cases, including both acceptance consumers against removed, unknown, workspace-leftover and unverified observations. Final individual Debug builds have zero warnings/errors. The broad and final-focused revisions are recorded separately; no final-source broad rerun is claimed.
 
-Implementation logs, complete XML, exact commands, superseded observations and the isolated final correction are retained under [the verification archive](evidence/2-5/full-story-patches-20261025/). Parent Platform verification, matrix/source reconciliation and independent workflow review follow.
+Implementation logs, complete XML, exact commands, superseded observations and the isolated final correction are retained under [the verification archive](../../../../implementation-artifacts/evidence/2-5/full-story-patches-20261025/). Parent Platform verification, matrix/source reconciliation and independent workflow review follow.
 
 
 ### Resumed full-story workflow review — 2026-10-25
@@ -478,7 +483,7 @@ All three configured review layers completed before triage. Sixteen observations
 
 ### Final resumed workflow result — 2026-10-25
 
-All sixteen original accepted fixes and all seven additional workflow patch groups are implemented. Final parent verification on unchanged source passes **691/691 Module cases, 182/182 Evidence cases and 1/1 Platform cleanup-helper case** (874 total), with no failures, errors, skips or unrun cases. All three individual Debug builds have zero warnings/errors. All seven lifecycle matrix rows, all accepted finding mappings, 59 source fingerprints, schema byte parity and relocated retained-evidence validation pass. Exact commands, full XML, the initial and final source phases, reviewed/final diffs and independent triage are retained in [final verification](evidence/2-5/full-story-patches-20261025/verification.json) and [workflow correction verification](evidence/2-5/full-story-patches-20261025/workflow-review-findings-verification.json).
+All sixteen original accepted fixes and all seven additional workflow patch groups are implemented. Final parent verification on unchanged source passes **691/691 Module cases, 182/182 Evidence cases and 1/1 Platform cleanup-helper case** (874 total), with no failures, errors, skips or unrun cases. All three individual Debug builds have zero warnings/errors. All seven lifecycle matrix rows, all accepted finding mappings, 59 source fingerprints, schema byte parity and relocated retained-evidence validation pass. Exact commands, full XML, the initial and final source phases, reviewed/final diffs and independent triage are retained in [final verification](../../../../implementation-artifacts/evidence/2-5/full-story-patches-20261025/verification.json) and [workflow correction verification](../../../../implementation-artifacts/evidence/2-5/full-story-patches-20261025/workflow-review-findings-verification.json).
 
 D2 (process creation identity before PID deletion) and D3 (exact captured-secret filtering for optional metadata archives) are pre-existing and remain deferred. D1, CB3, CE1 and the owner-approved Q3 native-process limitation are carried. Fresh live qualification remains gated by Aspire 13.6.1 versus required 13.6.3; package qualification still requires authoritative published artifacts, and Windows/macOS native runtime qualification is not claimed. The build spec is done and sprint entry is review.
 
@@ -524,7 +529,7 @@ This pass reviewed only what changed after the full-story review: Builds `b21521
 
 All nine accepted delta corrections W1–W9 are implemented. Committed outcome recovery now validates sessionless records, incomplete exact cleanup names surviving run-derived workspaces, and one owner-cancellation observation selects the fallback status and cause. Positive terminal/listing cases and clean-pass evidence-export failure now have executed regression coverage; contract, README and HXE149 guidance match the implemented rules. Owner decisions and W10/prior deferrals are unchanged.
 
-Parent verification on unchanged source passes **698/698 Module cases, 182/182 Evidence cases and 1/1 Platform cleanup-helper case** (881 total), with no failures, errors, skips or unrun cases. The additional focused lane passes 29/29. All three individual Debug builds pass with zero warnings/errors. All seven matrix rows, all nine accepted finding mappings, 59 source fingerprints, schema byte parity and relocated retained-evidence validation pass. Exact commands, complete XML and the two superseded analyzer failures are retained in [verification](evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/verification.json), [finding mapping](evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/review-findings-verification.json) and [matrix audit](evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/matrix-audit.json). Independent workflow review follows.
+Parent verification on unchanged source passes **698/698 Module cases, 182/182 Evidence cases and 1/1 Platform cleanup-helper case** (881 total), with no failures, errors, skips or unrun cases. The additional focused lane passes 29/29. All three individual Debug builds pass with zero warnings/errors. All seven matrix rows, all nine accepted finding mappings, 59 source fingerprints, schema byte parity and relocated retained-evidence validation pass. Exact commands, complete XML and the two superseded analyzer failures are retained in [verification](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/verification.json), [finding mapping](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/review-findings-verification.json) and [matrix audit](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/pre-workflow-review/matrix-audit.json). Independent workflow review follows.
 
 Fresh live qualification remains gated by installed Aspire 13.6.1 versus required 13.6.3; Docker 29.8.2 is available. No new package or Windows/macOS native qualification is claimed.
 
@@ -549,7 +554,7 @@ B1 and B4 remain separate findings: the lock behavior and missing positive comma
 
 All nine original delta fixes and all four accepted workflow corrections are complete. Final unchanged-source verification passes **702/702 Module cases, 182/182 Evidence cases and 1/1 Platform cleanup-helper case** (885 total), with no failures, errors, skips or unrun cases. All three individual Debug builds have zero warnings/errors. The four review corrections also pass 26 focused Module cases and four focused Evidence cases. All seven lifecycle matrix rows, nine original finding mappings, four workflow finding mappings, 59 source fingerprints, schema byte parity and relocated retained-evidence validation pass.
 
-The earlier 881-case result and superseded build observations remain under `pre-workflow-review/`; final commands, complete XML, compressed logs and reviewed/final diffs are retained in [final verification](evidence/2-5/delta-review-fixes-20261025/verification.json), [workflow review](evidence/2-5/delta-review-fixes-20261025/workflow-review.json) and [workflow finding verification](evidence/2-5/delta-review-fixes-20261025/workflow-review-findings-verification.json). The frozen intent and original baseline revisions are unchanged.
+The earlier 881-case result and superseded build observations remain under `pre-workflow-review/`; final commands, complete XML, compressed logs and reviewed/final diffs are retained in [final verification](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/verification.json), [workflow review](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/workflow-review.json) and [workflow finding verification](../../../../implementation-artifacts/evidence/2-5/delta-review-fixes-20261025/workflow-review-findings-verification.json). The frozen intent and original baseline revisions are unchanged.
 
 No new deferral was added. W10, D1, D2, D3, CB3, CE1 and owner decision Q3 remain as recorded. Fresh live qualification remains gated by Aspire 13.6.1 versus required 13.6.3; no new package or Windows/macOS native qualification is claimed. The build spec is done and sprint tracking is review.
 
@@ -603,9 +608,9 @@ All 17 accepted implementation-source findings are implemented and verified. Out
 
 Current-source verification passes **733/733 Module cases, 191/191 Evidence cases and 1/1 Platform cleanup-helper case** (925 total), with no failures, errors, skips or unrun cases. The Module lane runs sequentially after a parallel fixture interference observation. All three individual Debug builds pass with zero warnings/errors. All seven matrix rows and all 17 accepted findings have executed passing coverage; 178 source files remain unchanged through verification. The native probe injects an interrupted shared lock into the actual Tooling P/Invoke and observes successful retry plus disk flushing of metadata/archive temporary files before rename. Schema byte parity and relocated retained-evidence validation pass.
 
-Exact commands, full XML, native probe sources/observations and superseded failures are retained in [verification](evidence/2-5/source-review-fixes-20261028/verification.json), [finding verification](evidence/2-5/source-review-fixes-20261028/finding-verification.json) and [matrix audit](evidence/2-5/source-review-fixes-20261028/matrix-audit.json). Independent workflow review follows.
+Exact commands, full XML, native probe sources/observations and superseded failures are retained in [verification](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/verification.json), [finding verification](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/finding-verification.json) and [matrix audit](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/matrix-audit.json). Independent workflow review follows.
 
-The fresh live proof was attempted and refused before provisioning as HXR015: installed Aspire CLI **13.6.1**, while the current catalog requires **Aspire.AppHost.Sdk/13.6.4**. The [live qualification log](evidence/2-5/source-review-fixes-20261028/live-qualification.log) and XML retain that prerequisite refusal. No fresh live, package or Windows/macOS native qualification is claimed. No pin or publication change is included.
+The fresh live proof was attempted and refused before provisioning as HXR015: installed Aspire CLI **13.6.1**, while the current catalog requires **Aspire.AppHost.Sdk/13.6.4**. The [live qualification log](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/live-qualification.log) and XML retain that prerequisite refusal. No fresh live, package or Windows/macOS native qualification is claimed. No pin or publication change is included.
 
 
 ### Source workflow review corrections — 2026-10-28
@@ -626,9 +631,9 @@ All 17 original source-review fixes, 10 accepted workflow-review findings and th
 
 The normal Module lane now builds the native metadata harness and verifies actual libc EINTR, EIO and retry cancellation. Both publishers use a shared checked Linux flush before rename, independently of the installed runtime PAL's swallowed-error behavior. Verified empty owner receipts survive release and failed-acquisition rollback, and repeated cleanup leaves malformed peer claims unchanged. The cross-process regression uses an explicit writer-completion barrier instead of a fixed retry count. The Linux test compiler prerequisite is documented in Builds.
 
-The [final verification](evidence/2-5/source-review-fixes-20261028/verification.json), [individual review triage](evidence/2-5/source-review-fixes-20261028/review-triage.json), [workflow finding verification](evidence/2-5/source-review-fixes-20261028/workflow-finding-verification.json), full XML and superseded observations are retained. No new deferral was added; frozen intent, original baselines and prior owner decisions remain unchanged.
+The [final verification](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/verification.json), [individual review triage](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/review-triage.json), [workflow finding verification](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/workflow-finding-verification.json), full XML and superseded observations are retained. No new deferral was added; frozen intent, original baselines and prior owner decisions remain unchanged.
 
-Fresh live qualification was retried on the final code and remains refused before provisioning as HXR015: Aspire CLI 13.6.1 versus required Aspire.AppHost.Sdk/13.6.4. The [final refusal](evidence/2-5/source-review-fixes-20261028/live-qualification-final.log) and empty successful cleanup audit are retained. No fresh live, package or Windows/macOS native qualification is claimed. The build spec is done and sprint tracking is review.
+Fresh live qualification was retried on the final code and remains refused before provisioning as HXR015: Aspire CLI 13.6.1 versus required Aspire.AppHost.Sdk/13.6.4. The [final refusal](../../../../implementation-artifacts/evidence/2-5/source-review-fixes-20261028/live-qualification-final.log) and empty successful cleanup audit are retained. No fresh live, package or Windows/macOS native qualification is claimed. The build spec is done and sprint tracking is review.
 
 Builds implementation is committed locally as `e129a29e6c6e2f8a200581e09b861d75a9f3a7b8`. The Platform completion commit records this gitlink, final verification evidence and review tracking. No push was performed.
 
@@ -642,13 +647,13 @@ The independent post-run host audit verifies that all **five owners** have no re
 
 Both individual Debug builds passed with zero warnings/errors. All **234** selected source/configuration fingerprints are unchanged through the live run, including all **184** files from the prior **950-case** offline verification; those offline cases were not rerun. No product source, pin, publication or existing owner decision changed. Package and Windows/macOS native qualification remain outside this Linux/WSL local source proof. The story remains in sprint **review** pending acceptance.
 
-Exact commands, full XML, original/compressed logs, installation provenance, cleanup attempts, both diagnostic snapshots and audit receipts are retained in [live qualification evidence](evidence/2-5/live-requalification-20261028/README.md) and [verification](evidence/2-5/live-requalification-20261028/verification.json). No push was performed.
+Exact commands, full XML, original/compressed logs, installation provenance, cleanup attempts, both diagnostic snapshots and audit receipts are retained in [live qualification evidence](../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/README.md) and [verification](../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/verification.json). No push was performed.
 
 ### Reviewed live qualification completion — 2026-10-28
 
 The final reviewed run passed **1/1 with all four scenarios in 384.682 seconds**, with all **261** selected source/configuration files unchanged through execution. The fixture now retains the peer's pre-scenario identities and sentinel plus each initial result/report/diagnostic snapshot before explicit down. The audit independently verifies terminal timestamps, bindings and historical failure identities through all cleanup stages, every cleanup attempt, the complete final archive inventory and byte hashes, and all five durable empty ownership receipts. The focused cleanup-helper regression also passes **1/1**. The prior full Module/Evidence suites were not rerun; all 184 prior source fingerprints match.
 
-All ten independent review findings and the follow-up observation correction are resolved without product lifecycle changes or new deferrals. Original logs are explicitly retained by Git; new helper executions are source-hash bound. Runtime, retained and relocated audits pass, including five negative controls for missing archives, lost failure history, changed peer baseline, missing cleanup attempts and mismatched prior source fingerprints. The first 423.363-second attempt and its host observations remain separately accessible. See [final verification](evidence/2-5/live-requalification-20261028/verification.json) and [review triage](evidence/2-5/live-requalification-20261028/review-triage.json).
+All ten independent review findings and the follow-up observation correction are resolved without product lifecycle changes or new deferrals. Original logs are explicitly retained by Git; new helper executions are source-hash bound. Runtime, retained and relocated audits pass, including five negative controls for missing archives, lost failure history, changed peer baseline, missing cleanup attempts and mismatched prior source fingerprints. The first 423.363-second attempt and its host observations remain separately accessible. See [final verification](../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/verification.json) and [review triage](../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/review-triage.json).
 
 Qualification remains **source-live-qualified**, sprint status **review**. Package/native boundaries, frozen intent and earlier decisions remain unchanged. No staging, commit or push was performed.
 
@@ -677,7 +682,7 @@ Scope: Builds `3052386..e129a29` (Tooling + Module.Cli production files) plus Pl
 - [x] [Review][Patch] `TryCanonicalizeRetainedProperties` splits `AdditionalProperties` without `RemoveEmptyEntries`, so a trailing `;` yields an empty entry and a spurious HXW006 [references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Workspace/SourceMappingReconciliationTask.cs:350] — low
 - [x] [Review][Defer] `down` for a well-formed run ID with no state may create `diagnostics/<id>` plus lock files before discovering nothing to clean [CompositionEngine.DownOwnedCoreAsync] — deferred: unverified, medium if true; check by running `down` on an unknown run ID and listing the diagnostics directory
 - [x] [Review][Defer] `list` derives `FailureRunIds` from exit code while `TestResultWriter` uses `FailureRetained`, so the two can disagree for an unretained failed run [CompositionRunListing.cs] — deferred: unverified, low-to-medium; check by comparing outputs for a CI failed run
-- [x] [Review][Defer] Live lifecycle proof (`PlatformLocalRunLifecycleTests`) never asserts that `diagnostics[].reference` files exist with matching `contentIdentity` (AC2), has no cancellation scenario, and is skipped without `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1` — deferred: evidence under `evidence/2-5/` is the acceptance path; Builds suites cover the in-process behavior
+- [x] [Review][Defer] Live lifecycle proof (`PlatformLocalRunLifecycleTests`) never asserts that `diagnostics[].reference` files exist with matching `contentIdentity` (AC2), has no cancellation scenario, and is skipped without `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1` — deferred: evidence under `../../../../implementation-artifacts/evidence/2-5/` is the acceptance path; Builds suites cover the in-process behavior
 - [x] [Review][Defer] `CompositionDurableFlush.Flush` (fsync failure path) and the missing parent-directory fsync after `File.Move` have no test — deferred: Linux-only failure path; add a `/dev/null`-handle test
 - [x] [Review][Defer] Unverified edge cases: macOS argv with empty argument shifting the environment cursor; Windows `OpenProcess` denial on protected same-user processes forcing `verified=false`; Windows `OpenWithoutBlocking` reporting absence as IOException; `owners/` receipts never deleted after verified release; `Directory.Move` onto an empty destination in `BuildPreparationService` — deferred: each needs a platform-specific repro; unverified, medium if true
 - [x] [Review][Defer] `suite.py` / `startup-verify.sh` lifecycle hooks have no test that runs them outside the skipped live test — deferred: low
@@ -714,3 +719,67 @@ Reviewed the Builds tests (`test/` without `test/fixtures`), `docs/contracts/tes
 - `low` `startup-verify.sh` argument guard and undocumented exit code 42 — fixture script.
 
 Chunk 2 review complete: no patches remain. Chunk 1 (Builds production source) was reviewed earlier; status moves to `done`.
+
+## v6 story contract
+
+As a developer,
+I want a passing run to clean up and a failing run to leave its environment for me,
+So that I can debug failures without environments piling up.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-4 (completion, cleanup and diagnostics), AR-13, SM-C4
+
+**Acceptance Criteria:**
+
+**Given** a local run
+**When** it reaches its first terminal outcome
+**Then** that outcome is recorded immediately
+**And** on success the environment cleans up automatically
+**And** on a test failure, or a startup failure or timeout, the surviving resources are retained
+
+**Given** retained and pending-cleanup environments
+**When** listed
+**Then** each shows its owner, age and failed runs
+
+**Given** an explicit developer stop or cleanup
+**When** invoked on a retained environment
+**Then** only the resources that environment owns are removed
+**And** an Aspire environment the developer started separately keeps running
+
+**Given** a cleanup
+**When** it runs or is retried
+**Then** it is idempotent, removes resources rather than just metadata, and reports every owned resource left behind
+**And** an incomplete cleanup is never recorded as complete
+
+**Given** any finished run
+**When** its environment is gone
+**Then** its test results and classified, redacted diagnostics remain available
+
+## Prior builds
+
+### [spec-2-5-live-lifecycle-requalification.md](../../../archive-v6/spec-2-5-live-lifecycle-requalification.md)
+
+- Original build status: done.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+Configure a persistent HEXALITH_DAPR_HOME containing isolated Dapr binaries matching the current Builds catalog. Rerun story 2.5's live source lifecycle qualification, resolve failures within its existing scope, independently verify cleanup and peer isolation, retain logs and audit evidence, and update the story's qualification status. Preserve historical evidence, published pins, package/native qualification boundaries and existing owner decisions. Do not push.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+- The catalog selects Dapr CLI 1.18.2, runtime 1.18.7 and Aspire 13.6.4. Docker and matching Aspire are available. No intent gap or irreversible operation is needed; the live fixture creates and removes its own resources.
+- Use the existing live test and evidence conventions. Retain fresh inputs separately under `../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/`, preserving prior failed prerequisites and the 950-case offline verification.
+- Keep the story's sprint status at review pending human acceptance; record source live qualification separately. No staging, commit or push is needed for this operational qualification request.
+- The fresh live run passed all four scenarios in 423.363 seconds. All three retained-failure scenarios needed the existing exact-down retry after HXR028; retry and repeated cleanup succeeded. The peer's four containers, three stable processes and Redis data were preserved throughout.
+- The independent host scan verifies all five owners removed. Runtime/final-archive, immutable-result, source-fingerprint, retained-evidence and relocated-evidence audits pass. Keep both per-scenario and post-final-cleanup snapshots because cleanup/retention observations legitimately change on final replay. Earlier overly broad audit assertions remain as superseded evidence.
+- All 234 source/configuration files stayed unchanged, including the 184 files from prior 950-case verification; those offline tests were not rerun. Installation provenance, full logs/XML, retries and audits are retained. Both Debug builds passed with zero warnings/errors. The main story records source-live-qualified; sprint tracking stays review.
+- Independent review exposed evidence gaps. The qualification fixture now records the initial peer baseline and pre-down results, and the audit enforces complete inventories, historical failure identities, every retry, prior-source comparisons and script snapshots. Exact Git log retention and CRLF whitespace attributes are scoped to this change. All ten original findings and the follow-up observation correction are resolved; no new deferral.
+- Final reviewed qualification passes 4/4 scenarios in 384.682 seconds with 261 unchanged selected source/configuration files and all 184 prior source fingerprints matching. The cleanup helper passes 1/1. Runtime/retained/relocated audits and all five negative controls pass. All five owners are cleaned and their durable empty ownership receipts are verified. The initial passing run and its complete host observations remain preserved. No product code changed; no staging, commit or push was performed.
+
+## Review Triage Log
+
+All findings and evidence are recorded individually in `../../../../implementation-artifacts/evidence/2-5/live-requalification-20261028/review-triage.json`: B1–B3 and B6–B10 medium, patched; B4–B5 low, patched; F1 medium, patched; F2 false, first host snapshots were already backed up before replacement. No new deferral. The reviewer confirmed the remaining substantive corrections.
+

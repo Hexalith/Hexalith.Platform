@@ -1,14 +1,19 @@
 ---
+ticket: 14
+status: "in-progress"
+type: "feature"
+v6_key: "4-14-build-staging-namespaces-storage-and-pod-and-network-isolati"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md"
+baseline_revision: "52e361d4a41b681b06f5e885f9f9857d8b08f5b2"
+v6_record_status: "done"
 title: 'Story 4.14: Apply the approved staging isolation recommendations offline'
-type: 'feature'
 created: '2026-11-02'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 1
 baseline_commit: '52e361d4a41b681b06f5e885f9f9857d8b08f5b2'
 story_key: '4-14-build-staging-namespaces-storage-and-pod-and-network-isolati'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -49,7 +54,7 @@ All implementation paths below are under `eng/staging-foundation/`.
 - `preflight.py`, `cni_probe.py` — reuse quantities and attempt ownership; live target, peer-health control and log provenance remain unqualified.
 - `UNBLOCKING-REPORT.md`, `MISSING-INPUTS.md` — exact decisions and enforcement gaps; `OFFLINE-HARDENING-HANDOFF.md` records completed scope.
 - `render.py:199,212,293` — pinned quota/plan limitations; preserve bytes. `eng/staging-secrets/source-evidence.json` identifies six pins.
-- `_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md:1594` — stopped attempt expired 2026-11-01T23:00:00Z; no accepted retirement/upgrade.
+- `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-retire-kubesphere-without-changing-workload-data-plan.md:1594` — stopped attempt expired 2026-11-01T23:00:00Z; no accepted retirement/upgrade.
 
 ## Tasks & Acceptance
 
@@ -59,7 +64,7 @@ All implementation paths below are under `eng/staging-foundation/`.
 - [x] `candidate_probe.py` — additive proposal/evaluator using existing probe helpers, fresh attempt/namespace ownership and finite cleanup. Test both peers before and after independent deny phases, with strict attempt/Pod UID/phase identity; authenticate no caller-supplied log and qualify no action/cleanup offline.
 - [x] `test_candidate.py`, `test_candidate_probe.py` — meaningful positive and refusal cases for every matrix row; verify bytes, layer/role boundaries, controller-compatible binding, network peers, quantity/capacity declarations, no process/network calls and historical source pins. Static CEL inspection is not runtime CEL proof; document that limit.
 - [x] `CONTINUATION-PACKAGE.md`, `README.md` — explain selected values, remaining facts, exact stage ownership, provider bootstrap/TLS proof, verification, forward recovery and separately required operational authorization. Link the additive entrypoint without editing historical pins.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — retain in-progress until every original live criterion has accepted evidence.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — retain in-progress until every original live criterion has accepted evidence.
 
 **Acceptance Criteria:**
 - Given unresolved facts, when preparation runs, then qualification refuses with exact missing inputs and no manifest output.
@@ -151,3 +156,369 @@ Second review, 2026-11-02. Each item is a direct validation, template, existing 
 - Re-run both suites and new candidate tests after changes; runtime evidence remains separate.
 
 Final verification: `python3 -B -m unittest discover -s eng/staging-foundation -v` — 107 passed; `python3 -B -m unittest discover -s eng/staging-secrets -q` — 48 passed. Current `candidate.py render` refuses with exit 2, empty stdout and no manifest directory; the candidate reports 53 unresolved facts. This completes only the approved offline package.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want staging's application and data namespaces with enforced pod, network and storage isolation,
+So that staging workloads are confined before any release runs there.
+
+**Repo:** Hexalith.Platform (operations repository definitions) · **Covers:** FR-10, NFR-3, AR-23, AR-30, AR-32
+
+**Acceptance Criteria:**
+
+**Given** the [approved staging foundation sequence](../../../../../eng/staging-foundation/CONTINUATION-PACKAGE.md#ordered-owners-and-acceptance-boundaries) and accepted urgent infrastructure prerequisites
+**When** Administrator authorizes the exact foundation apply
+**Then** the shared-infrastructure identity creates the staging application and data namespaces, StorageClass and PriorityClass, and Administrator establishes the reviewed environment-identity grants
+**And** the environment-layer identity applies only its forward-only resources inside that foundation, including staging's own data-service instances and persistent volumes
+
+**Given** both namespaces
+**When** inspected
+**Then** Pod Security `restricted` is enforced, default-deny ingress and egress NetworkPolicies are applied, and a test proves the CNI enforces them
+**And** staging runs under quotas and limits, with a lower PriorityClass than production will have
+
+**Given** storage
+**When** a claim is made
+**Then** it binds only through staging's StorageClass
+**And** quotas deny staging the production StorageClass
+**And** volumes use node-level encryption under qualified recovery custody, using Administrator/deputy custody or the [sole-operator off-host recovery authority](../../../../../eng/staging-foundation/CONTINUATION-PACKAGE.md#sole-operator-custody-and-acceptance)
+
+**Given** the sole-operator custody mode
+**When** the Administrator records foundation acceptance
+**Then** authenticated evidence demonstrates a fenced off-host restore through the separate recovery authority, denial for routine credentials, and the foundation controls observed by a read-only verifier outside the apply job
+
+**Given** data services
+**When** connected
+**Then** they use native TLS where the provider supports it, including CloudNativePG
+
+**Given** the per-job application deploy identity
+**When** inspected
+**Then** it cannot write the data namespace or any environment-layer object
+
+**Given** the urgent infrastructure work
+**When** staging namespaces are first created
+**Then** 4.1, 4.2, 4.3, 4.27 and 4.28 have accepted evidence, including the qualified private Rancher baseline and independent native access
+**And** all existing namespace, storage, pod, network and identity-isolation criteria still apply.
+
+## Prior builds
+
+### [spec-4-14-harden-offline-foundation-gates.md](../../../archive-v6/spec-4-14-harden-offline-foundation-gates.md)
+
+- Original build status: done.
+- Recorded baseline: 127d0862986a96e89f22538041804924fd1dd057.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Story 4.14's offline package has validation and probe ownership gaps. Live acceptance is blocked by 35 unknown inputs, four owner decision groups, five unaccepted prerequisites and missing operational approval.
+
+**Approach:** Harden offline preflight and CNI probe generation using repository facts. Make preflight the documented candidate entry point that validates before calling the source-pinned renderer. Preserve the renderer and historical receipts. Keep unresolved owner choices and live effects blocked.
+
+**Approved scope:** Offline hardening only, per the user's 2026-11-02 instruction to apply the recommended path. Story 4.14 stays in-progress. Full live completion requires separate decisions, accepted dependencies and exact operational approval.
+
+## Boundaries & Constraints
+
+**Always:** Keep plans non-executable and approval/live acceptance false. Preserve six Story 4.15-pinned foundation files, historical evidence, gitlinks and unrelated work. Require real owner inputs. Use module-agnostic, standard-library offline checks.
+
+**Never:** Call the cluster/network, run generated commands, mutate resources, issue credentials, select unevidenced policies, claim runtime proof or mark 4.14 done.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|---------------|----------------------------|----------------|
+| Complete candidate | Explicit values and valid relationships | Guarded render/plan output; live apply blocked | No execution |
+| Invalid candidate | Malformed quantity, inverted request/limit or PVC bound, quota too small for one declared minimum | Field-specific refusal before candidate qualification | Nonzero exit; no manifests |
+| Missing candidate | Current 35 null inputs | Exact missing fields retained; no inferred values | Nonzero exit; no manifests |
+| Probe candidate | Unique attempt, digest image, finite deadline | Fresh namespace and UID-bound cleanup proposal | Collision or unverified ownership refuses |
+| Probe result | Missing control, duplicate output or reachable denied peer | Inconclusive/fail, never passing CNI evidence | Cleanup remains guarded |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `eng/staging-foundation/render.py:70,293` — pinned renderer; preserve bytes. Quantity checks are weak and target check compares supplied strings.
+- `eng/staging-foundation/cni_probe.py:58,94,117,132` — fixed namespace/label cleanup; add attempt identity and UID guard.
+- `eng/staging-foundation/test_staging_foundation.py` — existing offline behavioral tests.
+- `eng/staging-foundation/{UNBLOCKING-REPORT.md,README.md,unblocking.assessed.json}` — gaps, false flags and handoff.
+- `eng/staging-secrets/source-evidence.json` — six historical foundation pins.
+- `_bmad-output/initiative-platform/archive-v6/epics.md:2272` and `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml:103` — live criteria and in-progress story key.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `eng/staging-foundation/preflight.py` — add a stdlib-only guarded `render`/`plan` entry point: validate Kubernetes quantity syntax and nonnegative values; require default requests ≤ default limits and PVC min ≤ max; reject a positive pod/PVC quota whose resource quota cannot fit one declared default request/minimum claim. Call the pinned renderer in process only on success. Refuse before writing on invalid or missing inputs; preserve blocked plan semantics.
+- [x] `eng/staging-foundation/cni_probe.py` — require an attempt ID and finite cleanup deadline, generate a per-attempt namespace, emit collision and UID checks, and refuse a cleanup proposal without matching observed namespace identity and UID.
+- [x] `eng/staging-foundation/test_staging_foundation.py` — cover valid/invalid candidates, malformed/duplicate probe results, collision/UID mismatch and no-process behavior.
+- [x] `eng/staging-foundation/README.md` and a new current handoff under `eng/staging-foundation/` — document the guarded candidate path and remaining blockers without changing historical pins.
+
+**Acceptance Criteria:**
+- Given the current unresolved inputs, when guarded render or plan runs, then it refuses without writing manifests or invoking cluster tools.
+- Given a complete synthetic fixture, when quantities and relationships are invalid, then each unsafe field is reported and no qualification is emitted.
+- Given a generated probe proposal, when namespace ownership or UID cannot be verified, then no delete action is qualified.
+- Given passing offline tests, when the package is reviewed, then approval and live acceptance remain false and Story 4.14 remains in-progress.
+
+## Implementation Notes
+
+- Added a guarded candidate CLI that validates unresolved inputs and resource quantities before calling the unchanged historical renderer. Extreme exponents and values above Kubernetes' quantity magnitude bound refuse cleanly.
+- Generated probe artifacts now use a per-attempt namespace. Creation requires an observed absence; cleanup proposals require a matching namespace UID, labels and deadline and carry a UID precondition. No generated action is executable.
+- All six Story 4.15 foundation pins still match. The current resolved input cut refuses with 35 missing fields, exit 2, no stdout and no manifest directory. The 42 offline tests pass; sprint Story 4.14 remains in-progress.
+- Review corrections removed creation and DELETE action templates, distinguished binary `Ei` from exponent notation, enforced mill CPU precision, and covered memory ordering and cleanup deadline mismatches. The final offline suite passes 44 tests; the 35-field refusal remains unchanged. Live proof gaps were recorded in deferred work.
+- This scoped spec is done. The sprint story remains `in-progress` under the approved offline-only boundary; the workflow's normal `review` synchronization is intentionally not applied to the broader live story.
+
+## Spec Change Log
+
+## Review Triage Log
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| BH-1 CPU sub-millicore | medium | patch | `quantity("0.5m", "cpu")` passes although Kubernetes rejects CPU precision finer than 1m; add a direct guard. |
+| BH-2 plan manifest binding | medium | defer | The unchanged source-pinned `render.build_apply_plan` accepts any manifest directory; this known exact-byte/target binding gap predates this offline validation scope. |
+| BH-3 apply collision race | medium | patch | New `creation_proposal` emits `kubectl apply`, which may update a namespace created after the check; withhold the action template. |
+| BH-4 unrelated manifest path | medium | patch | New `creation_proposal` emits an argv for an unchecked file; withholding the action template removes that unsafe proposal. |
+| BH-5 stale absence observation | low | patch | A supplied `exists:false` map has no target/time provenance; state explicitly that it is unverified and qualifies no action. |
+| BH-6 cleanup namespace contents | medium | patch | New DELETE template could delete other resources in a matching namespace; withhold DELETE until a later live inventory and authorization. |
+| BH-7 denied-peer false pass | high | defer | Existing probe treats any denied connection failure as isolation, including DNS/endpoint failure; runtime CNI proof needs a separate positive peer control. |
+| BH-8 arbitrary log replay | medium | defer | Existing evaluator accepts caller-supplied text without client Pod UID/source proof; live evidence collection remains unimplemented. |
+| BH-9 DNS label syntax | medium | defer | Existing probe validates only nonempty selector strings, so invalid Kubernetes labels can render; selector policy qualification requires the actual DNS path. |
+| BH-10 deadline/write race | low | patch | New CLI validates deadline again after writing files; compute the sequence before writes. |
+| EH-1 namespace collision | medium | patch | Same verified `kubectl apply` race as BH-3; keep this independent review row. |
+| EH-2 unrelated manifest | medium | patch | Same verified unchecked manifest argv as BH-4; keep this independent review row. |
+| EH-3 reused attempt/log | medium | defer | Caller can reuse an ID after deletion and replay an old log; source Pod UID binding belongs to the unimplemented live proof path. |
+| EH-4 deadline/write race | low | patch | Same verified second-validation race as BH-10; keep this independent review row. |
+| VG-1 memory ordering test | medium | patch | Removing memory request/limit comparison leaves relevant tests green; add a behavioral refusal case. |
+| VG-2 deadline mismatch test | medium | patch | Removing namespace deadline comparison leaves relevant tests green; add a mismatched-annotation case. |
+| VG-3 Ei quantity | medium | patch | `quantity("1Ei", "storage")` enters exponent parsing and refuses a valid binary suffix; disambiguate the branches. |
+
+## Verification
+
+**Commands:**
+- `python3 -B -m unittest discover -s eng/staging-foundation -v` — expected: offline suite passes without process/network calls.
+- `python3 -B eng/staging-foundation/preflight.py render --inputs eng/staging-foundation/inputs.resolved.json --output /tmp/staging-foundation-refusal` — expected: refusal on unresolved fields, no manifest output.
+
+### [spec-4-14-unblock-staging-foundation-approval.md](../../../archive-v6/spec-4-14-unblock-staging-foundation-approval.md)
+
+- Original build status: done.
+- Recorded baseline: 2a18cdd33fcb609a563011e9bfd4153f56445c63.
+
+<frozen-after-approval reason="explicit user authorization for bounded offline preparation">
+
+## Intent
+
+Resolve foundation inputs only from cited repository evidence or explicit owner decisions, reassess dependencies and expose every remaining prerequisite in a concrete offline approval handoff. Where evidence cannot settle a choice, retain null and ask grouped questions. Render exact manifests and an ordered proposal only when actual inputs permit it; operational approval remains false.
+
+## Boundaries & Constraints
+
+Work in `/tmp/platform-story414-unblock-1RNMu2bO/platform`; its baseline is recorded above. The parent integrates a commit by fast-forwarding main without pushing, preserving unrelated edits, evidence, statuses and gitlinks. No cluster/network calls, API dry-runs, Helm execution, installation, credential issuance, key generation, unsealing, secret writes or recovery operations. Do not run native collectors. Keep Story 4.14 and consumer Story 3.6 in-progress, and consumer launch FAIL. Consumer facts never enter foundation definitions or acceptance gates.
+
+All five dependencies remain unaccepted unless current authoritative evidence proves completion. Credit 4.2 exposure/registry/GC results, 4.27's offline certificate prerequisite and original-scope 4.26 qualification without advancing acceptance. 4.15 preparation is downstream, never a reverse foundation gate. The parent has asked three grouped owner questions; no answers exist yet. Unanswered operational choices are requested outputs, not implementation assumptions.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|---|---|---|---|
+| Existing cut | Two evidenced DNS fields; 35 nulls | Exact field inventory, grouped owner questions, no manifests | Renderer and plan exit 2, empty stdout, no output directory |
+| Invalid evidence | Changed citation bytes or bad pointer | Offline verification refuses unsupported claims | Nonzero verification result; never rewrite history to pass |
+| Scoped passes | 4.2 passes, 4.27 offline done, 4.26 qualified | Scoped credit with all five dependency acceptance flags false | Cannot become full acceptance or operational approval |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `eng/staging-foundation/{inputs.resolved.json,MISSING-INPUTS.md,INPUT-EVIDENCE.md,gates.assessed.json}`: current exact inputs, 35 individual questions, rejected substitutions and still-valid dependency citations.
+- `eng/staging-foundation/{render.py,apply-plan.json,cni_probe.py}`: reuse refusal and stage order; do not execute generated argv. Known definition gaps include staging-only storage, complete RBAC, real DNS datapath and per-service TLS flows. Quantity syntax/order validation is limited, and empty storage parameters are currently refused.
+- `eng/staging-secrets/{APPROVAL-PACKAGE.md,source-evidence.json,prepare.py}`: 4.15 pins six foundation files. Preserve every existing foundation file except README, and every secrets byte, so its valid historical citations remain usable. Put the new current assessment in additive artifacts and link from README.
+- `_bmad-output/implementation-artifacts/evidence/epic-4/4-14/live-apply-approval-2026-10-29/`: retain the original observations and receipts verbatim. New evidence goes in `offline-unblocking-2026-10-29/` beside it.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `eng/staging-foundation/unblocking.assessed.json` — add a source-bound current assessment with exact 37-field inventory, phase-separated prerequisites, scoped dependency reassessment and false approval/live acceptance flags.
+- [x] `eng/staging-foundation/UNBLOCKING-REPORT.md` — record all grouped owner decisions, references to individual questions, definition gaps, later verification and ordered requirements for separately authorized live apply; explain why 4.15 supplies no new choices.
+- [x] `eng/staging-foundation/README.md` — link the additive current handoff without invalidating 4.15's pinned sources.
+- [x] `_bmad-output/implementation-artifacts/evidence/epic-4/4-14/offline-unblocking-2026-10-29/` — add a reproducible stdlib offline verifier and receipts/logs for source hashes/pointers, exact null set, approval/status/dependency boundaries, no-process/no-network behavior, all new module-agnostic artifacts, render/plan refusal and existing foundation/secrets suites.
+
+**Acceptance Criteria:**
+- Given the repository cut, when reassessed offline, then each field is resolved by valid provenance or remains null with an exact owner question; no example value is adopted.
+- Given outstanding choices, when the package is generated, then all additional storage/RBAC/network prerequisites remain explicit and distinguish pre-render/pre-apply decisions from separately authorized live evidence.
+- Given passing offline checks, when the handoff is read, then no claim implies operational or live acceptance, changed story status, consumer gate or execution authority.
+- Given 4.15's supplied commit, when compared with main, then imported preparation and its later synthetic-test correction are preserved, as are its source pins and historical receipts.
+
+## Implementation Notes
+
+All four implementation tasks are complete for the available evidence cut. The three owner question groups were asked asynchronously and remain unanswered; no values were adopted. The offline verifier passed 8 handoff checks, 34 foundation tests and 48 secrets tests. Both actual-input entrypoints refuse with exit 2 and produce no manifests. All 69 protected file hashes and six downstream source pins match. The current handoff records staging-priority bypass paths, complete RBAC/escalation and observer separation, quantity validation and exact-target binding as unresolved definition requirements.
+
+The owner has already authorized offline work and local integration. No extra spec approval is requested. Missing owner choices will remain pending in the package if no reply arrives; only their dependent rendering is withheld. The parent will record integration preservation separately and handle commit/fast-forward.
+
+
+Final review corrections bind source/import validation before project code, exact protected and receipt inventories, saved false flags/outcomes, retained decision wording/history and all supported line citation formats. Receipt writes reject symlink escapes before touching any destination. The fourth pending owner group records the unresolved provider bootstrap/acceptance sequence; probe collision/ownership and finite cleanup remain blockers. All 11 actionable review findings were patched; no work was deferred. After recovery, parent re-read the patch and all 90 offline checks passed again. This scoped spec is done for the offline handoff only: all 35 inputs and all four owner groups remain unanswered, every live/dependency approval remains closed, and the parent Story 4.14 sprint status must remain in-progress under the explicit user instruction.
+
+Administrative preservation and exact 4.15 Git comparisons are recorded in [integration preflight](../../../../implementation-artifacts/evidence/workspace/4-14-offline-unblocking-2026-10-29/integration-preflight.json), outside foundation definitions and acceptance evidence. The supplied/imported feature commits differ in a synthetic-test line; current non-test preparation bytes match the supplied commit. No tree equivalence is claimed.
+
+## Spec Change Log
+
+## Review Triage Log
+
+| Finding | Verdict | Disposition and evidence |
+|---|---|---|
+| BH1: Modules load before protected source/import checks | medium | Patch: renderer imports precede hash validation in setUpClass. Validate protected bytes and import boundaries before loading any project module. |
+| BH2: Saved receipt flags/outcomes are unchecked | medium | Patch: default verification only loops artifactSha256; validate saved blocked flags, baseline and complete successful offline check outcomes before trusting it. |
+| BH3: Saved artifact map can omit required paths | medium | Patch: require the independently specified current artifact set, so removing entries cannot bypass checks. |
+| BH4: Empty upstream decisions pass all() | medium | Patch: bind the retained decision contract, including the three upstream 4.28 decisions, before receipt regeneration. |
+| BH5: Requirement prose can become a waiver during regeneration | medium | Patch: bind the current structured decision/prerequisite contract to its reviewed fingerprint, and describe the verifier as a current-cut consistency check. Default read-only hashes already catch unrehash­ed edits. |
+| BH6: Group questions can omit additional prerequisites | medium | Patch: include owner groups and additional definition requests in the retained contract fingerprint and mutation coverage. Individual 35 field questions are already source-checked. |
+| BH7: Legacy lines citations are not checked | low | Patch: validate legacy integer/range line locations as well as lineStart/lineEnd; dependency sources routinely use this format. |
+| BH8: Protected manifest may silently omit files | medium | Patch: bind the exact reviewed 69-file preservation manifest digest before importing project code, rather than trusting a mutable nonempty list. |
+| BH9: Provider TLS proof versus downstream provisioning order | medium | Patch: expose an unresolved owner decision for bootstrap milestones/acceptance sequence, with authority withheld and no selected waiver. The user was asked asynchronously; no answer or new authorization exists. Shared/environment stage order stays explicit, while complete bootstrap order remains blocked. |
+| BH10: Probe namespace collision/ownership requirements missing | medium | Patch: require namespace collision refusal, fresh attempt ownership/UID evidence and finite cleanup deadline before later approval. The unchanged generator is not approved for execution. |
+| EC1: Receipt regeneration can follow an escaping symlink | medium | Patch: reject symlinked destinations and verify each destination remains directly in the additive evidence directory before any transcript/receipt write. |
+| Verification gap reviewer | No findings | Traced the entrypoint and ran all 90 checks in the scratch worktree. |
+
+## Verification
+
+- `python3 -B -m unittest discover -s eng/staging-foundation -v`: existing 34 tests pass.
+- `python3 -B -m unittest discover -s eng/staging-secrets -v`: existing 48 tests pass without changing cited sources.
+- New offline verifier: checks the matrix and citations, including deliberately stale hash/pointer and false acceptance mutations; never calls the cluster.
+- Actual-input render/plan: expected exit 2 and no manifests until owners resolve missing fields. Complete synthetic fixtures prove only existing offline behavior and are never published as target manifests.
+
+### [spec-4-14-live-apply-approval-package.md](../../../archive-v6/spec-4-14-live-apply-approval-package.md)
+
+- Original build status: done.
+- Recorded baseline: 965b00249b473d602a663f1f48be39424f996337.
+
+<frozen-after-approval reason="human-owned intent — explicit preparation request">
+
+## Intent
+
+Prepare a reviewable Story 4.14 approval package from the offline foundation on main. Resolve every required field from cited repository facts, keep unsupported values null, and record an exact owner question for each missing field. Recheck 4.1, 4.2, 4.3, 4.27 and 4.28 acceptance against sprint status and evidence, distinguishing scoped evidence from full acceptance. Run the existing offline plan renderer, foundation tests and the bounded read-only native collector. Publish exact mutation commands only if their inputs are complete; otherwise retain the renderer refusal with target, effects, verification and forward-only recovery.
+
+All implementation is local in a scratch worktree. Preserve unrelated Protection edits and all existing evidence, statuses and gitlinks; commit the package and fast-forward main without pushing. No cluster apply, API dry-run, Helm operation, CNI probe execution or other cluster write is authorized. The foundation stays module-agnostic. Story 4.14 stays in-progress. The consuming module's Story 3.6 remains in-progress and launch FAIL, independently of Platform acceptance. Story 4.15 is next and can only be prepared offline until 4.14 namespaces exist; implementing 4.15 is outside this package.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+- Reuse `eng/staging-foundation/{inputs.example.json,render.py,apply-plan.json}` without inventing values or changing renderer behavior. Preserve `DEPENDENCY-DIRECTION.md` and original frozen story intent.
+- New package artifacts live under `eng/staging-foundation/`; provenance is metadata keyed by dotted input path so ordinary input values remain directly consumable by the existing renderer. Observational/test receipts live under `_bmad-output/implementation-artifacts/evidence/epic-4/4-14/live-apply-approval-2026-10-29/`.
+- Reuse the existing native observer without changing its query allowlist or credential handling. It performs bounded GET/auth introspection only and retains sanitized observations.
+- No unresolved implementation choice: missing operational inputs are the requested output, not assumed answers. No irreversible operation is in scope. The scratch branch starts at the recorded baseline and will be checked against the preserved main working/index state before fast-forward.
+
+- Completed the bounded approval preparation: 2 of 37 schema fields resolved from the live CoreDNS Service; 35 remain null with exact questions. Both final offline renderer invocations refused with exit 2 and no manifests. All 34 foundation tests passed after the review corrections.
+- Read-only native observation revalidated target and certificate authentication, recorded absent target namespaces and unavailable Gateway APIs, and retained sanitized evidence without exporting credentials. Source bytes are bound; a separately dated post-collection local client measurement does not retrospectively attest the original client binary.
+- The 4.2 scoped exposure/auth/GC results, original-scope 4.26 qualification and completed offline 4.27 certificate prerequisite are credited explicitly; all five complete dependency gates remain unaccepted.
+- Main's unrelated Protection/security work evolved concurrently. Integration uses a fresh immediate before/after state snapshot and non-overlap check, preserving the latest state rather than restoring the initial snapshot. No status or gitlink is changed, no push is authorized.
+- This spec is done only for the requested approval package. Explicit user instructions keep sprint Story 4.14 in-progress, so the workflow's normal review-status synchronization is not applied. Story 4.15 remains the next offline preparation; this package does not implement it.
+
+## Review Triage Log
+
+Independent context-free review returned all findings before triage. Each correction is documentation/provenance within this package; no live or renderer capability was added. Operational choices and inherited definition limitations remain explicit blockers for owner review, not silently completed work.
+
+| Finding | Verdict | Disposition and evidence |
+|---|---|---|
+| R1: DNS timestamp used overall completion | low | Patched both `_provenance` records to the workload command's actual `observedAt`; retained `collectionCompletedAt` separately. Initial inputs preserved with their original hash. |
+| R2: Investigation receipt incorrectly described as storing Platform source hashes | low | Patched INPUT-EVIDENCE.md to point to `_provenance` and gates.assessed.json; investigation.json holds separate external-context hashes. |
+| R3: Offline 4.27 completion not credited in scoped evidence list | low | Patched the list using original receipt `scopedSpecStatus=done` and 336 tests; `acceptedForLiveApply=false` remains. |
+| R4: Generated denials described without full coverage limits | medium | Main package now states missing arbitrary data workload/PVC and TLS ConfigMap writes and incomplete cross-layer coverage. Complete reviewed checks are required; no unknown principal or command is invented. |
+| R5: Positive RBAC permission evidence omitted | medium | Added an exact additional owner question and required positive layer/effective-permission evidence before live approval. |
+| R6: Staging-only StorageClass gap missing from primary handoff | medium | Main package and static preconditions now require reviewed enforcement/evidence for other class/default/static binding paths. Existing production-only quota is not claimed sufficient. |
+| R7: Namespace/policy interval and partial recovery exposure | medium | Main package and preconditions require workload deployment authority withheld until both layers and complete isolation checks succeed, including partial recovery. |
+| R8: New PriorityClass recovery name cannot be supplied to renderer | low | Recovery now explicitly requires a separately reviewed offline definition/renderer/reference update because the name is hardcoded. No immutable value update is proposed. |
+| R9a: Observer source binding absent | false | native-collector.json already had `sources` with the unchanged observer SHA-256 before review completed. The claim was checked against the actual receipt. |
+| R9b: Original client version absent | low | Original version remains honestly unrecorded. Added local post-collection version/binary metadata and timing limits outside the foundation; no new cluster call or backdated assertion. |
+| R10: Future read-only commands did not reproduce TLS constraints | medium | Commands now pin server, verification and IP SAN; accompanying text requires intended CA/identity and no proxy/TLS override and distinguishes the sealed-context collector. |
+| R11: Module-boundary test scope not specified | low | Main package identifies the four historical unit-test files and separate preparation validation of new artifacts, with a retained verification receipt. |
+
+## Verification
+
+- Final local plan/render attempts: expected exit 2, empty stdout, 35 missing fields, no manifest directory or API call. Earlier preparation attempts and their exact input/static-plan snapshots are retained.
+- Foundation suite after corrections: 34 tests passed, zero failures or skips; see evidence `foundation-tests-reviewed.json` and stderr transcript.
+- Package validation checks all required fields/questions, per-field source paths/pointers/hashes, dependency sources/statuses, package module independence, local links and native command allowlist. Evidence is retained under `../../../../implementation-artifacts/evidence/epic-4/4-14/live-apply-approval-2026-10-29/` beneath the implementation-artifacts directory.
+
+### [spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation.md](../../../archive-v6/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation.md)
+
+- Original build status: done.
+- Recorded baseline: 251bc9465459b9c28ce1d1738bfbb0525fb07293.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Timesheets Story 3.6 needs `hexalith-staging` and `hexalith-staging-data`, but no isolation definitions exist (both namespaces NotFound) and the gating dependencies 4.1, 4.2, 4.3, 4.27 (in-progress) and 4.28 (backlog) have no accepted evidence.
+
+**Approach:** Add offline, tested operations-repo definitions under `eng/staging-foundation/` — layered manifests, a Calico enforcement probe, and a blocked apply/verify/recovery package with exact commands. Nothing is applied to the cluster. Story 4.14 stays in-progress; Timesheets 3.6 stays in-progress and launch FAIL.
+
+## Boundaries & Constraints
+
+**Always:** Split objects by identity per AR-32: namespaces, StorageClass and PriorityClass in the shared-infrastructure layer; quotas, LimitRanges, NetworkPolicies, PVC rules and data-service TLS in the environment layer. Pod Security `restricted` (enforce) on both namespaces; default-deny ingress+egress; staging PriorityClass lower than the production one; ResourceQuota denies the production StorageClass. Unknown facts (provisioner, encryption attestation, custody holders, production StorageClass name, deploy-identity names) are required inputs the generator refuses to default. Dry-run/read-only only. Preserve historical evidence and gitlinks.
+
+**Never:** Any live mutation, secret value, invented input, helm rollback, change to existing evidence or submodule pointers, edits to the uncommitted Protection work, or marking 4.14, 4.1–4.3, 4.27, 4.28 or Timesheets 3.6 done/passed.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Complete inputs | Valid `inputs.json` | Deterministic manifests for both layers | N/A |
+| Missing/placeholder input | Absent provisioner, encryption attestation, custody or prod StorageClass | Render refused naming each field | Non-zero exit, no output |
+| Wrong target | Context/UID differs from `jpiquot@local` / `b5860674-…` | Apply plan refuses | Non-zero exit |
+| CNI probe | Probe pod reaches a denied peer | Probe fails the check | Report result, cleanup argv emitted |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `eng/timesheets-deployment/{prepare.py,plan.json,test_prepare.py}` -- style model (stdlib python, unittest); `plan.json`/`prepare.py` list 4-14 as backlog — keep that until acceptance.
+- `eng/timesheets-deployment/environment-chart/templates/prerequisites.yaml` -- assumes `hexalith-staging`; its NetworkPolicy must stay compatible with default-deny.
+- `eng/timesheets-deployment/platform-managed-operations.json` -- blocked proposal naming both namespaces; do not edit approval flags.
+- `eng/cluster-management/{QUALIFICATION.md,STAGING-PREREQUISITES.md}` -- Calico CNI, dependency gates.
+- `deploy/erasure-root/network-policy.yaml` -- default-deny pattern to reuse.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [x] `eng/staging-foundation/inputs.example.json` -- required-input schema with null placeholders -- no fabricated facts
+- [x] `eng/staging-foundation/render.py` -- build shared-infra and environment-layer manifests from inputs -- refuses missing inputs
+- [x] `eng/staging-foundation/cni_probe.py` -- Calico enforcement probe argv/manifests (allowed vs denied connection) -- AC "test proves the CNI enforces"
+- [x] `eng/staging-foundation/apply-plan.json` + `README.md` -- BLOCKED package: target, exact dry-run/apply argv per identity, effects, read-only verification, qualified forward recovery, per-job identity `auth can-i` denial checks
+- [x] `eng/staging-foundation/test_*.py` -- unit tests for I/O matrix and policy invariants
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` and story file -- 4-14 `in-progress` with blocker note only
+
+**Acceptance Criteria:**
+- Given complete inputs, when rendered, then both namespaces carry PSA restricted, default-deny policies, quotas/limits, lower PriorityClass and production-StorageClass quota denial.
+- Given the apply plan, when inspected, then `approvalGranted=false`, no executable dispatcher, and unmet dependencies listed.
+- Given the repo, when tests run, then they pass and no cluster call is made.
+
+## Implementation Notes
+
+- 2026-10-29: offline package landed in `eng/staging-foundation/` (inputs schema, renderer, CNI probe, blocked apply plan, README, 22 unit tests). Nothing applied; no cluster call.
+- Blocker: 4.1, 4.2, 4.3, 4.27 in-progress and 4.28 backlog lack accepted evidence; no owner approval; real inputs (provisioner, encryption attestation, custody holders, production StorageClass, identities, quotas) not supplied. 4.14 stays in-progress; Timesheets 3.6 stays in-progress, launch FAIL.
+
+## Spec Change Log
+
+## Review Triage Log
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Missing/invalid inputs JSON gives traceback (edge, gap) | medium | patch | main catches only InputError; matrix promises refusal exit 2 |
+| Validation gaps: dict holders, tlsPort range, non-string parameters, duplicates, single-pass reporting | medium | patch | confirmed in validate; invalid manifests would pass offline gate |
+| Quota not scoped to staging PriorityClass | medium | patch | staging pod could use production class |
+| Denial checks lack update/patch and cross-identity | medium | patch | AR-32 split never verified |
+| Target guard compares CLI strings; no live UID read; dry-run ordering | medium | patch | plan carries no re-read argv |
+| CNI probe: no readiness, no writable /tmp, loose regex, no control, unguarded cleanup | high | patch | false CNI-enforces pass possible |
+| Tests: argv content, quota/LimitRange/PSA/ConfigMap values, validate branches, cni main, behavioural no-cluster-call | medium | patch | gap reviewer demonstrated mutations passing |
+| PriorityClass immutability undocumented | low | patch | README direct correction |
+| Data-TLS policies span all pods/ports, ignore per-service labels | medium | defer | needs per-service pod labels, a factual input not yet known |
+| Data namespace default-deny blocks replication peers | medium | defer | needs data-service topology fact; unverified |
+| Quota denies only production class; other unencrypted classes unblocked | medium | defer | needs admission policy (VAP/Kyverno) decision |
+| Timesheets boundary compatibility only grepped | low | defer | needs a policy evaluator |
+| Timesheets-boundary / default-deny workload egress (Gateway, Dapr, OpenBao) | medium | defer | owned by 4.15/4.16/4.18 |
+| Impersonation --as form (serviceaccount) | low | false | identities are caller-provided strings; documented as inputs |
+| Atomic writes / stale output dir | low | false | rejected: complexity exceeds everyday risk |
+| Spec/sprint inconsistencies, tasks unchecked, 21 vs 22 tests, StorageClass-less static PV | low | false | process-only or workflow-managed; tests counted 22 by unittest |
+| Deterministic ordering of jobs | low | false | caller-ordered input is deterministic for equal input |
+
+## Verification
+
+**Commands:**
+- `python3 -B -m unittest discover -s eng/staging-foundation -v` -- expected: all pass
+- `python3 -B -m unittest discover -s eng/timesheets-deployment -v` -- expected: unchanged pass
+

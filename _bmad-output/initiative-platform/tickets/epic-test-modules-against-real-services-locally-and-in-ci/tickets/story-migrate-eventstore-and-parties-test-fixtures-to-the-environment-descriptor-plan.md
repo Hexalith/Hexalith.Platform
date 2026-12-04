@@ -1,15 +1,20 @@
 ---
+ticket: 9
+status: "done"
+type: "feature"
+v6_key: "2-9-migrate-eventstore-and-parties-test-fixtures-to-the-environm"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-9-migrate-eventstore-and-parties-fixtures-to-the-environment-descriptor.md"
+baseline_revision: "d5f16fb64f766eea4cf9dbc1a324ba3d46a1266a"
+v6_record_status: "done"
 title: '2.9 Migrate EventStore and Parties fixtures to the environment descriptor'
-type: 'feature'
 created: '2026-10-30'
-status: 'done'
 baseline_commit: 'd5f16fb64f766eea4cf9dbc1a324ba3d46a1266a'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
   - '{project-root}/docs/contracts/test-environment-v1.md'
   - '{project-root}/references/Hexalith.AI.Tools/hexalith-state-instructions.md'
-  - '{project-root}/_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md'
+  - '{project-root}/_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-generate-the-run-scoped-routing-catalog-plan.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -198,7 +203,7 @@ Rejected:
   the earlier SDK header guards and 22 test/docs input repairs; all hashes match after execution. Obsolete snapshot-driven fixture changes were
   withdrawn, preserving the current foreign tests and production guards. Independent registry/package/container changes and
   foreign staged work are preserved; local completion commits record the verified changes without push or publication.
-- [Runtime evidence](evidence/2-9/runtime-prerequisites/) preserves source selection/repair records,
+- [Runtime evidence](../../../../implementation-artifacts/evidence/2-9/runtime-prerequisites/) preserves source selection/repair records,
   named commands/results, all failed attempts, actual owner receipts and exact cleanup. The final
   scan checked thirteen actual configuration/native-bearer values against fifty retained runtime files,
   with zero exact matches or supplemental JWT/private-key patterns. In-process preparation
@@ -227,7 +232,7 @@ Rejected:
   independent private-host Swagger ordering. This qualifies Linux source execution only. Ordinary
   Parties solution builds exclude the explicitly declared native project until the migrated package
   API is authoritatively published; pins and CI workflows remain unchanged. Full verification and
-  final native acceptance are in [post-review evidence](evidence/2-9/README.md).
+  final native acceptance are in [post-review evidence](../../../../implementation-artifacts/evidence/2-9/README.md).
 
 ## Spec Change Log
 
@@ -256,3 +261,27 @@ Rejected:
 - Run declared source suites; retain descriptor/result and persistence observations. Inspect baseline resources before code changes.
 - Check schema/packaging boundaries. Package acceptance requires authoritative publications; Debug grants none.
 
+## v6 story contract
+
+As an EventStore or Parties test author,
+I want my integration fixtures to consume the runner's descriptor,
+So that my tests run in Platform-owned environments instead of starting their own AppHost.
+
+**Repo:** Hexalith.EventStore, Hexalith.Parties (owner review) · **Covers:** FR-4, FR-5, AR-13
+
+**Execution boundary (2026-11-08):** Preserve this story's recorded `done` status and its existing evidence. Story 2.8 consumes that implementation; it does not repeat the migration. A demonstrated regression is a bounded owner fix with its own affected checks, rather than an automatic reopening of every fixture and release campaign.
+
+**Acceptance Criteria:**
+
+**Given** `EventStore.Testing` and `EventStore.Testing.Integration`
+**When** used in a Platform composition
+**Then** they read the descriptor from Story 2.2 and never start an AppHost
+**And** the non-exported own-repository fixture path stays available only for EventStore's own tests
+
+**Given** the Parties integration tests
+**When** run through `hexalith-module test`
+**Then** they run against real EventStore, Tenants and Memories from the descriptor
+
+**Given** the Parties isolated tests
+**When** run from the test project
+**Then** they pass with no Platform and no domain server started, using lightweight doubles only inside the tests

@@ -1,14 +1,19 @@
 ---
+ticket: 4
+status: "in-progress"
+type: "chore"
+v6_key: "4-4-apply-publication-and-operations-repository-controls"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-4-apply-publication-and-operations-repository-controls.md"
+baseline_revision: "bed37580a4213edb3e4698525e530b85aa4a80ea"
+v6_record_status: "in-progress"
 title: 'Apply publication and operations repository controls'
-type: 'chore'
 created: '2026-10-07'
-status: 'in-progress'
 baseline_commit: 'bed37580a4213edb3e4698525e530b85aa4a80ea'
 route: 'dispatch'
 review_loop_iteration: 0
 story_key: '4-4-apply-publication-and-operations-repository-controls'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -42,7 +47,7 @@ context:
 - `eng/repository-controls/` -- new controls; reuse `eng/` standard-library/unittest convention.
 - `_bmad-output/implementation-artifacts/evidence/epic-4/4-4/20261007T101349Z/discovery.json` -- sanitized GET baseline: two owners, no teams/outside collaborators, seven all-repository Apps; PAT queries unavailable.
 - GitHub `Hexalith/Hexalith.Builds` ruleset `19196298` -- change bypass only; retain Codacy, SonarCloud and commitlint checks and all other settings. Its submodule stays untouched.
-- `_bmad-output/specs/spec-platform/brownfield.md` and `.memlog.md` -- approved two-writer boundary; cluster decisions do not override it.
+- `_bmad-output/initiative-platform/spec-platform/brownfield.md` and `.memlog.md` -- approved two-writer boundary; cluster decisions do not override it.
 
 ## Tasks & Acceptance
 
@@ -53,7 +58,7 @@ context:
 - [x] `eng/repository-controls/test_controls.py` -- test the matrix plus broader bypass, missing CODEOWNERS, inherited writers, writable workflow overrides and partial API results.
 - [x] `eng/repository-controls/README.md` -- document ordered application, App selection changes preserving existing access, credential custody collection, rollback and Administrator recovery. Read-only defaults do not prevent workflow permission overrides; verify workflow contents too.
 - [ ] `_bmad-output/implementation-artifacts/evidence/epic-4/4-4/` -- retain reviewed payloads, fresh pre-change checks and readbacks. Apply Platform rulesets, Builds bypass and organization read default; create private repositories and verify App exclusion, only named writers, token settings and credential custody. Five live settings changes passed immediate readback, recorded in `20261007T135137Z-live/`. Seven all-repository App selections, Travis's selected coverage, PAT inventories, private repository creation/configuration and both owners' custody evidence remain outstanding.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` -- synchronize 4.4 status; mark done only after operational acceptance. Remains `in-progress`.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` -- synchronize 4.4 status; mark done only after operational acceptance. Remains `in-progress`.
 
 **Acceptance Criteria:**
 - Given Platform `main`, when controls are inspected, then PR/code-owner review, force-push/deletion denial and only Administrator bypass are active, and workflow/CODEOWNERS ownership resolves to Administrator.
@@ -95,8 +100,37 @@ Repository names and all-tag coverage are implementation choices. Owners retain 
 - Run `controls.py` verification against fresh GitHub discovery and owner custody evidence -- require measured evidence for every acceptance criterion; unsupported observations remain blocked.
 - `git diff --check` -- no whitespace errors; sprint YAML parses with unrelated statuses preserved.
 - API contracts: [rulesets](https://docs.github.com/en/rest/repos/rules), [workflow permissions](https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization).
-- Local preparation: 44 tests pass. Retained-baseline preflight and verification both return `blocked` (exit 1); no fresh GitHub or owner custody evidence was collected. See `evidence/epic-4/4-4/20261007T111755Z-local-preparation/summary.md`.
-- Authorized live run: 46 tests pass after the diagnostic correction. Each of the five settings mutations passed fresh preflight and immediate readback. Post-change full verification returns `blocked` (exit 1), `complete: false`, `operational_acceptance: false`. See [live evidence](evidence/epic-4/4-4/20261007T135137Z-live/summary.md).
-- Resumed implementation: 49 tests pass; whitespace and sprint YAML checks pass. Fresh read-only discovery retains 44 observations; preflight and full verification remain `blocked` (exit 1), with no outstanding inspected public-control finding. No mutation, commit, push or owner custody assertion was made. See [resumed verification evidence](evidence/epic-4/4-4/20261007T143111Z-resumed-verification/summary.md).
-- Further implementation: 56 tests pass, including the frozen I/O matrix and seven regression tests for preservation/permission gaps. Fresh GET discovery at `2026-10-07T15:38:43.177510+00:00` retains 44 observations; preflight and full verification remain blocked, `complete: false`, `operational_acceptance: false`. All eight App coverage reads return 403 and both PAT inventories return 404. The connector proves only its own 67-repository selection; Travis remains 403. Browser control fails with `Transport closed`, and no running Chrome/debug session is available. The two private repositories and both owners' authenticated custody evidence remain outstanding; Story 4.4 stays `in-progress`. See [further verification evidence](evidence/epic-4/4-4/20261007T153815Z-implementation-verification/summary.md).
-- Recheck (2026-12-02): 56 tests pass; whitespace and sprint YAML checks pass. Fresh read-only GET discovery at `2026-12-02T21:54:44.184935+00:00` retains 44 observations (67 repositories); preflight and full verification remain `blocked` (exit 1, 71 issues), `complete: false`, `operational_acceptance: false`. Organization Free/read default, both pinned owners, CODEOWNERS (`errors: []`), Platform `main` ruleset `24657106`, and Platform immutable tags ruleset `24657570` still pass. Live drift since 2026-10-07 now additionally requires human review/reconciliation before mutation: Platform tag creation ruleset `24657217` added `exclude: ["refs/tags/v[0-9]*"]` on `2026-11-07`, Builds `Protect main` ruleset `19196298` removed `bypass_actors`, `pull_request`, and `required_status_checks` on `2026-11-08` (and added tag ruleset `26812219`), and the installed App set changed from 8 to 7 Apps (5 `all`: `codacy-production`, `codecov`, `chatgpt-codex-connector`, `sonarqubecloud`, `hexalith-cicd`; 2 `selected`: `travis-ci`, `cursor`). All 7 App coverage reads remain 403, both PAT inventories remain 404, both private repositories remain absent (creation blocked by `exclude-all-repository-apps-first`), and dual-owner custody remains missing. No remote mutation was performed; Story 4.4 stays `in-progress`. See [2026-12-02 recheck evidence](evidence/epic-4/4-4/20261202T215444Z-verification-recheck/summary.md).
+- Local preparation: 44 tests pass. Retained-baseline preflight and verification both return `blocked` (exit 1); no fresh GitHub or owner custody evidence was collected. See `../../../../implementation-artifacts/evidence/epic-4/4-4/20261007T111755Z-local-preparation/summary.md`.
+- Authorized live run: 46 tests pass after the diagnostic correction. Each of the five settings mutations passed fresh preflight and immediate readback. Post-change full verification returns `blocked` (exit 1), `complete: false`, `operational_acceptance: false`. See [live evidence](../../../../implementation-artifacts/evidence/epic-4/4-4/20261007T135137Z-live/summary.md).
+- Resumed implementation: 49 tests pass; whitespace and sprint YAML checks pass. Fresh read-only discovery retains 44 observations; preflight and full verification remain `blocked` (exit 1), with no outstanding inspected public-control finding. No mutation, commit, push or owner custody assertion was made. See [resumed verification evidence](../../../../implementation-artifacts/evidence/epic-4/4-4/20261007T143111Z-resumed-verification/summary.md).
+- Further implementation: 56 tests pass, including the frozen I/O matrix and seven regression tests for preservation/permission gaps. Fresh GET discovery at `2026-10-07T15:38:43.177510+00:00` retains 44 observations; preflight and full verification remain blocked, `complete: false`, `operational_acceptance: false`. All eight App coverage reads return 403 and both PAT inventories return 404. The connector proves only its own 67-repository selection; Travis remains 403. Browser control fails with `Transport closed`, and no running Chrome/debug session is available. The two private repositories and both owners' authenticated custody evidence remain outstanding; Story 4.4 stays `in-progress`. See [further verification evidence](../../../../implementation-artifacts/evidence/epic-4/4-4/20261007T153815Z-implementation-verification/summary.md).
+- Recheck (2026-12-02): 56 tests pass; whitespace and sprint YAML checks pass. Fresh read-only GET discovery at `2026-12-02T21:54:44.184935+00:00` retains 44 observations (67 repositories); preflight and full verification remain `blocked` (exit 1, 71 issues), `complete: false`, `operational_acceptance: false`. Organization Free/read default, both pinned owners, CODEOWNERS (`errors: []`), Platform `main` ruleset `24657106`, and Platform immutable tags ruleset `24657570` still pass. Live drift since 2026-10-07 now additionally requires human review/reconciliation before mutation: Platform tag creation ruleset `24657217` added `exclude: ["refs/tags/v[0-9]*"]` on `2026-11-07`, Builds `Protect main` ruleset `19196298` removed `bypass_actors`, `pull_request`, and `required_status_checks` on `2026-11-08` (and added tag ruleset `26812219`), and the installed App set changed from 8 to 7 Apps (5 `all`: `codacy-production`, `codecov`, `chatgpt-codex-connector`, `sonarqubecloud`, `hexalith-cicd`; 2 `selected`: `travis-ci`, `cursor`). All 7 App coverage reads remain 403, both PAT inventories remain 404, both private repositories remain absent (creation blocked by `exclude-all-repository-apps-first`), and dual-owner custody remains missing. No remote mutation was performed; Story 4.4 stays `in-progress`. See [2026-12-02 recheck evidence](../../../../implementation-artifacts/evidence/epic-4/4-4/20261202T215444Z-verification-recheck/summary.md).
+
+## v6 story contract
+
+As Administrator,
+I want the Platform repository, the tags and the organization locked down, and the operations and notification repositories created with only the named writers,
+So that what executors run and what publication signs cannot be changed casually.
+
+**Repo:** Administrator operations (GitHub) · **Covers:** AR-18, AR-28 (triggers), AR-45 (notification repository), AR-55 · *Independent, pull forward*
+
+**Acceptance Criteria:**
+
+**Given** Platform `main`
+**When** its ruleset is applied
+**Then** it requires a pull request with code-owner review and forbids force-push and deletion, with Administrator-only bypass
+**And** CODEOWNERS assigns `.github/workflows/**` and `.github/CODEOWNERS` to Administrator
+
+**Given** release tags
+**When** the tag ruleset is applied
+**Then** update and deletion are forbidden, and only the publication workflow or Administrator may create tags
+**And** the Builds ruleset bypass is Administrator-only
+
+**Given** the Hexalith organization
+**When** configured
+**Then** its base repository permission is read or none, no longer write
+
+**Given** the private operations repository and the private notification repository
+**When** created
+**Then** their only writers are Administrator and the second organization owner
+**And** workflows run with read-only repository permissions, and no PAT, App or deploy key outside the named writers' devices can write

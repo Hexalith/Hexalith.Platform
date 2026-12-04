@@ -1,0 +1,227 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Procure prepared replacement capacity and select the recovery executor host"
+description = "Replacement compute and storage procured and an off-site recovery executor host selected.\n\nAs Administrator,\nI want replacement compute and storage procured and an off-site recovery executor host selected,\nSo that a disaster restore has somewhere to go before it is ever needed.\n\n**Repo:** Administrator operations · **Covers:** FR-9, NFR-2, AR-28 (recovery executor), AR-60 · *Independent, pull forward*\n\n**Acceptance Criteria:**\n\n**Given** production's representative data sizes\n**When** capacity is procured\n**Then** prepared replacement compute and storage are identified, with their location and capacity budget recorded\n**And** whole-site coverage is claimed only if that location is independent of the primary site\n\n**Given** the recovery executor host\n**When** selected and reserved off-site\n**Then** it is dedicated to replacement-capacity recovery and shared with no CI runner or other executor\n**And** its base host is hardened, but no integrated recovery authority is claimed until the recovery contracts, artifacts, records, recovery points and custody release path exist\n**And** host selection, reservation, hardening and provisioning of the intended store network path precede Story 6.9 acceptance. Retain the selected host identity for Story 8.9 commissioning\n\n**Given** the procurement record\n**When** completed\n**Then** it names the capacity owner, location, readiness lead time, selected host and the prerequisites for later executor commissioning"
+verify = "Verify that prepared replacement compute and storage are identified, with their location and capacity budget recorded."
+covers = ["R2", "R5", "R7", "R17"]
+after = []
+hitl = true
+risk = "low"
+v6_key = "8-1-procure-prepared-replacement-capacity-and-select-the-recover"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Decide the reduced-recovery operating policy"
+description = "The reduced-recovery operating rules decided.\n\nAs Administrator,\nI want the reduced-recovery operating rules decided,\nSo that production after a disaster restore runs by known rules instead of improvisation.\n\n**Repo:** Hexalith.Platform with Administrator · **Covers:** FR-9, AR-44, AR-60\n\n**Acceptance Criteria:**\n\n**Given** the reduced-recovery state after a verified disaster restore\n**When** this story completes\n**Then** a decision record fixes:\n- whether automatic promotion may resume before the return to G2 conditions;\n- the restore-exercise cadence while replacement capacity is consumed;\n- how staging is re-established\n\n**And** G2 is not met until this record exists"
+verify = "Verify that a decision record fixes:."
+covers = ["R2", "R14", "R17"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-2-decide-the-reduced-recovery-operating-policy"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Publish response coverage and record incident timing"
+description = "Response coverage published and every incident timed from the original outage.\n\nAs Administrator,\nI want response coverage published and every incident timed from the original outage,\nSo that the four-hour RTO applies exactly where we committed to it, and outages are never under-reported.\n\n**Repo:** Administrator operations, Hexalith.Platform · **Covers:** NFR-2, AR-40 (detection and response)\n\n**Acceptance Criteria:**\n\n**Given** the recovery procedure\n**When** coverage is published before the first qualifying drill\n**Then** it states the coverage hours and time zone, the primary and deputy responsibility and the maximum acknowledgement time\n**And** deputy hours count toward coverage only once the deputy's recovery capability has been proven\n\n**Given** an incident\n**When** recorded\n**Then** it holds the original outage time, the actual response time, the coverage status and the full outage-to-verified-restoration duration\n**And** the clock never pauses or restarts\n**And** an outage that begins within coverage stays covered when the coverage window ends"
+verify = "Verify that it states the coverage hours and time zone, the primary and deputy responsibility and the maximum acknowledgement time."
+covers = ["R5", "R10"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-3-publish-response-coverage-and-record-incident-timing"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Build the recovery inventory"
+description = "A complete recovery inventory, with an owner, a class and a fence procedure for everything production depends on.\n\nAs Administrator,\nI want a complete recovery inventory, with an owner, a class and a fence procedure for everything production depends on,\nSo that no required state or authority is missed when production must be restored.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-9, AR-40 · **Prerequisites:** module authoritative, rebuild-only and erasure inventories with integrity checks\n\n**Acceptance Criteria:**\n\n**Given** each deployed module\n**When** inventoried\n**Then** its authoritative databases, files and configuration are listed with a recovery class (authoritative-restore, rebuild-only or live-authority-only) and a recovery owner\n**And** EventStore history alone is never assumed to restore another module\n\n**Given** shared dependencies\n**When** inventoried\n**Then** the Keycloak database with its event export, each environment's OpenBao, Rancher management resources/configuration and required management-cluster recovery inputs, production access configuration and revocation evidence are listed with owners and recovery classes, and evidence that each survives or can be restored\n**And** management-backup decryption configuration/keys, TLS and registration authority, independent native access and fence/reissue procedures are inventoried under independent Administrator/deputy custody\n**And** management backup is distinguished from workload native-data and external-etcd recovery.\n\n**Given** each authority that survives a failure\n**When** inventoried\n**Then** it has a named fence-and-reissue owner and procedure\n\n**Given** a backup unit\n**When** defined\n**Then** it holds exactly one recovery class\n**And** it contains rebuild-only state only when its restore discards that state as the state's owner prescribes"
+verify = "Verify that its authoritative databases, files and configuration are listed with a recovery class (authoritative-restore, rebuild-only or live-authority-only) and a recovery owner."
+covers = ["R2", "R10"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-4-build-the-recovery-inventory"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Back up production every 30 minutes with complete chains"
+description = "Native backups every 30 minutes, retained immutably off-site.\n\nAs Administrator,\nI want native backups every 30 minutes, retained immutably off-site,\nSo that a usable copy of production is never older than the RPO allows.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-9, NFR-2, AR-40, AR-41\n\n**Acceptance Criteria:**\n\n**Given** each inventoried unit\n**When** backed up\n**Then** it uses native database backup or a module-allowlisted file-and-metadata backup, and a raw volume or snapshot copy never counts\n**And** CloudNativePG backups and the Keycloak database backup are configured\n\n**Given** the schedule\n**When** running\n**Then** backup or incremental runs start every 30 minutes\n**And** frequent points are kept for seven days and daily points for 30 days, including the base backups and incremental chains they depend on\n\n**Given** stored copies\n**When** inspected\n**Then** they are encrypted, immutable, restricted and off-site under per-environment-instance prefixes, with access and decryption material held independently of the primary failure domain\n**And** rotated key generations are kept at least as long as the data backups"
+verify = "Verify that it uses native database backup or a module-allowlisted file-and-metadata backup, and a raw volume or snapshot copy never counts."
+covers = ["R2", "R5", "R10", "R11"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-5-back-up-production-every-30-minutes-with-complete-chains"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Keep tenant keys in separate custody"
+description = "Tenant keys backed up in their own custody class, never alongside ciphertext backups.\n\nAs Administrator,\nI want tenant keys backed up in their own custody class, never alongside ciphertext backups,\nSo that erasing a tenant makes every earlier copy of its key unusable, while other tenants stay recoverable.\n\n**Repo:** Hexalith.Platform, with Memories · **Covers:** FR-9, AR-41 (key custody)\n\n**Acceptance Criteria:**\n\n**Given** the tenant-key store\n**When** backed up\n**Then** it is excluded from ordinary OpenBao snapshots and backed up as a separate custody class, never held with ciphertext backups\n\n**Given** a tenant erasure\n**When** it is acknowledged\n**Then** every earlier key backup becomes unusable for the erased tenant\n**And** a fresh key backup keeps the other tenants recoverable\n\n**Given** a recovery point\n**When** it is recorded\n**Then** its tenant-key backup covers every non-erased key generation referenced at or before the cut"
+verify = "Verify that it is excluded from ordinary OpenBao snapshots and backed up as a separate custody class, never held with ciphertext backups."
+covers = ["R2", "R11"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-6-keep-tenant-keys-in-separate-custody"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Record usable recovery points at one declared cut"
+description = "Each recovery point recorded as one verified cross-module set at a declared cut.\n\nAs Administrator,\nI want each recovery point recorded as one verified cross-module set at a declared cut,\nSo that \"we have backups\" means \"we can restore a consistent production\".\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9, AR-40, AR-43 (cut identity)\n\n**Sequencing:** Make this capability and the inventory, backup-chain and custody inputs from Stories 8.4–8.6 available before the first approved retained-data attempt, including a compatible G1 repair. Each such attempt cuts and verifies its own point under the production lock before workload mutation.\n\n**Acceptance Criteria:**\n\n**Given** a backup run\n**When** a recovery point is recorded\n**Then** it holds:\n- every inventory artifact at one declared cut, with the position each recovery class reaches;\n- the compatible release and configuration identity and the profile digest;\n- the Memories register population and sequence;\n- tenant-key coverage;\n- Keycloak event-export lag within its bound\n\n**Given** the recorded point\n**When** verified\n**Then** its checksums, unbroken chains and test decryption with independent keys are verified when it is written, and recorded in off-site metadata\n**And** independently timed snapshots or successful jobs alone never make a point usable\n\n**Given** a generation that is missing without explanation, or unknown key lineage\n**When** detected\n**Then** the point is unusable\n\n**Given** pruning\n**When** it runs\n**Then** it skips any point referenced by an open recovery, a pending named recovery or an unadopted staging candidate's reset"
+verify = "Verify that it holds:."
+covers = ["R2", "R10", "R13"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-7-record-usable-recovery-points-at-one-declared-cut"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Monitor recovery-point freshness and coverage off-site"
+description = "The off-site monitor to watch recovery-point freshness, key coverage and platform health signals.\n\nAs Administrator or the recovery deputy,\nI want the off-site monitor to watch recovery-point freshness, key coverage and platform health signals,\nSo that we learn about a backup gap before we need the backup.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9 (monitoring), AR-40, AR-45\n\n**Acceptance Criteria:**\n\n**Given** the newest complete recovery point\n**When** the monitor checks, at least every 15 minutes\n**Then** it reports the point's age measured from its cut, warns before that age reaches one hour, and notifies Administrator and the deputy on a backup failure or an age over one hour\n\n**Given** tenant-key coverage\n**When** the monitor checks\n**Then** it verifies coverage, including the erasure proof, without holding key material, and fails the point closed on an unexplained loss\n\n**Given** Keycloak event export\n**When** its lag exceeds the bound from Story 4.9\n**Then** Administrator and the deputy are notified\n\n**Given** seal state, volume headroom and expiries\n**When** checked\n**Then** problems are notified, each expiry is warned about a declared lead time ahead, and upcoming expiries are listed at every drill"
+verify = "Verify that it reports the point's age measured from its cut, warns before that age reaches one hour, and notifies Administrator and the deputy on a backup failure or an age over one hour."
+covers = ["R2", "R10", "R15"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-8-monitor-recovery-point-freshness-and-coverage-off-site"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Fence the failed environment and rebuild it on prepared capacity"
+description = "Disaster recovery to start by fencing the old instance and rebuilding the environment on prepared capacity.\n\nAs Administrator or the recovery deputy,\nI want disaster recovery to start by fencing the old instance and rebuilding the environment on prepared capacity,\nSo that the failed site can never write again and the restore starts from a trusted base.\n\n**Repo:** Hexalith.Platform (recovery workflows) · **Covers:** FR-9, AR-42 (steps 1–2), AR-41 (unseal)\n\n**Acceptance Criteria:**\n\n**Given** a disaster recovery started by Administrator or the deputy on the recovery executor\n**When** step 1 runs\n**Then** the promotion stop is set\n**And** each surviving authority's fence-and-reissue owner revokes the old instance's credentials, through a sandboxed module fence hook or a Platform-owned procedure, and proves they fail\n**And** the old node stays isolated from network and DNS\n\n**Given** the selected recovery executor host from Story 8.1, accepted store reachability under Story 6.9, completed recovery contracts, off-site artifacts, usable Story 8.7 recovery points and the custody release path\n**When** the executor is commissioned\n**Then** a pinned off-site copy of the workflows and environment definitions runs with neither operations-repository write access nor GitHub\n**And** its standing credentials cover only the prepared capacity, its record-signing identity, write access to the attempt, lock and stop store, and read-only access to the off-site registry replica. Recovery-point reads require the per-job lease\n**And** the commissioned identity rechecks the store path and demonstrates the required record and epoch operations on isolated verification records\n**And** a fixture proves that executor death, heartbeat loss or loss of the current epoch prevents renewal and that the three recovery operations are denied within their declared lease bounds before successor mutation.\n\n**Given** step 2\n**When** it runs\n**Then** the environment layer and shared infrastructure are reproduced on prepared capacity from the off-site definitions at the recovery point's digest\n**And** Keycloak and the environment's OpenBao are restored into quarantine under custody, with the staging realm disabled\n**And** the recovery point's release is staged from the off-site replica after its provenance is verified\n\n**Given** OpenBao\n**When** it needs unsealing\n**Then** Administrator or the deputy unseals it manually as custodians, any custodian use alerts, and any root token is revoked at recovery end\n\n**Given** the real fence steps\n**When** prepared for G2\n**Then** they have been rehearsed on staging\n\n**Given** a surviving or restored Rancher manager, agent or registration authority\n**When** the failed environment is fenced and rebuilt\n**Then** old management/agent connections and credentials cannot control the recovered cluster\n**And** native recovery works with Rancher unavailable; the restored manager remains isolated until current authority and cluster identity are reconciled."
+verify = "Verify that the promotion stop is set."
+covers = ["R2", "R12", "R11"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-9-fence-the-failed-environment-and-rebuild-it-on-prepared-capa"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Restore keys and data into quarantine with module recovery hooks"
+description = "Keys and data restored into quarantine and each module's recovery hooks run in order.\n\nAs Administrator or the recovery deputy,\nI want keys and data restored into quarantine and each module's recovery hooks run in order,\nSo that restored state is consistent, erasures stay erased, and nothing user-triggered runs early.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9, AR-42 (steps 3–4) · **Prerequisites:** module recovery-hook implementations\n\n**Acceptance Criteria:**\n\n**Given** step 3\n**When** keys are restored\n**Then** the tenant-key store is restored and tombstone key destruction is re-applied from the surviving tombstone mirror, read through its fence-and-reissue owner\n**And** a missing generation is accepted only with current tombstone and known-lineage proof, and unknown lineage stops the recovery\n\n**Given** step 4\n**When** data is restored\n**Then** module data is restored into quarantine with no application workloads running\n**And** the recovery point's release then starts by digest in recovery mode, on a forward catalog generation that keeps later idempotency and key entries as non-executable retention entries\n\n**Given** recovery mode\n**When** active\n**Then** user ingress is closed, external-effect and destructive-retention workers are disabled, and quarantine admits only the owning executor, the recovery workloads and probe sources\n\n**Given** module recovery hooks\n**When** invoked in declared dependency order (admission and purge, re-provisioning and rotation, then rebuild-only replay)\n**Then** each runs inside its module's workload through the recovery-mode endpoint, with a credential bound to the current attempt and epoch from an issuer created on the prepared capacity\n**And** it commits only while its epoch is current\n\n**Given** the broker\n**When** step 4 completes\n**Then** the broker is re-provisioned empty, Subscriptions are rendered, and subscribers catch up from their restored checkpoints"
+verify = "Verify that the tenant-key store is restored and tombstone key destruction is re-applied from the surviving tombstone mirror, read through its fence-and-reissue owner."
+covers = ["R2", "R12"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-10-restore-keys-and-data-into-quarantine-with-module-recovery-h"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Rotate credentials and reconcile production admission after restore"
+description = "Restored credentials rotated and admission reconciled to my signed records.\n\nAs Administrator,\nI want restored credentials rotated and admission reconciled to my signed records,\nSo that a restore never brings back revoked access or grants anything new.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9, FR-11, AR-42 (step 5)\n\n**Acceptance Criteria:**\n\n**Given** step 5\n**When** it runs\n**Then** every restored credential and application signing key is rotated, apart from module-owned dynamic namespaces, which their hooks rotate\n**And** realm signing keys are rotated unless the old issuer is proven unavailable\n**And** a compromise-driven restore also rotates the Dapr trust root and realm keys without that exception\n\n**Given** restored admission membership\n**When** reconciled against the admission records\n**Then** every principal without a current grant, or with a later revocation, is removed, including a revocation made just before the failure\n**And** grants recorded after the cut are listed for Administrator to re-apply, and are never added by recovery\n\n**Given** admin and user revocations recorded after the cut\n**When** step 5 completes\n**Then** they are re-applied\n**And** old credentials are proven to fail against the restored instances\n**And** EventStore's admission projection is rebuilt from the reconciled realm before any user, scheduled or asynchronous work runs\n\n**Given** restored Rancher users, role bindings, API tokens and cluster-registration credentials\n**When** authority is reconciled\n**Then** later revocations are reapplied, current approved operator grants bound restored access, and old tokens/proxy credentials are proven denied\n**And** no restore promotes a staging principal, expands deputy authority or grants production admission."
+verify = "Verify that every restored credential and application signing key is rotated, apart from module-owned dynamic namespaces, which their hooks rotate."
+covers = ["R2", "R12"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-11-rotate-credentials-and-reconcile-production-admission-after"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Verify, record the lost window and reopen service"
+description = "The restored environment verified, the lost window recorded, and service reopened only to its pre-incident ingress state.\n\nAs Administrator or the recovery deputy,\nI want the restored environment verified, the lost window recorded, and service reopened only to its pre-incident ingress state,\nSo that users come back to a verified production and every known loss is on record.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9, NFR-3, AR-42 (steps 6–7), AR-44\n\n**Acceptance Criteria:**\n\n**Given** step 6\n**When** verification runs, with user ingress still closed\n**Then** it checks compatible releases, cross-module integrity, restored-release smokes, the SM-4 access outcomes, denial of every principal whose latest admission record is a revocation (at the gateway and through an asynchronous re-check), and new-credential success with old-credential failure at every surviving authority\n**And** each module's workers are re-enabled only once its hook reports its external-operation state reconciled\n\n**Given** the lost window\n**When** recorded before reopening\n**Then** the DR report lists each accepted category and its window:\n- module-owned authorization revocations after the cut;\n- identity-provider access removals beyond the export frontier;\n- non-Memories deletions, erasures and legal holds\n\n**Given** the replacement-capacity recovery attempt\n**When** the executor starts recovery\n**Then** it retains a signed entry binding target lineage, attempt, epoch, recovery branch and recovery point before effects. Keep the entry through interruption or takeover and link the report to it before reopening\n\n**Given** step 7\n**When** it runs\n**Then** protection and monitoring resume, DNS and certificates cut over, fresh synthetic and deployment credentials are handed to the production executor, its allowlist is re-provisioned, and both are recorded\n**And** Administrator or the deputy restores only the pre-incident ingress state recorded in the attempt, keeping user ingress closed before G2\n**And** the promotion stop stays set"
+verify = "Verify that it checks compatible releases, cross-module integrity, restored-release smokes, the SM-4 access outcomes, denial of every principal whose latest admission record is a revocation (at the gateway and through an asynchronous re-check), and new-credential success with old-credential failure at every surviving authority."
+covers = ["R2", "R6", "R12", "R14"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-12-verify-record-the-lost-window-and-reopen-service"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Preserve Memories erasure continuity through recovery"
+description = "Recovery to keep every erasure I was told had happened.\n\nAs a Memories tenant,\nI want recovery to keep every erasure I was told had happened,\nSo that my erased data or keys never come back after a restore.\n\n**Repo:** Hexalith.Platform, with Memories and EventStore · **Covers:** FR-9, AR-40 (Memories erasure continuity), AR-60 (Memories conformance) · **Prerequisites:** the Memories tombstone mirror and lineage protocol, tenant-key store, per-tenant principals, operator artifact and tombstone-mirror fence hook; qualification of the named Memories AD-9 adapter boundary and migration of remaining direct Redis coordination to Dapr (Memories with EventStore)\n\n**Acceptance Criteria:**\n\n**Given** a Memories erasure acknowledged before the failure, including one inside the RPO window\n**When** production is restored\n**Then** the tombstone is preserved, and neither the erased tenant nor its keys are resurrected\n\n**Given** Memories' Redis and FalkorDB projections and tenant-keyed coordination\n**When** restored\n**Then** they are rebuilt through authoritative replay, never from copies\n**And** a copied register is never treated as live authority\n\n**Given** unknown authority lineage\n**When** detected\n**Then** the recovery fails closed\n\n**Given** Memories partitions captured in backups\n**When** inspected\n**Then** they are protected by EventStore payload protection\n\n**Given** Memories' named AD-9 adapter exceptions (`memories-falkordb-graph`, `memories-redis-search-vector`, `memories-set-nx-preflight-dedup`) and its remaining transitional direct Redis coordination (`memories-redis-coordination`)\n**When** G2 conformance is evaluated on the exact release candidate\n**Then** a retained, release-bound Memories G2 conformance record (binding exact Memories source revision and package digests, Platform release ID, and verification run references) proves all four checks:\n1. **Declaration and exception audit:** the enrolled `hexalith.module-manifest.v2.json` declares only the three spine-adopted permanent AD-9 exceptions (`transitional: false`) or an exception carrying recorded Administrator acceptance in `ARCHITECTURE-SPINE.md` AD-9, and removes the transitional `memories-redis-coordination` entry;\n2. **Automated adapter-boundary containment proof:** Memories-owned automated architecture/dependency tests run against the exact candidate revision/packages prove that direct provider SDK references (`StackExchange.Redis`, FalkorDB client), native provider queries, and direct connection details exist strictly inside the three named adapter boundaries, with zero direct provider SDK usage or fallback in non-adapter application, domain, handler, or coordination code, and no custom or pluggable Dapr component wrapping a named exception;\n3. **Transitional Redis-to-Dapr migration:** all remaining direct Redis coordination has migrated to Dapr through declared logical roles with passing integration verification;\n4. **Hosted secret and component binding parity:** the rendered hosted composition and `deploy/dapr/openbao-secret-contract.yaml` bind direct Redis/FalkorDB connection credentials solely to the declared surfaces hosting the three named adapters, while every other Memories state, messaging, workflow, and secret operation routes through bound Dapr components\n**And** missing, stale, or mismatched conformance evidence refuses G2 opening in Story 8.19"
+verify = "Verify that the tombstone is preserved, and neither the erased tenant nor its keys are resurrected."
+covers = ["R2", "R10", "R17"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-13-preserve-memories-erasure-continuity-through-recovery"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Prove the deputy's recovery capability"
+description = "The deputy proven able to restore and reopen production on their own.\n\nAs Administrator,\nI want the deputy proven able to restore and reopen production on their own,\nSo that recovery doesn't depend on me being available.\n\n**Repo:** Administrator operations · **Covers:** FR-8, FR-9, AR-60 (deputy proof)\n\n**Acceptance Criteria:**\n\n**Given** the deputy named in Story 6.3\n**When** proven\n**Then** their key custody (unseal and recovery keys, decryption material) is independent of Administrator's and of the primary failure domain\n\n**Given** a rehearsal\n**When** the deputy runs the documented restore and reopen alone\n**Then** it succeeds under their own MFA identity, with no operations-repository write access and no dependency on GitHub\n\n**Given** the proof\n**When** recorded\n**Then** the deputy's hours start to count toward response coverage"
+verify = "Verify that their key custody (unseal and recovery keys, decryption material) is independent of Administrator's and of the primary failure domain."
+covers = ["R1", "R2", "R17"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-14-prove-the-deputy-s-recovery-capability"
+
+[[entry]]
+id = 15
+type = "story"
+title = "Operate the reduced-recovery state after a disaster restore"
+description = "Production after a verified disaster restore to run in a recorded reduced-recovery state until full recovery capability returns.\n\nAs Administrator,\nI want production after a verified disaster restore to run in a recorded reduced-recovery state until full recovery capability returns,\nSo that everyone knows the four-hour RTO is suspended and releases stay stopped.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-9, AR-44\n\n**Acceptance Criteria:**\n\n**Given** a verified disaster restore\n**When** it completes\n**Then** the DR attempt record becomes the working baseline, and production enters a recorded reduced-recovery state, which is not degraded production\n\n**Given** the reduced-recovery state\n**When** active\n**Then** user access may continue\n**And** incidents record the state, and no four-hour RTO is committed for a further failure that needs replacement capacity\n\n**Given** the promotion stop\n**When** in the reduced-recovery state\n**Then** it stays set until Administrator re-establishes staging under the policy from Story 8.2\n**And** no emergency release path exists, including for application security fixes\n\n**Given** new prepared capacity, a repeat drill recorded as a material change, and an Administrator record of return to G2 conditions\n**When** all three exist\n**Then** the reduced-recovery state ends"
+verify = "Verify that the DR attempt record becomes the working baseline, and production enters a recorded reduced-recovery state, which is not degraded production."
+covers = ["R2", "R14"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-15-operate-the-reduced-recovery-state-after-a-disaster-restore"
+
+[[entry]]
+id = 16
+type = "story"
+title = "Qualify in-place data restore and named retained-data recovery"
+description = "Production recovery-point restoration and the named retained-data release path qualified.\n\nAs Administrator or the recovery deputy,\nI want production recovery-point restoration and the named retained-data release path qualified,\nSo that incompatible releases can recover safely without pretending baseline redeploy or automatic rollback restores data.\n\n**Repo:** Hexalith.Platform (operations and recovery workflows) · **Covers:** FR-8, FR-9, NFR-1, AR-35, AR-42\n\n**Acceptance Criteria:**\n\n**Given** a usable production recovery point, retained artifacts and qualified Memories erasure continuity\n**When** Administrator or the deputy starts an in-place data restore on the production executor\n**Then** it takes a new epoch, keeps the promotion stop set, closes user ingress to executor and probe sources, removes application workloads while keeping data objects, and discards post-cut broker backlog, dead letters, consumer offsets and Scheduler jobs\n**And** it restores keys and data, runs the previous recovery hooks in dependency order, rotates credentials, reconciles admission and verifies readiness, smoke, integrity and access before any ingress state is restored\n**And** for standalone and named data restore, retain a signed recovery entry before effects. Bind target lineage, attempt, epoch, branch and point. Keep it through interruption or takeover and link its report before reopening\n\n**Given** an interrupted or failed in-place data restore\n**When** it is resumed\n**Then** it re-enters as a data restore from the same recorded point under a new epoch\n**And** exceeding its recorded maximum duration notifies Administrator and the deputy without aborting the recovery\n\n**Given** a candidate without valid compatibility evidence against the working baseline\n**When** its approved retained-data path is qualified\n**Then** the reusable in-place restore capability has been qualified after G1, and the candidate qualification binds the Story 5.9 staged rehearsal, named procedure, recovery-point requirements, retained artifacts, maximum duration and acceptance checks to the exact candidate and working baseline\n**And** it prepares no automatic rollback and grants no authority beyond one Administrator-approved attempt\n\n**Given** the named recovery rehearsal\n**When** a post-cut admission revocation and a Memories erasure are introduced\n**Then** both survive restoration, the lost window is reported and the NFR-3 access outcomes pass before the qualification is accepted\n\n**Given** the qualification is missing, stale, bound to another candidate or baseline, or any recovery check fails\n**When** an approved retained-data production attempt that relies on named recovery is evaluated\n**Then** it is refused before mutation\n\nThe candidate-specific qualification is checked when Stories 5.11 and 6.14 evaluate an attempt that relies on named recovery. Story 8.19 checks G2 using the independent Story 8.17 disaster-recovery drill and standing recovery controls."
+verify = "Verify that it takes a new epoch, keeps the promotion stop set, closes user ingress to executor and probe sources, removes application workloads while keeping data objects, and discards post-cut broker backlog, dead letters, consumer offsets and Scheduler jobs."
+covers = ["R1", "R2", "R4", "R8", "R12"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-16-qualify-in-place-data-restore-and-named-retained-data-recove"
+
+[[entry]]
+id = 17
+type = "story"
+title = "Run the isolated DR drill and prove RPO and RTO"
+description = "An isolated drill that proves production can be recovered within the RPO and RTO targets.\n\nAs Administrator,\nI want an isolated drill that proves production can be recovered within the RPO and RTO targets,\nSo that G2 rests on measured recovery, not intent.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-9, FR-10 (currency check), NFR-2, NFR-3 (restored copies), SM-6, SM-C2, SM-C3, AR-40 (DR evidence)\n\n**Currency prerequisite:** Story 6.23 has established working production and Story 6.14 has delivered the Story 9.2 evaluator. Integrate the drill caller in this story.\n\n**Acceptance Criteria:**\n\n**Given** a drill that assumes the primary server and storage are lost\n**When** it runs with the declared worst-case response\n**Then** it measures detection (the probe interval plus the measured probe-to-issue latency), response, capacity, transfer, replay at representative size, restore and validation\n**And** it proves an RPO of at most one hour and an outage-to-verified-service RTO of at most four hours\n\n**Given** substituted steps (fence against drill-scoped copies, Keycloak restored or generated from the realm contract with the export applied, DNS and certificate cutover, mirror copies)\n**When** used\n**Then** each records a measured or bounded duration that is added to the RTO\n**And** an unbounded substitution fails the RTO proof\n\n**Given** the drill environment\n**When** used\n**Then** it never mutates live production or shared authority, its restores are ephemeral and egress-denied, and its copies are destroyed with verification within a stated bound\n**And** a real DR entry aborts the drill and reclaims the capacity\n\n**Given** the drill's restored copies\n**When** staging users, workloads, credentials and automation attempt to reach them\n**Then** every attempt is denied, and the copies are handled as restricted production data\n\n**Given** the production backup prefixes created in this epic\n**When** staging credentials and automation try to list, read, write or delete them\n**Then** every attempt is denied and recorded, closing the deferred backup-prefix target from Story 7.6\n\n**Given** the drill record\n**When** stored\n**Then** it lists the recovered-data age, coverage status, full elapsed time, every substitution, every lost-window category, the grants to re-apply, the reduced-recovery state with the stop set, and denial of an admission revoked just before the failure, including a revocation lost before event export\n**And** the drill repeats monthly and after material storage, backup or recovery-mechanism changes\n\n**Given** the first isolated DR drill or a monthly repeat\n**When** the drill runs\n**Then** the control job observes the actual isolated drill deployment and infrastructure serving it against the applicable ratified inventory. It obtains fresh upstream evidence outside restored workloads with its own AD-7 identity. Record substitutions, unobserved and unavailable inputs under policy v1\n**And** the authorized drill target resolves the retained Story 4.9 inventory and independent coverage with a verified drill-scope mapping and qualified pairing. Missing evidence fails the currency check. Drill evidence carries no deployment publication authority\n**And** the signed result and reasons are retained with the drill evidence, binding the drill run, checked target, inventory, profile digests and substitutions\n**And** the currency result adds no production-attempt block and sets no promotion stop\n\n**Given** loss or unavailability of the management plane during the isolated drill\n**When** workload and management recovery are exercised\n**Then** qualified native access completes the required workload recovery, and Rancher recovery/re-registration is measured within the applicable recovery plan\n**And** old management/agent authority stays fenced, restored-role reconciliation and revoked-token denial pass, and every necessary management step or substitution is included in the RTO accounting."
+verify = "Verify that it measures detection (the probe interval plus the measured probe-to-issue latency), response, capacity, transfer, replay at representative size, restore and validation."
+covers = ["R2", "R3", "R5", "R6", "R10"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-17-run-the-isolated-dr-drill-and-prove-rpo-and-rto"
+
+[[entry]]
+id = 18
+type = "story"
+title = "Retain production telemetry off-site for incident analysis"
+description = "Production telemetry retained off the primary failure domain.\n\nAs Administrator,\nI want production telemetry retained off the primary failure domain,\nSo that incidents can be analysed even after losing the primary site.\n\n**Repo:** Hexalith.Platform · **Covers:** AR-45 (telemetry durability), AR-56\n\n**Acceptance Criteria:**\n\n**Given** the production telemetry sink\n**When** configured\n**Then** the telemetry needed for incident analysis ships off the primary failure domain with a declared minimum retention\n**And** production data is readable only by production principals"
+verify = "Verify that the telemetry needed for incident analysis ships off the primary failure domain with a declared minimum retention."
+covers = ["R15", "R16"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "8-18-retain-production-telemetry-off-site-for-incident-analysis"
+
+[[entry]]
+id = 19
+type = "story"
+title = "Open production to users (G2)"
+description = "Production opened to users only after every G2 condition is met, and in a controlled order.\n\nAs Administrator,\nI want production opened to users only after every G2 condition is met, and in a controlled order,\nSo that the first real users arrive at a recoverable, isolated and verified production.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-10, FR-11, SM-4, SM-6, AR-39 (G2)\n\n**Acceptance Criteria:**\n\n**Given** G2 evaluation\n**When** checked\n**Then** each of these is present:\n- a passed Story 8.17 DR drill, including Memories tombstone and key continuity;\n- Memories conformance (Story 8.13): the release-bound G2 conformance record proving both containment of the named AD-9 adapter boundaries (declaration audit, automated dependency/boundary-containment proof, no custom Dapr wrapper, hosted secret/component binding parity) and completed migration of transitional direct Redis coordination to Dapr;\n- SM-4 evidence, with the G1 grant's revocation record and denial check;\n- verified recovery access, capacity, deputy alert delivery and response coverage;\n- the reduced-recovery policy record;\n- telemetry durability\n\n**And** G2 does not open if any one is missing\n\nStory 8.16 supplies named recovery admission evidence for an applicable retained-data release attempt. G2 can open on a healthy working release with the required G2 evidence before such a candidate exists.\n\n**Given** the conditions are met\n**When** Administrator admits the first user\n**Then** SM-4 is re-verified on the live production realm with that user, and staging users and staging-issued tokens are proven rejected through public ingress\n\n**Given** the first-user SM-4 re-verification passes\n**When** further users are admitted\n**Then** each goes through the Administrator admission flow\n\n**Given** the first-user SM-4 re-verification fails\n**When** detected\n**Then** G2 aborts, and the admitted user is removed"
+verify = "Verify that each of these is present:."
+covers = ["R3", "R9"]
+after = ["7.8", "6.24"]
+hitl = false
+risk = "low"
+v6_key = "8-19-open-production-to-users-g2"

@@ -1,14 +1,19 @@
 ---
+ticket: 8
+status: "in-review"
+type: "feature"
+v6_key: "3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m"
+v6_source: "_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md"
+baseline_revision: "5e513e0f8802f371b9e91489afad5a33c1304e31"
+v6_record_status: "done"
 title: '3.8 slice 1: Connected McpCli execution gating and actor/surface refusal'
-type: 'feature'
 created: '2026-12-02'
-status: 'done'
 route: 'dispatch'
 baseline_commit: '5e513e0f8802f371b9e91489afad5a33c1304e31'
 story_key: '3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-3-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-3-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -127,4 +132,31 @@ Iteration 0 (2026-12-02): `blind-hunter` (11), `edge-case-hunter` (7), `verifica
 **Commands:**
 - `dotnet test` in `../mcpcli-story-3-8-slice-1` across `Core.Tests`, `Cli.Tests`, `Mcp.Tests`, `Manifest.Tests`, `Analyzers.Tests`, `Abstractions.Tests` -- expected: 0 failures, 0 warnings, `DependencyPolicyTests` and §G schema parity green.
 - `python3 -m unittest` on `tools/conformance-vectors/v1/test_loopback.py` and `tools/live-topology/test_live_runner.py` in `../mcpcli-story-3-8-slice-1` -- expected: 100% pass.
-- `git status` in `/home/administrator/projects/hexalith/platform` and `references/Hexalith.McpCli` -- expected: `references/*` clean; Platform holds only spec and `deferred-work.md`.
+- `git status` in `/home/administrator/projects/hexalith/platform` and `references/Hexalith.McpCli` -- expected: `references/*` clean; Platform holds only spec and `../../../deferred-work.md`.
+
+## v6 story contract
+
+As a developer or agent,
+I want CLI and stdio MCP invocations to execute permitted agent-eligible operations and refuse everything else,
+So that McpCli is a safe, consistent route to module operations.
+
+**Repo:** Hexalith.Platform, Hexalith.McpCli (owner review) · **Covers:** FR-12, AR-26, AR-46 · **Prerequisites:** EventStore original-actor and originating-surface attestation (for cross-module steps)
+
+**Acceptance Criteria:**
+
+**Given** an agent-eligible command or query the user is permitted to run
+**When** it is invoked through the CLI head and through the stdio MCP head
+**Then** it executes through the local gateway with the expected result
+
+**Given** a UI-only or confirmation-required operation, an operation of a disabled module, a mismatched contract, or an operation outside the user's permissions
+**When** it is invoked through either head
+**Then** it is refused, even for a user permitted to perform it elsewhere
+
+**Given** an actor or surface value supplied by a flag, an environment variable or a profile
+**When** an invocation runs
+**Then** McpCli refuses the value, and the gateway derives actor and surface from the authenticated token
+**And** a Contracts-declared actor property that differs from the token subject is rejected
+
+**Given** each client in the surface map
+**When** its tokens are used outside its class, directly or through one cross-module hop
+**Then** the call is denied, including a token carrying a confidential client's audience and an exchanged token replayed to an internal host

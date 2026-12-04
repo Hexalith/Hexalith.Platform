@@ -1,0 +1,167 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Decide the candidate and attachment policy"
+description = "One shared policy for candidate evidence and finite attachment holds."
+verify = "Verify that the published decision record requires the committed merge result for the exact head/base pair and the exact committed release revision for release decisions, with a fresh run for every new decision, including unchanged modules."
+covers = ["R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-1-decide-the-candidate-and-attachment-policy"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Define the test environment descriptor and result contract"
+description = "A versioned environment descriptor and result contract from the runner."
+verify = "Verify that the descriptor carries:."
+covers = ["R1", "R5", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-2-define-the-test-environment-descriptor-and-result-contract"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Make local composition resources run-scoped"
+description = "Every port, volume and shared resource of a composition to be scoped to its run."
+verify = "Verify that the fixed host ports 50001, 51005 and 51006 and the scheduler volume `hexalith-platform-dapr-scheduler` are allocated per run."
+covers = ["R3", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-3-make-local-composition-resources-run-scoped"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Provision a run-owned environment for a test suite"
+description = "`hexalith-module test` to provision a fresh run-owned environment for my suite and hand my tests its descriptor."
+verify = "Verify that the runner provisions a fresh run-owned environment from the module declaration and active checkout, waits for readiness under the rules from Story 1.8, then supplies the descriptor to the tests."
+covers = ["R1", "R5", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-4-provision-a-run-owned-environment-for-a-test-suite"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Apply outcome, retention and cleanup rules to local runs"
+description = "A passing run to clean up and a failing run to leave its environment for me."
+verify = "Verify that that outcome is recorded immediately."
+covers = ["R1", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Attach a run to a compatible environment"
+description = "To attach a test run to an existing compatible environment under a finite hold."
+verify = "Verify that the attachment is accepted and recorded with its hold deadline, shown with the environment."
+covers = ["R1", "R5", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-6-attach-a-run-to-a-compatible-environment"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Withdraw attached runs and keep failure retention"
+description = "Attached runs ended cleanly and honestly when their environment goes away."
+verify = "Verify that the run ends and is recorded as withdrawn: neither a pass nor a failure, and never valid integration evidence."
+covers = ["R1", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-7-withdraw-attached-runs-and-keep-failure-retention"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Run CI integration on disposable runners with guaranteed cleanup"
+description = "CI to run isolated tests first and then package-mode integration in a run-owned environment that always cleans up."
+verify = "Verify that isolated tests run first, without Platform or any domain server, followed by real-service integration through the runner in package mode as the blocking tier."
+covers = ["R1", "R2", "R4", "R10"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-8-run-ci-integration-on-disposable-runners-with-guaranteed-cle"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Migrate EventStore and Parties test fixtures to the environment descriptor"
+description = "My integration fixtures to consume the runner's descriptor."
+verify = "Verify that they read the descriptor from Story 2.2 and never start an AppHost."
+covers = ["R1", "R2", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-9-migrate-eventstore-and-parties-test-fixtures-to-the-environm"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Qualify the runner lifecycle on the reference composition"
+description = "The runner lifecycle proven by recorded scenarios on the reference composition."
+verify = "Verify that each of these is recorded with its expected ownership, retention, cleanup and leftover reporting:."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-10-qualify-the-runner-lifecycle-on-the-reference-composition"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Supervise attached runs and report the missing lifecycle producers"
+description = "The runner to own attached test work and report the full lifecycle record."
+verify = "Verify that the runner owns the attached child work and its per-attachment environment access."
+covers = ["R1", "R2", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-11-supervise-attached-runs-and-report-the-missing-lifecycle-pr"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Provision a run-owned workload-binding authority for disposable test environments"
+description = "A disposable test run to get its own workload-binding authority, enrolled for exactly that run's callers and tenant."
+verify = "Verify that a disposable Keycloak 26.6.4 with the workload-binding provider starts over HTTPS, configured only by a startup realm import, with no administrative user and no admin API call."
+covers = ["R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-12-provision-a-run-owned-workload-binding-authority-for-dispos"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Retire the historical tuple-replay lanes from Platform CI"
+description = "Platform tuple CI to run only the current-tuple lane on the candidate commit."
+verify = "Verify that only source resolution and the current-tuple lane execute, and the combined verdict fails closed unless both succeed."
+covers = ["R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-13-retire-the-historical-tuple-replay-lanes-from-platform-ci"
+
+[[entry]]
+id = 14
+type = "story"
+title = "Pin Builds and owner modules by released version"
+description = "Builds and owner modules pinned by released version, with package integrity taken from NuGet lock files."
+verify = "Verify that it records the Builds version and release tag only, matching `.config/dotnet-tools.json`."
+covers = ["R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "2-14-pin-builds-and-owner-modules-by-released-version"

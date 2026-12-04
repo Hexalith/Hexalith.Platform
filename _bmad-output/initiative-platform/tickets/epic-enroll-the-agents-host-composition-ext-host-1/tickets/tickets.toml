@@ -1,0 +1,23 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Declare Agents and its dependencies through the Platform schema"
+description = "The Agents DomainService and UI, and their dependencies, declared through the Platform declaration schema.\n\nAs an Agents developer,\nI want the Agents DomainService and UI, and their dependencies, declared through the Platform declaration schema,\nSo that Platform composes Agents like any other module.\n\n**Repo:** Hexalith.Agents (owner review), Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Agents owner-reviewed declaration and dependency contracts\n\n**Acceptance Criteria:**\n\n**Given** the Agents declaration\n**When** validated\n**Then** it declares the Agents DomainService and UI together with EventStore, Conversations, Parties and Tenants, the provider and safety adapters, Dapr Workflow with scoped WorkflowAccessPolicies, and its secrets, health, identity and telemetry needs\n\n**Given** Agents' AppHost, Aspire and ServiceDefaults projects\n**When** this story lands\n**Then** they are frozen, and inventoried for retirement"
+verify = "Verify that it declares the Agents DomainService and UI together with EventStore, Conversations, Parties and Tenants, the provider and safety adapters, Dapr Workflow with scoped WorkflowAccessPolicies, and its secrets, health, identity and telemetry needs."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "12-1-declare-agents-and-its-dependencies-through-the-platform-sch"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Compose Agents from a clean checkout and pass the EXT-HOST-1 verification"
+description = "Platform to compose Agents from a clean checkout with no Agents-owned hosting.\n\nAs an Agents developer,\nI want Platform to compose Agents from a clean checkout with no Agents-owned hosting,\nSo that EXT-HOST-1 moves from Committed to Available.\n\n**Repo:** Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Story 12.1 and the installed prerequisites for the accepted OQ-5.4-1 target set\n\n**Acceptance Criteria:**\n\n**Given** a clean checkout\n**When** Platform's Aspire model composes Agents\n**Then** it starts with no Agents-owned AppHost, Aspire or ServiceDefaults and passes the register-pinned Full verification route\n\n**Given** the accepted exact target set and installed cohort prerequisites\n**When** the register-pinned owner compatibility command records a complete passing OQ-5.4-1 joint run and the Agents register owner accepts its evidence\n**Then** the register moves `EXT-HOST-1` and `EXT-SECRETS-1` together from `Committed` to `Available`, making the accepted host eligible for Agents Story 5.6 once that story's other exact dependencies and compatibility commands also pass\n\nThe cohort requires a Committed `EXT-PROTECTION-1` record, a Full host verifier\nwith a passing route and pinned profile, and the required installed inputs and\ntrust anchors. It uses one attempt per accepted target set, binding the accepted\ncommits, profiles, configuration, plan and trust anchors. It runs the protection\nowner command, standalone secrets cases, host composition with consuming seams\nreturning `DependencyNotAvailable`, and mutual S3/S4/v23 and H3/H4/v21/v23 cases\nin that order. Retain the attempt evidence and recovery journals. An incomplete\nor failed run leaves both records non-Available and consuming seams fail closed.\nLocal scaffold and component results serve as diagnostic evidence. The consuming\nlaunch-readiness gate and `RQ-1` collect Level 5 evidence after availability.\n[Register and approved cohort](https://github.com/Hexalith/Hexalith.Agents/blob/a6964ff2e378e46131ec87a32c0beff7f02db335/_bmad-output/planning-artifacts/external-dependency-register.md#oq-541--bounded-owner-qualification-cohort) · [Platform verification modes](../../../../../docs/ext-host-1-agents-composition.md#verification-modes)"
+verify = "Verify that it starts with no Agents-owned AppHost, Aspire or ServiceDefaults and passes the register-pinned Full verification route."
+covers = ["R1"]
+after = [1]
+hitl = false
+risk = "low"
+v6_key = "12-2-compose-agents-from-a-clean-checkout-and-pass-the-ext-host-1"

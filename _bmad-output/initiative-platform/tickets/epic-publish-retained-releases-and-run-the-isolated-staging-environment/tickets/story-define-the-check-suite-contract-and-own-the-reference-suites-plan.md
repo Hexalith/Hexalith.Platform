@@ -1,10 +1,15 @@
 ---
+ticket: 11
+status: "in-progress"
+type: "feature"
+v6_key: "4-11-define-the-check-suite-contract-and-own-the-reference-suites"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-11-define-the-check-suite-contract-and-own-the-reference-suites.md"
+baseline_revision: "e39d59b9e7f93c5880eff423e24b8a0f274560ed"
+v6_record_status: "done"
 title: 'Define the check-suite contract and own the reference suites'
-type: 'feature'
 epic: 4
 story: 11
 created: '2026-10-22'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 story_key: '4-11-define-the-check-suite-contract-and-own-the-reference-suites'
@@ -12,7 +17,7 @@ baseline_commit: 'e39d59b9e7f93c5880eff423e24b8a0f274560ed'
 builds_baseline_commit: '2210aaaf54c779b8763dbf1e8767bdc1b422bc6d'
 story_completion: 'incomplete-until-tenants-coverage-resolved'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -63,7 +68,7 @@ Platform-owned sources inherit owner `@jpiquot` from `.github/CODEOWNERS`. Prese
 - [x] Platform `checks/reference/{registry.json,suites/*.json,runner.py,parties.py,eventstore.py,tenants.py,memories.py,mcpcli.py}` — implement compatible checks and mappings using source-defined endpoints. Represent incompatible flows as blocked; separate package validity from publication eligibility.
 - [x] Builds `test/Hexalith.Builds.Evidence.Tests/CheckSuites/` and `test/fixtures/check-suites/`; Platform `checks/reference/test_reference_suites.py` — test the matrix, tampering, CLI refusals, token exclusion and controlled-endpoint runner outcomes.
 - [x] Platform `checks/reference/README.md` — document packaging/validation, source inventory, limits and Story 4.12's prepublication validation handoff.
-- [x] `_bmad-output/implementation-artifacts/deferred-work.md` — append Tenants prerequisite: owner Platform `@jpiquot`, Tenants/EventStore review; synthetic lifecycle authorization, positive admin coverage decision, safe tenant-read admission. Resolved mappings and hosted evidence gate 4.11 completion.
+- [x] `_bmad-output/initiative-platform/deferred-work.md` — append Tenants prerequisite: owner Platform `@jpiquot`, Tenants/EventStore review; synthetic lifecycle authorization, positive admin coverage decision, safe tenant-read admission. Resolved mappings and hosted evidence gate 4.11 completion.
 
 **Acceptance Criteria:**
 - Given a package, when independently validated, then executable bytes and declared checks match its digest.
@@ -121,4 +126,34 @@ All patch findings are resolved and covered by the final checks. The two low-sev
 - Builds: `dotnet test/Hexalith.Builds.Evidence.Tests/bin/Debug/net10.0/Hexalith.Builds.Evidence.Tests.dll` — 178 passed, zero failed/skipped. Direct xUnit execution avoids the repository's `dotnet test` MTP/VSTest incompatibility without weakening build gates.
 - Platform: `python3 -m unittest discover -v -s checks/reference -p 'test_*.py'` and the same command with `python3 -O` — 23 passed in each mode, using controlled endpoints and no hosted credentials.
 - Fresh package/validate runs passed for all five reference suites. Registry coverage returned exit 6 and exactly `HXS006`, retaining the three Tenants publication blockers.
-- Final logs, commands, source hashes and package reports are retained in `evidence/4-11/verification-final.json` and `evidence/4-11/reference-package-validation-final.json`. Hosted execution follows later. Sprint Story 4.11 stays `in-progress`.
+- Final logs, commands, source hashes and package reports are retained in `../../../../implementation-artifacts/evidence/4-11/verification-final.json` and `../../../../implementation-artifacts/evidence/4-11/reference-package-validation-final.json`. Hosted execution follows later. Sprint Story 4.11 stays `in-progress`.
+
+## v6 story contract
+
+As a module owner,
+I want one contract for invoking E2E and smoke suites, with explicit Platform ownership of the reference-composition suites,
+So that checks run identically on staging and production executors and no required reference flow is left ownerless.
+
+**Repo:** Hexalith.Builds (contract), Hexalith.Platform (reference suites) · **Covers:** FR-6, FR-7, AR-21 (check-suite contract, before the first staging deployment)
+
+**Acceptance Criteria:**
+
+**Given** a check suite
+**When** it is packaged
+**Then** it has an immutable digest, stable check IDs, a declared surface for each check and a declared cadence for smoke checks
+
+**Given** the invocation contract
+**When** published
+**Then** it specifies that a suite runs in the executor's module-code sandbox and receives only the declared verification endpoint and short-lived synthetic-client tokens
+**And** the staging executor enforces this in Story 4.20
+
+**Given** each check result
+**When** reported
+**Then** it records passed, failed, skipped, timed out or incomplete, together with the served release identity, the suite digest, the profile digest and the configuration digest
+**And** a timeout counts as a failure
+
+**Given** the reference composition and McpCli
+**When** this story completes
+**Then** Platform records the accountable owner and source location for each non-empty critical-flow suite and each production-safe smoke suite required for Parties, EventStore, Tenants, Memories and McpCli
+**And** every mapped check is packaged through this contract and passes its schema validation before the first reference release is published
+**And** an absent owner, empty suite or unresolved flow-to-check mapping blocks publication

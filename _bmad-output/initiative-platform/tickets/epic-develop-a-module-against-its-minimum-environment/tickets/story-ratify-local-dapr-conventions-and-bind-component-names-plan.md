@@ -1,15 +1,20 @@
 ---
+ticket: 7
+status: "done"
+type: "feature"
+v6_key: "1-7-ratify-local-dapr-conventions-and-bind-component-names"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md"
+baseline_revision: "c3af1f2c9e7b0d1b003a1bd5978545f664e38167"
+v6_record_status: "done"
 title: '1.7 Ratify local Dapr conventions and bind component names'
-type: 'feature'
 epic: 1
 story: 7
 created: '2026-10-15'
-status: 'done'
 baseline_commit: 'c3af1f2c9e7b0d1b003a1bd5978545f664e38167'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -50,7 +55,7 @@ Record `Hexalith.EventStore.Aspire`, `Hexalith.EventStore.ServiceDefaults` and t
 ## Tasks & Acceptance
 
 **Execution:**
-- [x] `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`, `docs/platform-apphost-form.md` — use the architecture workflow to record convention, canonical package ownership, binding rules and helper gate.
+- [x] `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`, `docs/platform-apphost-form.md` — use the architecture workflow to record convention, canonical package ownership, binding rules and helper gate.
 - [x] `references/Hexalith.Builds/{schemas/hexalith.module-manifest.v2.json,src/libraries/Hexalith.Builds.Tooling/Manifest/PlatformManifestValidator.cs}`, `references/{Hexalith.EventStore,Hexalith.Memories,Hexalith.Tenants}/module/hexalith.module-manifest.v2.json` — add optional v2 scopes, subscription bindings and HTTP invocation rules with accurate owner data; preserve v1 compatibility and atomic diagnostics.
 - [x] `src/Hexalith.Platform.Composition/{PlatformDaprBindings.cs,PlatformAppModel.cs,PlatformLocalProfile.cs,PlatformServerBindings.cs}`, `DaprComponents/reference/` — resolve capabilities once; render names, scopes, per-receiver ACLs and subscriptions; bind actual owner configuration keys.
 - [x] `DaprSelfHostedMtls.cs`, `src/Hexalith.Platform.Composition/PlatformDaprEndpointSubscriber.cs`, `apphost.cs` — integrate authenticated local control plane for projects/containers and signed plans, using catalog pins and existing lifecycle ownership.
@@ -79,7 +84,7 @@ The architecture workflow and required independent reviews passed. Owner changes
 - Scoped architecture rechecks passed for physical-topic/dead-letter semantics and duplicate physical subscription identity. Negative cases cover invalid aliases, self-loops, wildcard targets and ambiguous targets.
 - Parent matrix audit: added configuration-key and recovery-class conflict cases to the invalid-binding theory; all 12 cases passed with source/field diagnostics and null declarations. This final addition changes tests only.
 - Live fixture: retained separate port-conflict and CLI transport-option failures. The passing fixture uses direct pinned `daprd` with an explicitly recorded fixture-only Sentry port adaptation; it does not exercise CLI launch. Actual generated CLI assertions and the refreshed real Builds source smoke remain separate evidence.
-- A concrete projection publication returned 204 but no wildcard subscriber callback appeared within two seconds. Preserved the established owner pattern and recorded the existing Redis provider limitation in `deferred-work.md`; projection wildcard delivery is not claimed.
+- A concrete projection publication returned 204 but no wildcard subscriber callback appeared within two seconds. Preserved the established owner pattern and recorded the existing Redis provider limitation in `../../../deferred-work.md`; projection wildcard delivery is not claimed.
 
 ### Independent review triage (2026-10-15)
 
@@ -173,13 +178,13 @@ The sole new Story 1.7 patch is the actual Memories host HTTP assertion. Default
 - Run `python3 scripts/test-reference-module-declarations.py` and `eng/verify-agents-host.sh --mode LocalScaffold`.
 - Extend the existing gated Docker/Dapr source smokes to prove permitted invocation, denied caller, declarative delivery and teardown. Inspect package graph/security with verified fixtures; do not claim live package qualification while release/image prerequisites are absent.
 
-Final post-review evidence (2026-10-15): Platform 134 total / 129 passed / 5 gated skips / zero failures; Builds affected classes 145 passed; EventStore Aspire 12 and Server 19 passed; helper gate 6 and historical Timesheets preparation 31 passed; 41 declaration checks passed. The final direct pinned-runtime security fixture passed 1/1, including all seven negative ACL checks, all four established Timesheets POST operations, scoped ingestion/dead-letter delivery and cleanup. The final real six-server Builds source smoke passed 1/1 in 101.015 s including declared readiness, owned teardown and workspace/scheduler-data removal. Solution/test-project builds, LocalScaffold, architecture lint, Python compilation and scoped whitespace checks passed. Earlier owner regressions and technical/file-entry smokes remain explicitly historical. See [retained commands, failed attempts, raw evidence and qualification limits](evidence/story-1-7/verification.md).
+Final post-review evidence (2026-10-15): Platform 134 total / 129 passed / 5 gated skips / zero failures; Builds affected classes 145 passed; EventStore Aspire 12 and Server 19 passed; helper gate 6 and historical Timesheets preparation 31 passed; 41 declaration checks passed. The final direct pinned-runtime security fixture passed 1/1, including all seven negative ACL checks, all four established Timesheets POST operations, scoped ingestion/dead-letter delivery and cleanup. The final real six-server Builds source smoke passed 1/1 in 101.015 s including declared readiness, owned teardown and workspace/scheduler-data removal. Solution/test-project builds, LocalScaffold, architecture lint, Python compilation and scoped whitespace checks passed. Earlier owner regressions and technical/file-entry smokes remain explicitly historical. See [retained commands, failed attempts, raw evidence and qualification limits](../../../../implementation-artifacts/evidence/story-1-7/verification.md).
 
-Review-patch evidence (2026-10-16): all four verification gaps below are covered. The focused matrix passed 12/12; the full Platform suite passed 142 total / 137 passed / five gated skips / zero failures. Solution/test-project Debug builds, 41 declaration checks, six helper-gate tests, LocalScaffold and architecture lint passed. These additions verify generated models, rendered environments and actual toolkit CLI resources without starting them; previous live enforcement/delivery and owner regression evidence remains historical. See [commands, logs and scope](evidence/story-1-7/review-patches-2026-10-16/verification.md).
+Review-patch evidence (2026-10-16): all four verification gaps below are covered. The focused matrix passed 12/12; the full Platform suite passed 142 total / 137 passed / five gated skips / zero failures. Solution/test-project Debug builds, 41 declaration checks, six helper-gate tests, LocalScaffold and architecture lint passed. These additions verify generated models, rendered environments and actual toolkit CLI resources without starting them; previous live enforcement/delivery and owner regression evidence remains historical. See [commands, logs and scope](../../../../implementation-artifacts/evidence/story-1-7/review-patches-2026-10-16/verification.md).
 
 ### Review Findings
 
-Final resumed verification (2026-10-16): Platform 148 total / 143 passed / five gated skips / zero failures; Builds 145, EventStore Aspire 12, EventStore Server 19 and the source-mapped Memories HTTP host seven passed. The fresh direct-runtime fixture passed, as did the technical signed source run (44.488 s) and final six-server signed source run (119.514 s), including readiness, owned teardown and workspace removal. All six selected owner prebuilds passed. Earlier startup attempts failed at varying resources and are retained; the successful warm retries do not qualify reliable cold startup. The new Memories verification gap is fixed, all 16 final review findings are triaged, and five new independent secrets follow-ups are deferred. See [current evidence, exact commands, retained failures and diagnostic boundaries](evidence/story-1-7/resumed-20261016T074246Z/verification.md).
+Final resumed verification (2026-10-16): Platform 148 total / 143 passed / five gated skips / zero failures; Builds 145, EventStore Aspire 12, EventStore Server 19 and the source-mapped Memories HTTP host seven passed. The fresh direct-runtime fixture passed, as did the technical signed source run (44.488 s) and final six-server signed source run (119.514 s), including readiness, owned teardown and workspace removal. All six selected owner prebuilds passed. Earlier startup attempts failed at varying resources and are retained; the successful warm retries do not qualify reliable cold startup. The new Memories verification gap is fixed, all 16 final review findings are triaged, and five new independent secrets follow-ups are deferred. See [current evidence, exact commands, retained failures and diagnostic boundaries](../../../../implementation-artifacts/evidence/story-1-7/resumed-20261016T074246Z/verification.md).
 
 Code review 2026-10-15 of `c3af1f2..cb122dd` (layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor; none failed).
 
@@ -209,7 +214,7 @@ Code review 2026-10-15 of `c3af1f2..cb122dd` (layers: Blind Hunter, Edge Case Hu
 
 - [x] [Review][Decision] (resolved 1a: kept wildcard; live fixture now records an unlisted POST under `/api/v1/commands/*` as `unlistedPostUnderCommandsWildcard`, unit assertions already pin the shape; run the gated fixture to read the result) Parent ACL operation is rewritten to `<parent>/*` when a descendant is declared, so the parent's verbs apply to every unlisted descendant (medium) [src/Hexalith.Platform.Composition/PlatformDaprBindings.cs:172] — Never broaden grants. Live fixture only denies `GET /api/v1/commands/unlisted`; no test probes an unlisted POST under the wildcard. Options: (a) keep and add a live/unit probe of an unlisted POST; (b) emit exact parent plus explicit descendants without the wildcard fallback; (c) accept and record in the spec.
 - [x] [Review][Decision] (resolved 2a: `verify-agents-host.sh` now runs both suites by name) Python suites `eng/test_verify_platform_pins.py` and `eng/test_local_dapr_security_cleanup.py` run on no normal verification path (low) [eng/verify-agents-host.sh:33] — choose where they are gated (extend `verify-agents-host.sh`, a new `eng/verify-platform.*` entry, or leave manual).
-- [x] [Review][Defer] Real Dapr ACL matching (200/403 per verb and path) is verified only by live tests that skip without `HEXALITH_PLATFORM_BUILDS_LIVE_SMOKE=1`/`HEXALITH_DAPR_HOME` — deferred: needs Docker + Dapr runtime; manual evidence exists under `evidence/story-1-7`.
+- [x] [Review][Defer] Real Dapr ACL matching (200/403 per verb and path) is verified only by live tests that skip without `HEXALITH_PLATFORM_BUILDS_LIVE_SMOKE=1`/`HEXALITH_DAPR_HOME` — deferred: needs Docker + Dapr runtime; manual evidence exists under `../../../../implementation-artifacts/evidence/story-1-7`.
 - [x] [Review][Defer] Live fixture records `projection-observation.json` (`callbackObserved`) but never asserts it, and declarative mode removes all programmatic `[Topic]` discovery — deferred: known Redis wildcard limitation already in the ledger; unverified medium, settle by asserting the callback on a non-wildcard topic.
 - [x] [Review][Defer] Live evidence uses direct `daprd` processes and stub apps, not the Platform-composed Aspire sidecars (medium, unverified) — deferred: disclosed in spec notes; settle by running the signed Builds source smoke with invocation assertions.
 
@@ -225,3 +230,32 @@ Code review 2026-10-15 of `c3af1f2..cb122dd` (layers: Blind Hunter, Edge Case Hu
 - `.yaml` files containing JSON (false): JSON is valid YAML.
 - Aspire helper no longer used by Platform, component names as table literals, disabled receiver yields no subscription (low/informational): spec-compliant or process-only.
 - Duplicate-delivery risk if owner ignores `Dapr__DeclarativeSubscriptions` (maybe-false, would be low).
+
+## v6 story contract
+
+As a module developer,
+I want Platform to own local Dapr wiring (mTLS, access control, component names and subscriptions),
+So that my module stops carrying Dapr plumbing and behaves the same in every composition.
+
+**Repo:** Hexalith.Platform, consulting EventStore and Commons · **Covers:** AR-10, AR-54, AR-49 (refusing new hosting helpers)
+
+**Acceptance Criteria:**
+
+**Given** a local composition
+**When** the Dapr sidecars start
+**Then** local mTLS, a per-receiver access-control policy and scoped components follow the ratified convention
+**And** the convention is recorded in the architecture through the architecture workflow
+
+**Given** a declared Dapr capability
+**When** Platform renders the components
+**Then** Platform assigns the component name and passes it through the configuration key the declaration names
+**And** no module needs a literal component name inside a Platform composition
+
+**Given** declared topics
+**When** composed
+**Then** Platform renders declarative Subscription objects with the bound component name and the dead-letter policy
+
+**Given** the canonical ServiceDefaults and Aspire Dapr package set
+**When** it is recorded in the spine
+**Then** hosting helpers built on that set are accepted
+**And** until it is recorded, new hosting helpers are refused

@@ -1,15 +1,20 @@
 ---
+ticket: 12
+status: "done"
+type: "feature"
+v6_key: "1-12-adopt-parties-as-the-reference-domain-module"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-12-adopt-parties-as-the-reference-domain-module.md"
+baseline_revision: "3d51fed1f3d99acf36ef690f150136593298bd95"
+v6_record_status: "done"
 title: '1.12 Adopt Parties as the reference domain module'
-type: 'feature'
 epic: 1
 story: 12
 created: '2026-10-20'
-status: 'done'
 baseline_commit: '3d51fed1f3d99acf36ef690f150136593298bd95'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -70,7 +75,7 @@ Aliases: `P = references/Hexalith.Parties`, `C = src/Hexalith.Platform.Compositi
 
 Code review 2026-10-22 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) of the story change set: Platform `3d51fed..e9a142d`, Parties `3608e121..35d891d` (story-commit files), Tenants `fc2d482..9a94131` (manifest). Each finding was rechecked at current HEAD (Platform `52e637d`, Parties gitlink `9cfeb6c6`); line references are HEAD lines.
 
-- [x] [Review][Decision] Live proof is bound to unreachable pre-rebase revisions — The edit/clean/Platform-smoke runs record Parties `e935bb59`/`7ec755a6`/`fedbb9ec` and Platform `89a20036`, none of which exist in any repository. The pinned `35d891d` adds runtime deltas after that proof (security constructor overloads `8559c267`; upstream projection change `32fa72e2`), and only builds, model tests and joint validation ran post-rebase. AC4 asks for an SM-2 record with source revision. Options: annotate the evidence as unreachable candidates and list the deltas; rerun the live proof at current pins; or leave it to the Epic 3 SM-2 collection. **Decision 2026-10-22:** annotate the unavailable candidates and enumerate both runtime deltas. The later published-source SM-2 run uses tool 4.35.0 and remains separate from this required 4.34.0 combination; no current-pin live rerun is claimed. See `evidence/1-12/README.md#live-proof-revision-limitation` and `review-follow-up.json`.
+- [x] [Review][Decision] Live proof is bound to unreachable pre-rebase revisions — The edit/clean/Platform-smoke runs record Parties `e935bb59`/`7ec755a6`/`fedbb9ec` and Platform `89a20036`, none of which exist in any repository. The pinned `35d891d` adds runtime deltas after that proof (security constructor overloads `8559c267`; upstream projection change `32fa72e2`), and only builds, model tests and joint validation ran post-rebase. AC4 asks for an SM-2 record with source revision. Options: annotate the evidence as unreachable candidates and list the deltas; rerun the live proof at current pins; or leave it to the Epic 3 SM-2 collection. **Decision 2026-10-22:** annotate the unavailable candidates and enumerate both runtime deltas. The later published-source SM-2 run uses tool 4.35.0 and remains separate from this required 4.34.0 combination; no current-pin live rerun is claimed. See `../../../../implementation-artifacts/evidence/1-12/README.md#live-proof-revision-limitation` and `review-follow-up.json`.
 - [x] [Review][Patch] Getting-started default path contradicts itself after Step 1: Docker/dashboard readiness, Memories "optional with `EnableMemoriesSearch=true`", Keycloak token from the `security` resource [references/Hexalith.Parties/docs/getting-started.md:70]
 - [x] [Review][Patch] No ComposeRun test binds the Parties JWT settings to the run key; dropping `parties/domain` from the signing loop passes every test [tests/Hexalith.Platform.Composition.Tests/PartiesAdoptionTests.cs:66]
 - [x] [Review][Patch] `docs/ci.md` says the `platform-declaration` job needs no submodules and omits its `hexalith-module validate` step [references/Hexalith.Parties/docs/ci.md:241]
@@ -121,15 +126,15 @@ The user approved the reviewed local changes and upstream integration. Both comp
 
 - 2026-10-20: User approved this spec and continued implementation. Build step 3 requires sequential execution with no pushes or remote version-control operations. Prepare and verify local changes first; upstream integration remains an orchestrator follow-through after review. Preserve all concurrent changes outside this story, including other specs and recovery/Works work.
 
-- 2026-10-20 coordinator audit: local Parties integration is `ae00820347b87483cc90538012c27464375ad9a1` with Platform support P1 and Tenants `9a94131a26d0c5d80d5540706e267ee123d54b68`. Independent own-workspace breakpoint/edit/clean proof and live Platform proof `89a20036053fb4dfbcc7478b884a8d953898de5c` passed; all exact runs were removed. The final audit restores existing CLR constructor signatures and corrects onboarding; six configured-DI binding cases pass. Normal composition build passes; the broad 210-case run has 11 unchanged snapshot/fixture/content-root failures and seven opt-in skips, recorded separately. Focused adoption 3, receiver 5, seed 4, onboarding 1 and security 250 cases pass. Matrix coverage is recorded in `evidence/1-12/matrix-audit.json`. Owner review and upstream integration remain an explicit incomplete gate; step 3 permitted no remote VCS operations.
+- 2026-10-20 coordinator audit: local Parties integration is `ae00820347b87483cc90538012c27464375ad9a1` with Platform support P1 and Tenants `9a94131a26d0c5d80d5540706e267ee123d54b68`. Independent own-workspace breakpoint/edit/clean proof and live Platform proof `89a20036053fb4dfbcc7478b884a8d953898de5c` passed; all exact runs were removed. The final audit restores existing CLR constructor signatures and corrects onboarding; six configured-DI binding cases pass. Normal composition build passes; the broad 210-case run has 11 unchanged snapshot/fixture/content-root failures and seven opt-in skips, recorded separately. Focused adoption 3, receiver 5, seed 4, onboarding 1 and security 250 cases pass. Matrix coverage is recorded in `../../../../implementation-artifacts/evidence/1-12/matrix-audit.json`. Owner review and upstream integration remain an explicit incomplete gate; step 3 permitted no remote VCS operations.
 
 - 2026-10-20 final review: all three review layers completed and every finding is triaged below. Owner candidate `895e04c4a5cc46faab0ac2d780aeff6de4e9f777` includes every accepted patch; coordinator checks pass (250 security, 15 host/configuration, three adoption, five renderer, three cache cases, reference matrix and joint validation). Four pre-existing broad-test problems are appended to the deferred-work ledger. Local owner integration and final parent pin are prepared. Status stays `in-review` because the approved frozen constraint requires module-owner approval and upstream integration for completion; neither has been inferred from the earlier spec approval. The build workflow prohibits automatic push.
 
-- 2026-10-20 upstream completion: the user explicitly approved the reviewed owner changes and authorized pushing Parties, then Platform. The four approved Parties commits were rebased onto upstream `32fa72e2cb223d7f8554d3a5439fa6e15212ec26` with a byte-identical patch, yielding published `35d891d202a87fd4f494f2cadd26c277df44b84a`. Platform adoption `e9a142dc5c56cdb3c187f5eec0d3b3a7178a0058` pins that reachable upstream commit while Parties retains P1 and Tenants. Both remote main heads were verified. Post-rebase builds and all seven integration checks pass, including 15 host/configuration, 14 upstream projection, five renderer and three adoption cases. Approval, revisions, ordering and patch equivalence are recorded in `evidence/1-12/upstream-integration.json`. The integration gate is satisfied; the spec is done, sprint tracking remains review per the build workflow, and the four pre-existing test problems remain deferred.
+- 2026-10-20 upstream completion: the user explicitly approved the reviewed owner changes and authorized pushing Parties, then Platform. The four approved Parties commits were rebased onto upstream `32fa72e2cb223d7f8554d3a5439fa6e15212ec26` with a byte-identical patch, yielding published `35d891d202a87fd4f494f2cadd26c277df44b84a`. Platform adoption `e9a142dc5c56cdb3c187f5eec0d3b3a7178a0058` pins that reachable upstream commit while Parties retains P1 and Tenants. Both remote main heads were verified. Post-rebase builds and all seven integration checks pass, including 15 host/configuration, 14 upstream projection, five renderer and three adoption cases. Approval, revisions, ordering and patch equivalence are recorded in `../../../../implementation-artifacts/evidence/1-12/upstream-integration.json`. The integration gate is satisfied; the spec is done, sprint tracking remains review per the build workflow, and the four pre-existing test problems remain deferred.
 
-- 2026-10-22 review remediation: closed all twelve remaining patch findings with renderer diagnostics/negative cases, signed-run and rendered-ACL assertions, distinct readiness/read-model component bindings, corrected onboarding/CI/renderer-authority documentation, stable pinned prerequisites links and a bounded CI job. Parties Release and Platform Debug builds pass with zero warnings/errors; four adoption, 28 health/topology, 15 sample-onboarding and six renderer cases pass, as do the pinned 4.34.0 joint validation and reference ACL matrix. `evidence/1-12/review-follow-up.json` records current-run starting revisions, exact changed paths, object availability and check outputs. The evidence decision annotates unavailable candidates and both post-proof runtime deltas; the later 4.35.0 SM-2 evidence is explicitly separate. No live 4.34.0 rerun, remote VCS operation or nested initialization occurred. These new local owner changes still require review and upstream integration under the frozen constraint; historical approval/integration records remain historical.
+- 2026-10-22 review remediation: closed all twelve remaining patch findings with renderer diagnostics/negative cases, signed-run and rendered-ACL assertions, distinct readiness/read-model component bindings, corrected onboarding/CI/renderer-authority documentation, stable pinned prerequisites links and a bounded CI job. Parties Release and Platform Debug builds pass with zero warnings/errors; four adoption, 28 health/topology, 15 sample-onboarding and six renderer cases pass, as do the pinned 4.34.0 joint validation and reference ACL matrix. `../../../../implementation-artifacts/evidence/1-12/review-follow-up.json` records current-run starting revisions, exact changed paths, object availability and check outputs. The evidence decision annotates unavailable candidates and both post-proof runtime deltas; the later 4.35.0 SM-2 evidence is explicitly separate. No live 4.34.0 rerun, remote VCS operation or nested initialization occurred. These new local owner changes still require review and upstream integration under the frozen constraint; historical approval/integration records remain historical.
 
-- 2026-10-22 approved follow-up integration: the user replied `yes` to approval of Parties `8195ba9f9f1ea12420eaae42c4febca8545d2ce2` and Platform `95a634168e715fa2f99cee6b89d29c261973bc63`. Newer Parties upstream `969669b42bfa596e31c0633663fb7a515cedf3c8` was merged without changing the approved patch (stable patch ID `beba790e93bd2e2fd4a040185b34a60d2933481d`), preserving the already-published Platform gitlink identity. Published Parties `45c033ced0cbdf3edfec12bba427361e2abe6b95` contains both histories. All ten post-merge checks and 53 focused cases pass. The final Platform pin and completion records preserve the concurrent Story 5.4 commit. Evidence, approval, canonical revisions, merge tree and commands are in `evidence/1-12/approved-integration.json`; the separate historical live-proof limitation remains accepted and explicit. The spec and sprint story are done after owner approval and upstream integration.
+- 2026-10-22 approved follow-up integration: the user replied `yes` to approval of Parties `8195ba9f9f1ea12420eaae42c4febca8545d2ce2` and Platform `95a634168e715fa2f99cee6b89d29c261973bc63`. Newer Parties upstream `969669b42bfa596e31c0633663fb7a515cedf3c8` was merged without changing the approved patch (stable patch ID `beba790e93bd2e2fd4a040185b34a60d2933481d`), preserving the already-published Platform gitlink identity. Published Parties `45c033ced0cbdf3edfec12bba427361e2abe6b95` contains both histories. All ten post-merge checks and 53 focused cases pass. The final Platform pin and completion records preserve the concurrent Story 5.4 commit. Evidence, approval, canonical revisions, merge tree and commands are in `../../../../implementation-artifacts/evidence/1-12/approved-integration.json`; the separate historical live-proof limitation remains accepted and explicit. The spec and sprint story are done after owner approval and upstream integration.
 
 ## Spec Change Log
 
@@ -172,3 +177,33 @@ The two accepted findings are independent direct documentation corrections, add 
 ## Verification
 
 Run ACL checks, owner test projects individually, and composition tests. In the clone run `dotnet tool restore`, then `dotnet tool run hexalith-module -- debug --manifest module/hexalith.module-manifest.v2.json`; attach to the service child PID. Break in `MvpComplianceWarningMiddleware.InvokeAsync` on `/ready`; edit `MvpComplianceWarning.Message` reversibly. Record any untagged Platform warning. Finish with exact-run `down` and nested-reference checks.
+
+## v6 story contract
+
+As the Parties developer,
+I want to run and debug Parties from its own workspace with Platform as a direct submodule,
+So that I work against real EventStore, Tenants and Memories, running only the servers Parties declares.
+
+**Repo:** Hexalith.Parties (owner review) · **Covers:** FR-2, FR-3, SM-2 (proven on the reference composition), AR-50
+
+**Acceptance Criteria:**
+
+**Given** the Parties repository
+**When** adopted
+**Then** it declares `references/Hexalith.Platform`, `references/Hexalith.EventStore`, `references/Hexalith.Tenants` and `references/Hexalith.Memories` directly, and pins the accepted tool in `.config/dotnet-tools.json`
+
+**Given** the Parties declaration
+**When** composed
+**Then** Platform runs the active Parties checkout with EventStore, Tenants and Memories, and no unrelated domain module
+**And** the Parties ACL file is a declaration source
+
+**Given** Parties' `Directory.Build.props`
+**When** this story lands
+**Then** its per-dependency file-existence source switches are removed, and only the tool selects the mode
+**And** Parties reads component names through configuration keys, and its declared topics use declarative subscriptions
+
+**Given** `hexalith-module debug` in the Parties workspace
+**When** a breakpoint is set and a source edit is made in Parties
+**Then** the breakpoint is hit and the edit affects the running service
+**And** Platform's own nested references stay uninitialized
+**And** this is recorded as SM-2 evidence for the reference composition, with source revision, environment, result and diagnostics

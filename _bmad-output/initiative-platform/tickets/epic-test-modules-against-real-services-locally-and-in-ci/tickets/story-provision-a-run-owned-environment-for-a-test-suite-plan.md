@@ -1,15 +1,20 @@
 ---
+ticket: 4
+status: "done"
+type: "feature"
+v6_key: "2-4-provision-a-run-owned-environment-for-a-test-suite"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md"
+baseline_revision: "543ea182bd83c813609c7df0491d1419b7f1f99e"
+v6_record_status: "done"
 title: '2.4 Provision a run-owned environment for a test suite'
-type: 'feature'
 created: '2026-10-22'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '543ea182bd83c813609c7df0491d1419b7f1f99e'
 builds_baseline_commit: '66b9136a0b223925e51177a51eb48852e2f12787'
 story_key: '2-4-provision-a-run-owned-environment-for-a-test-suite'
 context:
-  - '_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
   - 'docs/contracts/test-environment-v1.md'
 ---
 
@@ -64,7 +69,7 @@ Builds paths below are relative to `references/Hexalith.Builds/`. `R/` means `sr
 - [x] Platform `src/Hexalith.Platform.Composition/PlatformRetentionProfile.cs`, `tests/Hexalith.Platform.Composition.Tests/PlatformRetentionProfileTests.cs` — adapt pre-start certificate validity to the startup ceiling plus execution budget; retain actual gate expiry checks.
 - [x] New `T/TestEnvironmentProvisioningTests.cs`, `T/CompositionResourceClaimStoreTests.cs`; existing `T/ModuleTestSelectionTests.cs`, `T/StartupCoordinationTests.cs`, `T/StartupReadinessTests.cs`, `T/NativeTestExecutorTests.cs` — cover every matrix row, descriptor reader acceptance, batch compatibility, delayed readiness preserving execution time, source drift and concurrent ownership.
 - [x] New Platform `tests/Hexalith.Platform.Composition.Tests/PlatformTestEnvironmentProvisioningTests.cs` — gated real-service proof: declared suite consumes descriptor, writes/reads run-isolated state, and cannot read its peer's data.
-- [x] Builds `README.md`, Platform `docs/contracts/test-environment-v1.md`, `_bmad-output/implementation-artifacts/sprint-status.yaml` — document handoff, sync Story 2.4; retain `evidence/2-4/`.
+- [x] Builds `README.md`, Platform `docs/contracts/test-environment-v1.md`, `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — document handoff, sync Story 2.4; retain `../../../../implementation-artifacts/evidence/2-4/`.
 
 **Acceptance Criteria:**
 
@@ -109,7 +114,7 @@ All three independent layers completed before triage: ten Blind Hunter findings,
 
 After the individual verdicts, B1/E1 were grouped as one inherited metadata-read defect; B2 is separate inherited process supervision. Both are recorded in the deferred-work ledger. B10 was corrected directly in the evidence index. No intent gap, bad specification or new runtime patch remains. The parent independently reproduced the readiness FIFO hang and confirmed its exact read at the original Builds baseline; this limitation is not presented as fixed.
 
-[Review dispositions](evidence/2-4/review-round-3/workflow-review.json), [parent FIFO reproduction](evidence/2-4/review-round-3/readiness-fifo-parent-reproduction.json), and [acceptance audit](evidence/2-4/review-round-3/parent-acceptance-audit.json) preserve the evidence. Runtime/test source hashes and frozen intent remain unchanged, so the existing green Builds, Platform and live invocations continue to bind the final implementation. The documentation-only review correction was checked by links, recorded counts and whitespace.
+[Review dispositions](../../../../implementation-artifacts/evidence/2-4/review-round-3/workflow-review.json), [parent FIFO reproduction](../../../../implementation-artifacts/evidence/2-4/review-round-3/readiness-fifo-parent-reproduction.json), and [acceptance audit](../../../../implementation-artifacts/evidence/2-4/review-round-3/parent-acceptance-audit.json) preserve the evidence. Runtime/test source hashes and frozen intent remain unchanged, so the existing green Builds, Platform and live invocations continue to bind the final implementation. The documentation-only review correction was checked by links, recorded counts and whitespace.
 
 ### Resumed workflow review, 2026-10-23
 
@@ -134,7 +139,7 @@ All three independent layers completed before triage. Each raw finding is record
 
 Grouped patches: archive destination ownership (B2), bounded metadata capture (B3/E1), inspected per-entry observation custody (B4), and truthful attempt diagnostics (B5). No intent or specification change is required; fixes reuse existing ownership, inspection, cancellation and diagnostic mechanisms without adding public surface.
 
-All four grouped patches are corrected and independently verified. The final parent invocation passed all 548 Builds cases, including five destination-link cases, real startup-metadata FIFO refusal, two-entry observation archives and both attempted-entry diagnostic cases. The complete Platform, schema and live checks were rerun afterward; see [final parent evidence](evidence/2-4/workflow-final/README.md). The six deferred findings are separately recorded; the approved ownership decision and frozen intent are unchanged.
+All four grouped patches are corrected and independently verified. The final parent invocation passed all 548 Builds cases, including five destination-link cases, real startup-metadata FIFO refusal, two-entry observation archives and both attempted-entry diagnostic cases. The complete Platform, schema and live checks were rerun afterward; see [final parent evidence](../../../../implementation-artifacts/evidence/2-4/workflow-final/README.md). The six deferred findings are separately recorded; the approved ownership decision and frozen intent are unchanged.
 
 All three independent layers completed before triage. Each finding was assessed individually; duplicate outcomes are grouped only after the verdicts below. Corrections use existing contracts, deadlines, metadata and refusal paths, with no new public API or changed frozen intent.
 
@@ -169,7 +174,7 @@ Build Builds Module.Tests and Platform Composition.Tests individually in Debug w
 
 ### Implementation verification, 2026-10-22
 
-Evidence index: `evidence/2-4/README.md`; machine-readable results: `evidence/2-4/verification.json`.
+Evidence index: `../../../../implementation-artifacts/evidence/2-4/README.md`; machine-readable results: `../../../../implementation-artifacts/evidence/2-4/verification.json`.
 
 - Builds Debug build: passed with zero warnings/errors. Serial affected regressions: **370/370 passed**. Final descriptor endpoint guard focused checks: **75/75 passed**. Production behavior did not change afterward.
 - Platform Debug build: passed with zero warnings/errors; affected retention/build-isolation regressions: **29/29 passed**. Final fixture-only rebuild passed with one existing project-graph MSB3277 Redis assembly-version warning, retained in its log.
@@ -192,16 +197,16 @@ The complete baseline diff, including concurrent work, is retained at `/tmp/stor
 | Readiness/task failure or timeout | `StartupReadinessTests` and `StartupCoordinationTests`; retained live startup refusal | Passed in serial 370; failures never yield a ready session or child. |
 | Missing catalog/observations/descriptor | Ten `MissingProofNeverLaunchesAChildAsync` cases | Passed in 75 focused checks. |
 
-Parent independently parsed the actual logs: 370/370, 75/75, 29/29 and live 1/1, each with zero errors/failures/skips/not-run. Inspected both positive descriptors, UTC execution intervals, startup tasks, data receipts and successful explicit cleanup receipts. All six exact-owner cleanup audits are empty; no `HXR003` appears in either positive command. Machine-readable parent checks are in `evidence/2-4/parent-verification-audit.json`.
+Parent independently parsed the actual logs: 370/370, 75/75, 29/29 and live 1/1, each with zero errors/failures/skips/not-run. Inspected both positive descriptors, UTC execution intervals, startup tasks, data receipts and successful explicit cleanup receipts. All six exact-owner cleanup audits are empty; no `HXR003` appears in either positive command. Machine-readable parent checks are in `../../../../implementation-artifacts/evidence/2-4/parent-verification-audit.json`.
 
 
 ### Review corrections and final parent verification, 2026-10-22
 
 All review findings routed to patch are corrected. No findings were deferred, and frozen intent remains unchanged. Secondary allocation claims only accepted non-overlapping ports; claim documents publish atomically. Native execution retains validated pre-launch descriptor snapshots and every inspected report within the original processing bound. Mixed batches use the active entry's stopping/cleanup limit. Unsupported fallback/CI configuration and multi-entry legacy evidence export refuse before provisioning; imported evidence checks canonical selection membership. Activated gate and exact-owner cleanup regressions now run normally.
 
-Parent verification exposed one further real concurrency defect: composition provider builds shared source restore intermediates. The one-argument `PlatformManifestCommand.BuildModelAsync` correction places artifacts under each existing run workspace. `PlatformModelBuildIsolationTests.ConcurrentProviderBuildsOwnAllGraphOutputsAsync` executes two concurrent three-project builds in each mode and verifies private graph outputs, unchanged source directories, catalog and configuration. Failed live evidence is preserved at `evidence/2-4/parent-final/live/`.
+Parent verification exposed one further real concurrency defect: composition provider builds shared source restore intermediates. The one-argument `PlatformManifestCommand.BuildModelAsync` correction places artifacts under each existing run workspace. `PlatformModelBuildIsolationTests.ConcurrentProviderBuildsOwnAllGraphOutputsAsync` executes two concurrent three-project builds in each mode and verifies private graph outputs, unchanged source directories, catalog and configuration. Failed live evidence is preserved at `../../../../implementation-artifacts/evidence/2-4/parent-final/live/`.
 
-Final evidence is indexed in `evidence/2-4/parent-final/README.md` and `verification.json`:
+Final evidence is indexed in `../../../../implementation-artifacts/evidence/2-4/parent-final/README.md` and `verification.json`:
 
 - Both individual Debug builds passed with zero warnings/errors.
 - Builds affected regressions: **426 passed**, zero failures/errors/skips/not-run, 163.359 seconds. All new review regression cases executed and passed.
@@ -215,7 +220,7 @@ This accepts local source/Debug provisioning for the supported technical closure
 
 ## Code review round 2, 2026-10-23
 
-Scope: platform `543ea182..2048aff` (story code paths, evidence excluded) and Builds `66b9136a..db5abf9`; 51 files, +2285/−98. Review mode `full` against this spec, `epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) completed; 71 raw findings were verified individually, then grouped. The reviewed runtime code is unchanged at current Builds/Platform HEAD, so every location below is current. `B/` means `references/Hexalith.Builds/`.
+Scope: platform `543ea182..2048aff` (story code paths, evidence excluded) and Builds `66b9136a..db5abf9`; 51 files, +2285/−98. Review mode `full` against this spec, `../../../archive-v6/epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) completed; 71 raw findings were verified individually, then grouped. The reviewed runtime code is unchanged at current Builds/Platform HEAD, so every location below is current. `B/` means `references/Hexalith.Builds/`.
 
 ### Review Findings
 
@@ -256,7 +261,7 @@ Scope: platform `543ea182..2048aff` (story code paths, evidence excluded) and Bu
 - [x] [Review][Patch] Run-private `--artifacts-path` for vstest/mtp selected children is untested — every selected-suite test uses `python3`; assert the argument via the `NativeDotnetCommand` stand-in. [B/src/libraries/Hexalith.Builds.Tooling/Runtime/NativeTestExecutor.cs:372]
 - [x] [Review][Patch] Contract handoff section misdescribes the proof and carries a story-named heading — it says the gated test "runs two declared suites" (it runs one declared suite in two concurrent fresh environments), titles a versioned-contract section "Story 2.4 runner handoff", and leaves a double blank line before it. [docs/contracts/test-environment-v1.md:248]
 - [x] [Review][Patch] Builds README handoff section breaks its wrapping and omits that top-level `test-environment.json`/`execution-timing.json` archives are overwritten per batch entry (per-entry archives are authoritative). [B/README.md:382]
-- [x] [Review][Patch] Sprint tracking was not synced — `sprint-status.yaml` shows `review` while this spec said `done`; synced by this review's status update. [_bmad-output/implementation-artifacts/sprint-status.yaml:60]
+- [x] [Review][Patch] Sprint tracking was not synced — `../../../archive-v6/sprint-status.yaml` shows `review` while this spec said `done`; synced by this review's status update. [_bmad-output/initiative-platform/archive-v6/sprint-status.yaml:60]
 
 **Deferred**
 
@@ -293,7 +298,7 @@ Outcome: both decisions adopted as recommended. All 32 patch action items are no
 
 All round-2 Patch items are complete; frozen intent remains unchanged. Port allocation excludes durable unbound peer claims and retries claim races while preserving existing allocator callers. Explicit resource ownership comes from actual declarations, with a useful refusal when absent. Batch bounds cover execution and stopping/processing allowances; terminal recording uses runner-held timing and preserves membership. Startup timeouts retain HXR021 timing/task diagnostics. Native handoff clears stale observations, reports constant refusal reasons and identifies executed, failed and unexecuted entries. The approved additive closed-v1 evidence-schema compatibility change is documented.
 
-Evidence: [round-2 index](evidence/2-4/review-round-2/README.md), [verification](evidence/2-4/review-round-2/verification.json), [patch mapping](evidence/2-4/review-round-2/patch-to-verification.json), and [independent parent audit](evidence/2-4/review-round-2/parent-acceptance-audit.json).
+Evidence: [round-2 index](../../../../implementation-artifacts/evidence/2-4/review-round-2/README.md), [verification](../../../../implementation-artifacts/evidence/2-4/review-round-2/verification.json), [patch mapping](../../../../implementation-artifacts/evidence/2-4/review-round-2/patch-to-verification.json), and [independent parent audit](../../../../implementation-artifacts/evidence/2-4/review-round-2/parent-acceptance-audit.json).
 
 - Both individual Debug builds passed with zero warnings/errors. Builds verifies all **540** cases through the explicit union of a 539/540 invocation and the corrected 49/49 review-class rerun. The original failure and exact coverage union are retained; no single 540-case pass is claimed. Final handoff/startup checks passed 41/41 and 2/2.
 - Platform affected checks passed **41**, with one separate opt-in occupied-listener proof skipped. Current descriptor/result schema mirrors remain byte-identical.
@@ -307,7 +312,7 @@ Qualification requires an actual selected Platform declaration for shared-infras
 
 The resumed workflow review is complete. All 32 prior Patch items and four newly grouped corrections are implemented. Native archives enforce owned, link-free destinations and retain inspected observations per entry. Terminal metadata uses nonblocking bounded reads within the original stopping token. Batch diagnostics now say attempted/not attempted rather than imply a refused child executed. Frozen intent remains unchanged.
 
-Evidence: [final index](evidence/2-4/workflow-final/README.md), [machine-readable verification](evidence/2-4/workflow-final/verification.json), [exact commands](evidence/2-4/workflow-final/commands.json), and [59 final source fingerprints](evidence/2-4/workflow-final/source-fingerprints.json).
+Evidence: [final index](../../../../implementation-artifacts/evidence/2-4/workflow-final/README.md), [machine-readable verification](../../../../implementation-artifacts/evidence/2-4/workflow-final/verification.json), [exact commands](../../../../implementation-artifacts/evidence/2-4/workflow-final/commands.json), and [59 final source fingerprints](../../../../implementation-artifacts/evidence/2-4/workflow-final/source-fingerprints.json).
 
 - Both individual Debug builds passed with zero warnings/errors.
 - One full Builds affected invocation passed **548/548**, with zero failures/errors/skips/not-run, in 194.231 seconds. Every frozen matrix row and every new workflow-review regression executed and passed. The earlier 540-case coverage union and transient fixture lookup failures remain historical evidence, superseded by this complete green invocation.
@@ -321,7 +326,7 @@ The explicit Platform-declaration prerequisite and local source/Debug qualificat
 
 ## Code review round 3, 2026-10-23
 
-Scope: Platform `543ea182..ae932d0` and Builds `66b9136a..8c9caa7` (current gitlink), restricted to the 58 story source files recorded in `evidence/2-4/workflow-final/source-fingerprints.json` (evidence excluded; `PlatformDaprDiagnosticsTests.cs` excluded because all of its hunks come from Story 4.27); 5,261 diff lines, +3,235/−183. Shared files still carry concurrent Story 2.2/2.3/4.27 hunks that are not judged here. Mode `full` against this spec, `epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers completed (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor); 53 raw findings were verified individually, then grouped. `B/` means `references/Hexalith.Builds/`.
+Scope: Platform `543ea182..ae932d0` and Builds `66b9136a..8c9caa7` (current gitlink), restricted to the 58 story source files recorded in `../../../../implementation-artifacts/evidence/2-4/workflow-final/source-fingerprints.json` (evidence excluded; `PlatformDaprDiagnosticsTests.cs` excluded because all of its hunks come from Story 4.27); 5,261 diff lines, +3,235/−183. Shared files still carry concurrent Story 2.2/2.3/4.27 hunks that are not judged here. Mode `full` against this spec, `../../../archive-v6/epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers completed (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor); 53 raw findings were verified individually, then grouped. `B/` means `references/Hexalith.Builds/`.
 
 ### Review Findings
 
@@ -389,7 +394,7 @@ Outcome: decision resolved as option 1 (selected-module infrastructure ownership
 
 All nine approved patch actions are complete. Shared runner infrastructure resolves the active selected module against the authoritative declaration closure, falling back to the selected suite's module. Servers and Memories stores retain their declaring owners. Current documentation and the unavailable-owner diagnostic reflect that policy; the versioned contract no longer points at process artifacts. The added regressions bind actual Platform annotations, engine-produced composition identity, repeated-profile refusal, later-entry terminal selection, v1 startup timing, selected model-build startup expiry and store ownership.
 
-Evidence: [round-3 index](evidence/2-4/review-round-3/README.md), [verification](evidence/2-4/review-round-3/verification.json), [patch mapping](evidence/2-4/review-round-3/patch-to-verification.json), and [independent parent acceptance](evidence/2-4/review-round-3/parent-acceptance-audit.json).
+Evidence: [round-3 index](../../../../implementation-artifacts/evidence/2-4/review-round-3/README.md), [verification](../../../../implementation-artifacts/evidence/2-4/review-round-3/verification.json), [patch mapping](../../../../implementation-artifacts/evidence/2-4/review-round-3/patch-to-verification.json), and [independent parent acceptance](../../../../implementation-artifacts/evidence/2-4/review-round-3/parent-acceptance-audit.json).
 
 - Both individual Debug builds passed with zero warnings/errors. Focused Builds checks passed 11/11. The final full affected Builds invocation passed **553/553**, with zero failures/errors/skips/not-run, in 223.934 seconds. Initial temporary-ancestor fixture refusals and their unchanged 49/49 isolated rerun are retained; the final invocation used a private temporary directory without weakening any guard.
 - Platform passed **44** affected checks, with one separate opt-in occupied-listener skip and no failures/errors. All three real annotation-lookup cases passed, including selected-suite fallback. Environment/result schema mirrors remain byte-identical.
@@ -402,7 +407,7 @@ No approved implementation action remains incomplete. The previously deferred al
 
 ## Code review round 4, 2026-10-23
 
-Scope: Platform `543ea182..693390a` and Builds `66b9136a..37d98f6` (current gitlink), restricted to the 60 Story 2.4 source files in `evidence/2-4/review-round-3/source-fingerprints.json`. All 60 fingerprints match HEAD. Evidence and the three concurrent diagnostics files are excluded. The diff is 5,475 lines, +3,384/−187. Shared files still carry concurrent Story 2.2/2.3/4.27 hunks, which are not judged here. Mode `full` against this spec, `epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers completed: Blind Hunter, Edge Case Hunter, Verification Gap and Acceptance Auditor. Each of the 38 raw findings was verified individually, then grouped. The Acceptance Auditor found no AC or I/O-matrix violation. `B/` means `references/Hexalith.Builds/`.
+Scope: Platform `543ea182..693390a` and Builds `66b9136a..37d98f6` (current gitlink), restricted to the 60 Story 2.4 source files in `../../../../implementation-artifacts/evidence/2-4/review-round-3/source-fingerprints.json`. All 60 fingerprints match HEAD. Evidence and the three concurrent diagnostics files are excluded. The diff is 5,475 lines, +3,384/−187. Shared files still carry concurrent Story 2.2/2.3/4.27 hunks, which are not judged here. Mode `full` against this spec, `../../../archive-v6/epic-2-context.md` and `docs/contracts/test-environment-v1.md`. All four layers completed: Blind Hunter, Edge Case Hunter, Verification Gap and Acceptance Auditor. Each of the 38 raw findings was verified individually, then grouped. The Acceptance Auditor found no AC or I/O-matrix violation. `B/` means `references/Hexalith.Builds/`.
 
 ### Review Findings
 
@@ -478,3 +483,29 @@ Verification:
 - **Concurrent commit.** A concurrent `/pushall` committed the four edited files, as they stood then, to Builds `main` as `dd3b4cd` at 03:57:50; Platform `56c783b` restages that gitlink. That commit contains no production source change. The later workspace-timing assertion in `TestEnvironmentProvisioningReviewTests.cs` remains an uncommitted Builds working-tree change.
 
 No approved patch remains open. The three round-4 deferrals remain in the ledger.
+
+## v6 story contract
+
+As a developer,
+I want `hexalith-module test` to provision a fresh run-owned environment for my suite and hand my tests its descriptor,
+So that integration tests run against real services with isolated data.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-4 (composition and readiness, run isolation), AR-13, AR-15 (`HXR003`)
+
+**Acceptance Criteria:**
+
+**Given** a suite or compatible batch
+**When** `hexalith-module test` runs
+**Then** the runner provisions a fresh run-owned environment from the module declaration and active checkout, waits for readiness under the rules from Story 1.8, then supplies the descriptor to the tests
+
+**Given** another run already holds a conflicting environment
+**When** a new run starts without an explicit attach
+**Then** it fails fast, naming the blocking run
+
+**Given** the environment's data
+**When** tests run
+**Then** they neither depend on data left by other runs nor reach staging or production application data
+
+**Given** the unqualified descriptor path that reports `HXR003` today
+**When** this story lands
+**Then** the runner uses the qualified descriptor from Story 2.2, and `HXR003` no longer occurs for declared compositions

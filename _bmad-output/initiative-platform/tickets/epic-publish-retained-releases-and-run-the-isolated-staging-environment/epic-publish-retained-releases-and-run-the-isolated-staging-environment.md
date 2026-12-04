@@ -1,0 +1,90 @@
+---
+type: "epic"
+title: "Publish retained releases and run the isolated staging environment"
+parent: "initiative-platform"
+covers: ["R10", "R12", "R15"]
+sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
+after: []
+risk: "medium"
+status: "in-progress"
+---
+
+# Publish retained releases and run the isolated staging environment
+
+## Description
+
+The publication workflow produces an attested, immutable release: application Helm package, composed image, McpCli candidate and release record. The staging executor deploys it by digest into an isolated staging environment on `hexalith.com`. There, team members use the reference composition's supported interfaces and McpCli with staging permissions, and staging cannot claim production names or authority. Stories 4.0–4.4 and 4.26–4.27 are urgent, date-bound or security-driven work, so sprint planning schedules them first. Stories 4.0, 4.2, 4.3, 4.4 and read-only 4.26 preparation can proceed independently. Story 4.27 retirement requires 4.26 qualification and current validated 4.0 evidence; Story 4.1 upgrade mutation additionally requires completed 4.27 and every existing per-hop gate. Story 4.28 qualifies private Rancher after the supported hop and before staging foundations. Rancher procurement/availability does not block native retirement or upgrade; public closure remains independently urgent.
+
+## Outcome
+
+Retained release publication and receipts pass. Staging isolation, required foundations and readiness are evidenced.
+
+## Requirements
+
+- R1 (parent R10; FR-10): Provide isolated staging and production environments. Platform must host the supported MVP modules in staging under `hexalith.com` and production under `tache.ai` on the designated installation at `192.168.1.30`.
+- R2 (parent R12; FR-12): Access enabled-module operations in the selected environment. A user can discover and invoke the commands and queries published by enabled modules through McpCli, subject to the user's permissions in the selected environment. In the MVP, McpCli executes only operations that their owning module declares eligible for agent use; operations restricted to a module UI or requiring human confirmation remain available only through that UI.
+- R3 (parent R15; NFR-3): Enforce isolation on shared infrastructure. Sharing infrastructure must not give staging users, workloads, pods or automation access to production data, credentials or administrative authority. Deployment, smoke-test, backup, recovery and identity-management identities have only their declared environment and purpose permissions; CI receives no hosted-environment credentials. Access enforcement holds at direct service, data, routing and administration boundaries. Restored production copies remain restricted production data even in a recovery environment.
+- R4 (AR-3): (AD-1) *One composition model:
+- R5 (AR-4): (AD-1 Chart) *Chart rules:
+- R6 (AR-11): (Catalogs) *Routing catalog:
+- R7 (AR-17): (AD-2) *Retained release artifacts:
+- R8 (AR-18): (Workflows and provenance) *Publication and repository controls:
+- R9 (AR-19): (Module intake) a versioned intake manifest in the Platform repository pins package and image digests, image-attestation identities and evidence references. It uses the single definition of *breaking*, and the effective classification is the maximum over the chain from the working baseline.
+- R10 (AR-20): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R11 (AR-21): Shared contracts:
+- R12 (AR-22): Image supply chain:* module image attestation (Builds `domain-release`, adopted by EventStore and Memories) precedes the first publication because the publication workflow verifies the intake-pinned attestations. The image and dependency vulnerability policy (scan at intake, a blocking severity, recorded exceptions) precedes the first staging promotion.
+- R13 (AR-23): (AD-8) *Environment separation:
+- R14 (AR-24): (Hosted interfaces) *Gateway and naming:
+- R15 (AR-25): (AD-6) *Identity realms and admission:
+- R16 (AR-26): (AD-14) *Calling surfaces:
+- R17 (AR-27): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R18 (AR-28): (AD-7) *Executors and triggers:
+- R19 (AR-29): (Secrets) follows EventStore AD-24 — Dapr `secretstores.hashicorp.vault` against the environment's OpenBao, with per-app tokens mounted per pod and a pod restart on rotation. The value-free `deploy/dapr/openbao-secret-contract.yaml` has an environment dimension and module-owned dynamic namespaces. Required generations gate readiness.
+- R20 (AR-30): (Data protection) node-level volume encryption, with keys under Administrator and deputy custody, and native TLS on data services where supported (CloudNativePG included).
+- R21 (AR-31): (Production profile) *Profile and qualification:
+- R22 (AR-32): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R23 (AR-36): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R24 (AR-37): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R25 (AR-41): (AD-12) *Recovery model and custody:
+- R26 (AR-42): (Recovery sequence) *Seven steps, each with an in-place form:
+- R27 (AR-43): Recovery hook contract* (Platform-owned, before the first staging deployment; the first drill proves it): cut identity and per-class positions, quarantine admission, purge, re-provisioning and rotation, fence hooks, rebuild, integrity, external-effect reconciliation, the reopen-before-replay declaration, recovery mode, an internal endpoint with attempt- and epoch-bound credentials, epoch-bound task commits and the result shape.
+- R28 (AR-45): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R29 (AR-46): Retain the architecture obligation recorded in the Additional Requirements inventory.
+- R30 (AR-55): First publication* (Administrator): apply the `main` ruleset, CODEOWNERS, tag ruleset and Builds bypass; set the organization base permission to read or none (today it is write); create the operations and notification repositories with only the named writers.
+- R31 (AR-56): First staging deployment* rows:
+- R32 (AR-59): G1 rows:
+- R33 (AR-62): First shared versions:* dependencies owned outside Platform that module adoption waits for.
+- R34 (AR-63): Observed infrastructure to classify or remediate before reuse:
+
+## Constraints
+
+- C1 (parent C4): Platform composes owner capabilities and respects declared owner boundaries.
+- C2 (parent C5): Preserve case-specific evidence requirements and distinguish preparation or local checks from acceptance.
+- C3: Keep the mapped PRD non-functional guarantees in this epic’s acceptance.
+
+## Done when
+
+- Retained release publication and receipts pass. Staging isolation, required foundations and readiness are evidenced.
+- The original epic evidence and acceptance scope in the v6 breakdown are covered, with every required owner prerequisite evidenced.
+
+## Boundaries
+
+- Do not claim acceptance from migration status or a local check.
+
+## References
+
+- parent — [initiative-platform.md](../../initiative-platform.md)
+- v6 breakdown — [epics.md](../../archive-v6/epics.md)
+- retained evidence — [4-11](../../../implementation-artifacts/evidence/4-11)
+- retained evidence — [4-17](../../../implementation-artifacts/evidence/4-17)
+- retained evidence — [4-5](../../../implementation-artifacts/evidence/4-5)
+- retained evidence — [epic-4](../../../implementation-artifacts/evidence/epic-4)
+- retained evidence — [story-4-6](../../../implementation-artifacts/evidence/story-4-6)
+- retained evidence — [story-4-6-delta-review](../../../implementation-artifacts/evidence/story-4-6-delta-review)
+- retained evidence — [story-4-6-staging-evidence-v2](../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2)
+- retained evidence — [story-4-7](../../../implementation-artifacts/evidence/story-4-7)
+- retained evidence — [story-4-8](../../../implementation-artifacts/evidence/story-4-8)
+
+## Notes
+
+- Sequencing: The composed host, catalog and local realm are prerequisites for staging consumers, not completion of all Epic 3 work. Keep the early independent safety and logistics track independent.

@@ -1,14 +1,19 @@
 ---
+ticket: 6
+status: "done"
+type: "feature"
+v6_key: "2-6-attach-a-run-to-a-compatible-environment"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-6-attach-a-run-to-a-compatible-environment.md"
+baseline_revision: "242b4d7297820495b91c5d7719dd6b1c892c978a"
+v6_record_status: "done"
 title: '2.6 Attach a run to a compatible environment'
-type: 'feature'
 created: '2026-10-28'
-status: 'done'
 baseline_commit: '242b4d7297820495b91c5d7719dd6b1c892c978a'
 builds_baseline_commit: 'e129a29e6c6e2f8a200581e09b861d75a9f3a7b8'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
   - '{project-root}/references/Hexalith.Builds/docs/contracts/candidate-and-attachment-policy-v1.md'
 ---
 
@@ -132,3 +137,33 @@ Code review 2026-10-29 (Builds `e129a29..4ebd4d8`; layers: blind-hunter, edge-ca
 - low: Human listing `state=recorded` for expired holds; leading-zero hold values; HXR033 reused for lock timeouts; `EndedAtUtc <= ExpiresAtUtc` not enforced; cancellation not mapped to HXR033; non-string `kind` throws `InvalidOperationException`; per-owner attachment count unbounded; missing `LocalRunLifecycleTests` edits — negligible in everyday use, and the fixes add guards or parameters.
 - low: Artifact-identity matching unverifiable — already deferred to Epic 3 (ledger entry exists); `--target` self-declared — by design (see triage log).
 - Reject: Evidence README lacks run counts, and the Platform gitlink bump is outside this diff — process-only.
+
+## v6 story contract
+
+As a developer,
+I want to attach a test run to an existing compatible environment under a finite hold,
+So that I can reuse a running environment safely without it vanishing mid-run.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-4 (run isolation and ownership), AR-13, AR-16
+
+**Acceptance Criteria:**
+
+**Given** an explicit attach request
+**When** the target is a local or CI run-owned environment with compatible composition, mode, artifact identities, readiness and data isolation
+**Then** the attachment is accepted and recorded with its hold deadline, shown with the environment
+
+**Given** an attach request to a hosted environment, or to an incompatible one
+**When** evaluated
+**Then** it is refused with the reason
+
+**Given** an owner run that has finished
+**When** a new attach is requested
+**Then** it is refused, unless the local environment is retained after a failure
+
+**Given** an accepted attachment
+**When** the owner finishes
+**Then** automatic cleanup waits until every attached run ends or its hold deadline passes
+
+**Given** an attached run that is cancelled
+**When** it ends
+**Then** only that run ends, and the owner's environment keeps running

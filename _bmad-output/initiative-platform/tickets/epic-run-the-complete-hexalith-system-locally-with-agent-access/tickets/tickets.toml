@@ -1,0 +1,143 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Apply the candidate-selection policy to the runner contract"
+description = "The runner and descriptor contract to enforce the approved candidate-selection policy."
+verify = "Verify that it selects the committed merge result for the exact head/base pair for a merge, or the exact committed release revision for a release, and records the decision identity with the candidate."
+covers = ["R10", "R11"]
+after = ["2.1"]
+hitl = false
+risk = "low"
+v6_key = "3-1-apply-the-candidate-selection-policy-to-the-runner-contract"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Compose the eventstore host with enrolled extension packages"
+description = "Platform to compose my extension packages into the one `eventstore` host."
+verify = "Verify that platform assembles one `eventstore` host from the EventStore server plus those packages, through the source mapping."
+covers = ["R1", "R7", "R19"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-2-compose-the-eventstore-host-with-enrolled-extension-packages"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Generate the run-scoped routing catalog"
+description = "Platform to generate the routing catalog deterministically from declarations and Contracts."
+verify = "Verify that it produces identical generations."
+covers = ["R4", "R8", "R19"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-3-generate-the-run-scoped-routing-catalog"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Generate the local realm from the realm contract"
+description = "The local identity realm generated from the same versioned realm contract that staging and production use."
+verify = "Verify that it contains the surface classes `ui`, `agent` and `service`, a distinct client per calling surface mapped to exactly one class, the token-exchange permissions and preconditions, the admission groups, the refresh-token settings and the synthetic tenant identifier."
+covers = ["R12", "R13", "R14", "R18"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-4-generate-the-local-realm-from-the-realm-contract"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Provide the synthetic tenant in local and CI environments"
+description = "Every run-owned environment to have the synthetic tenant ready and identified."
+verify = "Verify that tenants' creation task, keyed by the Platform-owned synthetic tenant identifier, runs once for the environment and succeeds idempotently."
+covers = ["R14"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-5-provide-the-synthetic-tenant-in-local-and-ci-environments"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Run all seven MVP modules together locally"
+description = "One command to start the complete MVP environment."
+verify = "Verify that eventStore, Tenants, Parties, Folders, Projects, McpCli and Memories start with their required supporting components, through one composed `eventstore` host that includes Folders' adapters."
+covers = ["R1", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-6-run-all-seven-mvp-modules-together-locally"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Discover enabled operations through connected McpCli"
+description = "McpCli to discover exactly the operations the selected environment can execute."
+verify = "Verify that it binds one gateway, issuer, audience and token source, with no mixing or fallback between environments."
+covers = ["R4", "R15", "R17", "R19"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-7-discover-enabled-operations-through-connected-mcpcli"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Execute and refuse operations through local McpCli CLI and MCP"
+description = "CLI and stdio MCP invocations to execute permitted agent-eligible operations and refuse everything else."
+verify = "Verify that it executes through the local gateway with the expected result."
+covers = ["R4", "R13", "R15"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Prove candidate artifact identity in CI evidence"
+description = "CI evidence to prove exactly which build of my candidate the environment loaded.\n\nAs a module maintainer,\nI want CI evidence to prove exactly which build of my candidate the environment loaded,\nSo that candidate acceptance can never pass on another build, revision or uncommitted change.\n\n**Repo:** Hexalith.Builds, Hexalith.Platform · **Covers:** FR-4 (candidate evidence), AR-5 (candidate mapping), AR-12 (evidence binding)\n\n**Acceptance Criteria:**\n\n**Given** a candidate under the policy from Story 3.1\n**When** CI builds it\n**Then** every artifact of the candidate module comes from its own Release build of the declared committed revision: Contracts, server and extension packages, services and tools\n**And** those artifacts replace that module's catalog artifacts in the one mapping used by the composed host, the run-scoped McpCli and the tests, while other modules stay catalog-pinned\n\n**Given** a completed run\n**When** its evidence is written\n**Then** it binds the candidate, its revision and the expected content identities to the identities the environment actually loaded, including those inside the composed host and the run-scoped McpCli\n\n**Given** evidence with a missing identity, an artifact from another build or revision, an uncommitted input or a cache-substituted package\n**When** it is evaluated for candidate acceptance\n**Then** it is refused, naming the offending artifact\n\n**Given** a run with no candidate\n**When** it is recorded\n**Then** it is labelled baseline-only and cannot satisfy candidate acceptance"
+verify = "Verify that every artifact of the candidate module comes from its own Release build of the declared committed revision: Contracts, server and extension packages, services and tools."
+covers = ["R3", "R5", "R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-9-prove-candidate-artifact-identity-in-ci-evidence"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Record SM-1 evidence for the complete local environment"
+description = "SM-1 demonstrated and recorded for all seven modules.\n\nAs a Platform maintainer,\nI want SM-1 demonstrated and recorded for all seven modules,\nSo that local MVP acceptance rests on evidence, not claims.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-1, FR-1, FR-12, SM-C5\n\n**Acceptance Criteria:**\n\n**Given** the complete local environment\n**When** it starts\n**Then** all seven modules and their required supporting resources become ready under the effective deadline\n**And** the record holds the actual duration, any override, the source revision, loaded identities and diagnostics\n\n**Given** each enabled module that declares agent-eligible operations\n**When** named commands and queries are executed through the CLI and through MCP\n**Then** each returns the expected result\n**And** the record names every demonstrated operation (an empty catalog cannot satisfy this)\n\n**Given** refusal cases\n**When** they are run\n**Then** ineligible, disabled-module, mismatched-contract and unauthorized invocations are refused and recorded"
+verify = "Verify that all seven modules and their required supporting resources become ready under the effective deadline."
+covers = ["R1", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-10-record-sm-1-evidence-for-the-complete-local-environment"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Record SM-2 evidence across every workspace"
+description = "SM-2 demonstrated in each domain-module workspace and for each technical module.\n\nAs a Platform maintainer,\nI want SM-2 demonstrated in each domain-module workspace and for each technical module,\nSo that module-workspace development is proven for the whole MVP set.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-2, FR-2, FR-3 · **Prerequisites:** Tenants, Folders and Projects adoption using the kit from Story 1.13\n\n**Acceptance Criteria:**\n\n**Given** each of the Tenants, Parties, Folders and Projects workspaces\n**When** its minimum environment runs through `hexalith-module debug`\n**Then** a breakpoint and a source edit in the active checkout affect the running module\n**And** only direct root-declared dependencies are initialized\n\n**Given** EventStore, Memories and McpCli in the Platform workspace\n**When** debugged\n**Then** they show the same source-debugging outcome\n\n**Given** any module that has not adopted\n**When** this story is evaluated\n**Then** SM-2 is recorded as open for that module, never as passed"
+verify = "Verify that a breakpoint and a source edit in the active checkout affect the running module."
+covers = ["R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-11-record-sm-2-evidence-across-every-workspace"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Record SM-3 evidence across every MVP module"
+description = "SM-3 demonstrated for every MVP module, locally and in CI.\n\nAs a Platform maintainer,\nI want SM-3 demonstrated for every MVP module, locally and in CI,\nSo that test execution and lifecycle are proven for the whole MVP set.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-3, FR-4, FR-5, SM-C4 · **Prerequisites:** module adoption; McpCli test-AppHost migration to the descriptor\n\n**Acceptance Criteria:**\n\n**Given** each MVP module\n**When** its declared minimum environment and its required local and CI integration checks run from its workspace\n**Then** they pass through runner-owned environments\n**And** isolated tests run first without Platform\n\n**Given** CI runs for module candidates\n**When** recorded\n**Then** each identifies the candidate revision and the expected and loaded artifacts\n**And** substituted or uncommitted inputs are refused, and a baseline-only run is labelled\n\n**Given** the lifecycle scenarios from Story 2.10\n**When** they repeat after any lifecycle change\n**Then** the results are recorded again\n\n**Given** any module that has not adopted\n**When** this story is evaluated\n**Then** SM-3 is recorded as open for that module"
+verify = "Verify that they pass through runner-owned environments."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "3-12-record-sm-3-evidence-across-every-mvp-module"

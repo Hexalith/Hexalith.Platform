@@ -1,0 +1,95 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Enforce production admission at every boundary"
+description = "Production to admit me only through my explicit production admission, and only with my production permissions.\n\nAs a production user,\nI want production to admit me only through my explicit production admission, and only with my production permissions,\nSo that staging access or shared authentication never becomes production access.\n\n**Repo:** Hexalith.Platform, with EventStore and module owners · **Covers:** FR-11, NFR-3, AR-25, AR-26 · **Prerequisites:** the EventStore admission predicate\n\n**Acceptance Criteria:**\n\n**Given** a user authorized only in staging\n**When** they call production through a direct API, the CLI or MCP\n**Then** every call is denied, for both data and operations\n\n**Given** an admitted production user\n**When** they call production\n**Then** they get exactly their assigned production permissions, never unrestricted access\n**And** a user authorized in both environments uses each with that environment's permissions\n\n**Given** a release promotion\n**When** it completes\n**Then** no staging membership or permission has been copied into production\n\n**Given** a token authenticated by the shared Keycloak without production admission, or a token carrying the synthetic flag\n**When** presented to the production gateway\n**Then** neither authentication nor the flag grants admission"
+verify = "Verify that every call is denied, for both data and operations."
+covers = ["R1", "R3", "R5", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-1-enforce-production-admission-at-every-boundary"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Administer production admission as Administrator only"
+description = "Production admission granted and revoked only by me, through an authenticated and auditable action.\n\nAs Administrator,\nI want production admission granted and revoked only by me, through an authenticated and auditable action,\nSo that no other path can make someone a production user.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-11, AR-25\n\n**Acceptance Criteria:**\n\n**Given** a grant or revocation\n**When** Administrator performs it\n**Then** it follows the signed-record-then-apply flow from Story 6.11, and it is auditable\n\n**Given** self-registration, first login, identity-provider mapping, staging administration or recovery authority, including the deputy's\n**When** any is used to add a production user\n**Then** the grant does not happen, and the attempt is recorded\n\n**Given** application principals used with McpCli, UIs or agents\n**When** inspected\n**Then** none calls the Keycloak admin API, and agent-capable tokens carry no realm-management roles and no admin-API audience"
+verify = "Verify that it follows the signed-record-then-apply flow from Story 6.11, and it is auditable."
+covers = ["R1", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-2-administer-production-admission-as-administrator-only"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Re-check admission for asynchronous cross-module steps"
+description = "Asynchronous steps done on my behalf to re-check my current admission.\n\nAs a production user,\nI want asynchronous steps done on my behalf to re-check my current admission,\nSo that revoking my admission also stops work already queued under my name.\n\n**Repo:** Hexalith.Platform, with EventStore and module owners · **Covers:** FR-11, AR-26 · **Prerequisites:** the EventStore admission projection and original-actor attestation\n\n**Acceptance Criteria:**\n\n**Given** an asynchronous task step with an attested original actor\n**When** it executes\n**Then** it re-checks that actor's current admission against EventStore's admission projection, and runs only operations bound to that task\n\n**Given** the projection is unknown, older than its declared maximum staleness, or shows the admission revoked\n**When** the step checks\n**Then** it fails closed\n\n**Given** a synchronous cross-module step\n**When** it calls another module\n**Then** it uses Keycloak standard token exchange by the calling module's confidential client, downscoped to the target's declared operations\n**And** raw user-token forwarding is refused"
+verify = "Verify that it re-checks that actor's current admission against EventStore's admission projection, and runs only operations bound to that task."
+covers = ["R1", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-3-re-check-admission-for-asynchronous-cross-module-steps"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Prove the SM-4 positive case with the temporary synthetic grant"
+description = "To admit one designated synthetic identity temporarily, to prove admitted access works, and then revoke it.\n\nAs Administrator,\nI want to admit one designated synthetic identity temporarily, to prove admitted access works, and then revoke it,\nSo that SM-4 has positive production evidence before any real user is admitted.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** FR-11, SM-4, AR-39 (SM-4 grant)\n\n**Acceptance Criteria:**\n\n**Given** production after the G1 deployment\n**When** Administrator grants the designated SM-4 identity membership in the human production-admission group\n**Then** the signed record carries an expiry no later than G2, and the identity's permissions are limited to the synthetic tenant\n**And** it is exercised only from executor and probe sources while ingress stays closed\n\n**Given** the grant is active\n**When** the identity invokes permitted operations\n**Then** they succeed, and the positive evidence is recorded\n\n**Given** the check is complete\n**When** Administrator revokes the grant\n**Then** a revocation record is written and a denial check proves that the identity is refused\n**And** this is recorded without opening G2"
+verify = "Verify that the signed record carries an expiry no later than G2, and the identity's permissions are limited to the synthetic tenant."
+covers = ["R1", "R8"]
+after = ["6.23"]
+hitl = false
+risk = "low"
+v6_key = "7-4-prove-the-sm-4-positive-case-with-the-temporary-synthetic-gr"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Prove calling-surface restrictions in production"
+description = "Every client in production's surface map proven unable to act outside its surface class.\n\nAs Administrator,\nI want every client in production's surface map proven unable to act outside its surface class,\nSo that agent-held tokens can never run UI-only or confirmation-required operations.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-12, AR-26\n\n**Acceptance Criteria:**\n\n**Given** each client in the production surface map\n**When** its tokens call operations outside its class, directly and through one cross-module hop\n**Then** each call is denied\n\n**Given** a token carrying a confidential client's correct target audience but originating from an `agent` or `service` client\n**When** presented\n**Then** it is denied\n\n**Given** a token exchanged for one target\n**When** replayed to another internal host\n**Then** it is denied\n\n**Given** a confirmation-required cross-module chain\n**When** EventStore's originating-surface attestation is not available\n**Then** service clients may call only agent-eligible operations, so the chain is unavailable, never unsafe"
+verify = "Verify that each call is denied."
+covers = ["R2", "R6"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-5-prove-calling-surface-restrictions-in-production"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Run the NFR-3 production isolation matrix"
+description = "Every staging principal, workload and automation identity proven unable to reach production.\n\nAs Administrator,\nI want every staging principal, workload and automation identity proven unable to reach production,\nSo that shared infrastructure never leaks production data or authority.\n\n**Repo:** Hexalith.Platform · **Covers:** NFR-3, FR-10, SM-C2, AR-23 (negative tests)\n\n**Acceptance Criteria:**\n\n**Given** staging users, workloads, credentials, automation identities and pods\n**When** they attempt any of these:\n- production data services, secrets or OpenBao;\n- application ports, sidecars, actors or workflows, including a staging app ID equal to a production one;\n- volume or PersistentVolume binding;\n- production hostnames or certificates;\n- identity administration, including the staging management client and staging admins against the production realm, and McpCli tokens against the admin API;\n- Rancher UI/API, management-cluster administration, Kubernetes proxy and issued kubeconfigs/tokens, including attempts by staging admins or automation to gain global/cluster-owner roles, bind broader authority or reach production through the manager;\n- automation targets: production namespaces, environment-layer objects, registry writes, records, evidence, and the internal verification and recovery endpoints, including the staging recovery-hook principal and a prior-epoch credential\n\n**Then** every attempt is denied\n**And** the record shows zero successes\n\n**Given** the staging-side results from Story 4.25\n**When** combined\n**Then** the full AD-8 matrix is recorded\n\n**Given** an access change or a shared-infrastructure change\n**When** it completes\n**Then** the affected checks repeat\n\n**Given** production backup prefixes do not yet exist\n**When** the G1 matrix is recorded\n**Then** backup-prefix denial is marked deferred rather than passed\n**And** every other target that exists at G1 must pass"
+verify = "Verify that every attempt is denied."
+covers = ["R3", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-6-run-the-nfr-3-production-isolation-matrix"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Use McpCli against production"
+description = "McpCli to run my permitted operations in production and nothing else.\n\nAs a production user,\nI want McpCli to run my permitted operations in production and nothing else,\nSo that I can use agent access in production safely.\n\n**Repo:** Hexalith.Platform, Hexalith.McpCli (owner review) · **Covers:** FR-12 (production), AR-46\n\n**Acceptance Criteria:**\n\n**Given** a production profile\n**When** created\n**Then** it binds the production gateway, issuer and audience, and sends tokens only to the production gateway\n\n**Given** an admitted production user\n**When** they invoke agent-eligible operations through the CLI and MCP\n**Then** only operations their production permissions allow succeed\n**And** ineligible, disabled-module, mismatched-contract and unauthorized operations are refused\n\n**Given** a staging-only user\n**When** they invoke any production operation through McpCli\n**Then** it is refused"
+verify = "Verify that it binds the production gateway, issuer and audience, and sends tokens only to the production gateway."
+covers = ["R2", "R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-7-use-mcpcli-against-production"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Record SM-4 evidence for the reference composition"
+description = "SM-4 recorded for the reference composition in both environments.\n\nAs Administrator,\nI want SM-4 recorded for the reference composition in both environments,\nSo that G2 has its access and isolation evidence.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-4, SM-C2, FR-10, FR-11, FR-12, NFR-3\n\n**Acceptance Criteria:**\n\n**Given** staging and production\n**When** SM-4 runs\n**Then** the declared supported interfaces and named agent-eligible McpCli operations are shown, allowed operations succeed, and every currently applicable FR-11, FR-12 and NFR-3 refusal check passes for users, workloads and automation\n**And** the not-yet-created backup-prefix target remains explicitly deferred, never silently passed\n\n**Given** the SM-4 record\n**When** stored\n**Then** it includes the synthetic grant's positive evidence, its revocation record and its denial check, with the release, environment, result and diagnostics"
+verify = "Verify that the declared supported interfaces and named agent-eligible McpCli operations are shown, allowed operations succeed, and every currently applicable FR-11, FR-12 and NFR-3 refusal check passes for users, workloads and automation."
+covers = ["R1", "R2", "R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "7-8-record-sm-4-evidence-for-the-reference-composition"

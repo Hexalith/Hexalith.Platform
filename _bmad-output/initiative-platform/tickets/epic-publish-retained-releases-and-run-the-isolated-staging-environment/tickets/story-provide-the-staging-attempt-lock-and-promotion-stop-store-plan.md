@@ -1,14 +1,19 @@
 ---
+ticket: 7
+status: "done"
+type: "feature"
+v6_key: "4-7-provide-the-staging-attempt-lock-and-promotion-stop-store"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-7-provide-the-staging-attempt-lock-and-promotion-stop-store.md"
+baseline_revision: "689efa824ec621509aded4ddaf35ed8bcfdad645"
+v6_record_status: "done"
 title: '4.7 Provide the staging attempt, lock and promotion-stop store'
-type: 'feature'
 created: '2026-11-23'
-status: 'done'
 baseline_commit: '689efa824ec621509aded4ddaf35ed8bcfdad645'
 route: 'dispatch'
 review_loop_iteration: 0
 story_key: '4-7-provide-the-staging-attempt-lock-and-promotion-stop-store'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
   - '{project-root}/references/Hexalith.Builds/ReleaseRecords.md'
   - '{project-root}/docs/contracts/staging-evidence-policy-v2.md'
 ---
@@ -90,11 +95,11 @@ Code review 2026-11-23 of `689efa82..fbf42799` (Blind Hunter, Edge Case Hunter, 
 - [x] [Review][Patch] Cover a decision introduced through a staging v2 takeover. A fresh binding should read as pending. A fresh binding while the release still has a pending decision should be refused with `decision-binding-conflict`. [tests/Hexalith.Platform.AttemptStore.Tests/PromotionDecisionTests.cs:206]
 - [x] [Review][Patch] Assert the `contention` bound. Every replace should lose to an unrelated commit, and the call should report `contention` after 16 conditional attempts. [tests/Hexalith.Platform.AttemptStore.Tests/AttemptStoreTests.cs:221]
 - [x] [Review][Patch] Apply the active-replay epoch check on the lost-acknowledgment path. It returns the receipt after an epoch advance, while an explicit replay of the same submission refuses `stale-epoch`. [src/Hexalith.Platform.AttemptStore/AttemptStore.cs:189]
-- [x] [Review][Patch] Re-route the 4.6 deferral that names Story 4.7 as the owner of takeover closure. Per the Never rule, 4.7 kept it open and fail-closed. [_bmad-output/implementation-artifacts/deferred-work.md:2306]
+- [x] [Review][Patch] Re-route the 4.6 deferral that names Story 4.7 as the owner of takeover closure. Per the Never rule, 4.7 kept it open and fail-closed. [_bmad-output/initiative-platform/deferred-work.md:2306]
 - [x] [Review][Patch] Fix the contract's statement that the validator "leaves reservations pending". `AttemptStoreDecision.State` uses `pending` to mean unreserved, so this should say the reservation stays outstanding. [docs/contracts/attempt-store-v1.md:29]
 - [x] [Review][Patch] Complete the failure-code table. Add `record-too-large`, `invalid-record` and the default `invalid-transition`, and state that `AttemptStoreWriteUncertainException` and provider exceptions such as `AmazonS3Exception` and `IOException` propagate. [docs/contracts/attempt-store-v1.md:35-45]
 - [x] [Review][Patch] Restore CRLF line endings on the three added `Directory.Packages.props` lines. [Directory.Packages.props:11-13]
-- [x] [Review][Patch] Add the missing `reason:` field to the three new Story 4.7 deferral entries. [_bmad-output/implementation-artifacts/deferred-work.md:2312-2322]
+- [x] [Review][Patch] Add the missing `reason:` field to the three new Story 4.7 deferral entries. [_bmad-output/initiative-platform/deferred-work.md:2312-2322]
 - [x] [Review][Defer] The production reservation or closure is checked only by reading the production ETag before the staging write, not atomically at commit [src/Hexalith.Platform.AttemptStore/AttemptStore.cs:161-168] — deferred: already in the ledger ("Prove production lifecycle serialization through the staging decision CAS"). A race leaves the reservation bound to the superseded attempt, which fails closed.
 - [x] [Review][Defer] Tuple CI cannot compile the store on the pinned Builds 6.6.2 [eng/tuple-ci-sdk42-current-suites.json:342, eng/run_tuple_ci.py:21] — deferred: already in the ledger as the 6.7.0 adoption. Adding the project to the slnx also makes the whole tuple build fail on 6.6.2, and the first hosted run will be the first execution of the runner's non-Composition test path.
 - [x] [Review][Defer] No expiry or renewal owner is recorded for the staging writer and reader application keys [_bmad-output/implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md] — deferred: unverified (medium if true). Settle it by reading each key's `expires_at` from the Scaleway IAM API and naming a renewal owner if one is set.
@@ -122,9 +127,9 @@ Code review 2026-11-23 of `689efa82..fbf42799` (Blind Hunter, Edge Case Hunter, 
 Scope: `c3abc0d0..917df689`, the fix commit for the first review (20 files, +645/−132). Layers: blind-hunter, edge-case-hunter, verification-gap, acceptance-auditor; none failed. The acceptance auditor confirmed that every first-review patch item and both decisions (D1 explicit head initialization, D2 single-bucket topology with 6.9 deferral) are implemented, with nothing missing or contradicted. Result: 0 decision-needed, 5 patch, 1 defer, 24 rejected.
 
 - [x] [Review][Patch] Test the known-refusal side of the S3 PUT classification (low). `PutAsync` lets an `AmazonS3Exception` with status 400, 401, 403, 404, 405, 411, 413 or 415 propagate as a definite failure and wraps everything else as uncertain. The existing theory covers only the uncertain side. Dropping `Forbidden` from `IsKnownRefusal`, or deleting the method, leaves every test green. Add 403 `AccessDenied` and 400 `InvalidRequest` cases where `S3Handler` refuses the head PUT. Each case asserts that `AcquireAsync` throws `AmazonS3Exception`, not `AttemptStoreWriteUncertainException`, and that `HeadVersions` stays at 1. [tests/Hexalith.Platform.AttemptStore.Tests/S3AttemptObjectStoreTests.cs:56, src/Hexalith.Platform.AttemptStore/S3AttemptObjectStore.cs:121-133] (verification-gap+acceptance-auditor)
-- [x] [Review][Patch] Re-route the 4.6 issuer-matrix deferral that still names Story 4.7 (low). The entry reads "Deferred to Story 4.7 or the lifecycle work". The Never rule kept the issuer matrix open and fail-closed in 4.7, so the entry is now orphaned as 4.7 closes. Name the lifecycle work as owner and state that 4.7 kept it fail-closed, as was done for the takeover-closure entry. [_bmad-output/implementation-artifacts/deferred-work.md:1115] (acceptance-auditor)
+- [x] [Review][Patch] Re-route the 4.6 issuer-matrix deferral that still names Story 4.7 (low). The entry reads "Deferred to Story 4.7 or the lifecycle work". The Never rule kept the issuer matrix open and fail-closed in 4.7, so the entry is now orphaned as 4.7 closes. Name the lifecycle work as owner and state that 4.7 kept it fail-closed, as was done for the takeover-closure entry. [_bmad-output/initiative-platform/deferred-work.md:1115] (acceptance-auditor)
 - [x] [Review][Patch] Name the escape set in the contract's record-key rule (low). "URI-escape the ID" does not identify the encoder. The code uses `Uri.EscapeDataString`, which keeps only RFC 3986 unreserved characters and uses uppercase hex. JavaScript's `encodeURIComponent`, for example, leaves `!'()*` unescaped and would derive different keys. State that every UTF-8 byte outside the RFC 3986 unreserved set is percent-encoded with uppercase hex. [docs/contracts/attempt-store-v1.md:8] (blind-hunter)
-- [x] [Review][Patch] Update the stale runner line reference in the 6.6.2 tuple deferral (low). This diff rewrote the entry's evidence but kept `eng/run_tuple_ci.py:414-416`, which now falls inside `measure_collector`. The non-Composition test path is at `:457-461`. Removing the msbuild `TargetPath` fallback is intended: an unconfigured project now fails closed. [_bmad-output/implementation-artifacts/deferred-work.md:2336] (blind-hunter)
+- [x] [Review][Patch] Update the stale runner line reference in the 6.6.2 tuple deferral (low). This diff rewrote the entry's evidence but kept `eng/run_tuple_ci.py:414-416`, which now falls inside `measure_collector`. The non-Composition test path is at `:457-461`. Removing the msbuild `TargetPath` fallback is intended: an unconfigured project now fails closed. [_bmad-output/initiative-platform/deferred-work.md:2336] (blind-hunter)
 - [x] [Review][Patch] Bring the evidence's bucket-policy record up to date with the policy change (low). The policy row replaced the original hash `7a2f5085…` with the current `1292c94d…`. The signed-acquisition paragraph still says that run "passed against the original bucket policy", which no longer has a recorded identity. The statement table also omits `VerificationCanaryRead`; only the Review verification prose mentions it. Keep both hashes, and add the canary statement to the table. [_bmad-output/implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md:16-25] (blind-hunter)
 - [x] [Review][Defer] The tuple runner's AttemptStore wiring has no test that reaches it [eng/run_tuple_ci.py:431-461] — deferred: the Python tests drive `run_tuple_ci.main()` only with `--audit-only`, which returns at `:360` before any collector code. That limitation predates this change. Untested branches: the AttemptStore collector, its output snapshot, its Tooling-copy identity check, and the error raised for unconfigured projects. The first non-audit execution is the hosted tuple run, which the existing Builds 6.7.0 adoption deferral blocks. When that run happens, check `buildsArtifactIdentities.attemptStore` and `attemptStoreTestOutputs.unchanged: true` in its `tuple-ci-result.json`. (verification-gap+blind-hunter)
 
@@ -154,13 +159,13 @@ The five patches were applied on 2026-11-24 in the working tree; they are not co
 
 ## Implementation Notes
 
-The reviewed Release build completed with zero warnings and errors. The credentialed suite passed all 24 cases, including the signed acquisition race and entitlement probes against the Scaleway verification prefix. The test run covered concurrent acquisition, stale epoch and linked takeover, replay and unproven writes, staging-only stop and clear, and the production reservation versus staging supersession race. [Hosted evidence](evidence/story-4-7/scaleway-staging-store.md)
+The reviewed Release build completed with zero warnings and errors. The credentialed suite passed all 24 cases, including the signed acquisition race and entitlement probes against the Scaleway verification prefix. The test run covered concurrent acquisition, stale epoch and linked takeover, replay and unproven writes, staging-only stop and clear, and the production reservation versus staging supersession race. [Hosted evidence](../../../../implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md)
 
 The CI-mode assembly-reference build and all 23 deterministic cases passed against both a local publish of the pinned Builds Tooling source at `4adecfe2af4758aa66039a1221de20774ca56e87` and the published 6.7.0 assembly. The 6.7.0 package passed NuGet signature and SHA-512 verification, its repository metadata matched release revision `763fc0e937413cb44e533391e573c43640263b40`, and the Tooling assembly SHA-256 was `79ff793b6ec2796bc0098ea39457d1a01583b40f7b1eb11815cb127f6bc8f775`. The tuple profile selects those 23 cases. Platform's full tuple gate still requires adoption of the 6.7.0 release and its catalog. [Builds 6.7.0](https://github.com/Hexalith/Hexalith.Builds/releases/tag/v6.7.0)
 
-The review follow-up initialized the canonical staging head at revision and epoch zero. The hosted reader verified one retained version and no delete markers. The reader fetched the owner-created production canary, and the staging writer received `403 AccessDenied` for the same object. The policy grants the reader access to that single canary. All 33 cases passed in the credentialed Release suite. The CI-mode Release build against verified Builds 6.7.0 passed all 32 deterministic cases selected by the tuple profile. All 79 Python tuple and Builds checks passed. [Hosted verification](evidence/story-4-7/scaleway-staging-store.md#review-verification)
+The review follow-up initialized the canonical staging head at revision and epoch zero. The hosted reader verified one retained version and no delete markers. The reader fetched the owner-created production canary, and the staging writer received `403 AccessDenied` for the same object. The policy grants the reader access to that single canary. All 33 cases passed in the credentialed Release suite. The CI-mode Release build against verified Builds 6.7.0 passed all 32 deterministic cases selected by the tuple profile. All 79 Python tuple and Builds checks passed. [Hosted verification](../../../../implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md#review-verification)
 
-The final review fixed S3 key addressing for oversized escaped record IDs while keeping existing valid addresses. Tuple verification now measures the AttemptStore assembly and checks its Builds Tooling copy against the archive identity. Final verification passed 40 credentialed Release cases, 39 CI-mode cases against verified Builds 6.7.0, and 89 Python checks. [Final verification](evidence/story-4-7/scaleway-staging-store.md#final-verification)
+The final review fixed S3 key addressing for oversized escaped record IDs while keeping existing valid addresses. Tuple verification now measures the AttemptStore assembly and checks its Builds Tooling copy against the archive identity. Final verification passed 40 credentialed Release cases, 39 CI-mode cases against verified Builds 6.7.0, and 89 Python checks. [Final verification](../../../../implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md#final-verification)
 
 | Acceptance matrix row | Passing test |
 | --- | --- |
@@ -241,3 +246,31 @@ Head `environments/{env}/head.json`; records at `environments/{env}/records/{kin
 - The xUnit assembly ran under `dotnet exec` with the hosted credentials for 40 cases and with the current tuple selectors for 39 published-assembly cases. The XML reports confirmed every acceptance-matrix case passed.
 - `PYTHONPATH=eng python3 -B -m unittest` ran `test_builds_publication`, `test_builds_tuple`, `test_current_catalog_view`, `test_tuple_collectors`, `test_tuple_sdk_suites` and `test_tuple_output_identity`. All 89 cases passed.
 - `git diff --check` passed.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want a compare-and-set store outside the cluster and the executor hosts for staging's lock, epoch, attempt records and stop,
+So that staging attempts are serialized and their records survive the environment.
+
+**Repo:** Hexalith.Platform with Hexalith.Builds · **Covers:** AR-20, AR-21 (store), AR-36
+
+**Acceptance Criteria:**
+
+**Given** explicit v2 adoption
+**When** successful production admission races with a staging start or reset that would supersede the same release
+**Then** the authorized writers use one durable conditional transition in the existing decision and attempt state. Only one outcome commits, replay is idempotent and stale epochs fail. The staging worker holds only its own environment lock.
+
+**Given** the store
+**When** deployed
+**Then** it is hosted outside the target cluster and every executor host, and it supports compare-and-set
+**And** it holds one lock per environment with a monotonic epoch
+
+**Given** two concurrent staging attempts
+**When** both try to take the lock
+**Then** exactly one succeeds
+**And** every mutation checks the current epoch before it commits
+
+**Given** a staging promotion-stop record
+**When** written
+**Then** it is bound to staging only, and it never sets or clears production's stop

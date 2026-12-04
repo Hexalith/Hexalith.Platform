@@ -1,15 +1,20 @@
 ---
+ticket: 3
+status: "done"
+type: "feature"
+v6_key: "1-3-resolve-one-active-root-source-mapping"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md"
+baseline_revision: "4a41508c354acdccd7e18d6f71ad6f7650295714"
+v6_record_status: "done"
 title: '1.3 Resolve one active-root source mapping'
-type: 'feature'
 epic: 1
 story: 3
 created: '2026-10-09'
-status: 'done'
 baseline_commit: '4a41508c354acdccd7e18d6f71ad6f7650295714'
 route: 'dispatch'
 review_loop_iteration: 12
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -767,3 +772,40 @@ The one medium patch is credential redaction across `/`. The other six are low-c
 **Review iteration 19 patch verification (2026-10-10):** After shell-quoting HXW004 command hints, the direct Debug Module suite passed 686/686 with no skips; its Debug test-project build had zero warnings/errors. The Evidence Debug test-project build passed with zero warnings/errors, while the direct suite remained 67/107 with the previously accepted EventStore catalog/corpus mismatch. The packed G-4 contract passed with `-SkipSourceValidation -RetainPackageDirectory`; its Release build had zero warnings/errors. Builds and root diffs passed `git diff HEAD --check`. The attempted `dotnet test` invocation discovered zero xUnit v3 tests, so both suites were run as assemblies. Live Aspire topology and Windows execution were not run.
 
 **Review iteration 20 patch verification (2026-10-10):** All seven patches were applied in Builds. HXW004 and HXW003 command hints now emit `git -C <quoted root or reference>` with a quoted `:(literal)` pathspec. Redaction uses `\S+@`. The timeout reason reads "10 minutes". The HXR003 field and message are asserted. The Windows exclusions use `Assert.Skip`. The Module Debug test-project build had zero warnings and errors. The direct full Module suite passed 688/688 with no skips; the focused resolver and public-command classes passed 105/105. The Release packed G-4 tool contract passed with `-SkipSourceValidation -RetainPackageDirectory`, and Builds `git diff --check` was clean. The `/`-in-password case is asserted at the sanitizer only. With a `file://` URL, Git also prints the path text after an unencoded `/` without a scheme; an HTTPS URL is printed whole and redacted. The Evidence suite was not rerun, because this patch changes no Evidence code; its accepted 67/107 catalog/corpus baseline is unchanged. Live Aspire topology and Windows execution were not run.
+
+## v6 story contract
+
+As a developer,
+I want the tool to resolve my workspace into one mapping of which dependencies build from source and which come as packages,
+So that the code I edit is the code that runs, and nothing silently substitutes another copy.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-2, AR-5 (mapping, source mode, mode selection)
+
+**Acceptance Criteria:**
+
+**Given** an active workspace root
+**When** the tool resolves it
+**Then** it computes a single mapping, once, of the active module plus its directly declared `references/*` dependencies, and both build and launch use that mapping
+
+**Given** the active root's direct `references/*` submodules
+**When** the tool initializes dependencies
+**Then** it initializes only those, never recursively and never with a remote update
+**And** if any nested submodule is already initialized, it fails naming its path and telling the developer to deinitialize it
+
+**Given** a root-declared Hexalith dependency in source mode
+**When** building
+**Then** it builds from its checkout in Debug
+**And** every other dependency resolves as a NuGet package or released image at the catalog version
+
+**Given** a required declared source path that is missing
+**When** resolving
+**Then** the tool fails naming the dependency and path
+**And** it attempts no ancestor, sibling, recursive, nested-Platform or package fallback
+
+**Given** both a source copy and a package copy of the same identity
+**When** building
+**Then** the build fails naming the identity and both origins
+
+**Given** a workspace where optional files exist or are missing
+**When** the mode is selected
+**Then** file existence never determines the mode; only the pinned tool's mode property does

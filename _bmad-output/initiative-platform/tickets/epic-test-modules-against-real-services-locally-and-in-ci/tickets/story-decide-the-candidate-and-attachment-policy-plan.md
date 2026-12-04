@@ -1,14 +1,19 @@
 ---
+ticket: 1
+status: "done"
+type: "feature"
+v6_key: "2-1-decide-the-candidate-and-attachment-policy"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-1-decide-the-candidate-and-attachment-policy.md"
+baseline_revision: "6ab00b79054a58c72d5c7110ea69140d75d9d1ec"
+v6_record_status: "done"
 title: '2.1 Decide the candidate and attachment policy'
-type: 'feature'
 created: '2026-10-20'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '6ab00b79054a58c72d5c7110ea69140d75d9d1ec'
 story_key: '2-1-decide-the-candidate-and-attachment-policy'
 context:
-  - '_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -40,7 +45,7 @@ Confirmed by the user on 2026-10-20:
 ## Code Map
 
 - `docs/contracts/candidate-and-attachment-policy-v1.md`: canonical published decisions and adoption handoff; PR merge result, no cross-decision reuse, 1,800-second default/14,400-second maximum holds.
-- `_bmad-output/implementation-artifacts/epic-2-context.md`: FR-4 requirements; policy values undecided.
+- `_bmad-output/initiative-platform/archive-v6/epic-2-context.md`: FR-4 requirements; policy values undecided.
 - `README.md`: module-tool documentation and Platform Maintainer ownership; `.github/CODEOWNERS` assigns `@jpiquot`.
 - `references/Hexalith.Builds/.github/workflows/domain-ci.yml`: candidate equals workflow SHA; event/caller determines revision.
 - `references/Hexalith.Builds/.github/workflows/domain-release.md`: authenticated CI candidate; preserve release authority.
@@ -53,7 +58,7 @@ Confirmed by the user on 2026-10-20:
 
 - [x] `docs/contracts/candidate-and-attachment-policy-v1.md` — write the approved decisions, rationale, owners, revisit triggers, version rules, evidence/hold rejection examples and downstream adoption requirements.
 - [x] `README.md` — link the canonical policy near module-tool guidance and distinguish policy publication from implemented runner support.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — synchronize Story 2.1 and Epic 2 as the workflow progresses; leave other statuses intact.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — synchronize Story 2.1 and Epic 2 as the workflow progresses; leave other statuses intact.
 
 **Acceptance Criteria:**
 
@@ -80,7 +85,7 @@ Code review of commit `8b7a1fe` (2026-10-20): Blind Hunter, Edge Case Hunter, Ve
 - [x] [Review][Patch] Align Builds ownership wording [docs/contracts/candidate-and-attachment-policy-v1.md:221] — "Builds owns evidence enforcement" can read as Builds owning evidence acceptance; epic-2-context records "Platform owns contracts and acceptance, Builds owns runner/workflow implementation". Source: acceptance-auditor.
 - [x] [Review][Patch] Name who confirmed the decisions [docs/contracts/candidate-and-attachment-policy-v1.md:5] — "confirmed by the user" names no approver in a published record; name the Platform Maintainer, `@jpiquot`. Source: blind-hunter.
 - [x] [Review][Patch] Move the README policy paragraph after the restore commands [README.md:58] — The paragraph splits "run the pinned tool through `dotnet tool run`" from "From the Platform root, restore and check the pinned tool with:"; place it after that code block, still within module-tool guidance. Source: blind-hunter.
-- [x] [Review][Defer] Planning context does not point downstream stories at the published policy [_bmad-output/implementation-artifacts/epic-2-context.md:40] — deferred: edits planning/agent-context artifacts. epic-2-context says "planning does not already choose these values" with no link to the policy; epics.md Story 2.2's field list lacks `policyId`/decision/lineage/suite/tool bindings, and Stories 3.1/3.9 still carry pre-C-01 wording ("policy from Story 3.1", reuse "under recorded conditions"). Source: blind-hunter.
+- [x] [Review][Defer] Planning context does not point downstream stories at the published policy [_bmad-output/initiative-platform/archive-v6/epic-2-context.md:40] — deferred: edits planning/agent-context artifacts. epic-2-context says "planning does not already choose these values" with no link to the policy; epics.md Story 2.2's field list lacks `policyId`/decision/lineage/suite/tool bindings, and Stories 3.1/3.9 still carry pre-C-01 wording ("policy from Story 3.1", reuse "under recorded conditions"). Source: blind-hunter.
 
 **Rejected:**
 
@@ -139,4 +144,30 @@ Cross-check Story 2.1 and AD-10, README links and Markdown whitespace. Inspect m
 - Passed `git diff --check` for the story's tracked documentation/tracking files and checked the new policy's whitespace. All four canonical-policy local links and the added README policy link resolve.
 - Confirmed the frozen approved block is byte-for-byte unchanged, only Story 2.1's sprint status changes to review, and Epic 2 remains in progress. Concurrent independent README/code/submodule edits are preserved; their verification is outside this story. No test suite or workload was run.
 - Parent verification after review corrections: all four policy links and the README policy link resolve; whitespace checks pass; the approved block matches its pre-implementation SHA-256. All four Story 2.1 acceptance criteria and each corrected review finding were manually checked against the final policy. Spec is done; sprint tracking remains review under the build workflow, with Epic 2 in progress. Runtime adoption and integration qualification remain downstream work.
-- 2026-10-20 code review of `8b7a1fe`: D1–D3 resolved with option A (identity-based attachment retries, CI-only candidate evidence, latest attempt governs) and all 14 resulting patches applied to the policy and README; the deferred planning-context pointer is in `deferred-work.md`. Rechecked that the frozen approved decisions are unchanged, all four policy links and the README link resolve, and `git diff --check` passes. Documentation only; no test suite or workload was run.
+- 2026-10-20 code review of `8b7a1fe`: D1–D3 resolved with option A (identity-based attachment retries, CI-only candidate evidence, latest attempt governs) and all 14 resulting patches applied to the policy and README; the deferred planning-context pointer is in `../../../deferred-work.md`. Rechecked that the frozen approved decisions are unchanged, all four policy links and the README link resolve, and `git diff --check` passes. Documentation only; no test suite or workload was run.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want one shared policy for candidate evidence and finite attachment holds,
+So that no consumer invents its own candidate-selection or attachment rules.
+
+**Repo:** Hexalith.Platform with Hexalith.Builds · **Covers:** AR-16 (candidate and attachment policy)
+
+**Acceptance Criteria:**
+
+**Given** the FR-4 candidate-evidence rules
+**When** this story completes
+**Then** the published decision record requires the committed merge result for the exact head/base pair and the exact committed release revision for release decisions, with a fresh run for every new decision, including unchanged modules
+
+**Given** the FR-4 attachment rules
+**When** the same decision record is completed
+**Then** it fixes a finite default hold limit, whether a run may request a shorter hold, and the maximum any run may request
+
+**Given** the candidate and attachment decisions
+**When** ownership is recorded
+**Then** each decision names its owner and the condition for revisiting it
+
+**Given** the decision
+**When** it is published
+**Then** it is recorded for inclusion in the runner and descriptor contract before any consumer implements attachment or accepts candidate evidence

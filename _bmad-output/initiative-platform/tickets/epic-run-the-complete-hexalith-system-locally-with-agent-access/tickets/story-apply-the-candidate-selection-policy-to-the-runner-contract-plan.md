@@ -1,8 +1,13 @@
 ---
+ticket: 1
+status: "done"
+type: "feature"
+v6_key: "3-1-apply-the-candidate-selection-policy-to-the-runner-contract"
+v6_source: "_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md"
+baseline_revision: "2cbb8a68d277bdd55e321972b8aa11ef015fc54e"
+v6_record_status: "done"
 title: '3.1 Apply the candidate-selection policy to the runner contract'
-type: 'feature'
 created: '2026-10-30'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2cbb8a68d277bdd55e321972b8aa11ef015fc54e'
@@ -59,7 +64,7 @@ Paths below prefixed `B/` resolve to `references/Hexalith.Builds/`; `T/` resolve
 - [x] `T/TestEnvironment/TestEnvironmentDescriptorWriter.cs`, `TestResultWriter.cs` — populate selected candidate/decision/no-reuse bindings and issued sequence; preserve them in terminal and partial-startup snapshots.
 - [x] `B/.github/workflows/domain-ci.yml`, `B/.github/workflows/candidate-policy.yml`, `B/Github/governed-provenance/` — integrate reusable gate issuance/verification and trusted workflow transport without granting publication authority. Do not treat unsigned saved observations as authentication.
 - [x] `B/test/Hexalith.Builds.Module.Tests/CandidatePolicyTests.cs`, `CandidateRunnerTests.cs` — cover every matrix row, authenticated current-state changes, attempt races and public command/writer integration; preserve reader/provisioning/result regressions.
-- [x] `docs/contracts/test-environment-v1.md`, `B/README.md`, `_bmad-output/implementation-artifacts/sprint-status.yaml` — document enforcement, remaining qualification prerequisites and accurate story progress.
+- [x] `docs/contracts/test-environment-v1.md`, `B/README.md`, `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — document enforcement, remaining qualification prerequisites and accurate story progress.
 
 **Acceptance Criteria:**
 
@@ -168,7 +173,7 @@ Recorded Builds local revision: `70ac3de6328157547096e025140c11144b1cd86f`.
 
 ### Review Findings
 
-Code review 2026-10-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) over Builds `6494979..70ac3de` (excluding `evidence/`) and Platform `docs/contracts/test-environment-v1.md` since `2cbb8a68`. `B/` resolves to `references/Hexalith.Builds/`.
+Code review 2026-10-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) over Builds `6494979..70ac3de` (excluding `../../../../implementation-artifacts/evidence/`) and Platform `docs/contracts/test-environment-v1.md` since `2cbb8a68`. `B/` resolves to `references/Hexalith.Builds/`.
 
 - [x] [Review][Patch] Opt-in candidate jobs break every `@main` `domain-ci.yml` caller (high, live; decision 2026-10-30: remove the candidate wiring from `domain-ci.yml`, keep `candidate-policy.yml` standalone, and push Builds `main`) [B/.github/workflows/domain-ci.yml:255] — fixed in Builds 74b8723 (pushed): restored the pre-story `domain-ci.yml` and added a regression test asserting no elevated permissions; README and Platform test-environment-v1.md updated. Provenance (74), prepare-module-build, publish-containers (152), actionlint and contract mirrors pass. — `candidate-policy` (B/.github/workflows/domain-ci.yml:255-264) and, in 70ac3de, `aspire-tests` (:973-977) request `id-token: write`/`actions: read`/`pull-requests: read`. GitHub checks nested-job permissions statically, before `if:`. Callers granting only `contents: read` (Commons, EventStore, Folders, Tenants, Conversations) fail at startup. Already live: Builds 1884a88 reached `origin/main` at 07:57:56Z, and since then Commons (41023618916) and EventStore (41023329031, 41023424649, 41032682037) end in `startup_failure` ("workflow file issue"). The fix needs an architecture choice: split candidate CI into a separate opt-in reusable workflow, require every caller to grant the scopes, or revert the domain-ci wiring for now.
 - [x] [Review][Defer] CI never delivers the trusted gate configuration or token to candidate selection [B/.github/workflows/domain-ci.yml:1261] — deferred: decision 2026-10-30 adopts Builds-owned per-repository enrollment read by the approved workflow at its own `job.workflow_sha`, to be built with live issuer enrollment once the candidate CI wiring leaves `domain-ci.yml`. Finding detail: — `HEXALITH_CANDIDATE_GATE_CONFIG` is never provisioned by the approved workflow; "Recheck candidate acceptance" only checks it is non-empty (B/.github/workflows/domain-ci.yml:1261). The "Run Aspire hook" step (:1169) receives neither the config nor `HEXALITH_CANDIDATE_GITHUB_TOKEN`, so `test --candidate-request` refuses `issuer-not-enrolled`/`authentication-unavailable`. On `ubuntu-latest` the only remaining source is consumer-authored prepare/runner scripts writing `$GITHUB_ENV`. That lets the candidate choose `WorkflowSha`, `CallerWorkflowPath` and `CallerContentIdentity`, contradicting "Trusted workflow coordinates come from independent host configuration". The README also lacks an enrollment example and `ConsumerJobName` derivation. This needs a decision on the trust root, e.g. Builds-owned enrollment at the workflow SHA, or repository/organization `vars` read by the approved workflow.
@@ -251,7 +256,7 @@ Status remains `in-review` because the required full-build gate is unresolved. T
 
 ### Review Findings — follow-up review (2026-10-30)
 
-Code review 2026-10-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) over the Story 3.1 files in Builds `70ac3de..bdd369c`: `74b8723`, `d080758`, and the F1–G1 corrections that a concurrent `/pushall` recorded in `bdd369c` during this review. Excludes `evidence/` and the concurrent Story 2.7 hunks. Also covers Platform `docs/contracts/test-environment-v1.md` since `66aafa69`. `B/` resolves to `references/Hexalith.Builds/`.
+Code review 2026-10-30 (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor) over the Story 3.1 files in Builds `70ac3de..bdd369c`: `74b8723`, `d080758`, and the F1–G1 corrections that a concurrent `/pushall` recorded in `bdd369c` during this review. Excludes `../../../../implementation-artifacts/evidence/` and the concurrent Story 2.7 hunks. Also covers Platform `docs/contracts/test-environment-v1.md` since `66aafa69`. `B/` resolves to `references/Hexalith.Builds/`.
 
 - [x] [Review][Defer] The required full Debug build still fails, for reasons outside Story 3.1 — deferred (decision 2026-10-30): accept the focused verification. The blocker belongs to the EventStoreHost security wiring added in `b8d1952`, which needs an EventStore release that provides those APIs, or a pin bump. `origin/main` still pins 3.128.4. Verification requires `dotnet build -c Debug -m:1 -nodeReuse:false` of the test project.
   - It fails with seven EventStoreHost errors: missing `Routing` namespaces, `UseEventStoreHttpHostSecurity`, `RequireEventStoreChannel`, an inaccessible `EventStoreActorCallbackEndpointMetadata`, and an unused using.
@@ -333,3 +338,30 @@ No Story 3.1 code changed after Builds `bdd369c`, so this pass resolved the open
 - The required full Debug build was not rerun. It is deferred above.
 - Commands, XML results, the mutation run and source hashes are in `references/Hexalith.Builds/evidence/3-1/review3-verification.json`.
 - Live issuer enrollment, authentic tool qualification and the Story 3.9 loaded-artifact producers are still independent prerequisites. Final acceptance still refuses unavailable qualification authentication.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want the runner and descriptor contract to enforce the approved candidate-selection policy,
+So that every module produces and consumes candidate evidence consistently.
+
+**Repo:** Hexalith.Platform with Hexalith.Builds · **Covers:** AR-14, AR-16 (candidate-policy implementation)
+
+**Acceptance Criteria:**
+
+**Given** the decision record from Story 2.1
+**When** the runner selects a candidate
+**Then** it selects the committed merge result for the exact head/base pair for a merge, or the exact committed release revision for a release, and records the decision identity with the candidate
+
+**Given** accepted evidence for an unchanged module
+**When** a consumer requests reuse
+**Then** the runner refuses evidence from another decision even when the artifact bytes match
+**And** a new merge or release decision requires a fresh qualifying run
+
+**Given** a candidate descriptor and result
+**When** they are written
+**Then** they carry the policy identifier, candidate revision, gated decision and the producing run, with reuse disallowed and no reused source runs or decisions
+
+**Given** a consumer that attempts to select or accept a candidate by another rule
+**When** the contract is validated
+**Then** validation fails and names the policy mismatch

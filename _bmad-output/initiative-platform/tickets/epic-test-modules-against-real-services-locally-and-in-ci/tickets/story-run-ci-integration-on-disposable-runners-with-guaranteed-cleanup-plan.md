@@ -1,8 +1,13 @@
 ---
+ticket: 8
+status: "done"
+type: "feature"
+v6_key: "2-8-run-ci-integration-on-disposable-runners-with-guaranteed-cle"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-8-run-ci-integration-on-disposable-runners-with-guaranteed-cleanup.md"
+baseline_revision: "03a099bba258c37a8f16c8b2e842ae842b1ad6d6"
+v6_record_status: "done"
 title: '2.8 Run CI integration on disposable runners with guaranteed cleanup'
-type: 'feature'
 created: '2026-10-31'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 2
 baseline_commit: '03a099bba258c37a8f16c8b2e842ae842b1ad6d6'
@@ -89,9 +94,9 @@ B = `references/Hexalith.Builds`; R = `B/src/libraries/Hexalith.Builds.Tooling/R
 
 ## Approved execution correction — 2026-11-08
 
-The user explicitly invoked `$bmad-correct-course` and instructed **apply needed fixes** after the execution-time diagnosis. The [approved sprint correction](../planning-artifacts/sprint-change-proposal-2026-11-08.md) authorizes this compact execution plan. It supersedes all older ACTIVE/CURRENT handoffs, whole-reference scope additions, latest-main prerequisite chains and recursive archived-source reading queues. Preserve the original 10,345-byte prefix, frozen intent/edge-case matrix, baselines and historical outcomes. The changes below renegotiate execution and task ownership; they do not waive CI cleanup or policy requirements.
+The user explicitly invoked `$bmad-correct-course` and instructed **apply needed fixes** after the execution-time diagnosis. The [approved sprint correction](../../../sprint-change-proposal-2026-11-08/sprint-change-proposal-2026-11-08.md) authorizes this compact execution plan. It supersedes all older ACTIVE/CURRENT handoffs, whole-reference scope additions, latest-main prerequisite chains and recursive archived-source reading queues. Preserve the original 10,345-byte prefix, frozen intent/edge-case matrix, baselines and historical outcomes. The changes below renegotiate execution and task ownership; they do not waive CI cleanup or policy requirements.
 
-The complete previous 703,727-byte spec is [archived byte-for-byte](evidence/2-8/course-correction-20261108/implementation-history-before-course-correction.md), SHA-256 `1714ec845c2c24e66a4fc9fbe2f71c971d20305af9f1743f273942a57971e909`. Its [manifest](evidence/2-8/course-correction-20261108/history-manifest.json) records the original Git source/blob and preserved-prefix hash. Read the active spec and its frontmatter context on resumption; open historical sections only for a relevant unresolved input, proof gap or integrity discrepancy. Do not load the entire archive as implementation context.
+The complete previous 703,727-byte spec is [archived byte-for-byte](../../../../implementation-artifacts/evidence/2-8/course-correction-20261108/implementation-history-before-course-correction.md), SHA-256 `1714ec845c2c24e66a4fc9fbe2f71c971d20305af9f1743f273942a57971e909`. Its [manifest](../../../../implementation-artifacts/evidence/2-8/course-correction-20261108/history-manifest.json) records the original Git source/blob and preserved-prefix hash. Read the active spec and its frontmatter context on resumption; open historical sections only for a relevant unresolved input, proof gap or integrity discrepancy. Do not load the entire archive as implementation context.
 
 ### Authority and operating limits
 
@@ -114,7 +119,7 @@ The complete previous 703,727-byte spec is [archived byte-for-byte](evidence/2-8
 | Candidate loaded-identity/decision acceptance | Epic 3, existing policy consumers | Remains independently gated; baseline lifecycle diagnostics provide no candidate acceptance |
 | Newer unrelated releases/enrollment, automatic publisher refinements, archived HTML/CSS and whole historical policy interpretation | Their owning work or history | Not recurring prerequisites to 2.8; reopen only a demonstrated blocker or integrity issue |
 
-The [2.10 implementation spec](spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md) retains every transferred qualification obligation. Story 2.9 stays done. Story 2.8 remains in-progress; this correction marks no runtime acceptance complete.
+The [2.10 implementation spec](story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md) retains every transferred qualification obligation. Story 2.9 stays done. Story 2.8 remains in-progress; this correction marks no runtime acceptance complete.
 
 ### Fixed campaign inputs and one-time reconciliation
 
@@ -291,15 +296,15 @@ The user chose **hosted proof, no merges** for this Step 03 run. Permitted: work
 
 ### Execution record — 2026-11-08 focused hosted proof
 
-Executed under the remote-operation authorization above: four Parties `ci-lifecycle-qualification.yml` dispatches, exactly one audited cancellation request in each cancellation run, and two Parties branch pushes. There were no merges, `main` pushes, PRs, tags, publications or pin changes. Records live in [focused-hosted-proof-20261108](evidence/2-8/focused-hosted-proof-20261108/) and are summarized in the [evidence README](evidence/2-8/README.md). Every result is `baseline-only`: it is not candidate evidence, not Platform tool acceptance and not a Story 2.10 full-matrix pass.
+Executed under the remote-operation authorization above: four Parties `ci-lifecycle-qualification.yml` dispatches, exactly one audited cancellation request in each cancellation run, and two Parties branch pushes. There were no merges, `main` pushes, PRs, tags, publications or pin changes. Records live in [focused-hosted-proof-20261108](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/) and are summarized in the [evidence README](../../../../implementation-artifacts/evidence/2-8/README.md). Every result is `baseline-only`: it is not candidate evidence, not Platform tool acceptance and not a Story 2.10 full-matrix pass.
 
-- [Fixed inventory](evidence/2-8/focused-hosted-proof-20261108/campaign-inventory.json), recorded before the first dispatch. Caller Parties `566b9bfc`, executor Builds `3c809618`/v4.44.13 (runner sources byte-identical to the current pin 4.45.0), tool `036d32fb…`, catalog `c66fb47d…`, policy v1 and unchanged budgets. [One recorded input change](evidence/2-8/focused-hosted-proof-20261108/campaign-input-change-1.json) applies to the cancellation scenarios only.
+- [Fixed inventory](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/campaign-inventory.json), recorded before the first dispatch. Caller Parties `566b9bfc`, executor Builds `3c809618`/v4.44.13 (runner sources byte-identical to the current pin 4.45.0), tool `036d32fb…`, catalog `c66fb47d…`, policy v1 and unchanged budgets. [One recorded input change](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/campaign-input-change-1.json) applies to the cancellation scenarios only.
 - Matrix [42521615234](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234) on `566b9bfc` passed every step: passing, failing, retry-with-peer and partial startup. Cross-job and completed-owner requests were refused with HXR033. Same-job holds were admitted, and their withdrawal was recorded as `ci-job-completed` or `ci-job-cancelled` before the original expiry. Real lock refusals (HXR037/HXR023) were non-success and left resources in place; the hold was withdrawn while 13 containers were live, and the exact retry then succeeded. After a partial-startup SIGKILL, the owner kept its `cancelled` first outcome. All five owners ended with empty inventories and retained their declared redacted content-addressed diagnostics.
 - Startup cancellation [42524190110](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42524190110) on `566b9bfc` **failed and stays retained**. It cleaned its exact owner (19 resources, empty inventories), but the runner's step signal never reached the controller behind `bash -e`. The fix is Parties `926c1c3f` (`exec` for the wait step, plus a process-level regression that fails before the fix), on branch `fix/lifecycle-cancel-signal-566b9bfc`, unmerged.
 - Startup cancellation [42526256372](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372) on `926c1c3f` passed. The ready age at the request was 2.47 s. The signal-time snapshot showed `Starting` with no outcome, and the first outcome was `cancelled`/HXC130 after the signal. The finalizer and the exact retry both ended with empty inventories.
 - Execution cancellation [42528046681](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681) on `926c1c3f` passed. The ready age at the request was 3.70 s. At signal time the owner was `Ready`, native execution was live and the 240 s hold was active. The first outcome was `cancelled`, and the hold was withdrawn as `ci-job-cancelled` before its expiry. Cleanup completed for 22 resources with no leftovers.
 - Caller proof: on Parties `566b9bfc` and `926c1c3f`, every baseline ran 15 isolated projects (6,393 passed, 14 pre-existing NotExecuted), including Parties.Tests, Sample.Tests and Ci.Tests, plus native 28/28. EventStore `b0ea2fce` main CI 42492835374 passed native 9/9 with retained diagnostics and empty inventories. Two external main runs failed HXW011 at prerequisite preparation and finalized `not-allocated`: Parties 42516570737 and EventStore 42519687843.
-- Local resource-free checks at Builds `27145e52` all passed: 329/329 xUnit cases in the six lifecycle classes, 181 Python tests with 546 subtests, and the workflow validator (legacy 411, v2 254 assertions). The [six-row index](evidence/2-8/focused-hosted-proof-20261108/row-index.json) marks every frozen matrix row covered by executed passing tests. The [path audit](evidence/2-8/focused-hosted-proof-20261108/path-audit.json) covers every changed path since both baselines. It reuses the parent350 receipt for unchanged blobs and maps the 29 newer active paths to incoming Story 3.2/Builds 4.45.0 work. Story 2.8 composition guards are byte-unchanged, and 926 of 931 evidence manifest bindings match; the five exceptions are the living README.
+- Local resource-free checks at Builds `27145e52` all passed: 329/329 xUnit cases in the six lifecycle classes, 181 Python tests with 546 subtests, and the workflow validator (legacy 411, v2 254 assertions). The [six-row index](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/row-index.json) marks every frozen matrix row covered by executed passing tests. The [path audit](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/path-audit.json) covers every changed path since both baselines. It reuses the parent350 receipt for unchanged blobs and maps the 29 newer active paths to incoming Story 3.2/Builds 4.45.0 work. Story 2.8 composition guards are byte-unchanged, and 926 of 931 evidence manifest bindings match; the five exceptions are the living README.
 - Remaining-task status. Platform main `7fbe852f` passed tuple CI 42520045812 (current 412/412, legacy 349/349 against `d4c4b469`) and all five SDK lanes in 42520045879; Builds CI passed for `3c809618` and `27145e52`. Two items stay open until Step 04 review permits delivery. First, a normal Parties PR for `926c1c3f`; Parties main `42b76cd6` currently fails its own CI (HXW011) after an external `/pushall` moved its Platform gitlink to untagged `e39a9a25`. Second, Platform delivery of this evidence through the L/M protocol, with its fresh tuple checks. The finite audit is complete and Step 04 entry belongs to the workflow.
 
 ### Execution record — 2026-11-09 review loop 1
@@ -310,7 +315,7 @@ This run executed the *Review loop 1 tasks* under the remote-operation authoriza
 - one Parties fix-branch push;
 - two proof-branch pushes, each with exactly one audited cancellation request, and each proof branch deleted after its run.
 
-There were no merges, `main` pushes, tags, publications or pin changes. Every result is `baseline-only`. The records are in [review-loop-1-20261109](evidence/2-8/review-loop-1-20261109/) and are summarized in the [evidence README](evidence/2-8/README.md).
+There were no merges, `main` pushes, tags, publications or pin changes. Every result is `baseline-only`. The records are in [review-loop-1-20261109](../../../../implementation-artifacts/evidence/2-8/review-loop-1-20261109/) and are summarized in the [evidence README](../../../../implementation-artifacts/evidence/2-8/README.md).
 
 - **Builds** `27145e52` → `a51f9876` (fixes) → `4caa1e02` and `b411bafb` (behavior-preserving Codacy refactor and docstrings). Everything is on `fix/ci-v2-cancellation-and-cleanup-27145e52`, PR #177, which is a draft. Every PR check passes at `b411bafb`, Codacy included.
 - **Parties** `926c1c3f` → `2849c5b4` (PA-16 to PA-21, PA-23, and the L half of BS-2), on `fix/lifecycle-cancel-signal-566b9bfc`. Its evidence readers now accept both the old and the new helper layouts.
@@ -346,7 +351,7 @@ This run executed the *Review loop 2 tasks* under the remote-operation authoriza
 - proof-branch pushes and dispatches, each followed by deleting the proof branch;
 - exactly one audited cancellation request in the one run that reached its ready check.
 
-This loop made no merges, `main` pushes, tags, publications or pin changes. Every result is `baseline-only`. The records are in [review-loop-2-20261109](evidence/2-8/review-loop-2-20261109/) and are summarized in the [evidence README](evidence/2-8/README.md).
+This loop made no merges, `main` pushes, tags, publications or pin changes. Every result is `baseline-only`. The records are in [review-loop-2-20261109](../../../../implementation-artifacts/evidence/2-8/review-loop-2-20261109/) and are summarized in the [evidence README](../../../../implementation-artifacts/evidence/2-8/README.md).
 
 - **External delivery, not by this loop:** an external `/pushall` under the owner account did both of the following.
   - It merged PR #177 into Builds `main` (`494c96a9`, 08:13Z).
@@ -643,7 +648,7 @@ Route groups:
 | ECH3-Y11 | Single metadata GET without retry | false | RJ | It runs after readiness with a 1000-permit limiter. |
 | ECH3-Y18 | APP_API_TOKEN negative assertion removed | false | RJ | Replaced by equality and inequality assertions at `PlatformAppModelTests.cs:497-498`. |
 
-**Outcome:** three bad_spec groups (BS-1 high, BS-2 and BS-3 medium). The cascade requires a loopback to Step 03. The owner chose a targeted fix with no revert (Spec Change Log, loop 1). The defer entries are appended to `deferred-work.md`.
+**Outcome:** three bad_spec groups (BS-1 high, BS-2 and BS-3 medium). The cascade requires a loopback to Step 03. The owner chose a targeted fix with no revert (Spec Change Log, loop 1). The defer entries are appended to `../../../deferred-work.md`.
 
 ### Iteration 1, 2026-11-09 (fix-delta review)
 
@@ -847,7 +852,7 @@ PC-15 (the PB-9 test) still executes only in Platform L/M delivery, which will a
 Scope: only the iteration-2 patch delta.
 - Builds `bde7fd4f..194e87da`: the helper, its tests, the validator, `CiRunLifecycleTests.cs` and `domain-ci-v2.md`. This delta is merged into `main` by `b5eb25c6`.
 - Parties `4c0167b8..11053e56`, now on `main`.
-- Platform `5cf3e8cb`: `PlatformAppModelTests.cs`, `test-environment-v1.md` and `deferred-work.md`.
+- Platform `5cf3e8cb`: `PlatformAppModelTests.cs`, `test-environment-v1.md` and `../../../deferred-work.md`.
 - Excluded: the later Story 2.11 helper edits (Builds `f118c244`).
 
 The combined diff is 640 lines (45 KB). Four layers ran: blind hunter (BH3), edge-case hunter (ECH3), verification gap (VG3) and acceptance auditor (AA3). The orchestrator verified claims read-only against Builds `194e87da`, Parties `11053e56` and Platform `HEAD`. It also ran two scratch-copy checks:
@@ -1101,10 +1106,10 @@ The owner-source gate has a demonstrated prerequisite failure already present at
 
 ### Implementation continuation — 2026-11-11 focused verification and hosted selection
 
-The [local verification receipt](evidence/2-8/verification-20261111/results.json) records exact sources, commands, results, file hashes and remaining gates. The implementation role made no remote changes. All 17 root gitlinks are preserved, and these checks provide no hosted, candidate or tool-acceptance credit.
+The [local verification receipt](../../../../implementation-artifacts/evidence/2-8/verification-20261111/results.json) records exact sources, commands, results, file hashes and remaining gates. The implementation role made no remote changes. All 17 root gitlinks are preserved, and these checks provide no hosted, candidate or tool-acceptance credit.
 
 - Builds fixture correction: `b74b467ac5ce5d9f9fc440f43e279b7093b539de`, parent `f8dba23982fb1599a37c543b41439dce52c0dd19`, on `fix/2-8-review-iter3-fixes`. Only `CreateDescriptor` changes: `ownerRunId` and `runId` use `plan.RunId`, and `role` is `owner`. Production validation and every existing mutation/refusal assertion are unchanged. Locked commitlint 21.2.4 passed before the commit. The original failed source outcome above remains failed.
-- The [complete routing-snapshot class](evidence/2-8/verification-20261111/routing-snapshot-tests.xml) passed **34/34**, with zero failures, errors, skips or not-run cases: all 32 theory rows and both facts, including the three positive rows and cancellation. The class uses temporary files, directories, symlinks, JSON, cryptographic values and cancellation only. Its `Process` is never started; the readiness URI is never contacted; `ArchiveSelectedAsync` writes snapshots only.
+- The [complete routing-snapshot class](../../../../implementation-artifacts/evidence/2-8/verification-20261111/routing-snapshot-tests.xml) passed **34/34**, with zero failures, errors, skips or not-run cases: all 32 theory rows and both facts, including the three positive rows and cancellation. The class uses temporary files, directories, symlinks, JSON, cryptographic values and cancellation only. Its `Process` is never started; the readiness URI is never contacted; `ArchiveSelectedAsync` writes snapshots only.
 - PA-15/PB-9/PC-15/G14 now has an executable hosted selection. The current workflow actually runs `eng/tuple-ci-sdk42-current-suites.json`, so the required package-binding method is added there. Its exact required total increases **456 → 457**; `eng/run_tuple_ci.py` and the existing suite-selection control agree. All previous cases and all historical/other profiles remain unchanged. The control also refuses a same-count substitution of the required method. This enrolls the test; its actual execution remains a Platform L/M gate.
 
 | Focused check | Observed result |
@@ -1119,7 +1124,7 @@ The [local verification receipt](evidence/2-8/verification-20261111/results.json
 | Complete routing-snapshot class | 34/34 |
 | Platform package-mode Release compilation | 0 warnings, 0 errors |
 
-The initial Platform Debug `--no-restore` compilation failed with CS1704 because cached source assets mixed EventStore 4.1.0 and 4.2.0 in Tenants.Contracts and Memories.DomainService. Its [original log](evidence/2-8/verification-20261111/platform-composition-build.log) is retained. The focused package-mode Release fallback then compiled the composition test project successfully; it changes no dependency or gate and grants compilation credit only.
+The initial Platform Debug `--no-restore` compilation failed with CS1704 because cached source assets mixed EventStore 4.1.0 and 4.2.0 in Tenants.Contracts and Memories.DomainService. Its [original log](../../../../implementation-artifacts/evidence/2-8/verification-20261111/platform-composition-build.log) is retained. The focused package-mode Release fallback then compiled the composition test project successfully; it changes no dependency or gate and grants compilation credit only.
 
 The exact-head PR source checks, normal review/delivery, actual package-binding test execution, final current/real-legacy/five-SDK L/M checks and the patched-release lifecycle cancellation gate remain open. Story 2.8 stays in progress; Story 2.10 qualification and candidate acceptance remain independently gated.
 
@@ -1133,32 +1138,32 @@ Three context-free reviewers examined only the new current42 selection and the r
 | SD-BH-2 | The repaired fixture supplies valid owner/run/role values without negative cases for each of those fields. | low | defer | Those direct owner-descriptor mutation cases are absent in this class and predate this fixture repair; the production checks came from incoming attached-lifecycle work `bfda07eea7dcc8ef0a6da0fa14643aa70eebec78`. `NativeTestExecutorTests.AttachedRoutingSnapshotsRequireExactOwnerAsync` already covers a foreign attached owner, but not every owner-descriptor field. The repair restores existing positive/cancellation cases without weakening a guard. Further mutation coverage belongs to the owning identity-validation work. |
 | SD-BH-3 | The current profile omits `UnqualifiedPackageCatalogCompositionRefusesBeforeContainersOrSidecarsAreAdded`. | low | defer | This method was absent before the new positive binding selector, and this change removes no negative selection. The profile already selects `PlatformPackageCatalogEntryPointTests` (four invalid-binding cases assert zero configuration/probes/resources) and `QualifiedPackageCatalogUnavailableImageRefusesBeforeAddingResources`. Selecting the additional direct-Compose refusal is a pre-existing coverage improvement, recorded separately. |
 
-The two coverage improvements are appended to `deferred-work.md`. There is no new blocking finding or patch. Exact-head source CI and every previously recorded delivery gate remain required.
+The two coverage improvements are appended to `../../../deferred-work.md`. There is no new blocking finding or patch. Exact-head source CI and every previously recorded delivery gate remain required.
 
 ### Delivery checkpoint — 2026-11-11
 
 Builds draft [PR #181](https://github.com/Hexalith/Hexalith.Builds/pull/181) is now at `b74b467ac5ce5d9f9fc440f43e279b7093b539de`. Both exact full commit messages passed the owning locked commitlint CLI before their branch pushes. Hosted source CI is [run 43014505006](https://github.com/Hexalith/Hexalith.Builds/actions/runs/43014505006); its outcomes must be read at this exact head before delivery. The earlier `f8dba239` source run is superseded by a genuine fixture change, not retried unchanged, and supplies no final-source credit.
 
-The [parent incremental audit](evidence/2-8/verification-20261111/parent-audit.json) independently checks the 34-case primary XML, the eight tuple controls, all 16 verification bodies, both older review manifests, the archived history and all original frozen/task/acceptance bytes. It records the whole-prefix hash check discrepancy and its resolution (the mutable workflow counter and approved replacement handoff heading); no historical body was rewritten. All 17 root pins remain unchanged. Two feature-branch pushes, draft PR creation and one PR body update were performed; there were no main pushes, merges, tags, publications, manual workflow dispatches or cancellation requests.
+The [parent incremental audit](../../../../implementation-artifacts/evidence/2-8/verification-20261111/parent-audit.json) independently checks the 34-case primary XML, the eight tuple controls, all 16 verification bodies, both older review manifests, the archived history and all original frozen/task/acceptance bytes. It records the whole-prefix hash check discrepancy and its resolution (the mutable workflow counter and approved replacement handoff heading); no historical body was rewritten. All 17 root pins remain unchanged. Two feature-branch pushes, draft PR creation and one PR body update were performed; there were no main pushes, merges, tags, publications, manual workflow dispatches or cancellation requests.
 
 The recorded **hosted proof, no merges** boundary remains in force. Finish the PR source checks and report the concrete result before any new normal delivery/publication authorization. Keep this story `in-progress`: the enrolled package-binding test has compiled but still must execute in final L/M, the final exact-source tuple/SDK gates remain open, and the patched-release lifecycle cancellation gate remains separate. Do not mark Step 05 or Story 2.8 complete from local checks or PR source checks alone.
 
-**Checkpoint completed, 2026-11-11 12:07 UTC:** all ten jobs in source CI `43014505006` attempt 1 passed for exact PR head `b74b467ac5ce5d9f9fc440f43e279b7093b539de`, including Release/tool qualification and catalog authority. The [source-check receipt](evidence/2-8/verification-20261111/pr181-source-checks.json) records every job and check; the auxiliary CodeQL status is neutral, while the actual CodeQL analysis passed. The [primary ordinary-source .NET summary](evidence/2-8/verification-20261111/hosted-source-dotnet.json) records 3,052 module passes, zero failures and four contextual skips identical to the base. Its disabled live cases are not reference or lifecycle credit. The [six-row continuation index](evidence/2-8/verification-20261111/row-index-continuation.json) maps the touched regressions without changing any earlier subject or acceptance classification.
+**Checkpoint completed, 2026-11-11 12:07 UTC:** all ten jobs in source CI `43014505006` attempt 1 passed for exact PR head `b74b467ac5ce5d9f9fc440f43e279b7093b539de`, including Release/tool qualification and catalog authority. The [source-check receipt](../../../../implementation-artifacts/evidence/2-8/verification-20261111/pr181-source-checks.json) records every job and check; the auxiliary CodeQL status is neutral, while the actual CodeQL analysis passed. The [primary ordinary-source .NET summary](../../../../implementation-artifacts/evidence/2-8/verification-20261111/hosted-source-dotnet.json) records 3,052 module passes, zero failures and four contextual skips identical to the base. Its disabled live cases are not reference or lifecycle credit. The [six-row continuation index](../../../../implementation-artifacts/evidence/2-8/verification-20261111/row-index-continuation.json) maps the touched regressions without changing any earlier subject or acceptance classification.
 
-The [normal-merge proposal](evidence/2-8/verification-20261111/normal-merge-proposal.json) and its exact full commit message are prepared and commitlint-validated; owner approval is still absent. Git confirmed Builds main advanced independently to `5050f01a74cd6ba22954030c852a097cffb2b5b8` through publisher-only work. Those changes are preserved, the PR head stays fixed, and any actual merge needs fresh main CI before separately permitted publication. The [continuation manifest](evidence/2-8/verification-20261111/continuation-manifest.json) binds the completed evidence. No mutation is queued or running. Resume from the owner delivery decision for PR #181, preserving all remaining final Platform and patched-release lifecycle gates.
+The [normal-merge proposal](../../../../implementation-artifacts/evidence/2-8/verification-20261111/normal-merge-proposal.json) and its exact full commit message are prepared and commitlint-validated; owner approval is still absent. Git confirmed Builds main advanced independently to `5050f01a74cd6ba22954030c852a097cffb2b5b8` through publisher-only work. Those changes are preserved, the PR head stays fixed, and any actual merge needs fresh main CI before separately permitted publication. The [continuation manifest](../../../../implementation-artifacts/evidence/2-8/verification-20261111/continuation-manifest.json) binds the completed evidence. No mutation is queued or running. Resume from the owner delivery decision for PR #181, preserving all remaining final Platform and patched-release lifecycle gates.
 
 ### Owner merge request and observed completion — 2026-11-11
 
 The user replied **“merge to main”** to the concrete PR #181 merge question. Fresh inspection found that an external `/pushall` had already merged it at **12:18:43 UTC**, actor `jpiquot`, and GitHub now marks PR #181 merged/closed. No ready transition, merge request, main push or publication was replayed by this turn.
 
-Direct Git fetch and ancestry checks verified actual main merge `213aab34be1ce97783a51ebeaf3d2d0c5dab6dd7`, tree `586cd76f23e5155992760186017dd85441516080`, with ordered parents `5050f01a74cd6ba22954030c852a097cffb2b5b8` and `b74b467ac5ce5d9f9fc440f43e279b7093b539de`. Both the iteration-3 fixes and fixture repair are ancestors. The actual full merge message is the external `/pushall` message, not the earlier prepared PR merge message; the owning locked commitlint CLI accepted its exact Git bytes. The [merge receipt](evidence/2-8/verification-20261111/observed-main-merge.json) and [separate manifest](evidence/2-8/verification-20261111/merge-observation-manifest.json) preserve that distinction.
+Direct Git fetch and ancestry checks verified actual main merge `213aab34be1ce97783a51ebeaf3d2d0c5dab6dd7`, tree `586cd76f23e5155992760186017dd85441516080`, with ordered parents `5050f01a74cd6ba22954030c852a097cffb2b5b8` and `b74b467ac5ce5d9f9fc440f43e279b7093b539de`. Both the iteration-3 fixes and fixture repair are ancestors. The actual full merge message is the external `/pushall` message, not the earlier prepared PR merge message; the owning locked commitlint CLI accepted its exact Git bytes. The [merge receipt](../../../../implementation-artifacts/evidence/2-8/verification-20261111/observed-main-merge.json) and [separate manifest](../../../../implementation-artifacts/evidence/2-8/verification-20261111/merge-observation-manifest.json) preserve that distinction.
 
 Fresh main [CI 43019233527](https://github.com/Hexalith/Hexalith.Builds/actions/runs/43019233527) at this exact merge was **in progress** when observed; main commitlint `43019233552` passed. The earlier successful PR CI remains scoped to its own head and does not pass this main run. Root Platform pins and pending changes remain intact. The merge request is fulfilled; Story 2.8 stays in progress pending main CI and the previously recorded publication/final Platform/lifecycle gates. The merge request adds no source-publication authorization. Do not replay PR #181 delivery or start a release from an assumed version.
 
 
 ### Delivery reconciliation and producer boundary — 2026-11-17
 
-The [finite continuation evidence](evidence/2-8/verification-20261117/README.md)
+The [finite continuation evidence](../../../../implementation-artifacts/evidence/2-8/verification-20261117/README.md)
 closes the effective final-source task at its actual delivered subject,
 Platform `32643bde39b4da0e4538f8388e225727f82122f6` / 2.0.0: tuple
 `43391842440`, all six SDK catalog jobs in `43391842426`, and publisher
@@ -1179,7 +1184,7 @@ supplies no cancellation or three-timestamp ordering credit. The task-owned
 final proof ref was verified at
 `bccab615f9e3d1a92e3bbf648ee89e78a925670b` and deleted. The novel bounded
 MSBuild-worker isolation fix and actual direct/Python worker regression remain
-as a separate [two-path owner proposal](evidence/2-8/verification-20261117/owner-ready-fix/proposal.json)
+as a separate [two-path owner proposal](../../../../implementation-artifacts/evidence/2-8/verification-20261117/owner-ready-fix/proposal.json)
 against `8abfd266eecb5a636ee5498f944304669c18aa41`; normal owner review/delivery
 is pending and no current-owner qualification is inferred from its apply check.
 
@@ -1190,14 +1195,14 @@ executor `6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b`. Catalog
 `3c8096180ecf2aa539ac454815efbfceb8a92822`, Platform
 `0f4e27f1f78310bd731c10c19dc51bb1e0345d44`, actual native/declaration bytes,
 15 isolated projects and original 60/45-minute budgets stay intact. The
-[prepared nine-path projection](evidence/2-8/verification-20261117/ordinary-proof-4/projection.diff)
+[prepared nine-path projection](../../../../implementation-artifacts/evidence/2-8/verification-20261117/ordinary-proof-4/projection.diff)
 authenticates its executor before controller imports. Controller 97, released
 helper 75, observer 3 and owning workflow class 70 controls passed; no local
 AppHost, builder, service or probe was executed. Original harness failures and
 unexecuted blocked cases remain recorded.
 
 The actual test-project build now fails `NU1903` for SignalR Redis 10.0.14.
-The [concrete 10.0.15 producer patch and local validation](evidence/2-8/verification-20261117/producer-boundary.md)
+The [concrete 10.0.15 producer patch and local validation](../../../../implementation-artifacts/evidence/2-8/verification-20261117/producer-boundary.md)
 correctly reach `HXW009`: the unchanged Platform source pins the original
 catalog, so a substituted catalog cannot claim its identity. The recommended
 owner decision is a bounded supported-4.x catalog maintenance and matching
@@ -1206,7 +1211,7 @@ refrozen caller. No version/tag is guessed. Audit and pin guards remain enabled;
 dispatches remain stopped at this producer decision. Proper current-cohort lifecycle
 registration is a separate, broader capability/qualification alternative.
 
-The [finite task/row audit](evidence/2-8/verification-20261117/finite-task-and-row-audit.json)
+The [finite task/row audit](../../../../implementation-artifacts/evidence/2-8/verification-20261117/finite-task-and-row-audit.json)
 preserves all six original matrix rows and their original result subjects.
 The focused released-tool execution cancellation, durable admission-close /
 withdrawal / first composed-stop ordering with kernel signal origins, and
@@ -1221,7 +1226,7 @@ mutation is queued.
 ### Owner approval — 2026-11-17 maintenance continuation
 
 The user replied **“approve”** to the concrete request to proceed with the
-[catalog-maintenance and matching Platform release path](evidence/2-8/verification-20261117/producer-boundary.md)
+[catalog-maintenance and matching Platform release path](../../../../implementation-artifacts/evidence/2-8/verification-20261117/producer-boundary.md)
 through its normal gates. This authorizes the bounded supported-4.x catalog
 security maintenance and corresponding Platform source/handoff/publication work,
 including necessary owner branches, PRs, normal delivery and publication after
@@ -1247,7 +1252,7 @@ implementation, runtime and normal review gates actually complete.
 
 ### Maintenance preparation — 2026-11-17
 
-The [reviewed local proposals and verification](evidence/2-8/maintenance-20261117/phase-01-local/parent-pre-delivery-review.json)
+The [reviewed local proposals and verification](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-01-local/parent-pre-delivery-review.json)
 retain schema 1's signed archive, executable, source, catalog and inventory
 binding. The actual supported maintenance policy names Builds `4.44.x` from
 `3c8096180ecf2aa539ac454815efbfceb8a92822` and Platform `1.7.x` from
@@ -1278,7 +1283,7 @@ ordering acceptance remain open.
 
 ### Maintenance owner delivery and producer corrections — 2026-11-17
 
-The [phase 02 checkpoint](evidence/2-8/maintenance-20261117/phase-02-owner-and-ci/checkpoint.json)
+The [phase 02 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-02-owner-and-ci/checkpoint.json)
 records the normal CiCd PR #1 merge at
 `93eb23114d4ca41b92c3dccf21c8e1baa9c5870e`, preserving the independent incoming
 AI.Tools change. Both reviewed-source CI `44100791669` and actual merge push CI
@@ -1306,7 +1311,7 @@ dependency signatures and version analysis passed; computed version remains
 Builds default-branch registration PR #187 adds the actionless manual
 registration declaration. Its prior exact-head run `44109440725` failed two
 publication fixtures that were already failing on its genuine main base.
-The [focused fixture repair](evidence/2-8/maintenance-20261117/phase-02-owner-and-ci/registration-fixtures-02/source-delta.log)
+The [focused fixture repair](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-02-owner-and-ci/registration-fixtures-02/source-delta.log)
 retains the authenticated original payload maps and producer artifact identity,
 then asserts the actual public payload map and signed archive hash. Both
 previously failing tests passed, with no production-publication change.
@@ -1334,7 +1339,7 @@ cancellation requests. Step 03 remains in progress.
 
 ### Builds maintenance merge and runner-capacity boundary — 2026-11-17
 
-The [phase 03 checkpoint](evidence/2-8/maintenance-20261117/phase-03-builds-source-merge/checkpoint.json)
+The [phase 03 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-03-builds-source-merge/checkpoint.json)
 records all seven exact PR-source CI jobs passed in run `44117921876`, then one
 normal merge of PR #188 at `51d56ec722e0e66c8957f2f7502015f2c9b7c5c1`.
 Its actual parents, reviewed tree and complete actual message were independently
@@ -1375,7 +1380,7 @@ waiver is authorized. Do not ask again for this specific exception.
 
 ### Registration delivered; maintenance carrier correction — 2026-11-17
 
-The [phase 04 checkpoint](evidence/2-8/maintenance-20261117/phase-04-registration-and-carrier/checkpoint.json)
+The [phase 04 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-04-registration-and-carrier/checkpoint.json)
 records the one explicitly approved normal macOS retry. It acquired a runner,
 executed its actual steps and passed as job `134183570648`. Run `44118275946`
 completed successfully at attempt 2. The original never-acquired job remains
@@ -1421,7 +1426,7 @@ again for the already-spent single macOS retry or the approved publication path.
 
 ### Source CI complete; NuGet maintenance policy and one retry — 2026-11-17
 
-The [phase 05 checkpoint](evidence/2-8/maintenance-20261117/phase-05-source-ci-and-publishing-policy/checkpoint.json)
+The [phase 05 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-05-source-ci-and-publishing-policy/checkpoint.json)
 records normal PR #189 merge `979cfd3e2c4145be516fbd833dacfc6b8e8fdce5`,
 all seven PR CI jobs passed in `44125853269`, and its genuine push CI
 `44129245136` attempt 1 successful. Six jobs passed; the contextual dependency
@@ -1474,7 +1479,7 @@ qualification or candidate acceptance is recorded. Continue Step 03.
 
 ### Supported Builds publication verified — 2026-11-17
 
-The [phase 06 checkpoint](evidence/2-8/maintenance-20261117/phase-06-published-builds/checkpoint.json)
+The [phase 06 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-06-published-builds/checkpoint.json)
 records run `44133307523` attempt 2 completed successfully. Both actual jobs
 passed, including release job `134250485020`, its protected source recheck,
 NuGet OIDC login and Create Release. The one authorized retry is spent. The
@@ -1508,7 +1513,7 @@ cohort registration or Story 2.10 qualification is inferred. Step 03 remains ope
 
 ### Matching Platform current and genuine legacy sources — 2026-11-17
 
-The [phase 07 checkpoint](evidence/2-8/maintenance-20261117/phase-07-platform-maintenance-source/checkpoint.json)
+The [phase 07 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-07-platform-maintenance-source/checkpoint.json)
 records the actual observed Builds 4.44.14 binding in Platform current source
 `e1e8ccf5f51211fd5bd80259fbfd851b83513100`. The genuine same-code legacy source is
 `3aa95205d54fc6daba229f38655a024ae88132f1`. It restores exactly the original eight allowed
@@ -1547,7 +1552,7 @@ Step 03 remains in progress.
 
 ### User correction: supported Platform 2.x and latest Builds 6.x — 2026-11-17
 
-The [phase 08 checkpoint](evidence/2-8/maintenance-20261117/phase-08-superseded-route/checkpoint.json)
+The [phase 08 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-08-superseded-route/checkpoint.json)
 records Platform PR #44's five SDK jobs passed, while tuple CI `44147787827`
 failed during restore with NU1903 for Aspire.Hosting 13.6.4. Required tuple
 suites never executed; its legacy job was skipped. The official failed artifact
@@ -1612,7 +1617,7 @@ The source06 operator's post-push prUrl bookkeeping error was reconciled from ac
 
 Fresh final-source tuple [44166185074](https://github.com/Hexalith/Hexalith.Platform/actions/runs/44166185074) and six-SDK [44166185115](https://github.com/Hexalith/Hexalith.Platform/actions/runs/44166185115) are pending at this checkpoint. Main requires one approving code-owner review (`.github/CODEOWNERS`: jpiquot); no rule bypass, forged review, main merge or new Platform publication occurred. The original hosted cancellation-order/cleanup proof remains open, with zero lifecycle-proof cancellation requests. Local jobs used `run-with-temp`, completed their child work and cleaned disposable checkouts; no real local services, AppHost runtime, DCP, Dapr, Docker, listener or live probe was started. Artifact/source checks grant no image, native or candidate acceptance.
 
-Evidence: [current6.3 checkpoint](evidence/2-8/maintenance-20261117/phase-09-current-builds-6-3/checkpoint.json), [file manifest](evidence/2-8/maintenance-20261117/phase-09-current-builds-6-3/manifest.json). Manifest SHA-256 `c6b4ebf9a4112b024976e04730cca99c0744742a6ddd01da1a04fe8391aea462`.
+Evidence: [current6.3 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-09-current-builds-6-3/checkpoint.json), [file manifest](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-09-current-builds-6-3/manifest.json). Manifest SHA-256 `c6b4ebf9a4112b024976e04730cca99c0744742a6ddd01da1a04fe8391aea462`.
 
 
 ### Supported current focused proof: exact EventStore package-test purpose — 2026-11-17
@@ -1636,7 +1641,7 @@ The preceding EventStore native-route proposal is **disqualified and must not be
 
 The concrete normal merge payload for PR46/head408481 passed the owning locked commitlint and npm signature checks. GitHub rule [Platform main reviewed changes](https://github.com/Hexalith/Hexalith.Platform/rules/24657106) requires one code-owner approval; sole owner jpiquot is also the PR author and cannot self-review. Its existing configured user bypass is available, but no fresh exception is approved or used. Earlier exact-head exceptions cannot be replayed. Request approval only for this exact completed PR/head; retain all normal fresh main tuple/six-SDK and supported2.x source-publication checks after merge. No protected-main push, manual tag, forged review, rule/credential change, main merge or new Platform publication occurred. The remaining original cancellation-order/cleanup proof stays open; Step03 remains in progress.
 
-Evidence: [phase10 checkpoint](evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/checkpoint.json), [primary receipt audit](evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/observations/pr46-final-ci-verified-02/primary-receipt-audit.json), [specific review-exception request](evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/owner-review-exception-request.json), [manifest](evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/manifest.json). Manifest SHA256 `29cb085851f98944d3d48c40a6193cd9917922e5e59a6a62651f6c5c1d993d59`. Earlier phases and the frozen2526-byte block remain unchanged.
+Evidence: [phase10 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/checkpoint.json), [primary receipt audit](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/observations/pr46-final-ci-verified-02/primary-receipt-audit.json), [specific review-exception request](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/owner-review-exception-request.json), [manifest](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-10-current-ci-passed/manifest.json). Manifest SHA256 `29cb085851f98944d3d48c40a6193cd9917922e5e59a6a62651f6c5c1d993d59`. Earlier phases and the frozen2526-byte block remain unchanged.
 
 
 ### Owner-approved Builds 6.3.0 merge and main CI — 2026-11-17
@@ -1676,8 +1681,8 @@ remains unable to admit a hold. Story2.8's real execution-cancellation ordering
 and exact cleanup proof remain open, with zero current native dispatches or
 lifecycle cancellation requests.
 
-[Phase11 checkpoint](evidence/2-8/maintenance-20261117/phase-11-approved-main-merge/checkpoint.json)
-and [manifest](evidence/2-8/maintenance-20261117/phase-11-approved-main-merge/manifest.json)
+[Phase11 checkpoint](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-11-approved-main-merge/checkpoint.json)
+and [manifest](../../../../implementation-artifacts/evidence/2-8/maintenance-20261117/phase-11-approved-main-merge/manifest.json)
 preserve the merge, run observations and proof boundary. The manifest covers
 39 files with SHA256 `b69e67834e4d8be2759b16c38f334fd6ff9cd5f8e81c5f31d8899095fc153b1f`. The frozen acceptance text retains its
 original digest.
@@ -1724,7 +1729,7 @@ Still open, so Step 04 is not entered:
 
 ### Hosted proof blocked before dispatch — 2026-11-18
 
-The user chose **hosted proof**. The [campaign inventory](evidence/2-8/hosted-proof-20261118/campaign-inventory.json)
+The user chose **hosted proof**. The [campaign inventory](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/campaign-inventory.json)
 was recorded first. No workflow dispatch, cancellation request, proof-branch
 push, merge, tag or publication occurred.
 
@@ -1825,7 +1830,7 @@ no Story 2.10 matrix pass.
 This continuation used the authorization above: one proof-branch push, one
 dispatch and no cancellation request. There were no merges, `main` pushes,
 tags, publications or pin changes. Records are in
-[hosted-proof-20261118](evidence/2-8/hosted-proof-20261118/). The result is
+[hosted-proof-20261118](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/). The result is
 `baseline-only`.
 
 External events, reported and not repaired:
@@ -1839,8 +1844,8 @@ External events, reported and not repaired:
   file SHA-256).
 
 Proof commit `063400a55718303f86464959f4769961410660d8` on parent `0d64a977`
-([patch](evidence/2-8/hosted-proof-20261118/proof-diff-063400a5.patch),
-[input change](evidence/2-8/hosted-proof-20261118/campaign-input-change-1.json),
+([patch](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/proof-diff-063400a5.patch),
+[input change](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/campaign-input-change-1.json),
 recorded before dispatch):
 
 - **The authorized switch:** the lifecycle baseline now sets
@@ -1869,8 +1874,8 @@ recorded before dispatch):
   No local service was started.
 
 Run [44262928117](https://github.com/Hexalith/Hexalith.Parties/actions/runs/44262928117)
-([dispatch](evidence/2-8/hosted-proof-20261118/dispatch-7.json),
-[result](evidence/2-8/hosted-proof-20261118/dispatch-7-result.json)) **failed
+([dispatch](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/dispatch-7.json),
+[result](../../../../implementation-artifacts/evidence/2-8/hosted-proof-20261118/dispatch-7-result.json)) **failed
 and is not achieved**:
 
 - One of 15 isolated projects failed: `Hexalith.Parties.Ci.Tests`, 420/421
@@ -1904,7 +1909,7 @@ unexercised on hosted runners. Step 04 is not entered.
 
 ### Closure by course correction — 2026-11-18
 
-The user approved [sprint-change-proposal-2026-11-18.md](../planning-artifacts/sprint-change-proposal-2026-11-18.md).
+The user approved [sprint-change-proposal-2026-11-18.md](../../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md).
 By owner decision, the acceptance criteria are met by hosted Parties runs
 42521615234 (matrix), 42526256372 (startup cancellation) and 42528046681
 (execution cancellation) on Parties `926c1c3f` / Builds 4.44.13. Re-proving on
@@ -1921,3 +1926,37 @@ Step 04 reviews only the remaining delta:
   admission under `CurrentOwnerProof`. Story 2.14 later removes this allowlist.
 
 Story 2.10 (rescoped) and Story 2.14 (extended) own the follow-up work.
+
+## v6 story contract
+
+As a module maintainer,
+I want CI to run isolated tests first and then package-mode integration in a run-owned environment that always cleans up,
+So that CI evidence is trustworthy and CI never leaks resources or touches hosted credentials.
+
+**Repo:** Hexalith.Builds (reusable workflows, runner) · **Covers:** FR-4 (CI rules), FR-5, AR-12, AR-53 (blocking CI tier), SM-C4
+
+**Execution boundary (2026-11-08 course correction):** Deliver the CI runner/workflow contract and prove its six original edge-case rows, including real startup and execution cancellation. Consume the completed Story 2.9 fixture migration. Story 2.10 owns the complete reference lifecycle matrix, local retention/collision/expiry qualification and final Platform-accepted tool enrollment. Necessary producer fixes remain prerequisites only when they block these CI cases; unrelated publications, newer module enrollment and exhaustive historical archive reading are outside this story. Preserve all original acceptance criteria below. See the [approved correction](../../../sprint-change-proposal-2026-11-08/sprint-change-proposal-2026-11-08.md) and the [active execution spec](story-run-ci-integration-on-disposable-runners-with-guaranteed-cleanup-plan.md).
+
+**Closure (2026-11-18 course correction):** By owner decision, the acceptance criteria are met by hosted Parties runs [42521615234](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234) (pass, fail, retry with peer, partial startup, same-job and cross-job attachment), [42526256372](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372) (startup cancellation) and [42528046681](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681) (execution cancellation). All three ran on Parties `926c1c3f` with Builds 4.44.13. The workflow passes only the read-only registry pull secret. The Builds 6.3 same-job attach fallback is covered by resource-free tests and the Step 04 review. Re-proving on the newest tuple is not required. See [sprint-change-proposal-2026-11-18.md](../../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md).
+
+**Acceptance Criteria:**
+
+**Given** a module's CI
+**When** it runs on a disposable Linux GitHub-hosted runner
+**Then** isolated tests run first, without Platform or any domain server, followed by real-service integration through the runner in package mode as the blocking tier
+**And** passing isolated tests alone never satisfies integration acceptance
+**And** the advisory module-AppHost tier is retired
+
+**Given** a CI run that succeeds, fails or is cancelled, including during provisioning
+**When** it ends
+**Then** every resource it owns is cleaned up
+**And** a run is never counted as cleaned up while any of its owned resources remain
+
+**Given** a CI attachment
+**When** requested
+**Then** it is limited to runs in the same CI job
+**And** attached runs end before the job's cleanup, including on job cancellation
+
+**Given** CI credentials
+**When** inspected
+**Then** CI holds no staging or production provider credentials, and its only registry access is a read-only pull credential

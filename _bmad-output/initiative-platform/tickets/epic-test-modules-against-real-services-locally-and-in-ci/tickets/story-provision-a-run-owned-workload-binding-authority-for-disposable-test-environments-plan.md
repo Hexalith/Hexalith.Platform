@@ -1,8 +1,13 @@
 ---
+ticket: 12
+status: "done"
+type: "feature"
+v6_key: "2-12-provision-a-run-owned-workload-binding-authority-for-dispos"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-12-provision-a-run-owned-workload-binding-authority.md"
+baseline_revision: "375231e1552c98a4238482c67b6e69d92ea43d1a"
+v6_record_status: "done"
 title: '2.12 Provision a run-owned workload-binding authority'
-type: 'feature'
 created: '2026-11-13'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '375231e1552c98a4238482c67b6e69d92ea43d1a'
@@ -73,7 +78,7 @@ Aliases: C = `src/Hexalith.Platform.Composition`; K = `infrastructure/keycloak-w
 
 Implemented and audited against the complete Platform/Folders diff. Shared inventory uses actual AppIds and normalized Tenants storage scope; the new authority and launch trust are separate from human authentication. Disposal retries retain incomplete status until directory absence is observed.
 
-All four frozen matrix rows have executed passing coverage in [the acceptance audit](evidence/2-12/acceptance-matrix-audit.json): 23 provider tests, 8 Python controls, 12 focused C# cases and one explicit real bridge/consumer test. The live Python lane also verified 19 RSA probes. Source hashes match [the verification record](evidence/2-12/run-owned-enrollment-verification-2026-11-13.json).
+All four frozen matrix rows have executed passing coverage in [the acceptance audit](../../../../implementation-artifacts/evidence/2-12/acceptance-matrix-audit.json): 23 provider tests, 8 Python controls, 12 focused C# cases and one explicit real bridge/consumer test. The live Python lane also verified 19 RSA probes. Source hashes match [the verification record](../../../../implementation-artifacts/evidence/2-12/run-owned-enrollment-verification-2026-11-13.json).
 
 Platform Debug/source validation required temporary net11 props under /tmp. Folders full build remains blocked by unchanged FrontComposer CA2263 at SchemaFingerprintContracts.cs:71 after framework normalization; its two changed enrollment test classes passed compile-only checking, while their runtime suites and strict acceptance remain unverified. No shared build, dependency, CI or pin files changed. These component results grant neither lifecycle qualification nor Folders 12.2 completion.
 
@@ -87,9 +92,9 @@ Platform Debug/source validation required temporary net11 props under /tmp. Fold
 
 - [x] `references/Hexalith.Builds/Props/Directory.Packages.props`, `Directory.Packages.props`, and affected `.csproj` consumers: adopt latest stable published Hexalith dependencies through the owning central catalog and appropriate package-reference configuration. Resolve old SDK4.2/OpenAPI2 selection conflicts for the new current package build without falsifying pinned release metadata, rewriting historical evidence/fixtures or disabling catalog validation. User authorization above permits dependency-owner changes where necessary. Preserve existing in-progress enrollment work and concurrent Epic 4 artifacts.
 - [x] `src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj`, `tests/Hexalith.Platform.Composition.Tests/Hexalith.Platform.Composition.Tests.csproj`, and affected consumer sources: make the selected published package set compile, adding compatibility changes only when required by actual APIs. Verify consumed versions in restored assets, keep explicit historical cohort gates honest, and retain exact build/test failures if migration needs additional unpublished producer work.
-- [x] `references/Hexalith.Folders/tests/Hexalith.Folders.AppHost.Tests` and Platform enrollment tests: rerun affected enrollment tests against fresh package builds, including explicit real consumer/fresh-host/cancellation verification where buildable. Keep package-mode evidence distinct from the two original source-mode tasks and strict acceptance; retain sanitized commands, version observations and cleanup evidence under `evidence/2-12/`.
-- [x] Final verification of the committed current bytes (2026-11-15 resume). The checked tasks above rest on runs that predate the last mechanical net11 output-path edits, the added `SafeCopyIdTests`, and later concurrent commits (Builds now `v6.0.3`, Folders `c01f3833`). The interrupted `folders-current-framework-conformance` run is not a pass. Rerun at current HEAD and bind results to canonical revisions and final assembly hashes in a new `evidence/2-12/final-verification-20261115/`: fresh Debug/source and Debug/package builds of `C`, `T` and `A`; `T` enrollment classes (default plus both explicit consumer/fresh-host and cancellation lanes); affected `A` enrollment classes in both modes; Folders UI regressions (`SafeCopyIdTests`, `CorrelationCopyButtonTests`, `UserContextAccessorRegistrationTests`); the Folders Contracts deployment/OpenApi conformance classes changed for net11 paths; `K` `python3 -B -m unittest test_run_owned` and `verify_component.py --run-owned` (with `--platform-assembly` lanes); and an independent zero-leftover observation. Fix defects in story-owned files. A failure caused by files outside this story gets its exact diagnostics retained and reported, not an edit. Environment: build with `-nodeReuse:false`; `pwsh` is in `~/.dotnet/tools` (add it to `PATH`); run xUnit test DLLs directly with `dotnet exec`, because the slnx `dotnet test` selects zero tests and combining `-class` with `-method` ANDs to zero; never count a zero-test run.
-  - 2026-11-15 result: executed and bound in [final verification](evidence/2-12/final-verification-20261115/verification.json). Every listed check passes except the canonical Platform `C`/`T` Debug/source builds, which fail outside story-owned files (see "Final verification — 2026-11-15" below). No story-owned defect was found.
+- [x] `references/Hexalith.Folders/tests/Hexalith.Folders.AppHost.Tests` and Platform enrollment tests: rerun affected enrollment tests against fresh package builds, including explicit real consumer/fresh-host/cancellation verification where buildable. Keep package-mode evidence distinct from the two original source-mode tasks and strict acceptance; retain sanitized commands, version observations and cleanup evidence under `../../../../implementation-artifacts/evidence/2-12/`.
+- [x] Final verification of the committed current bytes (2026-11-15 resume). The checked tasks above rest on runs that predate the last mechanical net11 output-path edits, the added `SafeCopyIdTests`, and later concurrent commits (Builds now `v6.0.3`, Folders `c01f3833`). The interrupted `folders-current-framework-conformance` run is not a pass. Rerun at current HEAD and bind results to canonical revisions and final assembly hashes in a new `../../../../implementation-artifacts/evidence/2-12/final-verification-20261115/`: fresh Debug/source and Debug/package builds of `C`, `T` and `A`; `T` enrollment classes (default plus both explicit consumer/fresh-host and cancellation lanes); affected `A` enrollment classes in both modes; Folders UI regressions (`SafeCopyIdTests`, `CorrelationCopyButtonTests`, `UserContextAccessorRegistrationTests`); the Folders Contracts deployment/OpenApi conformance classes changed for net11 paths; `K` `python3 -B -m unittest test_run_owned` and `verify_component.py --run-owned` (with `--platform-assembly` lanes); and an independent zero-leftover observation. Fix defects in story-owned files. A failure caused by files outside this story gets its exact diagnostics retained and reported, not an edit. Environment: build with `-nodeReuse:false`; `pwsh` is in `~/.dotnet/tools` (add it to `PATH`); run xUnit test DLLs directly with `dotnet exec`, because the slnx `dotnet test` selects zero tests and combining `-class` with `-method` ANDs to zero; never count a zero-test run.
+  - 2026-11-15 result: executed and bound in [final verification](../../../../implementation-artifacts/evidence/2-12/final-verification-20261115/verification.json). Every listed check passes except the canonical Platform `C`/`T` Debug/source builds, which fail outside story-owned files (see "Final verification — 2026-11-15" below). No story-owned defect was found.
   - 2026-11-15 user decision: defer the default Debug/source Platform build gate to the Builds catalog owner (new deferred-work entry, superseding D5) and continue to review. The task is closed on the passing package-mode results plus the separately labeled explicit-SDK-5.1 source results. It does not claim that the default Platform Debug/source build passes.
 
 ## Review Triage Log
@@ -128,15 +133,15 @@ The smallest fixes remain internal lifecycle/command corrections, exact test reg
 
 ### Final review correction verification
 
-All G1–G13 patches are complete and independently checked. Final source hashes and exact commands are in [the final verification](evidence/2-12/review-pass-1-final-verification.json); [the final matrix audit](evidence/2-12/review-pass-1-final-matrix-audit.json) confirms every frozen row has executed passing coverage.
+All G1–G13 patches are complete and independently checked. Final source hashes and exact commands are in [the final verification](../../../../implementation-artifacts/evidence/2-12/review-pass-1-final-verification.json); [the final matrix audit](../../../../implementation-artifacts/evidence/2-12/review-pass-1-final-matrix-audit.json) confirms every frozen row has executed passing coverage.
 
 Final checks: 23 Maven tests, 17 Python tests, 12 focused C# cases, the separate real consumer/fresh ASP.NET host test, 19 independent RSA probes, five real-container terminal cases and the real UID 1001 caller all pass. Both narrow Debug/source builds report zero warnings/errors; Folders workflow lint and both whitespace gates pass. Independent final inventory has zero authority containers/private directories. The failed pre-allocation attempts remain recorded; diagnosed Docker forwarder refusals were corrected by Docker-assigned loopback publication with strict owned-ID binding checks, without retries or deadline changes.
 
 Three review layers produced 16 reports: 15 corrected, one low finding rejected, none deferred. Final verification added one further corrected allocation finding. The previously recorded FrontComposer CA2263 still blocks the full Folders runtime suites and strict acceptance. Root CI, dependency/framework/release inputs and the original Platform submodule pointer are preserved. Workflow completion marks this implementation ready for owner review, without granting Folders 12.2 completion or Platform lifecycle qualification.
 
-Local delivery preserves the original Platform gitlink; the Folders implementation is committed in its owning repository and recorded in [the local delivery record](evidence/2-12/local-delivery.json). No push or remote operation was performed.
+Local delivery preserves the original Platform gitlink; the Folders implementation is committed in its owning repository and recorded in [the local delivery record](../../../../implementation-artifacts/evidence/2-12/local-delivery.json). No push or remote operation was performed.
 
-Publication continuation after the user requested push: the feature was rebased over concurrent upstream work without changing tested source bytes; Folders was published first and its verified remote commit is adopted by Platform. [Push preparation](evidence/2-12/push-preparation.json) records canonical revisions and preservation checks. The earlier local-only delivery record remains historical. No nested submodules or tuple/source-release selection files were updated.
+Publication continuation after the user requested push: the feature was rebased over concurrent upstream work without changing tested source bytes; Folders was published first and its verified remote commit is adopted by Platform. [Push preparation](../../../../implementation-artifacts/evidence/2-12/push-preparation.json) records canonical revisions and preservation checks. The earlier local-only delivery record remains historical. No nested submodules or tuple/source-release selection files were updated.
 
 ### Continuation independent review (three layers)
 
@@ -164,7 +169,7 @@ The seven patch groups are direct corrections to demonstrated internal behavior 
 
 ### Continuation patch verification and unresolved gate
 
-G14–G20 are implemented and parent-verified. The final run passes 23 provider tests, 28 Python tests, 25 default C# cases, two separately executed explicit C# scenarios (normal consumer/fresh host and cancellation after request publication), and 19 live RSA probes. Both narrow Debug/source builds have zero warnings/errors; all whitespace checks pass. Independent observation finds zero owned containers or private run directories. [Final commands, source hashes and limitations](evidence/2-12/review-pass-2-final/verification.json), [retained outputs](evidence/2-12/review-pass-2-final/outputs.json), and [final matrix audit](evidence/2-12/review-pass-2-final/matrix-audit.json) supersede the implementation handoff for current tested bytes.
+G14–G20 are implemented and parent-verified. The final run passes 23 provider tests, 28 Python tests, 25 default C# cases, two separately executed explicit C# scenarios (normal consumer/fresh host and cancellation after request publication), and 19 live RSA probes. Both narrow Debug/source builds have zero warnings/errors; all whitespace checks pass. Independent observation finds zero owned containers or private run directories. [Final commands, source hashes and limitations](../../../../implementation-artifacts/evidence/2-12/review-pass-2-final/verification.json), [retained outputs](../../../../implementation-artifacts/evidence/2-12/review-pass-2-final/outputs.json), and [final matrix audit](../../../../implementation-artifacts/evidence/2-12/review-pass-2-final/matrix-audit.json) supersede the implementation handoff for current tested bytes.
 
 The normal Folders build still fails on unchanged FrontComposer CA2263 at SchemaFingerprintContracts.cs:71. A temporary validation-only `WarningsNotAsErrors=CA2263` attempt retained that normal failure and exposed existing FrontComposer net10/net11 CS1705; it also failed. No tracked build, dependency, framework, release or CI input was changed. Affected Folders runtime suites and strict acceptance remain unverified, and the validation task above stays open. The possible late-daemon creation claim remains medium/unverified, requiring the reproduction recorded in deferred work.
 
@@ -200,7 +205,7 @@ G26–G30 are complete. All five new regression cases failed against the origina
 
 Final verification passes 23 provider tests, all 37 Python tests, 19 live RSA probes, five real-container terminal controls and the UID 1001 private-file control. The existing source-built C# assembly passes 25 default cases and two separate explicit executions through a real named Docker context, including consumer/fresh-host verification and adoption cancellation. One concurrent full Python invocation timed out at the original 20-second cancellation-control allowance; its complete isolated repeat passed unchanged. Both outputs remain recorded, and no budgets or retry policies changed. Final independent observation finds zero owned containers and zero private run directories.
 
-[Exact commands, canonical revisions, source hashes and limitations](evidence/2-12/post-publication-review-20261113/verification.json), [retained successful and failed output](evidence/2-12/post-publication-review-20261113/outputs.json), and [the final matrix audit](evidence/2-12/post-publication-review-20261113/matrix-audit.json) bind this continuation's evidence. The C# source and existing assembly bytes still match the prior verification; these executions remain supplementary to a fresh source build.
+[Exact commands, canonical revisions, source hashes and limitations](../../../../implementation-artifacts/evidence/2-12/post-publication-review-20261113/verification.json), [retained successful and failed output](../../../../implementation-artifacts/evidence/2-12/post-publication-review-20261113/outputs.json), and [the final matrix audit](../../../../implementation-artifacts/evidence/2-12/post-publication-review-20261113/matrix-audit.json) bind this continuation's evidence. The C# source and existing assembly bytes still match the prior verification; these executions remain supplementary to a fresh source build.
 
 Fresh Composition and Composition.Tests builds still fail in the unchanged Builds catalog gate: inherited EventStore 4.2.0 conflicts with authoritative 5.0.0. The direct catalog command confirms that diagnostic. The Folders Debug/source build still fails unchanged FrontComposer CA2263 at SchemaFingerprintContracts.cs:71. The two validation tasks above remain open; affected Folders runtime suites and strict acceptance remain unexecuted. Previously deferred trust-composition and delayed-daemon claims remain open.
 
@@ -289,7 +294,7 @@ Parent re-verification on the patched tree, at Platform `0cf01331`, Builds `v6.0
 - `run-consumer-docs-gates.ps1` and `run-scheduled-policy-conformance-gates.ps1` (static-only) resolve their `net11.0` runners and pass 22/22 and 8/8.
 - Zero labeled containers and zero private run directories remain.
 
-[Verification](evidence/2-12/review-patches-20261115/verification.json), [summary](evidence/2-12/review-patches-20261115/summary.txt) and the retained logs and xUnit results record the exact commands, source and assembly hashes, and limitations. The default Platform Debug/source build stays deferred to the Builds catalog owner. No commit, push or gitlink change was made.
+[Verification](../../../../implementation-artifacts/evidence/2-12/review-patches-20261115/verification.json), [summary](../../../../implementation-artifacts/evidence/2-12/review-patches-20261115/summary.txt) and the retained logs and xUnit results record the exact commands, source and assembly hashes, and limitations. The default Platform Debug/source build stays deferred to the Builds catalog owner. No commit, push or gitlink change was made.
 
 ## Design Notes
 
@@ -346,7 +351,7 @@ Review pass 2, 2026-11-13. Four layers reported. Each finding was verified befor
 
 ### Review pass 2 implementation audit
 
-All 16 patch items above are implemented. Parent acceptance audit checked the staged product changes against the preserved story baseline and all four frozen matrix rows, and confirmed the current source hashes match the executed verification. [Verification and exact commands](evidence/2-12/review-pass-2-implementation/verification.json), [retained outputs](evidence/2-12/review-pass-2-implementation/outputs.json), and [matrix audit](evidence/2-12/review-pass-2-implementation/acceptance-audit.json) record 23 provider tests, 22 Python tests, 23 default C# cases, one separate real consumer/fresh-host case, and 19 live RSA probes. Both narrow Debug/source builds pass with zero warnings/errors. Independent cleanup observation reports zero owned containers/private directories.
+All 16 patch items above are implemented. Parent acceptance audit checked the staged product changes against the preserved story baseline and all four frozen matrix rows, and confirmed the current source hashes match the executed verification. [Verification and exact commands](../../../../implementation-artifacts/evidence/2-12/review-pass-2-implementation/verification.json), [retained outputs](../../../../implementation-artifacts/evidence/2-12/review-pass-2-implementation/outputs.json), and [matrix audit](../../../../implementation-artifacts/evidence/2-12/review-pass-2-implementation/acceptance-audit.json) record 23 provider tests, 22 Python tests, 23 default C# cases, one separate real consumer/fresh-host case, and 19 live RSA probes. Both narrow Debug/source builds pass with zero warnings/errors. Independent cleanup observation reports zero owned containers/private directories.
 
 The full Folders build remains blocked by unchanged FrontComposer CA2263 at SchemaFingerprintContracts.cs:71. Its changed test sources pass supplementary compile-only checking; affected Folders runtime suites and strict acceptance remain unverified. The existing trust-composition deferral remains open. No Platform lifecycle qualification, Folders 12.2 completion, commit, push or submodule pointer update is claimed. Independent workflow review follows this implementation audit.
 
@@ -377,7 +382,7 @@ Five independent internal patch groups remain. They correct demonstrated ownersh
 
 G21–G25 are implemented and verified. The dedicated CLI refuses unsafe embedding before allocation, and the documented external launcher still preserves unrelated processes while terminating escaped owned descendants. Named Docker contexts are exported/imported into private owned configuration; a real context-retargeting control verifies endpoint stability and confirms the child retains its original Docker configuration. Failed constructors and captured component failures retain only sanitized leftover metadata. The actual linked Folders provider fixture preserves both PEM roots when inherited trust lacks a final newline; Docker is intercepted before creation in that supplementary fixture check.
 
-Final checks pass 23 provider tests, all 32 Python tests, 19 live independent RSA probes, five real-container terminal controls, 25 default C# cases from the existing source-built assembly, and two separate explicit C# consumer/cancellation executions. Both whitespace checks pass. Independent final inventory observes zero owned authority containers and zero private run directories. [Exact commands, revisions, source hashes and limitations](evidence/2-12/review-resume-20261113/verification.json), [retained output](evidence/2-12/review-resume-20261113/outputs.json), and [matrix audit](evidence/2-12/review-resume-20261113/matrix-audit.json) bind the current correction evidence.
+Final checks pass 23 provider tests, all 32 Python tests, 19 live independent RSA probes, five real-container terminal controls, 25 default C# cases from the existing source-built assembly, and two separate explicit C# consumer/cancellation executions. Both whitespace checks pass. Independent final inventory observes zero owned authority containers and zero private run directories. [Exact commands, revisions, source hashes and limitations](../../../../implementation-artifacts/evidence/2-12/review-resume-20261113/verification.json), [retained output](../../../../implementation-artifacts/evidence/2-12/review-resume-20261113/outputs.json), and [matrix audit](../../../../implementation-artifacts/evidence/2-12/review-resume-20261113/matrix-audit.json) bind the current correction evidence.
 
 The fresh Folders source build still fails on unchanged FrontComposer CA2263 at `SchemaFingerprintContracts.cs:71`. Fresh Platform Composition/Composition.Tests validation also fails in Builds Tooling catalog generation: inherited EventStore `4.2.0` conflicts with authoritative `5.0.0`. The direct catalog command reproduces that diagnostic. The changed Folders enrollment classes pass supplementary compilation, but that and existing Platform assembly execution do not substitute for fresh builds, the affected Folders runtime classes, or strict acceptance. Both validation tasks remain open, and the prior delayed-daemon outcome remains unverified.
 
@@ -388,12 +393,12 @@ The rendered review step requires “if verification fails and the failure canno
 
 ### User-requested publication continuation
 
-The user explicitly requested pushing all changes after the halted build report. The prerequisite qualifier confirmed that this publication window is clear and retains ownership of Platform source-release qualification/publication. Folders was committed and pushed first as `f1520098d812964622a3a01bf4ec9f3beca46828`; its exact remote `main` was independently verified. Platform adopts that published gitlink with the reviewed source corrections and evidence. [Publication preparation](evidence/2-12/review-resume-20261113/publication-preparation.json) records canonical revisions, successful commitlint results, all root-declared submodule checks and preservation boundaries. The earlier no-publication notes describe the completed build phase; this user-directed publication is a separate continuation and does not close either build/runtime gate or grant qualification.
+The user explicitly requested pushing all changes after the halted build report. The prerequisite qualifier confirmed that this publication window is clear and retains ownership of Platform source-release qualification/publication. Folders was committed and pushed first as `f1520098d812964622a3a01bf4ec9f3beca46828`; its exact remote `main` was independently verified. Platform adopts that published gitlink with the reviewed source corrections and evidence. [Publication preparation](../../../../implementation-artifacts/evidence/2-12/review-resume-20261113/publication-preparation.json) records canonical revisions, successful commitlint results, all root-declared submodule checks and preservation boundaries. The earlier no-publication notes describe the completed build phase; this user-directed publication is a separate continuation and does not close either build/runtime gate or grant qualification.
 
 
 ### User-requested publication of G26–G30
 
-The user requested pushing all changes after the halted build report. All 17 root-declared submodules are clean, and each recorded commit is independently confirmed on an origin remote branch. Platform main is synchronized before the publication commit. [Publication preparation](evidence/2-12/post-publication-review-20261113/publication-preparation.json) records canonical revisions and the repository checks. The local-only notes above describe the completed build phase; this user-directed publication retains status in-review and both fresh-build/runtime gates.
+The user requested pushing all changes after the halted build report. All 17 root-declared submodules are clean, and each recorded commit is independently confirmed on an origin remote branch. Platform main is synchronized before the publication commit. [Publication preparation](../../../../implementation-artifacts/evidence/2-12/post-publication-review-20261113/publication-preparation.json) records canonical revisions and the repository checks. The local-only notes above describe the completed build phase; this user-directed publication retains status in-review and both fresh-build/runtime gates.
 
 
 ### Review Findings
@@ -480,13 +485,13 @@ The deferred color-output parsing defect is corrected: the launcher starts its m
 
 Fresh Debug/source validation remains blocked. Composition fails the unchanged Builds catalog selection conflict: inherited EventStore `4.2.0` versus authoritative `5.0.0`; a direct catalog invocation confirms it. A fresh Composition.Tests restore also reports `NU1109` for `Microsoft.AspNetCore.OpenApi` `11.0.0` versus central `10.0.15` through source EventStore.Gateway/Tenants. Folders still fails unchanged FrontComposer `CA2263` at `SchemaFingerprintContracts.cs:71`. Neither open validation task is closed. Existing assembly execution remains supplementary; no lifecycle qualification, strict acceptance or Folders 12.2 completion is claimed.
 
-[Exact commands, source hashes, cleanup observations and limitations](evidence/2-12/resume-verification-20261113T1716Z/verification.json) and [retained outputs](evidence/2-12/resume-verification-20261113T1716Z/outputs.json) include the red-to-green evidence and an initial incorrect root-directory Python invocation whose subprocess imports failed. The complete documented provider-directory invocation passed without code or budget changes. Dependency, framework, catalog, release and CI inputs remain unchanged. Concurrent Epic 4 artifacts are preserved; the implementation handoff performed no staging, commit, remote operation or submodule pointer update.
+[Exact commands, source hashes, cleanup observations and limitations](../../../../implementation-artifacts/evidence/2-12/resume-verification-20261113T1716Z/verification.json) and [retained outputs](../../../../implementation-artifacts/evidence/2-12/resume-verification-20261113T1716Z/outputs.json) include the red-to-green evidence and an initial incorrect root-directory Python invocation whose subprocess imports failed. The complete documented provider-directory invocation passed without code or budget changes. Dependency, framework, catalog, release and CI inputs remain unchanged. Concurrent Epic 4 artifacts are preserved; the implementation handoff performed no staging, commit, remote operation or submodule pointer update.
 
-Parent inspection confirms the recorded source hashes and executed component matrix evidence; [the parent audit](evidence/2-12/resume-verification-20261113T1716Z/parent-audit.json) leaves both required build/runtime tasks open. Temporary build scripts and framework-normalization inputs are retained with the verification record. The resolved color-output entry is marked resolved in deferred work. Only this story's changes and evidence are staged locally. The workflow stops at implementation verification: “finish the missing work before proceeding” prevents advancing to review while these dependency-owner gates fail. No commit, remote operation or submodule pointer change occurred.
+Parent inspection confirms the recorded source hashes and executed component matrix evidence; [the parent audit](../../../../implementation-artifacts/evidence/2-12/resume-verification-20261113T1716Z/parent-audit.json) leaves both required build/runtime tasks open. Temporary build scripts and framework-normalization inputs are retained with the verification record. The resolved color-output entry is marked resolved in deferred work. Only this story's changes and evidence are staged locally. The workflow stops at implementation verification: “finish the missing work before proceeding” prevents advancing to review while these dependency-owner gates fail. No commit, remote operation or submodule pointer change occurred.
 
 ### Final verification — 2026-11-15
 
-This pass ran at Platform `0cf01331`, Builds `99f7c860` (`v6.0.3`) and Folders `c01f3833`. Every submodule checkout matched its gitlink. Story-owned source hashes and revisions were identical before and after the run. Builds used `-c Debug -m:1 -nodeReuse:false` with `pwsh` on `PATH`. Tests ran from the `net11.0` DLLs through `dotnet exec`, and no zero-test run was counted. [Verification](evidence/2-12/final-verification-20261115/verification.json) holds the exact commands, final assembly hashes, restored package versions, per-class counts and the leftover observation. [Outputs](evidence/2-12/final-verification-20261115/outputs.json) holds the logs, including failures.
+This pass ran at Platform `0cf01331`, Builds `99f7c860` (`v6.0.3`) and Folders `c01f3833`. Every submodule checkout matched its gitlink. Story-owned source hashes and revisions were identical before and after the run. Builds used `-c Debug -m:1 -nodeReuse:false` with `pwsh` on `PATH`. Tests ran from the `net11.0` DLLs through `dotnet exec`, and no zero-test run was counted. [Verification](../../../../implementation-artifacts/evidence/2-12/final-verification-20261115/verification.json) holds the exact commands, final assembly hashes, restored package versions, per-class counts and the leftover observation. [Outputs](../../../../implementation-artifacts/evidence/2-12/final-verification-20261115/outputs.json) holds the logs, including failures.
 
 Passing, each from a fresh build at current HEAD:
 
@@ -556,7 +561,7 @@ Scope: the code not yet reviewed. Platform story files `0cf01331..f6f85032`: the
 The parent applied all five patches. There was no commit, push or gitlink change.
 
 - **Doc (first and fifth patches):** the exact-inventory table now has a separate `eventstore:stream-scan-native` row with its own `Authentication:NativeSourceScan` RSA proof. A note says that persistent manifests with only read grants now refuse and must add the scan grant, then approve a new digest. The source-set, RSA-proof and SDK-assertion passages name both operations. The cleanup sentence says that only the container and private-material failures print a preserved leftover record; a child-tree failure appears only as its stderr code.
-- **Folders net11 scripts (second patch):** three `net10.0` fixture and assertion paths in `scripts/tests/test_ci_cd_tooling.py` and the consumer generator's TFM now use `net11.0`. The change is in an isolated scratch worktree on branch `fix/2-12-delta-review-net11-scripts` at `89e2fbb6`, uncommitted, so a concurrent `/pushall` cannot pick it up. The diff is retained as `evidence/2-12/delta-review-20261115/folders-net11-scripts.patch`. On user request it was committed and pushed to Folders main as `cb5de783` (rebased onto `f538bb77`; the two affected classes still pass 14/14 after the rebase). The Platform Folders gitlink stays at `89e2fbb6`. Without the patch, `ScheduledPolicyGateTests` and `NightlyDriftGateTests` show 26 failures; with it they pass 14/14, and the CI-equivalent `scripts/tests` discovery passes 69/69.
+- **Folders net11 scripts (second patch):** three `net10.0` fixture and assertion paths in `scripts/tests/test_ci_cd_tooling.py` and the consumer generator's TFM now use `net11.0`. The change is in an isolated scratch worktree on branch `fix/2-12-delta-review-net11-scripts` at `89e2fbb6`, uncommitted, so a concurrent `/pushall` cannot pick it up. The diff is retained as `../../../../implementation-artifacts/evidence/2-12/delta-review-20261115/folders-net11-scripts.patch`. On user request it was committed and pushed to Folders main as `cb5de783` (rebased onto `f538bb77`; the two affected classes still pass 14/14 after the rebase). The Platform Folders gitlink stays at `89e2fbb6`. Without the patch, `ScheduledPolicyGateTests` and `NightlyDriftGateTests` show 26 failures; with it they pass 14/14, and the CI-equivalent `scripts/tests` discovery passes 69/69.
 - **Cross-language test (fourth patch):** `CreatedInventoryPassesTheLauncherDigestAndValidator` serializes the C# inventory in the same request shape as the bridge. It runs the launcher's own Python `request_inventory_bytes`, `cohort_digest` and `validate_inventory` on those bytes. A PATH-shim mutation control, which leaves the checkout untouched, confirms the test detects both kinds of drift. Operation drift fails with `exact-permission-inventory` and digest drift with `cohort-binding-changed`, while the unmutated copy passes.
 - **Re-verification at HEAD (third patch):**
   - K: Python `test_run_owned` passes 46/46. The `--run-owned` lane runs 25 fresh RSA probes and five real-container terminal controls, plus the UID 1001 caller.
@@ -565,7 +570,7 @@ The parent applied all five patches. There was no commit, push or gitlink change
   - Supplementary T: rebuilt with only `-p:_PlatformRuntimeToolManifest` overridden. The enrollment class has 48 passes and 1 explicit test not run (42 prior cases, the six `scan-*` cases and the new test). Both explicit lanes pass: `provisioned=true` and `adoptionCancelled=true`.
   - Zero labeled containers and zero private run directories remain.
 
-The [verification record](evidence/2-12/delta-review-20261115/verification.json) binds source and assembly hashes, step timings, logs and xUnit XML.
+The [verification record](../../../../implementation-artifacts/evidence/2-12/delta-review-20261115/verification.json) binds source and assembly hashes, step timings, logs and xUnit XML.
 
 These items remain open outside this story:
 - the `466c6dd1` legacy-tuple merge on Platform main;
@@ -573,3 +578,48 @@ These items remain open outside this story:
 - a Folders CI run at `cb5de783` to confirm the tooling step is green.
 
 This pass grants no strict Folders acceptance, Folders 12.2 completion, or Platform lifecycle or SDK qualification.
+
+## v6 story contract
+
+As a module test author,
+I want a disposable test run to get its own workload-binding authority, enrolled for exactly that run's callers and tenant,
+So that real-provider acceptance exercises bound workload tokens without a manual owner enrollment per run.
+
+**Repo:** Hexalith.Platform, Hexalith.Folders (first consumer, owner review) · **Covers:** AR-25 (local and CI instances: run-owned workload binding) · **Unblocks:** Hexalith.Folders Story 12.2 strict real-provider acceptance
+
+**Origin (2026-11-13):** Requested by Hexalith.Folders `sprint-change-proposal-2026-11-13.md`. The Folders acceptance fixture draws a random identity for every run, so a pre-provisioned owner enrollment can never match its callers or tenant. Installing the provider and enrolling persistent, staging and production authorities stays with the realm owner (Story 10.1 for Folders staging). The provider, the enrollment consumer and `verify_component.py` already exist; this story reuses them.
+
+**Acceptance Criteria:**
+
+**Given** a run-owned environment with its final caller cohort and tenant
+**When** the run starts the authority
+**Then** a disposable Keycloak 26.6.4 with the workload-binding provider starts over HTTPS, configured only by a startup realm import, with no administrative user and no admin API call
+**And** it enrolls exactly the inventory the enrollment consumer requires for that cohort and tenant, derived from the consumer's own inventory rule, with grant and manifest validity bounded by the run
+
+**Given** the started authority
+**When** the run continues
+**Then** it writes an owner-only manifest and client secret files in the run directory and supplies `Folders:WorkloadEnrollment:ManifestPath` and `ManifestSha256`
+**And** the unchanged consumer performs its full TLS, signer and probe verification before catalog capture
+
+**Given** TLS between the authority, the consumer and the hosts
+**When** they connect
+**Then** they use default certificate validation, with trust supplied at process launch
+**And** missing trust fails closed with a named precondition, and no validation bypass exists
+
+**Given** a persistent, shared, staging or production authority, or a manifest from another run
+**When** the producer is invoked there, or that manifest is presented
+**Then** it is refused
+
+**Given** a run that passes, fails or is cancelled
+**When** cleanup runs
+**Then** the container, manifest, secrets and certificates the run created are removed
+**And** retained evidence is labeled `run-owned enrollment` and holds no credentials, grants or keys
+
+**Given** the producer
+**When** Platform component tests run
+**Then** they cover a full enrollment, a cohort or tenant mismatch, a foreign-run manifest, missing TLS trust and cleanup
+
+**Given** the workload-binding enrollment runbook
+**When** this story lands
+**Then** it documents this path as the only generated-trust activation, limited to disposable run-owned environments
+**And** its Folders Story 12.2 paragraph points to this path

@@ -1,16 +1,21 @@
 ---
+ticket: 1
+status: "done"
+type: "feature"
+v6_key: "1-1-validate-module-declarations-against-the-platform-declaratio"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-1-validate-module-declarations.md"
+baseline_revision: "f043a2f242762233091abdaa5bbe1ab777bd0f12"
+v6_record_status: "done"
 title: '1.1 Validate module declarations against the Platform declaration schema'
-type: 'feature'
 epic: 1
 story: 1
 created: '2026-10-07'
-status: 'done'
 baseline_commit: 'f043a2f242762233091abdaa5bbe1ab777bd0f12'
 builds_baseline_commit: '520abb5898ad44b30c0744e707b53cd94741e6b1'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -57,7 +62,7 @@ Paths below are relative to `references/Hexalith.Builds`.
 - `src/libraries/Hexalith.Builds.Tooling/Diagnostics/ToolDiagnostic.cs`: reuse Source/Field/Message, formatter and stable exit codes. Existing duplicate detection lacks complete paths.
 - `src/libraries/Hexalith.Builds.Module.Cli/ModuleCommandApplication.cs`: command registration; validation must bypass runtime execution.
 - `src/libraries/Hexalith.Builds.Module.Cli/Hexalith.Builds.Module.Cli.csproj`: tool packaging currently omits schemas.
-- Platform's `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`, Consistency Conventions and AD-9/AD-11: authoritative concepts. JSON spelling is an implementation decision.
+- Platform's `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`, Consistency Conventions and AD-9/AD-11: authoritative concepts. JSON spelling is an implementation decision.
 
 ## Tasks & Acceptance
 
@@ -300,23 +305,23 @@ Run from Builds:
 
 ### Initial execution evidence (2026-10-08, before review fixes)
 
-Commands run from Builds. [Verification record](../../references/Hexalith.Builds/artifacts/story-1-1-validation/verification.json) retains exact commands, source hashes and log paths.
+Commands run from Builds. [Verification record](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/verification.json) retains exact commands, source hashes and log paths.
 
 - Required Debug build: exit 0, zero warnings/errors.
-- `dotnet test/Hexalith.Builds.Module.Tests/bin/Debug/net10.0/Hexalith.Builds.Module.Tests.dll -class '*PlatformManifest*' -result-xml artifacts/story-1-1-validation/platform-tests.xml`: 55 passed, zero failed/skipped/not-run. [Executed cases](../../references/Hexalith.Builds/artifacts/story-1-1-validation/platform-tests.xml).
-- Required broad test command: 268 passed, one failed, exit 2. `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins` also fails at untouched HEAD: catalog EventStore 3.115.0 versus legacy runner 3.110.0; FrontComposer also differs (4.6.0 versus 4.5.0). Pins remain unchanged as required. The broad gate is not green. [Broad output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/dotnet-test.log).
+- `dotnet test/Hexalith.Builds.Module.Tests/bin/Debug/net10.0/Hexalith.Builds.Module.Tests.dll -class '*PlatformManifest*' -result-xml artifacts/story-1-1-validation/platform-tests.xml`: 55 passed, zero failed/skipped/not-run. [Executed cases](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/platform-tests.xml).
+- Required broad test command: 268 passed, one failed, exit 2. `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins` also fails at untouched HEAD: catalog EventStore 3.115.0 versus legacy runner 3.110.0; FrontComposer also differs (4.6.0 versus 4.5.0). Pins remain unchanged as required. The broad gate is not green. [Broad output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/dotnet-test.log).
 - `pwsh -NoProfile -File Tools/test-g4-tool-package-contract-gate.ps1`: passed.
 - `pwsh -NoProfile -File Tools/test-g4-tool-package-contracts.ps1 -Version 0.0.0-story11.20261008.3 -PackageDirectory artifacts/story-1-1-validation/packages-0.0.0-story11.20261008.3 -SkipSourceValidation -RetainPackageDirectory`: passed before review fixes. Installed tools validate outside Builds; schema bytes, both output formats, duplicate identities, v1 rejection and unchanged input bytes pass. No publication eligibility or Platform acceptance is granted.
 
 ### Final execution evidence (2026-10-08, after review fixes)
 
-The parent re-ran every required check after the implementation agent applied the review patches. [Final verification record](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-verification.json) retains exact commands, final source hashes, protected legacy paths, executed test methods and log hashes.
+The parent re-ran every required check after the implementation agent applied the review patches. [Final verification record](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-verification.json) retains exact commands, final source hashes, protected legacy paths, executed test methods and log hashes.
 
-- Required Debug build: exit 0, zero warnings/errors. [Build output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-build.log).
-- Focused declaration validation and CLI tests: 85 passed, zero failed/skipped/not-run/errors. [Executed cases](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-tests.xml).
-- Required full module suite: 298 passed, one failed, zero skipped, exit 2. The sole failure remains `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins`, caused by the unchanged baseline catalog/pin mismatch described above. [Full suite output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-module-tests.log).
-- Package-gate tests: exit 0; all 34 artifact-validator scenarios and the existing failure/cleanup checks passed. [Gate output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-gate.log).
-- Fresh local package probes: exit 0 using the recorded command with version `0.0.0-story11.20261008.4`, `-SkipSourceValidation` and `-RetainPackageDirectory`. The installed tools passed the shipped-schema, outside-checkout validation, both-format diagnostics, repeated-file duplicates, v1 rejection and unchanged-input probes. [Package output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-contracts.log), [inventory](../../references/Hexalith.Builds/artifacts/story-1-1-validation/packages-0.0.0-story11.20261008.4/g4-tool-package-inventory.json). Publication eligibility and Platform acceptance remain false.
+- Required Debug build: exit 0, zero warnings/errors. [Build output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-build.log).
+- Focused declaration validation and CLI tests: 85 passed, zero failed/skipped/not-run/errors. [Executed cases](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-tests.xml).
+- Required full module suite: 298 passed, one failed, zero skipped, exit 2. The sole failure remains `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins`, caused by the unchanged baseline catalog/pin mismatch described above. [Full suite output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-module-tests.log).
+- Package-gate tests: exit 0; all 34 artifact-validator scenarios and the existing failure/cleanup checks passed. [Gate output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-gate.log).
+- Fresh local package probes: exit 0 using the recorded command with version `0.0.0-story11.20261008.4`, `-SkipSourceValidation` and `-RetainPackageDirectory`. The installed tools passed the shipped-schema, outside-checkout validation, both-format diagnostics, repeated-file duplicates, v1 rejection and unchanged-input probes. [Package output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/review-final-package-contracts.log), [inventory](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/packages-0.0.0-story11.20261008.4/g4-tool-package-inventory.json). Publication eligibility and Platform acceptance remain false.
 - Both repository diffs pass `git diff --check`. All 294 baseline-tracked schemas, fixtures, catalog, legacy loader, pins and pin-test files are unchanged.
 
 Review patches cover invalid Unicode without aborting later files, complete string anchoring, duplicate server IDs, readiness endpoint controls, visible empty-property paths, required-disabled servers and missing command readiness. Every patched behavior has passing regression coverage; both CLI formats are exercised where applicable.
@@ -343,13 +348,13 @@ Parent diff audit confirms preservation of v1 schemas/loaders, existing qualific
 
 The resumed three-layer review identified three local defects and two verification gaps. The v2 schema now rejects controls in route prefixes and mount paths; Platform validation rejects URI userinfo credentials without changing the shared legacy detector; diagnostic paths preserve numeric and punctuation-containing object keys. New tests cover both output formats, valid gRPC/command readiness without execution, and the 256-file acceptance/257-file atomic rejection boundary. All findings are recorded individually above; earlier deferred findings were carried without duplicate ledger entries.
 
-[Resumed verification record](../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-verification.json) retains exact commands, current revisions, final source/log hashes and all executed test methods. This record supersedes the earlier final evidence for the current patched source.
+[Resumed verification record](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-verification.json) retains exact commands, current revisions, final source/log hashes and all executed test methods. This record supersedes the earlier final evidence for the current patched source.
 
 - Required Debug build: exit 0, zero warnings/errors.
-- Focused declaration validation and CLI tests: 112 passed, zero failed/skipped/not-run/errors. [Executed cases](../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-tests.xml).
+- Focused declaration validation and CLI tests: 112 passed, zero failed/skipped/not-run/errors. [Executed cases](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-tests.xml).
 - Package-gate tests: exit 0, all 34 artifact-validator scenarios and existing failure/cleanup assertions passed.
 - Fresh local package contract probes: exit 0, version `0.0.0-story11.20261008.5`, with `-SkipSourceValidation -RetainPackageDirectory`; shipped-schema and outside-checkout validation probes passed. No publication eligibility or Platform acceptance is granted.
-- Required complete module suite: 325 passed, one failed, zero skipped, exit 2. The sole failure remains `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins`. [Full suite output](../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-module-tests.log).
+- Required complete module suite: 325 passed, one failed, zero skipped, exit 2. The sole failure remains `SupportedPlatformPinsCatalogTests.CatalogDefaultsMatchSupportedPlatformPins`. [Full suite output](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/resumed-20261008/final-module-tests.log).
 - Both staged and unstaged diffs pass `git diff --check`. All 293 protected legacy paths other than the externally updated catalog remain unchanged from the recorded baseline.
 
 During this run, external work advanced the Builds checkout and changed the catalog EventStore version from 3.115.0 to 3.117.0; the unrelated catalog/audit changes are preserved. The frozen legacy runner still pins EventStore 3.110.0 and FrontComposer 4.5.0, while the catalog pins FrontComposer 4.6.0. The failing consistency test and legacy pins are untouched.
@@ -358,11 +363,11 @@ The review step requires a halt when required verification cannot be fixed withi
 
 ### User-selected EventStore 3.117.1 (2026-10-08)
 
-The shared `references/Hexalith.Builds/Props/Directory.Packages.props` catalog now selects EventStore `3.117.1` for all 13 family packages. Central catalog validation passed for 304 entries, package-authority checks passed, and the EventStore host restored its EventStore dependencies at `3.117.1` and built in Debug with zero warnings/errors. [Verification record](../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/verification.json).
+The shared `references/Hexalith.Builds/Props/Directory.Packages.props` catalog now selects EventStore `3.117.1` for all 13 family packages. Central catalog validation passed for 304 entries, package-authority checks passed, and the EventStore host restored its EventStore dependencies at `3.117.1` and built in Debug with zero warnings/errors. [Verification record](../../../../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/verification.json).
 
 The targeted legacy consistency test still fails: its retained runner pin is `3.110.0`, while the catalog now selects `3.117.1`. Retained qualification fixtures and the FrontComposer legacy pin remain unchanged. Story status remains `in-review`; this catalog change does not close the legacy qualification mismatch.
 
-Audit refresh was attempted with `pwsh -NoProfile -File Tools/audit-central-package-versions.ps1 -PriorAuditPath Tools/package-version-audit.json -Family hexalith-eventstore -OutputPath artifacts/eventstore-3.117.1/catalog-audit.json`. It exited 1 because the edited catalog is dirty relative to the recorded committed revision. The existing audit was preserved; refresh must follow a commit of the selected catalog bytes. [Exact audit output](../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/audit-refresh.log).
+Audit refresh was attempted with `pwsh -NoProfile -File Tools/audit-central-package-versions.ps1 -PriorAuditPath Tools/package-version-audit.json -Family hexalith-eventstore -OutputPath artifacts/eventstore-3.117.1/catalog-audit.json`. It exited 1 because the edited catalog is dirty relative to the recorded committed revision. The existing audit was preserved; refresh must follow a commit of the selected catalog bytes. [Exact audit output](../../../../../references/Hexalith.Builds/artifacts/eventstore-3.117.1/audit-refresh.log).
 
 The active Platform `apphost.cs` now uses `Hexalith.EventStore.Aspire@3.117.1`. Its Aspire SDK, Docker and Redis references are `13.6.1`, and Keycloak is `13.6.1-preview.1.26506.6`, matching the existing catalog and avoiding the reproduced NU1605 transitive downgrades. `dotnet build apphost.cs -c Debug` passed with the existing CLI-bundle configuration warning `ASPIRE010`; no runtime resources were launched. The docs API lookup completed without results for the Hexalith extension; unchanged API calls were verified by compilation.
 
@@ -370,7 +375,7 @@ The active Platform `apphost.cs` now uses `Hexalith.EventStore.Aspire@3.117.1`. 
 
 This record supersedes the earlier blocked verification for the current checkout. The owner independently migrated the legacy pin/fixture tuple in `6f07763bd955d22ace0123798add528dc933bf51`, aligned the qualification consumers in `57a3167dcf6a4855c195fc1029856b5251e16ac3`, and committed this run's four validation patch files in `f717a87c26a8266bdde95d18f998ef2ab366d43a`. This build preserved all 289 protected legacy, catalog and fixture paths against the initial migrated owner checkout.
 
-[Completion verification record](../../references/Hexalith.Builds/artifacts/story-1-1-validation/closure-20261008-287o7ox5/final-verification.json) retains exact commands, revisions, source/log hashes, all 141 focused executed cases and the package inventory.
+[Completion verification record](../../../../../references/Hexalith.Builds/artifacts/story-1-1-validation/closure-20261008-287o7ox5/final-verification.json) retains exact commands, revisions, source/log hashes, all 141 focused executed cases and the package inventory.
 
 - Required Debug build: exit 0, zero warnings/errors.
 - Focused declaration/schema/CLI cases: 141 passed, zero failed/skipped/not-run/errors. All new parsing, quantity, credential, path and exact-argument regressions ran.
@@ -414,3 +419,44 @@ The R6 patches remain uncommitted in Builds on top of `58d9b546b4741a246121ab40f
   - `mountPath: "/"` is rejected.
   - Worker kind `background` is rejected.
   - Fields that don't apply to the declared kind or strategy report the specific reason.
+
+## v6 story contract
+
+As a module developer,
+I want a versioned Platform declaration schema and a validator that explains exactly what is wrong,
+So that I declare my module's servers, runtime needs and lifecycle once and Platform composes from it.
+
+**Repo:** Hexalith.Builds (schema, validator); Platform owns the semantics · **Covers:** FR-3, AR-8, AR-9, AR-10, AR-47 (validator rule)
+
+**Acceptance Criteria:**
+
+**Given** the next major of `hexalith.module-manifest` published in Builds `schemas/`
+**When** a declaration identifies itself with that `schema` value
+**Then** the validator accepts the Identity, Runtime, Surfaces, Integration and Lifecycle field groups from the spine's Module declaration convention, and rejects unknown properties, naming the field path
+**And** the full field structure is defined now: later epics add stage-specific validation rules, never a new major
+
+**Given** a declaration that uses `hexalith.module-manifest.v1`
+**When** it is validated for Platform enrollment
+**Then** validation fails, stating that v1 is not accepted and naming the required major
+
+**Given** a declaration with a missing required field, a duplicate module, app or resource identity, or an unsupported major
+**When** it is validated
+**Then** each problem is reported with file, field and reason, and no partial composition is produced
+**And** the validator's supported list holds the current and previous Platform majors
+
+**Given** a required server without a readiness declaration, or a startup override without a finite value and a justification
+**When** validated for local enrollment
+**Then** it fails as a configuration error
+
+**Given** a startup task
+**When** validated
+**Then** its scope is one of per-start verify, once-per-environment creation, recovery or operator-only, and its authority class is declared
+
+**Given** a Dapr capability
+**When** validated
+**Then** it declares a logical role, a recovery class (authoritative-restore, rebuild-only or live-authority-only) and the configuration key that carries its bound component name
+**And** a literal component name is rejected
+
+**Given** an enrolled host declaration that maps an MCP endpoint
+**When** validated
+**Then** it is rejected (AD-11)

@@ -1,16 +1,21 @@
 ---
+ticket: 10
+status: "done"
+type: "feature"
+v6_key: "4-10-define-the-recovery-hook-contract"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-10-define-the-recovery-hook-contract.md"
+baseline_revision: "332a7d8104e3f6c9aaa57cbc7f07afb5fa0859de"
+v6_record_status: "done"
 title: 'Define the recovery hook contract'
-type: 'feature'
 epic: 4
 story: 10
 created: '2026-10-07'
-status: 'done'
 baseline_commit: '332a7d8104e3f6c9aaa57cbc7f07afb5fa0859de'
 route: 'dispatch'
 review_loop_iteration: 0
 story_key: '4-10-define-the-recovery-hook-contract'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -46,8 +51,8 @@ Every release binds the exact contract version. Support every version referenced
 
 ## Code Map
 
-- `_bmad-output/planning-artifacts/epics.md:2165` — Story 4.10/AR-43 requirements; 4.6/4.12 own later release integration.
-- `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md:334` — recovery sequence; version retention at 191, ownership at 476.
+- `_bmad-output/initiative-platform/archive-v6/epics.md:2165` — Story 4.10/AR-43 requirements; 4.6/4.12 own later release integration.
+- `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md:334` — recovery sequence; version retention at 191, ownership at 476.
 - `references/Hexalith.Builds/schemas/hexalith.module-manifest.v1.json` — reuse Draft 2020-12, fixed discriminator and closed shapes; read-only reference.
 - `eng/` — existing Python tooling; no shared schema evaluator or release-record consumer exists.
 
@@ -137,3 +142,26 @@ This adds a language-neutral wire contract rather than a module ABI. Credential 
 
 - `uv run --locked --project eng/recovery-contract python -m unittest discover -v -s eng/recovery-contract -p 'test_*.py'` — 105 tests passed (14.9s), including schema self-validation, all four matrix rows, semantic cases and CLI regressions.
 - `git diff --check -- schemas docs/contracts eng/recovery-contract` — no whitespace errors.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want the recovery hook contract defined once and versioned,
+So that module recovery has one contract before the first release binds its version.
+
+**Repo:** Hexalith.Platform · **Covers:** AR-43
+
+**Acceptance Criteria:**
+
+**Given** the contract
+**When** published
+**Then** it specifies:
+- cut identity, with the position each recovery class reaches (including the EventStore position and the Memories register sequence);
+- recovery mode and quarantine admission;
+- purge, re-provisioning and rotation hooks, fence hooks, rebuild, integrity and external-effect reconciliation;
+- the reopen-before-replay declaration;
+- an internal endpoint with an attempt- and epoch-bound credential;
+- epoch-bound task commits;
+- the result shape
+
+**And** it carries a version that each release record binds

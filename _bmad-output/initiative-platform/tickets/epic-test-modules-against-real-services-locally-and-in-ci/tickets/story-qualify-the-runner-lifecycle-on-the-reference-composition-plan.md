@@ -1,8 +1,13 @@
 ---
+ticket: 10
+status: "in-progress"
+type: "feature"
+v6_key: "2-10-qualify-the-runner-lifecycle-on-the-reference-composition"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md"
+baseline_revision: "a2d746475d77202ddd31d09980857eba9bf6b157"
+v6_record_status: "in-progress"
 title: '2.10 Qualify the runner lifecycle on the reference composition'
-type: 'feature'
 created: '2026-11-18'
-status: 'in-progress'
 route: 'dispatch'
 baseline_commit: 'a2d746475d77202ddd31d09980857eba9bf6b157'
 review_loop_iteration: 0
@@ -101,7 +106,7 @@ A row whose expectation fails is recorded as `failed`, with its diagnostic ids. 
   - `bindings.attachments.holds[]`, `retention`, `cleanup.{disposition,leftoverResourceIds}` and `bindings.tool.{version,contentIdentity}`
   - It does not record the source revision; the driver captures it.
 - Story 2.8 supplies hosted lifecycle evidence under the original Parties revision `926c1c3f` and Builds 4.44.13. Its lifecycle, startup-cancellation and execution-cancellation runs, respectively, are [42521615234](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234), [42526256372](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372) and [42528046681](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681).
-- Earlier 2.10 history lives in this file's git history (`ed8e1048ddf83012a70e6fc7254e7dfe9c981025`) and in `evidence/2-10/`, which stays as committed.
+- Earlier 2.10 history lives in this file's git history (`ed8e1048ddf83012a70e6fc7254e7dfe9c981025`) and in `../../../../implementation-artifacts/evidence/2-10/`, which stays as committed.
 
 ## Tasks & Acceptance
 
@@ -127,7 +132,7 @@ A row whose expectation fails is recorded as `failed`, with its diagnostic ids. 
 - [ ] After Story 2.14 and CiCd story 21, record one success and one failure in normal Parties CI through the shared CiCd workflow. In each run, verify that the always-run cleanup step stops the job's owned runs and reports leftovers. Remaining owned resources mean cleanup is incomplete.
 - [ ] Once the local reference scenarios and the required CI evidence pass, record Platform tool acceptance and pin the released version in Platform and Parties under Story 2.14's version compatibility rule.
 
-The original Story 2.8 runs supply both hosted cancellation cases. Each new candidate merge or release decision requires a fresh qualifying run under the [candidate evidence and attachment policy v1](../../docs/contracts/candidate-and-attachment-policy-v1.md).
+The original Story 2.8 runs supply both hosted cancellation cases. Each new candidate merge or release decision requires a fresh qualifying run under the [candidate evidence and attachment policy v1](../../../../../docs/contracts/candidate-and-attachment-policy-v1.md).
 
 ### Review Findings
 
@@ -255,7 +260,7 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 - **Rerun** after 2.14 and a catalog fix: follow `eng/lifecycle-qualification/README.md` with the latest released CLI and write the summary to the evidence directory named in the execution task.
 - **Parked (2026-11-18, user decision):**
   - Verified: the current Parties declaration `dfb03b6e…` is absent from `IsOrdinaryDeclaration` (`src/Hexalith.Platform.Composition/PlatformPartiesPackageCatalogQualification.cs:21`). That method admits only `40cee6ce…` and `d9c193b0…`, and Story 2.14 removes it.
-  - The attached-suite catalog defect is in `deferred-work.md`.
+  - The attached-suite catalog defect is in `../../../deferred-work.md`.
   - The work is committed locally without a push. Step 04 review is deferred to the live rerun, after 2.14 and a Builds release carrying the catalog fix. The status stays `in-progress`.
 
 ## Spec Change Log
@@ -263,7 +268,7 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 - 2026-11-21: The owner directed the campaign to use only the latest released CLI. The inputs and evidence path now identify the 6.4.4 campaign. The earlier 6.3.0 defects remain historical observations.
 - 2026-11-27: Owner renegotiated `<frozen-after-approval>` to run live on current Parties `ca637a01829c57d9163fb686a56bc82b094a10d9` with its signed pinned Builds CLI `6.5.1` and catalog `055d7df5b49669d5b705ce163b0b2e187ecb9a50` (relaxing latest-only because `6.8.5`+ trips HXP020 against Platform v2.2.5's owner lock). Added manifest-driven suite discovery in `scenarios.py`, isolated Dapr `cli-1.19.1-runtime-1.19.2` home provisioning, and evidence output path `evidence/2-10/local-6-5-1-20261127/`.
 - 2026-11-27 (renegotiation 2): After Platform `v2.9.0` (`a670a4c5`) and Parties `869bd04362f914a05a010c039227f668c8ad903f` adopted Builds `v6.9.1`, the owner renegotiated `<frozen-after-approval>` to pull `references/Hexalith.Parties` to `869bd04362f914a05a010c039227f668c8ad903f` (including the updated Platform gitlink), restore the latest-released CLI rule (`6.9.1` with nested Builds catalog `91cb7cba990ffdf82930f9bf8cb68aef41baba76`), confirm Docker quiescence, run all nine rows live with isolated Dapr home `cli-1.19.1-runtime-1.19.2`, verify zero residue and `foreign.unchanged=true`, and write evidence to `evidence/2-10/local-6-9-1-20261127/`.
-- 2026-12-01 (renegotiation 3): After Builds CLI `6.9.1` hit `HXT006` on rows 7–9, after `edef0bc0` on Platform `v2.16.0` / Builds `v6.12.1` (`EventStore 5.8.0`) hit `HXR021` (`RouteCatalogUnavailableException` because the published `Parties 4.0.3` image was built on `EventStore 5.6.0`), and after `451982e2` with CLI `6.12.4` hit `HXP020` against Platform `v2.11.1`'s `EventStore 5.6.0` owner lock (`g4-host` bundles `5.8.0`), the owner waived the latest-only CLI rule for `6.10.0` (the latest published `EventStore 5.6.0` CLI, carrying the `028d8863` `HXT006` fix) and authorized running on local sibling `../parties` branch `qual/2-10-cli-6-10-0` (`ed7cebc86fa6d316ec8484819e6930032129b4ba`, based on `v4.0.3` `11f8a6cb`, no push) with CLI `6.10.0`, nested Platform `v2.11.1` (`5b2102ec4cb11b008ab904cb26c8deb550f5c62c`), nested Builds `v6.10.0` (`aebabdadadffa108801992253c7910f37437b115`), and the `Directory.Packages.props:23-26` package-mode guard, leaving Platform's `references/Hexalith.Parties` gitlink unchanged, and writing live evidence to `evidence/2-10/local-6-10-0-20261201/`.
+- 2026-12-01 (renegotiation 3): After Builds CLI `6.9.1` hit `HXT006` on rows 7–9, after `edef0bc0` on Platform `v2.16.0` / Builds `v6.12.1` (`EventStore 5.8.0`) hit `HXR021` (`RouteCatalogUnavailableException` because the published `Parties 4.0.3` image was built on `EventStore 5.6.0`), and after `451982e2` with CLI `6.12.4` hit `HXP020` against Platform `v2.11.1`'s `EventStore 5.6.0` owner lock (`g4-host` bundles `5.8.0`), the owner waived the latest-only CLI rule for `6.10.0` (the latest published `EventStore 5.6.0` CLI, carrying the `028d8863` `HXT006` fix) and authorized running on local sibling `../parties` branch `qual/2-10-cli-6-10-0` (`ed7cebc86fa6d316ec8484819e6930032129b4ba`, based on `v4.0.3` `11f8a6cb`, no push) with CLI `6.10.0`, nested Platform `v2.11.1` (`5b2102ec4cb11b008ab904cb26c8deb550f5c62c`), nested Builds `v6.10.0` (`aebabdadadffa108801992253c7910f37437b115`), and the `Directory.Packages.props:23-26` package-mode guard, leaving Platform's `references/Hexalith.Parties` gitlink unchanged, and writing live evidence to `../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/`.
 
 ## Review Triage Log
 
@@ -281,7 +286,7 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 | BH-10 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:749-777` | low | reject | `observe()` runs only on already-failed rows (`verdict` is always `failed`) and idempotently collects final diagnostics after `release()`; restructuring teardown order adds complexity for negligible benefit. |
 | BH-11 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:584-601, 648-652` | low | reject | A collision peer crashing after state creation without JSON leaves no `/proc/<pid>` ownership proof; guessing ownership post-exit would violate foreign-run isolation, and concurrent polling adds complexity without closing the race. |
 | BH-12 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:295-337, 378-392, 801-857` | medium | patch | Verified: `provisioning_ids()` compares kernel-resolved readlinks against unresolved `DIAGNOSTICS`, `preflight()` omits `version.lower()` and `--version` exit check / malformed tool manifest handling, `prepare()` can raise raw `KeyError`, and `main()` allows overlapping `--work`/`--evidence`/`--checkout` and duplicate `--scenario`. |
-| BH-13 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:253-277, 295-314`; `evidence/2-10/local-6-10-0-20261201/` | low | reject | The spec requires recording `source.revision` and `buildsRevision` separately (both present); `source.revision` commits `references/Hexalith.Platform`, and branch/waiver provenance is recorded in the spec. Adding new schema fields would diverge from the committed live summary. |
+| BH-13 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:253-277, 295-314`; `../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/` | low | reject | The spec requires recording `source.revision` and `buildsRevision` separately (both present); `source.revision` commits `references/Hexalith.Platform`, and branch/waiver provenance is recorded in the spec. Adding new schema fields would diverge from the committed live summary. |
 | BH-14 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:28-29, 254, 273-275, 844-848` | low | reject | Hardcoded Story 2.10 schema/heading strings are cosmetic for Story 2.10; parameterizing them adds unrequested public CLI flags that belong to Epic 3 if needed. |
 | BH-15 | blind-hunter | `eng/lifecycle-qualification/test_scenarios.py` | medium | patch | Verified: `test_scenarios.py` lacks unit tests for retry/flaky flow, `_release()` process teardown, `preflight()`, `pause()`/`resume()`, `foreign()`, `residue()`, and `starting()`. |
 | VG-1 | verification-gap | `eng/lifecycle-qualification/scenarios.py:463-473` | medium | patch | Pre-verified gap: `Driver.attached` bypasses `Driver.starting` and `test_scenarios.py:334` mocks `driver.attached`, leaving pre-admission attached refusals untested and unable to stop the campaign. |
@@ -316,7 +321,7 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 | VG2-3 | verification-gap | `eng/lifecycle-qualification/scenarios.py:627-657` | medium | patch | Pre-verified gap: `Driver.pause()` ownership-mismatch refusal (process group / `HEXALITH_G4_RUN_ID`) and `starting()` non-starting/container predicates are untested in `test_scenarios.py`. |
 | VG2-4 | verification-gap | `eng/lifecycle-qualification/scenarios.py:372-399` | medium | patch | Pre-verified gap: `Driver.prepare()` merged build environment, Release/package MSBuild flags, and nonzero `prepare-build`/`dotnet build` error exits are untested in `test_scenarios.py`. |
 | VG2-5 | verification-gap | `eng/lifecycle-qualification/scenarios.py:343-370` | medium | patch | Pre-verified gap: `Driver.preflight()` happy path and dirty-checkout, Builds-gitlink, DLL-count, and version-mismatch refusals are untested in `test_scenarios.py`. |
-| BH2-1 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:192, 207, 793, 915`; `evidence/2-10/local-6-10-0-20261201/summary.json` | low | patch | Verified: `_clean` and `_refused_owner_passed` accept explicit `None` (`in (None, 0)` / `code is None`); checking key absence preserves committed `summary.json` compatibility while rejecting explicit `None` on new runs. |
+| BH2-1 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:192, 207, 793, 915`; `../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/summary.json` | low | patch | Verified: `_clean` and `_refused_owner_passed` accept explicit `None` (`in (None, 0)` / `code is None`); checking key absence preserves committed `summary.json` compatibility while rejecting explicit `None` on new runs. |
 | BH2-2 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:216-298` | medium | patch | Verified: `CHECKS` and `verdict()` omit `firstOutcomeStable` on non-timeout rows, several owner `cause`/`retention` checks, peer exit-container check, and `environmentId`/`attemptId`/`diagnosticIds`/`startup.override` checks required by the AC. |
 | BH2-3 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:871-875, 891-899` | low | reject | carried: `observe()` runs only on already-failed rows (verdict is always `failed`) and idempotently collects final diagnostics after `release()`; restructuring teardown order adds complexity for negligible benefit. |
 | BH2-4 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:634-656` | medium | patch | Verified: `pause()` does not mask signals between `SIGSTOP` and `self.paused.append(...)` (risking a stopped unresumed AppHost) and does not validate `pid` is a positive non-bool `int` before `os.pidfd_open`. |
@@ -328,8 +333,8 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 | BH2-10 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:93, 392-403, 496, 603, 709, 983-984` | medium | patch | Verified: `settle()` reads `run['stdout']` without catching `OSError`, file/subprocess calls omit `encoding='utf-8'` despite emitting `→`, and `_release()` clears `self.procs` unconditionally even if a process survives `SIGKILL` wait (`close()` exceptions are already caught by `row()`/`observe()`). |
 | BH2-11 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:343-370` | low | patch | Verified: `preflight()` omits `.strip()` and case-insensitive version compare, does not check `references/Hexalith.Builds` for tracked changes or missing paths cleanly, and hides `dotnet tool restore` failure behind `CalledProcessError`. |
 | BH2-12 | blind-hunter | `eng/lifecycle-qualification/scenarios.py:949` | low | reject | `--skip-prepare` is a local debugging flag; recovering `mappingHash` from private prepared-workspace files adds coupling and complexity beyond spec requirements, while full qualification runs execute `prepare()`. |
-| BH2-13 | blind-hunter | `evidence/2-10/local-6-10-0-20261201/`; `eng/lifecycle-qualification/README.md:95-97`; `scenarios.py:907-922` | low | reject | carried (provenance part from BH-13); `cleanupObservedAt` is an internal helper field not required by the spec AC and adding it would diverge from committed `summary.json`; README "marked `flaky`" accurately describes `flaky: true` / `passed (flaky)`. |
-| BH2-14 | blind-hunter | `evidence/2-10/README.md`; `.github/workflows/tuple-ci.yml` | false | reject | Frozen intent explicitly prohibits hosted workflow edits (`Never: Hosted workflows`) and preserves earlier `evidence/2-10/` as committed. |
+| BH2-13 | blind-hunter | `../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/`; `eng/lifecycle-qualification/README.md:95-97`; `scenarios.py:907-922` | low | reject | carried (provenance part from BH-13); `cleanupObservedAt` is an internal helper field not required by the spec AC and adding it would diverge from committed `summary.json`; README "marked `flaky`" accurately describes `flaky: true` / `passed (flaky)`. |
+| BH2-14 | blind-hunter | `../../../../implementation-artifacts/evidence/2-10/README.md`; `.github/workflows/tuple-ci.yml` | false | reject | Frozen intent explicitly prohibits hosted workflow edits (`Never: Hosted workflows`) and preserves earlier `../../../../implementation-artifacts/evidence/2-10/` as committed. |
 | ECH2-1 | edge-case-hunter | `eng/lifecycle-qualification/scenarios.py:412-420` | high | patch | Verified empirically: `launch()` blocks `SIGINT`/`SIGTERM`/`SIGHUP` across `Popen()` without restoring the child signal mask via `preexec_fn`, so spawned `dotnet` processes inherit blocked signals and ignore cooperative `SIGINT` cancellation. |
 | ECH2-2 | edge-case-hunter | `eng/lifecycle-qualification/scenarios.py:679-683` | medium | patch | Verified empirically: `release()` blocks `SIGINT`/`SIGTERM`/`SIGHUP` while invoking `self.tool('down', ...)`, so `down` subprocesses inherit the blocked signal mask unless unblocked via `preexec_fn`. |
 | ECH2-3 | edge-case-hunter | `eng/lifecycle-qualification/scenarios.py:688-709` | medium | patch | Verified: an unbound owner that writes its state file after `_release()`'s initial `discover()` and is later killed with `SIGKILL` cannot print its JSON `runId` and escapes `down`; re-running `discover()` before `SIGKILL` closes the window. |
@@ -372,3 +377,33 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 - `python3 -B -m unittest discover -s eng/lifecycle-qualification -v` -- expected: all pass
 - `python3 -B eng/lifecycle-qualification/scenarios.py --checkout <worktree> --evidence <dir>` -- expected: exit 0, nine rows `passed`
 - `dotnet tool run hexalith-module list --output json` (in the worktree) -- expected: no issued run ids
+
+## v6 story contract
+
+As a Platform maintainer,
+I want the runner lifecycle proven by recorded scenarios on the reference composition,
+So that local and CI integration evidence can be accepted.
+
+**Repo:** Hexalith.Platform, Hexalith.Builds · **Covers:** FR-4, FR-5, SM-3 (proven on the reference composition), SM-C4, SM-C5
+
+**Scope (2026-11-18 course correction):** Run the scenario list below locally on the reference composition with the pinned released tool, recording one compact summary per scenario. For CI, count Story 2.8's hosted runs under their original identities, plus Parties' normal CI through the shared CiCd workflow (success and failure with the always-run cleanup report). No dedicated hosted scenario workflow or controller is built. Tool acceptance and pins follow Story 2.14's version rule. Completing 2.8 alone grants no candidate, SM-3 or tool acceptance. **Depends on:** Story 2.14; the CI part also depends on CiCd story 21. See [sprint-change-proposal-2026-11-18.md](../../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md); earlier history is in git and the [implementation spec](story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md).
+
+**Acceptance Criteria:**
+
+**Given** the Parties reference composition
+**When** scenarios run locally, and CI runs its success, failure and cancellation paths
+**Then** each of these is recorded with its expected ownership, retention, cleanup and leftover reporting:
+- success, failure, startup timeout, cancellation and collision;
+- owner finish before attachment end, and owner cancellation before attachment end;
+- attached-run failure and hold expiry;
+- failure followed by cancellation
+
+**Given** each scenario
+**When** recorded
+**Then** the record holds the source revision, environment, result, actual startup duration, any timeout override and diagnostics
+**And** it binds the released Builds catalog and SDK package lock and records the actual Dapr CLI and `daprd` identities observed. For partial startup, record which tools were observed and where startup stopped.
+**And** no other environment's resources were touched
+
+**Given** the lifecycle implementation
+**When** released
+**Then** the tool version that carries it is recorded as Platform-accepted and pinned by released version in Platform and in Parties, under Story 2.14's version compatibility rule

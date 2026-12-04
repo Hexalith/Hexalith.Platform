@@ -1,16 +1,20 @@
 ---
+ticket: 8
+status: "done"
+type: "feature"
+v6_key: "1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagno"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md"
+v6_record_status: "done"
 title: '1.8 Run and debug with readiness-aware startup and useful diagnostics'
-type: 'feature'
 epic: 1
 story: 8
 created: '2026-10-16'
-status: done
 baseline_commit: '5636b7f36e28e2731111b049f974b1fa951d1c36'
 workspace_baseline_commit: '53e2e2ec3e1ea67271867c4f4a1026d1198c42f6'
 route: 'dispatch'
 review_loop_iteration: 2
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -297,7 +301,7 @@ Acceptance evidence includes default/override aggregation, successful run-state 
 - `dotnet build src/Hexalith.Platform.Composition -nodeReuse:false --no-restore -m:1 -p:BuildProjectReferences=false` passed with **zero warnings/errors** against the existing dependency outputs. Log: `/tmp/story18-revision-verified-model-build.log`. An earlier composition-project build with references also passed: `/tmp/story18-revision-model-build.log`.
 - The broader Platform composition test project remains blocked by pre-existing Identity/EventStore API and package-version mismatches. Normal build: `/tmp/story18-revision-platform-build.log` (missing authentication/authorization types and JwtBearer assembly-version mismatch); no-project-reference fallback: `/tmp/story18-revision-platform-focused-build.log` (missing EventStore namespaces). No dependency pins or Identity/EventStore source were changed for this story. Shared closure/provenance behavior is independently covered by the passing Builds tests.
 - The exact required `dotnet test test/Hexalith.Builds.Module.Tests -nodeReuse:false` command still reports **zero tests / exit 5** through Microsoft.Testing.Platform. Log: `/tmp/story18-revision-module-project-test.log`. The built xUnit assembly was run directly using the repository's documented fallback, with the complete passing results above.
-- Verification limit/deferred item: existing `Workspace/PlatformIdentityTests.cs:201` builds the real CLI with `Version=9.9.9` and a temporary output directory but updates its default `obj/ref` assembly. A subsequent test-only `BuildProjectReferences=false` rebuild can therefore compile tests against 9.9.9 while retaining the normal runtime CLI DLL. The failed mismatched run is preserved at `/tmp/story18-revision-final-tests.xml` (199 missing-assembly failures and two consequent FIFO timeouts); a normal complete solution build restored consistency before the final passing run. The fixture was left unchanged and recorded in `deferred-work.md`; a normal post-suite build restores outputs for subsequent work.
+- Verification limit/deferred item: existing `Workspace/PlatformIdentityTests.cs:201` builds the real CLI with `Version=9.9.9` and a temporary output directory but updates its default `obj/ref` assembly. A subsequent test-only `BuildProjectReferences=false` rebuild can therefore compile tests against 9.9.9 while retaining the normal runtime CLI DLL. The failed mismatched run is preserved at `/tmp/story18-revision-final-tests.xml` (199 missing-assembly failures and two consequent FIFO timeouts); a normal complete solution build restored consistency before the final passing run. The fixture was left unchanged and recorded in `../../../deferred-work.md`; a normal post-suite build restores outputs for subsequent work.
 
 
 ### Review iteration 2 final verification (2026-10-16)
@@ -447,3 +451,39 @@ Findings already recorded in chunks 1a/1b above (refresh-readiness cancellation,
 - Diagnostics path leak, retained run unannounced, `DiagnosticsPath` absent on ready runs, duplicated withdrawal diagnostic, mirror append growth, test seams in options: low or cosmetic.
 
 Patches applied 2026-10-17 in Builds (`CompositionEngine.cs`, `CompositionStartupTasks.cs`): HXR023 persisted for unclean teardown, full observed readiness recorded on timeout with unsafe entries sanitized rather than dropped, expired task named. Added `UncleanTeardownAfterReadinessFailureReportsAndPersistsHxr023Async`; extended `StartupTaskIsStoppedAtTheDeadlineAsync`. Full `Hexalith.Builds.Module.Tests` run: 1054 passed, 0 failed. Chunk 1 only; AppHost/CLI/tests and platform-repo chunks remain unreviewed in this re-run.
+
+## v6 story contract
+
+As a developer,
+I want `hexalith-module run`, `debug` and `down` to wait for real readiness and explain failures,
+So that I debug a working environment, and a failure tells me what's wrong instead of dumping logs.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-2 (debugging), AR-6, the FR-4 readiness rules for local runs, SM-C5
+
+**Acceptance Criteria:**
+
+**Given** a declared composition
+**When** I run `hexalith-module debug`
+**Then** the active module and root-declared Hexalith dependencies start from source in Debug, a debugger can attach, and breakpoints in the active checkout are hit
+
+**Given** startup is in progress
+**When** the tool waits
+**Then** it waits until every required resource reports its module-defined readiness and every required startup task succeeds
+**And** a running process alone never counts as ready
+
+**Given** the default 10-minute deadline, measured from the start request
+**When** a module declares a finite override with a justification
+**Then** the effective deadline appears in the diagnostics
+**And** the complete environment uses the largest declared override, reported as an override
+
+**Given** the deadline expires, or startup fails definitively before it
+**When** the tool reports
+**Then** it names each unready resource with its last readiness result or error, the effective deadline and where the preserved diagnostics are, not a raw log dump
+
+**Given** any run
+**When** startup completes
+**Then** the actual startup duration, the readiness results and the effective deadline are recorded
+
+**Given** `hexalith-module down`
+**When** invoked
+**Then** it stops only the environment this tool started

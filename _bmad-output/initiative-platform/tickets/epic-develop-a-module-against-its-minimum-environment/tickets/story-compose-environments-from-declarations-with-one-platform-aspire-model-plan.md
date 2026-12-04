@@ -1,15 +1,20 @@
 ---
+ticket: 6
+status: "done"
+type: "feature"
+v6_key: "1-6-compose-environments-from-declarations-with-one-platform-asp"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md"
+baseline_revision: "977f2e01347226ac727b707aee4f140f5dc8b010"
+v6_record_status: "done"
 title: '1.6 Compose environments from declarations with one Platform Aspire model'
-type: 'feature'
 epic: 1
 story: 6
 created: '2026-10-12'
-status: 'done'
 baseline_commit: '977f2e01347226ac727b707aee4f140f5dc8b010'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -487,3 +492,49 @@ Earlier live attempts are retained: the installed Aspire CLI 13.6.0 refused at H
 | Invalid or unavailable | Atomic duplicate, missing project/image/snapshot/source tests; full-key/token-scope test; reference-declaration mutation script. Actual registry preflight refuses the unavailable Tenants API release. |
 | Works | Default gated file composition, exclusive file routing, `WorksPreviewPreservesItsMissingSiblingRefusal` and positive `WorksPreviewComposesItsPreservedGraphWithoutDeclarationServers` with temporary sibling/component fixtures; optional full Works deployment is outside this story. |
 | Version drift | `eng/verify-platform-pins.py`, invoked by LocalScaffold; three isolated SDK/EventStore.Aspire/Dapr mutations each refuse and name observed/catalog versions (`/tmp/story-1-6-pin-drift.log`). |
+
+## v6 story contract
+
+As a developer,
+I want Platform's single Aspire application model to compose exactly the servers a declaration enables,
+So that every environment comes from one definition instead of per-module AppHosts.
+
+**Repo:** Hexalith.Platform (model); Hexalith.Builds (Module.AppHost, EventStoreHost, UiHost) · **Covers:** FR-3, AR-3, AR-7 (with no extension packages), AR-49, AR-50 (EventStore.Aspire and toolkit alignment)
+
+**Composition maintenance.** When local startup fails, retain the run’s redacted diagnostics and remove its temporary private keys after their consumers stop. Platform owns this follow-up. [Audit action 7](../../../sprint-change-proposal-2026-11-19/sprint-change-proposal-2026-11-19.md#reliability-and-maintenance)
+
+**Acceptance Criteria:**
+
+**Given** a domain module's declaration
+**When** the Platform model composes it
+**Then** it adds the declared servers plus EventStore, Tenants and Memories, as real services from their declarations (Story 1.5), through ordinary C# helpers that consume the declarations
+**And** unrelated modules are absent
+
+**Given** a composition that includes EventStore, Tenants and Memories
+**When** it is built
+**Then** each resource carries its declared readiness checks and startup tasks, so the runner can wait on module-defined readiness
+
+**Given** a composition that includes EventStore
+**When** it starts
+**Then** exactly one `eventstore` app runs
+**And** Platform composes it from the EventStore server, with no extension packages, through the source mapping from Story 1.3
+**And** extension packages are added in Epic 3
+
+**Given** Builds.Module.AppHost
+**When** it runs
+**Then** it launches the Platform model instead of composing its own environment
+**And** Builds.Module.EventStoreHost either becomes the starting point for the composed host or is removed
+**And** Builds.Module.UiHost stays a run-scoped runner host, never a hosted workload
+
+**Given** the existing Works preview
+**When** `Platform:Works:Enabled` is not set
+**Then** Works is not composed
+**And** when it is set, the preview behaves as it does today, remaining the rollback composition
+
+**Given** the AppHost form (the file-based `apphost.cs` or a project)
+**When** this story completes
+**Then** the chosen form and its compatibility with the Aspire testing builder are recorded, because a file-based AppHost cannot use `DistributedApplicationTestingBuilder` through generated `Projects` types
+
+**Given** the Platform AppHost's EventStore.Aspire and Dapr toolkit pins
+**When** the model builds
+**Then** they match the catalog's pair (from Story 1.2)

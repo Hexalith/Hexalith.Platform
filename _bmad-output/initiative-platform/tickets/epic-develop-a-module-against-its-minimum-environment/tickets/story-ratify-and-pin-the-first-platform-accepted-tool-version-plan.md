@@ -1,16 +1,21 @@
 ---
+ticket: 9
+status: "done"
+type: "chore"
+v6_key: "1-9-ratify-and-pin-the-first-platform-accepted-tool-version"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-9-ratify-and-pin-the-first-platform-accepted-tool-version.md"
+baseline_revision: "b49d5c1cbfc79e94d92d6228e7d2b3c4f65b56f9"
+v6_record_status: "done"
 title: '1.9 Ratify and pin the first Platform-accepted tool version'
-type: 'chore'
 epic: 1
 story: 9
 created: '2026-10-17'
-status: 'done'
 baseline_commit: 'b49d5c1cbfc79e94d92d6228e7d2b3c4f65b56f9'
 builds_baseline_commit: 'c8c72dcab8e1b05520ff9445d9df105f084f9813'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -165,3 +170,23 @@ Claude review pass 2026-10-18. Story-only diff: Platform `.config`, `hexalith-pl
 - `git -C references/Hexalith.Builds describe --exact-match --tags HEAD` -- expected: `v<accepted>`.
 
 **Observed 2026-10-18:** Catalog test 96/96 pass; push CI and release workflow success; NuGet listing includes 4.33.0; `dotnet tool restore` success; `dotnet tool run hexalith-module --version` reports 4.33.0 with the tag commit; accepted package-mode invocation has no HXW009/HXW010; 4.32.0 package mode returns HXW010 and source mode warns HXW010; `down` succeeds; Builds HEAD has exact tag `v4.33.0` and matches the Platform HEAD gitlink.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want a released `hexalith-module` version that Platform formally accepts and pins,
+So that module workspaces can depend on it.
+
+**Repo:** Hexalith.Builds, Hexalith.Platform · **Covers:** AR-53 (first accepted version; the blocking CI tier follows in Story 2.8)
+
+**Acceptance Criteria:**
+
+**Given** the Builds changes from Stories 1.1–1.8 merged
+**When** the next tool version is released to NuGet
+**Then** it is recorded as the first Platform-accepted version
+**And** versions up to and including 4.27.4 are recorded as not accepted
+
+**Given** the Platform repository
+**When** the tool is pinned
+**Then** `.config/dotnet-tools.json` pins the accepted version
+**And** the Platform identity records the supported tool range and the Builds catalog commit

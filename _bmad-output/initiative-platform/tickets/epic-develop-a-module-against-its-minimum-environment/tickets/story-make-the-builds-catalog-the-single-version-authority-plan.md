@@ -1,16 +1,21 @@
 ---
+ticket: 2
+status: "done"
+type: "refactor"
+v6_key: "1-2-make-the-builds-catalog-the-single-version-authority"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md"
+baseline_revision: "fe25d0fda681cdde4fc4ecfab76bc32e9ead5132"
+v6_record_status: "done"
 title: '1.2 Make the Builds catalog the single version authority'
-type: 'refactor'
 epic: 1
 story: 2
 created: '2026-10-08'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 2
 baseline_commit: 'fe25d0fda681cdde4fc4ecfab76bc32e9ead5132'
 builds_baseline_commit: 'fc2e186fcd9dc29434e9e3448a8c775eb83ac9ff'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -111,7 +116,7 @@ Code review 2026-10-09 of Builds `fef0318..560fbaa`, with the generated `Tools/p
 - [x] [Review][Patch] The README omits the new build/validation prerequisites [README.md:243] — building Tooling now needs `pwsh` on PATH and, when the selected nuspec is not cached, feed access. `validate-package-version-exceptions.ps1` now needs `python3`. (blind-hunter, low)
 - [x] [Review][Defer] Workflow and action CLI pins are not derived from or checked against the catalog's new CLI/runtime fields [Github/workflows/domain-ci.yml:28] — deferred: pre-existing duplication outside this story's Code Map. `domain-ci.yml`/`domain-release.yml`/`Github/dapr-init/action.yml` default Dapr CLI 1.18.0/runtime 1.18.2, and G6 reads Aspire/Dapr CLI versions from the Projects `ci.yml`; runtime HXR012/HXR015 still surface mismatches. (blind-hunter+acceptance-auditor, low)
 - [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:72] — deferred: pre-existing regex behavior in the G6/runtime scanners. The PowerShell side is closed by the non-Aspire SDK-pin patch. (blind-hunter+edge-case-hunter, low)
-- [x] [Review][Defer] Aspire SDK declarations supplied only through imported files are not observed [Tools/evaluated_catalog.py:88] — deferred: already recorded as B3-1/E3-1 in `deferred-work.md`, so no new ledger entry. (edge-case-hunter, medium)
+- [x] [Review][Defer] Aspire SDK declarations supplied only through imported files are not observed [Tools/evaluated_catalog.py:88] — deferred: already recorded as B3-1/E3-1 in `../../../deferred-work.md`, so no new ledger entry. (edge-case-hunter, medium)
 
 Rejected:
 
@@ -157,7 +162,7 @@ Code review 2026-10-09 (loop 5) of Builds `fef0318..578913c`, with the generated
 - [x] [Review][Patch] The G4 contract script ignores the writer's exit code [Tools/test-g4-tool-package-contracts.ps1:951] — a writer failure surfaces as a `ReadAllText` FileNotFound, or reads a stale file from a retained package directory. Fix: throw when `$LASTEXITCODE` is nonzero after the writer call. (edge-case-hunter, low)
 - [x] [Review][Patch] The G6/runtime catalog wrappers do not convert `OSError` [Tools/g6_current.py:186] — `evaluate_catalog` can raise `OSError` (temporary-directory or preprocess-file failures), which escapes as a raw traceback instead of `G6Error`/`ValidationError`. The neighbouring SDK wrappers already catch `OSError`. Fix: add `OSError` to both `except` tuples (also `Tools/runtime_toolchain_v2.py:188`). (edge-case-hunter, low)
 - [x] [Review][Patch] Valid Redis catalog changes were not checked in the generated snapshot — the catalog fixture suite now asserts each valid image mutation and separate tag/digest mutations reach their corresponding snapshot fields. (verification-gap, medium)
-- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:72] — deferred: carried; already recorded in `deferred-work.md` (prior BH2+EH2). Its note that the PowerShell path is closed is amended: property-versioned `Import Sdk` declarations whose ID is not exactly `Aspire.AppHost.Sdk` are still skipped there. (blind-hunter+edge-case-hunter)
+- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:72] — deferred: carried; already recorded in `../../../deferred-work.md` (prior BH2+EH2). Its note that the PowerShell path is closed is amended: property-versioned `Import Sdk` declarations whose ID is not exactly `Aspire.AppHost.Sdk` are still skipped there. (blind-hunter+edge-case-hunter)
 
 Rejected (loop 5):
 
@@ -206,8 +211,8 @@ Code review 2026-10-09 (loop 6) of Builds `fef0318..1d62f84`, with the generated
 - [x] [Review][Patch] The README's catalog section omits the other places an EventStore change must be co-edited [README.md:258] — `Tools/G4PackageQualification.functions.ps1:233` and `Tools/test-g4-tool-package-contracts.ps1:603` expect EventStore `3.117.1` in run evidence, and 81 bound fixtures under `test/fixtures` carry it. A catalog-only EventStore change therefore fails the installed-tool contracts even though the README names only the v1 schema. Fix: extend the legacy-contract paragraph to say that an EventStore selection change also needs those qualification scripts updated and the bound fixtures requalified. (acceptance-auditor, low)
 - [x] [Review][Patch] Installed-tool qualification cleanup fails on Windows after loading the extracted assembly [Tools/test-g4-tool-package-contracts.ps1:1399] — `Assembly.LoadFrom` (`:1004`) locks `catalog-probe/Hexalith.Builds.Tooling.dll` under `$consumerRoot`, so `Remove-Item $consumerRoot -Recurse -Force` in `finally` throws after a passing run. This is the same defect loop 4 fixed in `test-platform-version-catalog.ps1`. Fix: make that removal tolerant (`-ErrorAction SilentlyContinue`). (edge-case-hunter, low)
 - [x] [Review][Patch] Non-timeout Aspire probe scenarios share the 200 ms timeout [test/Hexalith.Builds.Module.Tests/CompositionPrerequisiteProbeTests.cs:205] — on a loaded host, `/bin/sh` startup over 200 ms turns `malformed`/`different`/`empty`/`failed` into a timeout, and the `(exit ` assertion fails intermittently. Fix: use 200 ms only for `timeout` mode and a few seconds otherwise. (edge-case-hunter, low)
-- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:72] — deferred: carried, already recorded in `deferred-work.md`, no new ledger entry. (blind-hunter)
-- [x] [Review][Defer] G6 `effective_tuple` reads Aspire/Dapr CLI versions from the Projects `ci.yml`, with no catalog comparison [Tools/g6_current.py] — deferred: carried with the workflow/action CLI-pin entry already in `deferred-work.md`, no new ledger entry. (blind-hunter)
+- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:72] — deferred: carried, already recorded in `../../../deferred-work.md`, no new ledger entry. (blind-hunter)
+- [x] [Review][Defer] G6 `effective_tuple` reads Aspire/Dapr CLI versions from the Projects `ci.yml`, with no catalog comparison [Tools/g6_current.py] — deferred: carried with the workflow/action CLI-pin entry already in `../../../deferred-work.md`, no new ledger entry. (blind-hunter)
 
 Rejected (loop 6):
 
@@ -298,9 +303,9 @@ Code review 2026-10-09 (loop 9) of Builds `fef0318..6c78378`, with the generated
 - [x] [Review][Patch] The README's co-edit paragraph requires bound-fixture requalification only for EventStore changes [README.md:258] — `G4P0AcceptanceValidator.cs:98-102` checks bound evidence `platformPins` against the catalog-backed `SupportedPlatformPins` for all four v1 pins, and each of `"3.117.1"`, `"1.18.2"`, `"1.18.10"` and `"4.6.0"` appears in 15 files under `test/fixtures/evidence/acceptance/bound`. A catalog-only Dapr runtime, Dapr SDK or FrontComposer change therefore fails the Evidence suite (HXE202), which the README does not warn about. Fix: say that any change to the four v1 pins requires requalifying the bound fixtures under `test/fixtures`, and that an EventStore change additionally needs the two qualification scripts updated. (acceptance-auditor, low)
 - [x] [Review][Patch] Fake Dapr homes in toolchain tests hard-code the selected CLI/runtime versions [test/Hexalith.Builds.Module.Tests/CompositionEngineTests.cs:79] — `CompositionEngineTests.cs:79` and `:318`, and `CompositionPrerequisiteProbeTests.cs:102` and `:132`, pass `CreateDaprHome(root, "1.18.0", "1.18.2")` where they need the selected toolchain. The Dapr CLI is not a v1 pin, so a catalog-only `HexalithDaprCliVersion` change is meant to need no other edits, yet all four tests would then get HXR012 instead of their asserted HXR014, topology, HXR013 or available outcome. `CompositionTestFiles.CreateAspire` already reads `CompositionToolchainPins`. Fix: pass `CompositionToolchainPins.DaprCliVersion` and `CompositionToolchainPins.DaprRuntimeVersion` in those four calls. (acceptance-auditor, low)
 - [x] [Review][Patch] Scripts that load the net10.0 Tooling assembly do not declare their PowerShell 7.6 minimum [Tools/test-platform-version-catalog.ps1:1] — the README states the 7.6 requirement, but neither `test-platform-version-catalog.ps1` nor `test-g4-tool-package-contracts.ps1` (also called by `verify-g4-tool-release.ps1`) declares it. On the common 7.4 LTS they fail with an opaque assembly-load error instead of naming the version. Fix: add `#Requires -Version 7.6` to both scripts. (blind-hunter, low)
-- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:112] — deferred: carried, already recorded in `deferred-work.md`, no new ledger entry. (blind-hunter+edge-case-hunter)
-- [x] [Review][Defer] Aspire SDK declarations supplied only through imported files are not observed [Tools/evaluated_catalog.py:110] — deferred: carried B3-1/E3-1, already recorded in `deferred-work.md`, no new ledger entry. (edge-case-hunter)
-- [x] [Review][Defer] Workflow/action Dapr CLI and runtime defaults and G6 `effective_tuple` CLI versions are not checked against the catalog [Github/workflows/domain-ci.yml:28] — deferred: carried, already recorded in `deferred-work.md`, no new ledger entry. (blind-hunter)
+- [x] [Review][Defer] Python SDK scanners match `Aspire.AppHost.Sdk` case-sensitively [Tools/evaluated_catalog.py:112] — deferred: carried, already recorded in `../../../deferred-work.md`, no new ledger entry. (blind-hunter+edge-case-hunter)
+- [x] [Review][Defer] Aspire SDK declarations supplied only through imported files are not observed [Tools/evaluated_catalog.py:110] — deferred: carried B3-1/E3-1, already recorded in `../../../deferred-work.md`, no new ledger entry. (edge-case-hunter)
+- [x] [Review][Defer] Workflow/action Dapr CLI and runtime defaults and G6 `effective_tuple` CLI versions are not checked against the catalog [Github/workflows/domain-ci.yml:28] — deferred: carried, already recorded in `../../../deferred-work.md`, no new ledger entry. (blind-hunter)
 
 Rejected (loop 9):
 
@@ -481,16 +486,16 @@ From Builds: `dotnet build test/Hexalith.Builds.Module.Tests -c Debug -m:1` and 
 
 Verification after review loop 1: both Debug builds succeeded without warnings/errors; module xUnit ran 466 tests and evidence xUnit ran 107, with no failures, skips or unrun tests on Linux. Final Windows skip diagnostics were then rebuilt and both affected tests passed. Catalog (64), Dapr (30), SDK exceptions (13), package artifacts (34), historical controls, retained 103 current controls and the separate SDK-import/evaluated-catalog controls passed. Two fresh installed-tool probes passed, including required controls; both remain release-ineligible. All 515 tracked evidence/fixture files match their baseline bytes under tracked checkout filters, and catalog BOM/CRLF are preserved.
 
-Commands, logs, package inventories and matrix coverage are retained in [review1-verification.json](../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008/review1-verification.json). The implementation review diff is `/tmp/bmad-build-1-2-review2-msm246wm.diff`.
+Commands, logs, package inventories and matrix coverage are retained in [review1-verification.json](../../../../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008/review1-verification.json). The implementation review diff is `/tmp/bmad-build-1-2-review2-msm246wm.diff`.
 
 Environmental limitation: `python3 Tools/test_g6_current.py` retains the three pre-existing missing-path errors because the suite assumes a Projects workspace and retained attempt-16 logs absent here. Both focused changed tests and the normal CI wrapper's self-contained current/historical controls pass. Its failure log is retained without weakening the broad gate.
 
 
 Verification after review loop 2: both Debug builds pass with zero warnings/errors; Module tests pass 467/467 and Evidence tests 107/107 without failures or skips. Catalog (70), Dapr (30), SDK exceptions (25), artifact (34), retained 103 current controls, 3 SDK-import controls and 37 evaluated-project controls pass, including all six active/inactive ImportGroup scenarios. Both fresh installed-tool probes pass, one including required qualification controls; both remain release-ineligible. Every frozen matrix row remains covered by its passing full-assembly/script/installed-tool tests. All 515 tracked evidence/fixture files remain identical under checkout filters, and catalog BOM/CRLF and G6 approval/tuple are preserved. Parent verified all final log/inventory hashes and actual AppHost SDK/CPM evaluation, and whitespace checks pass with CRLF handling.
 
-Final commands, precise audit failures, intermediate logs, package inventories and preservation proofs are retained in [verification.json](../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008-v3/verification.json); the final review diff is `/tmp/bmad-build-1-2-review3-audit-b0klw2fn.diff`. The final independent review and all six direct corrections are complete.
+Final commands, precise audit failures, intermediate logs, package inventories and preservation proofs are retained in [verification.json](../../../../../references/Hexalith.Builds/artifacts/story-1-2-verification-20261008-v3/verification.json); the final review diff is `/tmp/bmad-build-1-2-review3-audit-b0klw2fn.diff`. The final independent review and all six direct corrections are complete.
 
-Audit prerequisite resolved after the user's authorization: source commit `9566bafbc93118bd717cc610e11fc6584362ad18` passed pinned commitlint 21.2.3. Complete real-feed refresh records that exact revision for 305 packages and 147 families; the deterministic gate passes, generator fixtures pass 115 scenarios, and validator fixtures pass 103 scenarios. All 304 prior selections, 2,135 existing family-history entries and 4,960 existing package-history entries are preserved; only NuGet.Versioning 7.9.0 is newly selected. The same seven prior unresolved feed results remain explicitly unresolved. The completed refresh and updated [procedure](../../references/Hexalith.Builds/Tools/README.md#revision-bound-audit-refresh) are included in the final audit commit recorded below. The broad G6 command retains its three pre-existing missing Projects-workspace/attempt-16 paths; focused changed tests and the normal CI wrapper pass.
+Audit prerequisite resolved after the user's authorization: source commit `9566bafbc93118bd717cc610e11fc6584362ad18` passed pinned commitlint 21.2.3. Complete real-feed refresh records that exact revision for 305 packages and 147 families; the deterministic gate passes, generator fixtures pass 115 scenarios, and validator fixtures pass 103 scenarios. All 304 prior selections, 2,135 existing family-history entries and 4,960 existing package-history entries are preserved; only NuGet.Versioning 7.9.0 is newly selected. The same seven prior unresolved feed results remain explicitly unresolved. The completed refresh and updated [procedure](../../../../../references/Hexalith.Builds/Tools/README.md#revision-bound-audit-refresh) are included in the final audit commit recorded below. The broad G6 command retains its three pre-existing missing Projects-workspace/attempt-16 paths; focused changed tests and the normal CI wrapper pass.
 
 Parent final verification: the normal CI wrapper passed after P2-3 with 37 evaluated-project controls and retained historical/103 current controls. The SDK exception suite passed 25 scenarios. Parent verified the complete final command/log inventory, both package inventory hashes, all 515 fixture/evidence files, whitespace handling and matrix coverage before the separate commit authorization; no remote operation was performed. The final implementation diff and SHA-256 are recorded in the current verification manifest.
 
@@ -525,3 +530,30 @@ Review loop 8 implementation (2026-10-09): the three open patches above are appl
 Review loop 8 completion (2026-10-09): the blind, edge-case and verification-gap layers completed. The verification-gap layer found no new gaps. All blind and edge-case findings were triaged individually above; one asserted second Aspire CLI version authority was false, and the remaining findings match prior deferred or rejected boundaries. No new patch or deferred item resulted. The five-file Builds correction was committed locally as `6c78378db9b98de1e739264f059f48da82e6807a` with message `fix(tooling): close catalog review findings`. Builds is clean; its deterministic package audit passes after the commit for 305 packages, 147 families and one source. The root spec, sprint entry and Builds gitlink remain uncommitted under the existing Builds-only authorization; concurrent Platform Custody edits are preserved. No push, package publication or Platform acceptance occurred.
 
 Review loop 9 (2026-10-09): the four layers completed with no AC or matrix violation. The three low-severity patches above are applied in five Builds files. The README now requires bound-fixture requalification for any of the four v1 pins, four fake Dapr homes read `CompositionToolchainPins`, and both net10.0-loading scripts declare `#Requires -Version 7.6`. The Debug Module build has zero warnings/errors and its xUnit suite passes 479/479. The catalog fixture suite passes 86/86 with `-SkipRebuild`, both scripts parse with a 7.6 requirement, and `git diff --check` passes. No selection, bound fixture, audit record, evidence or remote state changed. The five-file correction was committed locally in Builds as `aa26744e62356e923a573aa84eb687901aea8a89` (`fix(tooling): close catalog review loop-9 findings`); the exact message passed pinned commitlint 21.2.3. The deterministic package audit passes after that commit for 305 packages, 147 families and one source, and Builds is clean. No push, package publication or Platform acceptance occurred. The root spec, sprint entry and Builds gitlink remain uncommitted.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want every platform component version to come from the Builds catalog,
+So that no hard-coded constant can silently disagree with what a composition runs.
+
+**Repo:** Hexalith.Builds · **Covers:** AR-1, AR-53 (version constants, README)
+
+**Acceptance Criteria:**
+
+**Given** `SupportedPlatformPins.cs` and `CompositionToolchainPins.cs`
+**When** this story lands
+**Then** the hard-coded EventStore, Dapr runtime, Dapr SDK and FrontComposer versions are gone, and every consumer reads the catalog
+**And** a search of the tooling source finds none of those version literals
+
+**Given** the catalog's EventStore.Aspire and CommunityToolkit Aspire Dapr hosting pins
+**When** either changes
+**Then** the two move together, and a mismatched pair fails validation naming both (EventStore.Aspire 3.109.0 needs toolkit beta.767 or later)
+
+**Given** the Aspire CLI and AppHost SDK versions
+**When** the tool starts
+**Then** it fails if they differ, naming both versions
+
+**Given** the Builds README
+**When** updated
+**Then** it no longer says the tools are unpublished, and states that versions up to and including 4.27.4 are not Platform-accepted

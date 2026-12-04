@@ -1,8 +1,13 @@
 ---
+ticket: 6
+status: "done"
+type: "feature"
+v6_key: "4-6-encode-release-attempt-qualification-and-administrator-recor"
+v6_source: "_bmad-output/implementation-artifacts/spec-4-6-encode-release-attempt-qualification-and-administrator-records.md"
+baseline_revision: "6fbe5a024650382e25bac7d47ac919457e8d393c"
+v6_record_status: "done"
 title: '4.6 Encode release, attempt, qualification and Administrator records'
-type: 'feature'
 created: '2026-10-22'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '6fbe5a024650382e25bac7d47ac919457e8d393c'
@@ -10,7 +15,7 @@ builds_baseline_commit: '2210aaaf54c779b8763dbf1e8767bdc1b422bc6d'
 builds_implementation_commit: 'c28c5c255226f85ef9533894b722d1ad99816b5b'
 story_key: '4-6-encode-release-attempt-qualification-and-administrator-recor'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -49,7 +54,7 @@ Paths below are relative to `references/Hexalith.Builds`.
 - `src/libraries/Hexalith.Builds.Tooling/RunEvidence/ModuleRunEvidenceWriter.cs`: deterministic UTF-8 encoding pattern; leave existing evidence contracts unchanged.
 - `src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj`: existing shared assembly, central schema dependency and embedded resources; presently bundled with CLI packages, not independently published.
 - `test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj`: existing xUnit/Shouldly project; no new package dependencies needed.
-- `{project-root}/_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md`: authoritative fields, writers and takeover semantics. Existing development JWTs grant no hosted authority.
+- `{project-root}/_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`: authoritative fields, writers and takeover semantics. Existing development JWTs grant no hosted authority.
 
 ## Tasks & Acceptance
 
@@ -154,7 +159,7 @@ Scope: `b80f3e85..4adecfe2`, limited to the story paths (19 files, +2106/−120)
 - low — The `operationsDefinitionsDigest` computation is undefined (BH): like `secretContractDigest`, it is a producer-supplied digest. The operations-definitions producer owns its canonical computation, and 4.6 has no producer.
 - false — The documented failure-code list is incomplete (BH): `ReleaseRecords.md` says "Typical codes include", so the list is not exhaustive.
 
-The patches landed as Builds `93da9a5fa18a2f92a899d570619035262981a10c` on `main`, a fast-forward from `872693e8` (pushed 2026-11-23). It is a test and documentation change, so the Platform gitlink stays at `4adecfe2`. On that revision, the Debug `Hexalith.Builds.Module.Tests` build finished with zero warnings and errors. All 281 ReleaseRecords cases passed, 254 existing and 27 new, with no skips. Each of the 17 verification-gap mutations, re-applied to a scratch copy, now fails exactly its intended new case; before the patch, all of them survived. `git diff --check` is clean, and the commit message passed Builds' pinned commitlint. The full module suite was not rerun, because only tests and documentation changed. [Per-case results](evidence/story-4-6-delta-review/release-records-tests.xml) · [Build log](evidence/story-4-6-delta-review/module-build.log) · [Commitlint](evidence/story-4-6-delta-review/commitlint-builds.log)
+The patches landed as Builds `93da9a5fa18a2f92a899d570619035262981a10c` on `main`, a fast-forward from `872693e8` (pushed 2026-11-23). It is a test and documentation change, so the Platform gitlink stays at `4adecfe2`. On that revision, the Debug `Hexalith.Builds.Module.Tests` build finished with zero warnings and errors. All 281 ReleaseRecords cases passed, 254 existing and 27 new, with no skips. Each of the 17 verification-gap mutations, re-applied to a scratch copy, now fails exactly its intended new case; before the patch, all of them survived. `git diff --check` is clean, and the commit message passed Builds' pinned commitlint. The full module suite was not rerun, because only tests and documentation changed. [Per-case results](../../../../implementation-artifacts/evidence/story-4-6-delta-review/release-records-tests.xml) · [Build log](../../../../implementation-artifacts/evidence/story-4-6-delta-review/module-build.log) · [Commitlint](../../../../implementation-artifacts/evidence/story-4-6-delta-review/commitlint-builds.log)
 
 ## Implementation Notes
 
@@ -166,13 +171,13 @@ The patches landed as Builds `93da9a5fa18a2f92a899d570619035262981a10c` on `main
 
 - Final verification after review fixes: focused build is clean and 130/130 cases pass; the ordinary Debug module-project build has zero warnings/errors and the complete module suite passes 1789/1789, with zero failures or skips. The earlier concurrent blockers are resolved; one missing blank line was added to the renderer test without changing its statements.
 - All 13 accepted review findings were patched across 11 root-cause entries, with no public API expansion. Parent inspected the patch delta and audited executed coverage again. Preserved initial phase progress, single automatic recovery (including resumption), fixed recovery notification lifetime and staging in-place restore.
-- Retained evidence: [verification packet](evidence/story-4-6/verification.json), [focused per-case XML](evidence/story-4-6/focused-tests.xml), [module suite output](evidence/story-4-6/module-tests.log), and source hashes with the exact focused fallback harness. Hash audit confirms the 26 captured source/configuration inputs still match.
+- Retained evidence: [verification packet](../../../../implementation-artifacts/evidence/story-4-6/verification.json), [focused per-case XML](../../../../implementation-artifacts/evidence/story-4-6/focused-tests.xml), [module suite output](../../../../implementation-artifacts/evidence/story-4-6/module-tests.log), and source hashes with the exact focused fallback harness. Hash audit confirms the 26 captured source/configuration inputs still match.
 
 - Local Builds implementation commit: `c28c5c255226f85ef9533894b722d1ad99816b5b`. Only story-owned files and its schema-resource addition were staged; concurrent shared-file work was preserved. Both exact commit messages passed each repository’s pinned commitlint configuration. Full module verification used the combined working tree recorded in the packet; no remote operation was performed.
 
-- Resumed against Builds revision `2d9ef8b454ff897daca0149f3549844f584b634a`. Applied the open review patches and verified all five approved matrix scenarios in 201 focused cases with zero failures, skips or unrun cases. The Debug build completed with zero warnings and errors. [Focused results](../../artifacts/story-4-6-review-patches/focused-tests.xml) · [Build log](../../artifacts/story-4-6-review-patches/module-build.log)
-- The amended epic adds signed staging-evidence policy v2 decisions. This criterion needs its own approved specification and evidence. Story 4.7 owns the atomic store integration. [Current Story 4.6](../planning-artifacts/epics.md#story-46-encode-release-attempt-qualification-and-administrator-records) · [Staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md)
-- The approved v2 amendment is implemented and verified in Builds revision `4adecfe2af4758aa66039a1221de20774ca56e87`, which also contains the reviewed v1 changes above. [V2 implementation and evidence](spec-4-6-sign-staging-evidence-v2-decisions.md)
+- Resumed against Builds revision `2d9ef8b454ff897daca0149f3549844f584b634a`. Applied the open review patches and verified all five approved matrix scenarios in 201 focused cases with zero failures, skips or unrun cases. The Debug build completed with zero warnings and errors. [Focused results](../../../../../artifacts/story-4-6-review-patches/focused-tests.xml) · [Build log](../../../../../artifacts/story-4-6-review-patches/module-build.log)
+- The amended epic adds signed staging-evidence policy v2 decisions. This criterion needs its own approved specification and evidence. Story 4.7 owns the atomic store integration. [Current Story 4.6](../../../archive-v6/epics.md#story-46-encode-release-attempt-qualification-and-administrator-records) · [Staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md)
+- The approved v2 amendment is implemented and verified in Builds revision `4adecfe2af4758aa66039a1221de20774ca56e87`, which also contains the reviewed v1 changes above. [V2 implementation and evidence](../../../archive-v6/spec-4-6-sign-staging-evidence-v2-decisions.md)
 
 ## Spec Change Log
 
@@ -226,9 +231,9 @@ The current review examined the release-record changes against the historical Bu
 | R2-V2 | medium | Patch. Exercise disaster-recovery phase progress with its fixed notification deadline and refuse a revision extending it. |
 | R2-V3 | medium | Patch. Exercise each exact latest-working reference independently while its writer, outcome and epoch are valid. |
 
-The resumed review added stable disposed-key and duplicate-property failures and strengthened the signature and transition regression cases. Final Debug compilation completed with zero warnings or errors. All 208 release-record cases passed, including every approved matrix scenario. [Final record tests](../../artifacts/story-4-6-review-patches/final-record-tests.xml) · [Final build](../../artifacts/story-4-6-review-patches/final-build.log)
+The resumed review added stable disposed-key and duplicate-property failures and strengthened the signature and transition regression cases. Final Debug compilation completed with zero warnings or errors. All 208 release-record cases passed, including every approved matrix scenario. [Final record tests](../../../../../artifacts/story-4-6-review-patches/final-record-tests.xml) · [Final build](../../../../../artifacts/story-4-6-review-patches/final-build.log)
 
-The full module suite finished with 3,239 passed, zero failed and one skipped. The skipped case requires the controlled catalog SDK interception harness. The run used a rebuilt Platform composition and a local MSBuild version override of `6.6.2` within the committed Platform support range. [Module results](../../artifacts/story-4-6-review-patches/final-module-tests.xml) · [Module log](../../artifacts/story-4-6-review-patches/final-module-tests.log)
+The full module suite finished with 3,239 passed, zero failed and one skipped. The skipped case requires the controlled catalog SDK interception harness. The run used a rebuilt Platform composition and a local MSBuild version override of `6.6.2` within the committed Platform support range. [Module results](../../../../../artifacts/story-4-6-review-patches/final-module-tests.xml) · [Module log](../../../../../artifacts/story-4-6-review-patches/final-module-tests.log)
 
 ## Design Notes
 
@@ -241,3 +246,131 @@ From the owning Builds repository:
 - `dotnet build test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj -c Debug -m:1` — build with existing warning gates.
 - `dotnet test test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj -c Debug --no-build` — existing and new cases pass; use built-assembly xUnit class filters for focused triage.
 - `git diff --check -- schemas src/libraries/Hexalith.Builds.Tooling/ReleaseRecords src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj test/Hexalith.Builds.Module.Tests/ReleaseRecords ReleaseRecords.md` — changed files have no whitespace errors.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want the record types encoded once, with signatures bound to their writers,
+So that deployment accepts a record only from the writer entitled to issue it.
+
+**Repo:** Hexalith.Builds · **Covers:** AR-20, AR-21 (record encoding)
+
+**Acceptance Criteria:**
+
+**Given** the prospective [staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md) decision and attempt records
+**When** a trusted writer signs a conditional reservation, supersession, completion or release
+**Then** bind its signer, decision, exact release, production attempt and epoch where applicable. Distinguish a production admission reservation from an explicit Administrator reservation and reject an unauthorized signer.
+
+**Given** the release, attempt, qualification, production-promoted, release-available, latest-working-pointer, promotion-stop and Administrator record kinds
+**When** encoded
+**Then** each has a versioned schema and names its writer
+**And** a record is accepted only when signed by that writer, never on the strength of store access
+
+**Given** an attempt record
+**When** it becomes terminal
+**Then** it is immutable
+**And** a superseded attempt's terminal record may be written only by the writer of the attempt that took it over
+
+**Given** an Administrator record
+**When** verified
+**Then** its signature must come from an Administrator-held identity that no executor, workflow token, monitor or deputy holds
+
+## Prior builds
+
+### [spec-4-6-sign-staging-evidence-v2-decisions.md](../../../archive-v6/spec-4-6-sign-staging-evidence-v2-decisions.md)
+
+- Original build status: done.
+- Recorded baseline: 66a79eea615dbf6e19ba62cc80cb2caa36c1f6d6.
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+Staging-evidence policy v2 adds pending-decision actions that need authenticated records.
+
+Extend Builds' signed record contracts so Story 4.7 can verify the authority and exact inputs of each conditional decision action.
+
+## Boundaries & Constraints
+
+Sign the action, exact policy ID, decision ID, retained release ID and digest, and accountable writer and key. Bind production actions to the exact production attempt revision and epoch. Bind staging supersession to the initiating staging attempt and its own epoch. V2 attempts sign their policy and decision binding. Require explicit v2 verification and preserve the current reviewed v1 schemas and canonical bytes. Use independent writer enrollment and metadata-only failures.
+
+Limit this change to encoding, signature verification and checks against supplied verified context. Story 4.7 owns CAS, durable revisions, replay, ordering and reconciliation. Later consumers own live eligibility, fencing, policy activation, evidence qualification and Administrator reservation lifecycle.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected behavior | Error handling |
+| --- | --- | --- | --- |
+| Admission reservation | In-progress production release attempt before mutation | Only a production-scoped Platform promotion evaluator can sign it | Refuse wrong scope, attempt, release, decision or epoch |
+| Explicit reservation | Administrator reserves a pending decision | Require exclusive Administrator custody and a separate signed action with decision and release | Refuse executor, evaluator, deputy and any attempt or epoch fields |
+| Supersession | Staging start or prerequisite reset targets a pending decision | The authorized staging writer binds that decision and the triggering staging attempt, which may concern another release | Refuse production scope and stale staging epoch |
+| Completion or release | Exact reservation and authoritative terminal production attempt | Its writer signs completion with a matching working pointer, or release with a non-working outcome | Refuse mismatched reservation or pointer, old epoch and superseded or uncertain outcome alone |
+| Version or payload confusion | Missing policy, v1/v2 mismatch, tampered binding or extra field | Only the selected closed schema supplies verified content | Fail closed without fallback |
+
+</frozen-after-approval>
+
+## Code Map
+
+Paths below are relative to `references/Hexalith.Builds`.
+
+- `src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/ReleaseRecordCodec.cs` handles bounded strict JSON, canonical ES256 signing and verified wrappers. `RecordReference` binds IDs and content digests.
+- `src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/RecordTrustPolicy.cs` resolves kind, environment and role against independent enrollment. `RecordTransitionValidator.cs` resolves verified references and attempt revisions.
+- `test/Hexalith.Builds.Module.Tests/ReleaseRecords/RecordTestContext.cs` supplies ephemeral keys. `RecordSignatureTests.cs` pins v1 canonical bytes.
+
+## Tasks & Acceptance
+
+**Execution**
+
+- [x] `schemas/hexalith.release-records.v2.json` and `src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj` — add and embed closed schemas for v2 attempts and decision actions.
+- [x] `src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/{AttemptRecord,StagingEvidenceBinding,PromotionDecisionRecord,ReleaseRecordCodec}.cs` — add typed signed fields and explicit v2 selection. Omit the v2-only attempt binding from v1 serialization.
+- [x] `src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/{RecordTrustPolicy,RecordWriterKey,RecordTransitionValidator}.cs` — enforce the action writer matrix, immutable attempt bindings and exact verified references and epochs. Add an explicit promotion-evaluator role. Keep verified inputs immutable.
+- [x] `test/Hexalith.Builds.Module.Tests/ReleaseRecords/PromotionDecisionTests.cs` — exercise the matrix with real keys. Isolate signature changes from schema and trust failures. Verify version refusal in both directions.
+- [x] `ReleaseRecords.md` — document versions, action writers, policy source pin and the CAS handoff.
+
+**Acceptance criteria**
+
+- Given separately enrolled writers, when a v2 action is verified and checked against authoritative records supplied by the caller, then it establishes only the action and references its writer is entitled to sign.
+- Given existing v1 callers and reviewed v1 records, when they sign, encode, verify or validate a transition, then their existing APIs and behavior are preserved.
+
+## Implementation Notes
+
+Initial Debug compilation passed with zero warnings or errors. All 240 ReleaseRecords cases ran and passed, including 32 v2 cases and all 208 existing cases. The v2 cases cover enrolled writer identity, exact signed references and epochs, Administrator separation, both staging supersession paths, completion and release, and schema version refusal. [Build log](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/module-build.log) · [Per-case results](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/release-records-tests.xml)
+
+After review, Debug compilation passed with zero warnings or errors. All 254 ReleaseRecords cases passed, including 46 v2 cases. The final verification used local source copies with Git metadata, the prebuilt Platform composition model, and the local MSBuild version override `6.6.2` within the fixture's supported range. All 31 release-record input hashes in the test checkout matched the workspace. [Build log](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/reviewed-build.log) · [Per-case results](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/reviewed-release-records.xml) · [Source hashes](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/reviewed-source-sha256.txt)
+
+The complete module suite reported 3,285 passed, zero failed and one skipped. The skipped qualification case requires the controlled catalog SDK interception harness. The routing-catalog integration fixture passed. The disposable checkout was removed after the suite exited, and both workspaces passed their whitespace checks. [Module results](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/reviewed-module-tests.xml) · [Module log](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/reviewed-module-tests.log)
+
+The local Builds commit includes the reviewed v1 changes used by the v2 attempt schema. Builds' pinned commitlint accepted the exact message with zero warnings or errors. [Commit validation](../../../../implementation-artifacts/evidence/story-4-6-staging-evidence-v2/commitlint-builds.log)
+
+## Spec Change Log
+
+## Review Triage Log
+
+| Finding | Verdict | Evidence and resolution |
+| --- | --- | --- |
+| Blind 1 | medium | A signed terminal revision with a different check timeout passed closure while ordinary attempt validation refused it. Reuse the immutable payload comparison. |
+| Blind 2 | medium | A signed staging attempt with a different subject and the target release record ID passed after changing the digest. Require distinct release record IDs and document the authoritative trigger check. |
+| Blind 3 | medium | A verified staging attempt for a second release could reuse the target decision ID. Require distinct decision IDs for different releases. |
+| Blind 4 | medium | A recovery-only key under the same writer identity as the ordinary release executor passed closure. Require `executor` on the closing key. |
+| Blind 5 | medium | The available signed fields cannot distinguish a prerequisite reset from another in-place restore. Make the prerequisite relationship an explicit obligation at the 4.7 CAS handoff. |
+| Blind 6 | low | Closure verifies the pointer's bindings without a preceding pointer. Document which pointer evidence 4.7 must compare at commit and reconciliation. |
+| Blind 7 | medium | The action tests cover valid shapes and Administrator field refusal. Add isolated negative wire cases for missing and forbidden fields on the other actions. |
+| Blind 8 | medium | Successful closure tests use the admission epoch. Verify closure after a same-attempt resumption at a current higher epoch and refuse the earlier epoch. |
+| Blind 9 | medium | Revision tests did not exercise the linked takeover path. Add linked v2 and cross-version v1 predecessor coverage and refuse a changed predecessor decision or a v1 successor to a v2 predecessor. |
+| Blind 10 | low | Round trips could miss a change in v2 canonical bytes and omitted fields. Exercise the public signing-bytes API with a pinned vector and an independent signature. |
+| Edge 1 | medium | The same-schema successor guard prevented a v1 attempt's terminal revision from remaining v1 with an authorized v2 successor. Preserve the predecessor wire version and require v2 successor evidence for v2 predecessors. |
+| Edge 2 | medium | Writer ID equality admits a distinct recovery-only key enrolled for the same identity. Require the ordinary executor role on the closing key while allowing enrolled executor key rotation. |
+| Verification 1 | medium | The stale-epoch tests invalidated both the action and attempt. Sign a current action that references a stale attempt and expect refusal. |
+| Verification 2 | medium | Existing changed attempts also failed eligibility. Substitute an otherwise eligible same-ID revision with a different content digest in admission and closure. |
+| Verification 3 | medium | The current tests cannot distinguish `>=` from equality on the admitted epoch. Exercise successful higher-epoch completion and release. |
+| Verification 4 | medium | The v2 overload of `GetSigningBytes` was bypassed by the existing round trips. Verify a signature generated externally over its output. |
+| Verification 5 | medium | Missing working pointers were tested at transition time only. Exercise schema rejection on the verification entry point. |
+
+## Design Notes
+
+The source is Platform revision `e899cf23dda711fbd85db9ec2b87365d9453ab60`, with policy SHA-256 `cfff4df7a1548a38274841aa983f8b851e4709c264b7aa24292702ad4fa4f0c6` and the inherited v1 pin recorded in the policy. A terminal attempt has different content from its admitted revision. Validate the exact reservation and terminal references and compare attempt lineage and epoch separately.
+
+## Verification
+
+- Build the Debug `test/Hexalith.Builds.Module.Tests/Hexalith.Builds.Module.Tests.csproj` with `-m:1` in a `run-with-temp` workspace. Run the built test assembly's ReleaseRecords cases, then the module suite. Retain results outside `TMPDIR`.
+- Run `git diff --check` in Builds and Platform.
+

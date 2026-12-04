@@ -1,15 +1,20 @@
 ---
+ticket: 4
+status: "done"
+type: "feature"
+v6_key: "1-4-enforce-the-platform-identity-and-support-package-mode"
+v6_source: "_bmad-output/implementation-artifacts/spec-1-4-enforce-the-platform-identity-and-support-package-mode.md"
+baseline_revision: "78e47a4c8ca853adaf7aa476c11bce92ad7f42d0"
+v6_record_status: "done"
 title: '1.4 Enforce the Platform identity and support package mode'
-type: 'feature'
 epic: 1
 story: 4
 created: '2026-10-10'
-status: 'done'
 baseline_commit: '78e47a4c8ca853adaf7aa476c11bce92ad7f42d0'
 route: 'dispatch'
 review_loop_iteration: 4
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-1-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-1-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -296,3 +301,42 @@ Example source-mode warning: `HXW009 Hexalith.Builds: references/Hexalith.Builds
 - `dotnet build test/Hexalith.Builds.Module.Tests -c Debug -m:1`: zero warnings and zero errors. Then run the Module xUnit assembly directly: all tests pass, none skipped.
 - `pwsh Tools/test-g4-tool-package-contracts.ps1 -Version 0.0.0-ci.1 -SkipSourceValidation -RetainPackageDirectory`: passes.
 - `git diff --check` in Builds and in the Platform root: clean.
+
+## v6 story contract
+
+As a module maintainer,
+I want the tool to bind my workspace to one Platform identity and to build the CI-style package mode,
+So that local and CI runs use the Platform composition, catalog and tool I actually pinned.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-2 (the CI/CD rule), AR-5 (Platform identity, package mode)
+
+**Acceptance Criteria:**
+
+**Given** a workspace other than the Platform repository
+**When** the tool runs
+**Then** it requires a direct `references/Hexalith.Platform` and uses that submodule's commit as the Platform identity
+**And** in the Platform repository, the identity is HEAD
+
+**Given** a Platform identity
+**When** it is resolved
+**Then** it yields the pinned Builds catalog commit and the supported tool-version range
+
+**Given** package mode
+**When** any of these holds:
+- the composition commit differs from the submodule HEAD;
+- the Builds submodule differs from the pinned catalog;
+- the tool is outside the supported range;
+- the Platform submodule is untagged or dirty
+
+**Then** the run is refused, naming the mismatch
+**And** in source mode the same conditions produce only warnings
+
+**Given** package mode outside the Platform repository
+**When** building
+**Then** the Platform composition builds from the Platform submodule at its release tag
+**And** the module under test builds in Release against NuGet library packages at the catalog version
+**And** dependency services run from their released images at the catalog version
+
+**Given** package mode inside the Platform repository
+**When** building
+**Then** the composition builds from HEAD

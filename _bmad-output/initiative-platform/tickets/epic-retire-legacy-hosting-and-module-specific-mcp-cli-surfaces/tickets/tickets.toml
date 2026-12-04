@@ -1,0 +1,47 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Enforce the legacy-surface freeze in every composition"
+description = "No legacy MCP/CLI surface enrolled, deployed, routed, mapped or issued a realm client in any Platform composition.\n\nAs a Platform maintainer,\nI want no legacy MCP/CLI surface enrolled, deployed, routed, mapped or issued a realm client in any Platform composition,\nSo that McpCli stays the only Hexalith-owned CLI/MCP surface while migration proceeds.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-12 (legacy clause), AR-47\n\n**Acceptance Criteria:**\n\n**Given** legacy module and technical-module MCP hosts, plug-ins and CLIs, including EventStore Admin.Cli and Admin.Mcp\n**When** any composition renders, locally, in CI or hosted\n**Then** none is enrolled, deployed, routed or mapped, and no realm client is issued to one\n\n**Given** a new proprietary MCP/CLI host or a new McpCli transport\n**When** proposed for a composition\n**Then** it is refused until a Platform AD admits it under AD-14\n\n**Given** a temporary compatibility use of a legacy surface\n**When** needed\n**Then** it happens only outside every Platform composition, under a named migration record with a removal gate\n\n**Given** EventStore Admin.Server and Admin.UI\n**When** composed\n**Then** they remain a confidential UI surface\n**And** confirmation-required admin operations are available only through that UI, or are withdrawn"
+verify = "Verify that none is enrolled, deployed, routed or mapped, and no realm client is issued to one."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "11-1-enforce-the-legacy-surface-freeze-in-every-composition"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Remove a retired legacy MCP/CLI surface from compositions and routes"
+description = "Each legacy surface removed from Platform once its retirement evidence passes.\n\nAs a Platform maintainer,\nI want each legacy surface removed from Platform once its retirement evidence passes,\nSo that obsolete surfaces disappear without losing an approved capability.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-12 (legacy clause), AR-47 · **Prerequisites:** the McpCli migration inventory schema; McpCli Epic 5 inventory and cutover for that source; EventStore AD-22 consumer-removal authority where it applies\n\n**Acceptance Criteria:**\n\n**Given** a legacy source\n**When** its retirement is evaluated\n**Then** removal proceeds only if every one of these is present:\n- an owner-approved operation inventory;\n- a McpCli replacement or an approved withdrawal for each operation;\n- AD-14 authorization, audit, structured-output and exit-code parity;\n- compatibility and acceptance evidence;\n- AD-22 authority where it applies\n\n**Given** the evidence passes\n**When** removal happens\n**Then** any remaining Platform references, routes, realm entries and documentation for that source are removed, and the removal is verified in every environment\n\n**Given** missing evidence for any operation\n**When** evaluated\n**Then** removal is refused, naming the operation"
+verify = "Verify that removal proceeds only if every one of these is present:."
+covers = ["R1", "R2"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "11-2-remove-a-retired-legacy-mcp-cli-surface-from-compositions-an"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Retire a frozen domain-module AppHost after parity"
+description = "My module's frozen AppHost, Aspire and ServiceDefaults projects retired once Platform demonstrably replaces them.\n\nAs a module owner,\nI want my module's frozen AppHost, Aspire and ServiceDefaults projects retired once Platform demonstrably replaces them,\nSo that there is one hosting path and no second composition to maintain.\n\n**Repo:** Hexalith.Platform, the owning module (owner review) · **Covers:** AR-49, AR-50\n\n**Acceptance Criteria:**\n\n**Given** a domain module's hosting inventory from Story 1.13\n**When** retirement is evaluated\n**Then** it proceeds only with source, package and deployed parity evidence, plus the applicable EventStore AD-22 exact-subject consumer-removal authority\n\n**Given** producers and consumers\n**When** retiring\n**Then** producers are adopted before any consumer is retired\n\n**Given** the retirement\n**When** complete\n**Then** the module's hosting projects are removed, and its development and CI run only through Platform"
+verify = "Verify that it proceeds only with source, package and deployed parity evidence, plus the applicable EventStore AD-22 exact-subject consumer-removal authority."
+covers = ["R3", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "11-3-retire-a-frozen-domain-module-apphost-after-parity"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Move the Works lane onto the declaration schema and retire the Works preview"
+description = "Works composed through the same declaration schema without hard-coded sibling paths.\n\nAs a Works developer,\nI want Works composed through the same declaration schema without hard-coded sibling paths,\nSo that the Works preview can retire and Platform has one composition model.\n\n**Repo:** Hexalith.Platform, Hexalith.Works (owner review) · **Covers:** AR-49, AR-50\n\n**Acceptance Criteria:**\n\n**Given** the Works lane in `apphost.cs`\n**When** migrated\n**Then** it resolves Works through the source mapping from direct declarations, with no hard-coded sibling `../works` path\n\n**Given** Works' migration parity gate\n**When** it passes\n**Then** the opt-in Works preview is removed, and this spine's ownership split supersedes Works AD-20"
+verify = "Verify that it resolves Works through the source mapping from direct declarations, with no hard-coded sibling `../works` path."
+covers = ["R3", "R4"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "11-4-move-the-works-lane-onto-the-declaration-schema-and-retire-t"

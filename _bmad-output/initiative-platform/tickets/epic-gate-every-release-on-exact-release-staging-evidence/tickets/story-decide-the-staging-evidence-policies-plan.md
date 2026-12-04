@@ -1,14 +1,19 @@
 ---
+ticket: 1
+status: "in-progress"
+type: "feature"
+v6_key: "5-1-decide-the-staging-evidence-policies"
+v6_source: "_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md"
+baseline_revision: "2cbb8a68d277bdd55e321972b8aa11ef015fc54e"
+v6_record_status: "in-progress"
 title: '5.1 Decide the staging evidence policies'
-type: 'feature'
 created: '2026-10-30'
-status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2cbb8a68d277bdd55e321972b8aa11ef015fc54e'
 story_key: '5-1-decide-the-staging-evidence-policies'
 context:
-  - '_bmad-output/implementation-artifacts/epic-5-context.md'
+  - '_bmad-output/initiative-platform/archive-v6/epic-5-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -42,7 +47,7 @@ Confirmed by the user on 2026-10-30:
 
 ## November 19 policy decision
 
-The owner approved V5 and V8 under a successor policy. V2 orders production admission against staging supersession and selects the rollback witness from the exact baseline and candidate catalogs. V1 keeps the bytes and meaning used by its existing readers. The downstream stories in the v2 adoption section own cross-repository acceptance, execution and qualification. [Staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md) · [Approved decisions](../planning-artifacts/sprint-change-proposal-2026-11-19-architecture-validation.md)
+The owner approved V5 and V8 under a successor policy. V2 orders production admission against staging supersession and selects the rollback witness from the exact baseline and candidate catalogs. V1 keeps the bytes and meaning used by its existing readers. The downstream stories in the v2 adoption section own cross-repository acceptance, execution and qualification. [Staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md) · [Approved decisions](../../../sprint-change-proposal-2026-11-19-architecture-validation/sprint-change-proposal-2026-11-19-architecture-validation.md)
 
 ## Code Map
 
@@ -50,7 +55,7 @@ The owner approved V5 and V8 under a successor policy. V2 orders production admi
 - `docs/contracts/staging-evidence-policy-v1.md`: new canonical record, policy ID `hexalith.platform.staging-evidence-policy.v1`.
 - `README.md`: link beside existing policy guidance; distinguish publication from enforcement.
 - `.github/CODEOWNERS`: existing accountable owner `@jpiquot`; reference only.
-- `_bmad-output/planning-artifacts/epics.md`: Story 5.1 and consumers 5.3, 5.6–5.11. The architecture spine's staging gate/reset/lifetime rules are distilled above; reference only.
+- `_bmad-output/initiative-platform/archive-v6/epics.md`: Story 5.1 and consumers 5.3, 5.6–5.11. The architecture spine's staging gate/reset/lifetime rules are distilled above; reference only.
 
 ## Tasks & Acceptance
 
@@ -58,8 +63,8 @@ The owner approved V5 and V8 under a successor policy. V2 orders production admi
 
 - [x] `docs/contracts/staging-evidence-policy-v1.md` — record approved rules, timing/identity boundaries, owners/revisit triggers, immutable version adoption, acceptance/refusal examples and downstream handoff.
 - [x] `README.md` — link policy and state downstream implementation/qualification obligations.
-- [x] `_bmad-output/implementation-artifacts/epic-5-context.md` — point downstream planning to the approved policy without claiming enforcement.
-- [x] `_bmad-output/implementation-artifacts/sprint-status.yaml` — synchronize Story 5.1 and Epic 5 only under workflow rules.
+- [x] `_bmad-output/initiative-platform/archive-v6/epic-5-context.md` — point downstream planning to the approved policy without claiming enforcement.
+- [x] `_bmad-output/initiative-platform/archive-v6/sprint-status.yaml` — synchronize Story 5.1 and Epic 5 only under workflow rules.
 
 **Acceptance Criteria:**
 
@@ -87,12 +92,12 @@ Code review 2026-10-30 of commit `f8e4acd4` (policy, README, epic context, defer
 - [x] [Review][Patch] Tenants review limited to "changes" [docs/contracts/staging-evidence-policy-v1.md:140] — Story 5.4 and the epic context require review of every tenant-lifecycle flow before it joins the gate.
 - [x] [Review][Patch] Confirmation attributed to "the user" [docs/contracts/staging-evidence-policy-v1.md:5] — name the Platform Maintainer, `@jpiquot`, as the sibling candidate policy does.
 - [x] [Review][Patch] README paragraph outside the Staging policies section [README.md:82] — move it under `## Staging policies` (added later by Story 5.2), beside the vulnerability policy.
-- [x] [Review][Patch] Story 5.1 deferred entries filed under the spec-2-7 heading without target_story [_bmad-output/implementation-artifacts/deferred-work.md:1491] — add their own heading, plus `target_story` 3.3 and 5.2 for B7 and B8.
+- [x] [Review][Patch] Story 5.1 deferred entries filed under the spec-2-7 heading without target_story [_bmad-output/initiative-platform/deferred-work.md:1491] — add their own heading, plus `target_story` 3.3 and 5.2 for B7 and B8.
 - [x] [Review][Patch] Latest-attempt rule doesn't say which attempt kinds count [docs/contracts/staging-evidence-policy-v1.md:122] — state that resets and named-recovery qualifications are recovery evidence that neither count as nor supersede the latest E2E evidence attempt.
 - [x] [Review][Defer] Staging's own promotion-stop semantics conflict [docs/contracts/staging-evidence-policy-v1.md:189] — deferred, pre-existing: the architecture's Promotion stop row sets staging's stop on every non-working outcome and recovery entry, while the Staging gate row says a staging failure blocks only that candidate. The policy restates the frozen wording; resolving it belongs to the architecture or Stories 5.6/5.10.
 - [x] [Review][Defer] Administrator reservation semantics undefined [docs/contracts/staging-evidence-policy-v1.md:156] — deferred, pre-existing architecture gap: open questions are whether a reserved candidate is still reset before the later attempt, how long a reservation lasts, and whether its evidence stays admissible. Story 5.10.
 - [x] [Review][Defer] Empty/degraded fresh-install proof vs Story 5.7 [docs/contracts/staging-evidence-policy-v1.md:212] — deferred, pre-existing planning inconsistency: epics Story 5.7 says fresh-install proof "serves only a first installation", the architecture's Empty or degraded row also requires it for degraded production, and no consumer story qualifies that branch. The fix edits `epics.md`.
-- [x] [Review][Defer] Epic-context pointer lost on regeneration [_bmad-output/implementation-artifacts/epic-5-context.md:45] — deferred: the file is compiled from planning artifacts, and `epics.md` Stories 5.3 and 5.6 cite only "the policy from Story 5.1". Add the policy identifier and link to `epics.md`.
+- [x] [Review][Defer] Epic-context pointer lost on regeneration [_bmad-output/initiative-platform/archive-v6/epic-5-context.md:45] — deferred: the file is compiled from planning artifacts, and `epics.md` Stories 5.3 and 5.6 cite only "the policy from Story 5.1". Add the policy identifier and link to `epics.md`.
 
 Rejected:
 
@@ -140,7 +145,7 @@ Fourth-pass code review 2026-10-30 of the Story 5.1 deliverables from baseline `
   - To settle in Stories 5.7/5.10: whether an empty-state point is usable or a fresh-install rehearsal serves as the no-baseline reset, and which Administrator-authorized path re-establishes staging.
 - [x] [Review][Defer] Retained-data branch proof has no freshness or attempt binding [docs/contracts/staging-evidence-policy-v1.md:132] — deferred: medium if true, unverified. The 24-hour age covers E2E attempts. Named-recovery qualification is separate recovery evidence with no stated age and no binding to the latest E2E attempt, while precondition 9 refuses stale compatibility evidence. To settle in Stories 5.9/5.11: whether the named-recovery rehearsal must come from, or bind to, the qualifying attempt's recovery point and age.
 - [x] [Review][Defer] Candidate with an admitted production attempt can be superseded [docs/contracts/staging-evidence-policy-v1.md:187] — deferred: pre-existing architecture semantics (Staging reset row). If a later staging attempt starts while an earlier candidate's production attempt runs, the earlier candidate becomes non-adoptable, and its staging writes may be reset behind production's new baseline. Define when a candidate counts as adopted in Story 5.10/5.11.
-- [x] [Review][Defer] epics.md Stories 5.4, 5.10 and 5.11 ACs are narrower than the policy [_bmad-output/planning-artifacts/epics.md:2852] — deferred: planning-artifact change (correct-course).
+- [x] [Review][Defer] epics.md Stories 5.4, 5.10 and 5.11 ACs are narrower than the policy [_bmad-output/initiative-platform/archive-v6/epics.md:2852] — deferred: planning-artifact change (correct-course).
   - Story 5.10 restores "the recovery point cut at the start of the unadopted candidate's attempt" and prunes only on a pending reset reference. The policy restores the earliest pre-write point since the last verified reset and retains more widely.
   - Same-candidate rerun resets and refusal of superseded decisions (5.11) are absent from the ACs.
   - This extends the existing epics.md policy-reference deferral.
@@ -180,7 +185,7 @@ Fifth-pass code review 2026-10-30 of the Story 5.1 deliverables from baseline `2
 - [x] [Review][Patch] Removal/remap example leaves "matching digests" unexplained [docs/contracts/staging-evidence-policy-v1.md:366] — a removal changes the declaration digest against its predecessor; say the recorded and declared digests agree (FR-6's "matching digests alone").
 - [x] [Review][Patch] "Existing Platform publication workflow" implies an implemented workflow [docs/contracts/staging-evidence-policy-v1.md:344] — `.github/workflows/` holds only `tuple-ci.yml`; say "the architecture's Platform publication workflow" to avoid an enforcement claim.
 - [x] [Review][Patch] Story 5.11 row omits stable McpCli publication refusal [docs/contracts/staging-evidence-policy-v1.md:342] — epics Story 5.11 qualifies it and L344-345 state the rule; the existing F4 deferral keeps the evaluation-boundary question.
-- [x] [Review][Patch] Epic-context deadline wording reads as measured at admission [_bmad-output/implementation-artifacts/epic-5-context.md:47] — "deadline from attempt start at promotion admission" should say "checked at promotion admission", and the L53-54 rewrap leaves a short line.
+- [x] [Review][Patch] Epic-context deadline wording reads as measured at admission [_bmad-output/initiative-platform/archive-v6/epic-5-context.md:47] — "deadline from attempt start at promotion admission" should say "checked at promotion admission", and the L53-54 rewrap leaves a short line.
 
 Carried (fifth pass): E7 (supersession during an admitted production attempt), E8 (reserved candidate's rerun after a later candidate) and E18 (no usable pre-write recovery point) keep their existing fourth-pass deferrals; no new ledger entry.
 
@@ -212,7 +217,7 @@ Rejected (fifth pass):
 Sixth-pass code review 2026-10-31 of the Story 5.1 deliverables from baseline `2cbb8a68` to `667e5a02` (byte-identical at `HEAD` `069e550a`): the policy, the README staging-evidence paragraph (the Story 5.2 vulnerability paragraph excluded) and the epic context. Layers: Blind Hunter (15; 46.8 kB, floor seven), Edge Case Hunter (12), Verification Gap (no gaps) and Acceptance Auditor (7). Line references are to `docs/contracts/staging-evidence-policy-v1.md` unless stated.
 
 - [ ] [Review][Patch] Approver roles are self-asserted [docs/contracts/staging-evidence-policy-v1.md:201] — decision 4 and the lifecycle review accept owning-module, Platform and Tenants approvals, and L15-18 let one identity approve "in each role it holds", but nothing requires proof that it holds the role. Only Platform has CODEOWNERS; no module under `references/` has one, and the fourth-pass note "Story 5.3 still needs a trusted role source" reached neither the Story 5.3 row nor the ledger. A literal Story 5.3 validator would accept a claimed role, letting reduced coverage escape owner review. State that validators MUST verify each approval's role against a trusted role source and refuse a self-asserted role; this publication names none, so Story 5.3, and Story 5.4 for Tenants, MUST establish it before accepting approvals. Add this to both rows. (medium; Blind BH4)
-- [ ] [Review][Patch] Lifetime-notification handoff names Story 6.4 instead of Story 6.15 [docs/contracts/staging-evidence-policy-v1.md:379] — epics Story 6.15 owns "a record that stays non-terminal past its maximum lifetime → the monitor notifies" and per-kind deadlines at lock acquisition; Story 6.4 owns the monitor host, issue delivery to Administrator and the deputy, and the dead-man check. The 5.10 row (L377) and `epic-5-context.md` L93-96 cite 6.4 for notification and 6.15 only for fencing, and the 6.4 row assigns the deadline check to 6.4. Cite Story 6.15 for the maximum-lifetime check (deadline read from the durable attempt record, notification at or after it where Story 6.15 says "past", exceeded bound recorded in the issue) and keep only the Platform Maintainer mention in the 6.4 row. (low; Blind BH6, Acceptance AA5)
+- [ ] [Review][Patch] Lifetime-notification handoff names Story 6.4 instead of Story 6.15 [docs/contracts/staging-evidence-policy-v1.md:379] — epics Story 6.15 owns "a record that stays non-terminal past its maximum lifetime → the monitor notifies" and per-kind deadlines at lock acquisition; Story 6.4 owns the monitor host, issue delivery to Administrator and the deputy, and the dead-man check. The 5.10 row (L377) and `../../../archive-v6/epic-5-context.md` L93-96 cite 6.4 for notification and 6.15 only for fencing, and the 6.4 row assigns the deadline check to 6.4. Cite Story 6.15 for the maximum-lifetime check (deadline read from the durable attempt record, notification at or after it where Story 6.15 says "past", exceeded bound recorded in the issue) and keep only the Platform Maintainer mention in the 6.4 row. (low; Blind BH6, Acceptance AA5)
 - [ ] [Review][Patch] Lifecycle-flow review record omits the owning-module reviewer [docs/contracts/staging-evidence-policy-v1.md:220] — L217 and L407 hold the review "with the owning module" (epics Story 5.4 AC 1), and L15-18 require a record to name every role an identity approves in, but L220 records only "the Tenants reviewer identity". Record the Tenants and owning-module reviewer identities and the role in which each reviews. (low; Blind BH3, Acceptance AA3)
 - [ ] [Review][Patch] Renewed lifecycle review timed "before gate enrollment" [docs/contracts/staging-evidence-policy-v1.md:222] — L217-218 say "before any changed declaration joins the gate", but L221-222 time renewed review "before gate enrollment", the phrase the fourth pass replaced elsewhere; an enrolled flow does not re-enroll. Say "before the changed declaration joins the gate". (low; Acceptance AA4)
 - [ ] [Review][Patch] Evidence never explicitly binds the production baseline it was computed against [docs/contracts/staging-evidence-policy-v1.md:54] — frozen Always and the architecture's Staging gate row ("Results carry … the production working baseline they were computed against") require it; L54-56 only constrain how the baseline names itself, and the binding appears by implication at L62-63 and in the Story 5.11 row. Say evidence MUST bind the applicable production working baseline it was computed against. (low; Acceptance AA2)
@@ -224,8 +229,8 @@ Sixth-pass code review 2026-10-31 of the Story 5.1 deliverables from baseline `2
 - [ ] [Review][Patch] Examples omit rules added in later passes [docs/contracts/staging-evidence-policy-v1.md:389] — L421 makes the examples qualification obligations, but no row covers a queued attempt cancelled at the lock (L132-133), a pure coverage addition (L191-194), an additive candidate with proven baseline-readable writes needing no reset (L248-249), a point referenced only by closed lineage becoming prunable (L247-248) or one identity approving in two named roles (L15-18). Add those rows. (low; Blind BH8)
 - [ ] [Review][Patch] Maintainer mention attributed to the architecture's notification path [docs/contracts/staging-evidence-policy-v1.md:265] — the architecture's Diagnostics and notification row mentions only the recovery deputy, while L265-269 present the Maintainer mention as part of that path. Say the issue uses that path and MUST also mention the Platform Maintainer. (low; Edge EC12)
 - [ ] [Review][Patch] Header ties the corrections to 2026-10-30 [docs/contracts/staging-evidence-policy-v1.md:4] — "The Story 5.1 review corrections on that date preceded any adoption" becomes false once a sixth-pass correction lands on 2026-10-31. Drop "on that date". (low; Blind BH14, Acceptance AA7 date part)
-- [ ] [Review][Patch] Epic context leaves additive no-reset unqualified [_bmad-output/implementation-artifacts/epic-5-context.md:41] — "Additive candidates need no reset" contradicts the policy (L248-249: only proven baseline-readable writes) and the file's own Reset triggers bullet (no baseline requires a reset). Say "Additive candidates whose writes are proven baseline-readable need no reset." (low; Acceptance AA1)
-- [ ] [Review][Patch] Epic-context short line [_bmad-output/implementation-artifacts/epic-5-context.md:83] — the Reset lifetime bullet's rewrap leaves "distinct attempt. The re-entry" as a short line. Rewrap. (low; Blind BH15, Acceptance AA6)
+- [ ] [Review][Patch] Epic context leaves additive no-reset unqualified [_bmad-output/initiative-platform/archive-v6/epic-5-context.md:41] — "Additive candidates need no reset" contradicts the policy (L248-249: only proven baseline-readable writes) and the file's own Reset triggers bullet (no baseline requires a reset). Say "Additive candidates whose writes are proven baseline-readable need no reset." (low; Acceptance AA1)
+- [ ] [Review][Patch] Epic-context short line [_bmad-output/initiative-platform/archive-v6/epic-5-context.md:83] — the Reset lifetime bullet's rewrap leaves "distinct attempt. The re-entry" as a short line. Rewrap. (low; Blind BH15, Acceptance AA6)
 - [x] [Review][Defer] "Trusted gate" and the promotion-decision record have no defined component or signing writer [docs/contracts/staging-evidence-policy-v1.md:137] — deferred, medium: the trusted gate opens decisions, issues attempt order and records completed and superseded closures (L137, L146, L153, L251), and admission checks the decision's authoritative state (L159-160). The ownership paragraph names only Builds tools and Platform's executor and evaluator; the architecture's Records and writers rule accepts only records signed by their writer and lists no promotion-decision record; the candidate (Story 2.1) and vulnerability (Story 5.2) policies use the same undefined term. Settle in Story 5.6 with an architecture correct-course that adds the record and names its writer.
 
 Carried (sixth pass): EC4 (Administrator reservation semantics), EC5 (supersession during an admitted production attempt), EC6 (no usable pre-write recovery point) and EC7 (named-recovery freshness and attempt binding) repeat existing deferrals; no new ledger entry.
@@ -278,8 +283,8 @@ All three independent layers completed before triage over the Story 5.1 delivera
 | BH6: Completion timestamp refused when missing but never required | low | L89-90 and the L377 example refuse a missing or inconsistent completion timestamp, but the start-recording MUST (L76-77), the bindings (L42-53) and the Story 5.6 row ("start/expiry recording") never require completion time. The fix is a direct addition. The "future" reference-clock part repeats the rejected E1/B10 skew rationale and is not patched. Patch. |
 | BH7: Cross-references not fixed with v1 | low | L4-5 and L336-338 fix v1 at the revision completing Story 5.1, but its rules cite PRD, epics.md anchors, architecture rows and the spec by path. A later architecture correct-course could change what an adopter reads. One sentence resolving the references at that same revision fixes it. Patch. |
 | BH8: Epic 6 obligations never reach an Epic 6 consumer | low | Confirmed in epics.md: Story 6.4's ACs mention only the deputy, so the Platform Maintainer mention (L251-256) is owned by no story. The architecture's Attempt ownership row already makes the monitor notify on any record past its maximum lifetime, Story 6.16 needs no closure duty (Story 5.6 owns completed closure), and Stories 6.3, 6.14 and 6.15 already cover what the rows cite. `@jpiquot` currently holds both roles. Smallest fix: a Story 6.4 handoff row; epics.md alignment remains correct-course work like the existing epics.md deferral. Patch. |
-| BH9: Older epic-context sentences contradict the policy | low | Confirmed: `epic-5-context.md` L39 keeps "retirements remain expand-only", L41 limits resets to incompatible writes before a later candidate and says "Keep referenced recovery points", and L94 limits lifecycle review to "before gate enrollment". Implementers of Stories 5.3–5.11 load this file as primary context. Direct sentence corrections. Patch. |
-| BH10: Epic-context policy summary is one ~200-word sentence | low | Confirmed at `epic-5-context.md` L45-64: one semicolon-joined sentence. Implementers read it first. Split without changing content. Patch. |
+| BH9: Older epic-context sentences contradict the policy | low | Confirmed: `../../../archive-v6/epic-5-context.md` L39 keeps "retirements remain expand-only", L41 limits resets to incompatible writes before a later candidate and says "Keep referenced recovery points", and L94 limits lifecycle review to "before gate enrollment". Implementers of Stories 5.3–5.11 load this file as primary context. Direct sentence corrections. Patch. |
+| BH10: Epic-context policy summary is one ~200-word sentence | low | Confirmed at `../../../archive-v6/epic-5-context.md` L45-64: one semicolon-joined sentence. Implementers read it first. Split without changing content. Patch. |
 | BH11: Multi-role clause cites nonexistent "Maintainer approvals" | low | L15-17 apply the multi-role rule to "Maintainer approvals", but decision 2 has Maintainer requests and decision 4's Platform approval names no role; L10-11 make the Platform Maintainer Platform's accountable owner. Direct wording correction naming the Platform approval by the Platform Maintainer. Patch. |
 | BH12: Reset-expiry notification payload and record location | low | Payload part: L256-258 follow the architecture's single accepted path; its opaque evidence references carry the attempt identity, and new fields would add schema the frozen Never excludes; not patched. Location part confirmed: L252 has the monitor "record the exceeded bound and notification", but Records and writers let only executors write attempt records; the monitor raises issues and sets promotion-stop records. Patch to record them in the notification issue. |
 | BH13: No stated basis for 86,400 and 3,600 seconds | low | The values are frozen user-confirmed decisions, and L6-7 already attribute them to the Platform Maintainer. Requiring measured durations adds new qualification obligations; process-only, like the earlier A13/B13 rejection. Reject. |
@@ -361,3 +366,24 @@ Run scoped `git diff --check`; inspect new Markdown whitespace and links. Cross-
 - 2026-10-30 fifth-pass implementation verification: All 15 fifth-pass patches were cross-checked against their cited passages, consumer rows and examples, and against the architecture's Attempt ownership, Attempt resumption, Binding classes and records, Recovery point and freshness, Release modes and Empty or degraded production rows and epics Stories 5.6, 5.10, 5.11, 6.14, 6.15 and 6.16. Scoped `git diff --check` (worktree and against `HEAD`), final-newline and trailing-whitespace checks pass for the policy, README and epic context; all 21 local Markdown links and fragments resolve. The frozen-intent block is byte-identical to `HEAD`. No tests, workloads, deployments, commits, pins, submodule changes or remote publication were performed; no enforcement or owner approval is claimed. Spec and sprint final synchronization stays with the parent workflow.
 
 - 2026-10-30 fifth-pass corrections build completion: After all three review layers and the twelve direct corrections, parent independently repeated scoped `git diff --check`, final-newline and trailing-whitespace checks on the policy, README, epic context and spec, all 21 local link/fragment checks, table column-count consistency, and unchanged frozen-intent verification (SHA-256 `48ab3803fe19241f1c0c9c863e4c6edcc7d6ab733aa1b30c61151e37b51b79eb`, identical to the first Story 5.1 commit `92f8f051`). All 15 fifth-pass patches, four execution tasks and four acceptance criteria remain satisfied; no I/O matrix applies and no tests or workloads were run. The review diff isolates the Story 5.1 deliverables from baseline `2cbb8a68` because the complete historical diff (about 50 MB) consists almost entirely of independent work. One new unverified Story 5.10 question is deferred. Spec is done, Story 5.1 sprint tracking moves to review, and Epic 5 remains in progress.
+
+## v6 story contract
+
+As a Platform maintainer,
+I want the staging evidence policies decided and recorded,
+So that the gate enforces one agreed rule set and nobody improvises it.
+
+**Repo:** Hexalith.Platform with Hexalith.Builds and module owners · **Covers:** FR-6, AR-57
+
+**Acceptance Criteria:**
+
+**Given** the FR-6 evidence rules
+**When** this story completes
+**Then** a decision record fixes:
+- the evidence maximum age;
+- what triggers a staging attempt;
+- how rerun evidence is accepted without hiding an earlier failed or incomplete attempt;
+- the review policy for removing or remapping a critical flow (matching digests alone never show that reduced coverage is acceptable);
+- the declared maximum duration of a staging reset
+
+**And** each rule names its owner and the condition for revisiting it

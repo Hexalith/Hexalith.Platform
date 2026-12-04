@@ -1,14 +1,19 @@
 ---
+ticket: 1
+status: "done"
+type: "feature"
+v6_key: "9-1-decide-the-shared-infrastructure-currency-policy"
+v6_source: "_bmad-output/implementation-artifacts/spec-9-1-decide-the-shared-infrastructure-currency-policy.md"
+baseline_revision: "a69e4b4b9ad374807829338856bb149fd55a198e"
+v6_record_status: "done"
 title: '9.1 Decide the shared-infrastructure currency policy'
-type: 'feature'
 created: '2026-11-15'
-status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'a69e4b4b9ad374807829338856bb149fd55a198e'
 story_key: '9-1-decide-the-shared-infrastructure-currency-policy'
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-9-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-9-context.md'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -50,9 +55,9 @@ Confirmed by the user on 2026-11-15:
 
 - `docs/contracts/staging-evidence-policy-v1.md` -- shape precedent (identifier, owner, numbered decisions, accountability/revisit, downstream adoption, examples); do not edit. `image-and-dependency-vulnerability-policy-v1.md` is the 30-day precedent.
 - `README.md:302-318` -- "Staging policies" section; add a sibling section linking the new policy.
-- `_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md:240,272,309,523,527` -- inventory currency rule, shared facet list and automatic-only block, release modes, G1 currency, G3 gate.
-- `_bmad-output/specs/spec-platform/sequencing.md:9,210` -- approved mode replaces the currency trigger; bounds owed before G3.
-- `_bmad-output/planning-artifacts/epics.md:2237-2262,3670-3696,4410-4446,4508-4540` -- Stories 4.9 (inventory, currency owners; backlog), 6.22 (urgent in-place patch), 8.17 (monthly drill), 9.1/9.2.
+- `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md:240,272,309,523,527` -- inventory currency rule, shared facet list and automatic-only block, release modes, G1 currency, G3 gate.
+- `_bmad-output/initiative-platform/spec-platform/sequencing.md:9,210` -- approved mode replaces the currency trigger; bounds owed before G3.
+- `_bmad-output/initiative-platform/archive-v6/epics.md:2237-2262,3670-3696,4410-4446,4508-4540` -- Stories 4.9 (inventory, currency owners; backlog), 6.22 (urgent in-place patch), 8.17 (monthly drill), 9.1/9.2.
 - `eng/cluster-management/RANCHER.md:15-35`, `docs/implementation/story-5-4-coupled-delivery-2026-10-25/installation-evidence/infrastructure-observation.json` -- dated Rancher/K3s pins, support matrix, observed versions (Velero, Zot, Keycloak digest-only); informative only, cite no compliance.
 
 ## Tasks & Acceptance
@@ -60,7 +65,7 @@ Confirmed by the user on 2026-11-15:
 **Execution:**
 - [x] `docs/contracts/shared-infrastructure-currency-policy-v1.md` -- publish the decisions, triggers, comparison and fail-closed rules, result-record fields (check ID, trigger, time, inventory digest, per-component deployed identity, pin, upstream sources and observation time, reason, pairing and overall result), approval-record naming rule, accountability, revisit conditions, downstream obligations (4.9 records per-component support/advisory sources and currency owners; 9.2, 9.6, 9.8) and an acceptance/refusal table -- gives 9.2 an enforceable contract.
 - [x] `README.md` -- add a short section linking the policy beside "Staging policies" -- discoverability.
-- [x] This spec and `sprint-status.yaml` -- record verification and status per the build workflow.
+- [x] This spec and `../../../archive-v6/sprint-status.yaml` -- record verification and status per the build workflow.
 
 **Acceptance Criteria:**
 - Given the profile inventory definition, when maintainers read the record, then it fixes checked components, cadence, allowed lag and the approved-attempt effect, and keeps the check at every production attempt and monthly drill.
@@ -79,8 +84,8 @@ Code review 2026-11-25 (Blind Hunter, Edge Case Hunter, Verification Gap, Accept
 - [x] [Review][Patch] A component instance with several observed identities (nodes, replicas) has no stated rule [docs/contracts/shared-infrastructure-currency-policy-v1.md:140-143] — one reported identity per component can hide a stale node or replica.
 - [x] [Review][Patch] The last acceptance row records "Missing check", outside the pass/fail vocabulary [docs/contracts/shared-infrastructure-currency-policy-v1.md:245]
 - [x] [Review][Patch] README says "monthly" for the monthly drill and omits the no-waiver automatic block [README.md:378-385]
-- [x] [Review][Patch] The BH1 deferred entry is stale under staging evidence policy v2 [_bmad-output/implementation-artifacts/deferred-work.md:2361-2363] — spine row 337 (v2, 2026-11-19) requires a new idempotent command if one exists, otherwise a module-suite-named existing one. "Restore the mandatory new-idempotent-command rehearsal" would reintroduce a rule v2 removed.
-- [x] [Review][Defer] The epic-9-context.md regeneration in fa293aa9 dropped more constraints than BH1-BH4 [_bmad-output/implementation-artifacts/epic-9-context.md:23-24,29] — deferred: agent-context fix. The story's own commit caused BH1-BH4. It also dropped `--rollback-on-failure` from the forbidden-rollback list and the Story 9.5 deputy-gap note. The currency bullet omits the weekly trigger and still says "Story 9.1 decides" rather than linking v1.
+- [x] [Review][Patch] The BH1 deferred entry is stale under staging evidence policy v2 [_bmad-output/initiative-platform/deferred-work.md:2361-2363] — spine row 337 (v2, 2026-11-19) requires a new idempotent command if one exists, otherwise a module-suite-named existing one. "Restore the mandatory new-idempotent-command rehearsal" would reintroduce a rule v2 removed.
+- [x] [Review][Defer] The epic-9-context.md regeneration in fa293aa9 dropped more constraints than BH1-BH4 [_bmad-output/initiative-platform/archive-v6/epic-9-context.md:23-24,29] — deferred: agent-context fix. The story's own commit caused BH1-BH4. It also dropped `--rollback-on-failure` from the forbidden-rollback list and the Story 9.5 deputy-gap note. The currency bullet omits the weekly trigger and still says "Story 9.1 decides" rather than linking v1.
 
 **Rejected:**
 - false — spec `done` vs sprint-status `review`: bmad-build convention; this review sets the final status.
@@ -117,8 +122,8 @@ Code review 2026-11-26 (Blind Hunter, Edge Case Hunter, Verification Gap, Accept
 - [x] [Review][Patch] The result-record paragraph omits the release-mode binding [docs/contracts/shared-infrastructure-currency-policy-v1.md:207-208] — Lines 70-71 bind attempt ID, release mode and epoch; the record paragraph binds only attempt and epoch (blind-hunter+edge-case-hunter+acceptance-auditor).
 - [x] [Review][Patch] Row 276 says "earliest" while the rule says "oldest … in upstream release-line order" [docs/contracts/shared-infrastructure-currency-policy-v1.md:276] — "Oldest" is the literal reading of the frozen "earliest supported line"; only the example wording diverges (edge-case-hunter+blind-hunter+acceptance-auditor).
 - [x] [Review][Patch] Month- or quarter-precision boundaries are undefined [docs/contracts/shared-infrastructure-currency-policy-v1.md:101-104] — Node OS sources often publish end of life by month only; extend the date-only start-of-period rule (edge-case-hunter).
-- [x] [Review][Patch] The new deferred entry cites "BH1-BH4 above", labels the ledger does not carry [_bmad-output/implementation-artifacts/deferred-work.md:2741] (blind-hunter).
-- [x] [Review][Patch] The BH1 deferred entry omits staging v2's refusal case [_bmad-output/implementation-artifacts/deferred-work.md:2362-2363] — Spine Staging preparation: an unknown delta, missing suitable witness or failed readback refuses automatic compatibility. A context restored from the entry would drop it (edge-case-hunter).
+- [x] [Review][Patch] The new deferred entry cites "BH1-BH4 above", labels the ledger does not carry [_bmad-output/initiative-platform/deferred-work.md:2741] (blind-hunter).
+- [x] [Review][Patch] The BH1 deferred entry omits staging v2's refusal case [_bmad-output/initiative-platform/deferred-work.md:2362-2363] — Spine Staging preparation: an unknown delta, missing suitable witness or failed readback refuses automatic compatibility. A context restored from the entry would drop it (edge-case-hunter).
 - [x] [Review][Patch] The header names an unlinked "AD-26 snapshot" [docs/contracts/shared-infrastructure-currency-policy-v1.md:6] — The only retained identity of the 2026-11-16 text (`eebd46aa…`) is the review-only AD-26 index at `2752ef60`; link it so readers can tell it from canonical v1 (blind-hunter).
 
 **Rejected (delta review):**
@@ -190,13 +195,13 @@ Code review 2026-11-26 (Blind Hunter, Edge Case Hunter, Verification Gap, Accept
 - Final independent review: three direct policy corrections applied, four generated agent-context findings deferred as required by the review workflow, one spec-bookkeeping finding rejected. Edge-case review returned no findings; verification-gap review found no gaps.
 - Final verification rechecked all seven policy links/anchors, README discovery, staged/worktree whitespace and unchanged approved intent. Policy content SHA-256: `eebd46aa30c58be1879aab899bec5874bfe8cf0ff7c42bfced794c28ca7d454a`.
 
-- Retained the reviewed unified diff as `evidence/9-1/implementation-review-20261116.diff.gz`; gzip round-trip preserves exact patch bytes while avoiding whitespace warnings from unified-diff context lines. Final aggregate whitespace check passes.
+- Retained the reviewed unified diff as `../../../../implementation-artifacts/evidence/9-1/implementation-review-20261116.diff.gz`; gzip round-trip preserves exact patch bytes while avoiding whitespace warnings from unified-diff context lines. Final aggregate whitespace check passes.
 
 - 2026-11-25: Applied the ten direct review patches, including the Administrator's fixed-release timing decision. Updated the BH1 deferred entry to reflect both staging evidence policy v2 command-witness cases. Generated Epic 9 context corrections remain deferred.
 
 - 2026-11-26: Applied all eleven delta-review patches. Recorded the Administrator's release-promotion scope, unsupported-only fix handling and monthly-drill disposition. Clarified recovery resumption, release-mode binding and UTC normalization. Restored the README's enforcement caveat, linked the historical AD-26 index and corrected the two deferred-work references. The prior 2026-11-25 patch-review delta is retained at `868b11cc8151c3521c152f29370fdb3cb5a760d3`.
 
-- 2026-11-26 final delta review: applied the three low patches. Rows 326 and 327 now record "Not applicable". The start-of-period rule now covers any calendar period, and rows 305 and 306 add the year example and the generalized unresolved case. The advisory sentence restores the MUST wording and the no-masking clause. The Story 9.2 trigger and drill wording in the planning sources is deferred to `deferred-work.md`.
+- 2026-11-26 final delta review: applied the three low patches. Rows 326 and 327 now record "Not applicable". The start-of-period rule now covers any calendar period, and rows 305 and 306 add the year example and the generalized unresolved case. The advisory sentence restores the MUST wording and the no-masking clause. The Story 9.2 trigger and drill wording in the planning sources is deferred to `../../../deferred-work.md`.
 
 ## Spec Change Log
 
@@ -285,3 +290,18 @@ Code review 2026-11-26 (Blind Hunter, Edge Case Hunter, Verification Gap, Accept
   - The frozen intent block matches `d16f5fb6` byte for byte (SHA-256 `87f576e58e63b83ed84e1f342217998b19d120372bc692080e0683e54ab92cbc`).
   - Scoped `git diff --check` passed.
   - The policy content SHA-256 at the close of the final Story 9.1 review is `c75a8b0b85ee1aa73615e5906dc0d3aa8a5601743fefd9de4b6eb1d3b817a4a9`.
+
+## v6 story contract
+
+As Administrator,
+I want the currency check's inventory, cadence, allowed lag and effect on approved attempts decided,
+So that "security-current" has a precise, enforceable meaning before automatic promotion.
+
+**Repo:** Hexalith.Platform with Administrator · **Covers:** FR-10 (currency check), AR-61
+
+**Acceptance Criteria:**
+
+**Given** the profile inventory
+**When** this story completes
+**Then** a decision record fixes the checked components, the check cadence, the allowed lag behind supported, security-current versions, and whether a failed check also affects Administrator-approved attempts
+**And** the check still runs at admission of every production release attempt, at every monthly drill and on a weekly schedule

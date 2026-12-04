@@ -1,0 +1,155 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Validate module declarations against the Platform declaration schema"
+description = "A versioned Platform declaration schema and a validator that explains exactly what is wrong."
+verify = "Verify that the validator accepts the Identity, Runtime, Surfaces, Integration and Lifecycle field groups from the spine's Module declaration convention, and rejects unknown properties, naming the field path."
+covers = ["R2", "R10", "R11", "R12", "R14"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-1-validate-module-declarations-against-the-platform-declaratio"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Make the Builds catalog the single version authority"
+description = "Every platform component version to come from the Builds catalog."
+verify = "Verify that the hard-coded EventStore, Dapr runtime, Dapr SDK and FrontComposer versions are gone, and every consumer reads the catalog."
+covers = ["R3", "R17"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-2-make-the-builds-catalog-the-single-version-authority"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Resolve one active-root source mapping"
+description = "The tool to resolve my workspace into one mapping of which dependencies build from source and which come as packages."
+verify = "Verify that it computes a single mapping, once, of the active module plus its directly declared `references/*` dependencies, and both build and launch use that mapping."
+covers = ["R1", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-3-resolve-one-active-root-source-mapping"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Enforce the Platform identity and support package mode"
+description = "The tool to bind my workspace to one Platform identity and to build the CI-style package mode."
+verify = "Verify that it requires a direct `references/Hexalith.Platform` and uses that submodule's commit as the Platform identity."
+covers = ["R1", "R7"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-4-enforce-the-platform-identity-and-support-package-mode"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Declare EventStore, Memories and Tenants for the reference composition"
+description = "My module declared through the Platform schema."
+verify = "Verify that each declares its app and resource identities, its logical Dapr roles with their configuration keys, and usable readiness checks."
+covers = ["R2", "R10", "R11", "R12"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-5-declare-eventstore-memories-and-tenants-for-the-reference-co"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Compose environments from declarations with one Platform Aspire model"
+description = "Platform's single Aspire application model to compose exactly the servers a declaration enables."
+verify = "Verify that it adds the declared servers plus EventStore, Tenants and Memories, as real services from their declarations (Story 1.5), through ordinary C# helpers that consume the declarations."
+covers = ["R2", "R5", "R9", "R15", "R16"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-6-compose-environments-from-declarations-with-one-platform-asp"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Ratify local Dapr conventions and bind component names"
+description = "Platform to own local Dapr wiring (mTLS, access control, component names and subscriptions)."
+verify = "Verify that local mTLS, a per-receiver access-control policy and scoped components follow the ratified convention."
+covers = ["R12", "R18", "R15"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-7-ratify-local-dapr-conventions-and-bind-component-names"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Run and debug with readiness-aware startup and useful diagnostics"
+description = "`hexalith-module run`, `debug` and `down` to wait for real readiness and explain failures."
+verify = "Verify that the active module and root-declared Hexalith dependencies start from source in Debug, a debugger can attach, and breakpoints in the active checkout are hit."
+covers = ["R1", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagno"
+
+[[entry]]
+id = 9
+type = "story"
+title = "Ratify and pin the first Platform-accepted tool version"
+description = "A released `hexalith-module` version that Platform formally accepts and pins."
+verify = "Verify that it is recorded as the first Platform-accepted version."
+covers = ["R17"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-9-ratify-and-pin-the-first-platform-accepted-tool-version"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Run and debug EventStore and Memories from the Platform workspace"
+description = "To run and debug my module from source in the Platform workspace against its declared minimum environment."
+verify = "Verify that the checkout under `references/Hexalith.EventStore` runs in Debug against its declared minimum environment, and a breakpoint there is hit."
+covers = ["R1", "R2", "R16"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-10-run-and-debug-eventstore-and-memories-from-the-platform-work"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Run and debug McpCli from the Platform workspace"
+description = "To run and debug McpCli from source in the Platform workspace with its declared minimum environment."
+verify = "Verify that the checkout builds in Debug as a run-scoped, never-published tool."
+covers = ["R1", "R2", "R13"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-11-run-and-debug-mcpcli-from-the-platform-workspace"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Adopt Parties as the reference domain module"
+description = "To run and debug Parties from its own workspace with Platform as a direct submodule."
+verify = "Verify that it declares `references/Hexalith.Platform`, `references/Hexalith.EventStore`, `references/Hexalith.Tenants` and `references/Hexalith.Memories` directly, and pins the accepted tool in `.config/dotnet-tools.json`."
+covers = ["R1", "R2", "R16"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-12-adopt-parties-as-the-reference-domain-module"
+
+[[entry]]
+id = 13
+type = "story"
+title = "Publish the domain-module enrollment kit"
+description = "A template, a guide and a validation command for adopting Platform."
+verify = "Verify that it covers:."
+covers = ["R10", "R15", "R16"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "1-13-publish-the-domain-module-enrollment-kit"

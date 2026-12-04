@@ -1,14 +1,19 @@
 ---
+ticket: 7
+status: "done"
+type: "feature"
+v6_key: "2-7-withdraw-attached-runs-and-keep-failure-retention"
+v6_source: "_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md"
+baseline_revision: "f60f2c7596b1fa3010c91d1d546c71600da24715"
+v6_record_status: "done"
 title: '2.7 Withdraw attached runs and keep failure retention'
-type: 'feature'
 created: '2026-10-30'
-status: 'done'
 baseline_commit: 'f60f2c7596b1fa3010c91d1d546c71600da24715'
 builds_baseline_commit: '2980efdf51f305dc5c39bb854261c252d13465f5'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
-  - '{project-root}/_bmad-output/implementation-artifacts/epic-2-context.md'
+  - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-2-context.md'
   - '{project-root}/docs/contracts/candidate-and-attachment-policy-v1.md'
 ---
 
@@ -74,7 +79,7 @@ All paths are under `references/Hexalith.Builds` (B), with R = `B/src/libraries/
 - [x] `R/CompositionAttachAdmission.cs`, `Module.Cli/ModuleCommandApplication.cs`, `ToolDiagnosticFormatter.cs` -- `--outcome`, expiry rule, retained admission -- AC1, AC4
 - [x] `R/ModuleCommandExecutionService.cs`, `R/CompositionEngine.cs` -- withdraw before cleanup, attached-failure retention, `HXI011`/`HXR037` -- AC2–AC4
 - [x] `R/CompositionRunListing.cs` -- failed attached runs, retention, passive withdrawn -- AC3
-- [x] Tests for every matrix row; README; `evidence/2-7/` notes; Platform gitlink bump; deferred-work entry for stopping attached work at expiry (2.9)
+- [x] Tests for every matrix row; README; `../../../../implementation-artifacts/evidence/2-7/` notes; Platform gitlink bump; deferred-work entry for stopping attached work at expiry (2.9)
 
 **Acceptance Criteria:**
 - Given an attached run that reaches its hold limit, when the limit expires, then it is recorded as `withdrawn`: neither a pass nor a failure.
@@ -127,7 +132,7 @@ Builds HEAD is `0b17f8022cdc23b8b242b000f5b2aa15580184ac`; implementation was re
 
 The attachment model, CLI, listing, owner cancellation and every session/exact-down entry point implement the frozen matrix. The v1 contract hold projection and owner first-outcome semantics remain unchanged. Attached-work termination at expiry is recorded in the deferred-work ledger for Story 2.9.
 
-Diff inspection caught an attached-failure exception bypassing pending/in-progress/incomplete cleanup refusal. The correction restores cleanup-state precedence. Five regression cases retain both the three expected failures before correction and all passes afterward in the [Builds evidence](../../references/Hexalith.Builds/evidence/2-7/README.md).
+Diff inspection caught an attached-failure exception bypassing pending/in-progress/incomplete cleanup refusal. The correction restores cleanup-state precedence. Five regression cases retain both the three expected failures before correction and all passes afterward in the [Builds evidence](../../../../../references/Hexalith.Builds/evidence/2-7/README.md).
 
 The original baselines are preserved. Their full diffs also contain pre-existing protection work and external catalog/merge changes recorded while this workflow ran; acceptance inspection is scoped to Story 2.7 source, tests, documentation, tracking and the Builds gitlink.
 
@@ -167,7 +172,7 @@ Grouped patch work: legacy expiry compatibility (B01/E01/V03); existing owner-re
 - `dotnet build -nodeReuse:false` on `B/test/Hexalith.Builds.Module.Tests` -- expected: 0 warnings, 0 errors
 - `dotnet exec` of the Module.Tests Debug DLL with `-class` filters for the attach, listing and lifecycle classes -- expected: all pass
 
-**Results:** Debug build passed with 0 warnings and 0 errors. All 203 focused cases passed with 0 failed, skipped or not run. [verification.json](../../references/Hexalith.Builds/evidence/2-7/verification.json) records the exact commands; [tests.xml](../../references/Hexalith.Builds/evidence/2-7/tests.xml) records each named result. XML was parsed during the acceptance audit and all 203 results were `Pass`.
+**Results:** Debug build passed with 0 warnings and 0 errors. All 203 focused cases passed with 0 failed, skipped or not run. [verification.json](../../../../../references/Hexalith.Builds/evidence/2-7/verification.json) records the exact commands; [tests.xml](../../../../../references/Hexalith.Builds/evidence/2-7/tests.xml) records each named result. XML was parsed during the acceptance audit and all 203 results were `Pass`.
 
 | Matrix row | Executed passing coverage (`Async` suffix retained) |
 | --- | --- |
@@ -182,11 +187,11 @@ Grouped patch work: legacy expiry compatibility (B01/E01/V03); existing owner-re
 
 Post-review coverage also passed: `LegacyExpiredAndTerminalAttachmentsUpgradeBeforeCleanupAsync`, `BlockedWithdrawalReportDoesNotChangeAdmissionSemanticsAsync`, `OwnerWaitExpiryIsDurablyReportedBeforeCleanupAsync`, `InitialAttachmentReadFailureRecordsPendingCleanupAsync`, `ExpiryObservationReportsOnlyCommittedWithdrawalsAsync`, `UnrecordableWaitExpiryReportDefersCleanupUntilDownAsync`, four cases of `AdmissionAndWithdrawalRespectBothLockOrderingsAsync`, four cases of `SessionCleanupKeepsLiveAppHostUntilWithdrawalAndReportSucceedAsync`, and two cases of `AttachedFailuresPopulateExistingRetentionAndReleaseAsync`. Existing attached-failure cases now proceed through explicit down, released retention projection/result, immutable failed outcome, withdrawn peer and removal of active listing/tracking.
 
-Platform completion commit message passed the repository-pinned commitlint CLI 21.2.1; [validation evidence](evidence/2-7/platform-commitlint-final.json) preserves the exact message, command and successful result.
+Platform completion commit message passed the repository-pinned commitlint CLI 21.2.1; [validation evidence](../../../../implementation-artifacts/evidence/2-7/platform-commitlint-final.json) preserves the exact message, command and successful result.
 
 ### Resumed review verification (2026-10-30)
 
-All twelve Review/Patch items above are implemented. The resumed seven-class run passed 291/291 cases, including the previously omitted cleanup/recovery regressions. Coordinator parsing confirmed every matrix coverage group ran and passed, and all twelve recorded source hashes match the current sources. The normal project build is blocked by three unrelated EventStoreHost routing API errors; the focused Debug build passed with zero warnings/errors using current Tooling/CLI outputs and existing AppHost references. See [current verification](../../references/Hexalith.Builds/evidence/2-7/verification.json).
+All twelve Review/Patch items above are implemented. The resumed seven-class run passed 291/291 cases, including the previously omitted cleanup/recovery regressions. Coordinator parsing confirmed every matrix coverage group ran and passed, and all twelve recorded source hashes match the current sources. The normal project build is blocked by three unrelated EventStoreHost routing API errors; the focused Debug build passed with zero warnings/errors using current Tooling/CLI outputs and existing AppHost references. See [current verification](../../../../../references/Hexalith.Builds/evidence/2-7/verification.json).
 
 Original baseline identifiers are preserved. Full historical baseline diffs were captured in temporary files; they include substantial independently committed work from other stories. This resumed review examines the Story 2.7 patch from Builds 5e24c8b2d2fa766274a29219bfcfbd74a4c77a28 plus its verification evidence. Concurrent workspace activity committed the implementation as Builds c7b16ec02ddff114d5ccc7863d20d5d4dc29f7bf; this workflow did not perform that commit or any remote operation.
 
@@ -213,9 +218,9 @@ Grouped corrections: command stopping placement and live coverage (RB01/RB02/RB0
 
 All resumed patch findings are resolved and independently checked in the final diff. Command-level session stopping now follows successful withdrawal and verified terminal publication, and does not depend on a single budget-expiry check. Environment-only cleanup progress remains best-effort; listing and admission require a recorded owner or attached failure for failure retention. No new work was deferred by this resumed review.
 
-Final coordinator verification passed all 299 cases across seven classes with no errors, failures, skips or unrun cases. XML parsing confirmed all 33 matrix/regression groups ran and passed. The focused Debug build passed with zero warnings/errors; the normal project build remains blocked by seven unrelated EventStoreHost API diagnostics preserved in [final build evidence](../../references/Hexalith.Builds/evidence/2-7/final-build-blocked.log). Current story sources and executed artifacts stayed stable during verification; unrelated concurrent source edits are identified separately in the [verification manifest](../../references/Hexalith.Builds/evidence/2-7/verification.json).
+Final coordinator verification passed all 299 cases across seven classes with no errors, failures, skips or unrun cases. XML parsing confirmed all 33 matrix/regression groups ran and passed. The focused Debug build passed with zero warnings/errors; the normal project build remains blocked by seven unrelated EventStoreHost API diagnostics preserved in [final build evidence](../../../../../references/Hexalith.Builds/evidence/2-7/final-build-blocked.log). Current story sources and executed artifacts stayed stable during verification; unrelated concurrent source edits are identified separately in the [verification manifest](../../../../../references/Hexalith.Builds/evidence/2-7/verification.json).
 
-Builds final implementation/evidence commit: e10d259b9e563624f781f390fbdcb879173d871f. Conventional commit validation passed in both repositories; [Platform evidence](evidence/2-7/final-review-commitlint.json) records the exact validated message. The spec is done and sprint tracking is review, as required by the build workflow. All commits from this workflow are local; no remote operation was performed.
+Builds final implementation/evidence commit: e10d259b9e563624f781f390fbdcb879173d871f. Conventional commit validation passed in both repositories; [Platform evidence](../../../../implementation-artifacts/evidence/2-7/final-review-commitlint.json) records the exact validated message. The spec is done and sprint tracking is review, as required by the build workflow. All commits from this workflow are local; no remote operation was performed.
 
 ### Review Findings — third pass (2026-10-30)
 
@@ -254,7 +259,7 @@ All six third-pass patches are implemented. Sessions record whether their owner 
 
 New coverage: `CiSessionStopsAppHostOnEarlyCleanupExitsAsync` (exhausted budget, unverifiable state) and `SessionDownStopsUnattachableAppHostWhileCleanupLockIsHeldAsync` use live AppHosts. `PostWithdrawalProvisioningFailureStopsSessionAppHostAsync` now asserts exit classification and HXT008 count, and gains a blocked-marker case. `IncompleteTeardownAfterWithdrawalKeepsCleanupClassificationAsync` pins the final classification. `HumanOutputShowsAttachedRunAndHoldDeadlineAsync` checks human ends (`outcome=failed`, late `outcome=withdrawn`). The non-string `kind` tests are `NonStringExecutionKindIsListedAsNotLocalAsync` and `NonStringExecutionKindRefusesWithoutEscapingAsync`. Reverting each fix in a scratch worktree made its targeted tests fail.
 
-Verification ran in a scratch worktree, because concurrent Story 3.1 edits in the shared checkout did not compile. The focused Debug build passed with 0 warnings and 0 errors. The full build is still blocked by the pre-existing EventStoreHost API errors. The 18-class run passed 552 of 555 cases. The seven Story 2.7 classes now hold 306 cases. Two failures came from load (load average above 40) and passed in three isolated reruns each. The third, `VsTestFixtureSdkPinMatchesRepository`, is a pre-existing SDK pin mismatch (10.0.403 against 10.0.402). See [third-pass verification](../../references/Hexalith.Builds/evidence/2-7/third-pass-verification.json). A concurrent session committed the source and README changes as Builds `d409ba1`, together with unrelated AppHost files. That commit lacks the follow-up documentation-comment fix for analyzer RCS1181 on `CanHoldAttachments`. That fix and the test changes remain uncommitted in the Builds checkout.
+Verification ran in a scratch worktree, because concurrent Story 3.1 edits in the shared checkout did not compile. The focused Debug build passed with 0 warnings and 0 errors. The full build is still blocked by the pre-existing EventStoreHost API errors. The 18-class run passed 552 of 555 cases. The seven Story 2.7 classes now hold 306 cases. Two failures came from load (load average above 40) and passed in three isolated reruns each. The third, `VsTestFixtureSdkPinMatchesRepository`, is a pre-existing SDK pin mismatch (10.0.403 against 10.0.402). See [third-pass verification](../../../../../references/Hexalith.Builds/evidence/2-7/third-pass-verification.json). A concurrent session committed the source and README changes as Builds `d409ba1`, together with unrelated AppHost files. That commit lacks the follow-up documentation-comment fix for analyzer RCS1181 on `CanHoldAttachments`. That fix and the test changes remain uncommitted in the Builds checkout.
 
 ### Fourth-pass review triage (2026-10-30)
 
@@ -294,7 +299,7 @@ Coordinator review fixes: `ReadySessionLocalityMatchesRecordedExecutionContextAs
 
 Verification ran in a scratch worktree at Builds `d409ba1` with only the Story 2.7 uncommitted changes applied; the concurrent Story 3.1 hunks were left out. Every focused build had 0 warnings and 0 errors; the full build is still blocked by the EventStoreHost errors already recorded. The first seven-class run exposed a fixture timing defect: `AttachedFailureRetainsPassedOwnerWithoutWaitingForPeerAsync(beforeOwner: True)` sleeps 1 s against the fixture's 2 s native execution limit. `OwnerRun` now raises that limit to 60 s for delayed native runs, as it already did for blocked runs. In the rerun, 308 of 309 cases passed, including every matrix-row test and both new fourth-pass tests.
 
-The remaining failure is `CancellationPublicationRefusalPreservesLiveAppHostAsync`. It failed at the same position in both seven-class runs. It passed in three isolated reruns, with its class alone (121/121) and in three bisect combinations. Its live AppHost carries the shared fixed test run id, and run-process discovery scans the whole machine, so another teardown for that id stops it. This test-isolation hazard predates this pass and is recorded in the deferred-work ledger. See [verification](../../references/Hexalith.Builds/evidence/2-7/third-pass-verification.json) (`coordinatorVerification`) and the `fourth-pass-*.xml` results.
+The remaining failure is `CancellationPublicationRefusalPreservesLiveAppHostAsync`. It failed at the same position in both seven-class runs. It passed in three isolated reruns, with its class alone (121/121) and in three bisect combinations. Its live AppHost carries the shared fixed test run id, and run-process discovery scans the whole machine, so another teardown for that id stops it. This test-isolation hazard predates this pass and is recorded in the deferred-work ledger. See [verification](../../../../../references/Hexalith.Builds/evidence/2-7/third-pass-verification.json) (`coordinatorVerification`) and the `fourth-pass-*.xml` results.
 
 ### Review Findings — fifth pass (2026-10-30)
 
@@ -356,9 +361,9 @@ Grouped patches: reason-first expired retry (B1/E1/V-other1); truthful mixed-opt
 
 ### Fifth-pass completion (2026-10-30)
 
-All twelve fifth-pass corrections and all five grouped implementation-review patches are complete. The final coordinator run passed all 318 cases across seven classes, with zero errors, failures, skips or not-run cases. Named XML parsing verified every frozen matrix row and the new clock-rollback, strict-absence, mixed-option and concurrent-down regressions. All 17 story code/test hashes and all five current artifact hashes remained unchanged during verification. [Coordinator evidence](../../references/Hexalith.Builds/evidence/2-7/fifth-pass-coordinator-verification.json) preserves commands, results and limits.
+All twelve fifth-pass corrections and all five grouped implementation-review patches are complete. The final coordinator run passed all 318 cases across seven classes, with zero errors, failures, skips or not-run cases. Named XML parsing verified every frozen matrix row and the new clock-rollback, strict-absence, mixed-option and concurrent-down regressions. All 17 story code/test hashes and all five current artifact hashes remained unchanged during verification. [Coordinator evidence](../../../../../references/Hexalith.Builds/evidence/2-7/fifth-pass-coordinator-verification.json) preserves commands, results and limits.
 
-Focused Debug Tooling/CLI and Module.Tests builds passed with zero warnings/errors. The full project-reference build remains blocked by seven pre-existing EventStoreHost API errors; its retained [build output](../../references/Hexalith.Builds/evidence/2-7/fifth-pass-build.txt) remains a separate limitation. Existing EventStoreHost reference artifacts have recorded hashes and explicitly unknown source provenance; no live qualification is claimed.
+Focused Debug Tooling/CLI and Module.Tests builds passed with zero warnings/errors. The full project-reference build remains blocked by seven pre-existing EventStoreHost API errors; its retained [build output](../../../../../references/Hexalith.Builds/evidence/2-7/fifth-pass-build.txt) remains a separate limitation. Existing EventStoreHost reference artifacts have recorded hashes and explicitly unknown source provenance; no live qualification is claimed.
 
 The independent review findings were classified individually above. Every accepted patch is resolved, including permanent recorded expiry despite clock rollback and suppressing HXI012 after a concurrently completed down. One pre-existing OwnerRun native-barrier disposal weakness is deferred; no product behavior is deferred from the frozen intent. The original baseline identifiers and frozen content are preserved. Completion commits are local; no remote operation was performed.
 
@@ -401,3 +406,29 @@ Scope: the whole Story 2.7 change at its final state. The eight Builds story com
 All four sixth-pass patches are applied. The Builds README listing paragraph now excepts an attached-failure retention from the pending-cleanup projection, and "Its first outcome" now reads "An attachment's first outcome". The Platform contract `docs/contracts/test-environment-v1.md` now describes attached-failure retention, first attachment outcomes and withdrawal on expiry, owner cancellation and `down`; only CI job bounds remain later work. Schema meaning and reader invariants are unchanged. `OwnerCancellationAfterCompletedDownKeepsTrackingRemovedAsync` pins the completed-cleanup guard in `RecordOwnerCancellationAsync`.
 
 Verification ran in the Builds checkout with the focused recipe. The CLI build and the Module.Tests build (`-p:BuildProjectReferences=false`) both passed with 0 warnings and 0 errors. The new test passes. In a scratch worktree with the guard removed, it fails on `File.Exists(store.PathFor(owner.RunId))` being true; the unmutated Tooling passes there as a control. The seven-class story run (`AttachAdmissionTests`, `CompositionRunListingTests`, `LocalRunLifecycleTests`, `LocalRunLifecycleReviewTests`, `TestResultWriterTests`, `ModuleRunnerReviewRegressionTests`, `LocalRunSourceReviewTests`) passed 319 of 319 at load average 50. These changes are uncommitted in the Builds and Platform checkouts; no remote operation was performed.
+
+## v6 story contract
+
+As a developer,
+I want attached runs ended cleanly and honestly when their environment goes away,
+So that no withdrawn run is ever mistaken for a pass or a failure.
+
+**Repo:** Hexalith.Builds · **Covers:** FR-4 (withdrawn outcome, retention), AR-13, SM-C4
+
+**Acceptance Criteria:**
+
+**Given** an attached run that reaches its hold limit
+**When** the limit expires
+**Then** the run ends and is recorded as withdrawn: neither a pass nor a failure, and never valid integration evidence
+
+**Given** owner cancellation or an explicit developer stop
+**When** attached runs are still active
+**Then** they are ended and reported as withdrawn before any cleanup starts
+
+**Given** a local attached run that fails while the owner passes
+**When** the owner finishes
+**Then** the environment is retained under the failure rule and listed with the failed run
+
+**Given** an environment retained after a failure
+**When** a later cancellation happens
+**Then** the retention remains until an explicit developer cleanup

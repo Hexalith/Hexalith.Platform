@@ -1,0 +1,83 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Enroll Folders into staging"
+description = "Folders available in staging through the same gates as the reference modules.\n\nAs a Folders user,\nI want Folders available in staging through the same gates as the reference modules,\nSo that Folders is proven in a hosted environment before production.\n\n**Repo:** Hexalith.Platform, Hexalith.Folders (owner review) · **Covers:** FR-6, FR-10, FR-12, AR-7, AR-52, AR-56 · **Prerequisites:** Folders' adapters as extension packages; Folders declarations, critical flows, E2E and smoke suites, surfaces, recovery inventory and hooks\n\n**Acceptance Criteria:**\n\n**Given** Folders' hosted declaration\n**When** validated for staging\n**Then** its surfaces, exposure classes, agent eligibility, critical flows with E2E checks, smoke suites, recovery inventory and hooks all pass validation\n\n**Given** the composed `platform/eventstore` image\n**When** published with Folders enrolled\n**Then** it includes Folders' idempotency-intent adapters as extension packages\n**And** no Folders artifact publishes an image named `eventstore`\n\n**Given** a staging attempt of the release with Folders\n**When** it runs\n**Then** Folders' critical flows pass for that exact release, and its agent-eligible operations work through McpCli in staging\n\n**Given** Folders' stricter infrastructure clauses (I-10, I-11, EXT-ES-RECOVERY)\n**When** enrollment is evaluated\n**Then** the Platform MVP recovery envelope takes precedence, and they block nothing\n**And** Folders' module behavior, authorization and release gates still apply\n\n**Given** Folders' workload-binding traffic in staging\n**When** Folders is enrolled\n**Then** Administrator installs the workload-binding provider on the shared Keycloak, Folders' exact grants are enrolled in the staging realm per the enrollment runbook, and the Platform consumer verifies them\n**And** Folders' bound source reads pass in staging, and no run-owned (Story 2.12) enrollment is accepted as staging evidence"
+verify = "Verify that its surfaces, exposure classes, agent eligibility, critical flows with E2E checks, smoke suites, recovery inventory and hooks all pass validation."
+covers = ["R1", "R4", "R5", "R6", "R8", "R9"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "10-1-enroll-folders-into-staging"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Enroll Projects into staging"
+description = "Projects available in staging through the same gates.\n\nAs a Projects user,\nI want Projects available in staging through the same gates,\nSo that Projects is proven in a hosted environment before production.\n\n**Repo:** Hexalith.Platform, Hexalith.Projects (owner review) · **Covers:** FR-6, FR-10, FR-12, AR-26, AR-52 · **Prerequisites:** Projects declarations, critical flows, E2E and smoke suites, surfaces, recovery inventory and hooks\n\n**Acceptance Criteria:**\n\n**Given** Projects' hosted declaration\n**When** validated for staging\n**Then** its surfaces, exposure classes, agent eligibility, critical flows with E2E checks, smoke suites, recovery inventory and hooks all pass validation\n\n**Given** Projects operations that need human confirmation\n**When** invoked through McpCli\n**Then** they are refused, and remain available only through the confidential Projects UI (AD-14 takes precedence over Projects AD-30)\n\n**Given** a staging attempt of the release with Projects\n**When** it runs\n**Then** Projects' critical flows pass for that exact release\n\n**Given** Projects' AD-28 availability, RPO-0, and G-1 durable task engine clauses\n**When** enrollment is evaluated\n**Then** the Platform MVP envelope takes precedence, and Projects AD-30 gates may not demand HA or RPO-0 evidence"
+verify = "Verify that its surfaces, exposure classes, agent eligibility, critical flows with E2E checks, smoke suites, recovery inventory and hooks all pass validation."
+covers = ["R1", "R4", "R5", "R7", "R8"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "10-2-enroll-projects-into-staging"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Promote the full seven-module release to production"
+description = "The release containing all seven modules promoted to production, first-enrolling Folders and Projects there.\n\nAs Administrator,\nI want the release containing all seven modules promoted to production, first-enrolling Folders and Projects there,\nSo that production serves the complete MVP.\n\n**Repo:** Hexalith.Platform · **Covers:** FR-6, FR-7, FR-8, FR-10\n\n**Acceptance Criteria:**\n\n**Given** the full release with complete staging evidence\n**When** promoted in the mode the current gate allows\n**Then** every precondition holds for all seven modules, and Folders' and Projects' smoke suites take part in the verification window\n\n**Given** a failed first enrollment of Folders or Projects\n**When** recovered\n**Then** its workloads are removed, and its data objects are kept\n\n**Given** Folders' and Projects' creation tasks\n**When** they are first enrolled into production\n**Then** they run once per environment, and never on upgrade, rollback or restore"
+verify = "Verify that every precondition holds for all seven modules, and Folders' and Projects' smoke suites take part in the verification window."
+covers = ["R1", "R2", "R4"]
+after = ["6.23"]
+hitl = false
+risk = "low"
+v6_key = "10-3-promote-the-full-seven-module-release-to-production"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Re-verify SM-4 across all seven modules"
+description = "SM-4 re-verified with Folders and Projects included.\n\nAs Administrator,\nI want SM-4 re-verified with Folders and Projects included,\nSo that access and isolation are proven for the complete MVP.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-4, SM-C2, FR-10, FR-11, FR-12, NFR-3\n\n**Acceptance Criteria:**\n\n**Given** staging and production with all seven modules\n**When** SM-4 runs\n**Then** every module's declared interfaces and named agent-eligible McpCli operations are shown, allowed operations succeed, and every FR-11, FR-12 and NFR-3 refusal passes, including the surface-class negative tests for the new clients"
+verify = "Verify that every module's declared interfaces and named agent-eligible McpCli operations are shown, allowed operations succeed, and every FR-11, FR-12 and NFR-3 refusal passes, including the surface-class negative tests for the new clients."
+covers = ["R4", "R5"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "10-4-re-verify-sm-4-across-all-seven-modules"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Repeat the affected SM-5 rehearsals for the full composition"
+description = "The SM-5 rehearsals affected by Folders' and Projects' readiness and smoke declarations repeated.\n\nAs Administrator,\nI want the SM-5 rehearsals affected by Folders' and Projects' readiness and smoke declarations repeated,\nSo that automatic promotion stays proven for the complete release.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-5, SM-C1, FR-6\n\n**Acceptance Criteria:**\n\nRepeat the affected Epic 9 SM-5 release and recovery cases on the full composition using evidence bound to the applicable policy identity. Cite Story 9.6 for adopted-v2 ordering and witness cases.\n\n**Given** the new modules' readiness and smoke declarations\n**When** assessed under the rule from Story 9.7\n**Then** the affected rehearsals are listed, and automatic promotion is suspended until they pass again\n\n**Given** the repeated rehearsals\n**When** they pass\n**Then** SM-5 is recorded for the full composition"
+verify = "Verify that the affected rehearsals are listed, and automatic promotion is suspended until they pass again."
+covers = ["R1"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "10-5-repeat-the-affected-sm-5-rehearsals-for-the-full-composition"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Repeat the DR drill with all seven modules"
+description = "A DR drill that restores Folders' and Projects' state along with the rest.\n\nAs Administrator,\nI want a DR drill that restores Folders' and Projects' state along with the rest,\nSo that the one-hour RPO and four-hour RTO are proven for the complete MVP.\n\n**Repo:** Hexalith.Platform, Administrator operations · **Covers:** SM-6, FR-9, NFR-2\n\n**Acceptance Criteria:**\n\n**Given** enrolling Folders and Projects is a material change\n**When** the drill repeats\n**Then** it restores their authoritative state with their integrity and reconciliation checks, and runs their restored-release smokes\n**And** it proves RPO of at most one hour and RTO of at most four hours at representative size, including their state\n\n**Given** the drill record\n**When** stored\n**Then** it lists every lost-window category, including theirs\n\n**Given** the full-composition drill\n**When** its operating controls are evaluated\n**Then** it re-verifies backup cadence and retention, independent availability and recovery-point freshness monitoring, monitor-silence and dead-man-silence detection in both directions, and actual GitHub delivery to Administrator and the deputy\n**And** any failed operating-control check fails the full-composition SM-6 result"
+verify = "Verify that it restores their authoritative state with their integrity and reconciliation checks, and runs their restored-release smokes."
+covers = ["R3"]
+after = []
+hitl = false
+risk = "low"
+v6_key = "10-6-repeat-the-dr-drill-with-all-seven-modules"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Record MVP acceptance"
+description = "MVP acceptance recorded against every success measure and counter-metric.\n\nAs Administrator,\nI want MVP acceptance recorded against every success measure and counter-metric,\nSo that \"done\" means demonstrated, with any open item stated honestly.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-1–SM-6, SM-C1–SM-C5\n\n**Acceptance Criteria:**\n\n**Given** SM-1 to SM-6\n**When** acceptance is evaluated\n**Then** each is linked to its recorded demonstration, with release or source revision, loaded identities, environment, result and diagnostics\n\n**Given** SM-C1 to SM-C4\n**When** evaluated\n**Then** each shows zero violations, and SM-C5 shows the recorded startup durations and overrides\n\n**Given** the success signal\n**When** demonstrated\n**Then** it shows:\n- Parties debugged from its own workspace against real services;\n- a release proven in staging reaching `tache.ai` through G1, G2 and G3;\n- a rehearsed failure rolled back once with data intact;\n- a drill meeting the RPO and RTO\n\n**Given** a missing module adoption or demonstration\n**When** found\n**Then** acceptance is recorded as open, naming the gap, and never as passed"
+verify = "Verify that each is linked to its recorded demonstration, with release or source revision, loaded identities, environment, result and diagnostics."
+covers = []
+after = ["9.8"]
+hitl = false
+risk = "low"
+v6_key = "10-7-record-mvp-acceptance"
