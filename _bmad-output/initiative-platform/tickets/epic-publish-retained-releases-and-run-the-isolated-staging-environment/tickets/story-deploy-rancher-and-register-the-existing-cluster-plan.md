@@ -3,8 +3,8 @@ title: 'Story 4.28 Administrator approval packet'
 type: feature
 ticket: 28
 created: '2026-12-04'
-status: draft
-baseline_revision: '40b423bef9c73ed2eb1c0d40653d3ebda61f6868'
+status: in-progress
+baseline_revision: '732814dfb4468b0ccd4b9e45fcb9cd14612a301e'
 route: full
 route_source: auto
 risk: high
@@ -19,7 +19,7 @@ context:
 
 # Story 4.28 Administrator approval packet
 
-**Disposition — Administrator approved the packet and chose to disable Rancher local sign-in. All execution approvals remain pending.** The Administrator replied “I approve” to the packet and “apply recommended” to the local-admin recommendation on 2026-12-04. These are document and policy decisions. They are not signed exact-attempt authorizations. The execution plan remains in draft. No live target was inspected or changed.
+**Disposition — Administrator approved the packet and chose to disable Rancher local sign-in. Formal discovery and mutation approvals remain pending.** The Administrator replied “I approve” to the packet and “apply recommended” to the local-admin recommendation on 2026-12-04. The subsequent “approve and continue” approved this plan and preparation of the read-only request. Later directions covered the preliminary reads recorded below only. No live target was changed.
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
@@ -101,6 +101,57 @@ On drift, failed denial/isolation, lost native access, unexpected workload/stora
 
 If a deputy is named later, require a separate narrowly scoped recovery decision with negative grant and global-role tests. Restore must not expand that scope or allow the deputy to approve releases or grant admission.
 
+## Code Map
+
+- `eng/cluster-management/RANCHER.md` governs placement, connectivity, import and independent recovery design. Use the signed baseline and the newer decisions above where they supersede its dated values. Keep management outside Aspire and the application release.
+- `eng/cluster-management/qualify.py` has direct native endpoint validation, bounded command capture and projections. Reuse those patterns, not the broad Story 4.26 collector. `eng/cluster-management/evidence.py` provides immutable encrypted capture and independent readback.
+- `eng/kubernetes-upgrade/verify_prerequisites.py` provides pinned-signature verification. Verify each predecessor under its own namespace. `eng/cluster-management/retire.py` is Story 4.27-specific. Reuse exact-resource and drift-guard patterns only.
+- `eng/recovery-preparation/recovery_execution_boundary.py` and `eng/recovery-preparation/test_native_client_certificate.py` provide offline certificate qualification checks, not a live issuance or grant path.
+
+## Tasks & Acceptance
+
+- [x] [`eng/cluster-management/RANCHER-PREFLIGHT.md`](../../../../../eng/cluster-management/RANCHER-PREFLIGHT.md) — prepare the first read-only procedure and Administrator approval request. Specify host capacity/reservations and existing disk telemetry, planned private network/TLS dependencies, and a native GET/list allowlist for version, identity, node, workload/storage health and named authority objects. Bind exact targets, operator, tool and procedure digests, time bounds, and private evidence destination in the attempt input. Do not query live targets until that scope is approved.
+- [ ] `eng/cluster-management/RANCHER-PREFLIGHT.md` — after discovery approval, verify native CA and workload-cluster UID before other API reads, then collect the exact scope. Compare protection and read-only health against the signed baseline. Return a placement decision with contention, disk eviction, cost and uncertainty explicit. Encrypt raw results before writing and verify readback. Stop on mismatch or incomplete observations. No VM reservation, network changes, write canaries, server-side dry run, or live import belongs to discovery.
+- [ ] `eng/cluster-management/RANCHER.md` — pin a supported Community tuple, reconcile artifact authenticity and realized images, and prepare the pinned install, upgrade and access procedures. Provision only on exact approval. Qualify private TLS, administrator MFA and the approved no-local-sign-in policy.
+- [ ] `eng/cluster-management/RANCHER.md` — qualify the named native certificate and revocation without losing independent access. Submit a separate exact legacy cleanup decision only after replacement access passes. Review a CA-verified generic import manifest and its effective authority before seeking separate approval to apply it. Compare protected state and deployment ownership after import.
+- [ ] `eng/cluster-management/RANCHER-RECOVERY.md` — pin the separate backup and restore runbooks, qualify them in the approved isolated target, and test revoked authority, fencing and native continuity before requesting any reconnection.
+- [ ] `_bmad-output/implementation-artifacts/evidence/epic-4/4-28/` — retain sanitized signed outcomes for each criterion and the actual profile inventory. Keep staging and G1 gated until Administrator acceptance.
+
+**Acceptance criteria**
+
+- **AC1–2.** When the approved placement and install finish, the inventory records the exact Kubernetes-hosted stack, license, owner, measured use and single-node limits. The declared endpoint passes browser/agent CA verification and authorized connectivity. Separate public and unauthorized checks deny access.
+- **AC3, AC5–6.** When the approved manifest is applied, the same native cluster UID reports a healthy generic import and passes representative read/admin and workload checks. The recorded agent, RBAC, CRD and admission exceptions affect only the reviewed system resources. Namespace and storage identities, application restrictions, network policy and executor authority remain intact. No optional stacks, automatic workload upgrades or Fleet application reconciliation appear.
+- **AC4, AC13.** When access is qualified, only the Administrator holds human native cluster-admin and Rancher admin. Keycloak enforces MFA, and token rotation/revocation is evidenced. Unentitled staging, workload/service and executor identities cannot obtain global/cluster-owner roles, a production proxy or usable production credentials. When Keycloak is unavailable, local UI/API/CLI sign-in and public/unauthorized access fail, while direct native recovery still works.
+- **AC7–8.** When the immutable encrypted off-node backups are restored in isolation, management configuration and current authorized state are verified independently of downstream data and etcd. When the live authority source is unavailable, a verified off-site head and complete signed lineage cover post-cut revocations. Stale manager, agent and revoked credentials are denied, no deputy appears, and native authorized maintenance works with Rancher unreachable. The target stays fenced pending separate reconnection approval.
+- **AC9.** When closing 4.28, the signed outcomes, pinned deployment/upgrade/backup/restore procedures and observed profile identify currency, renewal, monitoring and recovery owners. Epic 8 still owns integrated retention and RPO/RTO evidence.
+- **AC10.** Before installation or import, every candidate input and deployed image has the required exact identity, verified artifact provenance or Administrator disposition, and a matching digest-bound SBOM and vulnerability result for every image or exact authorized exception. Reject unapproved omissions or render drift.
+- **AC11.** When the named one-year certificate is qualified, its unique never-reused CN has no organization or privileged group grants. Its own unowned ClusterRoleBinding supplies its sole admin grant. Tested removal revokes access, and final binding readback plus direct administration pass before cleanup.
+- **AC12.** When exact cleanup is separately approved and executed, native readback proves the four retained objects and dangling grant are absent, the LoginRecord stays absent, and the named Administrator still has direct access. The two finalizer decisions are explicit.
+
+## Implementation Notes
+
+The approved implementation slice is preparation of the read-only procedure and its approval request. Stop at that operational approval boundary. Later deployment and restore procedures depend on the accepted discovery results. This repository work cannot bind unprovided private operator/target/window inputs or sign on the Administrator's behalf.
+
+The preflight procedure and unsigned formal request were prepared before any live collection. Later Administrator-directed preliminary reads did not run the formal discovery attempt.
+
+Preliminary observation on 2026-12-04. The retained SSH host key matched, but client authentication did not complete and no remote command ran (encrypted receipt `s428-host-observation-20261204t225007z`). Direct native kubectl then verified the expected cluster and node, Kubernetes v1.36.7, a Ready/schedulable node with no reported DiskPressure or MemoryPressure, and 28 Bound PVCs in five GETs with no writes (encrypted receipts `s428-native-observation-20261204t225216z`). The 30-to-28 difference is accounted for by [Story 4.3 runner removal](../../../../implementation-artifacts/evidence/epic-4/4-3/20261202t1735z-relocation/summary.md). Four Story 4.3 records verified under the pinned Administrator key. Combining the observed 28 PVC/PV/path tuples with the two exact signed removals reproduced the Hop 2 digest. Host reservation, disk health and telemetry, full discovery and deployment remain open.
+
+Preliminary host follow-up at 2026-12-04 23:01 UTC (2026-12-05 local). The first SSH failure was corrected after diagnostics showed the server accepted the public key but the local passphrase-protected identity was not loaded. The Administrator unlocked it in the local agent, and the pinned-host alias completed the read-only batch (encrypted receipt `s428-host-observation-20261204t230110z`). The bare-metal host exposed KVM and reported 32 logical CPUs, 125.7 GiB RAM with 112.8 GiB available, and 780.2 GiB free on the root filesystem backing the observed libvirt, kubelet and containerd paths. OpenEBS was on a separate filesystem with 863.5 GiB free. Libvirt daemons reported inactive at the sample. This snapshot does not establish a reservation, service readiness, sustained contention, disk health, or a placement decision. No remote config changed.
+
+The Administrator approved the subsequent read-only placement checks. The [placement assessment](../../../../../eng/cluster-management/RANCHER-PLACEMENT-ASSESSMENT.md) records seven days of host telemetry, NVMe health, the active libvirt socket, effective kubelet eviction inputs and the native pod resource budget. The current host remains a viable candidate, but allocation is held until the Administrator can review exact reservations, shared-root disk/inode protections, private networking, costs and first boot. No load or remote change was introduced.
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+**2026-12-04 artifact currency update.** Do not carry Rancher Community 2.15.2 forward as an execution pin. SUSE lists Rancher and Fleet security fixes in 2.15.3, which upstream confirms as a Community release. The release table lists 2.15.4 as Prime-only. Start Community requalification at 2.15.3 or a newer supported Community build verified at execution. Do not infer the approved edition or artifact provenance from a Git tag, published checksum or support matrix. [SUSE security advisories](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/security/cves.html) · [Community 2.15.3 notes](https://github.com/rancher/rancher/releases/tag/v2.15.3) · [SUSE release table](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/release-notes.html)
+
+Use the signed Hop 2 storage comparison format or compare canonical tuples against the owner-retained baseline. Do not compare a digest of a different projection. Read-only preflight credits only its declared health checks. Admission dry runs and write canaries from the prior hop are not authorized by discovery.
+
 ## Verification
 
-Offline checks matched the four retained UIDs to the accepted result and verified both committed predecessor signatures against the pinned Administrator fingerprint. Local references and anchors resolved, and the decision table covers AC1–13. These are document and evidence checks only. No live 4.28 checks were run.
+- Verify both committed predecessor signatures against the pinned Administrator key and check their committed checksum ledgers. Compare retained UID and PVC baseline references. Run `git diff --check` and verify local links.
+- If collection code changes, run `run-with-temp python3 -B -m unittest discover -s eng/cluster-management -p 'test_*.py'` plus synthetic wrong-CA/UID, scope-escape and encrypt/readback-failure tests. Verify zero mutation requests in discovery. Document and fixture checks grant no operational authority.
+- Before completion, verify the live receipts for every criterion above, including the post-cut revocation/isolated restore and native continuity checks. The historical packet checks matched four retained UIDs and both predecessor signatures, but ran no live Story 4.28 checks.
