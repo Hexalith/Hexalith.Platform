@@ -1,0 +1,58 @@
+{
+  "cases": {
+    "missing-tcp-answer": {
+      "pass": true,
+      "reason": "missing-tcp-answer-control-passed",
+      "tcp_question_observed": true,
+      "verdict": "TCP fallback not proven"
+    },
+    "normal-udp": {
+      "pass": true,
+      "reason": "normal-udp-control-passed",
+      "tcp_question_observed": false,
+      "verdict": "TCP fallback not proven"
+    },
+    "truncated-udp": {
+      "pass": true,
+      "reason": "truncated-udp-case-passed",
+      "tcp_question_observed": true,
+      "verdict": "TCP fallback observed in the isolated lab"
+    }
+  },
+  "cleanup_verified": true,
+  "command": [
+    "/whisker-backend"
+  ],
+  "errors": [],
+  "fixture_digest": "sha256:c24b1122ad7508bfdecdc80fd3f9c31e935cc595efe3a5411b8cccf3edd93860",
+  "fixture_source_sha256": {
+    "fixture.py": "64b1dc2ba5f4b638505e3e06e72cc8576eccf17ab3d51bfbdbada8e6619f929d",
+    "observer.py": "07b3203e5071b57a6ec5e36ffb54c887770eb5acdea4f86a860cd473190d1f22",
+    "runner.py": "150ec5360149f230886b5c14e512c61e51dcc4679e5a3aed72948415fb4a3538",
+    "verdict.py": "59d98979a673855aff84b387c6aeafb580be72a885b2e8414ca0659ac7745ae1",
+    "wire.py": "fb0d24be1e7b9ceff13cae28f0d6e3667866d48b5fcd038a5769675103e3a8d8"
+  },
+  "limits_seconds": {
+    "observation": 8,
+    "startup": 10,
+    "teardown": 5
+  },
+  "live_process_resolver_and_search_configuration_captured": false,
+  "platform": "linux/amd64",
+  "python_image": "docker.io/library/python@sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6",
+  "resolver_file": "nameserver 192.0.2.3\noptions ndots:1 timeout:2 attempts:1\n",
+  "resolver_selection": "Image-selected (no resolver implementation forced)",
+  "retained_first_hop_candidate": "169.254.25.10:53",
+  "retained_whisker_index_digest": "sha256:785ad4b727954d4fa6ec2129f3a7097c864a109717f027d6098ab0dad149c9a9",
+  "schema": "whisker-dns-lab-v1",
+  "scope": "Synthetic isolated Docker lab only. No cluster or Story 4.28 pre-rollout validation was accessed or performed. This does not establish live resolver behavior, blocking rules, or policy acceptance.",
+  "source_revision": "a209afbe2a532968c9468379a52dee86c69f4fa9",
+  "trigger": "HTTP GET http://192.0.2.2:8080/flows",
+  "trigger_protocol_correction": "The pinned v3.32.4 backend calls ListenAndServe, which runs the plain HTTP listener. The trigger uses that listener directly. The separate Goldmane connection still requires mTLS.",
+  "verdict": "TCP fallback observed in the isolated lab",
+  "wheel_sha256": {
+    "grpcio-1.76.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "61f69297cba3950a524f61c7c8ee12e55c486cb5f7db47ff9dcee33da6f0d3ae",
+    "typing_extensions-4.15.0-py3-none-any.whl": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  "whisker_image": "quay.io/calico/whisker-backend@sha256:d634dbcf4e8e00de92fea436a9becacd173359f449fe7d57f593918a495cfbe2"
+}

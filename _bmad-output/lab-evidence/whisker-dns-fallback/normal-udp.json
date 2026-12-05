@@ -1,0 +1,228 @@
+{
+  "backend_started": true,
+  "capture": {
+    "drops": 0,
+    "errors": [],
+    "events": [
+      {
+        "at_ns": 1796467504169796952,
+        "dport": 8080,
+        "dst": "192.0.2.2",
+        "kind": "http-connect",
+        "sport": 44793,
+        "src": "192.0.2.3"
+      },
+      {
+        "addresses": [],
+        "at_ns": 1796467504173509945,
+        "dport": 53,
+        "dst": "192.0.2.3",
+        "id": 48234,
+        "kind": "dns",
+        "name": "goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 28,
+        "rcode": 0,
+        "response": false,
+        "sport": 51711,
+        "src": "192.0.2.2",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "addresses": [],
+        "at_ns": 1796467504173810444,
+        "dport": 53,
+        "dst": "192.0.2.3",
+        "id": 59494,
+        "kind": "dns",
+        "name": "goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 1,
+        "rcode": 0,
+        "response": false,
+        "sport": 41998,
+        "src": "192.0.2.2",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "addresses": [],
+        "at_ns": 1796467504174179323,
+        "dport": 51711,
+        "dst": "192.0.2.2",
+        "id": 48234,
+        "kind": "dns",
+        "name": "goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 28,
+        "rcode": 0,
+        "response": true,
+        "sport": 53,
+        "src": "192.0.2.3",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "addresses": [
+          "192.0.2.3"
+        ],
+        "at_ns": 1796467504174733548,
+        "dport": 41998,
+        "dst": "192.0.2.2",
+        "id": 59494,
+        "kind": "dns",
+        "name": "goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 1,
+        "rcode": 0,
+        "response": true,
+        "sport": 53,
+        "src": "192.0.2.3",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "addresses": [],
+        "at_ns": 1796467504175827465,
+        "dport": 53,
+        "dst": "192.0.2.3",
+        "id": 1189,
+        "kind": "dns",
+        "name": "_grpc_config.goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 16,
+        "rcode": 0,
+        "response": false,
+        "sport": 59005,
+        "src": "192.0.2.2",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "addresses": [],
+        "at_ns": 1796467504176384440,
+        "dport": 59005,
+        "dst": "192.0.2.2",
+        "id": 1189,
+        "kind": "dns",
+        "name": "_grpc_config.goldmane.whisker.test.",
+        "qclass": 1,
+        "qtype": 16,
+        "rcode": 0,
+        "response": true,
+        "sport": 53,
+        "src": "192.0.2.3",
+        "tc": false,
+        "transport": "udp"
+      },
+      {
+        "at_ns": 1796467504177236023,
+        "dport": 7443,
+        "dst": "192.0.2.3",
+        "kind": "grpc-connect",
+        "sport": 50472,
+        "src": "192.0.2.2"
+      }
+    ],
+    "packets": 49,
+    "stopped_ns": 1796467512177901261
+  },
+  "case": "normal-udp",
+  "cleanup_verified": true,
+  "command": [
+    "/whisker-backend"
+  ],
+  "disposition": {
+    "pass": true,
+    "reason": "normal-udp-control-passed",
+    "tcp_question_observed": false,
+    "verdict": "TCP fallback not proven"
+  },
+  "errors": [],
+  "finish_utc": "2026-12-05T10:45:13.622375+00:00",
+  "fixture": {
+    "calls": [
+      {
+        "address": "192.0.2.3",
+        "at_ns": 1796467504186524943,
+        "client_identity": "whisker-lab-client",
+        "marker": "whisker-lab-synthetic-flow",
+        "method": "/goldmane.Flows/List",
+        "mtls": true,
+        "peer": "192.0.2.2",
+        "peer_port": 50472,
+        "port": 7443
+      }
+    ],
+    "errors": [],
+    "stopped_ns": 1796467512212885589
+  },
+  "fixture_digest": "sha256:c24b1122ad7508bfdecdc80fd3f9c31e935cc595efe3a5411b8cccf3edd93860",
+  "fixture_source_sha256": {
+    "fixture.py": "64b1dc2ba5f4b638505e3e06e72cc8576eccf17ab3d51bfbdbada8e6619f929d",
+    "observer.py": "07b3203e5071b57a6ec5e36ffb54c887770eb5acdea4f86a860cd473190d1f22",
+    "runner.py": "150ec5360149f230886b5c14e512c61e51dcc4679e5a3aed72948415fb4a3538",
+    "verdict.py": "59d98979a673855aff84b387c6aeafb580be72a885b2e8414ca0659ac7745ae1",
+    "wire.py": "fb0d24be1e7b9ceff13cae28f0d6e3667866d48b5fcd038a5769675103e3a8d8"
+  },
+  "http": {
+    "attempted": true,
+    "completed_ns": 1796467504188061928,
+    "get_sent": true,
+    "get_started": true,
+    "marker_matches": true,
+    "protocol": "http",
+    "requested_ns": 1796467504169610969,
+    "source_port": 44793,
+    "status": 200
+  },
+  "limits_seconds": {
+    "observation": 8,
+    "startup": 10,
+    "teardown": 5
+  },
+  "live_process_resolver_and_search_configuration_captured": false,
+  "platform": "linux/amd64",
+  "preflight": {
+    "backend_resolver_and_hosts_mounts_readonly": true,
+    "capture_no_preflight_errors": true,
+    "fixture_dns_listeners_bound": true,
+    "fixture_hosts_contents_verified": true,
+    "fixture_ipv6_disabled": true,
+    "fixture_mtls_listener_bound": true,
+    "fixture_only_lab_subnet_route": true,
+    "fixture_resolver_contents_verified": true,
+    "internal_isolated_bridge": true,
+    "no_published_ports_or_privileged_peers": true,
+    "observer_capture_active": true,
+    "observer_hosts_contents_verified": true,
+    "observer_ipv6_disabled": true,
+    "observer_only_lab_subnet_route": true,
+    "observer_resolver_contents_verified": true,
+    "only_lab_peers": true,
+    "original_backend_and_resolver_selection": true
+  },
+  "python_image": "docker.io/library/python@sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6",
+  "resolver_file": "nameserver 192.0.2.3\noptions ndots:1 timeout:2 attempts:1\n",
+  "resolver_selection": "Image-selected (no resolver implementation forced)",
+  "retained_first_hop_candidate": "169.254.25.10:53",
+  "retained_whisker_index_digest": "sha256:785ad4b727954d4fa6ec2129f3a7097c864a109717f027d6098ab0dad149c9a9",
+  "schema": "whisker-dns-lab-v1",
+  "source_revision": "a209afbe2a532968c9468379a52dee86c69f4fa9",
+  "start_utc": "2026-12-05T10:44:57.941873+00:00",
+  "trigger": "HTTP GET http://192.0.2.2:8080/flows",
+  "trigger_protocol_correction": "The pinned v3.32.4 backend calls ListenAndServe, which runs the plain HTTP listener. The trigger uses that listener directly. The separate Goldmane connection still requires mTLS.",
+  "wheel_sha256": {
+    "grpcio-1.76.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "61f69297cba3950a524f61c7c8ee12e55c486cb5f7db47ff9dcee33da6f0d3ae",
+    "typing_extensions-4.15.0-py3-none-any.whl": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  "whisker_image": "quay.io/calico/whisker-backend@sha256:d634dbcf4e8e00de92fea436a9becacd173359f449fe7d57f593918a495cfbe2",
+  "window": {
+    "backend_start_ns": 1796467503809294573,
+    "capture_active_ns": 1796467503670878499,
+    "http_listener_ready_ns": 1796467504162767024,
+    "observation_deadline_ns": 1796467512168909581,
+    "trigger_enabled_ns": 1796467504168909581
+  }
+}

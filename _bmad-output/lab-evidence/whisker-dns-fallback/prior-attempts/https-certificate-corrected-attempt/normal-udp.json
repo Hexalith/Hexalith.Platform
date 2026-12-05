@@ -1,0 +1,105 @@
+{
+  "backend_started": true,
+  "capture": {
+    "drops": 0,
+    "errors": [],
+    "events": [
+      {
+        "at_ns": 1796467383737294856,
+        "dport": 8080,
+        "dst": "192.0.2.2",
+        "kind": "http-connect",
+        "sport": 45169,
+        "src": "192.0.2.3"
+      }
+    ],
+    "packets": 13,
+    "stopped_ns": 1796467391736691815
+  },
+  "case": "normal-udp",
+  "cleanup_verified": true,
+  "command": [
+    "/whisker-backend"
+  ],
+  "disposition": {
+    "pass": false,
+    "reason": "fixture-errors",
+    "tcp_question_observed": false,
+    "verdict": "TCP fallback not proven"
+  },
+  "errors": [],
+  "finish_utc": "2026-12-05T10:43:12.922563+00:00",
+  "fixture": {
+    "calls": [],
+    "errors": [
+      "fixture-http-request-failed"
+    ],
+    "stopped_ns": 1796467391767467742
+  },
+  "fixture_digest": "sha256:b0163e8de49a0bb0b8f0c87ade8657fd721ba9f0d07d42bc3d8a5980658e844b",
+  "fixture_source_sha256": {
+    "fixture.py": "c3e8fdc965356d03d1de1ad170154a713b8b029615ca3e37e889a1acf5ea51cc",
+    "observer.py": "07b3203e5071b57a6ec5e36ffb54c887770eb5acdea4f86a860cd473190d1f22",
+    "runner.py": "3c6c89c33986cbc77465aa06c665559fb852d3325670a4cd8f838f5ebbc389bd",
+    "verdict.py": "35051260e655d7f158258b9bdd8cd2635a88220b3d4c7a075dfc623425b277e4",
+    "wire.py": "0e84353d48fdb93a2b43b4c84c55b32bdcb92fa70f6d7c74393488f435ec34c4"
+  },
+  "http": {
+    "attempted": true,
+    "completed_ns": 1796467383749951981,
+    "get_sent": false,
+    "get_started": false,
+    "marker_matches": false,
+    "requested_ns": 1796467383731925409,
+    "source_port": 45169,
+    "status": null,
+    "tls_verified": false
+  },
+  "limits_seconds": {
+    "observation": 8,
+    "startup": 10,
+    "teardown": 5
+  },
+  "live_process_resolver_and_search_configuration_captured": false,
+  "platform": "linux/amd64",
+  "preflight": {
+    "backend_resolver_and_hosts_mounts_readonly": true,
+    "capture_no_preflight_errors": true,
+    "fixture_dns_listeners_bound": true,
+    "fixture_hosts_contents_verified": true,
+    "fixture_ipv6_disabled": true,
+    "fixture_mtls_listener_bound": true,
+    "fixture_only_lab_subnet_route": true,
+    "fixture_resolver_contents_verified": true,
+    "internal_isolated_bridge": true,
+    "no_published_ports_or_privileged_peers": true,
+    "observer_capture_active": true,
+    "observer_hosts_contents_verified": true,
+    "observer_ipv6_disabled": true,
+    "observer_only_lab_subnet_route": true,
+    "observer_resolver_contents_verified": true,
+    "only_lab_peers": true,
+    "original_backend_and_resolver_selection": true
+  },
+  "python_image": "docker.io/library/python@sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6",
+  "resolver_file": "nameserver 192.0.2.3\noptions ndots:1 timeout:2 attempts:1\n",
+  "resolver_selection": "Image-selected (no resolver implementation forced)",
+  "retained_first_hop_candidate": "169.254.25.10:53",
+  "retained_whisker_index_digest": "sha256:785ad4b727954d4fa6ec2129f3a7097c864a109717f027d6098ab0dad149c9a9",
+  "schema": "whisker-dns-lab-v1",
+  "source_revision": "63a767f5842a9c96ca65c2ea4abef3711428a283",
+  "start_utc": "2026-12-05T10:42:57.636466+00:00",
+  "trigger": "HTTPS GET https://192.0.2.2:8080/flows",
+  "wheel_sha256": {
+    "grpcio-1.76.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "61f69297cba3950a524f61c7c8ee12e55c486cb5f7db47ff9dcee33da6f0d3ae",
+    "typing_extensions-4.15.0-py3-none-any.whl": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  "whisker_image": "quay.io/calico/whisker-backend@sha256:d634dbcf4e8e00de92fea436a9becacd173359f449fe7d57f593918a495cfbe2",
+  "window": {
+    "backend_start_ns": 1796467383313590320,
+    "capture_active_ns": 1796467383159176618,
+    "http_listener_ready_ns": 1796467383715734871,
+    "observation_deadline_ns": 1796467391729454177,
+    "trigger_enabled_ns": 1796467383729454177
+  }
+}

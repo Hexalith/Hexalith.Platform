@@ -1,0 +1,45 @@
+{
+  "case": "truncated-udp",
+  "cleanup_verified": true,
+  "command": [
+    "/whisker-backend"
+  ],
+  "disposition": {
+    "pass": false,
+    "reason": "case-not-started",
+    "tcp_question_observed": false,
+    "verdict": "TCP fallback not proven"
+  },
+  "errors": [
+    "remaining-cases-not-started-after-interruption-preflight-or-cleanup-failure"
+  ],
+  "executed": false,
+  "fixture_digest": "sha256:c39547a657db15a4f302fe0346702353b5d7f77356a365015aad83028c424746",
+  "fixture_source_sha256": {
+    "fixture.py": "543ab4f19cd742944453dead3c0262e3c119d60889b085465a388ce806acad3a",
+    "observer.py": "258b64d94c7b8bb30088fdb03118e1d1456d5cd2a6930656306b101e7bd0d7a7",
+    "runner.py": "328883c913284a0d8e74335b58a9a2029000457b5b20ccd602dcdb5223567dd3",
+    "verdict.py": "6aaf3deefb487c1bbf9fc027a4cfe04f1437a5def77f9b49d308bbb0f93846c8",
+    "wire.py": "0e84353d48fdb93a2b43b4c84c55b32bdcb92fa70f6d7c74393488f435ec34c4"
+  },
+  "limits_seconds": {
+    "observation": 8,
+    "startup": 10,
+    "teardown": 5
+  },
+  "live_process_resolver_and_search_configuration_captured": false,
+  "platform": "linux/amd64",
+  "python_image": "docker.io/library/python@sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6",
+  "resolver_file": "nameserver 192.0.2.3\noptions ndots:1 timeout:2 attempts:1\n",
+  "resolver_selection": "Image-selected (no resolver implementation forced)",
+  "retained_first_hop_candidate": "169.254.25.10:53",
+  "retained_whisker_index_digest": "sha256:785ad4b727954d4fa6ec2129f3a7097c864a109717f027d6098ab0dad149c9a9",
+  "schema": "whisker-dns-lab-v1",
+  "source_revision": "9ba22d121388c205f2368cd25eb46c8fd0021318",
+  "trigger": "HTTPS GET https://192.0.2.2:8080/flows",
+  "wheel_sha256": {
+    "grpcio-1.76.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "61f69297cba3950a524f61c7c8ee12e55c486cb5f7db47ff9dcee33da6f0d3ae",
+    "typing_extensions-4.15.0-py3-none-any.whl": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  "whisker_image": "quay.io/calico/whisker-backend@sha256:d634dbcf4e8e00de92fea436a9becacd173359f449fe7d57f593918a495cfbe2"
+}
