@@ -3,63 +3,63 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.4.0",
-      "contentHash": "G0grrgJ37tRIwDOP8aOHy03ruc7YeUGz5sKCapNpdjKuMGm44dIsOBP3rEtaIZYL7ACuj8/fG9arB+V3WrWLdA=="
+      "version": "2.4.1",
+      "contentHash": "5a3At6DCYS/giOMuOtB/KVWbLthTJTNykJYtWjlqe+ch2FynuymLMWAb+mlGwuskbfZe3H44pUikaSrGCKPboQ=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.4.0",
-      "contentHash": "l+KE4eXq/61EgKH09MK23dr3yMZfDlmQ+xwY6x3bPTdih8ErGyk8G/vFe1TP5iOdy0zFGHSThhIYAhu4DHiAbw=="
+      "version": "2.4.1",
+      "contentHash": "wb2vxsalh2LKaksIpQGaLuDTKdbzHsOZ2LdKO8zLXFCsKLgDec+/CoK9chAezZKdmKy++MUXoJ1tCaPlPQkb6w=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
-      "version": "5.8.0",
-      "contentHash": "bZ+91trb9PTfYOn+gkR4lDhCudDTM7Og0lqLvJMeZogo7uNXVfNFJ2ov/5vZzn4P0JdxUhnvqezrlsb46vJd6w=="
+      "version": "6.0.0",
+      "contentHash": "e8L/ze3HQ+P87B9HpChPmy02K01x1uFutZNx5FxCfxpSoqBYXbqPLE+Rs0rribGnNjEwTdU49fB4/4IBoTQWzg=="
     },
     {
       "id": "Hexalith.EventStore.Aspire",
-      "version": "5.8.0",
-      "contentHash": "7+Dv+qi0qj5YwDiyZunq6nVtOe/5fl/SUOmv7W5eEyr3GSy868g1IlA+GJ/ZXmQx7zi9wwIqpgPQkfwvJVljug=="
+      "version": "6.0.0",
+      "contentHash": "nu5J4+5ZvEmoYQDAJG9I52OJwfjIMs099Bzn2e4JVxrVquBeGqsKPxLJGA4SFBNlguUHElMSrbAHgYE3OgIL6w=="
     },
     {
       "id": "Hexalith.EventStore.Client",
-      "version": "5.8.0",
-      "contentHash": "3UWroR4u/tlbR3UwKB6jk+4fXnMpFbsGIcLO3j4LeRrhZUtEfmJ9UA3b344m+/PSg+Opf9GWVixAUTi1QaQzQQ=="
+      "version": "6.0.0",
+      "contentHash": "heA+2GLZifdpYfPYjsnLgVzMDoZre4U4n32UtjoCzQObBeNId2B2FU7akROt7U5m01FwUrvBWXuY+1srTU5lkA=="
     },
     {
       "id": "Hexalith.EventStore.Contracts",
-      "version": "5.8.0",
-      "contentHash": "RYtyz2lTD0RHBsS6WfApASsuXYbB7uqmx94vzCne4WrMZmba4PGfoZaNmjZl1DOnnNWdY7uZDDKn1OJuBSl3HQ=="
+      "version": "6.0.0",
+      "contentHash": "mWncy65UWu4RXazoV5p5H9OlTq2l2ZZkY2Rgqv/k9f6SvoAO2Dj/s5MlflsjG0HTkFz5WBL7QAbDgBvSpatRgQ=="
     },
     {
       "id": "Hexalith.EventStore.DomainService",
-      "version": "5.8.0",
-      "contentHash": "C/Jk3/1IFpVkUNekyFHb3bz+VFwqIUkTHCfmoO9Z6YawOC6Nb1Ci6gZ0CEYZXNMEUD45p9/zqO0CLwZ/IH0wCA=="
+      "version": "6.0.0",
+      "contentHash": "wGqmlOQv5m4hJx9rqnKO92ThcipgoW6z3aUtgUzRPjcHq6MW31NuvX5q3+gvHMkn+L2CXVGItOt+ij8ISF7Qhg=="
     },
     {
       "id": "Hexalith.EventStore.Gateway",
-      "version": "5.8.0",
-      "contentHash": "E6zHHoBcClQAiH+uFMeP4u1OIJ0bBd9Ar4B+3ACz158Zm5WjgqNfIkw72jnud8JrALLzsTCbgcd6WIKApk2ROw=="
+      "version": "6.0.0",
+      "contentHash": "rFCgJdI1tUteuYKN4ycqQRtsUe3hpITiB2IshGuZ9V+JpcQwB+yVhT/23qx19ejlSGDwUclRY3tWqNqpAJSpVg=="
     },
     {
       "id": "Hexalith.EventStore.Server",
-      "version": "5.8.0",
-      "contentHash": "2kAF5HCJcxvNI1HJOeiUxx69eVUcT/Z58fNRMA7v7Gp5fvrywFhXr3ZXnIhpyZnew6ZiV4lOEHuB/KvqS1eg6w=="
+      "version": "6.0.0",
+      "contentHash": "+OZqti2LgVeAyP264/Ir5tM6Aoefj58vxzq4u2f21DjVBVj+9dDHROZy/kGyEH88n/CSqzVLVR74lBlS2fxMEg=="
     },
     {
       "id": "Hexalith.EventStore.ServiceDefaults",
-      "version": "5.8.0",
-      "contentHash": "hztS0eWq69imCGCFE+gHKYS7QRStjgoSZ51TEZo7TBctaYEHfF5K5t9tY2O8fhjA1nlG/VICyqQOQgX8SZVGQQ=="
+      "version": "6.0.0",
+      "contentHash": "Lv4vGLkfjzjWzO1vKRyaxbAm23Jfzy5TtaPt9uXVKUlbekRHyH9rOA3/ra4PN9K+A6j+gOn8knFXlcNDS50aPQ=="
     },
     {
       "id": "Hexalith.Folders.Contracts",
-      "version": "2.5.0",
-      "contentHash": "R1J7w3/GOU+AnSe2PXHxA1NDHM2fo0o8W31IYF92TH3JAHb4aV2vdyIjIs4DfCu7lG0O4svjeInBBCUSvtOpOQ=="
+      "version": "2.6.1",
+      "contentHash": "hDyY2zgJN/K/jBDt+8bIXeJu97j+TBWNBJEWnx1wfc+ba///RyMjS/PSlGweMP4nbXK722AMTXiPB8ghVg5YSA=="
     },
     {
       "id": "Hexalith.Folders.EventStoreExtensions",
-      "version": "2.5.0",
-      "contentHash": "TYqRsltBoH+/X3hpqp1gY8ahBwWie9UjgujisqBKGjrMb0m6Y6Gn6kloaHz4Mcjq3l9LGYlVyQMbRYK0rKAPRg=="
+      "version": "2.6.1",
+      "contentHash": "qkTmEWYrSHHTUrueTbNyRT0eprxHD3rwWgoD6oQX6Kzpag7QXJHQhuZ99ksDTVMCou24J7yDQzbY72FzBpAX5w=="
     },
     {
       "id": "Hexalith.McpCli.Abstractions",
