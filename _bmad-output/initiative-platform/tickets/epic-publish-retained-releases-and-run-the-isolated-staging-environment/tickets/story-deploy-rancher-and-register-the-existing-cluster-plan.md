@@ -19,7 +19,7 @@ context:
 
 # Story 4.28 Administrator approval packet
 
-**Disposition — network-policy equivalence and placement held.** The Administrator approved the packet and chose to disable Rancher local sign-in on 2026-12-04. That policy is not yet applied. The later exact [native discovery](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md) and [Calico follow-up](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-20261205t074752985310z/summary.md) were read-only. The Calico attempt stopped on declared API-server policy drift. Neither attempt authorizes additional reads or any mutation.
+**Disposition — network-policy equivalence and placement held.** The Administrator approved the packet and chose to disable Rancher local sign-in on 2026-12-04. That policy is not yet applied. The [native discovery](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md) and later [signed five-GET Calico investigation](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/summary.md) were read-only. The offline comparison found expected operator behavior that differs from the signed retirement baseline. The Administrator approved the Whisker DNS design for offline planning only. Local baseline acceptance and any operational release remain separate, pending decisions. No historical scope authorizes additional reads or mutations.
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
@@ -146,7 +146,7 @@ Prepared exact native discovery request `s428-native-20261205t072931z` for the A
 
 The Administrator signed the exact native scope. The [sanitized discovery result](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md) records 33 GETs with no writes, matching protected workloads, namespaces and PVCs, and native credential-free denial. Three historical Tigera-owned Kubernetes NetworkPolicies were absent. The signed 4.1 Calico postflight identifies corresponding system-tier policies, but the current replacement objects were outside that attempt's scope. Network-policy equivalence and placement stayed held.
 
-### Calico hold — retained four-GET scope and stop conditions
+### Calico hold — historical four-GET scope and stop conditions
 
 The scope below is historical. The authorized attempt stopped after the second GET, with no authority to resume from that point. The Administrator must review the reported drift and separately approve any forward investigation or remediation. The two unissued paths are not a remaining execution allowance.
 
@@ -165,10 +165,48 @@ For each policy require HTTP 200, the exact API version, kind, namespace, name a
 
 This checks declared configuration only. It does not show current packet-level enforcement or requalify application isolation. No Secret reads, lists, watches, SSH, traffic probes, policy changes, VM allocation, Rancher installation or registration. Placement, Story 4.28 acceptance, staging and G1 remain held.
 
+### Calico follow-up — Whisker DNS design approved offline, live qualification held
+
+Carry forward the [Administrator-approved offline Whisker DNS proposal](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/whisker-dns-proposal.md) unchanged. It proposes a Platform-owned `platform-whisker-dns` tier (order 90, default `Pass`) and the namespaced `platform-whisker-dns.whisker-to-nodelocal` policy in `calico-system`. The proposal allows only egress from `k8s-app=whisker` with service account `whisker` to `169.254.25.10/32` on UDP and TCP 53. Other traffic continues through existing policy. No Tigera-managed object is changed.
+
+| Question | What the retained evidence establishes | What still requires live proof |
+| --- | --- | --- |
+| Which resolver does Whisker use? | The captured Whisker Pod on `node1` uses `ClusterFirst` with no DNS override. The retained kubelet and DNS configuration point to `169.254.25.10`, and the host-networked `nodelocaldns` DaemonSet declares that address on UDP and TCP 53. This is the configured first hop, not a CoreDNS Pod destination. | The running Whisker container's effective resolver configuration and the destination its DNS traffic actually uses. |
+| Does Whisker get UDP and TCP 53? | The generated Whisker policy permits UDP 53 to selected DNS Pods, not an explicit Allow to the node-local address, and lacks TCP 53. The pinned operator looks for `node-local-dns`, not the captured `nodelocaldns`. NodeLocal DNS `force_tcp` controls upstream forwarding, not Whisker's own behavior. | From the Whisker workload, a normal UDP answer, a direct TCP answer, and a Whisker lookup that gets a truncated UDP reply and then completes over TCP to the same resolver. TCP success alone does not prove fallback. |
+| Would the proposed tier enforce only that exception? | In the captured configuration `calico-system` is at order 100 with default `Deny`. Calico supports an earlier custom tier with `Pass` for unmatched traffic. This is a rule-order assessment, not an enforcement result on the workload-to-host path. | Current name availability and applicable order, then dataplane evidence under a separately authorized rollout. Verify Whisker to Goldmane TCP 7443 still works and that another workload, address, or port gains no access. API admission alone is not proof. |
+
+Preserve the Calico API aggregation path (Service TCP 443 to backend TCP 5443). The all-source Pod ingress on TCP 443, 8080 and 10443 remains unaccepted. Goldmane's retained mount points to a ConfigMap captured with `emitFlows: false`. That is not live flow-emission proof and does not justify a Guardian allowance. Do not repair the expected missing owner reference on the DNS companion or change Dapr mTLS, invocation ACLs, or network policy.
+
+#### Unsigned Administrator review request — Whisker DNS pre-rollout validation only
+
+**2026-12-05 — TCP fallback not proven.** The [retained investigation](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/summary.md) did not observe Whisker's own client retrying a truncated UDP reply over TCP. Neither a direct TCP answer nor NodeLocal DNS's upstream `force_tcp` would prove that behavior.
+
+**Binding gate — unsigned and unexecuted.** The owner must supply both an existing, approved observation method for the Whisker backend and an existing cluster-internal DNS record that deterministically produces a truncated UDP reply for Whisker's own lookup. The method must correlate the `TC=1` reply with Whisker's TCP query and answer at the same resolver. Neither input has been supplied for binding. If both are supplied, finish binding the exact scope below offline and leave it unsigned for separate Administrator review. Do not bind a reduced request or substitute a test client's fallback.
+
+**Administrator decision — 2026-12-05.** The Administrator commissioned the [separate offline test-design proposal](../../../../../eng/cluster-management/RANCHER-WHISKER-DNS-TEST-DESIGN.md). The current validation request remains unsigned and unexecuted. This decision covers the proposal only, not implementation or execution. Neither the proposal nor offline scope binding authorizes cluster work, accepts a baseline, or releases any hold.
+
+Fresh evidence is indispensable to assess the running resolver and packet path before any rollout decision. The offline design does not need it. Request one bounded observation of the existing Whisker workload on the same downstream cluster, with no writes to cluster resources and no rollout. **This draft is not executable and grants no authority.**
+
+1. Make at most five sequential authenticated GETs on the direct CA-verified native API. Allow 10 seconds and 256 KiB per response, no query strings, retries, redirects, pagination or additional inventory. Stop before probing on incomplete results, changed matching rules or order, an occupied name, or any identity mismatch.
+
+   | Exact GET path in order | Required result |
+   | --- | --- |
+   | `/api/v1/namespaces/kube-system` | `200`, UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`. Verify before the other reads. |
+   | `/api/v1/namespaces/calico-system/pods/<bound-whisker-pod>` | `200`, exact bound UID and backend container identity, `node1`, `k8s-app=whisker`, service account `whisker`, `ClusterFirst` and no DNS override. |
+   | `/apis/projectcalico.org/v3/tiers` | `200`, complete tier order, `platform-whisker-dns` absent, and the proposed order 90 still ahead of the applicable `calico-system` tier at order 100 with default `Deny`. |
+   | `/apis/projectcalico.org/v3/namespaces/calico-system/networkpolicies/calico-system.whisker` | `200`, current Whisker rules match the retained rules. |
+   | `/apis/projectcalico.org/v3/namespaces/calico-system/networkpolicies/platform-whisker-dns.whisker-to-nodelocal` | `404 NotFound` for the exact proposed policy name. |
+
+2. Use at most one observation session in the existing Whisker backend container with an already available, approved method. Cap it at 30 seconds and 16 KiB of output, with 5 seconds per lookup. Read `/etc/resolv.conf` first and stop if the configured resolver does not match `169.254.25.10`. Permit one UDP-only lookup and one direct TCP lookup to `169.254.25.10:53` for a bound cluster-internal name, record type and expected answer. Permit one additional lookup through Whisker's own client only if an existing, bound cluster-internal test record can produce a deterministic truncated UDP response and the observation can correlate that response (`TC=1`) with the corresponding TCP query and answer at the same endpoint. Allow no other DNS target, query name, or retries besides that fallback. If the client, tooling or truncation stimulus is unavailable, record the affected check as not proven. Do not inject a container, copy tools, grant access, change DNS or policy, or substitute a test client's fallback for Whisker's. Record response, timeout, or inconclusive separately for each check. A timeout does not identify the blocking rule.
+
+Before seeking a detached signature, bind the exact Pod name, UID, container and image identity, API origin/TLS/CA and principal, ordered request paths, operator, exact observation command, tools and probe inputs by digest, UTC window, and new encrypted owner-only receipt destination with independent readback. Stop on mismatch or unreadable receipts. No broad discovery or replay of historical scopes. A result would describe only the current path. It would not establish enforcement of the unapplied proposal, authorize a change, accept a baseline, or lift equivalence, remediation, placement, VM allocation, Rancher installation or registration, staging, or G1 holds.
+
 ## Plan Change Log
 
 - **2026-12-05 repository verification.** The operator handoffs now reflect the Calico stop, actual Kubernetes hops, retained authority objects and approved local sign-in decision. Both predecessor signatures and checksum ledgers verified, local links resolved, and all 325 cluster-management tests passed. No live requests were made during this verification. Story acceptance still requires the Administrator's forward decision and live qualification.
 - **2026-12-05 Calico follow-up — held.** The Administrator approved the four-GET scope. The [attempt result](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-20261205t074752985310z/summary.md) records two GETs, verified cluster identity and API-server replacement presence, and a stop on additional declared ingress ports. Goldmane and Whisker were not read. No policy change, placement release or Rancher work followed.
+- **2026-12-05 signed five-GET investigation and offline assessment — held.** The separate [evidence and decision brief](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/summary.md) covers the API-server, Goldmane and Whisker policy differences. The absence of a controller owner reference on the DNS companion is expected, not a defect to fix. The rule differences match the pinned operator but are not an accepted local baseline, and live enforcement was not tested. That assessment requested no new live work.
+- **2026-12-05 offline follow-up — held.** The [port and peer review](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/port-and-peer-review.md) distinguishes the required Calico aggregation path from the broader policy Allow, flags Goldmane's Guardian push setting for retained evidence review, and keeps Whisker DNS fallback separate from Dapr network access. The Administrator approved the Whisker DNS design offline. The pre-rollout validation request above is unsigned and unexecuted. No local baseline acceptance or live change followed.
 
 ## Review Triage Log
 
