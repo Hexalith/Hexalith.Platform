@@ -81,3 +81,42 @@ isolation, current-attempt reads at every retry and atomic guarded commit,
 authority fencing, idempotency, and all operator reopening gates. The wire
 metadata and offline contexts implement none of those controls. This directory
 does not integrate with release records or publication workflows.
+
+## Recovery point recorder and guards
+
+[Recovery point v1](../../docs/contracts/recovery-point-v1.md) defines a
+separate metadata format that reuses the hook cut shape. The provider-neutral
+`recovery_point.py` Python API records a verified cut, gates the first mutation
+of an approved retained-data attempt and prunes through a trusted reference
+authority. It is not a backup job, CLI, runtime integration or restore executor.
+
+Adapters must independently resolve the cut, authorized inventory and typed
+owner proofs. The artifact adapter must validate complete native or allowlisted
+chains and stream exact immutable off-site versions. Independent custody must
+verify decryptability and key-backup coverage without exporting any key material.
+Key lineage, current surviving tombstones and the ratified policy and durable
+Keycloak frontier must come from their current authorities, not restored state
+or submitted claims.
+
+The point store is create-only and must coordinate complete dependency
+registration and strong exact readback. The executor must coordinate the live
+attempt holder, epoch and first-mutation state with a durable reference and the
+actual effect. Pruning must read the authoritative, complete retained graph and
+references, then compare and exclude the exact versions at deletion under the
+same authority. A snapshot check followed by an unguarded write or delete is
+insufficient. These protocols express provider obligations, not established
+hosting or provider qualification.
+
+Reproduce the synthetic refusal matrix and existing hook tests in a disposable
+environment from the repository root:
+
+```bash
+run-with-temp bash -c 'UV_PROJECT_ENVIRONMENT="$TMPDIR/recovery-contract-venv" uv run --locked --project eng/recovery-contract python -B -m unittest discover -s eng/recovery-contract -p "test_*.py"'
+git diff --check
+```
+
+The synthetic suite covers an exact cut and its proof bindings, tampered or
+missing chains, independent custody, lineage and erasure, lag and immutable
+readback, pre-lock and cross-attempt refusal, first-effect races, shared
+ancestors and concurrent pin/delete safety. None of these tests enables
+production use or supplies the operational or owner evidence needed to do so.
