@@ -1,0 +1,30 @@
+{
+  "scope": "Builds publication verification for Story 10.1; no Platform adoption or staging enrollment claim.",
+  "tag": "v6.14.0",
+  "releaseUrl": "https://github.com/Hexalith/Hexalith.Builds/releases/tag/v6.14.0",
+  "releasedRevision": "aca07ff3007d4ec06b76112c871b5b9fb3085dc5",
+  "publishedAt": "2026-12-05T12:26:05Z",
+  "exactSourceCI": 47515708230,
+  "releaseRun": 47517441954,
+  "publicationAssetSha256": "sha256:6f04514b4684e3bf3da159b27263619fadf060b3992bb49003468ad5726378c7",
+  "foldersCatalogVersion": "2.6.1",
+  "foldersOwnerDeclaration": {
+    "repository": "Hexalith.Folders",
+    "version": "2.6.1",
+    "commit": "16a73a080c64ea6d72bd1e07e8003ab51907e4c9",
+    "source": "module/hexalith.module-manifest.v2.json",
+    "sha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
+  },
+  "packages": [
+    {
+      "id": "Hexalith.Builds.Module.Cli",
+      "archiveSha256": "fbcc623af06a159eec99893e06f7f6dff6e81b3e0294c0a0bdbfb382c382d1ce",
+      "signatureVerified": true
+    },
+    {
+      "id": "Hexalith.Builds.Evidence.Cli",
+      "archiveSha256": "08d331a2deedaa398cc53c3a7fae5715d145eecee2a494efdcb925fba7b5a707",
+      "signatureVerified": true
+    }
+  ]
+}
