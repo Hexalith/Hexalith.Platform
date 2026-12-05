@@ -6,10 +6,11 @@
       "project": "tests/Hexalith.Platform.Composition.Tests/Hexalith.Platform.Composition.Tests.csproj",
       "filter": "-class",
       "selectors": [
-        "Hexalith.Platform.Composition.Tests.PlatformMemoriesContainerTransportTests"
+        "Hexalith.Platform.Composition.Tests.PlatformMemoriesContainerTransportTests",
+        "Hexalith.Platform.Composition.Tests.PlatformProjectsNativeRealmTests"
       ],
-      "requiredCount": 1,
-      "purpose": "generated-container-sidecar-transport-component-no-image-admission",
+      "requiredCount": 2,
+      "purpose": "generated-realm-selection-and-container-sidecar-transport-no-image-admission",
       "collector": "current"
     },
     {
