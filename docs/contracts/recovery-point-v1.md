@@ -5,8 +5,10 @@ recovery set. It is not a successful backup job, a snapshot, proof of a later
 restore, or authorization to mutate or reopen production. This contract does not
 change the [recovery hook wire contract](recovery-hook-v1.md). The reference
 [recorder and guards](../../eng/recovery-contract/recovery_point.py) have only
-synthetic adapters. Do not enable them in production until stories 8.4–8.6 supply
-and qualify the inventory, chains and independent custody, the Keycloak lag
+synthetic adapters. The [inventory intake](recovery-inventory-v1.md) defines the
+verified projection and the currently unqualified production handoff.
+Do not enable the recorder in production until the inventory, chains and
+independent custody from stories 8.4–8.6 are qualified, the Keycloak lag
 policy and durable export evidence are available, and the executor, point store
 and reference authorities are connected and qualified.
 
@@ -26,9 +28,10 @@ unavailable authority refuses the point. In particular:
   descriptor and every required backup unit. It picks the native or
   owner-allowlisted file-and-metadata protocol for each unit, its expected
   owner and independent custodian, the tenant-key backup unit and the
-  authorities for key references and current tombstones. An authenticated
-  inventory must cover dependencies such as Keycloak and OpenBao independently
-  of what a backup run reports.
+  authorities for key references and current tombstones. Use the exact-cut
+  projection from [recovery inventory v1](recovery-inventory-v1.md#evidence-lookup-and-recorder-handoff),
+  including independent census, survival/restore and fence/custody evidence.
+  Never derive required membership from what a backup run reports.
 - Match the proposal exactly to the required position descriptors and unit IDs.
   Apply the recovery hook's cut shape, all three classes, mandatory EventStore
   and Memories positions and unique position IDs and typed scopes. Each owner

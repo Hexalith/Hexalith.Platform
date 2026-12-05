@@ -82,6 +82,26 @@ authority fencing, idempotency, and all operator reopening gates. The wire
 metadata and offline contexts implement none of those controls. This directory
 does not integrate with release records or publication workflows.
 
+## Recovery inventory intake
+
+[Recovery inventory v1](../../docs/contracts/recovery-inventory-v1.md) defines
+the release-bound census and exact-cut handoff. The `recovery_inventory.py`
+Python API verifies a submission against independently supplied Administrator
+deployment and owner evidence before producing an `Inventory` for the
+recorder's `CutAuthority.inventory`. An inventory scope is not a cut position,
+and surviving authorities are fenced outside backup units. No hosted adapter
+is connected and there is no inventory CLI or new hook or point wire format.
+
+The [production evidence handoff](../../docs/contracts/recovery-inventory-v1.md#current-production-handoff--unqualified)
+lists the missing owner and Administrator evidence. Do not derive deployed
+membership from composition snapshots, historical restores, synthetic examples
+or the backup proposal. The production inventory is unqualified.
+
+The disposable conformance command below also runs the inventory refusal matrix
+and synthetic recorder handoff. It covers shared dependencies omitted from
+both the submission and proposal, distinct Rancher recovery scopes, independent
+management custody, and rejected mixed or unproven backup coverage.
+
 ## Recovery point recorder and guards
 
 [Recovery point v1](../../docs/contracts/recovery-point-v1.md) defines a
