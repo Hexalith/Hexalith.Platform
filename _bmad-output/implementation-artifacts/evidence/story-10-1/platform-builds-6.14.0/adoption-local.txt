@@ -1,0 +1,18 @@
+Platform base b38f5b98330f6c8203f32ea54fba2f2da782934c
+{"id": "Hexalith.Builds.Module.Cli", "version": "6.14.0", "contentHash": "5DBYPLOS97PO8VZGJJ7PjuK66/YG7KqOYaSQiRV8FHE1UuvYhix/2WNH5YjaBEu9OmYWaSeFdSVQe+9B/LIkLg=="}
+Platform file AppHost SDK, mapped EventStore hosting references and Dapr pins match Builds.
+⧗   --- input ---
+build(deps): pin Hexalith.Builds v6.14.0
+✔   found 0 problems, 0 warnings
+Platform pin commit 2ab703603ff13f782f076ad6c44a1764a0f4612a
+⧗   --- input ---
+build(deps): refresh the Platform tuple locks
+✔   found 0 problems, 0 warnings
+Platform candidate a1cbd8b76ddce87c9decd268e9f59782ac955dc4
+Published review branch (not main).
+Direct owner checkouts initialized without recursion.
+tuple-audit failed
+file-apphost passed
+sdk-gates passed
+catalog-builder passed
+owner-package-reader passed

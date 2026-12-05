@@ -1,0 +1,363 @@
+{
+  "documentType": "Platform 4.17 Phase B approval manifest draft (not an execution input or EventStore receipt)",
+  "status": "BLOCKED_NOT_FOR_EXECUTION",
+  "scopeConfirmedByRequester": true,
+  "executionAuthorized": false,
+  "scope": {
+    "approvalText": "Authorize one manual, non-promoting, Kafka-only Phase B rehearsal on the exact signed self-hosted Kubernetes target. Use only its listed namespace, data and restore targets, principals, execution window, immutable inputs and reviewed operations. Use synthetic data only. Retain sanitized evidence and remove only attempt-owned resources as listed in the signed cleanup scope.",
+    "attemptLimit": 1,
+    "retryOrRerunAuthorized": false,
+    "onMismatch": "Refuse before mutation. If an observed result or ownership check fails, stop, preserve evidence and use only already approved recovery or cleanup. Do not retry or move to an alternate target.",
+    "excluded": [
+      "Phase A dispatch or rerun",
+      "unlisted namespace or shared-infrastructure changes",
+      "production data or access",
+      "broker selection",
+      "profile publication",
+      "staging admission",
+      "production promotion"
+    ]
+  },
+  "historicalTargetCandidateNotAuthorized": {
+    "context": "jpiquot@local",
+    "apiServer": "https://192.168.1.30:6443",
+    "clusterId": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "applicationNamespace": "hexalith-staging",
+    "dataNamespace": "hexalith-staging-data",
+    "namespaceObservation": "Both planned namespaces were absent at the cited 4.14 observation. Later read-only 4.28 native discovery verified the expected cluster at Kubernetes v1.36.7 but did not accept Story 4.28 or authorize Phase B.",
+    "evidenceRefs": [
+      "eng/staging-foundation/APPROVAL-PACKAGE.md",
+      "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md"
+    ]
+  },
+  "target": {
+    "owner": "Cluster Administrator and Platform 4.14",
+    "context": null,
+    "apiServer": null,
+    "apiCaSha256": null,
+    "clusterId": null,
+    "nodeInventoryEvidenceRef": null,
+    "targetObservationRef": null,
+    "namespace": null,
+    "namespaceUidOrApprovedCreation": null,
+    "dataNamespaceAndScope": null,
+    "restoreTargetAndScope": null,
+    "principalsAndEffectivePermissionEvidenceRef": null
+  },
+  "executionBundle": {
+    "owner": "Platform 4.17, with EventStore 3.21 and Builds",
+    "attemptId": null,
+    "windowUtc": null,
+    "deadline": null,
+    "immutableRunnerRef": null,
+    "runnerSha256": null,
+    "platformCommit": null,
+    "eventStoreCommit": null,
+    "ownerSourceAndPackageInventoryRef": null,
+    "composedWorkloadImage": null,
+    "supportingImages": null,
+    "buildsAndSdkReadbackRef": null,
+    "renderedChartAndManifestIndex": null,
+    "orderedOperationAndFaultListRef": null,
+    "cleanupInventoryAndRulesRef": null,
+    "sanitizedEvidenceDestination": null,
+    "sourceRule": "Workload commits are Phase B subjects and must be frozen explicitly. Do not substitute current main, the Phase A commits or the separate verifier commit for a reviewed Phase B source/image binding."
+  },
+  "phaseA": {
+    "profileId": "kafka-only-1.19.2-v2",
+    "profilePath": "deploy/dapr/qualification/runtime-lock-1.19.2-kafka-only-v2.json",
+    "profileSha256": "36c4c5b157e7931cba494ad2bf9b36b4b5a2ef2210d495aa58c1a435959c4265",
+    "runId": 46700491285,
+    "jobId": 142832335572,
+    "tag": "qualification/kafka-phase-a/attempt-2-f61055a6",
+    "platformCommit": "f61055a69cdbfa49bd6653d873256c7b22de1bca",
+    "eventStoreCommit": "d118c1f86b53b1bc723fcecb7107335b993f5951",
+    "platformConfigSha256": "f715a06e23a79d43f6819bf65d11a68703a03ea0ca75befcb9b99573d32b7fca",
+    "artifactId": 15515797311,
+    "artifactName": "platform-kafka-phase-a-46700491285-1",
+    "artifactZipSha256": "a493bb4c1b1363b4ce6d1ca6fc200552ebb6ace656584db5fc9c822b9e6d29f8",
+    "technicalStdoutSha256": "e618bbfc7071fb917f28dc34ac2e004ac8ad4571c2e8d4114766ee894799c2de",
+    "authorityStdoutSha256": "a03a64c636f11983070c15c80f8e47c6ca725f5559cdd659b3ab41b389801163",
+    "passedVectors": 12,
+    "totalVectors": 12
+  },
+  "phaseARetainedVerification": {
+    "githubAttempt": 1,
+    "diagnosticVersion": 3,
+    "configurationPath": "docs/implementation/story-4-17-kafka-phase-a.json",
+    "workflowPath": ".github/workflows/broker-candidate-qualification.yml",
+    "workflowSha256": "e52c6829aa3304d89031d472cf6fcc89daa6be93d91565ef3821f1863b1e942e",
+    "retainedExitsIntegrityTechnicalAuthority": [
+      0,
+      0,
+      1
+    ],
+    "cleanupCredited": true
+  },
+  "runtime": {
+    "version": "1.19.2",
+    "minimum": "1.18.3",
+    "componentsVersion": "1.19.2",
+    "cliVersion": "1.19.1",
+    "sdkVersion": "1.19.1",
+    "kafkaVersion": "4.3.1",
+    "chart": {
+      "version": "1.19.2",
+      "appVersion": "1.19.2",
+      "sha256": "3c0e68d61dccf6dc30bf153cb7bd47b50dbe5f8cb889ec2d72b2ec38fa725efa"
+    },
+    "images": {
+      "daprd": "ghcr.io/dapr/daprd@sha256:7839fbb66d4be24ec52e347bec2dca66a91bef3079d8c8d57676f6d3ef92654f",
+      "operator": "ghcr.io/dapr/operator@sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+      "injector": "ghcr.io/dapr/injector@sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+      "sentry": "ghcr.io/dapr/sentry@sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7",
+      "placement": "ghcr.io/dapr/placement@sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+      "scheduler": "ghcr.io/dapr/scheduler@sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0",
+      "kafka": "docker.io/apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837"
+    }
+  },
+  "runtimeProvenance": {
+    "daprAndCliSources": [
+      {
+        "repository": "dapr/dapr",
+        "tag": "v1.19.2",
+        "commit": "66efc169ba72dca18ab73394c98381d68cda88f0"
+      },
+      {
+        "repository": "dapr/components-contrib",
+        "tag": "v1.19.2",
+        "commit": "ab395ab88023febfb824de46d474c6d299e74fb1"
+      },
+      {
+        "repository": "dapr/cli",
+        "tag": "v1.19.1",
+        "commit": "e6263a6e5e6aa63b73ae24ea76a685d074c21d96"
+      }
+    ],
+    "dotnetSdk": {
+      "version": "1.19.1",
+      "repository": "dapr/dotnet-sdk",
+      "commit": "70499eb50a5d24dd2511263feec23dac14077fc3"
+    },
+    "linuxAmd64DigestByImage": {
+      "daprd": "sha256:7be54fc884cc1f8704916cadfc6a4a014ae8e82bfd19f700a87294565b8a532b",
+      "operator": "sha256:68246e116b1578779ca2b14439b777574853396a681a2d2bcc5486af099ea81a",
+      "injector": "sha256:ef16117d74cea0c2bdab37a4f540e32485eddf6661422b88cbcea478277c3e25",
+      "sentry": "sha256:b518793fab70f8fce10cc36a87aacd383afe2b886aaf7c324d8b8e6434e9bf62",
+      "placement": "sha256:6a549b5e6e1d05b8b624c8cd978a005176ba578ac694ba86b68beaec36a59766",
+      "scheduler": "sha256:b1e03ea5c86c70dec5127773f5e404fa61584ef2e1cd654cfa27f5197a494663",
+      "kafka": "sha256:ccd1314e47ec76909e01f86308b4dcf2064f19f7c89759234322314b0e319e26"
+    },
+    "readbackRule": "Record architecture and live pod imageIDs, and reconcile each deployed image to the accepted index and locked platform child. The receipt carries the v2 index references. A tag is not proof."
+  },
+  "builds": {
+    "version": "6.12.2",
+    "tag": "v6.12.2",
+    "commit": "9ebef3185051adc0dc0c0393e9c33998f048d712",
+    "publicationPath": "deploy/dapr/qualification/public-identities/builds-v6.12.2/hexalith-package-publication.v1.json",
+    "publicationSha256": "d007b6dd2cdfa6885ab45642bb1eb9cb8252cd1f374604b04d1c841ef5d27dac",
+    "artifactDigest": "sha256:870318053c1a8c5c2dbdf548cfb131b222fd22b056ace7f7b4cb37cb13818cd2",
+    "cliArchiveSha256": "2e02e6b483701c9f4ad31d721f81b10ef4f763d207a0b3351f6cc85e7eed13c9"
+  },
+  "story45": {
+    "helmLockPath": "eng/helm-qualification/dapr-1.19.2.json",
+    "helmLockSha256": "4d245c228e0cab47e5f0df22bd1746daa83a0c8c79dbe802345dc26565981087",
+    "helmQualificationRecordSha256": "a8a65dec91542830255ba2a650716b728e3b797295c1c3cd04b75d236aef8c3a"
+  },
+  "story45Provenance": {
+    "recordPath": "_bmad-output/implementation-artifacts/evidence/4-5/dapr-1.19.2-approved-graph-20261123T101709Z/qualification.json",
+    "historicalBuildsTag": "v6.6.2",
+    "rule": "Preserve the 4.5 lock and record unchanged. Show parity for the approved Phase B Builds v6.12.2 tool and SDK. The 4.5 record is not live staging evidence."
+  },
+  "foundations": {
+    "story414": {
+      "owner": "Platform 4.14 and Cluster Administrator",
+      "acceptedEvidenceRef": null,
+      "required": [
+        "named namespaces with enforced Pod Security",
+        "effective least-privilege RBAC",
+        "quotas",
+        "encrypted staging storage and isolation",
+        "verified DNS and CNI enforcement"
+      ],
+      "ownerInputRefs": [
+        "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+        "eng/staging-foundation/MISSING-INPUTS.md"
+      ],
+      "clusterPrerequisitesNote": "The current staging sequence credits 4.1, 4.2, 4.3 and 4.27. Accepted 4.28 is the remaining story predecessor. Live 4.14 evidence is still required."
+    },
+    "story415": {
+      "owner": "Platform 4.15, Cluster Administrator, network and custody owners",
+      "acceptedEvidenceRef": null,
+      "openBao": {
+        "version": null,
+        "image": null
+      },
+      "restoreAndSnapshotApprovalRef": null,
+      "required": [
+        "OpenBao >= 2.7.1, or 2.6.x >= 2.6.4, with a distinct immutable image digest from Phase A OpenBao 2.6.2, Dapr, Kafka and workload images",
+        "separate tenant-key store",
+        "native TLS",
+        "per-app grants and required generations",
+        "rotation with pod restart and revocation",
+        "backup and custody separation",
+        "isolated restore"
+      ],
+      "ownerInputRefs": [
+        "eng/staging-secrets/APPROVAL-PACKAGE.md",
+        "eng/staging-secrets/MISSING-INPUTS.md"
+      ]
+    }
+  },
+  "story416": {
+    "path": "path-c1",
+    "exceptionId": "postgresql-append-write-once-trigger",
+    "actorStateType": "state.postgresql",
+    "actorStateVersion": "v1",
+    "runtimeVersion": "1.19.2",
+    "sdkVersion": "1.19.1",
+    "appendProtectionStatus": "pending-separate-proof",
+    "triggerDigest": null
+  },
+  "stagingEnvelope": {
+    "owner": "Platform 4.16",
+    "acceptedEnvelopeRef": null,
+    "acceptedEnvelopeSha256": null,
+    "required": [
+      "bind 4.5 lock and qualification record",
+      "live chart, CRDs, imageIDs, embedded components and staging-specific values",
+      "staging trust domain, mTLS and deny-by-default invocation",
+      "component scopes, workflow access policies, HotReload off and restricted sidecars",
+      "policy-only and HTTPEndpoint-only updates with all consuming sidecars restarted before readiness",
+      "state.postgresql/v1, not SQLite"
+    ],
+    "pathC1Rule": "Pending separate append proof is allowed in the receipt with null triggerDigest. Change to verified only with independently evidenced trigger digest. Neither status substitutes for a live accepted staging envelope."
+  },
+  "subscriptions": {
+    "owner": "Platform Composition with declaration owners",
+    "rendererSourceRef": null,
+    "ownerDeclarationDigestInventoryRef": null,
+    "renderedSubscriptionSetRef": null,
+    "renderedSubscriptionSetSha256": null,
+    "matchLiveBy": [
+      "app scope",
+      "topic",
+      "bound Kafka pubsub component",
+      "delivery route",
+      "dead-letter policy"
+    ],
+    "rule": "Render and account for every hosted declared topic, with no missing or extra bindings. Do not use the 4.5 reference graph as Phase B runtime proof."
+  },
+  "receiptPlan": {
+    "schema": "hexalith.eventstore.dapr-phase-b-rehearsal-receipt.v1",
+    "schemaVersion": 1,
+    "purpose": "non-authorizing-phase-b-kubernetes-rehearsal",
+    "target": "self-hosted-kubernetes",
+    "executionStage": "phase-b-staging-kubernetes-rehearsal",
+    "broker": "kafka",
+    "productionEligible": false,
+    "selectedBroker": null,
+    "exactReceiptKeys": [
+      "schema",
+      "schemaVersion",
+      "purpose",
+      "target",
+      "executionStage",
+      "productionEligible",
+      "selectedBroker",
+      "broker",
+      "capturedAt",
+      "rehearsal",
+      "phaseA",
+      "runtime",
+      "builds",
+      "story45",
+      "story416",
+      "kubernetesChecks",
+      "vectors"
+    ],
+    "requiredRehearsalKeys": [
+      "clusterId",
+      "namespace",
+      "platformCommit",
+      "eventStoreCommit",
+      "composedWorkloadImage",
+      "actorStateBackend",
+      "openBao"
+    ],
+    "kubernetesCheckNames": [
+      "admissionAndSidecarInjection",
+      "mtlsAndTrustDomain",
+      "dnsAndNativeTls",
+      "openBaoGrantsAndGenerations",
+      "topicCatalogAndDlq",
+      "durableStorageRestart",
+      "schedulerAndPlacement",
+      "isolatedRestore",
+      "declarationDerivedSubscriptions"
+    ],
+    "vectorNames": [
+      "cold-cert-revocation",
+      "at-least-once-delivery",
+      "message-identity",
+      "deduplication",
+      "dead-letter-capture",
+      "delivery-retention",
+      "backlog-recovery"
+    ],
+    "checkAndVectorKeysExceptColdCertificate": [
+      "result",
+      "evidenceSha256"
+    ],
+    "coldCertificateVectorKeys": [
+      "result",
+      "evidenceSha256",
+      "oldCertSha256",
+      "newCertSha256",
+      "oldCertRejected",
+      "staleEffects"
+    ],
+    "coldCertificateEvidence": "After revocation, open a fresh connection with the old certificate. Show an attributable rejection and zero persisted stale effects. Retain a fresh new-certificate positive control, distinct public certificate hashes, oldCertRejected true and staleEffects 0. Phase A live-publisher ACL denial is not PKI revocation.",
+    "evidenceRule": "Retain the hash-addressed, sanitized underlying observations, exact target and sources, attempt manifest and cleanup. No secrets or private keys. If interrupted, retain available evidence and the stop reason without inventing results or crediting a pass."
+  },
+  "intake": {
+    "owner": "EventStore 3.21",
+    "verifierCommit": "9bea88401c01caa5a0e8a6c84b656eba7a187356",
+    "sourceFileSha256": {
+      "tools/validate-dapr-phase-b-rehearsal.py": "3520f8d752549e56b6920e24a367800540536e0d4111bf81ef78d809ffeccbc5",
+      "tools/dapr_phase_b_rehearsal.py": "9470b7e68d3f981d3e5f1651efbb939e773a3afd8aa11403a4b2f4a558520c61"
+    },
+    "offlineInvocation": "python3 -B tools/validate-dapr-phase-b-rehearsal.py <receipt.json>",
+    "passingModesAndExits": {
+      "--allow-failures": 0,
+      "default": 0,
+      "--require-production-authority": 1
+    },
+    "passRequires": {
+      "kubernetesChecks": 9,
+      "vectors": 7,
+      "integrity": "PASS",
+      "technicalQualification": "PASS",
+      "productionEligibility": "FAIL",
+      "selectedBroker": null
+    },
+    "invalidReceiptExit": 2,
+    "independentReview": "Reconcile observed cluster, source and image identities and evidence bytes against the signed manifest. Retain canonical stdout, stderr, exit statuses and receipt SHA-256. --allow-failures gives integrity credit only. Receipt verification alone does not authenticate live observations.",
+    "unaffectedGates": [
+      "AD-26 ratification",
+      "4.16 Path C1 append/conflict protection",
+      "7.22 restore posture",
+      "5.7/3.19 handoffs",
+      "4.9 profile selection and acceptance",
+      "staging admission",
+      "production promotion"
+    ]
+  },
+  "exactAttemptApproval": {
+    "owner": "Cluster Administrator and authorized Platform owner",
+    "signedInputSha256": null,
+    "detachedSignatureRef": null,
+    "signerIdentityRef": null,
+    "completionRule": "Replace unresolved fields with independently supported values, verify all prerequisites and have the owner sign the immutable final attempt input. This draft and the requester scope confirmation authorize no live operation."
+  }
+}

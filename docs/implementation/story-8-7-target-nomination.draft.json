@@ -1,0 +1,112 @@
+{
+  "document": "EventStore Story 8.7 single target nomination and evidence plan",
+  "status": "TARGET_NOMINATED_NOT_FOR_EXECUTION",
+  "scope": "Planning and read-only inventory. Nomination and planning approval are not accepted installation evidence or authorization to create, test, deploy, enable, or restore anything.",
+  "nominationDecision": {
+    "owner": "Platform deployment/Operations owner (requester)",
+    "confirmedOn": "2026-12-05",
+    "source": "Interactive project owner: je confirme",
+    "subject": "The single non-production EventStore 8.7 rehearsal target described in this record, including the cluster, PF-02 shared keyspace, KEK profile, serving fleet, and isolated restore boundary.",
+    "executionAuthorized": false
+  },
+  "cluster": {
+    "observedUtc": "2026-12-05T12:42:47Z",
+    "context": "jpiquot@local",
+    "apiServer": "https://192.168.1.30:6443",
+    "kubeSystemNamespaceUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "configuredCaBundleSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "kubernetesVersion": "v1.36.7",
+    "observedNode": "node1 (amd64)",
+    "nominatedApplicationNamespace": "hexalith-staging",
+    "nominatedDataNamespace": "hexalith-staging-data",
+    "nominatedRestoreNamespace": "hexalith-staging-pp87-restore",
+    "namespaceObservation": "None of the three nominated namespaces was present. The first two names come from Platform's staging foundation plan, not an accepted live staging installation. No namespace UID was observed for any nominated namespace."
+  },
+  "runtime": {
+    "candidate": {
+      "runtimeAndControlPlane": "1.19.2",
+      "embeddedComponentsContrib": "1.19.2",
+      "daprCli": "1.19.1",
+      "daprDotNetSdk": "1.19.1",
+      "platformHelmLock": "eng/helm-qualification/dapr-1.19.2.json",
+      "platformHelmLockSha256": "4d245c228e0cab47e5f0df22bd1746daa83a0c8c79dbe802345dc26565981087",
+      "eventStoreRuntimeLock": "references/Hexalith.EventStore/deploy/dapr/qualification/runtime-lock-1.19.2.json",
+      "eventStoreRuntimeLockSha256": "c6d02b1f73a733a5bae6c23789ea99138579b3c7c797ff80dc738a72c0ec8d21"
+    },
+    "observedDaprSystemPodImageIndexDigests": {
+      "operator": "sha256:3f4ea473731716942d53270a9c4351b32e73a0a717b0328831bf114f7929b17f",
+      "injector": "sha256:ebdd4e6ff248b7e936553653df2448a4fd8011d5e61916324fb0ac657c6395d5",
+      "sentry": "sha256:3d93c1bf742b52909926d73417fe4651028ab8d9293cda78e1f671f6e018dbd7",
+      "placement": "sha256:3c687e9526394bf708a8f8eb5dbb71376110bafb552250172eb5c018947017e8",
+      "scheduler": "sha256:e6f7319295425161dd23678a6014c9eb74326fee826baa5a21c431525cbb4bf0"
+    },
+    "observationLimit": "Pod image IDs match the five index digests in the Platform lock. This does not read back the chart, platform-specific manifest digests, loaded staging configuration, target daprd, or resolved SDK/Builds closure. The only observed EventStore pod is the EXT-SECRETS-1 installation, with daprd 1.18.1 and state.redis/v1. Exclude it from 8.7.",
+    "cryptoApprovalDecisionOwedBy": "EventStore owner and Security",
+    "cryptoApprovalDecisionOwed": "Revision 4 approved Dapr.Client and Dapr.Protos 1.19.1 on runtime 1.19.1 with embedded components-contrib 1.19.0. Approve an exact digest-bound crypto subject for runtime/contrib 1.19.2 and qualify it on the target before Server admission. Keep prior authority and records intact. No implicit restamping or migration."
+  },
+  "targetReceipts": {
+    "pf02": {
+      "accountable": "Platform deployment/Operations nominate and supply the installation. EventStore 8.7 and Operations accept the target receipt.",
+      "nominated": {
+        "componentNamespace": "hexalith-staging",
+        "componentName": "eventstore-pp87-state",
+        "type": "state.postgresql",
+        "version": "v2",
+        "keyPrefix": "name",
+        "databaseNamespace": "hexalith-staging-data",
+        "dedicatedDatabase": "eventstore_pp87",
+        "componentAppScopes": ["eventstore", "eventstore-pp87-state-peer"]
+      },
+      "observed": "No EventStore PostgreSQL v2 component was listed. The existing PostgreSQL v2 component is access-telemetry-store, scoped to Memories telemetry. The existing EventStore Redis component is scoped to the EXT-SECRETS-1 installation. Neither is the shared PF-02 store.",
+      "receiptOwed": "Bind exact loaded component/configuration digest, physical PostgreSQL target, immutable image, schema/partition, roles, scopes and shared namespace. The name-derived prefix must be common to both app IDs and must not silently default to appid.",
+      "reuse": "8.5 isolated 1.18.7 lifecycle/PostgreSQL v2 and 8.7 isolated 1.19.1 two-app fixture, including same bytes and ETags, companion writes and stale rollback.",
+      "targetProof": "Strong cross-app reads, shared ETags, conditional create and delete, CAS, TTL, and persisted atomic commit/rollback for catalog, authority, lease, key and index records through both app scopes. Pin the passing profile before readiness."
+    },
+    "kekCustody": {
+      "accountable": "Platform custody and deployment owners. EventStore owner and Security accept the exact crypto subject.",
+      "nominated": {
+        "profile": "DaprKubernetesCrypto",
+        "componentNamespace": "hexalith-staging",
+        "componentName": "eventstore-pp87-crypto",
+        "type": "crypto.dapr.kubernetes.secrets",
+        "version": "v1",
+        "defaultNamespace": "unset",
+        "keySecretNamespace": "hexalith-staging-data",
+        "componentAppScopes": ["eventstore"],
+        "keyPolicy": "Dedicated immutable versioned RSA-3072 software KEK Secrets. One explicit namespace/secretName/dataKey address per version, without a mutable alias. The PF-02 peer receives no crypto scope."
+      },
+      "observed": "No stock Kubernetes cryptography Dapr Component was listed. EXT-SECRETS-1 and ordinary OpenBao are separate custody profiles.",
+      "receiptOwed": "Name the exact current and retained addresses and the workload and provisioner identities. Bind component configuration, scoped RBAC, API-token policy, encryption-at-rest and backup isolation/retention. Include references only, never key bytes or tokens.",
+      "reuse": "8.12 revision 4 owned-kind cases for generated gRPC wrap/unwrap, restart, exact-version rewrap, failure behavior, envelope bounds, and no-leak checks.",
+      "targetProof": "In-cluster injection and API-token authentication, separated least-privilege RBAC, encryption at rest, fenced Secret/etcd backup and recovery, rotation with retained reads and inventory-gated retirement. Account for copies in Secrets, etcd, backup and sidecar memory. No all-copy erasure claim."
+    },
+    "fleetFence": {
+      "accountable": "Operations owns fleet and write-fence decisions. EventStore 8.7 owns enforcement.",
+      "nominated": {
+        "namespace": "hexalith-staging",
+        "deploymentAndAppId": "eventstore",
+        "qualificationServingReplicas": 2,
+        "nonServingPf02PeerAppId": "eventstore-pp87-state-peer",
+        "productionTraffic": false
+      },
+      "observed": "No 8.7 serving or peer workload exists on the target. Exclude the EXT-SECRETS-1 EventStore workload and the Memories fleet.",
+      "receiptOwed": "Freeze workload image/digests, source/package set, synthetic enrolled roots, exact effective authority, member capabilities, approval epoch/ID, write mode and deployment generation. A state-only peer is not a serving member or a reader.",
+      "reuse": "8.5 persisted lease, drain, stale-authority, and recovery cases plus 8.12 capability/downgrade checks.",
+      "targetProof": "Each serving incarnation admits both json+pdenc-v2 and wrapped-dek-v2, enforces live leases and per-write fencing, retires after lapse, and observes a full previous-generation drain and monotonic highest-written watermark. Require durable root-clearing evidence and fair reconciliation. A same-node rehearsal proves no node HA."
+    },
+    "restoreAdmission": {
+      "accountable": "Platform Operations and backup/custody owner bind isolation and recovery. EventStore 8.7 owns and records admission.",
+      "nominated": {
+        "destinationNamespace": "hexalith-staging-pp87-restore",
+        "destinationDatabase": "eventstore_pp87_restore",
+        "data": "Synthetic 8.7 rehearsal data only. Private database separate from the source database. Keep independent live irreversible authority outside the restored cut. No restore over the shared control plane or existing application state."
+      },
+      "observed": "The nominated restore namespace was absent. The only listed Velero Restore concerns Memories and is not evidence for EventStore 8.7.",
+      "receiptOwed": "Freeze source backup/consistency cut, key and state inventory, independently anchored live authority, exact destination and isolation, plus the conditional admission/audit decision before protected traffic.",
+      "reuse": "8.5 isolated restore-lease and decision-race checks and 8.12 owned-kind invalidation/deletion restore controls.",
+      "targetProof": "Compare backup/live fence approval ID, mode and generation, lifecycle workflow operation ID, Reserved CreatingOperationId, irreversible watermarks, key/index set and exact retained versions. Commit Accepted only atomically with unchanged live authority. Reject or quarantine stale, ambiguous or resurrecting restores before traffic.",
+      "excludedAsSubstitutes": ["Platform 4.17 Phase B isolatedRestore (staging infrastructure/broker rehearsal)", "EventStore 7.22 (AD-26 production restore posture and coupled state/Scheduler recovery)"]
+    }
+  },
+  "reviewDisposition": "The Platform deployment/Operations owner confirmed the single rehearsal target. Exact installation identities, runtime/crypto approval and the four target receipts remain open. No provisioning, test, deployment, enablement, Secret reads, or restore performed."
+}
