@@ -103,6 +103,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
             else System.IO.Directory.Move(pending, target);
             if (completePackageLock is not null) File.WriteAllBytes(Path.Combine(target, "complete-package-reader-receipt.json"), verifiedReceipt);
             if (options.CurrentOwnerProof is not null) File.WriteAllBytes(Path.Combine(target, "current-reader-receipt.json"), verifiedReceipt);
+            if (PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan)) File.WriteAllBytes(Path.Combine(target, "projects-package-reader-receipt.json"), verifiedReceipt);
             if (options.FixturePackageProof is not null) File.WriteAllBytes(Path.Combine(target, "fixture-reader-receipt.json"), verifiedReceipt);
             return new(instance, target, Path.Combine(target, "catalog.json"), root, catalog,
                 receipt.RootElement.GetProperty("ownerAssemblies").EnumerateArray().Select(value => value.GetString()!).ToArray(),

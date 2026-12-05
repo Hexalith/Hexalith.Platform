@@ -48,7 +48,7 @@ internal static class PlatformNativeBuildProducer
 
             string readerDirectory = !projects && options.CurrentOwnerProof is null ? Path.Combine(Path.GetDirectoryName(plan.Workspace)!, "ordinary-reader") : Path.Combine(plan.Workspace, "catalog-reader");
             string reader = Path.Combine(readerDirectory, "output", "Hexalith.Platform.CatalogBuilder.dll");
-            if (!File.Exists(reader))
+            if (projects || !File.Exists(reader))
             {
                 var participants = PlatformRoutingCatalogBootstrap.ResolveParticipants(options, servers, PlatformDaprBindings.Resolve(declarations, options.RetentionProfile));
                 reader = PlatformRoutingCatalog.CompileReader(options, PlatformCatalogContractBinding.Resolve(options, participants), plan.Workspace, readerDirectory, audited: true);
@@ -110,7 +110,7 @@ internal static class PlatformNativeBuildProducer
             ["build", project, "-c", "Release", "--output", output, "--artifacts-path", artifacts, "-m:1", "-nodeReuse:false", "--disable-build-servers",
              "-p:GeneratePackageOnBuild=false", "-p:MinVerVersionOverride=1.0.0", "-p:CopyLocalLockFileAssemblies=true",
              "-p:UseHexalithProjectReferences=false", "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true",
-             "-p:TreatWarningsAsErrors=true", "-p:CentralPackageTransitivePinningEnabled=true",
+             "-p:TreatWarningsAsErrors=true", "-p:ContinuousIntegrationBuild=true", "-p:CentralPackageTransitivePinningEnabled=true",
              "-p:ImportDirectoryPackagesProps=false", "-p:CentralPackageVersionsFileImported=true", "-p:DirectoryPackagesPropsPath=" + catalog,
              "-p:AlternateCommonProps=" + SourceMappingMaterializer.ModelCommonPropsPath(plan.Workspace), .. arguments],
             Path.GetDirectoryName(project), SourceMappingMaterializer.Environment(options.Mapping, plan.Workspace)),
