@@ -15,14 +15,16 @@ from validate import Refusal, positions, require, schema_validator
 RESTORE = "authoritative-restore"
 REBUILD = "rebuild-only"
 LIVE = "live-authority-only"
+OWNER_POSITION_KINDS = frozenset({"eventstore-position", "memories-register-sequence"})
 
 MODULE_KINDS = frozenset({"database", "file", "configuration", "rebuild-state",
                           "live-state", "external-provider"})
-SURVIVING_STORES = frozenset({"backup-store", "custody-store", "tombstone-mirror"})
+SURVIVING_STORES = frozenset({
+    "backup-store", "custody-store", "tombstone-mirror", "registry", "record-store", "event-export-sink",
+})
 SHARED_BASELINE = SURVIVING_STORES | {
     "keycloak-db", "keycloak-export", "openbao", "tenant-key-store",
     "access-configuration", "revocation-lineage", "release-records", "recovery-records",
-    "registry", "record-store", "event-export-sink",
 }
 MANAGEMENT_DATA = frozenset({
     "rancher-app", "management-cluster-native", "workload-native-data", "downstream-external-etcd",
@@ -224,6 +226,8 @@ def _coverage(coverage, descriptor_schema):
 
 
 def _shared(deployment, coverage, administrator):
+    require(not any(p.kind in OWNER_POSITION_KINDS for p in coverage.positions),
+            "shared-owner-position-refused")
     management_ids = set(_ids(deployment.management_ids, "duplicate-management-id"))
     grouped = {management_id: [] for management_id in management_ids}
     if deployment.deputy is not None:
@@ -284,7 +288,7 @@ def _members(coverage, keys):
             referenced.add(asset.position_id)
     require(referenced == descriptors.keys(), "asset-position-mismatch")
     require({RESTORE, REBUILD, LIVE} <= {p.recoveryClass for p in coverage.positions}
-            and {"eventstore-position", "memories-register-sequence"} <= {p.kind for p in coverage.positions},
+            and OWNER_POSITION_KINDS <= {p.kind for p in coverage.positions},
             "incomplete-position-census")
     require({f.asset_id for f in coverage.fences} == {
         a.asset_id for a in coverage.assets if a.recovery_class == LIVE
@@ -307,6 +311,8 @@ def _members(coverage, keys):
             covered.setdefault(asset_id, []).append(backup)
         if unit.unit_id == keys.unit_id:
             require(all(assets[i].kind == "tenant-key-store" for i in primary), "key-binding-mismatch")
+        else:
+            require(all(assets[i].kind != "tenant-key-store" for i in primary), "key-binding-mismatch")
     require(all(a.asset_id in covered for a in coverage.assets if a.recovery_class == RESTORE),
             "missing-authoritative-backup")
     require(any(b.unit.unit_id == keys.unit_id for b in coverage.backups), "key-binding-mismatch")
@@ -403,30 +409,33 @@ def _verify(submission, key, authority, administrator):
         evidence("integrity", (module_id,), declaration, signer, "owner-integrity-unproven")
         evidence("erasure", (module_id,), declaration, signer, "owner-erasure-unproven")
     management_refs = set()
+
+    def management_evidence(asset, ref):
+        if asset.kind in MANAGEMENT_KINDS:
+            require(ref not in management_refs, "management-evidence-conflict")
+            management_refs.add(ref)
+
     for asset in expected.assets:
         kind = {RESTORE: "restore", REBUILD: "rebuild", LIVE: "survival"}[asset.recovery_class]
         ref = evidence(kind, (asset.asset_id,), AssetRecovery(asset, tuple(covered.get(asset.asset_id, ()))),
                        asset.owner, "asset-recovery-unproven")
-        if asset.kind in MANAGEMENT_KINDS:
-            require(ref not in management_refs, "management-evidence-conflict")
-            management_refs.add(ref)
+        management_evidence(asset, ref)
     for fence in expected.fences:
         asset = assets[fence.asset_id]
         ref = evidence("fence-reissue", (fence.authority_id,), (asset, fence), fence.owner,
                        "fence-reissue-unproven")
+        management_evidence(asset, ref)
         if asset.kind in MANAGEMENT_CUSTODY:
-            refs = {ref}
             for role, holder in (("administrator", administrator), ("deputy", deployed.deputy)):
                 ref = evidence("custody-" + role, (fence.authority_id,), Custody(asset, fence, role, holder),
                                holder, "management-custody-unproven")
-                require(ref not in refs, "management-custody-conflict")
-                refs.add(ref)
+                management_evidence(asset, ref)
     for backup in expected.backups:
         for member in backup.incidental_ids:
             asset = assets[member]
-            # Bind discard to the restoring owner, entire protocol, and captured state.
+            # The captured state's owner prescribes discard for the exact restore protocol.
             evidence("discard", (backup.unit.unit_id, member), (backup, asset),
-                     backup.unit.owner, "discard-unproven")
+                     asset.owner, "discard-unproven")
 
     verified = replace(submission, module_ids=module_ids, coverage=expected)
     subject = Projection(cut, verified, tuple(sorted(links, key=lambda link: (link.kind, link.subject_ids))))

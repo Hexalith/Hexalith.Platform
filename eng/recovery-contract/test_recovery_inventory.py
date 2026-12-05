@@ -127,7 +127,7 @@ class Authority:
                     store("custody-" + role, (binding.authority_id,), ri.Custody(asset, binding, role, holder), holder)
         for backup in combined.backups:
             for member in backup.incidental_ids:
-                store("discard", (backup.unit.unit_id, member), (backup, assets[member]), backup.unit.owner)
+                store("discard", (backup.unit.unit_id, member), (backup, assets[member]), assets[member].owner)
         links = [ri.EvidenceLink("deployment", (POINT.cut_id,), "deployment-proof")]
         links.extend(ri.EvidenceLink("module", (m.module_id,), "declaration-" + m.module_id) for m in self.plan.modules)
         links.extend(ri.EvidenceLink(k, ids, p.evidence_ref) for (k, ids), p in self.evidence_records.items())
@@ -303,6 +303,19 @@ class InventoryTests(Case):
                                                   for a in self.authority.module_records["eventstore"].coverage.assets))
         self.reject("asset-position-mismatch")
 
+    def test_shared_coverage_cannot_replace_the_eventstore_and_memories_owner_declarations(self):
+        source = self.authority
+        owners = {"eventstore", "memories"}
+        forged = []
+        for owner in sorted(owners):
+            coverage = source.module_records.pop(owner).coverage
+            forged.append(replace(coverage, assets=tuple(replace(a, kind="environment-dependency")
+                                                         for a in coverage.assets)))
+        source.plan = replace(source.plan, modules=tuple(m for m in source.plan.modules if m.module_id not in owners),
+                              shared=census((source.plan.shared, *forged)))
+        source.enroll()
+        self.reject("shared-owner-position-refused")
+
     def test_baseline_and_independently_enumerated_siblings_cannot_be_omitted(self):
         source = self.authority
         candidate = source.candidate
@@ -316,6 +329,25 @@ class InventoryTests(Case):
                 original = source.plan
                 source.change_shared(assets=tuple(a for a in original.shared.assets if a.kind != kind))
                 self.reject("shared-baseline-mismatch")
+                source.plan = original
+
+    def test_registry_record_store_and_event_sink_require_surviving_authority(self):
+        source = self.authority
+        original = source.plan
+        for kind in ("registry", "record-store", "event-export-sink"):
+            with self.subTest(kind=kind):
+                asset = next(a for a in original.shared.assets if a.kind == kind)
+                restored = replace(asset, recovery_class=ri.RESTORE, position_id=kind)
+                position = rp.PositionDescriptor(kind, asset.owner, asset.instance_scope, "module-owned-position",
+                                                 ri.RESTORE, "native-version")
+                backup = ri.Backup(rp.Unit(kind, asset.owner, ri.RESTORE, (kind,), "native", "native-v1", "custody"),
+                                   (asset.asset_id,))
+                source.change_shared(assets=tuple(restored if a == asset else a for a in original.shared.assets),
+                                     positions=(*original.shared.positions, position),
+                                     backups=(*original.shared.backups, backup),
+                                     fences=tuple(f for f in original.shared.fences if f.asset_id != asset.asset_id))
+                source.enroll()
+                self.reject("survival-required")
                 source.plan = original
 
     def test_key_backup_and_tombstone_bindings_cannot_be_aliased(self):
@@ -333,6 +365,15 @@ class InventoryTests(Case):
             with self.subTest(keys=keys):
                 source.plan = replace(original, keys=keys)
                 self.reject("key-binding-mismatch", replace(source.candidate, keys=keys))
+
+    def test_only_the_designated_backup_unit_can_capture_tenant_keys(self):
+        source = self.authority
+        backups = source.plan.shared.backups
+        designated = next(b for b in backups if b.unit.unit_id == source.plan.keys.unit_id)
+        second = replace(designated, unit=replace(designated.unit, unit_id="ordinary-unit"))
+        source.change_shared(backups=(*backups, second))
+        source.enroll()
+        self.reject("key-binding-mismatch")
 
     def test_survival_restore_and_fence_proofs_bind_the_exact_scope_and_subject(self):
         source = self.authority
@@ -385,7 +426,7 @@ class InventoryTests(Case):
         original_proof = source.evidence_records.pop(("discard", ("streams", "search-index")))
         self.reject("discard-unproven")
         source.evidence_records["discard", ("streams", "search-index")] = replace(
-            original_proof, authority="memories")
+            original_proof, authority=original.unit.owner)
         self.reject("discard-unproven")
 
     def test_management_requires_distinct_scopes_units_and_evidence(self):
@@ -416,6 +457,19 @@ class InventoryTests(Case):
             original_proof, evidence_ref=source.evidence_records["restore", (app.asset_id,)].evidence_ref)
         self.reject("management-evidence-conflict", authority=source)
 
+    def test_management_proof_references_cannot_be_reused_across_proof_kinds_or_scopes(self):
+        source = Authority(management=True)
+        for left, right in (
+            (("restore", ("rancher-app",)), ("fence-reissue", ("authority-management-tls",))),
+            (("fence-reissue", ("authority-management-tls",)),
+             ("custody-deputy", ("authority-management-registration",))),
+        ):
+            with self.subTest(left=left, right=right):
+                original = source.evidence_records[right]
+                source.evidence_records[right] = replace(original, evidence_ref=source.evidence_records[left].evidence_ref)
+                self.reject("management-evidence-conflict", authority=source)
+                source.evidence_records[right] = original
+
     def test_management_custody_is_independent_for_every_required_authority(self):
         source = Authority(management=True)
         original = source.plan
@@ -440,7 +494,7 @@ class InventoryTests(Case):
         deputy_selector = "custody-deputy", ("authority-management-tls",)
         source.evidence_records[deputy_selector] = replace(
             source.evidence_records[deputy_selector], evidence_ref=source.evidence_records[admin_selector].evidence_ref)
-        self.reject("management-custody-conflict", authority=source)
+        self.reject("management-evidence-conflict", authority=source)
 
     def test_recorder_receives_only_verified_projection_and_refuses_matching_omission(self):
         source = Authority(management=True)

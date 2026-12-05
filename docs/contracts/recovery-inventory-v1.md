@@ -62,7 +62,8 @@ evidence, including owner-verified non-applicability where appropriate.
   successful backup nor a plans-only reference is any of those results.
 - Positions retain the hook's descriptor shape and uniqueness (ID and typed
   scope), all three classes, and the owner-specific EventStore and Memories
-  positions. Where an asset references a descriptor, it must share the asset's
+  positions. Only the matching enrolled owner declarations supply those two
+  built-in positions, never shared coverage. Where an asset references a descriptor, it must share the asset's
   owner and class. Every descriptor has a corresponding asset. Several assets
   can contribute to one position and an asset can have no position of its own.
   The recorder still validates exact opaque values and relation to cut.
@@ -71,8 +72,9 @@ evidence, including owner-verified non-applicability where appropriate.
   members have its owner and single non-live class. All authoritative assets
   belong to primary coverage. The unit's nonempty position set is exactly the
   set referenced by its primary members. Incidental members are disjoint from
-  primary, are rebuild-only and require the restoring owner's proof that the
-  exact protocol discards that state. They provide no unit coverage or positions.
+  primary, are rebuild-only and require the captured state's owner to prove
+  discard for the exact restore protocol. This does not replace the unit
+  owner's recovery evidence. Incidental members provide no coverage or positions.
   Captured live state is never acceptable. The unit identifies an owner-approved
   native or allowlisted file-and-metadata protocol and an independently enrolled
   custodian, distinct from the unit owner. This is not qualification of a
@@ -86,7 +88,8 @@ evidence, including owner-verified non-applicability where appropriate.
 - `KeyBindings(unit_id, key_reference_authority, tombstone_mirror_id,
   tombstone_authority)` binds the designated tenant-key backup unit and the
   distinct key-lineage and surviving tombstone authorities. The unit's primary
-  coverage must be from the tenant-key store scope. The mirror ID must name
+  coverage must be from the tenant-key store scope, and no other unit may
+  capture that scope. The mirror ID must name
   an enrolled surviving mirror whose owner is the named tombstone authority.
   These identities do not replace the recorder's current lineage, exact backup
   coverage and strong tombstone reads.
@@ -98,18 +101,21 @@ Every deployment census must include the baseline kinds below. Enumerate
 ordinary OpenBao instances and tenant-key custody stores use distinct scopes.
 If an OpenBao instance hosts tenant keys, inventory it as a tenant-key store,
 not a second alias for an ordinary instance. Excluding a KV path from a
-whole-instance snapshot does not make the two scopes independent. Additional dependent providers, such as DNS,
-network access, storage, ingress, monitoring and platform credentials, are
+whole-instance snapshot does not make the two scopes independent. An asset
+of kind `backup-store`, `custody-store`, `tombstone-mirror`, `registry`,
+`record-store` or `event-export-sink` must be live-authority-only, with
+survival and fence/reissue proof. Additional dependent providers, such as
+DNS, network access, storage, ingress, monitoring and platform credentials, are
 enumerated at their actual scope as `environment-dependency`. Include
 owner-declared external providers in the owner declarations, not as a substitute
 for the Administrator's independent environment enumeration.
 
 | Required kinds | Scope and evidence to enroll |
 | --- | --- |
-| `keycloak-db`, `keycloak-export`, `event-export-sink` | Actual Keycloak database and off-primary event capture/export mechanism, and each required durable sink. Prove isolated DB recovery or survival, and continuity/recovery of export and sink. The recorder separately requires a ratified lag limit and a verified frontier at its cut. |
+| `keycloak-db`, `keycloak-export`, `event-export-sink` | Actual Keycloak database and off-primary event capture/export mechanism, and each required durable sink. Prove isolated DB recovery or survival, export continuity or recovery, and independent sink survival. The recorder separately requires a ratified lag limit and a verified frontier at its cut. |
 | `openbao`, `tenant-key-store` | All environment OpenBao dependencies, including the separately scoped tenant-key store. Prove exact backend and recovery boundary for each. Tenant-key backup is required. Document independent access and role separation. |
 | `access-configuration`, `revocation-lineage` | Target access/admission definitions, private operations authority and independent current revocation source. For production prove authorized production access, staging-only denial and recovery that cannot restore revoked authority. |
-| `release-records`, `recovery-records`, `record-store`, `registry` | Exact retained releases, recovery records, and the stores or registries they depend on. Prove integrity, independent access or recovery of the actual retained versions, and coverage when the primary is lost. |
+| `release-records`, `recovery-records`, `record-store`, `registry` | Exact retained releases, recovery records, and the independently surviving stores or registries they depend on. Prove integrity, access to the actual retained versions, and coverage when the primary is lost. |
 | `backup-store`, `custody-store`, `tombstone-mirror` | Every required surviving backup and custody store and tombstone mirror. Prove accessibility independent of failed capacity, exact immutable readback and authority continuity as applicable. Keep ciphertext and custody access separate. |
 
 For every independently selected management deployment, the following kinds
@@ -136,8 +142,10 @@ proofs for the Administrator and an explicitly authorized distinct deputy.
 Prove authority, recovery path, and independence from the primary capacity and
 from each other's access both before and after the restore boundary. A named
 deputy, shared copy or dated recovered credential alone is not proof. Management
-asset scopes and evidence references must be distinct. If management is absent,
-do not invent instance IDs or qualify an installation from a plan.
+asset scopes must be distinct. Every management recovery, fence/reissue and
+custody proof must have a distinct immutable reference across all scopes and
+proof kinds. If management is absent, do not invent instance IDs or qualify an
+installation from a plan.
 
 ## Evidence lookup and recorder handoff
 
@@ -152,8 +160,8 @@ proof by Scope, kind and tuple of subject IDs, independently of the submission.
 | `integrity`, `erasure` | Module ID, exact owner declaration. Check owner integrity invariants, erasure lineage and how revoked or erased state stays excluded on recovery. | Enrolled declaring owner |
 | `restore`, `rebuild`, `survival` | Asset ID, `AssetRecovery` carrying the exact asset and all primary backup units (if any). | Asset's named recovery owner |
 | `fence-reissue` | Authority ID, exact asset and `Fence`, including procedure identity and scoped stale-authority denial and replacement proof. | Named fence-and-reissue owner |
-| `custody-administrator`, `custody-deputy` | Management authority ID, `Custody(asset, fence, role, holder)`. Resolve separately for each scope and custodian. These proofs and the fence/reissue proof have distinct references for that authority. | Enrolled Administrator or the independently authorized deputy |
-| `discard` | Unit ID and incidental asset ID, exact `Backup` and asset. Reject any restore that could re-admit the captured rebuild state. | Backup unit's restoring owner |
+| `custody-administrator`, `custody-deputy` | Management authority ID, `Custody(asset, fence, role, holder)`. Resolve separately for each scope and custodian. | Enrolled Administrator or the independently authorized deputy |
+| `discard` | Unit ID and incidental asset ID, exact `Backup` and asset. Reject any restore that could re-admit the captured rebuild state. | Captured rebuild state's owner |
 
 The Administrator's exact `Projection` proof binds the full trusted
 `CutDeclaration`, the normalized verified submission, and the sorted

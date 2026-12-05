@@ -3,7 +3,7 @@ title: 'Build the recovery inventory'
 type: feature
 ticket: 4
 created: '2026-12-05'
-status: in-review
+status: built
 baseline_revision: 'be54a5fc558ee837b70737ea408d985e70983259'
 route: full
 route_source: auto
@@ -71,10 +71,21 @@ context:
 - Added the closed intake records, independent deployment and owner evidence checks, exact-cut projection, and production evidence handoff. No hosted adapter or live change.
 - Matrix audit passed in the full 149-test suite. Module census, typed positions, and explicit owner tests cover module scope. Shared baseline, distinct management scopes, and recorder tests cover independent coverage and joint omission. Evidence subjects, unique fences, and management custody tests cover surviving authority. Backup membership and discard tests cover single-class coverage. Whitespace checks passed.
 - The concurrently changed Rancher story plan is outside 8.4 and was left untouched.
+- All five quick-review findings were fixed. The final disposable suite passed all 153 tests, including 18 inventory tests. Whitespace checks passed for tracked and new files. Nothing was deferred from the review.
 
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick pass — high 4, medium 1, low 0, false 0, maybe-false 0.
+
+| Finding | Verdict | Route | Evidence and action |
+|---|---|---|---|
+| Discard proof accepted from the backup owner alone | high | patch | The fixture accepts EventStore's proof for Memories rebuild state. Require the exact existing discard proof from the captured state's owner. |
+| Shared census substitutes for both mandatory owner declarations | high | patch | Required descriptor kinds are checked only after combining fragments. Prevent shared coverage from supplying EventStore and Memories builtin descriptors, so their independently signed owner fragments must supply them. |
+| A restore claim can bypass named surviving-authority fences | high | patch | Registry, record store and export sink are explicit survivors in the architecture but can be marked restorable and thus avoid fence checks. Include them in the existing surviving store rule. |
+| Rancher scope proofs reuse the same immutable reference | medium | patch | Recovery references are global but each fence resets the custody reference set. Apply the existing distinct-reference rule across management recovery, fence and custody proofs. |
+| Ordinary unit can also capture tenant-key assets | high | patch | The designated unit is checked one way only. Refuse tenant-key primary membership for every other unit so the recorder cannot treat a second copy as ordinary. |
 
 ## Design Notes
 
