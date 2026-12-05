@@ -4,13 +4,13 @@
 
 This procedure and its approval request record the original proposed discovery under the [Administrator-approved packet](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-deploy-rancher-and-register-the-existing-cluster-plan.md). They are reference material, not a pending request, an executable scope or the exact historical procedure bytes. Neither packet approval nor the decision to disable Rancher local sign-in authorizes live work. The separate [Whisker DNS review worksheet](RANCHER-WHISKER-PREFLIGHT-ATTEMPT.md) describes the current unsigned resolver and standalone transport proposal. It does not extend or replay this preflight.
 
-The Administrator may separately direct a preliminary SSH read of existing host capacity and disk status in conversation. Record the operator, target, time and bounded commands, verify the retained host key and keep results in private custody. That read is not the formal discovery attempt, does not query the native cluster and does not qualify placement or authorize any change. Signed exact-attempt authorizations for later operational changes remain separate.
+## Current handoff
 
-A separately directed preliminary native check may use the retained read path to verify the cluster UID, Kubernetes version, node status and PVC/PV preservation. Verify the retained static native configuration and CA, and record encrypted GET receipts. This check is not a full discovery, access qualification or permission to write.
+The earlier Administrator-directed host and native reads were preliminary. The later exact native attempt used the retained host observations offline and made 33 GETs with no SSH or mutation. Its independently read-back receipts matched the signed cluster identity and protected cohorts, including the 28 remaining Bound PVCs after the two signed runner removals. The credential-free 403 was a direct-native sample, not a public access test. No application smoke test, write canary, admission dry run or recovery operation was run in that scope.
 
-The [preliminary placement assessment](RANCHER-PLACEMENT-ASSESSMENT.md) informs the proposal. It does not replace formal discovery or resolve the shared-root capacity and eviction, private networking, cost or first-boot decisions.
+The [placement assessment](RANCHER-PLACEMENT-ASSESSMENT.md) supports keeping the current host as a candidate, not allocating a guest. Sampled CPU, memory and disk load leave headroom, but do not bound short contention bursts or establish a reservation. The shared-root disk and inode eviction protection, private DNS/CA/firewall inputs, actual power and off-node storage/network costs, and first-boot qualification remain open. No alternate host is committed.
 
-The exact native discovery request may use the retained, readback-verified host observations as offline inputs and authorize no new SSH. In that case the signed native request manifest, not this runbook's wider proposal, is the executable scope. Use the [native capture helper](rancher_discovery.py) offline before presenting the approval. It binds the signed decision to the exact encrypted input and checks the direct TLS identity before any subsequent GET. A successful capture is not a placement decision or acceptance. Compare the captured observations against the approved baselines offline, and report unknown network and cost items rather than granting an allocation.
+Use the [Whisker DNS review worksheet](RANCHER-WHISKER-PREFLIGHT-ATTEMPT.md) only to prepare the narrower unsigned request from retained evidence. It does not accept the Calico baseline or reopen native discovery. Missing private bindings or a missing detached Administrator decision leave the scope closed. No more SSH, API reads, DNS probes or configuration changes follow from this preflight.
 
 ## Administrator approval request
 
@@ -18,7 +18,7 @@ The original request was for one read-only attempt to inspect the proposed bare-
 
 > I approve only the read-only discovery defined by the attached attempt input and procedure digests, for the named operator, targets and UTC window. The operator must stop on identity, scope, baseline, observation or evidence failure. This does not authorize VM allocation, configuration changes, credential or role changes, Rancher installation or registration, or any other live operation.
 
-Use the [unsigned attempt worksheet](RANCHER-PREFLIGHT-ATTEMPT.md) to prepare the exact input below in encrypted owner-only custody outside Git. Do not execute from either document or approve an input with missing or unresolved bindings.
+The [historical unsigned attempt worksheet](RANCHER-PREFLIGHT-ATTEMPT.md) and [native capture helper](rancher_discovery.py) document how the exact input was prepared and checked in encrypted owner-only custody outside Git. The signed request manifest, not this wider proposal, defined the historical live scope. The worksheet and helper do not release or reconstruct that scope.
 
 | Bind in the exact private input | Required content |
 | --- | --- |
