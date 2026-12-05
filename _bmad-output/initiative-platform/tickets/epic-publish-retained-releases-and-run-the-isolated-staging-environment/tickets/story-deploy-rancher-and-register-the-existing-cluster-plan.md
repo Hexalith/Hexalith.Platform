@@ -19,7 +19,7 @@ context:
 
 # Story 4.28 Administrator approval packet
 
-**Disposition — Administrator approved the packet and chose to disable Rancher local sign-in. Formal discovery and mutation approvals remain pending.** The Administrator replied “I approve” to the packet and “apply recommended” to the local-admin recommendation on 2026-12-04. The subsequent “approve and continue” approved this plan and preparation of the read-only request. Later directions covered the preliminary reads recorded below only. No live target was changed.
+**Disposition — network-policy equivalence and placement held.** The Administrator approved the packet and chose to disable Rancher local sign-in on 2026-12-04. That policy is not yet applied. The later exact [native discovery](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md) and [Calico follow-up](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-20261205t074752985310z/summary.md) were read-only. The Calico attempt stopped on declared API-server policy drift. Neither attempt authorizes additional reads or any mutation.
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
@@ -132,7 +132,7 @@ If a deputy is named later, require a separate narrowly scoped recovery decision
 
 The approved implementation slice is preparation of the read-only procedure and its approval request. Stop at that operational approval boundary. Later deployment and restore procedures depend on the accepted discovery results. This repository work cannot bind unprovided private operator/target/window inputs or sign on the Administrator's behalf.
 
-The preflight procedure and unsigned formal request were prepared before any live collection. Later Administrator-directed preliminary reads did not run the formal discovery attempt.
+The preflight procedure and unsigned formal request were prepared before any live collection. Later Administrator-directed preliminary reads did not run the formal discovery attempt. The [unsigned attempt worksheet](../../../../../eng/cluster-management/RANCHER-PREFLIGHT-ATTEMPT.md) is ready for private completion. The discovery comparison now accounts for the signed Story 4.3 runner removal in the workload and namespace cohorts as well as storage. The proposed host and native request scope is unchanged.
 
 Preliminary observation on 2026-12-04. The retained SSH host key matched, but client authentication did not complete and no remote command ran (encrypted receipt `s428-host-observation-20261204t225007z`). Direct native kubectl then verified the expected cluster and node, Kubernetes v1.36.7, a Ready/schedulable node with no reported DiskPressure or MemoryPressure, and 28 Bound PVCs in five GETs with no writes (encrypted receipts `s428-native-observation-20261204t225216z`). The 30-to-28 difference is accounted for by [Story 4.3 runner removal](../../../../implementation-artifacts/evidence/epic-4/4-3/20261202t1735z-relocation/summary.md). Four Story 4.3 records verified under the pinned Administrator key. Combining the observed 28 PVC/PV/path tuples with the two exact signed removals reproduced the Hop 2 digest. Host reservation, disk health and telemetry, full discovery and deployment remain open.
 
@@ -140,7 +140,34 @@ Preliminary host follow-up at 2026-12-04 23:01 UTC (2026-12-05 local). The first
 
 The Administrator approved the subsequent read-only placement checks. The [placement assessment](../../../../../eng/cluster-management/RANCHER-PLACEMENT-ASSESSMENT.md) records seven days of host telemetry, NVMe health, the active libvirt socket, effective kubelet eviction inputs and the native pod resource budget. The current host remains a viable candidate, but allocation is held until the Administrator can review exact reservations, shared-root disk/inode protections, private networking, costs and first boot. No load or remote change was introduced.
 
+On 2026-12-05 at 07:17 UTC, the Administrator approved one preliminary SSH read to hash the existing host tools. The pinned host key and loaded client identity were verified before connection. The single command returned all 25 expected SHA-256 digests, with zero Kubernetes requests and no configuration changes. The encrypted receipt `s428-host-fingerprints-20261205t071754780323z` passed independent readback and supplies the host tool baseline for the unsigned discovery attempt. It does not release formal discovery.
+
+Prepared exact native discovery request `s428-native-20261205t072931z` for the Administrator's detached signature. The input specifies 32 fixed GET rows before bounded pagination and uses the existing host observations offline, with no new SSH. The capture helper passed local TLS configuration and custody checks. Its execute path declined the unsigned input before any connection. The native comparison, placement decision and all later operational scopes remain unexecuted.
+
+The Administrator signed the exact native scope. The [sanitized discovery result](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-native-20261205t072931z/summary.md) records 33 GETs with no writes, matching protected workloads, namespaces and PVCs, and native credential-free denial. Three historical Tigera-owned Kubernetes NetworkPolicies were absent. The signed 4.1 Calico postflight identifies corresponding system-tier policies, but the current replacement objects were outside that attempt's scope. Network-policy equivalence and placement stayed held.
+
+### Calico hold — retained four-GET scope and stop conditions
+
+The scope below is historical. The authorized attempt stopped after the second GET, with no authority to resume from that point. The Administrator must review the reported drift and separately approve any forward investigation or remediation. The two unissued paths are not a remaining execution allowance.
+
+The 4.28 discovery approval, the 4.1 Hop 2 closeout and Calico postflight, and the 4.27 retirement result verified offline under the pinned Administrator key. Reuse 4.28's 18 matching Kubernetes NetworkPolicies and separately accounted-for runner policy absence. The signed Calico postflight binds the three replacement names, not their complete rule bodies. The private legacy policy export and Calico API discovery export match the ciphertext digests in the [signed 4.27 result](../../../../implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json). Use that policy export for the full old selectors and rules, and the [signed Hop 2 closeout](../../../../implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md) for the signed Calico postflight binding.
+
+The approved scope was one fresh attempt on the same CA-verified direct native Kubernetes API origin, existing credential and vantage used by the signed discovery. It required binding the exact four paths, origin, TLS server name, CA and credential identity, operator, tools, comparison inputs, UTC window and new encrypted evidence destination in the private approval record. It permitted four authenticated HTTPS GETs at most, sequentially, with JSON responses, no query strings, no retries or redirects, 10 seconds and 256 KiB per response, and at most 40 seconds on the wire. It used the existing direct transport and encrypted receipt/readback primitives without replaying the broader discovery collector.
+
+| Order | Exact GET path | Required check |
+|---|---|---|
+| 1 | `/api/v1/namespaces/kube-system` | HTTP 200, `v1 Namespace`, exact name and accepted UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`. Verify identity and encrypted receipt readback before reading policies. |
+| 2 | `/apis/projectcalico.org/v3/namespaces/calico-system/networkpolicies/calico-system.apiserver-access` | Replaces `allow-apiserver`. Preserve the API-server pod selection and ingress on TCP 5443 without widening access or changing egress isolation. |
+| 3 | `/apis/projectcalico.org/v3/namespaces/calico-system/networkpolicies/calico-system.goldmane` | Replaces `goldmane`. Preserve the Goldmane pod selection and ingress on TCP 7443 without widening access or changing egress isolation. |
+| 4 | `/apis/projectcalico.org/v3/namespaces/calico-system/networkpolicies/calico-system.whisker` | Replaces `whisker`. Preserve denied ingress and restrict egress to Goldmane in the same namespace on TCP 7443 and the intended DNS endpoints in `kube-system` on TCP/UDP 53. |
+
+For each policy require HTTP 200, the exact API version, kind, namespace, name and `calico-system` tier, and operator provenance consistent with the replacement. Compare the full ordered ingress and egress actions, policy directions, workload and peer selectors, namespace or service-account scope, protocols, ports, and any deny or pass behavior offline. Check that the selected workload and allowed traffic match the signed baseline after accounting for the translation from Kubernetes to Calico tier semantics. A name match or a syntactic selector match alone is insufficient. Verify encrypted receipt readback. Record presence and configuration equivalence separately. If a replacement relies on a tier default, companion policy or effective ordering that retained evidence cannot establish, report that dependency and keep equivalence held pending a separate exact approval. Stop on missing objects, unexpected responses, scope or rule drift, or unreadable evidence. Do not expand the request list.
+
+This checks declared configuration only. It does not show current packet-level enforcement or requalify application isolation. No Secret reads, lists, watches, SSH, traffic probes, policy changes, VM allocation, Rancher installation or registration. Placement, Story 4.28 acceptance, staging and G1 remain held.
+
 ## Plan Change Log
+
+- **2026-12-05 Calico follow-up — held.** The Administrator approved the four-GET scope. The [attempt result](../../../../implementation-artifacts/evidence/epic-4/4-28/s428-calico-20261205t074752985310z/summary.md) records two GETs, verified cluster identity and API-server replacement presence, and a stop on additional declared ingress ports. Goldmane and Whisker were not read. No policy change, placement release or Rancher work followed.
 
 ## Review Triage Log
 
