@@ -1,0 +1,139 @@
+{
+  "title": "Story 10.1 Folders staging review",
+  "status": "blocked-before-hosted-render",
+  "scope": "Metadata-only offline review. Not a staging profile, enrollment manifest, grant approval, or Platform verification receipt.",
+  "platformReviewedRevision": "2af8016d59d2c16dc3ee7d16098ed9aa28306925",
+  "foldersRelease": {
+    "selection": "proposed for Platform adoption; not recorded as selected",
+    "tag": "v2.6.1",
+    "sourceRevision": "16a73a080c64ea6d72bd1e07e8003ab51907e4c9",
+    "releaseUrl": "https://github.com/Hexalith/Hexalith.Folders/releases/tag/v2.6.1",
+    "successfulReleaseRun": "https://github.com/Hexalith/Hexalith.Folders/actions/runs/47506439401",
+    "verifiedPackages": [
+      "Hexalith.Folders.Contracts",
+      "Hexalith.Folders.EventStoreExtensions"
+    ],
+    "platformLockedPackages": {
+      "Hexalith.Folders.Contracts": "2.5.0",
+      "Hexalith.Folders.EventStoreExtensions": "2.5.0"
+    }
+  },
+  "knownFoldersWorkloads": [
+    {
+      "role": "domain",
+      "declaredResource": "folders",
+      "image": "hexalith-folders-server",
+      "imageIndexDigest": "sha256:3a6ee18a8315e00aaa3386ab846f92599a30679f1fa983414bedb7a38500f746",
+      "actualStagingWorkload": null,
+      "replicas": null,
+      "workloadIdentity": null
+    },
+    {
+      "role": "workers",
+      "declaredResource": "folders-workers",
+      "image": "hexalith-folders-workers",
+      "imageIndexDigest": "sha256:1f72a21b19d694a31d3c3e0abba4a3fcb670c27fa0540d25adb57ece964c0dcd",
+      "actualStagingWorkload": null,
+      "replicas": null,
+      "workloadIdentity": null
+    }
+  ],
+  "additionalEnrollmentParticipants": [
+    {
+      "role": "EventStore",
+      "actualStagingWorkload": null,
+      "replicas": null,
+      "workloadIdentity": null
+    },
+    {
+      "role": "Tenants",
+      "actualStagingWorkload": null,
+      "replicas": null,
+      "workloadIdentity": null
+    }
+  ],
+  "foundationRender": {
+    "input": "eng/staging-foundation/inputs.candidate.json",
+    "exitCode": 2,
+    "outputCreated": false,
+    "refusedInputFields": [
+      "capacity.allocatableCpu",
+      "capacity.allocatableEphemeralStorage",
+      "capacity.allocatableMemory",
+      "capacity.compositionEvidence",
+      "capacity.stagingUsableStorage",
+      "identities.administrator",
+      "identities.applicationDeploy",
+      "identities.environmentLayer",
+      "identities.observer",
+      "identities.qualificationEvidence",
+      "identities.sharedInfrastructure",
+      "network.additionalFlows",
+      "network.dataServices",
+      "network.dns.peers",
+      "network.dns.qualificationEvidence",
+      "network.dns.resolverAddresses",
+      "network.flowReview.backup",
+      "network.flowReview.custody",
+      "network.flowReview.ha",
+      "network.flowReview.monitoring",
+      "network.flowReview.replication",
+      "network.flowReviewEvidence",
+      "network.qualificationEvidence",
+      "priority.productionClassName",
+      "priority.productionEvidence",
+      "probe.image",
+      "probe.imageQualificationEvidence",
+      "rbac.applicationPackageResources",
+      "rbac.inventoryEvidence",
+      "rbac.providerResources",
+      "storage.administrator",
+      "storage.backingDevice",
+      "storage.basePath",
+      "storage.binderPrincipal",
+      "storage.compatibilityEvidence",
+      "storage.custodyEvidence",
+      "storage.encryptionEvidence",
+      "storage.productionBackingDevice",
+      "storage.productionBasePath",
+      "storage.productionStorageClassName",
+      "storage.provisionerPrincipal",
+      "storage.recoveryAuthority",
+      "target.attemptId",
+      "target.caSha256",
+      "target.clusterUid",
+      "target.context",
+      "target.credentialPublicIdentitySha256",
+      "target.identityEvidence",
+      "target.kubectl.path",
+      "target.kubectl.sha256",
+      "target.kubectl.version",
+      "target.server"
+    ]
+  },
+  "handoffs": [
+    {
+      "owner": "Builds",
+      "needed": "Publish a catalog selecting the exact Folders release."
+    },
+    {
+      "owner": "Platform",
+      "needed": "Adopt and record the release selection. Ratify the hosted profile and per-release staging binding, then render the candidate for review with all workload identities and replica counts."
+    },
+    {
+      "owner": "staging foundation owners",
+      "needed": "Resolve the staging inputs and evidence for the refused fields."
+    },
+    {
+      "owner": "staging Keycloak realm owner",
+      "needed": "Approve the exact provider, trust, workload inventory and grants, then supply the protected manifest path and SHA-256."
+    },
+    {
+      "owner": "Platform",
+      "needed": "Run the consumer verification against the exact approved cohort once the protected handoff is available."
+    }
+  ],
+  "ownerGrantApproval": "not evidenced",
+  "platformConsumerVerification": "not run",
+  "deploymentPerformed": false
+}

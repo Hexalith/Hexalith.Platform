@@ -1,0 +1,12 @@
+⧗   --- input ---
+build(deps): pin Hexalith.Folders 2.6.1
+✔   found 0 problems, 0 warnings
+⧗   --- input ---
+build(deps): refresh Hexalith.Folders audit
+✔   found 0 problems, 0 warnings
+Publication source: b4c172cbfd7c40f25885596a75f0d0677f5529e1
+Catalog source: b117213c0b1e69eddbac5360b1e06fa41b34c215
+⧗   --- input ---
+fix(release): pass caller publication switch to actions
+✔   found 0 problems, 0 warnings
+Corrected publication source: aca07ff3007d4ec06b76112c871b5b9fb3085dc5
