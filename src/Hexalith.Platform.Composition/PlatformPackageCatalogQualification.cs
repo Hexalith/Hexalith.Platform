@@ -38,6 +38,24 @@ internal static class PlatformPackageCatalogQualification
         return servers;
     }
 
+    /// <summary>Admits the prepared Projects graph and its package lock without granting complete-run authority.</summary>
+    internal static IReadOnlyList<PlatformServerBinding> BindProjects(PlatformCompositionOptions options,
+        IReadOnlyList<PlatformModuleDeclaration> declarations, IReadOnlyList<PlatformServerBinding> servers, bool developmentRun)
+    {
+        if (!developmentRun || !OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64
+            || !options.UseGeneratedRealm || options.CompleteRunner || options.Images != PlatformServerBindings.ReferenceImages
+            || options.RunPlan?.PreparedNativeBuild is null || !PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan)
+            || !ReferenceEquals(options.Mapping, options.RunPlan.SourceMapping)
+            || !ReferenceEquals(options.DeclarationPaths, options.RunPlan.PlatformDeclarationPaths)
+            || !MatchesTopology(options, declarations, servers,
+                ["conversations", "eventstore", "folders", "memories", "parties", "projects", "tenants"],
+                ["conversations/api", "conversations/domain", "eventstore/gateway", "folders/domain", "folders/workers",
+                    "memories/clock", "memories/domain", "memories/server", "memories/telemetry", "parties/domain", "projects/domain", "tenants/api", "tenants/domain"]))
+            throw PlatformPreparedNativeBuild.Refusal();
+        _ = VerifyPackageBytes(options, RequireLockedPackages(options));
+        return servers;
+    }
+
     /// <summary>Admits the complete runner's verified graph and locks each of its package inputs before launch.</summary>
     internal static OwnerPackageLock RequireCompletePackages(PlatformCompositionOptions options, IReadOnlyList<PlatformModuleDeclaration> declarations, bool developmentRun)
     {
@@ -119,7 +137,8 @@ internal static class PlatformPackageCatalogQualification
     /// <param name="options">The authenticated package-mode composition.</param>
     internal static OwnerPackageLock RequireLockedPackages(PlatformCompositionOptions options)
     {
-        if (options.ActiveModule != "parties" && !PlatformFixturePackageQualification.Selects(options) && !MatchesTestSource(options))
+        if (options.ActiveModule != "parties" && !PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan)
+            && !PlatformFixturePackageQualification.Selects(options) && !MatchesTestSource(options))
             throw new InvalidDataException(_refusal);
         return RequireLockedPackages(options, OwnerPackageLock.Load(OwnerPackageLock.PathFor(options.PlatformRoot)));
     }

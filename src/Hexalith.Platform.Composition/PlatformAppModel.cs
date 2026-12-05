@@ -95,7 +95,7 @@ public static class PlatformAppModel
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(plan);
-        if (plan.PreparedNativeBuild is not null) throw PlatformPreparedNativeBuild.Refusal();
+        if (plan.PreparedNativeBuild is not null || PlatformPreparedNativeBuild.SelectsProjects(plan)) throw PlatformPreparedNativeBuild.Refusal();
         ComposeRun(builder, plan, signingKey, seedProject, static options => options);
     }
 
@@ -105,10 +105,13 @@ public static class PlatformAppModel
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(plan);
         if (plan.PreparedNativeBuild is null || plan.SourceMapping?.Mode != WorkspaceMode.Package
-            || plan.PlatformActiveModule != "parties" || plan.SelectedTest is null || plan.SelectedTests.Count == 0
+            || (plan.PlatformActiveModule != "parties" && !PlatformPreparedNativeBuild.SelectsProjects(plan))
+            || plan.SelectedTest is null || plan.SelectedTests.Count == 0
             || !builder.Environment.IsDevelopment() || !builder.ExecutionContext.IsRunMode
             || plan.CandidatePolicy is not null || plan.QualificationOwners is not null)
             throw PlatformPreparedNativeBuild.Refusal();
+        if (PlatformPreparedNativeBuild.SelectsProjects(plan))
+            CompositionPreparedNativeBuild.Verify(plan, signingKey, required: true);
         ComposeRun(builder, plan, signingKey, seedProject, static options => options);
     }
 
@@ -122,7 +125,8 @@ public static class PlatformAppModel
         bool timesheets = PlatformTimesheetsBinding.SelectRun(plan, root, builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled"));
         bool complete = plan.PlatformActiveModule == PlatformDeclarationSet.CompleteModule;
         bool developmentRun = builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode;
-        bool useGeneratedRealm = complete || (!timesheets && SelectsProjectsNativeRealm(plan, developmentRun));
+        bool projectsPackage = plan.PreparedNativeBuild is not null && PlatformPreparedNativeBuild.SelectsProjects(plan);
+        bool useGeneratedRealm = complete || (!timesheets && developmentRun && (projectsPackage || SelectsProjectsNativeRealm(plan, developmentRun)));
         Dictionary<string, string> configuration = RunnerConfiguration(signingKey, useGeneratedRealm);
         if (plan.PlatformActiveModule == PlatformFixturePackageQualification.Module && mapping.Mode == WorkspaceMode.Package)
             configuration[PlatformFixturePackageQualification.MarkerKey] = PlatformFixturePackageQualification.Marker;
@@ -355,20 +359,36 @@ public static class PlatformAppModel
         var packageLock = options.CompleteRunner && options.Mapping.Mode == WorkspaceMode.Package
             ? PlatformPackageCatalogQualification.RequireCompletePackages(options, declarations, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode)
             : null;
+        bool projectsPackageTest = options.RunPlan?.PreparedNativeBuild is not null && PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan);
+        if (projectsPackageTest)
+            servers = PlatformPackageCatalogQualification.BindProjects(options, declarations, servers, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode);
         string? realmContainerRunId = null;
         if (options.UseGeneratedRealm && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
         {
-            if (packageLock is null || options.RunPlan is not { } packageRun || !CompositionRunPlanFactory.IsRunId(packageRun.RunId))
-                throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Only the complete Development package runner can provide container issuer access.");
+            if ((packageLock is null && !projectsPackageTest) || options.RunPlan is not { } packageRun || !CompositionRunPlanFactory.IsRunId(packageRun.RunId))
+                throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Container issuer access requires an authenticated Development package runner.");
             PlatformRealmTransport.RequireHostResolution();
             realmContainerRunId = packageRun.RunId;
         }
-        if (packageLock is null && options.Mapping.Mode == WorkspaceMode.Package && (catalogParticipants.Count > 0 || eventStorePackageTest || options.ActiveModule == "parties" || fixturePackageTest))
+        if (packageLock is null && !projectsPackageTest && options.Mapping.Mode == WorkspaceMode.Package && (catalogParticipants.Count > 0 || eventStorePackageTest || options.ActiveModule == "parties" || fixturePackageTest))
         {
             servers = PlatformPackageCatalogQualification.Bind(options, declarations, servers, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode);
             catalogParticipants = PlatformRoutingCatalogBootstrap.ResolveParticipants(options, servers, dapr);
         }
-        bool runBoundImages = options.CompleteRunner || options.PartiesRunProof is not null || options.QualificationOwnerProof is not null || fixturePackageTest;
+        Dictionary<string, string> preparedOwners = new(StringComparer.Ordinal);
+        if (options.RunPlan?.PreparedNativeBuild is not null)
+        {
+            foreach (PlatformServerBinding server in servers.Where(server => server.ProjectPath is not null))
+                preparedOwners.Add(server.ResourceId, server.ResourceId switch
+                {
+                    "eventstore" => PlatformPreparedNativeBuild.EventStoreEntry(options, server),
+                    "projects" when projectsPackageTest => PlatformPreparedNativeBuild.ProjectsEntry(options, server),
+                    "parties" when options.CurrentOwnerProof is not null => PlatformPreparedNativeBuild.Entry(options, "owner.parties"),
+                    _ => throw PlatformPreparedNativeBuild.Refusal(),
+                });
+        }
+
+        bool runBoundImages = options.CompleteRunner || projectsPackageTest || options.PartiesRunProof is not null || options.QualificationOwnerProof is not null || fixturePackageTest;
         servers = servers.Select(server => server.Image is null ? server : PreflightImage(server)).ToArray();
 
         PlatformServerBinding PreflightImage(PlatformServerBinding server)
@@ -387,18 +407,6 @@ public static class PlatformAppModel
             CompositionProcessResult result = options.ImageProbeRunner(probe, TimeSpan.FromSeconds(20), CancellationToken.None).GetAwaiter().GetResult();
             if (result.ExitCode != 0 || result.TimedOut) throw new InvalidDataException($"{server.Module.Source}: {PlatformDeclarationSet.Id(server.Module.Declaration)}/{server.ServerId}: image '{server.Image}' is unavailable from its released registry.");
             return server;
-        }
-
-        Dictionary<string, string> preparedOwners = new(StringComparer.Ordinal);
-        if (options.RunPlan?.PreparedNativeBuild is not null)
-        {
-            foreach (PlatformServerBinding server in servers.Where(server => server.ProjectPath is not null))
-                preparedOwners.Add(server.ResourceId, server.ResourceId switch
-                {
-                    "eventstore" => PlatformPreparedNativeBuild.EventStoreEntry(options, server),
-                    "parties" when options.CurrentOwnerProof is not null => PlatformPreparedNativeBuild.Entry(options, "owner.parties"),
-                    _ => throw PlatformPreparedNativeBuild.Refusal(),
-                });
         }
 
         string components = options.ComponentsDirectory ?? Path.Combine(options.PlatformRoot, "DaprComponents", "reference");

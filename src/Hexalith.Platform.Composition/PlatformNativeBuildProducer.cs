@@ -4,7 +4,7 @@ using System.Text.Json;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
 
-/// <summary>Produces the local Parties reader and owner outputs before any native run is issued.</summary>
+/// <summary>Produces the local package reader and owner outputs before any native run is issued.</summary>
 internal static class PlatformNativeBuildProducer
 {
     /// <summary>Runs the tool-selected private preparation entry point without composing resources.</summary>
@@ -15,25 +15,27 @@ internal static class PlatformNativeBuildProducer
             if (!Path.IsPathFullyQualified(planPath)) throw PlatformPreparedNativeBuild.Refusal();
             CompositionRunPlan plan = CompositionDocumentStore.TryReadAsync<CompositionRunPlan>(planPath, CancellationToken.None)
                 .GetAwaiter().GetResult() ?? throw PlatformPreparedNativeBuild.Refusal();
-            if (planPath != Path.Combine(plan.Workspace, "plan.json") || plan.SelectedTest is not { ModuleId: "parties", Mode: "package" } selection
+            if (planPath != Path.Combine(plan.Workspace, "plan.json") || plan.SelectedTest is not { Mode: "package" } selection
+                || (selection.ModuleId != "parties" && !PlatformPreparedNativeBuild.SelectsProjects(plan))
                 || plan.SelectedTests.Count != 1 || plan.SelectedTests[0] != selection || plan.PreparedNativeBuild is not null
                 || plan.SourceMapping is not { Mode: WorkspaceMode.Package } mapping || plan.PlatformIdentity is not { } platform)
                 throw PlatformPreparedNativeBuild.Refusal();
 
             string seed = Path.Combine(mapping.EffectiveBuildsRoot, "src", "hosts", "Hexalith.Builds.Module.EventStoreHost", "Hexalith.Builds.Module.EventStoreHost.csproj");
+            bool projects = PlatformPreparedNativeBuild.SelectsProjects(plan);
             string signingKey = CompositionSigningKey.Create();
             PlatformCompositionOptions options = new()
             {
                 PlatformRoot = platform.PlatformPath, Mapping = mapping, RunPlan = plan, DeclarationPaths = plan.PlatformDeclarationPaths,
-                ActiveModule = plan.PlatformActiveModule, Configuration = PlatformAppModel.RunnerConfiguration(signingKey, complete: false), EventStoreSeedProject = seed,
+                ActiveModule = plan.PlatformActiveModule, Configuration = PlatformAppModel.RunnerConfiguration(signingKey, complete: projects), EventStoreSeedProject = seed,
             };
-            options = options with { PartiesRunProof = PlatformPartiesRunProof.Create(options, signingKey) };
+            if (!projects) options = options with { PartiesRunProof = PlatformPartiesRunProof.Create(options, signingKey) };
             _ = PlatformPackageCatalogQualification.RequireLockedPackages(options);
             var declarations = PlatformDeclarationSet.Load(options);
             var servers = PlatformServerBindings.Resolve(options, declarations);
             PlatformServerBinding gateway = servers.Single(server => server.ResourceId == "eventstore");
-            if (gateway.EventStoreHost is not null || gateway.ProjectPath != seed)
-                throw new InvalidDataException("Prepared Parties companion requires the ordinary package-only EventStore gateway seed.");
+            if (projects ? gateway.EventStoreHost?.ServerProject != seed : gateway.EventStoreHost is not null || gateway.ProjectPath != seed)
+                throw new InvalidDataException("The prepared companion requires its matching package-only EventStore gateway.");
 
             List<object> inputs = [];
             if (PlatformCurrentOwnerProof.SelectsIntegration(options))
@@ -44,7 +46,7 @@ internal static class PlatformNativeBuildProducer
                     Path.Combine(proof.Artifacts, "obj", "Hexalith.Parties", "project.assets.json"), PlatformCurrentOwnerProof.OwnerProject(options)));
             }
 
-            string readerDirectory = options.CurrentOwnerProof is null ? Path.Combine(Path.GetDirectoryName(plan.Workspace)!, "ordinary-reader") : Path.Combine(plan.Workspace, "catalog-reader");
+            string readerDirectory = !projects && options.CurrentOwnerProof is null ? Path.Combine(Path.GetDirectoryName(plan.Workspace)!, "ordinary-reader") : Path.Combine(plan.Workspace, "catalog-reader");
             string reader = Path.Combine(readerDirectory, "output", "Hexalith.Platform.CatalogBuilder.dll");
             if (!File.Exists(reader))
             {
@@ -52,6 +54,17 @@ internal static class PlatformNativeBuildProducer
                 reader = PlatformRoutingCatalog.CompileReader(options, PlatformCatalogContractBinding.Resolve(options, participants), plan.Workspace, readerDirectory, audited: true);
             }
             inputs.Add(Input("catalog-reader", reader, Path.Combine(readerDirectory, "obj", "project.assets.json"), Path.Combine(readerDirectory, "Hexalith.Platform.CatalogBuilder.csproj")));
+
+            if (projects)
+            {
+                string project = PlatformPreparedNativeBuild.ProjectsProject(options);
+                inputs.Add(BuildProjectsComponent(options, "owner.projects", project, []));
+                string bindings = PlatformEventStoreExtensionBindings.Write(gateway.EventStoreHost!, Path.Combine(plan.Workspace, "extensions"));
+                inputs.Add(BuildProjectsComponent(options, "owner.eventstore", gateway.ProjectPath!,
+                    ["-p:" + PlatformEventStoreExtensionBindings.BindingsProperty + "=" + bindings], seed));
+                Console.WriteLine(JsonSerializer.Serialize(inputs));
+                return 0;
+            }
 
             string gatewayRoot = Path.Combine(Path.GetDirectoryName(plan.Workspace)!, "eventstore");
             string gatewayOutput = Path.Combine(gatewayRoot, "output");
@@ -82,5 +95,43 @@ internal static class PlatformNativeBuildProducer
             Console.Error.WriteLine("The prepared Platform package companion refused an audited owner or reader input.");
             return 1;
         }
+    }
+
+    private static object BuildProjectsComponent(PlatformCompositionOptions options, string dependency, string project, IReadOnlyList<string> arguments, string? settingsSeed = null)
+    {
+        CompositionRunPlan plan = options.RunPlan!;
+        string directory = Path.Combine(plan.Workspace, dependency);
+        string output = Path.Combine(directory, "output");
+        string artifacts = Path.Combine(directory, "artifacts");
+        string name = Path.GetFileNameWithoutExtension(project);
+        string entry = Path.Combine(output, name + ".dll");
+        string catalog = Path.Combine(plan.Workspace, "source-mapping", "pinned-tree", "Props", "Directory.Packages.props");
+        var result = CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("dotnet",
+            ["build", project, "-c", "Release", "--output", output, "--artifacts-path", artifacts, "-m:1", "-nodeReuse:false", "--disable-build-servers",
+             "-p:GeneratePackageOnBuild=false", "-p:MinVerVersionOverride=1.0.0", "-p:CopyLocalLockFileAssemblies=true",
+             "-p:UseHexalithProjectReferences=false", "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true",
+             "-p:TreatWarningsAsErrors=true", "-p:CentralPackageTransitivePinningEnabled=true",
+             "-p:ImportDirectoryPackagesProps=false", "-p:CentralPackageVersionsFileImported=true", "-p:DirectoryPackagesPropsPath=" + catalog,
+             "-p:AlternateCommonProps=" + SourceMappingMaterializer.ModelCommonPropsPath(plan.Workspace), .. arguments],
+            Path.GetDirectoryName(project), SourceMappingMaterializer.Environment(options.Mapping, plan.Workspace)),
+            PlatformRoutingCatalog.ReaderTimeout(TimeSpan.FromMinutes(5), plan.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
+        if (!result.Started || result.TimedOut || result.ExitCode != 0 || !File.Exists(entry))
+            throw new InvalidDataException("The locked Projects Release companion could not build.");
+
+        if (settingsSeed is not null)
+        {
+            foreach (string filename in new[] { "appsettings.json", "appsettings.Development.json" })
+            {
+                string source = Path.Combine(Path.GetDirectoryName(settingsSeed)!, filename);
+                if (File.Exists(source)) File.Copy(source, Path.Combine(output, filename));
+            }
+        }
+        return new
+        {
+            role = PreparedNativeBuild.CompositionRole(plan.SelectedTest!.Name, dependency),
+            entry,
+            assets = Path.Combine(artifacts, "obj", name, "project.assets.json"),
+            project,
+        };
     }
 }

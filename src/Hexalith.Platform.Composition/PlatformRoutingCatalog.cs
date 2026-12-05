@@ -34,6 +34,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         {
             bool authorized = options.ActiveModule switch
             {
+                "projects" => options.RunPlan?.PreparedNativeBuild is not null && PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan),
                 "parties" => PlatformCurrentOwnerProof.SelectsIntegration(options) ? options.CurrentOwnerProof?.Matches(options) == true : options.PartiesRunProof?.Matches(options) == true,
                 PlatformFixturePackageQualification.Module => options.FixturePackageProof?.Matches(options) == true,
                 _ => options.QualificationOwnerProof?.Matches(options) == true,

@@ -38,6 +38,8 @@ public static class PlatformServerBindings
         ["memories/telemetry"] = "registry.hexalith.com/memories-access-telemetry",
     };
 
+    // These are also dependencies of the bounded Projects topology. Projects itself is
+    // an executable in that topology, and never uses the complete runner's Projects image.
     private static readonly IReadOnlyDictionary<string, string> _completeOwnerImages = new Dictionary<string, string>
     {
         ["conversations/api"] = "registry.hexalith.com/conversations-api",
@@ -111,6 +113,10 @@ public static class PlatformServerBindings
             {
                 project = PlatformCurrentOwnerProof.OwnerProject(options);
             }
+            else if (identity == "projects/domain" && PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan))
+            {
+                project = PlatformPreparedNativeBuild.ProjectsProject(options);
+            }
             else if (identity == "eventstore/gateway")
             {
                 project = options.EventStoreSeedProject;
@@ -119,12 +125,12 @@ public static class PlatformServerBindings
             else
             {
                 string? repository = options.Images.GetValueOrDefault(identity)
-                    ?? (options.CompleteRunner ? _completeOwnerImages.GetValueOrDefault(identity) : null);
+                    ?? (options.CompleteRunner || PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan) ? _completeOwnerImages.GetValueOrDefault(identity) : null);
                 if (string.IsNullOrWhiteSpace(repository))
                     throw Failure(module, identity, "image", $"released image is unavailable for '{Repository(id)}'");
                 string version = Version(options, id, module.Source);
                 image = repository + ":" + version;
-                if (options.CompleteRunner)
+                if (options.CompleteRunner || PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan))
                     releasedDigest = PlatformReleasedImages.RequireIntakeDigest(options, id, identity, repository, version);
             }
             PlatformEventStoreHostBinding? host = null;

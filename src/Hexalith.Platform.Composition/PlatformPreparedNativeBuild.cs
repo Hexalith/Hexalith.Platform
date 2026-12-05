@@ -8,6 +8,44 @@ using Hexalith.Platform.CatalogArtifacts;
 /// <summary>Admits the verified Release files used by the bounded package-mode composition.</summary>
 internal static class PlatformPreparedNativeBuild
 {
+    /// <summary>The distinct Projects suite allowed to use the prepared Development topology.</summary>
+    internal static bool SelectsProjects(CompositionRunPlan? plan) =>
+        plan is
+        {
+            PlatformActiveModule: "projects",
+            SourceMapping: { Mode: WorkspaceMode.Package, ActiveModule: "Hexalith.Projects" },
+            SelectedTest: { ModuleId: "projects", Name: "durable-story-7-1-package", Mode: "package", Executor: "mtp",
+                Entry: "tests/Hexalith.Projects.Platform.IntegrationTests/Hexalith.Projects.Platform.IntegrationTests.csproj" } selected,
+            SelectedTests: [var only],
+            CandidatePolicy: null,
+            QualificationOwners: null,
+            QualificationOwnersBinding: null,
+        }
+        && selected == only;
+
+    /// <summary>Resolves the package-compiled executable from the active Projects checkout only.</summary>
+    internal static string ProjectsProject(PlatformCompositionOptions options)
+    {
+        if (!SelectsProjects(options.RunPlan)
+            || options.Mapping.Entries.SingleOrDefault(entry => entry.Identity == "Hexalith.Projects") is not { Origin: "source", Path: { } path } owner
+            || path != options.Mapping.Root)
+            throw Refusal();
+        string project = Path.Combine(path, PlatformServerBindings.ReferenceProjects["projects/domain"]);
+        return (options.Mapping with { Entries = [owner], PlatformIdentity = null }).ContainsProject(project) ? project : throw Refusal();
+    }
+
+    /// <summary>Verifies the sealed owner role and its binding to the Projects executable project.</summary>
+    internal static string ProjectsEntry(PlatformCompositionOptions options, PlatformServerBinding server)
+    {
+        const string dependency = "owner.projects";
+        var plan = options.RunPlan!;
+        string role = PreparedNativeBuild.CompositionRole(Profile(options), dependency);
+        if (plan.PreparedNativeBuild?.Components.GetValueOrDefault(role) is not { Entry: "Hexalith.Projects.Server.dll" } component
+            || component.Project != server.ProjectPath || component.Project != ProjectsProject(options))
+            throw Refusal();
+        return Entry(options, dependency);
+    }
+
     /// <summary>Uses the integration closure whenever a batch includes the current owner profile.</summary>
     internal static string Profile(PlatformCompositionOptions options)
         => PlatformCurrentOwnerProof.SelectsIntegration(options) ? PlatformCurrentOwnerProof.Profile : options.RunPlan!.SelectedTest!.Name;
@@ -26,7 +64,9 @@ internal static class PlatformPreparedNativeBuild
         string entry = Entry(options, "owner.eventstore");
         string? project = Path.GetFileName(gateway.ProjectPath) == PackagedHostProject.ProjectFileName
             ? "Hexalith.Builds.Module.EventStoreHost" : Path.GetFileNameWithoutExtension(gateway.ProjectPath);
-        if (Path.GetFileNameWithoutExtension(entry) != project)
+        if (Path.GetFileNameWithoutExtension(entry) != project
+            || (SelectsProjects(options.RunPlan) && options.RunPlan!.PreparedNativeBuild!.Components[
+                PreparedNativeBuild.CompositionRole(Profile(options), "owner.eventstore")].Project != gateway.ProjectPath))
             throw Refusal();
 
         string output = Path.GetDirectoryName(entry)!;
