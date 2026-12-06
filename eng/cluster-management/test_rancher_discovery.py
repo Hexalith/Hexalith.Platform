@@ -1,4 +1,6 @@
 import base64
+from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import socket
@@ -30,6 +32,26 @@ def identity(uid=rd.CLUSTER_UID):
 
 
 class RancherDiscoveryTests(unittest.TestCase):
+    def test_two_day_window_requires_the_exact_bound_closeout_profile(self):
+        p = sample(request("/version"))
+        p["window"]["endUtc"] = "2026-12-07T07:00:00+00:00"
+        with self.assertRaisesRegex(ValueError, "window-too-long"):
+            rd.validate_scope(p)
+        scope = json.loads(rd.CLOSEOUT_SCOPE.read_bytes())
+        p.update(operation=scope["operation"], attemptId="s428-native-closeout-test",
+                 native=scope["native"], budget=scope["budget"],
+                 boundTools=[{"path": str(path), "sha256": rd.digest(path.read_bytes())}
+                             for path in (rd.CLOSEOUT_SCOPE, Path(rd.__file__).resolve())])
+        rd.validate_scope(p)
+        for key, value, reason in (
+            ("boundTools", [], "closeout-procedure-or-scope-not-bound"),
+            ("budget", p["budget"] | {"requests": 106}, "closeout-scope-changed"),
+            ("window", p["window"] | {"endUtc": "2026-12-07T07:00:01+00:00"}, "window-too-long"),
+            ("native", p["native"] | {"requests": p["native"]["requests"][:-1]}, "closeout-scope-changed"),
+        ):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                rd.validate_scope(deepcopy(p) | {key: value})
+
     def test_uid_gate_requires_successful_encrypted_readback_before_any_later_request(self):
         for reply, error, capture_error in [
                 (identity("wrong"), "identity-mismatch", None),

@@ -39,6 +39,10 @@ The original write and edit records reconstruct both the decision-bound versions
 
 Use the Administrator's private custody to verify exact original inputs and any existing receipts that cover the missing proofs before proposing new work. Any new check that needs live access, a mutation or a fenced drill needs a fresh scoped decision. Administrator acceptance of 4.28, restored-manager reconnection, 4.14 staging and G1 are distinct decisions. None is released by this review.
 
+See the [offline closeout readiness worksheet](closeout-readiness.md) for the second artifact check, the additional local cluster-api-controller scan candidate, and the scoped evidence to bind for the remaining criteria. It found no raw webhook index in the retained image archive and resolves neither historical authorization gap.
+
+The later [signed workload closeout capture](s428-native-closeout-20261206t212549z/summary.md) verifies direct Administrator access, the full storage identity digest and a workload-side Pod image census. It accounts for the protected namespace identities and identifies post-import differences that still need exact reconciliation. That separate attempt did not test Rancher UI/API access, application behavior or a running manager restore.
+
 ## Follow-through implementation
 
 - The [native K3s lab](../../../../../eng/cluster-management/rancher_native_restore_lab.py) booted the retained P3 K3s binary from a synthetic online SQLite cut after stopping and removing the source. The isolated API returned the same canary UID and data, reused the expected CA, and changed the same synthetic bearer credential from HTTP 200 to HTTP 403 after replaying its revocation. This is running native control-plane evidence with no production input or Rancher process. It does not close AC7–8. [Sanitized lab result](s428-native-sqlite-lab-20261206/result.json)
