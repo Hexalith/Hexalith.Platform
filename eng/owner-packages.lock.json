@@ -3,13 +3,13 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.4.1",
-      "contentHash": "5a3At6DCYS/giOMuOtB/KVWbLthTJTNykJYtWjlqe+ch2FynuymLMWAb+mlGwuskbfZe3H44pUikaSrGCKPboQ=="
+      "version": "2.4.2",
+      "contentHash": "kfqcBLWHvLGkuZNIVh0/LjN7g4oo+tJGEol+9NuIz2sAgqQYO4gygq0SQVXTbjHv3qaHUR8CaIkXWzOBzvwObg=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.4.1",
-      "contentHash": "wb2vxsalh2LKaksIpQGaLuDTKdbzHsOZ2LdKO8zLXFCsKLgDec+/CoK9chAezZKdmKy++MUXoJ1tCaPlPQkb6w=="
+      "version": "2.4.2",
+      "contentHash": "l+yHNq7sRTPiD3IVxTg1rn/S3RMCozoVfIgp+IGsoAVkEUk9vJsMcgebHCUdU023zQ6PjkCjjKMsVa2LqdC83w=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
