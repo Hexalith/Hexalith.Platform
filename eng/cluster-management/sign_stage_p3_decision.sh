@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$REPO_ROOT"
+
+PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
+PRINCIPAL="jpiquot@itaneo.com"
+NAMESPACE="hexalith-stage-p3-artifacts"
+DOC="eng/cluster-management/RANCHER-STAGE-P3-ARTIFACTS.md"
+OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p3-artifacts-20261206"
+
+SIGNING_KEY="${1:-${SIGNING_KEY:-}}"
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+USE_AGENT=0
+PUB_LINE=""
+if [[ -n "$SIGNING_KEY" ]]; then
+  ssh-keygen -lf "$SIGNING_KEY" | grep -Fq "$PINNED_FP" || {
+    echo "ERROR: $SIGNING_KEY does not match pinned fingerprint $PINNED_FP" >&2
+    exit 1
+  }
+  if [[ "$SIGNING_KEY" == *.pub ]]; then
+    PUB_LINE="$(cat "$SIGNING_KEY")"
+    USE_AGENT=1
+  elif [[ -f "${SIGNING_KEY}.pub" ]]; then
+    PUB_LINE="$(cat "${SIGNING_KEY}.pub")"
+  else
+    PUB_LINE="$(ssh-keygen -yf "$SIGNING_KEY")"
+  fi
+else
+  if ssh-add -L >/dev/null 2>&1; then
+    while IFS= read -r line; do
+      if printf '%s\n' "$line" | ssh-keygen -lf - | grep -Fq "$PINNED_FP"; then
+        PUB_LINE="$line"
+        printf '%s\n' "$PUB_LINE" > "$TMP_DIR/pinned.pub"
+        SIGNING_KEY="$TMP_DIR/pinned.pub"
+        USE_AGENT=1
+        break
+      fi
+    done < <(ssh-add -L)
+  fi
+  if [[ -z "$PUB_LINE" ]]; then
+    for pub in "$HOME"/.ssh/*.pub; do
+      [[ -f "$pub" ]] || continue
+      if ssh-keygen -lf "$pub" | grep -Fq "$PINNED_FP"; then
+        PUB_LINE="$(cat "$pub")"
+        SIGNING_KEY="${pub%.pub}"
+        break
+      fi
+    done
+  fi
+fi
+
+if [[ -z "$SIGNING_KEY" || -z "$PUB_LINE" ]]; then
+  echo "ERROR: Pinned key $PINNED_FP not found in ssh-agent or ~/.ssh/*.pub." >&2
+  echo "Usage: $0 [/path/to/signing_key]" >&2
+  exit 1
+fi
+
+mkdir -p "$OUT_DIR"
+python3 - "$DOC" "$OUT_DIR/decision.json" <<'PY'
+import datetime, hashlib, json, pathlib, re, sys
+
+doc_path = pathlib.Path(sys.argv[1])
+out_path = pathlib.Path(sys.argv[2])
+m = re.search(r"```json\n(.*?)\n```", doc_path.read_text(encoding="utf-8"), re.S)
+assert m, "JSON payload not found in RANCHER-STAGE-P3-ARTIFACTS.md"
+data = json.loads(m.group(1))
+
+ledger_path = pathlib.Path("_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p3-artifacts-20261206/artifact-ledger.json")
+actual_ledger_sha = hashlib.sha256(ledger_path.read_bytes()).hexdigest()
+assert actual_ledger_sha == data["artifactLedgerSha256"], (actual_ledger_sha, data["artifactLedgerSha256"])
+
+data["decidedAtUtc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+out_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+print(f"Wrote {out_path} (decidedAtUtc={data['decidedAtUtc']})")
+PY
+
+rm -f "$OUT_DIR/decision.json.sig"
+if [[ "$USE_AGENT" -eq 1 ]]; then
+  ssh-keygen -Y sign -U -f "$SIGNING_KEY" -n "$NAMESPACE" "$OUT_DIR/decision.json"
+else
+  ssh-keygen -Y sign -f "$SIGNING_KEY" -n "$NAMESPACE" "$OUT_DIR/decision.json"
+fi
+
+printf '%s %s\n' "$PRINCIPAL" "$PUB_LINE" > "$TMP_DIR/allowed_signers"
+ssh-keygen -Y verify \
+  -f "$TMP_DIR/allowed_signers" \
+  -I "$PRINCIPAL" \
+  -n "$NAMESPACE" \
+  -s "$OUT_DIR/decision.json.sig" \
+  < "$OUT_DIR/decision.json"
+
+(
+  cd "$OUT_DIR"
+  sha256sum artifact-ledger.json decision.json decision.json.sig > SHA256SUMS
+  sha256sum -c SHA256SUMS
+  cat SHA256SUMS
+)

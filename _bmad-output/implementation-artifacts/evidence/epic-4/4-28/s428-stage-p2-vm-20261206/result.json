@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P2",
+  "decisionId": "s428-stage-p2-vm-20261206",
+  "verifiedAtUtc": "2026-12-06T13:54:19Z",
+  "attemptTag": "20261206T135356Z",
+  "hostName": "node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "kubernetesHealth": {
+    "nodeReady": true,
+    "pressureFree": true,
+    "allocatableCpu": "25100m",
+    "allocatableMemoryBytes": "100391007951",
+    "boundPvcCount": 28
+  },
+  "hostVirtualization": {
+    "domState": "running",
+    "netActive": "yes",
+    "netAutostart": "yes",
+    "nftTableLoaded": true,
+    "diskFormat": "qcow2",
+    "diskVirtualGiB": 80.0,
+    "diskActualGiB": 80.01,
+    "unauthBridgeIpSshBlocked": true,
+    "authLanIpSshBannerSeen": true
+  },
+  "connectivityAndDenial": {
+    "directPrivateKeySsh": "passed",
+    "passwordSshRefused": "passed",
+    "internetEgressDenied": "passed",
+    "guestHostname": "rancher-mgmt",
+    "guestOsPrettyName": "Ubuntu 24.04.5 LTS",
+    "internalDnsFqdnStatus": "resolved-matches-guest"
+  },
+  "status": "passed"
+}

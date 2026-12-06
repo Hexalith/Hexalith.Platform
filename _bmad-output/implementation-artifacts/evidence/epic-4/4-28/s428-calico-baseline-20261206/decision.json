@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-calico-baseline-20261206",
+  "mode": "offline-baseline-disposition",
+  "path": "Path B (1A + 2B + 3A-accept + 3B-accept + 3C-as-is)",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-calico-baseline",
+  "decidedAtUtc": "2026-12-06T10:31:00Z",
+  "clusterIdentity": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "calicoVersion": "v3.32.4",
+    "tigeraOperatorVersion": "v1.42.8",
+    "tigeraOperatorImageDigest": "sha256:db77b1299670e4978451c175fdcfb8f1aa3059a6ec1d2f3e139f463bc0de0474"
+  },
+  "dispositions": {
+    "whiskerPreRolloutEvidence": {
+      "choice": "1A",
+      "acceptedOfflineReplayOfAttempt": "s428-whisker-dig-timeout-20261205t161002832230z",
+      "historicalOutcomeRemainsImmutable": true,
+      "freshLiveReadOnlyCheckRequired": false,
+      "scopeLimit": "transport-reachability-only; live TC=1 fallback remains intentionally unproven"
+    },
+    "whiskerDnsPolicy": {
+      "choice": "2B / 3C-as-is",
+      "deployPlatformWhiskerDnsTier": false,
+      "adoptOperatorPolicyAsLocalBaseline": true,
+      "knownLimitation": "Whisker egress to 169.254.25.10:53 (UDP and TCP) timed out; deferred as non-blocking observability follow-up outside Story 4.28"
+    },
+    "calicoApiserverAccess": {
+      "choice": "3A-accept",
+      "adoptOperatorPolicyAsLocalBaseline": true,
+      "claimsRetirementBaselineEquivalence": false,
+      "claimsLiveListenerOrReachabilityProof": false,
+      "preservesKubernetesAggregationPath": "Service TCP 443 -> Pod TCP 5443"
+    },
+    "calicoGoldmane": {
+      "choice": "3B-accept",
+      "adoptOperatorPolicyAsLocalBaseline": true,
+      "addGuardianEgress": false,
+      "basis": "historical mounted ConfigMap emitFlows=false and absent Guardian Service in 4.27 inventory"
+    },
+    "calicoClusterDnsOwnerReference": {
+      "choice": "close-no-action",
+      "basis": "expected Tigera tiers-controller behavior"
+    }
+  },
+  "evidenceSha256": {
+    "4_27_result_json": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1",
+    "4_1_hop2_summary_md": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229",
+    "4_1_calico_postflight_private": "8887df9eb1f9784bbb84b9526af0f35412f0498b438b351887c86ac626799a15",
+    "4_28_native_summary_md": "07821edfda836527667b57eda3834793ec38da4476790ee58d353c3396c6d1a0",
+    "4_28_calico_followup_summary_md": "7cbedf876c27c90f3d0c01044eb96c7f38f199b8d59840ee94f9f5581f1e5366",
+    "4_28_calico_order_summary_md": "17444568bc9f7c124cdff5dff3e213b8e36ac353ee28bc3f18c5888d7fa38f4f",
+    "4_28_calico_port_peer_review_md": "95aed50ad1c52238c4eb9bc62011bbc6ad0b5f829465d8a43569a0c0692bf52d",
+    "4_28_whisker_dns_proposal_md": "0a671ed86487cee9a1a06df0a370c79e6163014617d10317b9433eec33bfc95a",
+    "4_28_calico_order_outcome_age": "11b58bd559b73542828d8bff566359d6698a42edf906299d8f172b08ec1f8946",
+    "4_28_calico_order_comparison_age": "6a7e82aaf8e7b59759acf5de96b6f695e7c84d13b883e77e45182606fa24a962",
+    "4_28_whisker_transport_summary_md": "df2a9bb15c32d0cc8b0cf7454261f9cde66785a1e377a66d36edca65e4917e17",
+    "4_28_whisker_host_json_age": "6c8afe21ee147ea4562060835c7440eb02ee3fb36e9884f7cacde02b78642352",
+    "4_28_whisker_outcome_json_age": "50d071dea2217f81a23cc05f1a1d3566354354f58893cd120600061b5c6767eb",
+    "whisker_dns_timeout_py": "bf1d13e4025819510454e883e9e7f169548efb9020d9176e1958bdf753d40dfe"
+  },
+  "liveOperationsAuthorized": false,
+  "holdsReleased": [
+    "story-4.28-calico-network-policy-hold"
+  ],
+  "holdsRetained": [
+    "story-4.28-host-placement-and-reservation",
+    "story-4.28-artifact-requalification-and-sbom-gate",
+    "story-4.28-rancher-installation-and-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p2-vm-20261206",
+  "stage": "P2",
+  "mode": "bounded-live-guest-allocation-and-private-network",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p2-vm",
+  "decidedAtUtc": "2026-12-06T12:32:54Z",
+  "windowStartUtc": "2026-12-06T12:32:54Z",
+  "windowEndUtc": "2026-12-06T16:32:54Z",
+  "target": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "hostName": "node1",
+    "bridgeName": "virbr-mgmt",
+    "nftablesTable": "inet hexalith_stage_p2_mgmt",
+    "physicalNicUnmodified": true
+  },
+  "prerequisitesSha256": {
+    "calico_baseline_decision_json": "9f97d6eec50a46f7e04f71cc5258e28135ec764759996aac1ea0e0291021250a",
+    "placement_policy_decision_json": "7c0153559afb74ecc93e11bd5c7919ec91dc03e29d76de08e99980c1bd09ea6c",
+    "stage_p1_result_json": "3f89ad5d3f6dc457ecae087bd1ff444581b9a8805f5bb913f7d497e2990d4a81",
+    "stage_p2_vm_py": "2b811af9f56dafeab34a4eb5953c90d5db23cb9756807df6668dd896e9075f68"
+  },
+  "privateBindingsSha256": "d58b56bae6fea686d76ff599d8ce5eddfb594a6ea3add4e1ee097ab1b52904c8",
+  "renderedArtifactsSha256": {
+    "virbr-mgmt.xml": "394ef635d84abe0a1a8e1f1e7642586ef33de4ad2cee8dfd3d2c84991e52cd69",
+    "user-data": "3d90ecfc24a07b34e6e56e1407329cb4ee58c5fb72f300086e54b178f1e042da",
+    "meta-data": "20939fc18c5035dc92f87e9dcbe107b7bafb324dfb68eaf94e4a4f174f7ddfd6",
+    "host-firewall-virbr-mgmt.nft": "780920475792c9128e36aace248a6f5ec4197997705368e4637191271b8e268e",
+    "virt-install-cmd.sh": "f162334c0dfcb3dd4cd0ac03f35b2c285b236b3291a8e052f0173a9e777ab2e2"
+  },
+  "sanitizedEnvelope": {
+    "vmName": "rancher-mgmt",
+    "vcpu": 4,
+    "memoryGiB": 16,
+    "diskGiB": 80,
+    "preallocated": true,
+    "openEbsExcluded": true,
+    "sshPasswordAuth": false,
+    "ubuntuIsoSha256": "97f3d7ffb032c3eb3b23d2c8be9cc76e60c2c1f2c0146ba5ba9fe01cafae0fd8",
+    "bridgeName": "virbr-mgmt",
+    "natEnabled": false,
+    "publicIpOrRoute": false,
+    "fqdn": "rancher.mgmt.hexalith.com",
+    "caStrategy": "reuse-existing-internal-private-ca-or-dedicated-offline-root-ca",
+    "firewallDefaultPolicy": "deny",
+    "firewallWildcardAllowed": false,
+    "objectLockImmutable": true,
+    "retentionDays": 30,
+    "electricityTariffEurPerKwh": 0.2,
+    "estimatedAnnualElectricityEurMin": 17.52,
+    "estimatedAnnualElectricityEurMax": 52.56,
+    "estimatedMonthlyBackupCostEur": 2.0,
+    "estimatedAnnualBackupCostEur": 24.0
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p2-libvirtd-virbr-mgmt-nftables-and-ubuntu-24-04-guest-allocation-only",
+  "holdsReleased": [
+    "story-4.28-stage-p2-private-bindings-and-guest-allocation"
+  ],
+  "holdsRetained": [
+    "story-4.28-artifact-requalification-and-sbom-gate",
+    "story-4.28-rancher-installation-and-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

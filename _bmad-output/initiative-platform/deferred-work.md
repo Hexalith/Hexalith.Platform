@@ -3250,3 +3250,9 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-discover-enabled-operations-through-connected-mcpcli.md`
   summary: Verify and harden native-runner receipt and terminal redaction for encoded credentials.
   evidence: GAB-BH-8. The baseline runner's final redaction uses literal substitution even though exceptions can contain encoded text. Extend receipt and terminal tests with synthetic credentials and preserve native evidence contracts.
+
+## Deferred from: Story 4.28 Path B signed local Calico baseline decision (2026-12-06)
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-deploy-rancher-and-register-the-existing-cluster-plan.md`
+  summary: Align Calico Whisker DNS egress with NodeLocal DNS (`169.254.25.10:53`, UDP and TCP) if Whisker flow observability UI is needed later.
+  evidence: Signed offline decision `s428-calico-baseline-20261206` (`hexalith-calico-baseline`, `decision.json` SHA-256 `9f97d6eec50a46f7e04f71cc5258e28135ec764759996aac1ea0e0291021250a`) adopted the pinned Tigera Operator `v1.42.8` / Calico `v3.32.4` policies as the Story 4.28 local baseline without deploying `platform-whisker-dns`. Retain the offline proposal `_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-calico-order-20261205t083342z/whisker-dns-proposal.md` for any future separately authorized rollout.
