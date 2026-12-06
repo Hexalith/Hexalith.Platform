@@ -41,6 +41,8 @@ Use the Administrator's private custody to verify exact original inputs and any 
 
 See the [offline closeout readiness worksheet](closeout-readiness.md) for the second artifact check, the additional local cluster-api-controller scan candidate, and the scoped evidence to bind for the remaining criteria. It found no raw webhook index in the retained image archive and resolves neither historical authorization gap.
 
+The [offline artifact replay result](offline-artifact-replay.json) independently reproduces the retained bundle and scan comparisons. The P4 and P6 receipt bytes matched prerequisites in the signed P5 and P7A decisions, respectively. All 12 P4 bundle entries matched the manifest bound by P4 and five also matched the signed P3 ledger. The replay verifies the historical artifact subset only. It does not authenticate extra-image pre-use approval, confirm the full manager runtime inventory or recover the raw webhook index.
+
 The later [signed workload closeout capture](s428-native-closeout-20261206t212549z/summary.md) verifies direct Administrator access, the full storage identity digest and a workload-side Pod image census. It accounts for the protected namespace identities and identifies post-import differences that still need exact reconciliation. That separate attempt did not test Rancher UI/API access, application behavior or a running manager restore.
 
 ## Follow-through implementation

@@ -29,7 +29,8 @@ class ImageScanBindingTests(unittest.TestCase):
         }
         self.scan = {
             "ArtifactName": f"docker.io/{self.subject}",
-            "Metadata": {"RepoDigests": [self.subject]},
+            "Metadata": {"RepoDigests": [self.subject],
+                         "ImageConfig": {"os": "linux", "architecture": "amd64"}},
         }
         self.manifest = {
             "mediaType": "application/vnd.oci.image.manifest.v1+json",
@@ -93,6 +94,11 @@ class ImageScanBindingTests(unittest.TestCase):
         self.sbom["metadata"]["component"]["properties"][0]["value"] = f"rancher/other@{self.child}"
         with self.assertRaisesRegex(image.BindingError, "sbom-subject-mismatch"):
             self.verify()
+
+    def test_scan_of_other_platform_is_refused_even_for_direct_subject(self):
+        self.scan["Metadata"]["ImageConfig"]["architecture"] = "arm64"
+        with self.assertRaisesRegex(image.BindingError, "scan-platform-mismatch"):
+            self.verify(runtime=self.subject, include_index=False)
 
 
 class NativeRestoreLabTests(unittest.TestCase):

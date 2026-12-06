@@ -1,0 +1,19 @@
+{
+  "attemptId": "s428-management-identity-20261206t230524z-request",
+  "ciphertextReceiptSha256": "fc2c3c4acab71076c7f6eb017fbe2c408d4db18309a35add58d9a3dc9bd96e63",
+  "decisionSha256": "7bee4f6e3ac1eef5073f0c73ab8b2a70f4543d6e9de900e6bdf673c4925ecf7b",
+  "distinctFromWorkloadCluster": true,
+  "httpStatus": 200,
+  "independentEncryptedReceiptReadback": true,
+  "managementInventoryRun": false,
+  "procedureSha256": "b45ce79035a2cb40bc7daa9a6119dc9b2c4d2ebf1ee68ec8dd9fdc0cdc2668cc",
+  "remoteMutationRun": false,
+  "remoteRequests": 1,
+  "schemaVersion": 1,
+  "scope": "management-k3s-kube-system-identity-only",
+  "signatureSha256": "916e72c5a8b872ca37fb20e7f03dd80a314a3f1136f62b61085504de1fe51e66",
+  "startedAtUtc": "2026-12-06T23:10:10.447146+00:00",
+  "status": "observed",
+  "story": "4.28",
+  "verifiedDirectTls": true
+}

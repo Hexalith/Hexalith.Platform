@@ -89,7 +89,11 @@ def verify(runtime_ref, scanned_ref, sbom_path, sbom_sha256, scan_path, scan_sha
             "sbom-subject-mismatch")
     scan = read_record(scan_path, scan_sha256, "scan-file-digest-mismatch")
     require(ref(scan.get("ArtifactName")) == (repo, scanned), "scan-subject-mismatch")
-    repo_digests = scan.get("Metadata", {}).get("RepoDigests")
+    metadata = scan.get("Metadata", {})
+    config = metadata.get("ImageConfig", {})
+    require((config.get("os"), config.get("architecture")) == ("linux", "amd64"),
+            "scan-platform-mismatch")
+    repo_digests = metadata.get("RepoDigests")
     require(isinstance(repo_digests, list) and bool(repo_digests)
             and all(ref(subject) == (repo, scanned) for subject in repo_digests),
             "scan-metadata-subject-mismatch")

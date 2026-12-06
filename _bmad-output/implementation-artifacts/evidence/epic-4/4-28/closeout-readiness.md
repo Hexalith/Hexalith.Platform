@@ -8,6 +8,16 @@ The signed [P3 decision](s428-stage-p3-artifacts-20261206/decision.json) binds t
 
 The [scan binding checker](../../../../../eng/cluster-management/rancher_image_scan_binding.py) confirmed the exact SBOM and vulnerability report hashes and repository/digest subjects for **all 14 P3** and **five P4** retained `linux/amd64` pairs. P3 binds Trivy `0.77.0`, its image digest and DB v2 update `2026-12-06T07:04:57.280119809Z`. The P4 receipt's five-image table corroborates the local report hashes, but does not bind equivalent publisher provenance, the scanner/database identity or pre-use approval for each extra image. Keep the two scopes separate. [P4 decision](s428-stage-p4-install-20261206/decision.json) · [P4 receipt](s428-stage-p4-install-20261206/result.json)
 
+The [offline artifact replay](../../../../../eng/cluster-management/rancher_closeout_artifacts.py) reproduced these checks from the retained P4 bundle and scan directory. P3 binds the ledger, P4 binds the bundle manifest, and P5 and P7A bind the exact P4 and P6 receipts as prerequisites. The P6 receipt matches the manifest hash in the signed P6 decision, which also binds the P3 ledger hash. None of those signatures is a signature on a later receipt or establishes approval for the P4 extra images. All 12 bundle files matched the signed manifest and five, including the K3s airgap image archive, independently matched the P3 ledger. The verified P4 Helm input is the executable in the bundle, not a fresh publisher-signature check of the Helm archive. [Replay result](offline-artifact-replay.json)
+
+```bash
+run-with-temp python3 -B eng/cluster-management/rancher_closeout_artifacts.py \
+  --bundle /path/to/retained/p4-bundle \
+  --scans /path/to/retained/sbom-and-scan-root
+```
+
+Use the optional `--indexes` directory for raw index files named by the SHA-256 hex of their exact bytes plus `.json`. A successful command means the retained subset was checked, not that AC10 passed. A matching index-to-child relationship does not establish approval for a different index or cover an unobserved image.
+
 The [P6 receipt](s428-stage-p6-import-20261206/result.json) records three distinct image IDs across the four reported downstream Pods. The historical projection used regular containers and their statuses. It does not cover init or ephemeral containers. This is the recorded P6 scope, not a complete post-import or current runtime census.
 
 | Recorded image | What reconciles | Outstanding |
@@ -35,7 +45,11 @@ For the remaining AC10 reconciliation, independently derive the realized invento
 
 ## Operational evidence still to collect
 
-The [signed workload closeout capture](s428-native-closeout-20261206t212549z/summary.md) used the first [approval procedure](../../../../../eng/cluster-management/RANCHER-CLOSEOUT-ATTEMPT.md). It verified direct Administrator access, all 28 storage identities against Hop 2, and the workload Pod image inventory. It also found post-import differences that need exact reconciliation before preservation is accepted. The one-attempt approval is spent. Management and external-vantage checks are separate scopes.
+The [signed workload closeout capture](s428-native-closeout-20261206t212549z/summary.md) used the first [approval procedure](../../../../../eng/cluster-management/RANCHER-CLOSEOUT-ATTEMPT.md). It verified direct Administrator access, all 28 storage identities against Hop 2, and the workload Pod image inventory. It reported the P3 Rancher assets index alongside the agent and webhook indexes. The P6 shell image was not observed in the later Pod set, which is not evidence that the container runtime no longer contains it. The one-attempt approval is spent. Management and external-vantage checks are separate scopes.
+
+Use the retained encrypted comparison to account for eight additional APIService entries and a namespace, a Deployment and a Kubernetes NetworkPolicy not explained by P6. Compare exact identity, spec, owner and effective scope to the signed allowed changes. Do not treat a Rancher name prefix as approval or count an unexplained difference as a pass. Before crediting the CoreDNS change, compare the pre-change Corefile from retained custody if available and report unrelated rules as not proven if that source is missing. No live query or cleanup is authorized by this comparison.
+
+The [signed management identity capture](s428-management-identity-20261206t230524z/result.json) used one direct, TLS-verified GET and returned HTTP 200. It observed a management K3s UID distinct from the workload cluster and retained the UID in the independently read-back encrypted receipt. Review and bind that UID to the separate management inventory decision. No management inventory, Rancher access probe, restore, or mutation ran under this approval.
 
 Prepare separate exact attempts with the operator, window, private target identities, authoritatively signed prerequisite and procedure digests, permitted operations and stops, and encrypted receipt custody with independent readback. The rows below define evidence, not an executable scope. Do not repeat deployment, registration or credential cleanup to obtain evidence.
 

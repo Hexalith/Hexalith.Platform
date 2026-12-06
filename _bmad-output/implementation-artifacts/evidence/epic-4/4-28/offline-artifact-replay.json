@@ -1,0 +1,34 @@
+{
+  "status": "retained-subset-checked",
+  "scope": "historical-p3-p4-artifacts-and-p6-pod-image-ids-only",
+  "bundleFilesMatchedSignedManifest": 12,
+  "bundleFilesAlsoMatchedP3": 5,
+  "p3ScanPairsMatchedSignedLedger": 14,
+  "p4ScanPairsMatchedReceipt": 5,
+  "p6Observations": [
+    {
+      "observed": "rancher/rancher-agent@sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64",
+      "retainedScanSubject": "rancher/rancher-agent@sha256:7c3a96a0cd3805cfc17940e00145c9cc15910463690f44764c58353e6a987a4f",
+      "scanBinding": "signed-ledger-index-only",
+      "approval": "exact-p3-identity"
+    },
+    {
+      "observed": "rancher/rancher-webhook@sha256:260378e718254ce96f2f7cf288bd8a3ccebbaac40836a6be50c0e8f8d264ba02",
+      "retainedScanSubject": "rancher/rancher-webhook@sha256:12a2fd191cbe9f077e8f0a9f582f3f2929f7d648e8a6a56ec7b0cd61e5f5b2a3",
+      "scanBinding": "exact-runtime-index-required",
+      "approval": "not-established"
+    },
+    {
+      "observed": "rancher/shell@sha256:de7753c4d782269fab13a70c639d78bdcfeae0d8732dac1a4830542d843d2f76",
+      "retainedScanSubject": "rancher/shell@sha256:9c868fd688664a265401f0e7cf5b2e814db429e042c8d9bffda27e6875574ffa",
+      "scanBinding": "signed-ledger-index-only",
+      "approval": "exact-p3-identity"
+    }
+  ],
+  "holds": [
+    "complete-rendered-and-realized-image-inventory",
+    "p4-extra-image-pre-use-approval-and-scanner-database-binding",
+    "installed-os-and-current-support-and-advisory-verification",
+    "story-4.28-acceptance"
+  ]
+}
