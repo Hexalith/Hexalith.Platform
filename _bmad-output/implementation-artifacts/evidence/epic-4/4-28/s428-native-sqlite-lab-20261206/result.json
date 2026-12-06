@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "scope": "synthetic-native-k3s-sqlite-only",
+  "version": "v1.36.7+k3s1",
+  "binarySha256": "4fb5ac92de0e3a374e84120d2b4b593aa70e2b48a15a5f75fe5b609bf056122f",
+  "sourceRemovedBeforeRestoredBoot": true,
+  "restoredApiReady": true,
+  "restoredCanaryUidAndDataMatched": true,
+  "restoredCaMatched": true,
+  "preCutSyntheticGrantHttp": 200,
+  "postCutSyntheticRevocationHttp": 403,
+  "externalRouteAbsent": true,
+  "rancherStarted": false,
+  "productionInputsUsed": false
+}

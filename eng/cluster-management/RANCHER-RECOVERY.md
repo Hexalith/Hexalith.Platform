@@ -1,7 +1,7 @@
 # Story 4.28 Pinned Rancher Management Stack & Recovery Runbook (AC9)
 
 **Owner:** Administrator (`jpiquot@itaneo.com`, sole owner for capacity, access, currency, certificate renewal, monitoring, backup, and recovery; **no deputy authorized**).
-**Scope & Handoff:** Story 4.28 establishes initial deployment, access isolation, generic import, named native credential cutover, legacy cleanup, immutable encrypted backups, and fenced isolated restore (`s428-stage-p1` through `s428-stage-p8`, all `status: passed` on 2026-12-06). **Epic 8** owns integrated backup cadence, retention, fencing, revocation, and RPO/RTO evidence; **Epic 9** owns recurring stack currency checks. Native workload business-data and external-etcd backups (`velero` / `scaleway-kube-green` + Story 4.1 external-etcd contract) remain strictly independent of Rancher.
+**Scope & handoff.** The 2026-12-06 stage records document deployment, generic import, native credential cutover, legacy cleanup, encrypted backup readback, and fenced archive verification. They do not prove a running isolated manager restore. See the [closeout evidence review](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) for what remains open. Epic 8 owns integrated backup cadence, retention, fencing, revocation and RPO/RTO evidence. Epic 9 owns recurring stack currency. Native business-data backups and the Story 4.1 external-etcd recovery contract remain independent of Rancher.
 
 ## 1. Deployed Profile, Versions & Measured Limits (2026-12-06)
 
@@ -16,29 +16,39 @@
 | Native workload access | Named 1-year client cert `CN=hexalith-admin-jpiquot-20261206` (zero `O`/group fields, valid `2026-12-06` → `2027-12-06`, dedicated unowned `ClusterRoleBinding/hexalith-native-admin-jpiquot-20261206` UID `63181d14-1d46-45ad-bedf-4c5256b92e42`) | Native Kubernetes | Direct CA-verified native API (`~/.kube/config` & `~/.config/hexalith/node1-native-admin-20261206.kubeconfig`, `0600`), 100% independent of Rancher. All 4 legacy `jpiquot` objects removed (`NotFound`). Renewal owner: Administrator (before `2027-12-06`). |
 | Backup Operator | `111.0.0+up12.0.0` (`rancher/backup-restore-operator@sha256:d01cf5ce...`, `imagePullPolicy=IfNotPresent`, `local-path` 5Gi PVC) | Apache-2.0 | Encrypted `.tar.gz.enc` (inner `aescbc` Secrets + outer AES-256-GCM envelope) + separate K3s SQLite/config/TLS/token AES-256-GCM archive shipped off-node to Scaleway S3 `hexalith-rancher-mgmt-backups` (`fr-par`, **30-day `COMPLIANCE` Object Lock**). |
 
-## 2. Measured Initial Backup & Recovery Timings (`s428-stage-p8-backup-restore-20261206`)
+## 2. Measured Initial Backup & Archive Verification Timings (`s428-stage-p8-backup-restore-20261206`)
 
 | Operation | Measured Duration | Artifact Size & S3 Object Lock |
 |---|---|---|
 | Rancher Backup Operator encrypted backup (`rancher-resource-set-full`, 710 objects, 24 `aescbc` Secrets) | `5s` | `1.48 MB` (`.tar.gz.enc.aesgcm`), `COMPLIANCE` 30-day Object Lock |
 | Native K3s hot online SQLite `.backup()` + config/TLS/token archive | `2s` | `11.01 MB` (`.tar.gz.aesgcm`), `COMPLIANCE` 30-day Object Lock |
 | Native K3s SQLite decrypt + extract + `PRAGMA integrity_check` (2,952 `kine` rows) | `< 1s` | Verified `ok` + `config.yaml`, `token`, `client-ca.crt` intact |
-| Fenced isolated restore (`docker --network=none`) + outer/inner decryption + 710-object invariant verification + off-site authority-lineage reconciliation | `1s` | All 5 live targets denied (`ENETUNREACH`); post-cut revocation verified; target kept fenced |
+| Isolated archive check (`docker --network=none`) and inner decryption and 710-object invariant verification | `1s` | All five probed endpoints denied (`ENETUNREACH`). The outer decryption and off-site authority-lineage check ran separately. This is not a manager restore duration. |
 
-## 3. Pinned Operational Procedures
+## 3. Operational Procedures and Approval Boundaries
+
+The original approvals are spent. Preserve the authorized byte digests and original receipts. Do not execute a historical runner or signing command as a standing procedure. In particular, the current P8 runner does not match the SHA-256 in the signed P8 decision. The instructions below describe the approved design and what a successor procedure needs to verify.
+
+The [synthetic native restore lab](rancher_native_restore_lab.py) exercises the pinned K3s SQLite recovery path before any private restore is attempted. Run it on Linux with unprivileged user namespaces and the retained K3s executable from the P3 artifact ledger:
+
+```bash
+run-with-temp python3 -B eng/cluster-management/rancher_native_restore_lab.py /path/to/retained/k3s
+```
+
+The lab checks the binary digest, starts a new control plane in a loopback-only namespace and generates its own data and credentials. It snapshots SQLite while the source is running, removes the source, then boots the copy. It verifies canary identity and TLS trust, observes the pre-cut grant, and verifies HTTP 403 after replaying the synthetic revocation. Neither production input nor Rancher is used. This is not a running Rancher restore, a test of effective Rancher authority, or a recovery timing for the deployed manager.
 
 1. **Install & Upgrade (Airgap Only):**
    - Never pull unverified tags directly inside `rancher-mgmt` (Internet egress is denied by both host `nftables` and guest UFW).
-   - Re-run the Stage P3 AC10 artifact/SBOM/Trivy verification gate ([RANCHER-STAGE-P3-ARTIFACTS.md](RANCHER-STAGE-P3-ARTIFACTS.md)) for any K3s, Rancher, Backup Operator, or Helm version bump before staging into `~/.config/hexalith/s428-stage-p4-bundle/` and upgrading via [RANCHER-STAGE-P4-INSTALL.md](RANCHER-STAGE-P4-INSTALL.md).
+   - Use [the P4 installation record](RANCHER-STAGE-P4-INSTALL.md) for the deployed baseline, not as a tested upgrade procedure. For the next upgrade, bind the exact current and candidate tuple, vendor-supported hosting/import path, offline artifacts, renders, realized system and agent images, and source-specific upgrade sequence. Re-run the [Stage P3 AC10 artifact gate](RANCHER-STAGE-P3-ARTIFACTS.md) for those exact inputs.
+   - Before changing the manager, verify decryptable Rancher and native K3s recovery points, independent native access to both APIs and the approved stop and forward recovery procedure. Qualify the exact candidate upgrade on a fenced target before requesting a live window. After an approved change, check private TLS, administrator MFA and local sign-in denial, version and image identities, agent health, workload protections and independent native access. Stop on drift or failed proof. Do not attempt an automatic downgrade, restore or reconnect.
 2. **Off-Node Encrypted Immutable Backup Runbook:**
-   - Execute [run_stage_p8_backup_restore.sh](run_stage_p8_backup_restore.sh) (or its Part 1 + Part 2 shipper steps) using dedicated scoped Scaleway S3 credentials (`~/.config/hexalith/rancher-mgmt-s3.env`, `0600`) and independently custodied encryption keys (`~/.config/hexalith/s428-stage-p8-custody/`, `0600` — never inside Git, never stored on `rancher-mgmt` except the `aescbc` Secret).
-   - Always verify `s3_immutable_backup.py verify-readback` (`lockMode=COMPLIANCE`, `remainingRetentionDays >= 29`, exact SHA-256) after every upload.
+   - Use the first two parts of the [historical P8 runner](run_stage_p8_backup_restore.sh) as the procedure reference. For a fresh approved attempt, bind its exact reviewed successors, dedicated scoped storage identity and separate encryption/key custody. Retain the immutable Rancher application archive and distinct K3s hot SQLite/config/PKI/token archive independently. Never store their private inputs in Git.
+   - Verify object version, `COMPLIANCE` lock, 30-day policy, exact ciphertext SHA-256 on independent readback, and independent decryption for each archive. The management archives must not replace business-data or external-etcd recovery.
 3. **Quarantined Isolated Restore & Authority-Lineage Reconciliation Runbook:**
    - **Never restore into live `rancher-mgmt` or reconnect to `node1` without a separate Administrator reconnection decision.**
-   - Restore K3s SQLite/config/TLS/token and/or Rancher `.tar.gz.enc` into a strictly fenced network (`--network=none` or isolated VLAN with proven `ENETUNREACH`/drop to live `rancher-mgmt`, `node1`, and Keycloak).
+   - Verify bidirectional fencing on an approved isolated target independently of the files under restore. Prove refusal between that target and the live manager, downstream APIs and agents before starting restored services. With the exact pinned stack and isolated access, boot from the recovered native K3s datastore/configuration and separately verify a Rancher application restore against an isolated API. Check the restored state, private TLS, disabled local provider and exact permitted authority there. The P8 inspection used only a Python container and cannot substitute for either running restore.
    - Reconcile the restored backup cut sequence against the independently authenticated off-site S3 Administrator-signed authority ledger using `authority_lineage.py` (pinned key `SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk`, namespace `hexalith-rancher-authority-ledger`). Any gap, fork, untrusted key, stale head, or unauthorized deputy keeps the restored manager **fenced and denied**.
-   - Confirm `hide-local-auth-provider=true`, `user-4x8g2` disabled, `0` user local tokens, `continuous-delivery=false`, and all post-cut revocations applied before seeking a separate reconnection approval.
-   - While manager restoration is pending, administer `node1` directly via the independent 1-year native kubeconfig (`~/.kube/config`, `CN=hexalith-admin-jpiquot-20261206`).
+   - Confirm `hide-local-auth-provider=true`, bootstrap local admin disabled, zero user local tokens, `continuous-delivery=false` and post-cut revocations applied. Exercise stale manager, agent and revoked-credential refusal against the isolated target. Verify that native authorized maintenance works directly while Rancher is unreachable. Record the observed outcomes and timings. Keep the recovered system fenced after testing.
 4. **Certificate & Credential Renewal Ownership (Sole Administrator):**
    - `rancher.mgmt.hexalith.com` private TLS server cert (`~/.config/hexalith/rancher-mgmt-tls/tls.crt`): expires **`2027-12-06`**.
    - `node1` named native admin client cert (`CN=hexalith-admin-jpiquot-20261206`): expires **`2027-12-06`** (issue new unique never-reused CN, verify zero `O` field, test revocation, then retire prior CRB).
