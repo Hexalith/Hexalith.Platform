@@ -1048,6 +1048,51 @@
             "changeClass": "additive",
             "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
           }
+        },
+        {
+          "version": "2.4.2",
+          "commit": "52e26bef2d4b8493afde8f126b7bfba129d73514",
+          "packages": [
+            {
+              "id": "Hexalith.Conversations",
+              "sha256": "c84ff3f72c525504dd4f362a09d6227e3c5d4d68bfefae905ed78ce0fa6701e9"
+            },
+            {
+              "id": "Hexalith.Conversations.Client",
+              "sha256": "258f096f14731456af4e80c35886d4a9f3d47eaca1d45c833330b169d222cc1f"
+            },
+            {
+              "id": "Hexalith.Conversations.Contracts",
+              "sha256": "feacc04741d142fc02f1009f245ee3d6a492458d4c3e4466f18984fe3d238010"
+            },
+            {
+              "id": "Hexalith.Conversations.EventStoreExtensions",
+              "sha256": "516983bf4cccf5cca3575f34ed88a899742d52540a0715a9a2698ca511a04f49"
+            },
+            {
+              "id": "Hexalith.Conversations.Testing",
+              "sha256": "66924defe75de768ac129eecd8cf698abb733952d8ad591fd5d9e018b7af73e2"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/conversations",
+              "digest": "sha256:06fac949f4b2e9689748334fde4fdf9b24f3ca01dd11c3c942bdcb3fda00d214"
+            },
+            {
+              "name": "registry.hexalith.com/conversations-api",
+              "digest": "sha256:ef30b6621bf069683d194fcc085f1e9e8b654b6111b1e75d68c874de787a93c3"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Conversations/releases/tag/v2.4.2",
+            "https://github.com/Hexalith/Hexalith.Conversations/actions/runs/47506434959"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
+          }
         }
       ]
     }
@@ -1063,6 +1108,11 @@
       {
         "module": "conversations",
         "version": "2.4.1",
+        "changeClass": "additive"
+      },
+      {
+        "module": "conversations",
+        "version": "2.4.2",
         "changeClass": "additive"
       },
       {

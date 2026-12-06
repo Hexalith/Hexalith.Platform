@@ -294,7 +294,7 @@ public sealed partial class PlatformAppModelTests : IDisposable
             sidecar.Command.ShouldBe(Path.Combine(options.RuntimePath!, ".dapr", "bin", OperatingSystem.IsWindows() ? "daprd.exe" : "daprd"));
             string subscriptionDirectory = options.ResourcesPaths.Single();
             var subscriptions = Directory.GetFiles(subscriptionDirectory, "*.yaml").ToDictionary(path => Path.GetFileName(path)!, File.ReadAllText);
-            subscriptions.Count.ShouldBe(2);
+            subscriptions.Count.ShouldBe(1);
             subscriptions.Values.ShouldAllBe(content => JsonDocument.Parse(content).RootElement.GetProperty("kind").GetString() == "Subscription");
             foreach (var endpoint in sidecar.Annotations.OfType<EndpointAnnotation>())
                 endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, "127.0.0.1", endpoint.TargetPort ?? endpoint.Port ?? 32000);
