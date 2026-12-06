@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p7b-legacy-cleanup-20261206",
+  "stage": "P7B",
+  "mode": "exact-cleanup-four-retained-legacy-jpiquot-objects",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p7b-legacy-cleanup",
+  "decidedAtUtc": "2026-12-06T16:19:12Z",
+  "windowStartUtc": "2026-12-06T16:19:12Z",
+  "windowEndUtc": "2026-12-06T20:19:12Z",
+  "prerequisitesSha256": {
+    "stage_p7a_result_json": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3",
+    "stage_p7b_runbook_md": "8777b4191dbf64c2a71ae807f0f69bfe0954e1d872b845f296b0b7bebea11c20",
+    "stage_p7b_runner_sh": "69b228ca956645ed2e862a79b0a8281b3e93f0b03d25143be7c975de2fa43841"
+  },
+  "replacementNativeIdentity": {
+    "commonName": "hexalith-admin-jpiquot-20261206",
+    "clusterRoleBinding": "hexalith-native-admin-jpiquot-20261206",
+    "clusterRoleBindingUid": "63181d14-1d46-45ad-bedf-4c5256b92e42"
+  },
+  "exactRemovalTargets": [
+    {
+      "order": 1,
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "name": "jpiquot-cluster-admin",
+      "uid": "fe4fd46f-c040-4719-931f-b9af54cedcde",
+      "resourceVersion": "8310",
+      "expectedOwnerUid": "95c50881-600d-42cf-8d66-52956fa34694",
+      "finalizerRemovalAuthorized": null
+    },
+    {
+      "order": 2,
+      "apiVersion": "iam.kubesphere.io/v1beta1",
+      "kind": "GlobalRoleBinding",
+      "name": "jpiquot-platform-admin",
+      "uid": "95c50881-600d-42cf-8d66-52956fa34694",
+      "resourceVersion": "8304",
+      "finalizerRemovalAuthorized": "finalizers.kubesphere.io/globalrolebindings"
+    },
+    {
+      "order": 3,
+      "apiVersion": "iam.kubesphere.io/v1beta1",
+      "kind": "User",
+      "name": "jpiquot",
+      "uid": "0a138b8e-cd87-4d62-ae7e-0f73b194773d",
+      "resourceVersion": "25663947",
+      "finalizerRemovalAuthorized": "finalizers.kubesphere.io/users"
+    },
+    {
+      "order": 4,
+      "apiVersion": "v1",
+      "kind": "Secret",
+      "namespace": "kubesphere-system",
+      "name": "kubeconfig-jpiquot",
+      "uid": "41fb8295-bee3-439c-8f9d-7dec999b87ae",
+      "resourceVersion": "8345",
+      "finalizerRemovalAuthorized": null
+    }
+  ],
+  "explicitFinalizerDecisions": {
+    "finalizers.kubesphere.io/globalrolebindings": {
+      "objectUid": "95c50881-600d-42cf-8d66-52956fa34694",
+      "authorized": true
+    },
+    "finalizers.kubesphere.io/users": {
+      "objectUid": "0a138b8e-cd87-4d62-ae7e-0f73b194773d",
+      "authorized": true
+    }
+  },
+  "loginRecordVerifyAbsentOnly": "jpiquot-dgjhn",
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p7b-exact-four-legacy-jpiquot-objects-and-two-named-finalizers-only",
+  "holdsReleased": [
+    "story-4.28-legacy-jpiquot-exact-cleanup"
+  ],
+  "holdsRetained": [
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

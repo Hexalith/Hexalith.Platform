@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p8-backup-restore-20261206",
+  "stage": "P8",
+  "mode": "encrypted-immutable-s3-backups-k3s-sqlite-and-fenced-isolated-restore",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p8-backup-restore",
+  "decidedAtUtc": "2026-12-06T16:30:09Z",
+  "windowStartUtc": "2026-12-06T16:30:09Z",
+  "windowEndUtc": "2026-12-06T20:30:09Z",
+  "prerequisitesSha256": {
+    "stage_p7a_result_json": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3",
+    "stage_p7b_result_json": "7ea6becc0847e54da84f50230178b32c5a6fb9f62a712994d39ce6c5cad7dacb",
+    "authority_lineage_py": "0d41c5addc9a4e7b8bd3773aa925feed442232db5ac1125c4b0ae711b5748e03",
+    "s3_immutable_backup_py": "fa66b2b7f7e04fd034e4fddf9476b401b0fb8dfd4cbe935cc36eb877e52e4b3d",
+    "stage_p8_runbook_md": "43184276929964bb76f089d499475cf1842e15a5e34dbdfa10a467282d8a6f8c",
+    "stage_p8_runner_sh": "ba83366943062ba0c1d86b5465ffd8e7aa37ce1e0439f73022ba7908448a5c09",
+    "authority_ledger_signed_head_json": "153b6e13b2cacc00c8e764568af07b2a3a636e818d5ce8454e5ba22260161073"
+  },
+  "target": {
+    "vmName": "rancher-mgmt",
+    "rancherMgmtRemainsAirgapped": true,
+    "s3Endpoint": "https://s3.fr-par.scw.cloud",
+    "s3Region": "fr-par",
+    "s3Bucket": "hexalith-rancher-mgmt-backups",
+    "objectLockRequired": true,
+    "minimumRetentionDays": 30,
+    "rancherAppEncryptedBackup": true,
+    "k3sNativeSqliteConfigBackup": true,
+    "fencedIsolatedRestoreNetwork": "docker-network-none",
+    "reconnectionAuthorized": false,
+    "downstreamClusterWorkloadsMutated": false
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p8-encrypted-immutable-backups-and-fenced-isolated-restore-only",
+  "holdsReleased": [
+    "story-4.28-isolated-management-restore"
+  ],
+  "holdsRetained": [
+    "story-4.28-restored-manager-reconnection",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

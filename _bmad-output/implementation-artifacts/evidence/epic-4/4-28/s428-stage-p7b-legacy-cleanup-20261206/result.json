@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P7B",
+  "decisionId": "s428-stage-p7b-legacy-cleanup-20261206",
+  "completedAtUtc": "2026-12-06T16:20:11Z",
+  "privateCustodySnapshotSha256": "a79844e3e042d145848578d0aa8d398a1504caf9487a2779742849c1b3a06ae7",
+  "removedObjectsAndLoginRecordReadback": {
+    "clusterrolebinding/jpiquot-cluster-admin": "NotFound",
+    "globalrolebinding/jpiquot-platform-admin": "NotFound",
+    "user/jpiquot": "NotFound",
+    "secret/kubesphere-system/kubeconfig-jpiquot": "NotFound",
+    "loginrecord/jpiquot-dgjhn": "NotFound"
+  },
+  "danglingGrantReferencesRemaining": 0,
+  "legacyJpiquotCertDeniedAfterCleanup": {
+    "authCanIAll": "no",
+    "getKubeSystemForbidden": true
+  },
+  "explicitFinalizersRemoved": [
+    "finalizers.kubesphere.io/globalrolebindings",
+    "finalizers.kubesphere.io/users"
+  ],
+  "replacementNativeAdminVerified": {
+    "commonName": "hexalith-admin-jpiquot-20261206",
+    "defaultKubeconfigPromoted": true,
+    "authCanIAll": "yes",
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "nodeReady": true,
+    "boundPvcCount": 28
+  },
+  "status": "passed"
+}
