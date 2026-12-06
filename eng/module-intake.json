@@ -886,6 +886,10 @@
               "digest": "sha256:3a6ee18a8315e00aaa3386ab846f92599a30679f1fa983414bedb7a38500f746"
             },
             {
+              "name": "registry.hexalith.com/hexalith-folders-ui",
+              "digest": "sha256:61119518abf11e81137fd80669db17eab01855d0ae3ba56af5a7ad401bb4ff87"
+            },
+            {
               "name": "registry.hexalith.com/hexalith-folders-workers",
               "digest": "sha256:1f72a21b19d694a31d3c3e0abba4a3fcb670c27fa0540d25adb57ece964c0dcd"
             }
