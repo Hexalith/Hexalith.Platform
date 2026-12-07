@@ -374,6 +374,103 @@ class AuthorityLineageTests(unittest.TestCase):
                 with self.assertRaises(al.AuthorityLineageError):
                     al.verify_detached_signature(b"payload", bad_sig, principal="test@example.com", pinned_fp=fp)
 
+    def test_head_timestamp_supports_p8_recorded_at_utc_and_rejects_invalid_or_conflicting(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+
+            # 1. Stage P8 schema using recordedAtUtc only exposes normalized headTimestampUtc
+            ldir_p8, _ = _build_valid_ledger(td / "p8-ts", key)
+            h3 = hashlib.sha256((ldir_p8 / "seq-0003.json").read_bytes()).hexdigest()
+            ph = ldir_p8 / "head.json"
+            ph.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            res_p8 = al.verify_and_reconcile_ledger(
+                ldir_p8,
+                expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                backup_cut_seq=2,
+                principal="test@example.com",
+                pinned_fp=fp,
+            )
+            self.assertEqual(res_p8["headTimestampUtc"], "2026-12-06T16:30:09Z")
+
+            # 2. Equivalent UTC instants in both headTimestampUtc and recordedAtUtc pass
+            ph.write_text(
+                json.dumps(
+                    {
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headTimestampUtc": "2026-12-06T16:30:09+00:00",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            res_both = al.verify_and_reconcile_ledger(
+                ldir_p8,
+                expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                backup_cut_seq=2,
+                principal="test@example.com",
+                pinned_fp=fp,
+            )
+            self.assertEqual(res_both["headTimestampUtc"], "2026-12-06T16:30:09+00:00")
+
+            # 3. Conflicting headTimestampUtc vs recordedAtUtc fails closed
+            ph.write_text(
+                json.dumps(
+                    {
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headTimestampUtc": "2026-12-06T16:31:00Z",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "conflicting-head-timestamps"):
+                al.verify_and_reconcile_ledger(
+                    ldir_p8,
+                    expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            # 4. Non-ISO-8601 or timezone-naive timestamps fail closed directly
+            for bad_ts in ("not-a-timestamp", "2026-12-06T16:30:09", "   "):
+                for field in ("headTimestampUtc", "recordedAtUtc"):
+                    ph.write_text(
+                        json.dumps({field: bad_ts, "headSeq": 3, "headEventSha256": h3}, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                    _sign_file(key, ph)
+                    with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-head-timestamp"):
+                        al.verify_and_reconcile_ledger(
+                            ldir_p8,
+                            expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                            backup_cut_seq=2,
+                            principal="test@example.com",
+                            pinned_fp=fp,
+                        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -52,7 +52,7 @@ TS_UTC="$(date -u +%Y%m%dT%H%M%SZ)"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/s428-stage-p1-${TS_UTC}.XXXXXX")"
 chmod 700 "$WORK_DIR"
 SSH_CTL="$WORK_DIR/ssh.sock"
-SSH_OPTS=(-o ConnectTimeout=10 -o ControlMaster=auto -o "ControlPath=$SSH_CTL" -o ControlPersist=180)
+SSH_OPTS=(-o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ControlMaster=auto -o "ControlPath=$SSH_CTL" -o ControlPersist=180)
 if [[ ! -t 0 ]]; then
   SSH_OPTS+=(-o BatchMode=yes)
 fi
@@ -376,4 +376,4 @@ out_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 print(f"[stage-p1] Sanitized result written to {out_path}")
 PY
 
-echo "[stage-p1] COMPLETE. Local unencrypted workdir kept for your review/encryption: $WORK_DIR"
+echo "[stage-p1] COMPLETE. Temporary local workdir $WORK_DIR will be removed on exit."

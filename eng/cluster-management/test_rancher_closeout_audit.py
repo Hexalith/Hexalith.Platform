@@ -28,7 +28,7 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
         self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 14)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 18)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 19)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
@@ -349,13 +349,65 @@ class CloseoutAuditTests(unittest.TestCase):
             mgmt_sums.write_text(orig_mgmt_sums, encoding="utf-8")
 
             lab_res = copied / "s428-native-sqlite-lab-20261206/result.json"
+            lab_sums = copied / "s428-native-sqlite-lab-20261206/SHA256SUMS"
             orig_lab_res = lab_res.read_bytes()
+            orig_lab_sums = lab_sums.read_text(encoding="utf-8")
+            lab_sums.unlink()
+            with self.assertRaisesRegex(BindingError, "missing-credited-folder-ledger:s428-native-sqlite-lab-20261206"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            lab_sums.write_text(orig_lab_sums, encoding="utf-8")
+
             lab_bad = json.loads(orig_lab_res.decode("utf-8"))
             lab_bad["postCutSyntheticRevocationHttp"] = 200
-            lab_res.write_bytes((json.dumps(lab_bad, indent=2) + "\n").encode("utf-8"))
+            lab_bad_bytes = (json.dumps(lab_bad, indent=2) + "\n").encode("utf-8")
+            lab_res.write_bytes(lab_bad_bytes)
+            lab_sums.write_text(f"{hashlib.sha256(lab_bad_bytes).hexdigest()}  result.json\n", encoding="utf-8")
             with self.assertRaisesRegex(BindingError, "credited-sqlite-lab-failed"):
                 audit.verify_428_signatures_and_ledgers(copied)
             lab_res.write_bytes(orig_lab_res)
+            lab_sums.write_text(orig_lab_sums, encoding="utf-8")
+
+            # Deleting management-identity SHA256SUMS or tampering its result fails closed
+            id_res = copied / "s428-management-identity-20261206t230524z/result.json"
+            id_sums = copied / "s428-management-identity-20261206t230524z/SHA256SUMS"
+            orig_id_res = id_res.read_bytes()
+            orig_id_sums = id_sums.read_text(encoding="utf-8")
+            id_sums.unlink()
+            with self.assertRaisesRegex(
+                BindingError, "missing-credited-folder-ledger:s428-management-identity-20261206t230524z"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            id_sums.write_text(orig_id_sums, encoding="utf-8")
+            id_bad = json.loads(orig_id_res.decode("utf-8"))
+            id_bad["distinctFromWorkloadCluster"] = False
+            id_bad_bytes = (json.dumps(id_bad, indent=2) + "\n").encode("utf-8")
+            id_res.write_bytes(id_bad_bytes)
+            id_sums.write_text(f"{hashlib.sha256(id_bad_bytes).hexdigest()}  result.json\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "credited-management-identity-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            id_res.write_bytes(orig_id_res)
+            id_sums.write_text(orig_id_sums, encoding="utf-8")
+
+            # Tampering an immutable pinned checkout file or untracked reconciled drift fails closed
+            fake_repo = Path(td_str) / "repo"
+            shutil.copytree(audit.REPO_ROOT / "eng/cluster-management", fake_repo / "eng/cluster-management")
+            pinned_file = fake_repo / "eng/cluster-management/stage_p1_kubelet.py"
+            orig_pinned = pinned_file.read_bytes()
+            pinned_file.write_bytes(orig_pinned + b"\n# tampered\n")
+            with self.assertRaisesRegex(
+                BindingError, "pinned-checkout-input-digest-mismatch:s428-stage-p1-kubelet-20261206:stage_p1_kubelet_py"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+            pinned_file.write_bytes(orig_pinned)
+
+            reconciled_file = fake_repo / "eng/cluster-management/authority_lineage.py"
+            orig_reconciled = reconciled_file.read_bytes()
+            reconciled_file.write_bytes(orig_reconciled + b"\n# unreconciled\n")
+            with self.assertRaisesRegex(
+                BindingError, "reconciled-checkout-input-untracked:s428-stage-p8-backup-restore-20261206:authority_lineage_py"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+            reconciled_file.write_bytes(orig_reconciled)
 
             img_rec = copied / "management-image-archive-reconciliation.json"
             orig_img_rec = img_rec.read_bytes()

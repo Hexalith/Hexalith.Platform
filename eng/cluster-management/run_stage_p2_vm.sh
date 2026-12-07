@@ -55,7 +55,7 @@ TS_UTC="$(date -u +%Y%m%dT%H%M%SZ)"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/s428-stage-p2-${TS_UTC}.XXXXXX")"
 chmod 700 "$WORK_DIR"
 SSH_CTL="$WORK_DIR/ssh.sock"
-SSH_OPTS=(-o ConnectTimeout=10 -o ControlMaster=auto -o "ControlPath=$SSH_CTL" -o ControlPersist=300)
+SSH_OPTS=(-o StrictHostKeyChecking=yes -o ConnectTimeout=10 -o ControlMaster=auto -o "ControlPath=$SSH_CTL" -o ControlPersist=300)
 if [[ ! -t 0 ]]; then
   SSH_OPTS+=(-o BatchMode=yes)
 fi

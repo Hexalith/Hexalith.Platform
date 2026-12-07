@@ -51,6 +51,11 @@ SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$", re.IGNORECASE)
 K3S_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)\+k3s(\d+)$")
 BACKUP_CHART_VER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\+up(\d+)\.(\d+)\.(\d+)$")
 HELM_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+OS_BASELINE_RE = re.compile(
+    r"^Ubuntu Server (\d+)\.(\d+)(?:\.(\d+))? LTS amd64"
+    r"(?:\s*\((\d{4})-(\d{2})-(\d{2})\s+patched\))?$"
+)
+PINNED_OS_BASELINE = "Ubuntu Server 24.04.5 LTS amd64"
 PLACEHOLDER_PREFIX = "PENDING-"
 
 REQUIRED_BLOCKED_ENDPOINTS = frozenset({
@@ -74,11 +79,16 @@ ALLOWED_FENCE_METHODS = frozenset({
 EXCLUDED_RANCHER_SEMVERS = frozenset({(2, 15, 2), (2, 15, 4)})
 FORBIDDEN_LIVE_SURFACE_SUBSTRINGS = (
     "rancher.mgmt.hexalith.com",
+    "10.250.28.1",
     "10.250.28.2",
     "192.168.1.30",
     "auth.tache.ai",
+    "s3.fr-par.scw.cloud",
+    "hexalith-rancher-mgmt-backups",
 )
-FORBIDDEN_LIVE_HOST_TOKEN_RE = re.compile(r"(?<![a-z0-9-])node1(?![a-z0-9-])", re.IGNORECASE)
+FORBIDDEN_LIVE_HOST_TOKEN_RE = re.compile(
+    r"(?<![a-z0-9-])(?:node1|rancher-mgmt)(?![a-z0-9-])", re.IGNORECASE
+)
 MAX_DRILL_WINDOW = dt.timedelta(hours=8)
 MAX_SUPPORT_FRESHNESS = dt.timedelta(hours=24)
 MAX_HEAD_FRESHNESS = dt.timedelta(hours=24)
@@ -165,6 +175,25 @@ def parse_helm_version(value: Any, code: str) -> tuple[int, int, int]:
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
 
+def parse_os_baseline(value: Any, code: str) -> tuple[int, int, int, tuple[int, int, int]]:
+    text = require_text(value, code)
+    m = OS_BASELINE_RE.fullmatch(text)
+    require(m is not None, code)
+    major = int(m.group(1))
+    minor = int(m.group(2))
+    point = int(m.group(3)) if m.group(3) is not None else 0
+    if m.group(4) is not None:
+        year, month, day = int(m.group(4)), int(m.group(5)), int(m.group(6))
+        try:
+            dt.date(year, month, day)
+        except ValueError as exc:
+            raise BindingError(code) from exc
+        patch_date = (year, month, day)
+    else:
+        patch_date = (0, 0, 0)
+    return (major, minor, point, patch_date)
+
+
 def validate_external_output_path(output: Path, repo_root: Path = REPO_ROOT) -> Path:
     abs_out = Path(output).absolute()
     for part in (abs_out, *abs_out.parents):
@@ -216,6 +245,7 @@ def pinned_source_baseline(
     ledger = json.loads(ledger_raw.decode("utf-8"), object_pairs_hook=no_duplicates)
     tup = ledger["tuple"]
     return {
+        "osBaseline": PINNED_OS_BASELINE,
         "rancherEdition": tup["rancherEdition"],
         "rancherVersion": tup["rancherVersion"],
         "k3sVersion": tup["k3sVersion"],
@@ -793,7 +823,7 @@ def validate_upgrade_plan(
     transitions = payload.get("candidateTransitions")
     require(isinstance(transitions, list) and len(transitions) >= 1,
             "candidate-transitions-required")
-    prev_os = str(baseline.get("osBaseline") or "Ubuntu 24.04.5 LTS")
+    prev_os_ver = parse_os_baseline(baseline["osBaseline"], "invalid-baseline-os-baseline")
     prev_rancher_ver = parse_semver(baseline["rancherVersion"], "invalid-baseline-rancher-version")
     prev_k3s_ver = parse_k3s_version(baseline["k3sVersion"], "invalid-baseline-k3s-version")
     prev_backup_chart_ver = parse_backup_chart_version(
@@ -806,7 +836,8 @@ def validate_upgrade_plan(
         order = step.get("order")
         require(isinstance(order, int) and not isinstance(order, bool) and order == idx,
                 f"transition-order-mismatch:{idx}")
-        os_baseline = require_text(step.get("osBaseline"), f"os-baseline-required:{idx}")
+        os_ver = parse_os_baseline(step.get("osBaseline"), f"invalid-os-baseline:{idx}")
+        require(os_ver >= prev_os_ver, f"os-version-downgrade:{idx}")
         k3s_ver = parse_k3s_version(step.get("k3sVersion"), f"invalid-k3s-version:{idx}")
         require(k3s_ver >= prev_k3s_ver, f"k3s-version-downgrade:{idx}")
         require(step.get("rancherEdition") == "Community", f"community-edition-required:{idx}")
@@ -826,7 +857,7 @@ def validate_upgrade_plan(
         helm_ver = parse_helm_version(step.get("helmVersion"), f"invalid-helm-version:{idx}")
         require(helm_ver >= prev_helm_ver, f"helm-version-downgrade:{idx}")
         advanced = (
-            os_baseline != prev_os
+            os_ver > prev_os_ver
             or k3s_ver > prev_k3s_ver
             or r_ver_tuple > prev_rancher_ver
             or bc_ver > prev_backup_chart_ver
@@ -834,7 +865,7 @@ def validate_upgrade_plan(
             or helm_ver > prev_helm_ver
         )
         require(advanced, f"transition-must-advance-component:{idx}")
-        prev_os = os_baseline
+        prev_os_ver = os_ver
         prev_k3s_ver = k3s_ver
         prev_rancher_ver = r_ver_tuple
         prev_backup_chart_ver = bc_ver

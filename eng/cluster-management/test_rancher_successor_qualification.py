@@ -335,12 +335,16 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "paired-positive-service-surface-mismatch"):
             sq.validate_restore_qualification(bad_paired_surface)
 
-        # Live management/workload/IdP endpoints forbidden on isolated positive-control and denial surfaces
+        # Live management/workload/IdP/S3 endpoints forbidden on isolated positive-control and denial surfaces
         for live_surface in (
             "https://rancher.mgmt.hexalith.com/v3/users",
+            "https://10.250.28.1:6443/readyz",
             "https://10.250.28.2:6443/readyz",
             "https://192.168.1.30:6443/readyz",
             "https://node1.internal/readyz",
+            "https://rancher-mgmt:443/v3/users",
+            "https://s3.fr-par.scw.cloud/hexalith-rancher-mgmt-backups/head.json",
+            "s3://hexalith-rancher-mgmt-backups/head.json",
         ):
             bad_p1 = copy.deepcopy(base)
             bad_p1["phase1Fencing"]["insideFencePositiveControl"]["target"] = live_surface
@@ -446,6 +450,28 @@ class SuccessorQualificationTests(unittest.TestCase):
                     bad_ts, principal=alt_principal, pinned_fp=fp, ledger_dir=ledger_dir
                 )
 
+            # Stage P8-schema head.json using recordedAtUtc (instead of headTimestampUtc) replays cleanly
+            p8_ledger = td / "ledger-p8-schema"
+            build_signed_temp_ledger(p8_ledger, key_path, alt_principal)
+            h3 = hashlib.sha256((p8_ledger / "seq-0003.json").read_bytes()).hexdigest()
+            p8_head_bytes = canonical_bytes({
+                "schemaVersion": 1,
+                "recordedAtUtc": "2026-12-08T12:30:00Z",
+                "headSeq": 3,
+                "headEventSha256": h3,
+            })
+            (p8_ledger / "head.json").write_bytes(p8_head_bytes)
+            (p8_ledger / "head.json.sig").unlink()
+            ssh_sign_file(p8_ledger / "head.json", key_path, LEDGER_NS)
+            rec_p8_head = copy.deepcopy(rec)
+            rec_p8_head["phase4AuthorityAndRevocation"]["lineageVerification"]["signedHeadSha256"] = (
+                hashlib.sha256(p8_head_bytes).hexdigest()
+            )
+            ok_p8_head = sq.validate_restore_qualification(
+                rec_p8_head, principal=alt_principal, pinned_fp=fp, ledger_dir=p8_ledger
+            )
+            self.assertTrue(ok_p8_head["authorityLedgerReplayed"])
+
     def test_upgrade_enforces_no_future_support_ts_strict_int_order_and_ascending_semver(self) -> None:
         ok = sq.validate_upgrade_plan(completed_upgrade())
         self.assertEqual(ok["status"], "valid-successor-upgrade-plan")
@@ -495,8 +521,9 @@ class SuccessorQualificationTests(unittest.TestCase):
         # No-op transition that advances zero components is refused
         noop = completed_upgrade()
         b = noop["sourceTuple"]
+        self.assertEqual(b["osBaseline"], sq.PINNED_OS_BASELINE)
         t0 = noop["candidateTransitions"][0]
-        t0["osBaseline"] = "Ubuntu 24.04.5 LTS"
+        t0["osBaseline"] = b["osBaseline"]
         t0["k3sVersion"] = b["k3sVersion"]
         t0["rancherVersion"] = b["rancherVersion"]
         t0["backupOperatorChartVersion"] = b["backupOperatorChartVersion"]
@@ -504,6 +531,32 @@ class SuccessorQualificationTests(unittest.TestCase):
         t0["helmVersion"] = b["helmVersion"]
         with self.assertRaisesRegex(BindingError, "transition-must-advance-component"):
             sq.validate_upgrade_plan(noop)
+
+        # OS-only patch advancement succeeds, while OS downgrades and non-canonical wording fail closed
+        os_patch_only = copy.deepcopy(noop)
+        os_patch_only["candidateTransitions"][0]["osBaseline"] = "Ubuntu Server 24.04.5 LTS amd64 (2026-12-15 patched)"
+        self.assertEqual(sq.validate_upgrade_plan(os_patch_only)["transitionCount"], 1)
+
+        for bad_os, err in (
+            ("Ubuntu Server 22.04 LTS amd64", "os-version-downgrade"),
+            ("Ubuntu Server 24.04.1 LTS amd64", "os-version-downgrade"),
+            ("Ubuntu 24.04.5 LTS", "invalid-os-baseline"),
+            ("Ubuntu Server 24.04.5 LTS amd64 (2026-02-31 patched)", "invalid-os-baseline"),
+        ):
+            bad_os_plan = copy.deepcopy(noop)
+            bad_os_plan["candidateTransitions"][0]["osBaseline"] = bad_os
+            with self.assertRaisesRegex(BindingError, err):
+                sq.validate_upgrade_plan(bad_os_plan)
+
+        # Multi-step OS patch-date downgrade is refused
+        bad_patch_down = copy.deepcopy(os_patch_only)
+        step2_down = copy.deepcopy(os_patch_only["candidateTransitions"][0])
+        step2_down["order"] = 2
+        step2_down["osBaseline"] = "Ubuntu Server 24.04.5 LTS amd64 (2026-12-10 patched)"
+        step2_down["rancherVersion"] = "v2.16.1"
+        bad_patch_down["candidateTransitions"].append(step2_down)
+        with self.assertRaisesRegex(BindingError, "os-version-downgrade:2"):
+            sq.validate_upgrade_plan(bad_patch_down)
 
         # Missing required artifact digest binding refused
         bad_digest = completed_upgrade()
