@@ -41,7 +41,7 @@ def _sign_file(key_path: pathlib.Path, target: pathlib.Path, namespace: str = al
 
 def _build_valid_ledger(td: pathlib.Path, key_path: pathlib.Path) -> tuple[pathlib.Path, str]:
     ldir = td / "ledger"
-    ldir.mkdir()
+    ldir.mkdir(parents=True)
 
     e1 = {
         "seq": 1,
@@ -201,6 +201,132 @@ class AuthorityLineageTests(unittest.TestCase):
                     principal="test@example.com",
                     pinned_fp=fp,
                 )
+
+    def test_refuses_case_variant_deputy_privileged_role_or_scope_duplicate_keys_bool_seq_and_bad_revokes(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+
+            # 1. Case-variant Deputy role, admin role, and privileged scope are all rejected
+            for role, scope, err in (
+                ("Deputy", ["read-only"], "unauthorized-deputy-grant"),
+                ("cluster-admin", ["read-only"], "unauthorized-privileged-grant-role"),
+                (None, ["rancher-admin"], "unauthorized-privileged-grant-scope"),
+            ):
+                ldir, _ = _build_valid_ledger(td / f"case-{role}-{scope[0]}", key)
+                h3 = hashlib.sha256((ldir / "seq-0003.json").read_bytes()).hexdigest()
+                ev4 = {
+                    "seq": 4,
+                    "prevEventSha256": h3,
+                    "eventType": "grant",
+                    "grantId": "bad-grant",
+                    "subject": "other@example.com",
+                    "scope": scope,
+                }
+                if role is not None:
+                    ev4["role"] = role
+                p4 = ldir / "seq-0004.json"
+                p4.write_text(json.dumps(ev4, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, p4)
+                h4 = hashlib.sha256(p4.read_bytes()).hexdigest()
+                ph = ldir / "head.json"
+                ph.write_text(json.dumps({"headSeq": 4, "headEventSha256": h4}, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, ph)
+                with self.assertRaisesRegex(al.AuthorityLineageError, err):
+                    al.verify_and_reconcile_ledger(
+                        ldir,
+                        expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                        backup_cut_seq=2,
+                        principal="test@example.com",
+                        pinned_fp=fp,
+                    )
+
+            # 2. Duplicate JSON key in signed event rejected
+            ldir_dup, _ = _build_valid_ledger(td / "dup-key", key)
+            p1 = ldir_dup / "seq-0001.json"
+            p1.write_text(
+                '{"seq":1,"seq":1,"prevEventSha256":null,"eventType":"genesis-sole-admin",'
+                '"grantId":"sole-admin","subject":"test@example.com","scope":["admin"],"deputyAuthorized":false}\n',
+                encoding="utf-8",
+            )
+            _sign_file(key, p1)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "duplicate-json-key"):
+                al.verify_and_reconcile_ledger(
+                    ldir_dup,
+                    expected_offsite_head_sha256="0" * 64,
+                    backup_cut_seq=1,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            # 3. Boolean seq=True rejected
+            ldir_bool = td / "bool-seq"
+            ldir_bool.mkdir()
+            pb = ldir_bool / "seq-0001.json"
+            pb.write_text(
+                json.dumps(
+                    {
+                        "seq": True,
+                        "prevEventSha256": None,
+                        "eventType": "genesis-sole-admin",
+                        "grantId": "sole-admin",
+                        "subject": "test@example.com",
+                        "scope": ["admin"],
+                        "deputyAuthorized": False,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, pb)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "sequence-gap"):
+                al.verify_and_reconcile_ledger(
+                    ldir_bool,
+                    expected_offsite_head_sha256="0" * 64,
+                    backup_cut_seq=1,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            # 4. Duplicate revoke or revoking genesis rejected
+            for target_gid, err in (
+                ("canary-pre-cut-token", "unknown-or-already-revoked-grant-id"),
+                ("sole-admin-jpiquot", "cannot-revoke-sole-admin-genesis"),
+            ):
+                ldir_rev, _ = _build_valid_ledger(td / f"rev-{target_gid}", key)
+                h3 = hashlib.sha256((ldir_rev / "seq-0003.json").read_bytes()).hexdigest()
+                ev4 = {
+                    "seq": 4,
+                    "prevEventSha256": h3,
+                    "eventType": "revoke",
+                    "targetGrantId": target_gid,
+                }
+                p4 = ldir_rev / "seq-0004.json"
+                p4.write_text(json.dumps(ev4, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, p4)
+                h4 = hashlib.sha256(p4.read_bytes()).hexdigest()
+                ph = ldir_rev / "head.json"
+                ph.write_text(json.dumps({"headSeq": 4, "headEventSha256": h4}, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, ph)
+                with self.assertRaisesRegex(al.AuthorityLineageError, err):
+                    al.verify_and_reconcile_ledger(
+                        ldir_rev,
+                        expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                        backup_cut_seq=2,
+                        principal="test@example.com",
+                        pinned_fp=fp,
+                    )
+
+            # 5. Malformed SSHSIG fails closed with AuthorityLineageError (not IndexError/CalledProcessError/binascii.Error)
+            for bad_sig in (
+                "",
+                "not-valid-base64!!!",
+                "-----BEGIN SSH SIGNATURE-----\nU1NIU0lH\n-----END SSH SIGNATURE-----\n",
+                "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAgAAAAQAAAAE\n-----END SSH SIGNATURE-----\n",
+                "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAAAgAAAADZm9vAA==\n-----END SSH SIGNATURE-----\n",
+            ):
+                with self.assertRaises(al.AuthorityLineageError):
+                    al.verify_detached_signature(b"payload", bad_sig, principal="test@example.com", pinned_fp=fp)
 
 
 if __name__ == "__main__":
