@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-rancher-denial-private-20261207t160037z-request",
+  "status": "captured-and-verified",
+  "scope": "private-non-allowlisted-rancher-network-denial-get-only",
+  "vantage": "private-non-allowlisted",
+  "claimedAtUtc": "2026-12-07T16:13:10.787657+00:00",
+  "firstProbeUtc": "2026-12-07T16:13:10.793285+00:00",
+  "lastProbeUtc": "2026-12-07T16:13:10.963258+00:00",
+  "mutations": 0,
+  "sentCredentials": false,
+  "redirectsFollowed": false,
+  "usePrivateCa": false,
+  "independentPublicVantageTested": false,
+  "privateNonAllowlistedVantageTested": true,
+  "authenticatedBrowserTested": false,
+  "encryptedReceiptsReadBackAndVerified": 5,
+  "vantageNetworkCheck": {
+    "privateRfc1918": true,
+    "outsideAllowlistedLan": true
+  },
+  "positiveControl": {
+    "host": "example.com",
+    "path": "/",
+    "dnsStatus": "NOERROR",
+    "dnsAnswerCount": 2,
+    "routeOutcome": "tcp-connected",
+    "tlsOutcome": "verified-system-ca",
+    "httpStatus": 200,
+    "responseBytes": 577,
+    "passed": true
+  },
+  "targetOutcome": {
+    "host": "rancher.mgmt.hexalith.com",
+    "dnsStatus": "NXDOMAIN",
+    "dnsAnswerCount": 0,
+    "dnsOutcome": "nxdomain",
+    "routeOutcome": "not-attempted-dns-absent",
+    "tlsOutcome": "not-attempted-dns-absent",
+    "applicationOutcome": "not-attempted-dns-absent",
+    "targetHttpAttempted": false,
+    "targetHttpRequests": 0,
+    "denialEstablished": true,
+    "denialBasis": "dns-nxdomain-with-passing-positive-control"
+  },
+  "bindings": {
+    "approvalSha256": "9ba2851a77f28517962d79489d3972bd72b5ddbba5a58cf90cc71122c5f92a51",
+    "signatureSha256": "3d8be73e99d33dd326a9c43092990660f6e245063cdd45f3b427be5daee1c884",
+    "scopeSha256": "8ee1894c5ef401f67fd9e1146ab60638beae94a148b652bab5b21a2e833e2c72",
+    "encryptedInputSha256": "fc51ca478ff0f3b3731f5b52191a733d8db8cca14ebab00721cec02efc758e94",
+    "procedureSha256": "7f2a29c21a7426e233b7d3e66db084fc2f59d32305528b8542bd5e105e468b98",
+    "entrypointSha256": "93aa7919ade74f5b964af3d0f9d10b98be23ad4a749592156cde654e4eb155e4",
+    "ageSha256": "529450dfeaf3055cb24d76789d0b1f5eb8cd23e03dc4add64f84776df1272b02",
+    "encryptedIntentSha256": "afc0f0bd90b48a02dc4cb42e7a906e4637088be0bd5abb9927a34adecd112de7",
+    "encryptedControlDnsSha256": "0f24721093ec7d3a8bcd8cd42997946dff65ef9079574377caa7671ecdc8e84b",
+    "encryptedControlHttpsSha256": "c885654c8602311f8ccb5249fd8bdd9725af471aa961ea3780a65533a5a7b96b",
+    "encryptedTargetDnsSha256": "21d6fe00d86823dd5beeabee2d2d788a6077a985d5affeda70d30c4897675d05",
+    "encryptedResultSha256": "f0af4045050baaab7088856c0d487fb11b231193cd9fb277b77b2d7b8eab4064"
+  },
+  "acceptanceGranted": false
+}

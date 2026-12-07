@@ -1,0 +1,19 @@
+{
+  "ageSha256": "529450dfeaf3055cb24d76789d0b1f5eb8cd23e03dc4add64f84776df1272b02",
+  "attemptId": "s428-rancher-denial-private-20261207t160037z-request",
+  "authorization": "I approve one read-only private-non-allowlisted network denial attempt for the private Rancher hostname in the reviewed scope and UTC window, paired with one bound harmless positive control. Use one DNS query per host via the bound resolver and conditional credential-free port-443 GETs only within the declared address policy. No VPN, proxy, private credentials, redirects, retries, mutations or acceptance claims are authorized.",
+  "ciphertextSha256": "fc51ca478ff0f3b3731f5b52191a733d8db8cca14ebab00721cec02efc758e94",
+  "entrypointSha256": "93aa7919ade74f5b964af3d0f9d10b98be23ad4a749592156cde654e4eb155e4",
+  "namespace": "hexalith-rancher-network-denial",
+  "operator": "jpiquot@itaneo.com",
+  "p4ResultSha256": "fd107b0c6f106dd8e86965dd3e65ed753606a9ad852cb142adb39355e14b6c7b",
+  "p6ResultSha256": "835d05f7b7be3fdaa259dc648530ad61754443712b7aea20823deb4be1add849",
+  "procedureSha256": "7f2a29c21a7426e233b7d3e66db084fc2f59d32305528b8542bd5e105e468b98",
+  "scopeSha256": "8ee1894c5ef401f67fd9e1146ab60638beae94a148b652bab5b21a2e833e2c72",
+  "story": "4.28",
+  "vantage": "private-non-allowlisted",
+  "window": {
+    "beginUtc": "2026-12-07T16:00:41.361016+00:00",
+    "endUtc": "2026-12-07T18:00:41.361016+00:00"
+  }
+}
