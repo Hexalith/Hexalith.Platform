@@ -229,10 +229,18 @@ def verify_and_reconcile_ledger(
                 raise AuthorityLineageError("invalid-genesis-grant-id")
             if not isinstance(subject, str) or not subject.strip():
                 raise AuthorityLineageError("invalid-genesis-subject")
+            if subject != principal:
+                raise AuthorityLineageError("genesis-subject-principal-mismatch")
+            g_scope = ev.get("scope")
+            g_scope_items = [g_scope] if isinstance(g_scope, str) else g_scope
+            if not isinstance(g_scope_items, list) or not g_scope_items or not all(
+                isinstance(item, str) and bool(item.strip()) for item in g_scope_items
+            ):
+                raise AuthorityLineageError("invalid-genesis-scope")
             genesis_grant_id = gid
             active_grants[gid] = {
                 "subject": subject,
-                "scope": ev.get("scope"),
+                "scope": g_scope,
                 "seq": expected_seq,
                 "genesis": True,
             }
@@ -341,6 +349,9 @@ def verify_and_reconcile_ledger(
     if deputy_present:
         raise AuthorityLineageError("unauthorized-deputy-in-active-grants")
 
+    non_genesis_active = sorted(
+        gid for gid, info in active_grants.items() if not info.get("genesis")
+    )
     result: dict[str, Any] = {
         "verified": True,
         "fencedPendingReconnectionApproval": True,
@@ -349,8 +360,10 @@ def verify_and_reconcile_ledger(
         "signedHeadSha256": actual_head_sha,
         "backupCutSeq": backup_cut_seq,
         "verifiedEventCount": len(verified_events),
+        "genesisGrantId": genesis_grant_id,
         "postCutRevocationsApplied": sorted(post_cut_revocations),
         "activeGrantIds": sorted(active_grants.keys()),
+        "nonGenesisActiveGrantIds": non_genesis_active,
         "revokedGrantIds": sorted(revoked_ids),
         "deputyPresent": deputy_present,
     }

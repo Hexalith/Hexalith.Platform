@@ -13,6 +13,10 @@ MODE=""
 SSH_TARGET="${NODE_SSH:-node1}"
 KUBECONFIG_ARG="${KUBECONFIG:-}"
 DECISION_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p1-kubelet-20261206"
+if [[ -e "$DECISION_DIR/result.json" ]]; then
+  echo "ERROR: Refusing to replay spent historical Stage P1 runner ($DECISION_DIR/result.json already committed)." >&2
+  exit 1
+fi
 PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p1-kubelet"
@@ -55,6 +59,7 @@ fi
 cleanup_ssh() {
   unset SUDO_PW 2>/dev/null || true
   ssh -o "ControlPath=$SSH_CTL" -O exit "$SSH_TARGET" >/dev/null 2>&1 || true
+  rm -rf "$WORK_DIR"
 }
 trap cleanup_ssh EXIT
 echo "[stage-p1] Mode=$MODE  SSH=$SSH_TARGET  WorkDir=$WORK_DIR (mode 0700, outside Git)"
@@ -69,24 +74,29 @@ import base64, datetime, hashlib, json, pathlib, struct, subprocess, sys, tempfi
 out = pathlib.Path(sys.argv[1])
 pinned_fp, principal, ns = sys.argv[2], sys.argv[3], sys.argv[4]
 
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out, check=True)
 data = json.loads((out / "decision.json").read_text(encoding="utf-8"))
-assert data.get("liveOperationsAuthorized") is True, "liveOperationsAuthorized must be true"
-assert data.get("stage") == "P1", "Unexpected stage"
-assert data.get("signatureNamespace") == ns, "Namespace mismatch"
+require(data.get("liveOperationsAuthorized") is True, "liveOperationsAuthorized must be true")
+require(data.get("stage") == "P1", "Unexpected stage")
+require(data.get("signatureNamespace") == ns, "Namespace mismatch")
 
 # Verify detached signature against pinned fingerprint embedded in SSHSIG
 lines = [l.strip() for l in (out / "decision.json.sig").read_text().splitlines()
          if l.strip() and not l.startswith("-----")]
 blob = base64.b64decode("".join(lines))
-assert blob[:6] == b"SSHSIG"
-(ver,) = struct.unpack(">I", blob[6:10]); assert ver == 1
+require(blob[:6] == b"SSHSIG", "Invalid SSHSIG magic")
+(ver,) = struct.unpack(">I", blob[6:10])
+require(ver == 1, f"Unsupported SSHSIG version: {ver}")
 (pk_len,) = struct.unpack(">I", blob[10:14])
 pk = blob[14:14+pk_len]
 (kt_len,) = struct.unpack(">I", pk[:4])
 ktype = pk[4:4+kt_len].decode()
 fp = "SHA256:" + base64.b64encode(hashlib.sha256(pk).digest()).decode().rstrip("=")
-assert fp == pinned_fp, f"Signer fingerprint mismatch: {fp} != {pinned_fp}"
+require(fp == pinned_fp, f"Signer fingerprint mismatch: {fp} != {pinned_fp}")
 
 with tempfile.NamedTemporaryFile("w", delete=True) as f:
     f.write(f"{principal} {ktype} {base64.b64encode(pk).decode()}\n")
@@ -102,12 +112,12 @@ with tempfile.NamedTemporaryFile("w", delete=True) as f:
 now = datetime.datetime.now(datetime.timezone.utc)
 start = datetime.datetime.fromisoformat(data["windowStartUtc"].replace("Z", "+00:00"))
 end = datetime.datetime.fromisoformat(data["windowEndUtc"].replace("Z", "+00:00"))
-assert start <= now <= end, f"Outside authorized UTC window: {now.isoformat()} not in [{start.isoformat()}, {end.isoformat()}]"
+require(start <= now <= end, f"Outside authorized UTC window: {now.isoformat()} not in [{start.isoformat()}, {end.isoformat()}]")
 
 # Verify stage_p1_kubelet.py digest matches signed decision
 actual_py = hashlib.sha256(pathlib.Path("eng/cluster-management/stage_p1_kubelet.py").read_bytes()).hexdigest()
 expected_py = data["prerequisitesSha256"]["stage_p1_kubelet_py"]
-assert actual_py == expected_py, f"stage_p1_kubelet.py digest drifted: {actual_py} != {expected_py}"
+require(actual_py == expected_py, f"stage_p1_kubelet.py digest drifted: {actual_py} != {expected_py}")
 print(f"[stage-p1] Authorization verified OK (window ends {data['windowEndUtc']})")
 PY
 
@@ -128,13 +138,17 @@ fi
 python3 - "$WORK_DIR/pre_node.json" "$WORK_DIR/pre_pvcs_raw.json" "$WORK_DIR/pre_pvcs.json" "$WORK_DIR/pre_cm.json" "$WORK_DIR/pre_cm_kubelet.yaml" <<'PY'
 import json, pathlib, sys
 
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 node = json.loads(pathlib.Path(sys.argv[1]).read_text())
-assert node["status"]["nodeInfo"]["kubeletVersion"] == "v1.36.7", node["status"]["nodeInfo"]["kubeletVersion"]
-assert not node.get("spec", {}).get("unschedulable", False), "node1 is unschedulable"
+require(node["status"]["nodeInfo"]["kubeletVersion"] == "v1.36.7", node["status"]["nodeInfo"]["kubeletVersion"])
+require(not node.get("spec", {}).get("unschedulable", False), "node1 is unschedulable")
 conds = {c["type"]: c["status"] for c in node["status"]["conditions"]}
-assert conds.get("Ready") == "True", conds
+require(conds.get("Ready") == "True", conds)
 for p in ("MemoryPressure", "DiskPressure", "PIDPressure"):
-    assert conds.get(p) == "False", (p, conds.get(p))
+    require(conds.get(p) == "False", (p, conds.get(p)))
 
 pvcs_raw = json.loads(pathlib.Path(sys.argv[2]).read_text())
 bound = sorted([
@@ -142,7 +156,7 @@ bound = sorted([
     for i in pvcs_raw["items"]
     if i.get("status", {}).get("phase") == "Bound"
 ])
-assert len(bound) == 28, f"Expected 28 Bound PVCs, got {len(bound)}"
+require(len(bound) == 28, f"Expected 28 Bound PVCs, got {len(bound)}")
 pathlib.Path(sys.argv[3]).write_text(json.dumps(bound, indent=2) + "\n")
 
 cm = json.loads(pathlib.Path(sys.argv[4]).read_text())

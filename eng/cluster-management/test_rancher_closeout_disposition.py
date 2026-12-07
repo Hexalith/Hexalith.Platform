@@ -282,20 +282,39 @@ class CloseoutDispositionTests(unittest.TestCase):
             "recovered-signed-amendment",
         )
 
-        # AC10 preUseApprovalEstablished rejects known non-covering committed P3/P4/P6 digests
+        # AC10 preUseApprovalEstablished rejects known non-covering committed P3/P4/P6, archive/scan/procedure/reconciliation digests and requires distinct detached signature digest
         bad_ac10_contemp = copy.deepcopy(base)
         bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
-        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
-            disp.P4_DIR / "decision.json"
-        )
-        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
-            disp.validate_disposition(bad_ac10_contemp)
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "5" * 64
+        for non_cov in (
+            disp.file_sha256(disp.P4_DIR / "decision.json"),
+            bad_ac10_contemp["ac10ExtraImages"][0]["archiveSha256"],
+            bad_ac10_contemp["ac10ExtraImages"][0]["sbomSha256"],
+            bad_ac10_contemp["ac10ExtraImages"][0]["scanSha256"],
+            bad_ac10_contemp["procedureSha256"],
+            bad_ac10_contemp["reconciliationSha256"],
+        ):
+            bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = non_cov
+            with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+                disp.validate_disposition(bad_ac10_contemp)
+
+        # Missing or identical contemporaneousApprovalSignatureSha256 refused when preUseApprovalEstablished=True
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = "6" * 64
+        for bad_sig in (None, "6" * 64, disp.file_sha256(disp.P4_DIR / "decision.json.sig")):
+            bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = bad_sig
+            with self.assertRaisesRegex(
+                BindingError, "ac10-pre-use-approval-requires-contemporaneous-signature-sha256"
+            ):
+                disp.validate_disposition(bad_ac10_contemp)
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "5" * 64
+        self.assertEqual(disp.validate_disposition(bad_ac10_contemp)["ac10ImageCount"], 6)
 
         bad_wh_contemp = copy.deepcopy(base)
         bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["preUseApprovalEstablished"] = True
         bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
             disp.P6_DIR / "decision.json"
         )
+        bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSignatureSha256"] = "7" * 64
         with self.assertRaisesRegex(
             BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256:p6-workload-webhook"
         ):
@@ -308,12 +327,18 @@ class CloseoutDispositionTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "p2-remediation-requires-successor-proof"):
             disp.validate_disposition(p2_rem)
 
-        # CAPI resolved-via-runtime-manifest requires resolvedRuntimeManifestDigest
+        # CAPI resolved-via-runtime-manifest requires resolvedRuntimeManifestDigest distinct from bare config runtimeImageId
         capi_res = copy.deepcopy(base)
         for item in capi_res["ac10ExtraImages"]:
             if item["repository"] == "rancher/cluster-api-controller":
                 item["forward"]["runtimeManifestResolution"] = "resolved-via-runtime-manifest"
                 item["forward"]["resolvedRuntimeManifestDigest"] = None
+        with self.assertRaisesRegex(BindingError, "capi-resolved-runtime-manifest-digest-required"):
+            disp.validate_disposition(capi_res)
+
+        for item in capi_res["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["resolvedRuntimeManifestDigest"] = item["runtimeImageId"]
         with self.assertRaisesRegex(BindingError, "capi-resolved-runtime-manifest-digest-required"):
             disp.validate_disposition(capi_res)
 

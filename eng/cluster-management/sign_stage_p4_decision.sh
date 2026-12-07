@@ -13,6 +13,10 @@ PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p4-install"
 OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p4-install-20261206"
+if [[ -e "$OUT_DIR/decision.json" || -e "$OUT_DIR/decision.json.sig" || -e "$OUT_DIR/SHA256SUMS" ]]; then
+  echo "ERROR: Refusing to overwrite committed signed historical decision artifacts in $OUT_DIR." >&2
+  exit 1
+fi
 
 (cd "$BUNDLE_DIR" && sha256sum -c SHA256SUMS >/dev/null)
 openssl verify -CAfile "$TLS_DIR/ca.crt" "$TLS_DIR/tls.crt" >/dev/null

@@ -15,6 +15,10 @@ PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p7a-native-cert"
 OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206"
+if [[ -e "$OUT_DIR/decision.json" || -e "$OUT_DIR/decision.json.sig" || -e "$OUT_DIR/SHA256SUMS" ]]; then
+  echo "ERROR: Refusing to overwrite committed signed historical decision artifacts in $OUT_DIR." >&2
+  exit 1
+fi
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT

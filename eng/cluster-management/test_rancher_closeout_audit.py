@@ -284,6 +284,88 @@ class CloseoutAuditTests(unittest.TestCase):
             adm_res_path.write_bytes(orig_adm_res)
             adm_ledger.write_text(orig_adm_ledger, encoding="utf-8")
 
+            # 14. Dec 7 access receipt outside signed window, wrong vantage, acceptanceGranted=True, or mismatched procedureSha256 fails closed
+            for mut_fn, err in (
+                (lambda d: d.__setitem__("lastProbeUtc", "2026-12-07T23:59:59+00:00"), "access-receipt-outside-signed-window:s428-rancher-denial-public-20261207t143656z:lastProbeUtc"),
+                (lambda d: d.__setitem__("acceptanceGranted", True), "access-receipt-identity-or-acceptance-mismatch:s428-rancher-denial-public-20261207t143656z"),
+                (lambda d: d["bindings"].__setitem__("procedureSha256", "0" * 64), "access-receipt-approval-binding-mismatch:s428-rancher-denial-public-20261207t143656z"),
+            ):
+                mut = json.loads(orig_pub_res.decode("utf-8"))
+                mut_fn(mut)
+                mut_bytes = (json.dumps(mut, indent=2) + "\n").encode("utf-8")
+                pub_res_path.write_bytes(mut_bytes)
+                mut_sha = hashlib.sha256(mut_bytes).hexdigest()
+                pub_ledger.write_text(
+                    "\n".join(
+                        f"{mut_sha}  result.json" if ln.endswith("  result.json") else ln
+                        for ln in orig_pub_ledger.splitlines()
+                    ) + "\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(BindingError, err):
+                    audit.verify_428_signatures_and_ledgers(copied)
+                pub_res_path.write_bytes(orig_pub_res)
+                pub_ledger.write_text(orig_pub_ledger, encoding="utf-8")
+
+            # 15. Tampered credited offline JSON files (anonymous, management inventory, sqlite lab, image reconciliation) fail closed
+            anon_res = copied / "s428-rancher-anonymous-20261207t014019z/result.json"
+            orig_anon_res = anon_res.read_bytes()
+            anon_bad = json.loads(orig_anon_res.decode("utf-8"))
+            anon_bad["outcomes"][0]["httpStatus"] = 200
+            anon_bad_bytes = (json.dumps(anon_bad, indent=2) + "\n").encode("utf-8")
+            anon_res.write_bytes(anon_bad_bytes)
+            anon_bad_sha = hashlib.sha256(anon_bad_bytes).hexdigest()
+            anon_sums.write_text(
+                "\n".join(
+                    f"{anon_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_anon_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "credited-anonymous-denial-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            anon_res.write_bytes(orig_anon_res)
+            anon_sums.write_text(orig_anon_sums, encoding="utf-8")
+
+            mgmt_res = copied / "s428-management-inventory-20261206t234610z/result.json"
+            mgmt_sums = copied / "s428-management-inventory-20261206t234610z/SHA256SUMS"
+            orig_mgmt_res = mgmt_res.read_bytes()
+            orig_mgmt_sums = mgmt_sums.read_text(encoding="utf-8")
+            mgmt_bad = json.loads(orig_mgmt_res.decode("utf-8"))
+            mgmt_bad["reconcilers"]["plans"] = 1
+            mgmt_bad_bytes = (json.dumps(mgmt_bad, indent=2) + "\n").encode("utf-8")
+            mgmt_res.write_bytes(mgmt_bad_bytes)
+            mgmt_bad_sha = hashlib.sha256(mgmt_bad_bytes).hexdigest()
+            mgmt_sums.write_text(
+                "\n".join(
+                    f"{mgmt_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_mgmt_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "credited-management-inventory-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            mgmt_res.write_bytes(orig_mgmt_res)
+            mgmt_sums.write_text(orig_mgmt_sums, encoding="utf-8")
+
+            lab_res = copied / "s428-native-sqlite-lab-20261206/result.json"
+            orig_lab_res = lab_res.read_bytes()
+            lab_bad = json.loads(orig_lab_res.decode("utf-8"))
+            lab_bad["postCutSyntheticRevocationHttp"] = 200
+            lab_res.write_bytes((json.dumps(lab_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "credited-sqlite-lab-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            lab_res.write_bytes(orig_lab_res)
+
+            img_rec = copied / "management-image-archive-reconciliation.json"
+            orig_img_rec = img_rec.read_bytes()
+            img_bad = json.loads(orig_img_rec.decode("utf-8"))
+            img_bad["managementArchiveManifestMatches"] = 8
+            img_rec.write_bytes((json.dumps(img_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "credited-image-reconciliation-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            img_rec.write_bytes(orig_img_rec)
+
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)

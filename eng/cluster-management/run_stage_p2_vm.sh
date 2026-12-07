@@ -14,6 +14,10 @@ SSH_TARGET="${NODE_SSH:-jpiquot@192.168.1.30}"
 RENDERED_DIR="${STAGE_P2_RENDERED_DIR:-$HOME/.config/hexalith/s428-stage-p2-rendered}"
 KUBECONFIG_ARG="${KUBECONFIG:-}"
 DECISION_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p2-vm-20261206"
+if [[ -e "$DECISION_DIR/result.json" ]]; then
+  echo "ERROR: Refusing to replay spent historical Stage P2 runner ($DECISION_DIR/result.json already committed)." >&2
+  exit 1
+fi
 PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p2-vm"
@@ -58,6 +62,7 @@ fi
 cleanup_ssh() {
   unset SUDO_PW 2>/dev/null || true
   ssh -o "ControlPath=$SSH_CTL" -O exit "$SSH_TARGET" >/dev/null 2>&1 || true
+  rm -rf "$WORK_DIR"
 }
 trap cleanup_ssh EXIT
 echo "[stage-p2] Mode=$MODE  SSH=$SSH_TARGET  RenderedDir=$RENDERED_DIR  WorkDir=$WORK_DIR"
@@ -74,23 +79,28 @@ out = pathlib.Path(sys.argv[1])
 rdir = pathlib.Path(sys.argv[2])
 pinned_fp, principal, ns = sys.argv[3], sys.argv[4], sys.argv[5]
 
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=out, check=True, stdout=subprocess.DEVNULL)
 data = json.loads((out / "decision.json").read_text(encoding="utf-8"))
-assert data.get("liveOperationsAuthorized") is True
-assert data.get("stage") == "P2"
-assert data.get("signatureNamespace") == ns
+require(data.get("liveOperationsAuthorized") is True, "liveOperationsAuthorized must be true")
+require(data.get("stage") == "P2", "Unexpected stage")
+require(data.get("signatureNamespace") == ns, "Namespace mismatch")
 
 lines = [l.strip() for l in (out / "decision.json.sig").read_text().splitlines()
          if l.strip() and not l.startswith("-----")]
 blob = base64.b64decode("".join(lines))
-assert blob[:6] == b"SSHSIG"
-(ver,) = struct.unpack(">I", blob[6:10]); assert ver == 1
+require(blob[:6] == b"SSHSIG", "Invalid SSHSIG magic")
+(ver,) = struct.unpack(">I", blob[6:10])
+require(ver == 1, f"Unsupported SSHSIG version: {ver}")
 (pk_len,) = struct.unpack(">I", blob[10:14])
 pk = blob[14:14+pk_len]
 (kt_len,) = struct.unpack(">I", pk[:4])
 ktype = pk[4:4+kt_len].decode()
 fp = "SHA256:" + base64.b64encode(hashlib.sha256(pk).digest()).decode().rstrip("=")
-assert fp == pinned_fp, f"Signer fingerprint mismatch: {fp}"
+require(fp == pinned_fp, f"Signer fingerprint mismatch: {fp}")
 
 with tempfile.NamedTemporaryFile("w", delete=True) as f:
     f.write(f"{principal} {ktype} {base64.b64encode(pk).decode()}\n")
@@ -105,13 +115,13 @@ with tempfile.NamedTemporaryFile("w", delete=True) as f:
 now = datetime.datetime.now(datetime.timezone.utc)
 start = datetime.datetime.fromisoformat(data["windowStartUtc"].replace("Z", "+00:00"))
 end = datetime.datetime.fromisoformat(data["windowEndUtc"].replace("Z", "+00:00"))
-assert start <= now <= end, f"Outside UTC window: {now} not in [{start}, {end}]"
+require(start <= now <= end, f"Outside UTC window: {now} not in [{start}, {end}]")
 
 for name, expected_sha in data["renderedArtifactsSha256"].items():
     p = rdir / name
-    assert p.is_file(), f"Missing rendered artifact: {p}"
+    require(p.is_file(), f"Missing rendered artifact: {p}")
     actual = hashlib.sha256(p.read_bytes()).hexdigest()
-    assert actual == expected_sha, f"Rendered artifact digest mismatch for {name}: {actual} != {expected_sha}"
+    require(actual == expected_sha, f"Rendered artifact digest mismatch for {name}: {actual} != {expected_sha}")
 
 env = data["sanitizedEnvelope"]
 print(env["vmName"], env["bridgeName"], env["ubuntuIsoSha256"], env["diskGiB"], env["vcpu"], env["memoryGiB"])
@@ -138,20 +148,24 @@ fi
 "${KUBECTL[@]}" get pvc -A -o json > "$WORK_DIR/pre_pvcs_raw.json"
 python3 - "$WORK_DIR/pre_node.json" "$WORK_DIR/pre_pvcs_raw.json" "$WORK_DIR/pre_pvcs.json" <<'PY'
 import json, pathlib, sys
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 node = json.loads(pathlib.Path(sys.argv[1]).read_text())
 alloc = node["status"]["allocatable"]
-assert alloc["cpu"] == "25100m", f"Expected Stage P1 allocatable CPU 25100m, got {alloc['cpu']}"
-assert alloc["memory"] == "100391007951", f"Expected Stage P1 allocatable memory 100391007951, got {alloc['memory']}"
+require(alloc["cpu"] == "25100m", f"Expected Stage P1 allocatable CPU 25100m, got {alloc['cpu']}")
+require(alloc["memory"] == "100391007951", f"Expected Stage P1 allocatable memory 100391007951, got {alloc['memory']}")
 conds = {c["type"]: c["status"] for c in node["status"]["conditions"]}
-assert conds.get("Ready") == "True", conds
+require(conds.get("Ready") == "True", conds)
 for p in ("MemoryPressure", "DiskPressure", "PIDPressure"):
-    assert conds.get(p) == "False", (p, conds.get(p))
+    require(conds.get(p) == "False", (p, conds.get(p)))
 pvcs = sorted([
     [i["metadata"]["namespace"], i["metadata"]["name"], i["metadata"]["uid"], i["spec"].get("volumeName", "")]
     for i in json.loads(pathlib.Path(sys.argv[2]).read_text())["items"]
     if i.get("status", {}).get("phase") == "Bound"
 ])
-assert len(pvcs) == 28, f"Expected 28 Bound PVCs, got {len(pvcs)}"
+require(len(pvcs) == 28, f"Expected 28 Bound PVCs, got {len(pvcs)}")
 pathlib.Path(sys.argv[3]).write_text(json.dumps(pvcs, indent=2) + "\n")
 print("[stage-p2] Native pre-flight OK: Stage P1 allocatable intact (25100m / 100391007951 B), Ready=True, 28 Bound PVCs.")
 PY
@@ -306,18 +320,22 @@ echo "[stage-p2] Verifying node1 Kubernetes health and 28 Bound PVCs after VM la
 "${KUBECTL[@]}" get pvc -A -o json > "$WORK_DIR/post_pvcs_raw.json"
 python3 - "$WORK_DIR/post_node.json" "$WORK_DIR/pre_pvcs.json" "$WORK_DIR/post_pvcs_raw.json" "$DECISION_DIR/launch-result.json" "$TS_UTC" "$SEED_ISO_SHA" <<'PY'
 import datetime, json, pathlib, sys
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 node = json.loads(pathlib.Path(sys.argv[1]).read_text())
 conds = {c["type"]: c["status"] for c in node["status"]["conditions"]}
-assert conds.get("Ready") == "True", conds
+require(conds.get("Ready") == "True", conds)
 for p in ("MemoryPressure", "DiskPressure", "PIDPressure"):
-    assert conds.get(p) == "False", (p, conds.get(p))
+    require(conds.get(p) == "False", (p, conds.get(p)))
 pre_pvcs = json.loads(pathlib.Path(sys.argv[2]).read_text())
 post_pvcs = sorted([
     [i["metadata"]["namespace"], i["metadata"]["name"], i["metadata"]["uid"], i["spec"].get("volumeName", "")]
     for i in json.loads(pathlib.Path(sys.argv[3]).read_text())["items"]
     if i.get("status", {}).get("phase") == "Bound"
 ])
-assert pre_pvcs == post_pvcs and len(post_pvcs) == 28, "PVC inventory drifted!"
+require(pre_pvcs == post_pvcs and len(post_pvcs) == 28, "PVC inventory drifted!")
 
 res = {
     "schemaVersion": 1,

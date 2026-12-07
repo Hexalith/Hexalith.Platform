@@ -335,6 +335,29 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "paired-positive-service-surface-mismatch"):
             sq.validate_restore_qualification(bad_paired_surface)
 
+        # Live management/workload/IdP endpoints forbidden on isolated positive-control and denial surfaces
+        for live_surface in (
+            "https://rancher.mgmt.hexalith.com/v3/users",
+            "https://10.250.28.2:6443/readyz",
+            "https://192.168.1.30:6443/readyz",
+            "https://node1.internal/readyz",
+        ):
+            bad_p1 = copy.deepcopy(base)
+            bad_p1["phase1Fencing"]["insideFencePositiveControl"]["target"] = live_surface
+            with self.assertRaisesRegex(BindingError, "live-endpoint-forbidden-in-isolated-surface"):
+                sq.validate_restore_qualification(bad_p1)
+
+            bad_p4 = copy.deepcopy(base)
+            bad_p4["phase4AuthorityAndRevocation"]["isolatedServicePositiveControl"]["serviceSurface"] = live_surface
+            with self.assertRaisesRegex(BindingError, "live-endpoint-forbidden-in-isolated-surface"):
+                sq.validate_restore_qualification(bad_p4)
+
+            bad_den = copy.deepcopy(base)
+            bad_den["phase4AuthorityAndRevocation"]["credentialDenials"][0]["serviceSurface"] = live_surface
+            bad_den["phase4AuthorityAndRevocation"]["credentialDenials"][0]["pairedPositiveControl"]["serviceSurface"] = live_surface
+            with self.assertRaisesRegex(BindingError, "live-endpoint-forbidden-in-isolated-surface"):
+                sq.validate_restore_qualification(bad_den)
+
     def test_restore_replays_real_signed_authority_ledger_and_rejects_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
@@ -366,6 +389,53 @@ class SuccessorQualificationTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "ledger-replay-post-cut-revocations-mismatch"):
                 sq.validate_restore_qualification(
                     bad_rec, principal=alt_principal, pinned_fp=fp, ledger_dir=ledger_dir
+                )
+
+            # verify_signed(kind="restore") requires --ledger-dir (no self-asserted signed restore verification)
+            with self.assertRaisesRegex(BindingError, "restore-verify-requires-ledger-dir"):
+                sq.verify_signed(
+                    rec_file,
+                    sig_file,
+                    kind="restore",
+                    principal=alt_principal,
+                    pinned_fp=fp,
+                    ledger_dir=None,
+                )
+
+            # Unrevoked non-genesis grant (even with non-admin role/scope) fails closed on ledger replay
+            extra_ledger = td / "ledger-unrevoked"
+            build_signed_temp_ledger(extra_ledger, key_path, alt_principal)
+            h3 = hashlib.sha256((extra_ledger / "seq-0003.json").read_bytes()).hexdigest()
+            ev4 = {
+                "seq": 4,
+                "prevEventSha256": h3,
+                "eventType": "grant",
+                "grantId": "stray-operator-grant",
+                "subject": "stray@example.com",
+                "role": "operator",
+                "scope": ["cluster-write"],
+            }
+            ev4_bytes = canonical_bytes(ev4)
+            ev4_file = extra_ledger / "seq-0004.json"
+            ev4_file.write_bytes(ev4_bytes)
+            ssh_sign_file(ev4_file, key_path, LEDGER_NS)
+            h4 = hashlib.sha256(ev4_bytes).hexdigest()
+            head4_bytes = canonical_bytes({
+                "headSeq": 4,
+                "headEventSha256": h4,
+                "headTimestampUtc": "2026-12-08T12:30:00Z",
+            })
+            (extra_ledger / "head.json").write_bytes(head4_bytes)
+            (extra_ledger / "head.json.sig").unlink()
+            ssh_sign_file(extra_ledger / "head.json", key_path, LEDGER_NS)
+            rec_extra = copy.deepcopy(rec)
+            rec_extra["phase4AuthorityAndRevocation"]["lineageVerification"]["headSeq"] = 4
+            rec_extra["phase4AuthorityAndRevocation"]["lineageVerification"]["signedHeadSha256"] = (
+                hashlib.sha256(head4_bytes).hexdigest()
+            )
+            with self.assertRaisesRegex(BindingError, "ledger-replay-unexpected-active-grant"):
+                sq.validate_restore_qualification(
+                    rec_extra, principal=alt_principal, pinned_fp=fp, ledger_dir=extra_ledger
                 )
 
             # Outer headTimestampUtc mismatch against signed head.json fails closed
@@ -402,13 +472,38 @@ class SuccessorQualificationTests(unittest.TestCase):
         for bad_ver, err in (
             ("V2.15.2", "excluded-rancher-version"),
             ("v2.15.4", "excluded-rancher-version"),
-            ("v2.15.9", "rancher-version-must-ascend"),
-            ("v2.16.0", "rancher-version-must-ascend"),
+            ("v2.15.9", "rancher-version-downgrade"),
         ):
             bad = completed_upgrade()
             bad["candidateTransitions"][0]["rancherVersion"] = bad_ver
             with self.assertRaisesRegex(BindingError, err):
                 sq.validate_upgrade_plan(bad)
+
+        # Intermediate K3s-first transition keeping Rancher at v2.16.0 followed by Rancher upgrade succeeds
+        two_step = completed_upgrade()
+        step1 = copy.deepcopy(two_step["candidateTransitions"][0])
+        step1["rancherVersion"] = "v2.16.0"
+        step1["k3sVersion"] = "v1.36.8+k3s1"
+        step2 = copy.deepcopy(two_step["candidateTransitions"][0])
+        step2["order"] = 2
+        step2["k3sVersion"] = "v1.36.8+k3s1"
+        step2["rancherVersion"] = "v2.16.1"
+        two_step["candidateTransitions"] = [step1, step2]
+        ok_two = sq.validate_upgrade_plan(two_step)
+        self.assertEqual(ok_two["transitionCount"], 2)
+
+        # No-op transition that advances zero components is refused
+        noop = completed_upgrade()
+        b = noop["sourceTuple"]
+        t0 = noop["candidateTransitions"][0]
+        t0["osBaseline"] = "Ubuntu 24.04.5 LTS"
+        t0["k3sVersion"] = b["k3sVersion"]
+        t0["rancherVersion"] = b["rancherVersion"]
+        t0["backupOperatorChartVersion"] = b["backupOperatorChartVersion"]
+        t0["backupCrdChartVersion"] = b["backupOperatorChartVersion"]
+        t0["helmVersion"] = b["helmVersion"]
+        with self.assertRaisesRegex(BindingError, "transition-must-advance-component"):
+            sq.validate_upgrade_plan(noop)
 
         # Missing required artifact digest binding refused
         bad_digest = completed_upgrade()

@@ -391,6 +391,105 @@ def _verify_dec7_outcomes(access_dir: str, rec: dict[str, Any]) -> None:
                 )
 
 
+def _verify_credited_offline_evidence(evidence_dir: Path) -> None:
+    # 1. Allowlisted anonymous 401/403 refusal
+    anon = _load_json(evidence_dir / "s428-rancher-anonymous-20261207t014019z/result.json")
+    require(
+        anon.get("status") == "captured-and-verified"
+        and type(anon.get("mutations")) is int
+        and anon.get("mutations") == 0
+        and anon.get("sentCredentials") is False
+        and anon.get("verifiedPrivateCaAndHostname") is True
+        and anon.get("acceptanceGranted") is False,
+        "credited-anonymous-posture-failed",
+    )
+    anon_outcomes = anon.get("outcomes")
+    require(isinstance(anon_outcomes, list) and len(anon_outcomes) == 3, "credited-anonymous-outcomes-invalid")
+    by_surface = {
+        _require_dict(row, "credited-anonymous-outcome-row-invalid").get("surface"): row
+        for row in anon_outcomes
+    }
+    clusters_row = _require_dict(by_surface.get("private-rancher-clusters-api"), "credited-anonymous-clusters-missing")
+    proxy_row = _require_dict(by_surface.get("imported-workload-proxy"), "credited-anonymous-proxy-missing")
+    require(
+        type(clusters_row.get("httpStatus")) is int
+        and clusters_row.get("httpStatus") == 401
+        and clusters_row.get("classification") == "anonymous-denied"
+        and type(proxy_row.get("httpStatus")) is int
+        and proxy_row.get("httpStatus") == 403
+        and proxy_row.get("classification") == "anonymous-denied",
+        "credited-anonymous-denial-failed",
+    )
+
+    # 2. Signed management inventory (0 Plan, 0 GitRepo, 0 HelmOp)
+    mgmt_path = evidence_dir / "s428-management-inventory-20261206t234610z/result.json"
+    mgmt = _load_json(mgmt_path)
+    reconcilers = _require_dict(mgmt.get("reconcilers"), "credited-management-reconcilers-missing")
+    require(
+        mgmt.get("status") == "captured-and-replayed"
+        and type(mgmt.get("mutations")) is int
+        and mgmt.get("mutations") == 0
+        and mgmt.get("verifiedDirectTls") is True
+        and mgmt.get("matchedPriorManagementIdentity") is True
+        and mgmt.get("acceptanceGranted") is False
+        and reconcilers.get("continuousDeliverySpecValue") is False
+        and type(reconcilers.get("plans")) is int
+        and reconcilers.get("plans") == 0
+        and type(reconcilers.get("gitRepos")) is int
+        and reconcilers.get("gitRepos") == 0
+        and type(reconcilers.get("helmOps")) is int
+        and reconcilers.get("helmOps") == 0
+        and reconcilers.get("bundleNamesMatchP6") is True,
+        "credited-management-inventory-failed",
+    )
+
+    # 3. Synthetic pinned-binary K3s SQLite restore lab
+    lab = _load_json(evidence_dir / "s428-native-sqlite-lab-20261206/result.json")
+    require(
+        lab.get("status") == "passed"
+        and lab.get("scope") == "synthetic-native-k3s-sqlite-only"
+        and lab.get("restoredApiReady") is True
+        and lab.get("restoredCanaryUidAndDataMatched") is True
+        and lab.get("restoredCaMatched") is True
+        and type(lab.get("preCutSyntheticGrantHttp")) is int
+        and lab.get("preCutSyntheticGrantHttp") == 200
+        and type(lab.get("postCutSyntheticRevocationHttp")) is int
+        and lab.get("postCutSyntheticRevocationHttp") == 403
+        and lab.get("externalRouteAbsent") is True
+        and lab.get("rancherStarted") is False
+        and lab.get("productionInputsUsed") is False,
+        "credited-sqlite-lab-failed",
+    )
+
+    # 4. Management image archive reconciliation
+    rec_img = _load_json(evidence_dir / "management-image-archive-reconciliation.json")
+    p6_wh = _require_dict(rec_img.get("p6WorkloadWebhook"), "credited-image-reconciliation-webhook-missing")
+    obs = rec_img.get("observations")
+    require(
+        rec_img.get("status") == "image-content-bindings-verified"
+        and rec_img.get("managementCaptureResultSha256") == sha256_file(mgmt_path)
+        and type(rec_img.get("managementArchiveManifestMatches")) is int
+        and rec_img.get("managementArchiveManifestMatches") == 9
+        and type(rec_img.get("managementConfigOnlyMatches")) is int
+        and rec_img.get("managementConfigOnlyMatches") == 1
+        and type(rec_img.get("signedP3AndP4ArchiveMatches")) is int
+        and rec_img.get("signedP3AndP4ArchiveMatches") == 4
+        and type(rec_img.get("p4ReceiptOnlyArchiveContentMatches")) is int
+        and rec_img.get("p4ReceiptOnlyArchiveContentMatches") == 5
+        and rec_img.get("acceptanceGranted") is False
+        and p6_wh.get("scanBinding") == "exact-runtime-index"
+        and isinstance(obs, list)
+        and len(obs) == 10
+        and all(isinstance(row, dict) and row.get("status") == "verified" for row in obs)
+        and any(
+            row.get("repository") == "rancher/cluster-api-controller"
+            and row.get("runtimeBinding") == "runtime-config-id-only"
+            for row in obs
+        ),
+        "credited-image-reconciliation-failed",
+    )
+
+
 def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict[str, Any]:
     sig_files = sorted(evidence_dir.rglob("*.sig"))
     found_rel = {p.relative_to(evidence_dir).as_posix() for p in sig_files}
@@ -545,17 +644,43 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         "native-closeout-hop2-digest-mismatch",
     )
 
-    # Verify Dec 7 access receipts status and cryptographic bindings to approval.json, .sig, and scope.json
+    # Verify Dec 7 access receipts status, window bounds, identity, and cryptographic bindings to approval.json, .sig, and scope.json
     for access_dir in DEC7_ACCESS_FOLDERS:
         folder_path = evidence_dir / access_dir
+        approval = signed_decisions[access_dir]
         scope_sha = sha256_file(folder_path / "scope.json")
         require(
-            scope_sha == signed_decisions[access_dir].get("scopeSha256"),
+            scope_sha == approval.get("scopeSha256"),
             f"access-scope-binding-mismatch:{access_dir}",
         )
         rec = _load_json(folder_path / "result.json")
         require(rec.get("status") == "captured-and-verified",
                 f"unexpected-access-result-status:{access_dir}:{rec.get('status')}")
+        require(
+            rec.get("attemptId") == approval.get("attemptId")
+            and rec.get("vantage") == approval.get("vantage")
+            and rec.get("acceptanceGranted") is False,
+            f"access-receipt-identity-or-acceptance-mismatch:{access_dir}",
+        )
+        win = _require_dict(approval.get("window"), f"missing-access-approval-window:{access_dir}")
+        win_start = _parse_utc(win.get("beginUtc"), f"invalid-access-window-start:{access_dir}")
+        win_end = _parse_utc(win.get("endUtc"), f"invalid-access-window-end:{access_dir}")
+        ts_fields = (
+            ("claimedAtUtc", "browserMfaConfirmedAtUtc", "firstRequestUtc", "lastRequestUtc")
+            if access_dir == "s428-rancher-admin-20261207t175214z"
+            else ("claimedAtUtc", "firstProbeUtc", "lastProbeUtc")
+        )
+        prev_ts: dt.datetime | None = None
+        for field in ts_fields:
+            ts = _parse_utc(rec.get(field), f"missing-access-timestamp:{access_dir}:{field}")
+            require(
+                win_start <= ts <= win_end,
+                f"access-receipt-outside-signed-window:{access_dir}:{field}",
+            )
+            if prev_ts is not None:
+                require(ts >= prev_ts, f"access-receipt-timestamp-order-invalid:{access_dir}:{field}")
+            prev_ts = ts
+
         bindings = _require_dict(
             rec.get("bindings"),
             f"access-receipt-approval-binding-mismatch:{access_dir}",
@@ -563,10 +688,16 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         require(
             bindings.get("approvalSha256") == sha256_file(folder_path / "approval.json")
             and bindings.get("signatureSha256") == sha256_file(folder_path / "approval.json.sig")
-            and bindings.get("scopeSha256") == scope_sha,
+            and bindings.get("scopeSha256") == scope_sha
+            and bindings.get("encryptedInputSha256") == approval.get("ciphertextSha256")
+            and bindings.get("procedureSha256") == approval.get("procedureSha256")
+            and bindings.get("entrypointSha256") == approval.get("entrypointSha256")
+            and bindings.get("ageSha256") == approval.get("ageSha256"),
             f"access-receipt-approval-binding-mismatch:{access_dir}",
         )
         _verify_dec7_outcomes(access_dir, rec)
+
+    _verify_credited_offline_evidence(evidence_dir)
 
     return {
         "verifiedSignaturesCount": len(verified_sigs),

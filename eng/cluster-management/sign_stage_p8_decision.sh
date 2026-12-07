@@ -16,6 +16,10 @@ PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p8-backup-restore"
 LEDGER_NS="hexalith-rancher-authority-ledger"
 OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p8-backup-restore-20261206"
+if [[ -e "$OUT_DIR/decision.json" || -e "$OUT_DIR/decision.json.sig" || -e "$OUT_DIR/SHA256SUMS" ]]; then
+  echo "ERROR: Refusing to overwrite committed signed historical decision artifacts in $OUT_DIR." >&2
+  exit 1
+fi
 LEDGER_DIR="$HOME/.config/hexalith/s428-authority-ledger"
 
 TMP_DIR="$(mktemp -d)"

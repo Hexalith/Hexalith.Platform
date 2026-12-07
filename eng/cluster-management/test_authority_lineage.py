@@ -39,7 +39,9 @@ def _sign_file(key_path: pathlib.Path, target: pathlib.Path, namespace: str = al
     )
 
 
-def _build_valid_ledger(td: pathlib.Path, key_path: pathlib.Path) -> tuple[pathlib.Path, str]:
+def _build_valid_ledger(
+    td: pathlib.Path, key_path: pathlib.Path, principal: str = "test@example.com"
+) -> tuple[pathlib.Path, str]:
     ldir = td / "ledger"
     ldir.mkdir(parents=True)
 
@@ -48,7 +50,7 @@ def _build_valid_ledger(td: pathlib.Path, key_path: pathlib.Path) -> tuple[pathl
         "prevEventSha256": None,
         "eventType": "genesis-sole-admin",
         "grantId": "sole-admin-jpiquot",
-        "subject": "jpiquot@itaneo.com",
+        "subject": principal,
         "scope": ["native-cluster-admin", "rancher-admin"],
         "deputyAuthorized": False,
     }
@@ -105,8 +107,52 @@ class AuthorityLineageTests(unittest.TestCase):
             self.assertTrue(res["verified"])
             self.assertEqual(res["postCutRevocationsApplied"], ["canary-pre-cut-token"])
             self.assertEqual(res["activeGrantIds"], ["sole-admin-jpiquot"])
+            self.assertEqual(res["nonGenesisActiveGrantIds"], [])
+            self.assertEqual(res["genesisGrantId"], "sole-admin-jpiquot")
             self.assertEqual(res["revokedGrantIds"], ["canary-pre-cut-token"])
             self.assertFalse(res["deputyPresent"])
+
+    def test_refuses_genesis_subject_mismatch_and_invalid_genesis_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+            ldir_subj, head_sha = _build_valid_ledger(td / "wrong-subj", key, principal="other@example.com")
+            with self.assertRaisesRegex(al.AuthorityLineageError, "genesis-subject-principal-mismatch"):
+                al.verify_and_reconcile_ledger(
+                    ldir_subj,
+                    expected_offsite_head_sha256=head_sha,
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            ldir_scope = td / "bad-scope"
+            ldir_scope.mkdir()
+            p1 = ldir_scope / "seq-0001.json"
+            p1.write_text(
+                json.dumps(
+                    {
+                        "seq": 1,
+                        "prevEventSha256": None,
+                        "eventType": "genesis-sole-admin",
+                        "grantId": "sole-admin",
+                        "subject": "test@example.com",
+                        "scope": [],
+                        "deputyAuthorized": False,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, p1)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-genesis-scope"):
+                al.verify_and_reconcile_ledger(
+                    ldir_scope,
+                    expected_offsite_head_sha256="0" * 64,
+                    backup_cut_seq=1,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
 
     def test_refuses_gapped_sequence(self) -> None:
         with tempfile.TemporaryDirectory() as td_s:
