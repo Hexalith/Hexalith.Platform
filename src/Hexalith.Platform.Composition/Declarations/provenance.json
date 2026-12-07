@@ -50,8 +50,8 @@
   },
   "conversations": {
     "repository": "Hexalith.Conversations",
-    "version": "2.4.1",
-    "commit": "2f23ba72ca55f1e5c526b27f5ba3dc397201b6be",
+    "version": "2.4.2",
+    "commit": "52e26bef2d4b8493afde8f126b7bfba129d73514",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
   }
