@@ -1,0 +1,525 @@
+#!/usr/bin/env python3
+"""Offline Story 4.28 evidence, signature, checksum ledger, link, and readiness auditor.
+
+Makes zero network connections and performs zero live cluster operations.
+Verifies:
+  1. Both committed predecessor signatures (4.1 Hop 2, 4.27 Retirement) and SHA256SUMS ledgers.
+  2. All committed Story 4.28 detached SSH signatures (scanning recursively for unexpected .sig files)
+     and SHA256SUMS ledgers covering each signed folder's required artifacts.
+  3. Structured cross-artifact UID, Hop 2 storage digest, Dec 7 access receipt bindings, and P1-P8 statuses.
+  4. Local relative Markdown links across Story 4.28 runbooks, packet, and closeout evidence docs.
+  5. Fail-closed AC1-AC13 closeout readiness matrix (never releases closeout, reconnection,
+     Story 4.14 staging, or G1 while any live or Administrator-disposition gate remains open).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any
+
+from authority_lineage import (
+    AuthorityLineageError,
+    DEFAULT_PINNED_FP,
+    DEFAULT_PRINCIPAL,
+    verify_detached_signature,
+)
+from rancher_image_scan_binding import BindingError, no_duplicates, require
+
+
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
+EVIDENCE_EPIC4 = REPO_ROOT / "_bmad-output/implementation-artifacts/evidence/epic-4"
+EVIDENCE_428 = EVIDENCE_EPIC4 / "4-28"
+PLAN_DOC = (
+    REPO_ROOT
+    / "_bmad-output/initiative-platform/tickets"
+    / "epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets"
+    / "story-deploy-rancher-and-register-the-existing-cluster-plan.md"
+)
+
+HOP2_DIR = EVIDENCE_EPIC4 / "4-1/20261202t1310z-hop2"
+RETIRE_DIR = EVIDENCE_EPIC4 / "4-27/s427-accept-20261130t1623z"
+HOP2_PVC_DIGEST = "b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b"
+WORKLOAD_KUBE_SYSTEM_UID = "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
+P2_FINAL_RESULT_SHA256 = "263370ddb406ef0136b252b437d249247206a5f177841f958a83225f8825eefb"
+LEGACY_UIDS = (
+    "fe4fd46f-c040-4719-931f-b9af54cedcde",
+    "95c50881-600d-42cf-8d66-52956fa34694",
+    "0a138b8e-cd87-4d62-ae7e-0f73b194773d",
+    "41fb8295-bee3-439c-8f9d-7dec999b87ae",
+)
+
+EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
+    "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
+    "s428-placement-policy-20261206": ("decision.json", "hexalith-placement-policy"),
+    "s428-stage-p1-kubelet-20261206": ("decision.json", "hexalith-stage-p1-kubelet"),
+    "s428-stage-p2-vm-20261206": ("decision.json", "hexalith-stage-p2-vm"),
+    "s428-stage-p3-artifacts-20261206": ("decision.json", "hexalith-stage-p3-artifacts"),
+    "s428-stage-p4-install-20261206": ("decision.json", "hexalith-stage-p4-install"),
+    "s428-stage-p5-auth-20261206": ("decision.json", "hexalith-stage-p5-auth"),
+    "s428-stage-p6-import-20261206": ("decision.json", "hexalith-stage-p6-import"),
+    "s428-stage-p7a-native-cert-20261206": ("decision.json", "hexalith-stage-p7a-native-cert"),
+    "s428-stage-p7b-legacy-cleanup-20261206": ("decision.json", "hexalith-stage-p7b-legacy-cleanup"),
+    "s428-stage-p8-backup-restore-20261206": ("decision.json", "hexalith-stage-p8-backup-restore"),
+    "s428-rancher-denial-public-20261207t143656z": ("approval.json", "hexalith-rancher-network-denial"),
+    "s428-rancher-denial-private-20261207t160037z": ("approval.json", "hexalith-rancher-network-denial"),
+    "s428-rancher-admin-20261207t175214z": ("approval.json", "hexalith-rancher-admin-access"),
+}
+
+# Signed folders whose committed SHA256SUMS ledger includes result.json directly.
+# (P1 and P4 pre-execution ledgers covered decision.json+.sig and their result.json files
+# are bound by downstream signed P2/P5 prerequisitesSha256; P2 final result.json is bound
+# by P2_FINAL_RESULT_SHA256.)
+SIGNED_FOLDERS_REQUIRING_RESULT_IN_LEDGER = frozenset({
+    "s428-stage-p5-auth-20261206",
+    "s428-stage-p6-import-20261206",
+    "s428-stage-p7a-native-cert-20261206",
+    "s428-stage-p7b-legacy-cleanup-20261206",
+    "s428-stage-p8-backup-restore-20261206",
+    "s428-rancher-denial-public-20261207t143656z",
+    "s428-rancher-denial-private-20261207t160037z",
+    "s428-rancher-admin-20261207t175214z",
+})
+
+STAGE_RESULT_FOLDERS = (
+    "s428-stage-p1-kubelet-20261206",
+    "s428-stage-p2-vm-20261206",
+    "s428-stage-p4-install-20261206",
+    "s428-stage-p5-auth-20261206",
+    "s428-stage-p6-import-20261206",
+    "s428-stage-p7a-native-cert-20261206",
+    "s428-stage-p7b-legacy-cleanup-20261206",
+    "s428-stage-p8-backup-restore-20261206",
+)
+
+DEC7_ACCESS_FOLDERS = (
+    "s428-rancher-denial-public-20261207t143656z",
+    "s428-rancher-denial-private-20261207t160037z",
+    "s428-rancher-admin-20261207t175214z",
+)
+
+UID_RECEIPT_DIRS = (
+    "s428-stage-p6-import-20261206",
+    "s428-stage-p7a-native-cert-20261206",
+    "s428-stage-p7b-legacy-cleanup-20261206",
+    "s428-stage-p8-backup-restore-20261206",
+    "s428-native-closeout-20261206t212549z",
+    "s428-rancher-admin-20261207t175214z",
+)
+
+GOVERNANCE_DOCS = (
+    PLAN_DOC,
+    HERE / "RANCHER.md",
+    HERE / "RANCHER-RECOVERY.md",
+    HERE / "RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md",
+    HERE / "RANCHER-CLOSEOUT-DISPOSITION.md",
+    HERE / "RANCHER-SUCCESSOR-QUALIFICATION.md",
+    EVIDENCE_428 / "closeout-evidence-review.md",
+    EVIDENCE_428 / "closeout-readiness.md",
+    EVIDENCE_428 / "management-image-archive-reconciliation.md",
+)
+
+SHA_ROW_RE = re.compile(r"^([0-9a-f]{64})  ([^\s/][^\n]*)$")
+MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify_checksum_ledger(ledger_path: Path) -> dict[str, str]:
+    require(ledger_path.is_file(), f"missing-checksum-ledger:{ledger_path}")
+    lines = [ln for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    require(len(lines) > 0, f"empty-checksum-ledger:{ledger_path}")
+    entries: dict[str, str] = {}
+    for line in lines:
+        m = SHA_ROW_RE.fullmatch(line)
+        require(m is not None, f"malformed-checksum-row:{ledger_path.parent.name}")
+        expected_hex, rel_name = m.groups()
+        require(rel_name not in entries and ".." not in Path(rel_name).parts,
+                f"invalid-or-duplicate-ledger-entry:{ledger_path.parent.name}:{rel_name}")
+        target = ledger_path.parent / rel_name
+        require(target.is_file(), f"missing-checksummed-file:{ledger_path.parent.name}/{rel_name}")
+        actual = sha256_file(target)
+        require(actual == expected_hex,
+                f"checksum-mismatch:{ledger_path.parent.name}/{rel_name}")
+        entries[rel_name] = actual
+    return entries
+
+
+def verify_predecessors(
+    *,
+    hop2_dir: Path = HOP2_DIR,
+    retire_dir: Path = RETIRE_DIR,
+) -> dict[str, Any]:
+    hop2_entries = verify_checksum_ledger(hop2_dir / "SHA256SUMS")
+    require("summary.md" in hop2_entries and "summary.md.sig" in hop2_entries,
+            "hop2-ledger-missing-signed-files")
+    hop2_raw = (hop2_dir / "summary.md").read_bytes()
+    hop2_fp = verify_detached_signature(
+        hop2_raw,
+        (hop2_dir / "summary.md.sig").read_text(encoding="ascii"),
+        principal=DEFAULT_PRINCIPAL,
+        pinned_fp=DEFAULT_PINNED_FP,
+        namespace="hexalith-upgrade",
+    )
+    require(HOP2_PVC_DIGEST in hop2_raw.decode("utf-8"), "hop2-pvc-digest-missing")
+
+    retire_entries = verify_checksum_ledger(retire_dir / "SHA256SUMS")
+    require("result.json" in retire_entries and "result.json.sig" in retire_entries,
+            "retirement-ledger-missing-signed-files")
+    retire_raw = (retire_dir / "result.json").read_bytes()
+    retire_fp = verify_detached_signature(
+        retire_raw,
+        (retire_dir / "result.json.sig").read_text(encoding="ascii"),
+        principal=DEFAULT_PRINCIPAL,
+        pinned_fp=DEFAULT_PINNED_FP,
+        namespace="hexalith-retirement",
+    )
+    retire_text = retire_raw.decode("utf-8")
+    for uid in LEGACY_UIDS:
+        require(uid in retire_text, f"retirement-missing-legacy-uid:{uid}")
+
+    return {
+        "hop2": {
+            "verified": True,
+            "namespace": "hexalith-upgrade",
+            "signerFingerprint": hop2_fp,
+            "ledgerFiles": len(hop2_entries),
+        },
+        "retirement": {
+            "verified": True,
+            "namespace": "hexalith-retirement",
+            "signerFingerprint": retire_fp,
+            "ledgerFiles": len(retire_entries),
+            "retainedLegacyUidsVerified": len(LEGACY_UIDS),
+        },
+    }
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+
+
+def _verify_structured_workload_uids(evidence_dir: Path) -> None:
+    p6 = _load_json(evidence_dir / "s428-stage-p6-import-20261206/result.json")
+    require(
+        p6.get("rancherImport", {}).get("rancherProxyKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID
+        and p6.get("downstreamPreservation", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p6-import-20261206",
+    )
+    p7a = _load_json(evidence_dir / "s428-stage-p7a-native-cert-20261206/result.json")
+    require(
+        p7a.get("directNativeAdministrationProof", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p7a-native-cert-20261206",
+    )
+    p7b = _load_json(evidence_dir / "s428-stage-p7b-legacy-cleanup-20261206/result.json")
+    require(
+        p7b.get("replacementNativeAdminVerified", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p7b-legacy-cleanup-20261206",
+    )
+    p8 = _load_json(evidence_dir / "s428-stage-p8-backup-restore-20261206/result.json")
+    require(
+        p8.get("independentNativeContinuity", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p8-backup-restore-20261206",
+    )
+    nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
+    require(
+        nc.get("nativeAccess", {}).get("verifiedClusterUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-native-closeout-20261206t212549z",
+    )
+    adm = _load_json(evidence_dir / "s428-rancher-admin-20261207t175214z/result.json")
+    outcomes = adm.get("outcomes")
+    require(
+        isinstance(outcomes, list)
+        and len(outcomes) >= 3
+        and outcomes[2].get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-rancher-admin-20261207t175214z",
+    )
+
+
+def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict[str, Any]:
+    sig_files = sorted(evidence_dir.rglob("*.sig"))
+    found_rel = {p.relative_to(evidence_dir).as_posix() for p in sig_files}
+    expected_rel = {
+        f"{folder}/{payload_name}.sig"
+        for folder, (payload_name, _) in EXPECTED_428_SIGNATURES.items()
+    }
+    require(
+        found_rel == expected_rel,
+        f"unexpected-signature-set:missing={sorted(expected_rel - found_rel)}:"
+        f"extra={sorted(found_rel - expected_rel)}",
+    )
+
+    verified_sigs: list[str] = []
+    signed_decisions: dict[str, dict[str, Any]] = {}
+    for folder, (payload_name, expected_ns) in sorted(EXPECTED_428_SIGNATURES.items()):
+        payload_path = evidence_dir / folder / payload_name
+        sig_path = payload_path.with_suffix(".json.sig")
+        raw = payload_path.read_bytes()
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+        declared_ns = data.get("signatureNamespace") or data.get("namespace")
+        require(declared_ns == expected_ns, f"namespace-mismatch:{folder}")
+        verify_detached_signature(
+            raw,
+            sig_path.read_text(encoding="ascii"),
+            principal=DEFAULT_PRINCIPAL,
+            pinned_fp=DEFAULT_PINNED_FP,
+            namespace=expected_ns,
+        )
+        signed_decisions[folder] = data
+        verified_sigs.append(f"{folder}/{payload_name}")
+
+    # Verify every SHA256SUMS ledger under evidence_dir AND enforce required coverage per signed folder
+    ledgers = sorted(evidence_dir.glob("*/SHA256SUMS"))
+    ledger_entries_by_folder: dict[str, dict[str, str]] = {}
+    for ledger in ledgers:
+        ledger_entries_by_folder[ledger.parent.name] = verify_checksum_ledger(ledger)
+
+    for folder, (payload_name, _) in sorted(EXPECTED_428_SIGNATURES.items()):
+        require(folder in ledger_entries_by_folder, f"missing-signed-folder-ledger:{folder}")
+        entries = ledger_entries_by_folder[folder]
+        required_files = {payload_name, f"{payload_name}.sig"}
+        if folder == "s428-stage-p3-artifacts-20261206":
+            required_files.add("artifact-ledger.json")
+        if folder in SIGNED_FOLDERS_REQUIRING_RESULT_IN_LEDGER:
+            required_files.add("result.json")
+        missing = sorted(required_files - set(entries.keys()))
+        require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
+
+    # Verify P1/P2/P4 result.json digests (bound via downstream signed prerequisites or pinned digest)
+    require(
+        sha256_file(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
+        == signed_decisions["s428-stage-p2-vm-20261206"]["prerequisitesSha256"]["stage_p1_result_json"],
+        "p1-result-prerequisite-mismatch",
+    )
+    require(
+        sha256_file(evidence_dir / "s428-stage-p2-vm-20261206/result.json") == P2_FINAL_RESULT_SHA256,
+        "p2-final-result-digest-mismatch",
+    )
+    require(
+        sha256_file(evidence_dir / "s428-stage-p4-install-20261206/result.json")
+        == signed_decisions["s428-stage-p5-auth-20261206"]["prerequisitesSha256"]["stage_p4_result_json"],
+        "p4-result-prerequisite-mismatch",
+    )
+
+    # Verify P1-P8 execution receipts have status == "passed" and matching decisionId
+    for folder in STAGE_RESULT_FOLDERS:
+        rec = _load_json(evidence_dir / folder / "result.json")
+        require(
+            rec.get("status") == "passed" and rec.get("decisionId") == folder,
+            f"unexpected-stage-result:{folder}",
+        )
+
+    # Cross-artifact UID and Hop 2 storage digest consistency (structured JSON checks)
+    p7b_uids = tuple(
+        item["uid"] for item in signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"]["exactRemovalTargets"]
+    )
+    require(p7b_uids == LEGACY_UIDS, "p7b-legacy-uids-mismatch")
+
+    _verify_structured_workload_uids(evidence_dir)
+
+    nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
+    storage = nc.get("storage", {})
+    require(
+        storage.get("hop2StorageDigestReproduced") is True
+        and storage.get("reconstructedHop2Digest") == HOP2_PVC_DIGEST,
+        "native-closeout-hop2-digest-mismatch",
+    )
+
+    # Verify Dec 7 access receipts status and cryptographic bindings to approval.json + .sig
+    for access_dir in DEC7_ACCESS_FOLDERS:
+        folder_path = evidence_dir / access_dir
+        rec = _load_json(folder_path / "result.json")
+        require(rec.get("status") == "captured-and-verified",
+                f"unexpected-access-result-status:{access_dir}:{rec.get('status')}")
+        bindings = rec.get("bindings", {})
+        require(
+            bindings.get("approvalSha256") == sha256_file(folder_path / "approval.json")
+            and bindings.get("signatureSha256") == sha256_file(folder_path / "approval.json.sig"),
+            f"access-receipt-approval-binding-mismatch:{access_dir}",
+        )
+
+    return {
+        "verifiedSignaturesCount": len(verified_sigs),
+        "verifiedSignatures": verified_sigs,
+        "verifiedLedgersCount": len(ledger_entries_by_folder),
+        "verifiedLedgerFilesTotal": sum(len(v) for v in ledger_entries_by_folder.values()),
+        "workloadKubeSystemUidConsistentAcross": list(UID_RECEIPT_DIRS),
+        "p7bLegacyUidsMatch427": True,
+        "hop2StorageDigestReproduced": True,
+    }
+
+
+def verify_local_markdown_links(docs: tuple[Path, ...] = GOVERNANCE_DOCS, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+    checked = 0
+    broken: list[str] = []
+    repo_resolved = repo_root.resolve()
+    for doc in docs:
+        require(doc.is_file(), f"missing-governance-doc:{doc}")
+        text = doc.read_text(encoding="utf-8")
+        for match in MD_LINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if not target or target.startswith(("#", "http://", "https://", "mailto:")):
+                continue
+            path_part = target.split("#", 1)[0]
+            if not path_part:
+                continue
+            checked += 1
+            resolved = (doc.parent / path_part).resolve()
+            try:
+                resolved.relative_to(repo_resolved)
+            except ValueError:
+                broken.append(f"{doc.name} -> {target} (escapes-repo)")
+                continue
+            if not resolved.exists():
+                broken.append(f"{doc.name} -> {target}")
+    require(not broken, f"broken-local-links:{';'.join(broken)}")
+    return {"documentsChecked": len(docs), "localLinksVerified": checked}
+
+
+def evaluate_acceptance_gates() -> dict[str, Any]:
+    criteria = {
+        "AC1-2": {
+            "status": "held",
+            "verifiedOffline": [
+                "P2 final verification, P4 CA-verified HTTPS ping, P6 agent",
+                "Allowlisted anonymous 401/403 refusal (s428-rancher-anonymous-20261207t014019z)",
+                "Independent public cellular 5G NXDOMAIN + positive control (s428-rancher-denial-public-20261207t143656z)",
+                "Private non-allowlisted Guest Wi-Fi NXDOMAIN + positive control (s428-rancher-denial-private-20261207t160037z)",
+                "Allowlisted Windows CA trust, live TLSv1.3, fresh Keycloak MFA, 3 API/proxy GETs (s428-rancher-admin-20261207t175214z)",
+            ],
+            "remaining": [
+                "Signed Administrator historical disposition for P2 launch timestamp/user-data mismatch (rancher_closeout_disposition.py)",
+            ],
+        },
+        "AC3,AC5-6": {
+            "status": "held",
+            "verifiedOffline": [
+                "P6 generic import active with matching kube-system UID and continuous-delivery=false",
+                "Signed workload closeout reproducing Hop 2 30-PVC digest (28 live + 2 signed runner removals), 23 namespaces, 18 K8s + 6 Calico policies",
+                "8 added APIServices linked to P6 CRDs and 3 later additions linked to downstream Fleet-agent BundleDeployment",
+                "Signed management inventory confirming 0 Plan, 0 GitRepo, 0 HelmOp",
+            ],
+            "remaining": [
+                "Representative post-import baseline application smoke checks",
+                "Effective RBAC/admission boundary and deployment-writer/executor authority verification",
+                "Absence of unattended workload upgrades and optional stacks verified against installed controllers",
+                "CoreDNS pre-change Corefile comparison or explicit not-proven disposition for unrelated rules",
+            ],
+        },
+        "AC4,AC13": {
+            "status": "held",
+            "verifiedOffline": [
+                "P5 restricted Keycloak MFA, local provider hidden, local admin disabled, 9 local tokens revoked, Keycloak token rotation/revocation",
+                "Fresh allowlisted Administrator Keycloak MFA browser login (s428-rancher-admin-20261207t175214z)",
+            ],
+            "remaining": [
+                "Authenticated unentitled staging, workload/service, and executor denial tests (role escalation, prod proxy, prod credentials)",
+                "Full Keycloak-unavailable drill covering local UI/CLI refusal, public denial during outage, representative direct native maintenance operation, and post-outage MFA sign-in",
+            ],
+        },
+        "AC7-8": {
+            "status": "held",
+            "verifiedOffline": [
+                "P8 immutable Scaleway S3 COMPLIANCE backups + off-site authority lineage verification",
+                "Synthetic pinned-binary K3s SQLite restore lab passing (s428-native-sqlite-lab-20261206)",
+                "Pinned successor running-restore contract implemented (rancher_successor_qualification.py)",
+            ],
+            "remaining": [
+                "Signed Administrator historical disposition for P8 post-start runner edit",
+                "Fresh signed running isolated K3s + clean Rancher Backup Operator restore with bidirectional fencing, off-site lineage reconciliation, HTTP 401/403 denial of stale/revoked credentials, representative native maintenance while Rancher unreachable, and target kept disconnected",
+            ],
+        },
+        "AC9": {
+            "status": "held",
+            "verifiedOffline": [
+                "Deployed profile, measured limits, initial backup timings, and sole Administrator ownership recorded in RANCHER-RECOVERY.md",
+                "Pinned successor upgrade and operational restore verification procedures retained (RANCHER-SUCCESSOR-QUALIFICATION.md)",
+            ],
+            "remaining": [
+                "Signed outcomes covering remaining criteria and separate running-restore timings",
+                "Separate Administrator Story 4.28 closeout sign-off",
+            ],
+        },
+        "AC10": {
+            "status": "held",
+            "verifiedOffline": [
+                "Signed P3 ledger (14 images) and P4 bundle manifest verified offline",
+                "All 9 management archive manifests, P6 webhook index, and cluster-api-controller config/layers reconciled to scans (management-image-archive-reconciliation.json)",
+            ],
+            "remaining": [
+                "Signed Administrator historical and forward AC10 disposition for 5 P4 receipt-only images, P6 workload webhook OCI index, and rancher/cluster-api-controller (rancher_closeout_disposition.py)",
+                "Images not covered by current Pod status (runtime-only images, removed Pods such as rancher/shell, and unrun rendered images)",
+                "Installed OS media and current advisory/support validation for any successor",
+            ],
+        },
+        "AC11-12": {
+            "status": "historical-evidence-verified",
+            "verifiedOffline": [
+                "P7A named one-year cert (zero O field, unowned CRB, tested revocation) and P7B exact 4-object cleanup + LoginRecord absence verified under signed decisions",
+            ],
+            "remaining": [],
+        },
+    }
+    open_criteria = [k for k, v in criteria.items() if v["status"] != "historical-evidence-verified"]
+    return {
+        "criteria": criteria,
+        "openCriteria": open_criteria,
+        "story428ReadyForCloseout": False,
+        "restoredManagerReconnectionReleased": False,
+        "staging414Released": False,
+        "g1Released": False,
+    }
+
+
+def run_audit() -> dict[str, Any]:
+    predecessors = verify_predecessors()
+    evidence = verify_428_signatures_and_ledgers()
+    links = verify_local_markdown_links()
+    readiness = evaluate_acceptance_gates()
+    return {
+        "schemaVersion": 1,
+        "story": "4.28",
+        "status": "offline-evidence-verified-holds-retained",
+        "predecessors": predecessors,
+        "story428Evidence": evidence,
+        "markdownLinks": links,
+        "readiness": readiness,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="emit full JSON audit report")
+    args = parser.parse_args(argv)
+    try:
+        report = run_audit()
+    except (BindingError, AuthorityLineageError) as exc:
+        print(f"closeout audit failed: {exc}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        print(f"closeout audit failed: unreadable-evidence ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        ev = report["story428Evidence"]
+        lk = report["markdownLinks"]
+        rd = report["readiness"]
+        print(
+            f"Story 4.28 offline audit PASSED: 2 predecessors + {ev['verifiedSignaturesCount']} "
+            f"4.28 signatures verified, {ev['verifiedLedgersCount']} ledgers "
+            f"({ev['verifiedLedgerFilesTotal']} files), {lk['localLinksVerified']} local links OK. "
+            f"Story 4.28 remains OPEN ({len(rd['openCriteria'])} criteria groups held)."
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
