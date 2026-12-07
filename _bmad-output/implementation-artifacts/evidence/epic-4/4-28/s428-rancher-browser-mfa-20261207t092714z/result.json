@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-rancher-browser-mfa-20261207t092714z",
+  "scope": "interactive-administrator-browser-sign-in-only",
+  "status": "prompt-and-signed-in-return-observed",
+  "freshChromeGuestContext": true,
+  "rancherConnectedOnApprovedHttpsOrigin": true,
+  "keycloakRealmMatched": true,
+  "secondFactorPromptObserved": true,
+  "secondFactorPromptObservedAtUtc": "2026-12-07T09:27:14.5383842Z",
+  "sameGuestSessionReturnedToRancher": true,
+  "rancherReturnObservedAtUtc": "2026-12-07T09:27:47.0708500Z",
+  "expectedNodeLabelVisible": true,
+  "assistantReadOrEnteredCredentials": false,
+  "rancherAdministrationOperationTested": false,
+  "independentNetworkDenialsTested": false,
+  "acceptanceGranted": false
+}

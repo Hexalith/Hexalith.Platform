@@ -2,6 +2,8 @@
 
 **Unsigned. Do not execute.** This proposed first access slice verifies private Administrator access and unauthenticated or network-level denial from named vantages. It is separate from direct K3s inventory. Use the private enrolled Rancher hostname, TLS trust and imported cluster identity already established by the [P4 install](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p4-install-20261206/result.json) and [P6 import](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p6-import-20261206/result.json) evidence. Do not infer this scope from the earlier deployment, outage or inventory approval.
 
+The [signed allowlisted anonymous capture](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-rancher-anonymous-20261207t014019z/summary.md) below is complete and its decision is spent. The [fresh Administrator browser observation](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-rancher-browser-mfa-20261207t092714z/result.json) separately records the Keycloak second-factor prompt and return to Rancher. Credit those results for their demonstrated scope. Bind the independent public and private non-allowlisted vantages first for the remaining network denials. Bind authenticated API or administration checks separately. The existing workstation and the enrolled downstream agent are both positive private vantages, not substitutes for independent denial tests.
+
 ## Proposed reads
 
 | Vantage | Exact checks | Expected evidence |
