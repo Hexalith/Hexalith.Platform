@@ -45,6 +45,10 @@ The [offline artifact replay result](offline-artifact-replay.json) independently
 
 The later [signed workload closeout capture](s428-native-closeout-20261206t212549z/summary.md) verifies direct Administrator access, the full storage identity digest and a workload-side Pod image census. It accounts for the protected namespace identities and identifies post-import differences that still need exact reconciliation. That separate attempt did not test Rancher UI/API access, application behavior or a running manager restore.
 
+The [signed management inventory capture](s428-management-inventory-20261206t234610z/summary.md) adds the management-side API image census and Plan/Fleet snapshot. The [management image archive reconciliation](management-image-archive-reconciliation.md) reproduced the nine formerly unmatched runtime manifests and tied their contents to exact scanned subjects. The running Cluster API controller was resolved only at config level. Five P4 extra images and the controller still lack demonstrated pre-use approval. The spent management inventory decision grants no authority over access, preservation or recovery testing.
+
+The [signed allowlisted workstation access capture](s428-rancher-anonymous-20261207t014019z/summary.md) verified private TLS and credential-free refusal from the Rancher clusters API and imported workload proxy. The UI root responded without any login being exercised. No independent public or private non-allowlisted network, authenticated principal or restore was tested.
+
 ## Follow-through implementation
 
 - The [native K3s lab](../../../../../eng/cluster-management/rancher_native_restore_lab.py) booted the retained P3 K3s binary from a synthetic online SQLite cut after stopping and removing the source. The isolated API returned the same canary UID and data, reused the expected CA, and changed the same synthetic bearer credential from HTTP 200 to HTTP 403 after replaying its revocation. This is running native control-plane evidence with no production input or Rancher process. It does not close AC7–8. [Sanitized lab result](s428-native-sqlite-lab-20261206/result.json)
