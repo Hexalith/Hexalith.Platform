@@ -356,7 +356,8 @@ def validate_disposition(
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
     require(isinstance(payload, dict), "disposition-must-be-object")
-    require(payload.get("schemaVersion") == 1, "unsupported-schema-version")
+    schema_ver = payload.get("schemaVersion")
+    require(type(schema_ver) is int and schema_ver == 1, "unsupported-schema-version")
     require(payload.get("story") == "4.28", "unexpected-story")
     decision_id = require_nonempty_text(payload.get("decisionId"), "invalid-decision-id")
     require(payload.get("namespace") == NAMESPACE, "unexpected-namespace")
@@ -364,6 +365,13 @@ def validate_disposition(
     require(payload.get("principal") == principal, "unexpected-principal")
     require(payload.get("pinnedKeyFingerprint") == pinned_fp, "unexpected-pinned-key")
     decided_at = parse_utc(payload.get("decidedAtUtc"), "invalid-decided-at-utc")
+    p8_result_doc = json.loads(
+        (p8_dir / "result.json").read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+    )
+    require(isinstance(p8_result_doc, dict), "invalid-p8-result-document")
+    p8_completed_at = parse_utc(p8_result_doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
+    require(decided_at >= p8_completed_at, "decided-at-before-historical-execution")
 
     require(payload.get("procedureSha256") == file_sha256(procedure_path),
             "procedure-digest-mismatch")
@@ -374,7 +382,9 @@ def validate_disposition(
     # P2 historical launch discrepancy
     p2 = payload.get("p2LaunchDiscrepancy")
     require(isinstance(p2, dict), "missing-p2-discrepancy")
-    require(p2.get("p2DecisionSha256") == file_sha256(p2_dir / "decision.json"),
+    p2_decision_sha = file_sha256(p2_dir / "decision.json")
+    p2_decision_sig_sha = file_sha256(p2_dir / "decision.json.sig")
+    require(p2.get("p2DecisionSha256") == p2_decision_sha,
             "p2-decision-digest-mismatch")
     require(p2.get("p2LaunchReceiptSha256") == file_sha256(p2_dir / "launch-result.json"),
             "p2-launch-receipt-digest-mismatch")
@@ -391,9 +401,10 @@ def validate_disposition(
     p2_sig = p2.get("contemporaneousSignatureSha256")
     if p2_disp == "recovered-contemporaneous-signature":
         require(isinstance(p2_contemp_dec, str) and bool(HEX64_RE.fullmatch(p2_contemp_dec))
-                and p2_contemp_dec != RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
+                and p2_contemp_dec not in (RECONSTRUCTED_EARLIER_P2_DECISION_SHA256, p2_decision_sha),
                 "p2-contemporaneous-decision-sha256-required")
-        require(isinstance(p2_sig, str) and bool(HEX64_RE.fullmatch(p2_sig)),
+        require(isinstance(p2_sig, str) and bool(HEX64_RE.fullmatch(p2_sig))
+                and p2_sig != p2_decision_sig_sha,
                 "p2-contemporaneous-signature-sha256-required")
     else:
         require(p2_contemp_dec is None, "p2-unexpected-contemporaneous-decision")
@@ -408,7 +419,8 @@ def validate_disposition(
     # P8 historical runner discrepancy
     p8 = payload.get("p8RunnerDiscrepancy")
     require(isinstance(p8, dict), "missing-p8-discrepancy")
-    require(p8.get("p8DecisionSha256") == file_sha256(p8_dir / "decision.json"),
+    p8_decision_sha = file_sha256(p8_dir / "decision.json")
+    require(p8.get("p8DecisionSha256") == p8_decision_sha,
             "p8-decision-digest-mismatch")
     require(p8.get("p8ResultSha256") == file_sha256(p8_dir / "result.json"),
             "p8-result-digest-mismatch")
@@ -431,7 +443,8 @@ def validate_disposition(
     require_nonempty_text(p8.get("rationale"), "p8-rationale-required")
     p8_amend = p8.get("signedAmendmentSha256")
     if p8_disp == "recovered-signed-amendment":
-        require(isinstance(p8_amend, str) and bool(HEX64_RE.fullmatch(p8_amend)),
+        require(isinstance(p8_amend, str) and bool(HEX64_RE.fullmatch(p8_amend))
+                and p8_amend != p8_decision_sha,
                 "p8-signed-amendment-sha256-required")
     else:
         require(p8_amend is None, "p8-unexpected-signed-amendment")
@@ -539,7 +552,8 @@ def verify_signed_disposition(
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
     raw = input_path.read_bytes()
-    sig_text = signature_path.read_text(encoding="ascii")
+    sig_raw = signature_path.read_bytes()
+    sig_text = sig_raw.decode("ascii")
     fp = verify_detached_signature(
         raw,
         sig_text,
@@ -561,7 +575,7 @@ def verify_signed_disposition(
     )
     summary["status"] = "verified-signed-disposition"
     summary["decisionSha256"] = hashlib.sha256(raw).hexdigest()
-    summary["signatureSha256"] = hashlib.sha256(sig_text.encode("ascii")).hexdigest()
+    summary["signatureSha256"] = hashlib.sha256(sig_raw).hexdigest()
     summary["verifiedSignerFingerprint"] = fp
     return summary
 

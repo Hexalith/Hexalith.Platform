@@ -103,6 +103,12 @@ DEC7_ACCESS_FOLDERS = (
     "s428-rancher-admin-20261207t175214z",
 )
 
+CREDITED_UNSIGNED_LEDGER_FOLDERS = (
+    "s428-native-closeout-20261206t212549z",
+    "s428-management-inventory-20261206t234610z",
+    "s428-rancher-anonymous-20261207t014019z",
+)
+
 UID_RECEIPT_DIRS = (
     "s428-stage-p6-import-20261206",
     "s428-stage-p7a-native-cert-20261206",
@@ -181,9 +187,24 @@ def verify_predecessors(
         pinned_fp=DEFAULT_PINNED_FP,
         namespace="hexalith-retirement",
     )
-    retire_text = retire_raw.decode("utf-8")
-    for uid in LEGACY_UIDS:
-        require(uid in retire_text, f"retirement-missing-legacy-uid:{uid}")
+    retire_doc = _require_dict(
+        json.loads(retire_raw.decode("utf-8"), object_pairs_hook=no_duplicates),
+        "retirement-result-not-object",
+    )
+    retire_outcome = _require_dict(retire_doc.get("outcome"), "retirement-missing-outcome")
+    retained_objects = retire_outcome.get("retainedObjects")
+    require(isinstance(retained_objects, list), "retirement-missing-retained-objects")
+    active_authority_uids: list[str] = []
+    for item in retained_objects:
+        if isinstance(item, dict) and item.get("disposition") == "active-authority-for-4.28":
+            uid = item.get("uid")
+            require(isinstance(uid, str) and bool(uid), "retirement-invalid-active-authority-uid")
+            active_authority_uids.append(uid)
+    require(
+        len(active_authority_uids) == len(LEGACY_UIDS)
+        and set(active_authority_uids) == set(LEGACY_UIDS),
+        "retirement-active-authority-uids-mismatch",
+    )
 
     return {
         "hop2": {
@@ -202,35 +223,59 @@ def verify_predecessors(
     }
 
 
+def _require_dict(value: Any, code: str) -> dict[str, Any]:
+    require(isinstance(value, dict), code)
+    return value
+
+
 def _load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    parsed = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    return _require_dict(parsed, f"json-root-not-object:{path.name}")
 
 
 def _verify_structured_workload_uids(evidence_dir: Path) -> None:
     p6 = _load_json(evidence_dir / "s428-stage-p6-import-20261206/result.json")
+    p6_import = _require_dict(p6.get("rancherImport"), "workload-uid-mismatch:s428-stage-p6-import-20261206")
+    p6_pres = _require_dict(p6.get("downstreamPreservation"), "workload-uid-mismatch:s428-stage-p6-import-20261206")
     require(
-        p6.get("rancherImport", {}).get("rancherProxyKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID
-        and p6.get("downstreamPreservation", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        p6_import.get("rancherProxyKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID
+        and p6_pres.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-stage-p6-import-20261206",
     )
     p7a = _load_json(evidence_dir / "s428-stage-p7a-native-cert-20261206/result.json")
+    p7a_proof = _require_dict(
+        p7a.get("directNativeAdministrationProof"),
+        "workload-uid-mismatch:s428-stage-p7a-native-cert-20261206",
+    )
     require(
-        p7a.get("directNativeAdministrationProof", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        p7a_proof.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-stage-p7a-native-cert-20261206",
     )
     p7b = _load_json(evidence_dir / "s428-stage-p7b-legacy-cleanup-20261206/result.json")
+    p7b_verified = _require_dict(
+        p7b.get("replacementNativeAdminVerified"),
+        "workload-uid-mismatch:s428-stage-p7b-legacy-cleanup-20261206",
+    )
     require(
-        p7b.get("replacementNativeAdminVerified", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        p7b_verified.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-stage-p7b-legacy-cleanup-20261206",
     )
     p8 = _load_json(evidence_dir / "s428-stage-p8-backup-restore-20261206/result.json")
+    p8_cont = _require_dict(
+        p8.get("independentNativeContinuity"),
+        "workload-uid-mismatch:s428-stage-p8-backup-restore-20261206",
+    )
     require(
-        p8.get("independentNativeContinuity", {}).get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        p8_cont.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-stage-p8-backup-restore-20261206",
     )
     nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
+    nc_access = _require_dict(
+        nc.get("nativeAccess"),
+        "workload-uid-mismatch:s428-native-closeout-20261206t212549z",
+    )
     require(
-        nc.get("nativeAccess", {}).get("verifiedClusterUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        nc_access.get("verifiedClusterUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-native-closeout-20261206t212549z",
     )
     adm = _load_json(evidence_dir / "s428-rancher-admin-20261207t175214z/result.json")
@@ -238,6 +283,7 @@ def _verify_structured_workload_uids(evidence_dir: Path) -> None:
     require(
         isinstance(outcomes, list)
         and len(outcomes) >= 3
+        and isinstance(outcomes[2], dict)
         and outcomes[2].get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-rancher-admin-20261207t175214z",
     )
@@ -262,7 +308,10 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         payload_path = evidence_dir / folder / payload_name
         sig_path = payload_path.with_suffix(".json.sig")
         raw = payload_path.read_bytes()
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+        data = _require_dict(
+            json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates),
+            f"signed-payload-not-object:{folder}",
+        )
         declared_ns = data.get("signatureNamespace") or data.get("namespace")
         require(declared_ns == expected_ns, f"namespace-mismatch:{folder}")
         verify_detached_signature(
@@ -289,23 +338,71 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
             required_files.add("artifact-ledger.json")
         if folder in SIGNED_FOLDERS_REQUIRING_RESULT_IN_LEDGER:
             required_files.add("result.json")
+        if folder in DEC7_ACCESS_FOLDERS:
+            required_files.add("scope.json")
         missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
 
-    # Verify P1/P2/P4 result.json digests (bound via downstream signed prerequisites or pinned digest)
+    # Enforce SHA256SUMS ledger coverage for unsigned credited folders read by the audit
+    for folder in CREDITED_UNSIGNED_LEDGER_FOLDERS:
+        require(folder in ledger_entries_by_folder, f"missing-credited-folder-ledger:{folder}")
+        entries = ledger_entries_by_folder[folder]
+        missing = sorted({"result.json", "summary.md"} - set(entries.keys()))
+        require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
+
+    # Cross-check signed prerequisite and payload bindings against files on disk
+    p2_prereqs = _require_dict(signed_decisions["s428-stage-p2-vm-20261206"].get("prerequisitesSha256"), "missing-p2-prereqs")
+    p5_prereqs = _require_dict(signed_decisions["s428-stage-p5-auth-20261206"].get("prerequisitesSha256"), "missing-p5-prereqs")
+    p6_prereqs = _require_dict(signed_decisions["s428-stage-p6-import-20261206"].get("prerequisitesSha256"), "missing-p6-prereqs")
+    p7a_prereqs = _require_dict(signed_decisions["s428-stage-p7a-native-cert-20261206"].get("prerequisitesSha256"), "missing-p7a-prereqs")
+    p7b_prereqs = _require_dict(signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"].get("prerequisitesSha256"), "missing-p7b-prereqs")
+    p8_prereqs = _require_dict(signed_decisions["s428-stage-p8-backup-restore-20261206"].get("prerequisitesSha256"), "missing-p8-prereqs")
+
     require(
         sha256_file(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
-        == signed_decisions["s428-stage-p2-vm-20261206"]["prerequisitesSha256"]["stage_p1_result_json"],
+        == p2_prereqs.get("stage_p1_result_json"),
         "p1-result-prerequisite-mismatch",
     )
     require(
         sha256_file(evidence_dir / "s428-stage-p2-vm-20261206/result.json") == P2_FINAL_RESULT_SHA256,
         "p2-final-result-digest-mismatch",
     )
+    p3_ledger_sha = sha256_file(evidence_dir / "s428-stage-p3-artifacts-20261206/artifact-ledger.json")
+    require(
+        p3_ledger_sha == signed_decisions["s428-stage-p3-artifacts-20261206"].get("artifactLedgerSha256")
+        and p3_ledger_sha == p6_prereqs.get("stage_p3_artifact_ledger_json"),
+        "p3-artifact-ledger-binding-mismatch",
+    )
     require(
         sha256_file(evidence_dir / "s428-stage-p4-install-20261206/result.json")
-        == signed_decisions["s428-stage-p5-auth-20261206"]["prerequisitesSha256"]["stage_p4_result_json"],
+        == p5_prereqs.get("stage_p4_result_json"),
         "p4-result-prerequisite-mismatch",
+    )
+    p5_result_sha = sha256_file(evidence_dir / "s428-stage-p5-auth-20261206/result.json")
+    require(
+        p5_result_sha == p6_prereqs.get("stage_p5_result_json")
+        and p5_result_sha == signed_decisions["s428-rancher-admin-20261207t175214z"].get("p5ResultSha256"),
+        "p5-result-prerequisite-mismatch",
+    )
+    p6_result_sha = sha256_file(evidence_dir / "s428-stage-p6-import-20261206/result.json")
+    require(
+        p6_result_sha == p7a_prereqs.get("stage_p6_result_json")
+        and all(
+            p6_result_sha == signed_decisions[access_dir].get("p6ResultSha256")
+            for access_dir in DEC7_ACCESS_FOLDERS
+        ),
+        "p6-result-prerequisite-mismatch",
+    )
+    p7a_result_sha = sha256_file(evidence_dir / "s428-stage-p7a-native-cert-20261206/result.json")
+    require(
+        p7a_result_sha == p7b_prereqs.get("stage_p7a_result_json")
+        and p7a_result_sha == p8_prereqs.get("stage_p7a_result_json"),
+        "p7a-result-prerequisite-mismatch",
+    )
+    require(
+        sha256_file(evidence_dir / "s428-stage-p7b-legacy-cleanup-20261206/result.json")
+        == p8_prereqs.get("stage_p7b_result_json"),
+        "p7b-result-prerequisite-mismatch",
     )
 
     # Verify P1-P8 execution receipts have status == "passed" and matching decisionId
@@ -317,31 +414,43 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         )
 
     # Cross-artifact UID and Hop 2 storage digest consistency (structured JSON checks)
-    p7b_uids = tuple(
-        item["uid"] for item in signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"]["exactRemovalTargets"]
+    p7b_targets = signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"].get("exactRemovalTargets")
+    require(
+        isinstance(p7b_targets, list) and all(isinstance(item, dict) for item in p7b_targets),
+        "p7b-legacy-uids-mismatch",
     )
+    p7b_uids = tuple(item.get("uid") for item in p7b_targets)
     require(p7b_uids == LEGACY_UIDS, "p7b-legacy-uids-mismatch")
 
     _verify_structured_workload_uids(evidence_dir)
 
     nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
-    storage = nc.get("storage", {})
+    storage = _require_dict(nc.get("storage"), "native-closeout-hop2-digest-mismatch")
     require(
         storage.get("hop2StorageDigestReproduced") is True
         and storage.get("reconstructedHop2Digest") == HOP2_PVC_DIGEST,
         "native-closeout-hop2-digest-mismatch",
     )
 
-    # Verify Dec 7 access receipts status and cryptographic bindings to approval.json + .sig
+    # Verify Dec 7 access receipts status and cryptographic bindings to approval.json, .sig, and scope.json
     for access_dir in DEC7_ACCESS_FOLDERS:
         folder_path = evidence_dir / access_dir
+        scope_sha = sha256_file(folder_path / "scope.json")
+        require(
+            scope_sha == signed_decisions[access_dir].get("scopeSha256"),
+            f"access-scope-binding-mismatch:{access_dir}",
+        )
         rec = _load_json(folder_path / "result.json")
         require(rec.get("status") == "captured-and-verified",
                 f"unexpected-access-result-status:{access_dir}:{rec.get('status')}")
-        bindings = rec.get("bindings", {})
+        bindings = _require_dict(
+            rec.get("bindings"),
+            f"access-receipt-approval-binding-mismatch:{access_dir}",
+        )
         require(
             bindings.get("approvalSha256") == sha256_file(folder_path / "approval.json")
-            and bindings.get("signatureSha256") == sha256_file(folder_path / "approval.json.sig"),
+            and bindings.get("signatureSha256") == sha256_file(folder_path / "approval.json.sig")
+            and bindings.get("scopeSha256") == scope_sha,
             f"access-receipt-approval-binding-mismatch:{access_dir}",
         )
 
@@ -503,7 +612,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BindingError, AuthorityLineageError) as exc:
         print(f"closeout audit failed: {exc}", file=sys.stderr)
         return 1
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(f"closeout audit failed: unreadable-evidence ({type(exc).__name__})", file=sys.stderr)
         return 1
     if args.json:

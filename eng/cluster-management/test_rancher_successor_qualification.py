@@ -28,6 +28,13 @@ HEX_C = "c" * 64
 HEX_D = "d" * 64
 HEX_E = "e" * 64
 HEX_F = "f" * 64
+HEX_1 = "1" * 64
+HEX_2 = "2" * 64
+HEX_3 = "3" * 64
+HEX_4 = "4" * 64
+HEX_5 = "5" * 64
+HEX_6 = "6" * 64
+HEX_7 = "7" * 64
 
 
 def completed_restore(
@@ -47,12 +54,12 @@ def completed_restore(
 
     p1 = rec["phase1Fencing"]
     p1["targetIdentity"] = "rancher-restore-iso-01"
-    p1["receiptSha256"] = HEX_C
+    p1["receiptSha256"] = HEX_1
     p1["insideFencePositiveControl"]["target"] = "https://192.0.2.10:6443/readyz"
 
     p2 = rec["phase2BackupVerification"]
     p2["independentReaderPrincipal"] = "scw-rancher-restore-reader"
-    p2["receiptSha256"] = HEX_D
+    p2["receiptSha256"] = HEX_2
     p2["rancherAppBackup"]["objectVersionId"] = "ver-app-001"
     p2["rancherAppBackup"]["ciphertextSha256"] = HEX_B
     p2["nativeK3sBackup"]["objectVersionId"] = "ver-k3s-001"
@@ -60,20 +67,25 @@ def completed_restore(
 
     p3 = rec["phase3SeparateRunningRestores"]
     p3["nativeK3sRestore"]["targetIdentity"] = "rancher-restore-iso-k3s-01"
-    p3["nativeK3sRestore"]["receiptSha256"] = HEX_E
+    p3["nativeK3sRestore"]["receiptSha256"] = HEX_3
     p3["nativeK3sRestore"]["durationSeconds"] = 18.4
     p3["cleanRancherAppRestore"]["targetIdentity"] = "rancher-restore-iso-app-01"
-    p3["cleanRancherAppRestore"]["receiptSha256"] = HEX_F
+    p3["cleanRancherAppRestore"]["receiptSha256"] = HEX_4
     p3["cleanRancherAppRestore"]["durationSeconds"] = 94.2
 
     p4 = rec["phase4AuthorityAndRevocation"]
-    p4["receiptSha256"] = HEX_A
+    p4["receiptSha256"] = HEX_5
+    p4["lineageVerification"]["headTimestampUtc"] = "2026-12-08T12:30:00Z"
     p4["lineageVerification"]["signedHeadSha256"] = HEX_D
     p4["lineageVerification"]["postCutRevocationsApplied"] = ["s428-p8-canary-grant"]
+    p4["isolatedServicePositiveControl"]["serviceSurface"] = "https://192.0.2.20/v3/users"
+    for row in p4["credentialDenials"]:
+        row["serviceSurface"] = "https://192.0.2.20/v3/users"
+        row["pairedPositiveControl"]["serviceSurface"] = "https://192.0.2.20/v3/users"
     p4["reconciliationDurationSeconds"] = 4.1
 
     p5 = rec["phase5NativeContinuityAndFinalFence"]
-    p5["receiptSha256"] = HEX_B
+    p5["receiptSha256"] = HEX_6
     p5["representativeAuthorizedMaintenanceOperation"] = (
         "Direct native kubectl annotate/readback on dedicated maintenance canary ConfigMap while Rancher unreachable"
     )
@@ -88,6 +100,7 @@ def completed_upgrade(
     plan = sq.build_upgrade_template(principal=principal, pinned_fp=pinned_fp)
     plan["planId"] = "s428-upgrade-plan-20261215"
     plan["decidedAtUtc"] = "2026-12-15T10:00:00Z"
+    plan["stopAndForwardRecoveryProcedureSha256"] = HEX_7
     plan["preChangeRecoveryPoints"] = {
         "rancherAppBackupSha256": HEX_A,
         "nativeK3sBackupSha256": HEX_B,
@@ -106,6 +119,7 @@ def completed_upgrade(
     t1["commandAndToolDigestsSha256"] = HEX_F
     t1["hostingSupportVerifiedAtUtc"] = "2026-12-15T06:00:00Z"
     t1["downstreamImportSupportVerifiedAtUtc"] = "2026-12-15T06:15:00Z"
+    t1["advisoriesVerifiedAtUtc"] = "2026-12-15T06:30:00Z"
     return plan
 
 
@@ -238,6 +252,54 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "phase4-positive-principal-mismatch"):
             sq.validate_restore_qualification(bad_pos_principal)
 
+        # Boolean schemaVersion=True and lineage backupCutSeq=True refused
+        bad_bool_ver = copy.deepcopy(base)
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            sq.validate_restore_qualification(bad_bool_ver)
+
+        bad_bool_cut = copy.deepcopy(base)
+        bad_bool_cut["phase2BackupVerification"]["rancherAppBackup"]["backupCutSeq"] = 1
+        bad_bool_cut["phase2BackupVerification"]["nativeK3sBackup"]["backupCutSeq"] = 1
+        bad_bool_cut["phase4AuthorityAndRevocation"]["lineageVerification"]["backupCutSeq"] = True
+        with self.assertRaisesRegex(BindingError, "lineage-backup-cut-mismatch"):
+            sq.validate_restore_qualification(bad_bool_cut)
+
+        # Stale/future lineage headTimestampUtc refused
+        bad_stale_head = copy.deepcopy(base)
+        bad_stale_head["phase4AuthorityAndRevocation"]["lineageVerification"]["headTimestampUtc"] = "2026-12-07T13:14:59Z"
+        with self.assertRaisesRegex(BindingError, "lineage-head-stale-or-future"):
+            sq.validate_restore_qualification(bad_stale_head)
+
+        # Identical dual backup ciphertexts or mismatched backupCutSeq refused
+        bad_same_cipher = copy.deepcopy(base)
+        bad_same_cipher["phase2BackupVerification"]["nativeK3sBackup"]["ciphertextSha256"] = (
+            bad_same_cipher["phase2BackupVerification"]["rancherAppBackup"]["ciphertextSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "dual-backup-ciphertexts-must-be-distinct"):
+            sq.validate_restore_qualification(bad_same_cipher)
+
+        bad_cut_mismatch = copy.deepcopy(base)
+        bad_cut_mismatch["phase2BackupVerification"]["nativeK3sBackup"]["backupCutSeq"] = 1
+        with self.assertRaisesRegex(BindingError, "dual-backup-cut-seq-mismatch"):
+            sq.validate_restore_qualification(bad_cut_mismatch)
+
+        # Reused phase receiptSha256 refused
+        bad_dup_receipt = copy.deepcopy(base)
+        bad_dup_receipt["phase5NativeContinuityAndFinalFence"]["receiptSha256"] = (
+            bad_dup_receipt["phase1Fencing"]["receiptSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "phase-receipts-must-be-distinct"):
+            sq.validate_restore_qualification(bad_dup_receipt)
+
+        # Mismatched paired positive control serviceSurface on credential denial refused
+        bad_paired_surface = copy.deepcopy(base)
+        bad_paired_surface["phase4AuthorityAndRevocation"]["credentialDenials"][0]["pairedPositiveControl"]["serviceSurface"] = (
+            "https://192.0.2.20/v3/other"
+        )
+        with self.assertRaisesRegex(BindingError, "paired-positive-service-surface-mismatch"):
+            sq.validate_restore_qualification(bad_paired_surface)
+
     def test_restore_replays_real_signed_authority_ledger_and_rejects_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
@@ -311,6 +373,46 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "rendered-manifests-sha256-required"):
             sq.validate_upgrade_plan(bad_digest)
 
+        # Boolean schemaVersion=True refused
+        bad_bool_ver = completed_upgrade()
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            sq.validate_upgrade_plan(bad_bool_ver)
+
+        # Stale/future advisories verification timestamp refused
+        bad_adv = completed_upgrade()
+        bad_adv["candidateTransitions"][0]["advisoriesVerifiedAtUtc"] = "2026-12-14T09:59:59Z"
+        with self.assertRaisesRegex(BindingError, "advisories-verification-stale-or-future"):
+            sq.validate_upgrade_plan(bad_adv)
+
+        # Missing stop/forward-recovery procedure digest refused
+        bad_stop = completed_upgrade()
+        bad_stop["stopAndForwardRecoveryProcedureSha256"] = "not-a-digest"
+        with self.assertRaisesRegex(BindingError, "invalid-stop-forward-recovery-procedure-sha256"):
+            sq.validate_upgrade_plan(bad_stop)
+
+        # Identical pre-change recovery point digests refused
+        bad_same_rec = completed_upgrade()
+        bad_same_rec["preChangeRecoveryPoints"]["nativeK3sBackupSha256"] = (
+            bad_same_rec["preChangeRecoveryPoints"]["rancherAppBackupSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "pre-change-recovery-points-must-be-distinct"):
+            sq.validate_upgrade_plan(bad_same_rec)
+
+        # Component version downgrades and non-version strings refused
+        for field, val, err in (
+            ("k3sVersion", "v1.36.6+k3s1", "k3s-version-downgrade"),
+            ("k3sVersion", "not-k3s", "invalid-k3s-version"),
+            ("backupOperatorChartVersion", "110.9.0+up11.9.0", "backup-chart-version-downgrade"),
+            ("backupCrdChartVersion", "110.9.0+up11.9.0", "backup-crd-chart-version-downgrade"),
+            ("helmVersion", "v3.22.0", "helm-version-downgrade"),
+            ("helmVersion", "helm-latest", "invalid-helm-version"),
+        ):
+            bad_comp = completed_upgrade()
+            bad_comp["candidateTransitions"][0][field] = val
+            with self.assertRaisesRegex(BindingError, err):
+                sq.validate_upgrade_plan(bad_comp)
+
     def test_signed_upgrade_and_invalid_kind_refusal(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
@@ -325,6 +427,16 @@ class SuccessorQualificationTests(unittest.TestCase):
                 u_file, u_sig, kind="upgrade", principal=alt_principal, pinned_fp=fp
             )
             self.assertEqual(res["status"], "verified-signed-successor-upgrade-plan")
+            self.assertEqual(res["signatureSha256"], hashlib.sha256(u_sig.read_bytes()).hexdigest())
+
+            # CRLF signature file hashes raw bytes, not newline-normalized text
+            crlf_sig = td / "upgrade.crlf.sig"
+            crlf_bytes = u_sig.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            crlf_sig.write_bytes(crlf_bytes)
+            res_crlf = sq.verify_signed(
+                u_file, crlf_sig, kind="upgrade", principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(res_crlf["signatureSha256"], hashlib.sha256(crlf_bytes).hexdigest())
 
             with self.assertRaisesRegex(BindingError, "invalid-qualification-kind"):
                 sq.verify_signed(u_file, u_sig, kind="invalid", principal=alt_principal, pinned_fp=fp)

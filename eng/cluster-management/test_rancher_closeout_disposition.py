@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import stat
@@ -147,6 +148,16 @@ class CloseoutDispositionTests(unittest.TestCase):
             )
             self.assertEqual(verified["status"], "verified-signed-disposition")
             self.assertEqual(verified["verifiedSignerFingerprint"], fp)
+            self.assertEqual(verified["signatureSha256"], hashlib.sha256(sig_file.read_bytes()).hexdigest())
+
+            # CRLF signature file hashes raw bytes, not newline-normalized text
+            crlf_sig = td / "good/disposition.crlf.sig"
+            crlf_bytes = sig_file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            crlf_sig.write_bytes(crlf_bytes)
+            verified_crlf = disp.verify_signed_disposition(
+                in_file, crlf_sig, principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(verified_crlf["signatureSha256"], hashlib.sha256(crlf_bytes).hexdigest())
 
             # Wrong namespace fails closed
             bad_in, bad_sig, bad_fp = ssh_sign_temp(
@@ -218,7 +229,7 @@ class CloseoutDispositionTests(unittest.TestCase):
         p8_rerun_ok["p8RunnerDiscrepancy"]["creditsArchiveVerificationOnly"] = False
         self.assertEqual(disp.validate_disposition(p8_rerun_ok)["p8Disposition"], "require-full-p8-rerun")
 
-        # P2 recovered-contemporaneous-signature requires contemporaneousDecisionSha256 != reconstructed earlier
+        # P2 recovered-contemporaneous-signature refuses reconstructed earlier AND committed post-launch P2 decision/sig
         p2_rec = copy.deepcopy(base)
         p2_rec["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
         p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
@@ -228,12 +239,30 @@ class CloseoutDispositionTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
             disp.validate_disposition(p2_rec)
 
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = p2_rec["p2LaunchDiscrepancy"]["p2DecisionSha256"]
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+            disp.validate_disposition(p2_rec)
+
         p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = "2" * 64
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = disp.file_sha256(
+            disp.P2_DIR / "decision.json.sig"
+        )
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-signature-sha256-required"):
+            disp.validate_disposition(p2_rec)
+
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
         p2_rec["p2LaunchDiscrepancy"]["successorProofRequired"] = []
         self.assertEqual(
             disp.validate_disposition(p2_rec)["p2Disposition"],
             "recovered-contemporaneous-signature",
         )
+
+        # P8 recovered-signed-amendment refuses committed P8 decision digest
+        p8_amend = copy.deepcopy(base)
+        p8_amend["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"]
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+            disp.validate_disposition(p8_amend)
 
         # P2 require-remediation-before-closeout refuses empty successorProofRequired
         p2_rem = copy.deepcopy(base)
@@ -271,6 +300,18 @@ class CloseoutDispositionTests(unittest.TestCase):
         bad_p2["p2LaunchDiscrepancy"]["backdatedApprovalClaimed"] = True
         with self.assertRaisesRegex(BindingError, "p2-backdated-approval-forbidden"):
             disp.validate_disposition(bad_p2)
+
+        # Boolean schemaVersion=True refused
+        bad_bool_ver = copy.deepcopy(base)
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            disp.validate_disposition(bad_bool_ver)
+
+        # Backdated decidedAtUtc prior to historical P8 completion refused
+        bad_early_ts = copy.deepcopy(base)
+        bad_early_ts["decidedAtUtc"] = "2026-12-06T08:00:00Z"
+        with self.assertRaisesRegex(BindingError, "decided-at-before-historical-execution"):
+            disp.validate_disposition(bad_early_ts)
 
         for gate in (
             "liveOperations",

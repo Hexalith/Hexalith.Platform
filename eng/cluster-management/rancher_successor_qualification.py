@@ -46,6 +46,9 @@ UPGRADE_NAMESPACE = "hexalith-rancher-upgrade-plan"
 WORKLOAD_KUBE_SYSTEM_UID = "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$", re.IGNORECASE)
+K3S_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)\+k3s(\d+)$")
+BACKUP_CHART_VER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\+up(\d+)\.(\d+)\.(\d+)$")
+HELM_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 PLACEHOLDER_PREFIX = "PENDING-"
 
 REQUIRED_BLOCKED_ENDPOINTS = frozenset({
@@ -69,6 +72,7 @@ ALLOWED_FENCE_METHODS = frozenset({
 EXCLUDED_RANCHER_SEMVERS = frozenset({(2, 15, 2), (2, 15, 4)})
 MAX_DRILL_WINDOW = dt.timedelta(hours=8)
 MAX_SUPPORT_FRESHNESS = dt.timedelta(hours=24)
+MAX_HEAD_FRESHNESS = dt.timedelta(hours=24)
 
 
 def file_sha256(path: Path) -> str:
@@ -115,6 +119,27 @@ def require_positive_number(value: Any, code: str) -> float:
 def parse_semver(value: Any, code: str) -> tuple[int, int, int]:
     text = require_text(value, code)
     m = SEMVER_RE.fullmatch(text)
+    require(m is not None, code)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def parse_k3s_version(value: Any, code: str) -> tuple[int, int, int, int]:
+    text = require_text(value, code)
+    m = K3S_VER_RE.fullmatch(text)
+    require(m is not None, code)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4)))
+
+
+def parse_backup_chart_version(value: Any, code: str) -> tuple[int, int, int, int, int, int]:
+    text = require_text(value, code)
+    m = BACKUP_CHART_VER_RE.fullmatch(text)
+    require(m is not None, code)
+    return tuple(int(g) for g in m.groups())  # type: ignore[return-value]
+
+
+def parse_helm_version(value: Any, code: str) -> tuple[int, int, int]:
+    text = require_text(value, code)
+    m = HELM_VER_RE.fullmatch(text)
     require(m is not None, code)
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
@@ -249,6 +274,7 @@ def build_restore_template(
                 "osAndDiskRecoveryMaterialsVerified": True,
                 "sqlitePragmaIntegrityCheck": "ok",
                 "configAndPkiPresent": True,
+                "backupCutSeq": 2,
             },
             "transferredOfflineIntoIsolate": True,
             "downstreamBusinessDataOrExternalEtcdCopied": False,
@@ -292,17 +318,26 @@ def build_restore_template(
                 "deputyPresent": False,
                 "backupCutSeq": 2,
                 "headSeq": 3,
+                "headTimestampUtc": "PENDING-ISO8601-UTC",
                 "signedHeadSha256": "PENDING-64-HEX-SHA256",
                 "postCutRevocationsApplied": ["PENDING-REVOKED-GRANT-ID"],
             },
             "isolatedServicePositiveControl": {
                 "principal": principal,
+                "serviceSurface": "PENDING-ISOLATED-SERVICE-URL",
                 "httpStatus": 200,
                 "usedLiveEndpoint": False,
             },
             "credentialDenials": [
                 {
                     "category": cat,
+                    "serviceSurface": "PENDING-ISOLATED-SERVICE-URL",
+                    "pairedPositiveControl": {
+                        "principal": principal,
+                        "serviceSurface": "PENDING-ISOLATED-SERVICE-URL",
+                        "httpStatus": 200,
+                        "usedLiveEndpoint": False,
+                    },
                     "serviceRefusalStatus": 401,
                     "boundaryDropCountedAsAuthDenial": False,
                     "observedOutcome": "denied",
@@ -342,7 +377,8 @@ def validate_restore_qualification(
     ledger_dir: Path | None = None,
 ) -> dict[str, Any]:
     require(isinstance(payload, dict), "restore-record-must-be-object")
-    require(payload.get("schemaVersion") == 1, "unsupported-schema-version")
+    schema_ver = payload.get("schemaVersion")
+    require(type(schema_ver) is int and schema_ver == 1, "unsupported-schema-version")
     require(payload.get("story") == "4.28", "unexpected-story")
     attempt_id = require_text(payload.get("attemptId"), "invalid-attempt-id")
     require(payload.get("namespace") == RESTORE_NAMESPACE, "unexpected-namespace")
@@ -373,11 +409,16 @@ def validate_restore_qualification(
     require(isinstance(p1, dict), "missing-phase1-fencing")
     require(p1.get("targetKind") in ALLOWED_TARGET_KINDS, "invalid-fencing-target-kind")
     require_text(p1.get("targetIdentity"), "invalid-target-identity")
-    require_hex64(p1.get("receiptSha256"), "invalid-phase1-receipt-sha256")
+    p1_receipt = require_hex64(p1.get("receiptSha256"), "invalid-phase1-receipt-sha256")
     require(p1.get("preBootVerified") is True, "pre-boot-fencing-required")
     require(p1.get("postBootWithListenersVerified") is True, "post-boot-fencing-required")
     pos1 = p1.get("insideFencePositiveControl")
-    require(isinstance(pos1, dict) and pos1.get("httpStatus") == 200, "invalid-phase1-positive-control")
+    require(
+        isinstance(pos1, dict)
+        and type(pos1.get("httpStatus")) is int
+        and pos1.get("httpStatus") == 200,
+        "invalid-phase1-positive-control",
+    )
     require_text(pos1.get("target"), "invalid-phase1-positive-control-target")
 
     blocked = p1.get("blockedLiveEndpoints")
@@ -398,32 +439,37 @@ def validate_restore_qualification(
     p2 = payload.get("phase2BackupVerification")
     require(isinstance(p2, dict), "missing-phase2-backup")
     require_text(p2.get("independentReaderPrincipal"), "invalid-independent-reader")
-    require_hex64(p2.get("receiptSha256"), "invalid-phase2-receipt-sha256")
+    p2_receipt = require_hex64(p2.get("receiptSha256"), "invalid-phase2-receipt-sha256")
     app_b = p2.get("rancherAppBackup")
     k3s_b = p2.get("nativeK3sBackup")
     require(isinstance(app_b, dict) and isinstance(k3s_b, dict), "missing-dual-backup-records")
-    require_text(app_b.get("objectVersionId"), "invalid-app-backup-version")
+    app_ver_id = require_text(app_b.get("objectVersionId"), "invalid-app-backup-version")
     require(app_b.get("objectLockMode") == "COMPLIANCE", "app-backup-compliance-lock-required")
     require(isinstance(app_b.get("retentionDays"), int) and not isinstance(app_b.get("retentionDays"), bool)
             and app_b["retentionDays"] >= 30, "app-backup-retention-too-short")
-    require_hex64(app_b.get("ciphertextSha256"), "invalid-app-backup-ciphertext-sha256")
+    app_cipher_sha = require_hex64(app_b.get("ciphertextSha256"), "invalid-app-backup-ciphertext-sha256")
     require(app_b.get("independentDecryptVerified") is True, "app-backup-decrypt-required")
     require(app_b.get("encryptionConfigCustodySeparate") is True, "app-backup-separate-custody-required")
     cut_seq = app_b.get("backupCutSeq")
     require(isinstance(cut_seq, int) and not isinstance(cut_seq, bool) and cut_seq >= 1,
             "invalid-backup-cut-seq")
 
-    require_text(k3s_b.get("objectVersionId"), "invalid-k3s-backup-version")
+    k3s_ver_id = require_text(k3s_b.get("objectVersionId"), "invalid-k3s-backup-version")
     require(k3s_b.get("objectLockMode") == "COMPLIANCE", "k3s-backup-compliance-lock-required")
     require(isinstance(k3s_b.get("retentionDays"), int) and not isinstance(k3s_b.get("retentionDays"), bool)
             and k3s_b["retentionDays"] >= 30, "k3s-backup-retention-too-short")
-    require_hex64(k3s_b.get("ciphertextSha256"), "invalid-k3s-backup-ciphertext-sha256")
+    k3s_cipher_sha = require_hex64(k3s_b.get("ciphertextSha256"), "invalid-k3s-backup-ciphertext-sha256")
     require(k3s_b.get("independentDecryptVerified") is True, "k3s-backup-decrypt-required")
     require(k3s_b.get("encryptionKeyCustodySeparate") is True, "k3s-backup-separate-key-custody-required")
     require(k3s_b.get("osAndDiskRecoveryMaterialsVerified") is True,
             "k3s-os-and-disk-recovery-materials-required")
     require(k3s_b.get("sqlitePragmaIntegrityCheck") == "ok", "k3s-sqlite-integrity-required")
     require(k3s_b.get("configAndPkiPresent") is True, "k3s-config-and-pki-required")
+    k3s_cut_seq = k3s_b.get("backupCutSeq")
+    require(type(k3s_cut_seq) is int and k3s_cut_seq >= 1, "invalid-k3s-backup-cut-seq")
+    require(k3s_cut_seq == cut_seq, "dual-backup-cut-seq-mismatch")
+    require(app_ver_id != k3s_ver_id, "dual-backup-object-versions-must-be-distinct")
+    require(app_cipher_sha != k3s_cipher_sha, "dual-backup-ciphertexts-must-be-distinct")
     require(p2.get("transferredOfflineIntoIsolate") is True, "offline-transfer-into-isolate-required")
     require(p2.get("downstreamBusinessDataOrExternalEtcdCopied") is False,
             "downstream-data-or-etcd-forbidden-in-manager-restore")
@@ -436,7 +482,7 @@ def validate_restore_qualification(
     app_r = p3.get("cleanRancherAppRestore")
     require(isinstance(nat_r, dict) and isinstance(app_r, dict), "missing-restore-subpaths")
     nat_target = require_text(nat_r.get("targetIdentity"), "invalid-native-restore-target-identity")
-    require_hex64(nat_r.get("receiptSha256"), "invalid-native-restore-receipt-sha256")
+    nat_receipt = require_hex64(nat_r.get("receiptSha256"), "invalid-native-restore-receipt-sha256")
     require(nat_r.get("bootedRunningK3s") is True, "running-k3s-boot-required")
     require(nat_r.get("k3sVersion") == expected_baseline["k3sVersion"], "restored-k3s-version-mismatch")
     require(nat_r.get("readyzOk") is True, "restored-k3s-readyz-required")
@@ -446,7 +492,7 @@ def validate_restore_qualification(
 
     app_target = require_text(app_r.get("targetIdentity"), "invalid-app-restore-target-identity")
     require(app_target != nat_target, "restore-paths-must-use-distinct-target-identities")
-    require_hex64(app_r.get("receiptSha256"), "invalid-app-restore-receipt-sha256")
+    app_receipt = require_hex64(app_r.get("receiptSha256"), "invalid-app-restore-receipt-sha256")
     require(app_r.get("cleanIsolatedApiUsed") is True, "clean-isolated-api-required-for-app-restore")
     require(app_r.get("backupOperatorRestoredSuccessfully") is True, "backup-operator-restore-required")
     require(app_r.get("rancherServerReady") is True, "restored-rancher-ready-required")
@@ -468,7 +514,7 @@ def validate_restore_qualification(
     # Phase 4: Authority lineage reconciliation & service-level denials
     p4 = payload.get("phase4AuthorityAndRevocation")
     require(isinstance(p4, dict), "missing-phase4-authority")
-    require_hex64(p4.get("receiptSha256"), "invalid-phase4-receipt-sha256")
+    p4_receipt = require_hex64(p4.get("receiptSha256"), "invalid-phase4-receipt-sha256")
     require(p4.get("simulatedSourceLossWithoutDisruptingLive") is True, "simulated-source-loss-required")
     require(p4.get("offsiteHeadIndependentlyAuthenticated") is True, "offsite-head-auth-required")
     lin = p4.get("lineageVerification")
@@ -476,10 +522,14 @@ def validate_restore_qualification(
     require(lin.get("verified") is True, "lineage-must-verify")
     require(lin.get("fencedPendingReconnectionApproval") is True, "lineage-must-keep-fenced")
     require(lin.get("deputyPresent") is False, "unauthorized-deputy-in-restored-authority")
-    require(lin.get("backupCutSeq") == cut_seq, "lineage-backup-cut-mismatch")
+    lin_cut_seq = lin.get("backupCutSeq")
+    require(type(lin_cut_seq) is int and lin_cut_seq == cut_seq, "lineage-backup-cut-mismatch")
     head_seq = lin.get("headSeq")
     require(isinstance(head_seq, int) and not isinstance(head_seq, bool) and head_seq > cut_seq,
             "lineage-head-must-cover-post-cut-revocation")
+    head_ts = parse_utc(lin.get("headTimestampUtc"), "invalid-lineage-head-timestamp")
+    require(dt.timedelta(0) <= (completed - head_ts) <= MAX_HEAD_FRESHNESS,
+            "lineage-head-stale-or-future")
     signed_head_sha = require_hex64(lin.get("signedHeadSha256"), "invalid-signed-head-sha256")
     revoked = lin.get("postCutRevocationsApplied")
     require(isinstance(revoked, list) and len(revoked) > 0, "post-cut-revocations-required")
@@ -506,7 +556,9 @@ def validate_restore_qualification(
     pos4 = p4.get("isolatedServicePositiveControl")
     require(isinstance(pos4, dict), "missing-phase4-positive-control")
     require(pos4.get("principal") == principal, "phase4-positive-principal-mismatch")
-    require(pos4.get("httpStatus") == 200, "phase4-positive-control-must-return-200")
+    require_text(pos4.get("serviceSurface"), "phase4-positive-service-surface-required")
+    require(type(pos4.get("httpStatus")) is int and pos4.get("httpStatus") == 200,
+            "phase4-positive-control-must-return-200")
     require(pos4.get("usedLiveEndpoint") is False, "positive-control-cannot-use-live-endpoint")
 
     denials = p4.get("credentialDenials")
@@ -518,7 +570,25 @@ def validate_restore_qualification(
         require(isinstance(cat, str) and cat in REQUIRED_CREDENTIAL_DENIALS and cat not in seen_cats,
                 "unexpected-or-duplicate-credential-denial")
         seen_cats.add(cat)
-        require(row.get("serviceRefusalStatus") in (401, 403),
+        denial_surface = require_text(row.get("serviceSurface"), f"denial-service-surface-required:{cat}")
+        paired_pos = row.get("pairedPositiveControl")
+        require(isinstance(paired_pos, dict), f"missing-paired-positive-control:{cat}")
+        require(paired_pos.get("principal") == principal, f"paired-positive-principal-mismatch:{cat}")
+        paired_surface = require_text(
+            paired_pos.get("serviceSurface"),
+            f"paired-positive-service-surface-required:{cat}",
+        )
+        require(paired_surface == denial_surface, f"paired-positive-service-surface-mismatch:{cat}")
+        require(
+            type(paired_pos.get("httpStatus")) is int and paired_pos.get("httpStatus") == 200,
+            f"paired-positive-control-must-return-200:{cat}",
+        )
+        require(
+            paired_pos.get("usedLiveEndpoint") is False,
+            f"paired-positive-control-cannot-use-live-endpoint:{cat}",
+        )
+        refusal_status = row.get("serviceRefusalStatus")
+        require(type(refusal_status) is int and refusal_status in (401, 403),
                 f"explicit-http-service-refusal-required:{cat}")
         require(row.get("boundaryDropCountedAsAuthDenial") is False,
                 f"boundary-drop-is-not-auth-denial:{cat}")
@@ -530,7 +600,9 @@ def validate_restore_qualification(
     # Phase 5: Native continuity & final fence
     p5 = payload.get("phase5NativeContinuityAndFinalFence")
     require(isinstance(p5, dict), "missing-phase5-continuity")
-    require_hex64(p5.get("receiptSha256"), "invalid-phase5-receipt-sha256")
+    p5_receipt = require_hex64(p5.get("receiptSha256"), "invalid-phase5-receipt-sha256")
+    phase_receipts = (p1_receipt, p2_receipt, nat_receipt, app_receipt, p4_receipt, p5_receipt)
+    require(len(set(phase_receipts)) == len(phase_receipts), "phase-receipts-must-be-distinct")
     require(p5.get("rancherUnreachableDuringNativeCheck") is True,
             "rancher-must-be-unreachable-during-native-check")
     require(p5.get("directWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
@@ -583,6 +655,7 @@ def build_upgrade_template(
         "decidedAtUtc": "PENDING-ISO8601-UTC",
         "procedureSha256": file_sha256(procedure_path),
         "recoveryRunbookSha256": file_sha256(runbook_path),
+        "stopAndForwardRecoveryProcedureSha256": "PENDING-64-HEX-SHA256",
         "sourceTuple": pinned_source_baseline(),
         "preChangeRecoveryPoints": {
             "rancherAppBackupSha256": "PENDING-64-HEX-SHA256",
@@ -605,6 +678,7 @@ def build_upgrade_template(
                 "commandAndToolDigestsSha256": "PENDING-64-HEX-SHA256",
                 "hostingSupportVerifiedAtUtc": "PENDING-ISO8601-UTC",
                 "downstreamImportSupportVerifiedAtUtc": "PENDING-ISO8601-UTC",
+                "advisoriesVerifiedAtUtc": "PENDING-ISO8601-UTC",
                 "ac10ArtifactGateReopened": True,
                 "renderedAndRealizedImagesBound": True,
                 "scannerAndDbIdentityBound": True,
@@ -635,7 +709,8 @@ def validate_upgrade_plan(
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
     require(isinstance(payload, dict), "upgrade-plan-must-be-object")
-    require(payload.get("schemaVersion") == 1, "unsupported-schema-version")
+    schema_ver = payload.get("schemaVersion")
+    require(type(schema_ver) is int and schema_ver == 1, "unsupported-schema-version")
     require(payload.get("story") == "4.28", "unexpected-story")
     plan_id = require_text(payload.get("planId"), "invalid-plan-id")
     require(payload.get("namespace") == UPGRADE_NAMESPACE, "unexpected-namespace")
@@ -647,25 +722,38 @@ def validate_upgrade_plan(
             "procedure-digest-mismatch")
     require(payload.get("recoveryRunbookSha256") == file_sha256(runbook_path),
             "recovery-runbook-digest-mismatch")
+    require_hex64(
+        payload.get("stopAndForwardRecoveryProcedureSha256"),
+        "invalid-stop-forward-recovery-procedure-sha256",
+    )
     baseline = pinned_source_baseline()
     require(payload.get("sourceTuple") == baseline, "source-tuple-mismatch")
 
     rec_pts = payload.get("preChangeRecoveryPoints")
     require(isinstance(rec_pts, dict), "missing-pre-change-recovery-points")
-    require_hex64(rec_pts.get("rancherAppBackupSha256"), "invalid-pre-change-app-backup-sha256")
-    require_hex64(rec_pts.get("nativeK3sBackupSha256"), "invalid-pre-change-k3s-backup-sha256")
+    app_rec_sha = require_hex64(rec_pts.get("rancherAppBackupSha256"), "invalid-pre-change-app-backup-sha256")
+    k3s_rec_sha = require_hex64(rec_pts.get("nativeK3sBackupSha256"), "invalid-pre-change-k3s-backup-sha256")
+    require(app_rec_sha != k3s_rec_sha, "pre-change-recovery-points-must-be-distinct")
 
     transitions = payload.get("candidateTransitions")
     require(isinstance(transitions, list) and len(transitions) >= 1,
             "candidate-transitions-required")
     prev_rancher_ver = parse_semver(baseline["rancherVersion"], "invalid-baseline-rancher-version")
+    prev_k3s_ver = parse_k3s_version(baseline["k3sVersion"], "invalid-baseline-k3s-version")
+    prev_backup_chart_ver = parse_backup_chart_version(
+        baseline["backupOperatorChartVersion"], "invalid-baseline-backup-chart-version"
+    )
+    prev_backup_crd_ver = prev_backup_chart_ver
+    prev_helm_ver = parse_helm_version(baseline["helmVersion"], "invalid-baseline-helm-version")
     for idx, step in enumerate(transitions, start=1):
         require(isinstance(step, dict), f"transition-invalid:{idx}")
         order = step.get("order")
         require(isinstance(order, int) and not isinstance(order, bool) and order == idx,
                 f"transition-order-mismatch:{idx}")
         require_text(step.get("osBaseline"), f"os-baseline-required:{idx}")
-        require_text(step.get("k3sVersion"), f"k3s-version-required:{idx}")
+        k3s_ver = parse_k3s_version(step.get("k3sVersion"), f"invalid-k3s-version:{idx}")
+        require(k3s_ver >= prev_k3s_ver, f"k3s-version-downgrade:{idx}")
+        prev_k3s_ver = k3s_ver
         require(step.get("rancherEdition") == "Community", f"community-edition-required:{idx}")
         r_ver_tuple = parse_semver(step.get("rancherVersion"), f"invalid-rancher-semver:{idx}")
         require(r_ver_tuple not in EXCLUDED_RANCHER_SEMVERS,
@@ -673,9 +761,19 @@ def validate_upgrade_plan(
         require(r_ver_tuple > prev_rancher_ver, f"rancher-version-must-ascend:{idx}")
         prev_rancher_ver = r_ver_tuple
         require_text(step.get("license"), f"license-required:{idx}")
-        require_text(step.get("backupOperatorChartVersion"), f"backup-chart-required:{idx}")
-        require_text(step.get("backupCrdChartVersion"), f"backup-crd-chart-required:{idx}")
-        require_text(step.get("helmVersion"), f"helm-version-required:{idx}")
+        bc_ver = parse_backup_chart_version(
+            step.get("backupOperatorChartVersion"), f"invalid-backup-chart-version:{idx}"
+        )
+        require(bc_ver >= prev_backup_chart_ver, f"backup-chart-version-downgrade:{idx}")
+        prev_backup_chart_ver = bc_ver
+        bcrd_ver = parse_backup_chart_version(
+            step.get("backupCrdChartVersion"), f"invalid-backup-crd-chart-version:{idx}"
+        )
+        require(bcrd_ver >= prev_backup_crd_ver, f"backup-crd-chart-version-downgrade:{idx}")
+        prev_backup_crd_ver = bcrd_ver
+        helm_ver = parse_helm_version(step.get("helmVersion"), f"invalid-helm-version:{idx}")
+        require(helm_ver >= prev_helm_ver, f"helm-version-downgrade:{idx}")
+        prev_helm_ver = helm_ver
         require_hex64(step.get("artifactBundleSha256"), f"artifact-bundle-sha256-required:{idx}")
         require_hex64(step.get("renderedManifestsSha256"), f"rendered-manifests-sha256-required:{idx}")
         require_hex64(step.get("realizedImagesLedgerSha256"), f"realized-images-ledger-sha256-required:{idx}")
@@ -684,10 +782,13 @@ def validate_upgrade_plan(
         host_ts = parse_utc(step.get("hostingSupportVerifiedAtUtc"), f"hosting-support-time-invalid:{idx}")
         imp_ts = parse_utc(step.get("downstreamImportSupportVerifiedAtUtc"),
                            f"import-support-time-invalid:{idx}")
+        adv_ts = parse_utc(step.get("advisoriesVerifiedAtUtc"), f"advisories-time-invalid:{idx}")
         require(dt.timedelta(0) <= (decided_at - host_ts) <= MAX_SUPPORT_FRESHNESS,
                 f"hosting-support-stale-or-future:{idx}")
         require(dt.timedelta(0) <= (decided_at - imp_ts) <= MAX_SUPPORT_FRESHNESS,
                 f"import-support-stale-or-future:{idx}")
+        require(dt.timedelta(0) <= (decided_at - adv_ts) <= MAX_SUPPORT_FRESHNESS,
+                f"advisories-verification-stale-or-future:{idx}")
         require(step.get("ac10ArtifactGateReopened") is True, f"ac10-gate-must-reopen:{idx}")
         require(step.get("renderedAndRealizedImagesBound") is True, f"images-must-be-bound:{idx}")
         require(step.get("scannerAndDbIdentityBound") is True, f"scanner-db-must-be-bound:{idx}")
@@ -728,7 +829,8 @@ def verify_signed(
     require(kind in ("restore", "upgrade"), "invalid-qualification-kind")
     namespace = RESTORE_NAMESPACE if kind == "restore" else UPGRADE_NAMESPACE
     raw = input_path.read_bytes()
-    sig_text = signature_path.read_text(encoding="ascii")
+    sig_raw = signature_path.read_bytes()
+    sig_text = sig_raw.decode("ascii")
     fp = verify_detached_signature(
         raw, sig_text, principal=principal, pinned_fp=pinned_fp, namespace=namespace
     )
@@ -753,7 +855,7 @@ def verify_signed(
         )
         summary["status"] = "verified-signed-successor-upgrade-plan"
     summary["payloadSha256"] = hashlib.sha256(raw).hexdigest()
-    summary["signatureSha256"] = hashlib.sha256(sig_text.encode("ascii")).hexdigest()
+    summary["signatureSha256"] = hashlib.sha256(sig_raw).hexdigest()
     summary["verifiedSignerFingerprint"] = fp
     return summary
 

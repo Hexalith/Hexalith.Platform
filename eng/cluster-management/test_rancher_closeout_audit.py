@@ -111,6 +111,92 @@ class CloseoutAuditTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(BindingError, "access-receipt-approval-binding-mismatch"):
                 audit.verify_428_signatures_and_ledgers(copied)
+            adm_path.write_bytes(orig_adm)
+            adm_ledger.write_text(orig_adm_ledger, encoding="utf-8")
+
+            # 5. Tampering artifact-ledger.json + unsigned SHA256SUMS fails signed P3 binding check
+            p3_ledger_json = copied / "s428-stage-p3-artifacts-20261206/artifact-ledger.json"
+            p3_sums = copied / "s428-stage-p3-artifacts-20261206/SHA256SUMS"
+            orig_p3_json = p3_ledger_json.read_bytes()
+            orig_p3_sums = p3_sums.read_text(encoding="utf-8")
+            tampered_p3 = orig_p3_json + b"\n"
+            p3_ledger_json.write_bytes(tampered_p3)
+            tampered_p3_sha = hashlib.sha256(tampered_p3).hexdigest()
+            p3_sums.write_text(
+                "\n".join(
+                    f"{tampered_p3_sha}  artifact-ledger.json" if ln.endswith("  artifact-ledger.json") else ln
+                    for ln in orig_p3_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "p3-artifact-ledger-binding-mismatch"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p3_ledger_json.write_bytes(orig_p3_json)
+            p3_sums.write_text(orig_p3_sums, encoding="utf-8")
+
+            # 6. Tampering p5 result.json + unsigned SHA256SUMS fails signed downstream P6 prerequisite check
+            p5_res = copied / "s428-stage-p5-auth-20261206/result.json"
+            p5_sums = copied / "s428-stage-p5-auth-20261206/SHA256SUMS"
+            orig_p5_res = p5_res.read_bytes()
+            orig_p5_sums = p5_sums.read_text(encoding="utf-8")
+            tampered_p5 = orig_p5_res + b"\n"
+            p5_res.write_bytes(tampered_p5)
+            tampered_p5_sha = hashlib.sha256(tampered_p5).hexdigest()
+            p5_sums.write_text(
+                "\n".join(
+                    f"{tampered_p5_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_p5_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "p5-result-prerequisite-mismatch"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p5_res.write_bytes(orig_p5_res)
+            p5_sums.write_text(orig_p5_sums, encoding="utf-8")
+
+            # 7. Tampering Dec 7 scope.json + unsigned SHA256SUMS fails signed approval scopeSha256 check
+            scope_path = copied / "s428-rancher-admin-20261207t175214z/scope.json"
+            orig_scope = scope_path.read_bytes()
+            tampered_scope = orig_scope + b"\n"
+            scope_path.write_bytes(tampered_scope)
+            tampered_scope_sha = hashlib.sha256(tampered_scope).hexdigest()
+            adm_ledger.write_text(
+                "\n".join(
+                    f"{tampered_scope_sha}  scope.json" if ln.endswith("  scope.json") else ln
+                    for ln in orig_adm_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "access-scope-binding-mismatch"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            scope_path.write_bytes(orig_scope)
+            adm_ledger.write_text(orig_adm_ledger, encoding="utf-8")
+
+            # 8. Deleting SHA256SUMS from an unsigned credited folder fails closed
+            anon_sums = copied / "s428-rancher-anonymous-20261207t014019z/SHA256SUMS"
+            orig_anon_sums = anon_sums.read_text(encoding="utf-8")
+            anon_sums.unlink()
+            with self.assertRaisesRegex(BindingError, "missing-credited-folder-ledger:s428-rancher-anonymous-20261207t014019z"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            anon_sums.write_text(orig_anon_sums, encoding="utf-8")
+
+            # 9. Non-dict nested JSON fails closed with BindingError (not AttributeError)
+            nc_null = json.loads(orig_nc.decode("utf-8"))
+            nc_null["nativeAccess"] = None
+            nc_null_bytes = (json.dumps(nc_null, indent=2) + "\n").encode("utf-8")
+            nc_path.write_bytes(nc_null_bytes)
+            nc_null_sha = hashlib.sha256(nc_null_bytes).hexdigest()
+            nc_ledger.write_text(
+                "\n".join(
+                    f"{nc_null_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_nc_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "workload-uid-mismatch:s428-native-closeout-20261206t212549z"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            nc_path.write_bytes(orig_nc)
+            nc_ledger.write_text(orig_nc_ledger, encoding="utf-8")
 
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
