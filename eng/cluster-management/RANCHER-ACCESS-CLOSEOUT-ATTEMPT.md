@@ -35,3 +35,19 @@ The Administrator reviews `scope.json` and signs `approval.json` under `hexalith
 1. Run the bound harmless positive control first (one DNS `A` query via the bound resolver, then one credential-free HTTPS `GET` with system CA trust, no redirects, and no retries, default `https://example.com/`). A failed positive control stops as inconclusive rather than passing.
 2. Run exactly one DNS `A` query for `rancher.mgmt.hexalith.com.` via the same bound resolver (`+nosearch +tries=1 +time=5`). `NXDOMAIN` or `NOERROR` with zero answers records DNS absence and stops without issuing HTTP requests. `SERVFAIL`, `REFUSED`, or timeout stops as inconclusive.
 3. If DNS resolves, verify every returned IPv4 address against the vantage policy (`public-unicast-only` for `independent-public`, `non-loopback-unicast` for `private-non-allowlisted`), then conditionally attempt credential-free port-443 `GET`s (`/v3/clusters`, `/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system`, `/`) with system CA trust only, no redirects, and no retries. A TCP/network refusal before TLS records verified network refusal; a TLS verification failure or any HTTP response stops fail-closed without claiming denial. Every stage writes an encrypted receipt with independent readback before advancing.
+
+## Allowlisted Administrator interactive MFA and 3-read slice
+
+Use the [allowlisted-administrator access capture tool](rancher_admin_access_capture.py) on the allowlisted operator workstation only, on its existing private path (`10.250.28.2:443`) after Windows Current User Trusted Root trust is verified for the pinned P4 Rancher private CA (`bf897ea2…`).
+
+The `prepare` and `check` modes run offline with zero network packets, binding the committed P4/P5/P6 prerequisites (Rancher origin `https://rancher.mgmt.hexalith.com`, Keycloak issuer `https://auth.tache.ai/realms/tache` with client `rancher-mgmt` and `Browser with 2FA` MFA flow, sole human Administrator `u-bfz73pp7eg`, imported cluster `c-ncwst` / `hexalith-node1`, expected active node `node1`, and workload `kube-system` UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`), local route, Windows Current User trust-store posture (`1` Current User match, `0` Local Machine matches), tool digests, and owner-only encrypted custody.
+
+The Administrator reviews `scope.json` and signs `approval.json` under `hexalith-rancher-admin-access` (detached SSH signature from the pinned key within the two-hour UTC window), then `execute` claims the attempt once:
+
+1. Verify a direct pinned-CA TLS handshake to `10.250.28.2:443` with SNI `rancher.mgmt.hexalith.com` (zero HTTP bytes) and record the negotiated TLS version and peer leaf certificate DER digest.
+2. Record interactive Administrator confirmation that a fresh private/incognito browser window verified secure TLS at `https://rancher.mgmt.hexalith.com`, completed the Keycloak MFA login (`Browser with 2FA`) at `https://auth.tache.ai/realms/tache`, and displayed `hexalith-node1` / `node1` as `Active` with zero administrative mutations.
+3. Read the normally issued `R_SESS` session cookie value via hidden prompt (`getpass`, never CLI flags, env vars, plaintext logs, or receipts), assert it never appears in any receipt, and issue exactly three sequential credentialed `GET`s with pinned private CA trust, no redirects, no retries, eight-second timeout, and two-MiB limit:
+   - `/v3/clusters/c-ncwst` (requires HTTP `200`, active `imported` cluster `hexalith-node1`)
+   - `/v3/clusters/c-ncwst/nodes` (requires HTTP `200`, active `node1`)
+   - `/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system` (requires HTTP `200`, `Namespace` UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`)
+4. Encrypt and independently read back every receipt before progressing. Proxy success proves only Rancher proxy visibility, not independent native workload access. This decision authorizes no administrative mutations, credential issuance, unentitled-principal checks, outage drill, or restore.
