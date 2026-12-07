@@ -257,12 +257,49 @@ class CloseoutDispositionTests(unittest.TestCase):
             "recovered-contemporaneous-signature",
         )
 
-        # P8 recovered-signed-amendment refuses committed P8 decision digest
+        # P8 recovered-signed-amendment refuses committed P8 decision/result/runner digests and requires detached signature digest
         p8_amend = copy.deepcopy(base)
         p8_amend["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
-        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"]
-        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "3" * 64
+        for non_covering in (
+            p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"],
+            p8_amend["p8RunnerDiscrepancy"]["p8ResultSha256"],
+            p8_amend["p8RunnerDiscrepancy"]["decisionBoundRunnerSha256"],
+            p8_amend["p8RunnerDiscrepancy"]["executedCheckoutRunnerSha256"],
+        ):
+            p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = non_covering
+            with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+                disp.validate_disposition(p8_amend)
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = "4" * 64
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = disp.file_sha256(
+            disp.P8_DIR / "decision.json.sig"
+        )
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-signature-sha256-required"):
             disp.validate_disposition(p8_amend)
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "3" * 64
+        self.assertEqual(
+            disp.validate_disposition(p8_amend)["p8Disposition"],
+            "recovered-signed-amendment",
+        )
+
+        # AC10 preUseApprovalEstablished rejects known non-covering committed P3/P4/P6 digests
+        bad_ac10_contemp = copy.deepcopy(base)
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
+            disp.P4_DIR / "decision.json"
+        )
+        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+            disp.validate_disposition(bad_ac10_contemp)
+
+        bad_wh_contemp = copy.deepcopy(base)
+        bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["preUseApprovalEstablished"] = True
+        bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
+            disp.P6_DIR / "decision.json"
+        )
+        with self.assertRaisesRegex(
+            BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256:p6-workload-webhook"
+        ):
+            disp.validate_disposition(bad_wh_contemp)
 
         # P2 require-remediation-before-closeout refuses empty successorProofRequired
         p2_rem = copy.deepcopy(base)
@@ -345,10 +382,13 @@ class CloseoutDispositionTests(unittest.TestCase):
             self.assertEqual(disp.main(["template", "--output", str(sym_dir / "x.json")]), 1)
             # Refuses checking unfinished template
             self.assertEqual(disp.main(["check", "--input", str(out)]), 1)
-            # Completed disposition passes CLI check
+            # Completed disposition passes CLI check; malformed signature fails closed with exit 1
             done = td / "done.json"
             done.write_text(json.dumps(completed_disposition(), indent=2) + "\n", encoding="utf-8")
             self.assertEqual(disp.main(["check", "--input", str(done)]), 0)
+            bad_sig = td / "bad.sig"
+            bad_sig.write_text("-----BEGIN SSH SIGNATURE-----\nnot-b64!!!\n-----END SSH SIGNATURE-----\n", encoding="utf-8")
+            self.assertEqual(disp.main(["verify", "--input", str(done), "--signature", str(bad_sig)]), 1)
 
 
 if __name__ == "__main__":

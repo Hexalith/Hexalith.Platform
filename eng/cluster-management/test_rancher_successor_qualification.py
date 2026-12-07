@@ -53,7 +53,7 @@ def completed_restore(
     rec["completedAtUtc"] = "2026-12-08T13:15:00Z"
 
     p1 = rec["phase1Fencing"]
-    p1["targetIdentity"] = "rancher-restore-iso-01"
+    p1["targetIdentities"] = ["rancher-restore-iso-k3s-01", "rancher-restore-iso-app-01"]
     p1["receiptSha256"] = HEX_1
     p1["insideFencePositiveControl"]["target"] = "https://192.0.2.10:6443/readyz"
 
@@ -148,7 +148,13 @@ def ssh_sign_file(path: Path, key_path: Path, namespace: str) -> Path:
     return path.with_suffix(path.suffix + ".sig")
 
 
-def build_signed_temp_ledger(ledger_dir: Path, key_path: Path, principal: str) -> str:
+def build_signed_temp_ledger(
+    ledger_dir: Path,
+    key_path: Path,
+    principal: str,
+    *,
+    head_timestamp_utc: str = "2026-12-08T12:30:00Z",
+) -> str:
     ledger_dir.mkdir(parents=True, exist_ok=True)
     events = [
         {
@@ -185,7 +191,11 @@ def build_signed_temp_ledger(ledger_dir: Path, key_path: Path, principal: str) -
         ssh_sign_file(ev_file, key_path, LEDGER_NS)
         prev_sha = hashlib.sha256(ev_bytes).hexdigest()
 
-    head_obj = {"headSeq": 3, "headEventSha256": prev_sha}
+    head_obj = {
+        "headSeq": 3,
+        "headEventSha256": prev_sha,
+        "headTimestampUtc": head_timestamp_utc,
+    }
     head_bytes = canonical_bytes(head_obj)
     head_file = ledger_dir / "head.json"
     head_file.write_bytes(head_bytes)
@@ -292,6 +302,31 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "phase-receipts-must-be-distinct"):
             sq.validate_restore_qualification(bad_dup_receipt)
 
+        # Unbound Phase 1 fencing targets refused
+        bad_fencing_targets = copy.deepcopy(base)
+        bad_fencing_targets["phase1Fencing"]["targetIdentities"] = ["other-a", "other-b"]
+        with self.assertRaisesRegex(BindingError, "phase1-fencing-target-identities-mismatch"):
+            sq.validate_restore_qualification(bad_fencing_targets)
+
+        # Backdated restore window prior to Stage P8 completion refused
+        bad_early_win = copy.deepcopy(base)
+        bad_early_win["window"] = {
+            "beginUtc": "2026-12-06T12:00:00Z",
+            "endUtc": "2026-12-06T16:00:00Z",
+        }
+        bad_early_win["completedAtUtc"] = "2026-12-06T13:00:00Z"
+        with self.assertRaisesRegex(BindingError, "restore-window-before-deployed-baseline"):
+            sq.validate_restore_qualification(bad_early_win)
+
+        # Duplicate postCutRevocationsApplied IDs refused
+        bad_dup_rev = copy.deepcopy(base)
+        bad_dup_rev["phase4AuthorityAndRevocation"]["lineageVerification"]["postCutRevocationsApplied"] = [
+            "s428-p8-canary-grant",
+            "s428-p8-canary-grant",
+        ]
+        with self.assertRaisesRegex(BindingError, "duplicate-post-cut-revocation-id"):
+            sq.validate_restore_qualification(bad_dup_rev)
+
         # Mismatched paired positive control serviceSurface on credential denial refused
         bad_paired_surface = copy.deepcopy(base)
         bad_paired_surface["phase4AuthorityAndRevocation"]["credentialDenials"][0]["pairedPositiveControl"]["serviceSurface"] = (
@@ -331,6 +366,14 @@ class SuccessorQualificationTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "ledger-replay-post-cut-revocations-mismatch"):
                 sq.validate_restore_qualification(
                     bad_rec, principal=alt_principal, pinned_fp=fp, ledger_dir=ledger_dir
+                )
+
+            # Outer headTimestampUtc mismatch against signed head.json fails closed
+            bad_ts = copy.deepcopy(rec)
+            bad_ts["phase4AuthorityAndRevocation"]["lineageVerification"]["headTimestampUtc"] = "2026-12-08T13:00:00Z"
+            with self.assertRaisesRegex(BindingError, "ledger-replay-head-timestamp-mismatch"):
+                sq.validate_restore_qualification(
+                    bad_ts, principal=alt_principal, pinned_fp=fp, ledger_dir=ledger_dir
                 )
 
     def test_upgrade_enforces_no_future_support_ts_strict_int_order_and_ascending_semver(self) -> None:
@@ -378,6 +421,12 @@ class SuccessorQualificationTests(unittest.TestCase):
         bad_bool_ver["schemaVersion"] = True
         with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
             sq.validate_upgrade_plan(bad_bool_ver)
+
+        # Backdated upgrade plan decidedAtUtc prior to Stage P8 completion refused
+        bad_early_plan = completed_upgrade()
+        bad_early_plan["decidedAtUtc"] = "2026-12-06T12:00:00Z"
+        with self.assertRaisesRegex(BindingError, "upgrade-plan-before-deployed-baseline"):
+            sq.validate_upgrade_plan(bad_early_plan)
 
         # Stale/future advisories verification timestamp refused
         bad_adv = completed_upgrade()

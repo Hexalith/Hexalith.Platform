@@ -15,10 +15,12 @@ Verifies:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -289,6 +291,106 @@ def _verify_structured_workload_uids(evidence_dir: Path) -> None:
     )
 
 
+def _parse_utc(value: Any, code: str) -> dt.datetime:
+    require(isinstance(value, str) and bool(value.strip()), code)
+    try:
+        parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise BindingError(code) from exc
+    require(parsed.tzinfo is not None, code)
+    return parsed.astimezone(dt.timezone.utc)
+
+
+def _verify_dec7_outcomes(access_dir: str, rec: dict[str, Any]) -> None:
+    if access_dir in (
+        "s428-rancher-denial-public-20261207t143656z",
+        "s428-rancher-denial-private-20261207t160037z",
+    ):
+        require(
+            type(rec.get("mutations")) is int
+            and rec.get("mutations") == 0
+            and rec.get("sentCredentials") is False,
+            f"unexpected-denial-posture:{access_dir}",
+        )
+        pos = _require_dict(rec.get("positiveControl"), f"missing-positive-control:{access_dir}")
+        require(
+            pos.get("passed") is True
+            and type(pos.get("httpStatus")) is int
+            and pos.get("httpStatus") == 200
+            and pos.get("tlsOutcome") == "verified-system-ca",
+            f"denial-positive-control-failed:{access_dir}",
+        )
+        tgt = _require_dict(rec.get("targetOutcome"), f"missing-target-outcome:{access_dir}")
+        require(
+            tgt.get("denialEstablished") is True
+            and tgt.get("dnsOutcome") == "nxdomain"
+            and tgt.get("targetHttpAttempted") is False
+            and type(tgt.get("targetHttpRequests")) is int
+            and tgt.get("targetHttpRequests") == 0,
+            f"denial-target-outcome-failed:{access_dir}",
+        )
+        if access_dir == "s428-rancher-denial-public-20261207t143656z":
+            require(
+                rec.get("independentPublicVantageTested") is True,
+                f"public-vantage-flag-missing:{access_dir}",
+            )
+        else:
+            vnet = _require_dict(rec.get("vantageNetworkCheck"), f"missing-vantage-network-check:{access_dir}")
+            require(
+                rec.get("privateNonAllowlistedVantageTested") is True
+                and vnet.get("privateRfc1918") is True
+                and vnet.get("outsideAllowlistedLan") is True,
+                f"private-vantage-check-failed:{access_dir}",
+            )
+    elif access_dir == "s428-rancher-admin-20261207t175214z":
+        require(
+            type(rec.get("mutations")) is int
+            and rec.get("mutations") == 0
+            and type(rec.get("requests")) is int
+            and rec.get("requests") == 3
+            and rec.get("verifiedPrivateCaAndHostname") is True
+            and type(rec.get("windowsCurrentUserRootMatchCount")) is int
+            and rec.get("windowsCurrentUserRootMatchCount") == 1
+            and type(rec.get("windowsLocalMachineRootMatchCount")) is int
+            and rec.get("windowsLocalMachineRootMatchCount") == 0
+            and rec.get("exportedCredentials") is False
+            and rec.get("proxySuccessIsNotNativeAccessProof") is True,
+            f"admin-access-posture-failed:{access_dir}",
+        )
+        tls = _require_dict(rec.get("tlsHandshake"), f"missing-admin-tls-handshake:{access_dir}")
+        require(
+            tls.get("verifiedPrivateCaAndHostname") is True and tls.get("tlsVersion") == "TLSv1.3",
+            f"admin-tls-handshake-failed:{access_dir}",
+        )
+        mfa = _require_dict(rec.get("browserMfa"), f"missing-admin-browser-mfa:{access_dir}")
+        require(
+            mfa.get("keycloakMfaCompleted") is True
+            and type(mfa.get("administrativeMutations")) is int
+            and mfa.get("administrativeMutations") == 0,
+            f"admin-browser-mfa-failed:{access_dir}",
+        )
+        outcomes = rec.get("outcomes")
+        require(isinstance(outcomes, list) and len(outcomes) == 3, f"admin-outcomes-count-failed:{access_dir}")
+        expected_paths = (
+            "/v3/clusters/c-ncwst",
+            "/v3/clusters/c-ncwst/nodes",
+            "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system",
+        )
+        for row, exp_path in zip(outcomes, expected_paths):
+            row_d = _require_dict(row, f"admin-outcome-row-invalid:{access_dir}")
+            require(
+                row_d.get("path") == exp_path
+                and type(row_d.get("httpStatus")) is int
+                and row_d.get("httpStatus") == 200,
+                f"admin-outcome-http-failed:{access_dir}:{exp_path}",
+            )
+            if exp_path == "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system":
+                require(
+                    row_d.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+                    f"admin-proxy-uid-mismatch:{access_dir}",
+                )
+
+
 def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict[str, Any]:
     sig_files = sorted(evidence_dir.rglob("*.sig"))
     found_rel = {p.relative_to(evidence_dir).as_posix() for p in sig_files}
@@ -352,6 +454,7 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
 
     # Cross-check signed prerequisite and payload bindings against files on disk
     p2_prereqs = _require_dict(signed_decisions["s428-stage-p2-vm-20261206"].get("prerequisitesSha256"), "missing-p2-prereqs")
+    p4_prereqs = _require_dict(signed_decisions["s428-stage-p4-install-20261206"].get("prerequisitesSha256"), "missing-p4-prereqs")
     p5_prereqs = _require_dict(signed_decisions["s428-stage-p5-auth-20261206"].get("prerequisitesSha256"), "missing-p5-prereqs")
     p6_prereqs = _require_dict(signed_decisions["s428-stage-p6-import-20261206"].get("prerequisitesSha256"), "missing-p6-prereqs")
     p7a_prereqs = _require_dict(signed_decisions["s428-stage-p7a-native-cert-20261206"].get("prerequisitesSha256"), "missing-p7a-prereqs")
@@ -367,15 +470,19 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         sha256_file(evidence_dir / "s428-stage-p2-vm-20261206/result.json") == P2_FINAL_RESULT_SHA256,
         "p2-final-result-digest-mismatch",
     )
+    p3_decision_sha = sha256_file(evidence_dir / "s428-stage-p3-artifacts-20261206/decision.json")
     p3_ledger_sha = sha256_file(evidence_dir / "s428-stage-p3-artifacts-20261206/artifact-ledger.json")
     require(
         p3_ledger_sha == signed_decisions["s428-stage-p3-artifacts-20261206"].get("artifactLedgerSha256")
+        and p3_ledger_sha == p4_prereqs.get("stage_p3_artifact_ledger_json")
+        and p3_decision_sha == p4_prereqs.get("stage_p3_decision_json")
         and p3_ledger_sha == p6_prereqs.get("stage_p3_artifact_ledger_json"),
         "p3-artifact-ledger-binding-mismatch",
     )
+    p4_result_sha = sha256_file(evidence_dir / "s428-stage-p4-install-20261206/result.json")
     require(
-        sha256_file(evidence_dir / "s428-stage-p4-install-20261206/result.json")
-        == p5_prereqs.get("stage_p4_result_json"),
+        p4_result_sha == p5_prereqs.get("stage_p4_result_json")
+        and p4_result_sha == signed_decisions["s428-rancher-admin-20261207t175214z"].get("p4ResultSha256"),
         "p4-result-prerequisite-mismatch",
     )
     p5_result_sha = sha256_file(evidence_dir / "s428-stage-p5-auth-20261206/result.json")
@@ -405,13 +512,19 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         "p7b-result-prerequisite-mismatch",
     )
 
-    # Verify P1-P8 execution receipts have status == "passed" and matching decisionId
+    # Verify P1-P8 execution receipts have status == "passed", matching decisionId, and timestamp within signed window
     for folder in STAGE_RESULT_FOLDERS:
         rec = _load_json(evidence_dir / folder / "result.json")
         require(
             rec.get("status") == "passed" and rec.get("decisionId") == folder,
             f"unexpected-stage-result:{folder}",
         )
+        dec = signed_decisions[folder]
+        win_start = _parse_utc(dec.get("windowStartUtc"), f"invalid-decision-window-start:{folder}")
+        win_end = _parse_utc(dec.get("windowEndUtc"), f"invalid-decision-window-end:{folder}")
+        raw_ts = rec.get("completedAtUtc") or rec.get("verifiedAtUtc") or rec.get("executedAtUtc")
+        rec_ts = _parse_utc(raw_ts, f"missing-stage-result-timestamp:{folder}")
+        require(win_start <= rec_ts <= win_end, f"stage-result-outside-signed-window:{folder}")
 
     # Cross-artifact UID and Hop 2 storage digest consistency (structured JSON checks)
     p7b_targets = signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"].get("exactRemovalTargets")
@@ -453,6 +566,7 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
             and bindings.get("scopeSha256") == scope_sha,
             f"access-receipt-approval-binding-mismatch:{access_dir}",
         )
+        _verify_dec7_outcomes(access_dir, rec)
 
     return {
         "verifiedSignaturesCount": len(verified_sigs),
@@ -612,7 +726,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BindingError, AuthorityLineageError) as exc:
         print(f"closeout audit failed: {exc}", file=sys.stderr)
         return 1
-    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as exc:
         print(f"closeout audit failed: unreadable-evidence ({type(exc).__name__})", file=sys.stderr)
         return 1
     if args.json:

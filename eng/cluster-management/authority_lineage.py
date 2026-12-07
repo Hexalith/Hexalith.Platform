@@ -19,6 +19,7 @@ Any verification failure returns fenced=True and admitted=False (fail-closed).
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import json
 import pathlib
@@ -29,10 +30,38 @@ from typing import Any
 DEFAULT_PRINCIPAL = "jpiquot@itaneo.com"
 DEFAULT_PINNED_FP = "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 DEFAULT_NAMESPACE = "hexalith-rancher-authority-ledger"
+FORBIDDEN_GRANT_TOKENS = ("deputy", "admin", "owner", "superuser")
 
 
 class AuthorityLineageError(Exception):
     """Raised when authority lineage verification fails closed."""
+
+
+def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, val in pairs:
+        if key in out:
+            raise AuthorityLineageError(f"duplicate-json-key:{key}")
+        out[key] = val
+    return out
+
+
+def _load_json_object(raw_bytes: bytes, label: str) -> dict[str, Any]:
+    try:
+        obj = json.loads(raw_bytes.decode("utf-8"), object_pairs_hook=_no_duplicates)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise AuthorityLineageError(f"invalid-json:{label}") from exc
+    if not isinstance(obj, dict):
+        raise AuthorityLineageError(f"json-root-must-be-object:{label}")
+    return obj
+
+
+def _contains_forbidden_token(value: str) -> str | None:
+    lowered = value.lower()
+    for token in FORBIDDEN_GRANT_TOKENS:
+        if token in lowered:
+            return token
+    return None
 
 
 def canonical_bytes(obj: dict[str, Any]) -> bytes:
@@ -44,27 +73,53 @@ def event_sha256(event: dict[str, Any]) -> str:
 
 
 def _extract_sshsig_pubkey(sig_text: str) -> tuple[str, str]:
+    if not isinstance(sig_text, str):
+        raise AuthorityLineageError("invalid-sshsig-text")
     lines = [
         line.strip()
         for line in sig_text.splitlines()
         if line.strip() and not line.startswith("-----")
     ]
-    blob = base64.b64decode("".join(lines))
-    if blob[:6] != b"SSHSIG":
+    if not lines:
+        raise AuthorityLineageError("empty-sshsig")
+    try:
+        blob = base64.b64decode("".join(lines), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise AuthorityLineageError("invalid-sshsig-base64") from exc
+    if len(blob) < 14 or blob[:6] != b"SSHSIG":
         raise AuthorityLineageError("invalid-sshsig-header")
+    version = int.from_bytes(blob[6:10], "big")
+    if version != 1:
+        raise AuthorityLineageError(f"unsupported-sshsig-version:{version}")
     off = 10  # 6 bytes magic + 4 bytes uint32 version
     plen = int.from_bytes(blob[off : off + 4], "big")
     off += 4
+    if plen < 4 or off + plen > len(blob):
+        raise AuthorityLineageError("invalid-sshsig-pubkey-length")
     pub_blob = blob[off : off + plen]
     klen = int.from_bytes(pub_blob[0:4], "big")
-    ktype = pub_blob[4 : 4 + klen].decode("ascii")
+    if klen < 1 or 4 + klen > len(pub_blob):
+        raise AuthorityLineageError("invalid-sshsig-keytype-length")
+    try:
+        ktype = pub_blob[4 : 4 + klen].decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise AuthorityLineageError("invalid-sshsig-keytype") from exc
     pub_line = f"{ktype} {base64.b64encode(pub_blob).decode('ascii')}"
-    fp = (
-        subprocess.check_output(["ssh-keygen", "-lf", "-"], input=(pub_line + "\n").encode("ascii"))
-        .decode("ascii")
-        .split()[1]
-    )
-    return pub_line, fp
+    try:
+        proc = subprocess.run(
+            ["ssh-keygen", "-lf", "-"],
+            input=(pub_line + "\n").encode("ascii"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+    except OSError as exc:
+        raise AuthorityLineageError("ssh-keygen-unavailable") from exc
+    if proc.returncode != 0:
+        raise AuthorityLineageError("invalid-sshsig-pubkey")
+    parts = proc.stdout.decode("ascii", errors="replace").split()
+    if len(parts) < 2:
+        raise AuthorityLineageError("invalid-sshsig-fingerprint-output")
+    return pub_line, parts[1]
 
 
 def verify_detached_signature(
@@ -121,6 +176,8 @@ def verify_and_reconcile_ledger(
     Expects files named seq-0001.json + seq-0001.json.sig, seq-0002.json + ...
     plus head.json + head.json.sig.
     """
+    if type(backup_cut_seq) is not int or backup_cut_seq < 1:
+        raise AuthorityLineageError("invalid-backup-cut-seq")
     if not ledger_dir.is_dir():
         raise AuthorityLineageError("ledger-directory-missing")
 
@@ -129,6 +186,7 @@ def verify_and_reconcile_ledger(
         raise AuthorityLineageError("ledger-empty")
 
     prev_sha: str | None = None
+    genesis_grant_id: str | None = None
     active_grants: dict[str, dict[str, Any]] = {}
     revoked_ids: set[str] = set()
     post_cut_revocations: list[str] = []
@@ -146,37 +204,86 @@ def verify_and_reconcile_ledger(
             pinned_fp=pinned_fp,
             namespace=namespace,
         )
-        ev = json.loads(raw_bytes.decode("utf-8"))
-        if ev.get("seq") != expected_seq:
-            raise AuthorityLineageError(f"sequence-gap:expected={expected_seq}:got={ev.get('seq')}")
+        ev = _load_json_object(raw_bytes, ev_path.name)
+        seq_val = ev.get("seq")
+        if type(seq_val) is not int or seq_val != expected_seq:
+            raise AuthorityLineageError(f"sequence-gap:expected={expected_seq}:got={seq_val}")
         if ev.get("prevEventSha256") != prev_sha:
             raise AuthorityLineageError(
                 f"predecessor-mismatch:seq={expected_seq}:expected={prev_sha}:got={ev.get('prevEventSha256')}"
             )
         ev_sha = hashlib.sha256(raw_bytes).hexdigest()
         ev_type = ev.get("eventType")
+        if expected_seq == 1:
+            if ev_type != "genesis-sole-admin":
+                raise AuthorityLineageError("missing-genesis-sole-admin")
+        elif ev_type == "genesis-sole-admin":
+            raise AuthorityLineageError("unexpected-genesis-event")
+
         if ev_type == "genesis-sole-admin":
             if ev.get("deputyAuthorized") is not False:
                 raise AuthorityLineageError("unauthorized-deputy-in-genesis")
-            active_grants[ev["grantId"]] = {
-                "subject": ev["subject"],
-                "scope": ev["scope"],
+            gid = ev.get("grantId")
+            subject = ev.get("subject")
+            if not isinstance(gid, str) or not gid.strip():
+                raise AuthorityLineageError("invalid-genesis-grant-id")
+            if not isinstance(subject, str) or not subject.strip():
+                raise AuthorityLineageError("invalid-genesis-subject")
+            genesis_grant_id = gid
+            active_grants[gid] = {
+                "subject": subject,
+                "scope": ev.get("scope"),
                 "seq": expected_seq,
+                "genesis": True,
             }
         elif ev_type == "grant":
-            if ev.get("role") == "deputy":
-                raise AuthorityLineageError("unauthorized-deputy-grant")
-            gid = ev["grantId"]
+            role = ev.get("role")
+            if role is not None:
+                if not isinstance(role, str):
+                    raise AuthorityLineageError("invalid-grant-role")
+                bad_tok = _contains_forbidden_token(role)
+                if bad_tok == "deputy":
+                    raise AuthorityLineageError("unauthorized-deputy-grant")
+                if bad_tok is not None:
+                    raise AuthorityLineageError(f"unauthorized-privileged-grant-role:{role}")
+            scope = ev.get("scope")
+            scope_items = [scope] if isinstance(scope, str) else scope
+            if not isinstance(scope_items, list) or not scope_items or not all(
+                isinstance(item, str) and bool(item.strip()) for item in scope_items
+            ):
+                raise AuthorityLineageError("invalid-grant-scope")
+            for item in scope_items:
+                bad_tok = _contains_forbidden_token(item)
+                if bad_tok == "deputy":
+                    raise AuthorityLineageError("unauthorized-deputy-grant")
+                if bad_tok is not None:
+                    raise AuthorityLineageError(f"unauthorized-privileged-grant-scope:{item}")
+            gid = ev.get("grantId")
+            subject = ev.get("subject")
+            if not isinstance(gid, str) or not gid.strip():
+                raise AuthorityLineageError("invalid-grant-id")
+            if not isinstance(subject, str) or not subject.strip():
+                raise AuthorityLineageError("invalid-grant-subject")
             if gid in revoked_ids:
                 raise AuthorityLineageError(f"reused-revoked-grant-id:{gid}")
+            if gid in active_grants:
+                raise AuthorityLineageError(f"duplicate-active-grant-id:{gid}")
             active_grants[gid] = {
-                "subject": ev["subject"],
-                "scope": ev["scope"],
+                "subject": subject,
+                "scope": scope,
+                "role": role,
                 "seq": expected_seq,
+                "genesis": False,
             }
         elif ev_type == "revoke":
-            gid = ev["targetGrantId"]
-            active_grants.pop(gid, None)
+            gid = ev.get("targetGrantId")
+            if not isinstance(gid, str) or not gid.strip():
+                raise AuthorityLineageError("invalid-revoke-target-grant-id")
+            if gid == genesis_grant_id:
+                raise AuthorityLineageError("cannot-revoke-sole-admin-genesis")
+            if gid not in active_grants:
+                raise AuthorityLineageError(f"unknown-or-already-revoked-grant-id:{gid}")
+            active_grants.pop(gid)
             revoked_ids.add(gid)
             if expected_seq > backup_cut_seq:
                 post_cut_revocations.append(gid)
@@ -198,9 +305,18 @@ def verify_and_reconcile_ledger(
         pinned_fp=pinned_fp,
         namespace=namespace,
     )
-    head_obj = json.loads(head_bytes.decode("utf-8"))
-    if head_obj.get("headSeq") != len(verified_events) or head_obj.get("headEventSha256") != prev_sha:
+    head_obj = _load_json_object(head_bytes, "head.json")
+    head_seq = head_obj.get("headSeq")
+    if (
+        type(head_seq) is not int
+        or head_seq != len(verified_events)
+        or head_obj.get("headEventSha256") != prev_sha
+    ):
         raise AuthorityLineageError("head-mismatch-with-chain-tip")
+
+    head_ts = head_obj.get("headTimestampUtc")
+    if head_ts is not None and (not isinstance(head_ts, str) or not head_ts.strip()):
+        raise AuthorityLineageError("invalid-head-timestamp")
 
     actual_head_sha = hashlib.sha256(head_bytes).hexdigest()
     if actual_head_sha != expected_offsite_head_sha256:
@@ -211,10 +327,24 @@ def verify_and_reconcile_ledger(
     if backup_cut_seq > len(verified_events):
         raise AuthorityLineageError("backup-cut-ahead-of-verified-lineage")
 
-    return {
+    deputy_present = any(
+        not info.get("genesis")
+        and (
+            _contains_forbidden_token(str(info.get("role") or "")) is not None
+            or any(
+                _contains_forbidden_token(str(s)) is not None
+                for s in (info["scope"] if isinstance(info.get("scope"), list) else [info.get("scope", "")])
+            )
+        )
+        for info in active_grants.values()
+    )
+    if deputy_present:
+        raise AuthorityLineageError("unauthorized-deputy-in-active-grants")
+
+    result: dict[str, Any] = {
         "verified": True,
         "fencedPendingReconnectionApproval": True,
-        "headSeq": head_obj["headSeq"],
+        "headSeq": head_seq,
         "headEventSha256": prev_sha,
         "signedHeadSha256": actual_head_sha,
         "backupCutSeq": backup_cut_seq,
@@ -222,5 +352,8 @@ def verify_and_reconcile_ledger(
         "postCutRevocationsApplied": sorted(post_cut_revocations),
         "activeGrantIds": sorted(active_grants.keys()),
         "revokedGrantIds": sorted(revoked_ids),
-        "deputyPresent": False,
+        "deputyPresent": deputy_present,
     }
+    if head_ts is not None:
+        result["headTimestampUtc"] = head_ts
+    return result

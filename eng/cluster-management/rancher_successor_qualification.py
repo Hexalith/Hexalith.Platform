@@ -16,6 +16,7 @@ import json
 import math
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -40,6 +41,7 @@ P3_DECISION_SIG = EVIDENCE / "s428-stage-p3-artifacts-20261206/decision.json.sig
 P3_LEDGER = EVIDENCE / "s428-stage-p3-artifacts-20261206/artifact-ledger.json"
 P4_DECISION = EVIDENCE / "s428-stage-p4-install-20261206/decision.json"
 P4_DECISION_SIG = EVIDENCE / "s428-stage-p4-install-20261206/decision.json.sig"
+P8_RESULT = EVIDENCE / "s428-stage-p8-backup-restore-20261206/result.json"
 
 RESTORE_NAMESPACE = "hexalith-rancher-running-restore"
 UPGRADE_NAMESPACE = "hexalith-rancher-upgrade-plan"
@@ -206,6 +208,12 @@ def pinned_source_baseline(
     }
 
 
+def _deployed_baseline_completed_at(p8_result_path: Path = P8_RESULT) -> dt.datetime:
+    doc = json.loads(p8_result_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    require(isinstance(doc, dict), "invalid-p8-result-document")
+    return parse_utc(doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
+
+
 def build_restore_template(
     *,
     procedure_path: Path = PROCEDURE,
@@ -234,7 +242,10 @@ def build_restore_template(
         "completedAtUtc": "PENDING-ISO8601-UTC",
         "phase1Fencing": {
             "targetKind": "isolated-vm",
-            "targetIdentity": "PENDING-ISOLATED-TARGET-ID",
+            "targetIdentities": [
+                "PENDING-NATIVE-K3S-RESTORE-TARGET-ID",
+                "PENDING-CLEAN-RANCHER-APP-RESTORE-TARGET-ID",
+            ],
             "receiptSha256": "PENDING-64-HEX-SHA256",
             "preBootVerified": True,
             "postBootWithListenersVerified": True,
@@ -401,6 +412,8 @@ def validate_restore_qualification(
     begin = parse_utc(window.get("beginUtc"), "invalid-window-begin")
     end = parse_utc(window.get("endUtc"), "invalid-window-end")
     require(begin < end and (end - begin) <= MAX_DRILL_WINDOW, "invalid-drill-window")
+    baseline_ts = _deployed_baseline_completed_at()
+    require(begin >= baseline_ts, "restore-window-before-deployed-baseline")
     completed = parse_utc(payload.get("completedAtUtc"), "invalid-completed-at-utc")
     require(begin <= completed <= end, "completed-outside-window")
 
@@ -408,7 +421,15 @@ def validate_restore_qualification(
     p1 = payload.get("phase1Fencing")
     require(isinstance(p1, dict), "missing-phase1-fencing")
     require(p1.get("targetKind") in ALLOWED_TARGET_KINDS, "invalid-fencing-target-kind")
-    require_text(p1.get("targetIdentity"), "invalid-target-identity")
+    fenced_targets_raw = p1.get("targetIdentities")
+    require(
+        isinstance(fenced_targets_raw, list) and len(fenced_targets_raw) == 2,
+        "invalid-fencing-target-identities",
+    )
+    fenced_targets = [
+        require_text(tid, "invalid-fencing-target-identity") for tid in fenced_targets_raw
+    ]
+    require(len(set(fenced_targets)) == 2, "duplicate-fencing-target-identity")
     p1_receipt = require_hex64(p1.get("receiptSha256"), "invalid-phase1-receipt-sha256")
     require(p1.get("preBootVerified") is True, "pre-boot-fencing-required")
     require(p1.get("postBootWithListenersVerified") is True, "post-boot-fencing-required")
@@ -492,6 +513,10 @@ def validate_restore_qualification(
 
     app_target = require_text(app_r.get("targetIdentity"), "invalid-app-restore-target-identity")
     require(app_target != nat_target, "restore-paths-must-use-distinct-target-identities")
+    require(
+        set(fenced_targets) == {nat_target, app_target},
+        "phase1-fencing-target-identities-mismatch",
+    )
     app_receipt = require_hex64(app_r.get("receiptSha256"), "invalid-app-restore-receipt-sha256")
     require(app_r.get("cleanIsolatedApiUsed") is True, "clean-isolated-api-required-for-app-restore")
     require(app_r.get("backupOperatorRestoredSuccessfully") is True, "backup-operator-restore-required")
@@ -535,6 +560,7 @@ def validate_restore_qualification(
     require(isinstance(revoked, list) and len(revoked) > 0, "post-cut-revocations-required")
     for gid in revoked:
         require_text(gid, "invalid-revoked-grant-id")
+    require(len(set(revoked)) == len(revoked), "duplicate-post-cut-revocation-id")
 
     ledger_replayed = False
     if ledger_dir is not None:
@@ -549,6 +575,10 @@ def validate_restore_qualification(
         require(reconciled["fencedPendingReconnectionApproval"] is True, "ledger-replay-not-fenced")
         require(reconciled["deputyPresent"] is False, "ledger-replay-deputy-present")
         require(reconciled["headSeq"] == head_seq, "ledger-replay-head-seq-mismatch")
+        reconciled_head_ts = parse_utc(
+            reconciled.get("headTimestampUtc"), "ledger-replay-head-timestamp-missing"
+        )
+        require(reconciled_head_ts == head_ts, "ledger-replay-head-timestamp-mismatch")
         require(reconciled["postCutRevocationsApplied"] == sorted(revoked),
                 "ledger-replay-post-cut-revocations-mismatch")
         ledger_replayed = True
@@ -718,6 +748,7 @@ def validate_upgrade_plan(
     require(payload.get("principal") == principal, "unexpected-principal")
     require(payload.get("pinnedKeyFingerprint") == pinned_fp, "unexpected-pinned-key")
     decided_at = parse_utc(payload.get("decidedAtUtc"), "invalid-decided-at-utc")
+    require(decided_at >= _deployed_baseline_completed_at(), "upgrade-plan-before-deployed-baseline")
     require(payload.get("procedureSha256") == file_sha256(procedure_path),
             "procedure-digest-mismatch")
     require(payload.get("recoveryRunbookSha256") == file_sha256(runbook_path),
@@ -912,7 +943,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BindingError, AuthorityLineageError) as exc:
         print(f"successor qualification refused: {exc}", file=sys.stderr)
         return 1
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as exc:
         print(f"successor qualification refused: invalid-or-unreadable-input ({type(exc).__name__})",
               file=sys.stderr)
         return 1

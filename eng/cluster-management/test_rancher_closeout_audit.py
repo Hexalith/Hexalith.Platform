@@ -198,6 +198,92 @@ class CloseoutAuditTests(unittest.TestCase):
             nc_path.write_bytes(orig_nc)
             nc_ledger.write_text(orig_nc_ledger, encoding="utf-8")
 
+            # 10. Stage receipt timestamp outside signed decision window fails closed
+            p4_res_path = copied / "s428-stage-p4-install-20261206/result.json"
+            p4_ledger = copied / "s428-stage-p4-install-20261206/SHA256SUMS"
+            orig_p4_res = p4_res_path.read_bytes()
+            orig_p4_ledger = p4_ledger.read_text(encoding="utf-8")
+            p4_bad = json.loads(orig_p4_res.decode("utf-8"))
+            p4_bad["completedAtUtc"] = "2026-12-06T23:59:59Z"
+            p4_bad_bytes = (json.dumps(p4_bad, indent=2) + "\n").encode("utf-8")
+            p4_res_path.write_bytes(p4_bad_bytes)
+            p4_bad_sha = hashlib.sha256(p4_bad_bytes).hexdigest()
+            p4_ledger.write_text(
+                "\n".join(
+                    f"{p4_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_p4_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "p4-result-prerequisite-mismatch"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p4_res_path.write_bytes(orig_p4_res)
+            p4_ledger.write_text(orig_p4_ledger, encoding="utf-8")
+
+            # 11. P8 receipt timestamp outside signed decision window fails closed
+            p8_res_path = copied / "s428-stage-p8-backup-restore-20261206/result.json"
+            p8_ledger = copied / "s428-stage-p8-backup-restore-20261206/SHA256SUMS"
+            orig_p8_res = p8_res_path.read_bytes()
+            orig_p8_ledger = p8_ledger.read_text(encoding="utf-8")
+            p8_bad = json.loads(orig_p8_res.decode("utf-8"))
+            p8_bad["completedAtUtc"] = "2026-12-06T23:59:59Z"
+            p8_bad_bytes = (json.dumps(p8_bad, indent=2) + "\n").encode("utf-8")
+            p8_res_path.write_bytes(p8_bad_bytes)
+            p8_bad_sha = hashlib.sha256(p8_bad_bytes).hexdigest()
+            p8_ledger.write_text(
+                "\n".join(
+                    f"{p8_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_p8_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "stage-result-outside-signed-window:s428-stage-p8-backup-restore-20261206"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p8_res_path.write_bytes(orig_p8_res)
+            p8_ledger.write_text(orig_p8_ledger, encoding="utf-8")
+
+            # 12. Failed Dec 7 denial outcome fails closed even when bindings and status match
+            pub_res_path = copied / "s428-rancher-denial-public-20261207t143656z/result.json"
+            pub_ledger = copied / "s428-rancher-denial-public-20261207t143656z/SHA256SUMS"
+            orig_pub_res = pub_res_path.read_bytes()
+            orig_pub_ledger = pub_ledger.read_text(encoding="utf-8")
+            pub_bad = json.loads(orig_pub_res.decode("utf-8"))
+            pub_bad["targetOutcome"]["denialEstablished"] = False
+            pub_bad_bytes = (json.dumps(pub_bad, indent=2) + "\n").encode("utf-8")
+            pub_res_path.write_bytes(pub_bad_bytes)
+            pub_bad_sha = hashlib.sha256(pub_bad_bytes).hexdigest()
+            pub_ledger.write_text(
+                "\n".join(
+                    f"{pub_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_pub_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "denial-target-outcome-failed:s428-rancher-denial-public-20261207t143656z"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            pub_res_path.write_bytes(orig_pub_res)
+            pub_ledger.write_text(orig_pub_ledger, encoding="utf-8")
+
+            # 13. Failed Dec 7 admin access HTTP outcome fails closed
+            adm_res_path = copied / "s428-rancher-admin-20261207t175214z/result.json"
+            orig_adm_res = adm_res_path.read_bytes()
+            adm_bad = json.loads(orig_adm_res.decode("utf-8"))
+            adm_bad["outcomes"][0]["httpStatus"] = 403
+            adm_bad_bytes = (json.dumps(adm_bad, indent=2) + "\n").encode("utf-8")
+            adm_res_path.write_bytes(adm_bad_bytes)
+            adm_bad_sha = hashlib.sha256(adm_bad_bytes).hexdigest()
+            adm_ledger.write_text(
+                "\n".join(
+                    f"{adm_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_adm_ledger.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "admin-outcome-http-failed:s428-rancher-admin-20261207t175214z"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            adm_res_path.write_bytes(orig_adm_res)
+            adm_ledger.write_text(orig_adm_ledger, encoding="utf-8")
+
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)

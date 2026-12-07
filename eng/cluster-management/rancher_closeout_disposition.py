@@ -18,6 +18,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -37,7 +38,10 @@ EVIDENCE = REPO_ROOT / "_bmad-output/implementation-artifacts/evidence/epic-4/4-
 PROCEDURE = HERE / "RANCHER-CLOSEOUT-DISPOSITION.md"
 RECONCILIATION = EVIDENCE / "management-image-archive-reconciliation.json"
 P2_DIR = EVIDENCE / "s428-stage-p2-vm-20261206"
-P4_RESULT = EVIDENCE / "s428-stage-p4-install-20261206/result.json"
+P3_DIR = EVIDENCE / "s428-stage-p3-artifacts-20261206"
+P4_DIR = EVIDENCE / "s428-stage-p4-install-20261206"
+P4_RESULT = P4_DIR / "result.json"
+P6_DIR = EVIDENCE / "s428-stage-p6-import-20261206"
 P8_DIR = EVIDENCE / "s428-stage-p8-backup-restore-20261206"
 P8_RUNNER = HERE / "run_stage_p8_backup_restore.sh"
 
@@ -131,11 +135,13 @@ def validate_external_output_path(output: Path, repo_root: Path = REPO_ROOT) -> 
 
 def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, dict[str, int]]:
     data = json.loads(p4_result_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    require(isinstance(data, dict), "invalid-p4-result-document")
     rows = data.get("internalSystemImagesVerifiedAndScanned")
     require(isinstance(rows, list) and len(rows) == len(P4_KEY_TO_REPO),
             "invalid-p4-scan-cohort")
     findings_by_repo: dict[str, dict[str, int]] = {}
     for row in rows:
+        require(isinstance(row, dict), "invalid-p4-scan-row")
         key = row.get("key")
         require(key in P4_KEY_TO_REPO, f"unexpected-p4-scan-key:{key}")
         repo = P4_KEY_TO_REPO[key]
@@ -150,16 +156,39 @@ def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, 
     return findings_by_repo
 
 
+def _known_noncovering_ac10_digests(
+    p3_dir: Path = P3_DIR,
+    p4_dir: Path = P4_DIR,
+    p6_dir: Path = P6_DIR,
+) -> frozenset[str]:
+    candidates = (
+        p3_dir / "decision.json",
+        p3_dir / "decision.json.sig",
+        p3_dir / "artifact-ledger.json",
+        p4_dir / "decision.json",
+        p4_dir / "decision.json.sig",
+        p4_dir / "result.json",
+        p6_dir / "decision.json",
+        p6_dir / "decision.json.sig",
+        p6_dir / "result.json",
+    )
+    return frozenset(file_sha256(path) for path in candidates)
+
+
 def load_extra_image_expectations(
     reconciliation_path: Path = RECONCILIATION,
 ) -> tuple[str, dict[str, dict[str, Any]], dict[str, Any]]:
     raw = reconciliation_path.read_bytes()
     rec_sha = hashlib.sha256(raw).hexdigest()
     data = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    require(isinstance(data, dict), "invalid-reconciliation-input")
     require(data.get("story") == "4.28" and data.get("status") == "image-content-bindings-verified",
             "invalid-reconciliation-input")
+    observations = data.get("observations")
+    require(isinstance(observations, list), "invalid-reconciliation-input")
     extras: dict[str, dict[str, Any]] = {}
-    for row in data.get("observations", []):
+    for row in observations:
+        require(isinstance(row, dict), "invalid-reconciliation-row")
         if row.get("retainedEvidence") == "signed-p3-scan-and-signed-p4-archive":
             continue
         repo = row["repository"]
@@ -258,6 +287,7 @@ def build_template(
             "runningIsolatedRestoreStillRequired": True,
             "disposition": "PENDING-P8-DISPOSITION",
             "signedAmendmentSha256": None,
+            "signedAmendmentSignatureSha256": None,
             "rationale": "PENDING-ADMINISTRATOR-RATIONALE",
         },
         "ac10ExtraImages": images,
@@ -299,6 +329,7 @@ def _validate_image_historical_and_forward(
     expected_findings: dict[str, int],
     decided_at: dt.datetime,
     principal: str,
+    noncovering_digests: frozenset[str],
 ) -> str:
     hist = item.get("historical")
     require(isinstance(hist, dict), f"ac10-missing-historical:{label}")
@@ -306,8 +337,12 @@ def _validate_image_historical_and_forward(
     contemp = hist.get("contemporaneousApprovalSha256")
     require(isinstance(pre_use, bool), f"ac10-invalid-pre-use-flag:{label}")
     if pre_use:
-        require(isinstance(contemp, str) and bool(HEX64_RE.fullmatch(contemp)),
-                f"ac10-pre-use-approval-requires-contemporaneous-sha256:{label}")
+        require(
+            isinstance(contemp, str)
+            and bool(HEX64_RE.fullmatch(contemp))
+            and contemp not in noncovering_digests,
+            f"ac10-pre-use-approval-requires-contemporaneous-sha256:{label}",
+        )
     else:
         require(contemp is None, f"ac10-unexpected-contemporaneous-approval:{label}")
     require_nonempty_text(hist.get("omissionImpact"), f"ac10-historical-impact-required:{label}")
@@ -420,13 +455,16 @@ def validate_disposition(
     p8 = payload.get("p8RunnerDiscrepancy")
     require(isinstance(p8, dict), "missing-p8-discrepancy")
     p8_decision_sha = file_sha256(p8_dir / "decision.json")
+    p8_decision_sig_sha = file_sha256(p8_dir / "decision.json.sig")
+    p8_result_sha = file_sha256(p8_dir / "result.json")
+    p8_exec_runner_sha = file_sha256(p8_runner_path)
     require(p8.get("p8DecisionSha256") == p8_decision_sha,
             "p8-decision-digest-mismatch")
-    require(p8.get("p8ResultSha256") == file_sha256(p8_dir / "result.json"),
+    require(p8.get("p8ResultSha256") == p8_result_sha,
             "p8-result-digest-mismatch")
     require(p8.get("decisionBoundRunnerSha256") == P8_DECISION_BOUND_RUNNER_SHA256,
             "p8-bound-runner-digest-mismatch")
-    require(p8.get("executedCheckoutRunnerSha256") == file_sha256(p8_runner_path),
+    require(p8.get("executedCheckoutRunnerSha256") == p8_exec_runner_sha,
             "p8-executed-runner-digest-mismatch")
     require(p8.get("historicalGapAcknowledged") is True, "p8-gap-must-be-acknowledged")
     require(p8.get("backdatedApprovalClaimed") is False, "p8-backdated-approval-forbidden")
@@ -442,12 +480,30 @@ def validate_disposition(
                 "p8-cannot-claim-running-restore")
     require_nonempty_text(p8.get("rationale"), "p8-rationale-required")
     p8_amend = p8.get("signedAmendmentSha256")
+    p8_amend_sig = p8.get("signedAmendmentSignatureSha256")
     if p8_disp == "recovered-signed-amendment":
-        require(isinstance(p8_amend, str) and bool(HEX64_RE.fullmatch(p8_amend))
-                and p8_amend != p8_decision_sha,
-                "p8-signed-amendment-sha256-required")
+        require(
+            isinstance(p8_amend, str)
+            and bool(HEX64_RE.fullmatch(p8_amend))
+            and p8_amend not in (
+                p8_decision_sha,
+                p8_result_sha,
+                P8_DECISION_BOUND_RUNNER_SHA256,
+                p8_exec_runner_sha,
+            ),
+            "p8-signed-amendment-sha256-required",
+        )
+        require(
+            isinstance(p8_amend_sig, str)
+            and bool(HEX64_RE.fullmatch(p8_amend_sig))
+            and p8_amend_sig != p8_decision_sig_sha,
+            "p8-signed-amendment-signature-sha256-required",
+        )
     else:
         require(p8_amend is None, "p8-unexpected-signed-amendment")
+        require(p8_amend_sig is None, "p8-unexpected-signed-amendment-signature")
+
+    noncovering_ac10 = _known_noncovering_ac10_digests()
 
     # AC10 extra images (5 P4 receipt-only + cluster-api-controller)
     images = payload.get("ac10ExtraImages")
@@ -479,6 +535,7 @@ def validate_disposition(
             expected_findings=expected_findings[repo],
             decided_at=decided_at,
             principal=principal,
+            noncovering_digests=noncovering_ac10,
         )
 
         if repo == "rancher/cluster-api-controller":
@@ -510,6 +567,7 @@ def validate_disposition(
         expected_findings=expected_findings["rancher/rancher-webhook"],
         decided_at=decided_at,
         principal=principal,
+        noncovering_digests=noncovering_ac10,
     )
 
     # Fail-closed gate release invariants
@@ -620,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BindingError, AuthorityLineageError) as exc:
         print(f"closeout disposition refused: {exc}", file=sys.stderr)
         return 1
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as exc:
         print(f"closeout disposition refused: invalid-or-unreadable-input ({type(exc).__name__})",
               file=sys.stderr)
         return 1

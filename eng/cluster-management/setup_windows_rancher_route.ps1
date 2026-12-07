@@ -6,7 +6,8 @@ param(
     [string]$Gateway = "192.168.1.30",
     [string]$GuestIp = "10.250.28.2",
     [string]$Fqdn = "rancher.mgmt.hexalith.com",
-    [string]$CaCertPath = ""
+    [string]$CaCertPath = "",
+    [string]$ExpectedCaDerSha256 = "bf897ea213a9f6e25e3267d037b1e7a226a23ee38dbcda417bfac0fd52125c0c"
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,8 +27,14 @@ $filtered += "$GuestIp`t$Fqdn"
 Set-Content -Path $hostsPath -Value $filtered -Encoding ASCII
 
 if ($CaCertPath -and (Test-Path -LiteralPath $CaCertPath)) {
-    Write-Host "[2b/3] Importing Hexalith Private Root CA into LocalMachine\Root..."
-    Import-Certificate -FilePath $CaCertPath -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+    $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2((Resolve-Path -LiteralPath $CaCertPath).Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $actualDerSha256 = ([BitConverter]::ToString($sha.ComputeHash($cert.RawData)) -replace "-", "").ToLowerInvariant()
+    if ($actualDerSha256 -ne $ExpectedCaDerSha256.ToLowerInvariant()) {
+        throw "Refusing to import CA certificate: DER SHA-256 mismatch ($actualDerSha256 != $ExpectedCaDerSha256)"
+    }
+    Write-Host "[2b/3] Importing verified Hexalith Private Root CA into CurrentUser\Root only..."
+    Import-Certificate -FilePath $CaCertPath -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
 }
 
 Write-Host "[3/3] Testing TCP/22 connectivity to $Fqdn ($GuestIp)..."
