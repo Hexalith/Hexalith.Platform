@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Unit tests for rancher_closeout_disposition.py."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from authority_lineage import AuthorityLineageError
+import rancher_closeout_disposition as disp
+from rancher_image_scan_binding import BindingError
+
+
+def completed_disposition(
+    *,
+    principal: str = disp.DEFAULT_PRINCIPAL,
+    pinned_fp: str = disp.DEFAULT_PINNED_FP,
+) -> dict:
+    payload = disp.build_template(principal=principal, pinned_fp=pinned_fp)
+    payload["decisionId"] = "s428-closeout-disposition-20261208"
+    payload["decidedAtUtc"] = "2026-12-08T10:00:00Z"
+
+    p2 = payload["p2LaunchDiscrepancy"]
+    p2["disposition"] = "credit-with-later-verified-final-state"
+    p2["rationale"] = (
+        "Launch occurred 29 minutes before the final decision window; "
+        "seed ISO matches the later signed render and final P2 verification passed."
+    )
+    p2["successorProofRequired"] = [
+        "Final P2 verification receipt 263370dd and signed dec-7 access captures"
+    ]
+
+    p8 = payload["p8RunnerDiscrepancy"]
+    p8["disposition"] = "credit-backup-and-archive-check-only-require-running-restore"
+    p8["rationale"] = (
+        "Runner bytes were edited after attempt start; credit immutable S3 backup "
+        "and archive check only while requiring a fresh running isolated restore."
+    )
+
+    for item in payload["ac10ExtraImages"]:
+        item["historical"]["omissionImpact"] = (
+            "Image entered management install before signed pre-use disposition; "
+            "content-to-scan binding was verified offline after install."
+        )
+        fwd = item["forward"]
+        fwd["scannerImageDigest"] = (
+            "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+        )
+        fwd["vulnerabilityDbUpdatedAtUtc"] = "2026-12-06T07:04:57Z"
+        fwd["provenanceBasis"] = "Verified Docker-save archive config and ordered layers match public amd64 manifest"
+        fwd["expiresAtUtc"] = "2027-03-08T10:00:00Z"
+        if item["repository"] == "rancher/cluster-api-controller":
+            fwd["action"] = "retain-with-accepted-residual-risk"
+            fwd["mitigation"] = "Isolated airgap management VM with zero public ingress; schedule patch in Epic 9."
+            fwd["runtimeManifestResolution"] = "accepted-at-config-and-layer-level"
+        else:
+            fwd["action"] = "retain-with-equivalent-provenance"
+            fwd["mitigation"] = "Zero critical/high findings; pinned airgap image on private management VM."
+
+    wh = payload["p6WorkloadWebhookDisposition"]
+    wh["historical"]["omissionImpact"] = (
+        "Workload webhook OCI index was not bound to P4 scan prior to import; exact index verified offline."
+    )
+    wh["forward"]["action"] = "retain-with-equivalent-provenance"
+    wh["forward"]["scannerImageDigest"] = (
+        "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+    )
+    wh["forward"]["vulnerabilityDbUpdatedAtUtc"] = "2026-12-06T07:04:57Z"
+    wh["forward"]["provenanceBasis"] = "Exact OCI index maps to P4 scanned amd64 image with zero findings."
+    wh["forward"]["mitigation"] = "Pinned private Rancher management; no public ingress."
+    wh["forward"]["expiresAtUtc"] = "2027-03-08T10:00:00Z"
+    return payload
+
+
+def ssh_sign_temp(payload: dict, td: Path, namespace: str) -> tuple[Path, Path, str]:
+    td.mkdir(parents=True, exist_ok=True)
+    key_path = td / "id_ed25519"
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key_path)],
+        stdin=subprocess.DEVNULL,
+        check=True,
+    )
+    fp = (
+        subprocess.check_output(["ssh-keygen", "-lf", str(key_path.with_suffix(".pub"))])
+        .decode("ascii")
+        .split()[1]
+    )
+    data = copy.deepcopy(payload)
+    data["pinnedKeyFingerprint"] = fp
+    in_file = td / "disposition.json"
+    in_file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    subprocess.run(
+        [
+            "ssh-keygen",
+            "-q",
+            "-Y",
+            "sign",
+            "-f",
+            str(key_path),
+            "-n",
+            namespace,
+            str(in_file),
+        ],
+        stdin=subprocess.DEVNULL,
+        check=True,
+    )
+    return in_file, in_file.with_suffix(".json.sig"), fp
+
+
+class CloseoutDispositionTests(unittest.TestCase):
+    def test_template_binds_six_extra_images_and_p6_webhook_and_rejects_placeholders(self) -> None:
+        tpl = disp.build_template()
+        self.assertEqual(len(tpl["ac10ExtraImages"]), 6)
+        self.assertIn("p6WorkloadWebhookDisposition", tpl)
+        self.assertEqual(
+            tpl["p6WorkloadWebhookDisposition"]["observed"],
+            "rancher/rancher-webhook@sha256:260378e718254ce96f2f7cf288bd8a3ccebbaac40836a6be50c0e8f8d264ba02",
+        )
+        with self.assertRaisesRegex(BindingError, "unresolved-placeholder"):
+            disp.validate_disposition(tpl)
+
+    def test_completed_disposition_validates_and_verifies_signature_without_monkeypatching(self) -> None:
+        summary = disp.validate_disposition(completed_disposition())
+        self.assertEqual(summary["status"], "valid-disposition-schema-and-bindings")
+        self.assertEqual(summary["ac10ImageCount"], 6)
+        self.assertEqual(summary["p6WorkloadWebhookAction"], "retain-with-equivalent-provenance")
+        self.assertEqual(summary["releasesGranted"], [])
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            alt_principal = "test-admin@example.com"
+            in_file, sig_file, fp = ssh_sign_temp(
+                completed_disposition(principal=alt_principal), td / "good", disp.NAMESPACE
+            )
+            verified = disp.verify_signed_disposition(
+                in_file, sig_file, principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(verified["status"], "verified-signed-disposition")
+            self.assertEqual(verified["verifiedSignerFingerprint"], fp)
+            self.assertEqual(verified["signatureSha256"], hashlib.sha256(sig_file.read_bytes()).hexdigest())
+
+            # CRLF signature file hashes raw bytes, not newline-normalized text
+            crlf_sig = td / "good/disposition.crlf.sig"
+            crlf_bytes = sig_file.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            crlf_sig.write_bytes(crlf_bytes)
+            verified_crlf = disp.verify_signed_disposition(
+                in_file, crlf_sig, principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(verified_crlf["signatureSha256"], hashlib.sha256(crlf_bytes).hexdigest())
+
+            # Wrong namespace fails closed
+            bad_in, bad_sig, bad_fp = ssh_sign_temp(
+                completed_disposition(principal=alt_principal), td / "wrong_ns", "wrong-ns"
+            )
+            with self.assertRaises(AuthorityLineageError):
+                disp.verify_signed_disposition(
+                    bad_in, bad_sig, principal=alt_principal, pinned_fp=bad_fp
+                )
+
+    def test_refuses_tampered_findings_and_future_vuln_db_timestamp(self) -> None:
+        base = completed_disposition()
+
+        # Zeroing cluster-api-controller high finding to bypass risk acceptance fails closed
+        bad_findings = copy.deepcopy(base)
+        for item in bad_findings["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["findings"]["high"] = 0
+                item["forward"]["action"] = "retain-with-equivalent-provenance"
+        with self.assertRaisesRegex(BindingError, "ac10-findings-mismatch:rancher/cluster-api-controller"):
+            disp.validate_disposition(bad_findings)
+
+        # Tampering a P4 image's findings fails closed
+        bad_p4_findings = copy.deepcopy(base)
+        bad_p4_findings["ac10ExtraImages"][1]["forward"]["findings"]["medium"] = 2
+        with self.assertRaisesRegex(BindingError, "ac10-findings-mismatch"):
+            disp.validate_disposition(bad_p4_findings)
+
+        # Future vulnerabilityDbUpdatedAtUtc fails closed
+        bad_future_db = copy.deepcopy(base)
+        bad_future_db["ac10ExtraImages"][0]["forward"]["vulnerabilityDbUpdatedAtUtc"] = "2026-12-08T10:00:01Z"
+        with self.assertRaisesRegex(BindingError, "ac10-vuln-db-time-in-future"):
+            disp.validate_disposition(bad_future_db)
+
+    def test_p6_workload_webhook_disposition_binding_and_refusals(self) -> None:
+        base = completed_disposition()
+
+        bad_missing = copy.deepcopy(base)
+        del bad_missing["p6WorkloadWebhookDisposition"]
+        with self.assertRaisesRegex(BindingError, "missing-p6-workload-webhook-disposition"):
+            disp.validate_disposition(bad_missing)
+
+        bad_obs = copy.deepcopy(base)
+        bad_obs["p6WorkloadWebhookDisposition"]["observed"] = "rancher/rancher-webhook@sha256:" + "0" * 64
+        with self.assertRaisesRegex(BindingError, "p6-workload-webhook-mismatch:observed"):
+            disp.validate_disposition(bad_obs)
+
+        bad_wh_findings = copy.deepcopy(base)
+        bad_wh_findings["p6WorkloadWebhookDisposition"]["forward"]["findings"]["low"] = 1
+        with self.assertRaisesRegex(BindingError, "ac10-findings-mismatch:p6-workload-webhook"):
+            disp.validate_disposition(bad_wh_findings)
+
+        bad_wh_db = copy.deepcopy(base)
+        bad_wh_db["p6WorkloadWebhookDisposition"]["forward"]["vulnerabilityDbUpdatedAtUtc"] = "2026-12-09T00:00:00Z"
+        with self.assertRaisesRegex(BindingError, "ac10-vuln-db-time-in-future:p6-workload-webhook"):
+            disp.validate_disposition(bad_wh_db)
+
+    def test_branch_consistency_for_p2_p8_and_capi(self) -> None:
+        base = completed_disposition()
+
+        # P8 full rerun must set creditsArchiveVerificationOnly=False
+        p8_rerun_bad = copy.deepcopy(base)
+        p8_rerun_bad["p8RunnerDiscrepancy"]["disposition"] = "require-full-p8-rerun"
+        p8_rerun_bad["p8RunnerDiscrepancy"]["creditsArchiveVerificationOnly"] = True
+        with self.assertRaisesRegex(BindingError, "p8-full-rerun-cannot-credit-archive-verification"):
+            disp.validate_disposition(p8_rerun_bad)
+
+        p8_rerun_ok = copy.deepcopy(p8_rerun_bad)
+        p8_rerun_ok["p8RunnerDiscrepancy"]["creditsArchiveVerificationOnly"] = False
+        self.assertEqual(disp.validate_disposition(p8_rerun_ok)["p8Disposition"], "require-full-p8-rerun")
+
+        # P2 recovered-contemporaneous-signature refuses reconstructed earlier AND committed post-launch P2 decision/sig
+        p2_rec = copy.deepcopy(base)
+        p2_rec["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = (
+            disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256
+        )
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+            disp.validate_disposition(p2_rec)
+
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = p2_rec["p2LaunchDiscrepancy"]["p2DecisionSha256"]
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+            disp.validate_disposition(p2_rec)
+
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = "2" * 64
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = disp.file_sha256(
+            disp.P2_DIR / "decision.json.sig"
+        )
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-signature-sha256-required"):
+            disp.validate_disposition(p2_rec)
+
+        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
+        p2_rec["p2LaunchDiscrepancy"]["successorProofRequired"] = []
+        self.assertEqual(
+            disp.validate_disposition(p2_rec)["p2Disposition"],
+            "recovered-contemporaneous-signature",
+        )
+
+        # P8 recovered-signed-amendment refuses committed P8 decision digest
+        p8_amend = copy.deepcopy(base)
+        p8_amend["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"]
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+            disp.validate_disposition(p8_amend)
+
+        # P2 require-remediation-before-closeout refuses empty successorProofRequired
+        p2_rem = copy.deepcopy(base)
+        p2_rem["p2LaunchDiscrepancy"]["disposition"] = "require-remediation-before-closeout"
+        p2_rem["p2LaunchDiscrepancy"]["successorProofRequired"] = []
+        with self.assertRaisesRegex(BindingError, "p2-remediation-requires-successor-proof"):
+            disp.validate_disposition(p2_rem)
+
+        # CAPI resolved-via-runtime-manifest requires resolvedRuntimeManifestDigest
+        capi_res = copy.deepcopy(base)
+        for item in capi_res["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["runtimeManifestResolution"] = "resolved-via-runtime-manifest"
+                item["forward"]["resolvedRuntimeManifestDigest"] = None
+        with self.assertRaisesRegex(BindingError, "capi-resolved-runtime-manifest-digest-required"):
+            disp.validate_disposition(capi_res)
+
+        for item in capi_res["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["resolvedRuntimeManifestDigest"] = "sha256:" + "a" * 64
+        self.assertEqual(disp.validate_disposition(capi_res)["ac10ImageCount"], 6)
+
+        # CAPI contradictory action vs runtimeManifestResolution fails closed
+        capi_contra = copy.deepcopy(base)
+        for item in capi_contra["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["action"] = "replace-before-closeout"
+                item["forward"]["runtimeManifestResolution"] = "accepted-at-config-and-layer-level"
+        with self.assertRaisesRegex(BindingError, "capi-action-and-resolution-contradiction"):
+            disp.validate_disposition(capi_contra)
+
+    def test_refuses_backdated_and_gate_releases(self) -> None:
+        base = completed_disposition()
+        bad_p2 = copy.deepcopy(base)
+        bad_p2["p2LaunchDiscrepancy"]["backdatedApprovalClaimed"] = True
+        with self.assertRaisesRegex(BindingError, "p2-backdated-approval-forbidden"):
+            disp.validate_disposition(bad_p2)
+
+        # Boolean schemaVersion=True refused
+        bad_bool_ver = copy.deepcopy(base)
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            disp.validate_disposition(bad_bool_ver)
+
+        # Backdated decidedAtUtc prior to historical P8 completion refused
+        bad_early_ts = copy.deepcopy(base)
+        bad_early_ts["decidedAtUtc"] = "2026-12-06T08:00:00Z"
+        with self.assertRaisesRegex(BindingError, "decided-at-before-historical-execution"):
+            disp.validate_disposition(bad_early_ts)
+
+        for gate in (
+            "liveOperations",
+            "story428Acceptance",
+            "restoredManagerReconnection",
+            "staging414",
+            "g1",
+        ):
+            bad = completed_disposition()
+            bad["releases"][gate] = True
+            with self.assertRaisesRegex(BindingError, f"disposition-cannot-release:{gate}"):
+                disp.validate_disposition(bad)
+
+    def test_cli_template_enforces_outside_repo_no_symlink_and_0600_mode(self) -> None:
+        # Refuses path inside REPO_ROOT
+        inside_repo = disp.REPO_ROOT / "should-never-write-disposition.json"
+        self.assertEqual(disp.main(["template", "--output", str(inside_repo)]), 1)
+        self.assertFalse(inside_repo.exists())
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            out = td / "tpl.json"
+            self.assertEqual(disp.main(["template", "--output", str(out)]), 0)
+            self.assertTrue(out.is_file())
+            self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o600)
+            # Refuses overwriting existing output
+            self.assertEqual(disp.main(["template", "--output", str(out)]), 1)
+            # Refuses symlink target/parent
+            sym_dir = td / "symdir"
+            sym_dir.symlink_to(td)
+            self.assertEqual(disp.main(["template", "--output", str(sym_dir / "x.json")]), 1)
+            # Refuses checking unfinished template
+            self.assertEqual(disp.main(["check", "--input", str(out)]), 1)
+            # Completed disposition passes CLI check
+            done = td / "done.json"
+            done.write_text(json.dumps(completed_disposition(), indent=2) + "\n", encoding="utf-8")
+            self.assertEqual(disp.main(["check", "--input", str(done)]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

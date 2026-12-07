@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""Unit tests for rancher_successor_qualification.py."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from authority_lineage import AuthorityLineageError, DEFAULT_NAMESPACE as LEDGER_NS, canonical_bytes
+from rancher_image_scan_binding import BindingError
+import rancher_successor_qualification as sq
+
+
+HEX_A = "a" * 64
+HEX_B = "b" * 64
+HEX_C = "c" * 64
+HEX_D = "d" * 64
+HEX_E = "e" * 64
+HEX_F = "f" * 64
+HEX_1 = "1" * 64
+HEX_2 = "2" * 64
+HEX_3 = "3" * 64
+HEX_4 = "4" * 64
+HEX_5 = "5" * 64
+HEX_6 = "6" * 64
+HEX_7 = "7" * 64
+
+
+def completed_restore(
+    *,
+    principal: str = sq.DEFAULT_PRINCIPAL,
+    pinned_fp: str = sq.DEFAULT_PINNED_FP,
+) -> dict:
+    rec = sq.build_restore_template(principal=principal, pinned_fp=pinned_fp)
+    rec["attemptId"] = "s428-running-restore-20261208t120000z"
+    rec["ac10DispositionSha256"] = HEX_A
+    rec["restoreToolsAndCommandDigestsSha256"] = HEX_B
+    rec["window"] = {
+        "beginUtc": "2026-12-08T12:00:00Z",
+        "endUtc": "2026-12-08T16:00:00Z",
+    }
+    rec["completedAtUtc"] = "2026-12-08T13:15:00Z"
+
+    p1 = rec["phase1Fencing"]
+    p1["targetIdentity"] = "rancher-restore-iso-01"
+    p1["receiptSha256"] = HEX_1
+    p1["insideFencePositiveControl"]["target"] = "https://192.0.2.10:6443/readyz"
+
+    p2 = rec["phase2BackupVerification"]
+    p2["independentReaderPrincipal"] = "scw-rancher-restore-reader"
+    p2["receiptSha256"] = HEX_2
+    p2["rancherAppBackup"]["objectVersionId"] = "ver-app-001"
+    p2["rancherAppBackup"]["ciphertextSha256"] = HEX_B
+    p2["nativeK3sBackup"]["objectVersionId"] = "ver-k3s-001"
+    p2["nativeK3sBackup"]["ciphertextSha256"] = HEX_C
+
+    p3 = rec["phase3SeparateRunningRestores"]
+    p3["nativeK3sRestore"]["targetIdentity"] = "rancher-restore-iso-k3s-01"
+    p3["nativeK3sRestore"]["receiptSha256"] = HEX_3
+    p3["nativeK3sRestore"]["durationSeconds"] = 18.4
+    p3["cleanRancherAppRestore"]["targetIdentity"] = "rancher-restore-iso-app-01"
+    p3["cleanRancherAppRestore"]["receiptSha256"] = HEX_4
+    p3["cleanRancherAppRestore"]["durationSeconds"] = 94.2
+
+    p4 = rec["phase4AuthorityAndRevocation"]
+    p4["receiptSha256"] = HEX_5
+    p4["lineageVerification"]["headTimestampUtc"] = "2026-12-08T12:30:00Z"
+    p4["lineageVerification"]["signedHeadSha256"] = HEX_D
+    p4["lineageVerification"]["postCutRevocationsApplied"] = ["s428-p8-canary-grant"]
+    p4["isolatedServicePositiveControl"]["serviceSurface"] = "https://192.0.2.20/v3/users"
+    for row in p4["credentialDenials"]:
+        row["serviceSurface"] = "https://192.0.2.20/v3/users"
+        row["pairedPositiveControl"]["serviceSurface"] = "https://192.0.2.20/v3/users"
+    p4["reconciliationDurationSeconds"] = 4.1
+
+    p5 = rec["phase5NativeContinuityAndFinalFence"]
+    p5["receiptSha256"] = HEX_6
+    p5["representativeAuthorizedMaintenanceOperation"] = (
+        "Direct native kubectl annotate/readback on dedicated maintenance canary ConfigMap while Rancher unreachable"
+    )
+    return rec
+
+
+def completed_upgrade(
+    *,
+    principal: str = sq.DEFAULT_PRINCIPAL,
+    pinned_fp: str = sq.DEFAULT_PINNED_FP,
+) -> dict:
+    plan = sq.build_upgrade_template(principal=principal, pinned_fp=pinned_fp)
+    plan["planId"] = "s428-upgrade-plan-20261215"
+    plan["decidedAtUtc"] = "2026-12-15T10:00:00Z"
+    plan["stopAndForwardRecoveryProcedureSha256"] = HEX_7
+    plan["preChangeRecoveryPoints"] = {
+        "rancherAppBackupSha256": HEX_A,
+        "nativeK3sBackupSha256": HEX_B,
+    }
+    t1 = plan["candidateTransitions"][0]
+    t1["osBaseline"] = "Ubuntu Server 24.04.5 LTS amd64 (2026-12-15 patched)"
+    t1["k3sVersion"] = "v1.36.8+k3s1"
+    t1["rancherVersion"] = "v2.16.1"
+    t1["license"] = "Apache-2.0"
+    t1["backupOperatorChartVersion"] = "111.0.1+up12.0.1"
+    t1["backupCrdChartVersion"] = "111.0.1+up12.0.1"
+    t1["helmVersion"] = "v3.22.2"
+    t1["artifactBundleSha256"] = HEX_C
+    t1["renderedManifestsSha256"] = HEX_D
+    t1["realizedImagesLedgerSha256"] = HEX_E
+    t1["commandAndToolDigestsSha256"] = HEX_F
+    t1["hostingSupportVerifiedAtUtc"] = "2026-12-15T06:00:00Z"
+    t1["downstreamImportSupportVerifiedAtUtc"] = "2026-12-15T06:15:00Z"
+    t1["advisoriesVerifiedAtUtc"] = "2026-12-15T06:30:00Z"
+    return plan
+
+
+def make_temp_key(td: Path) -> tuple[Path, str]:
+    td.mkdir(parents=True, exist_ok=True)
+    key_path = td / "id_ed25519"
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key_path)],
+        stdin=subprocess.DEVNULL,
+        check=True,
+    )
+    fp = (
+        subprocess.check_output(["ssh-keygen", "-lf", str(key_path.with_suffix(".pub"))])
+        .decode("ascii")
+        .split()[1]
+    )
+    return key_path, fp
+
+
+def ssh_sign_file(path: Path, key_path: Path, namespace: str) -> Path:
+    subprocess.run(
+        ["ssh-keygen", "-q", "-Y", "sign", "-f", str(key_path), "-n", namespace, str(path)],
+        stdin=subprocess.DEVNULL,
+        check=True,
+    )
+    return path.with_suffix(path.suffix + ".sig")
+
+
+def build_signed_temp_ledger(ledger_dir: Path, key_path: Path, principal: str) -> str:
+    ledger_dir.mkdir(parents=True, exist_ok=True)
+    events = [
+        {
+            "seq": 1,
+            "prevEventSha256": None,
+            "eventType": "genesis-sole-admin",
+            "grantId": "sole-admin-grant",
+            "subject": principal,
+            "scope": "cluster-admin",
+            "deputyAuthorized": False,
+        },
+        {
+            "seq": 2,
+            "prevEventSha256": None,  # filled below
+            "eventType": "grant",
+            "grantId": "s428-p8-canary-grant",
+            "subject": "canary-session",
+            "scope": "read-only",
+            "role": "canary",
+        },
+        {
+            "seq": 3,
+            "prevEventSha256": None,  # filled below
+            "eventType": "revoke",
+            "targetGrantId": "s428-p8-canary-grant",
+        },
+    ]
+    prev_sha = None
+    for ev in events:
+        ev["prevEventSha256"] = prev_sha
+        ev_bytes = canonical_bytes(ev)
+        ev_file = ledger_dir / f"seq-{ev['seq']:04d}.json"
+        ev_file.write_bytes(ev_bytes)
+        ssh_sign_file(ev_file, key_path, LEDGER_NS)
+        prev_sha = hashlib.sha256(ev_bytes).hexdigest()
+
+    head_obj = {"headSeq": 3, "headEventSha256": prev_sha}
+    head_bytes = canonical_bytes(head_obj)
+    head_file = ledger_dir / "head.json"
+    head_file.write_bytes(head_bytes)
+    ssh_sign_file(head_file, key_path, LEDGER_NS)
+    return hashlib.sha256(head_bytes).hexdigest()
+
+
+class SuccessorQualificationTests(unittest.TestCase):
+    def test_restore_template_binds_signed_baseline_and_completed_validates(self) -> None:
+        tpl = sq.build_restore_template()
+        self.assertEqual(tpl["sourceTuple"]["rancherVersion"], "v2.16.0")
+        self.assertEqual(tpl["sourceTuple"]["k3sVersion"], "v1.36.7+k3s1")
+        with self.assertRaisesRegex(BindingError, "unresolved-placeholder"):
+            sq.validate_restore_qualification(tpl)
+
+        ok = sq.validate_restore_qualification(completed_restore())
+        self.assertEqual(ok["status"], "valid-running-restore-qualification")
+        self.assertTrue(ok["targetRemainsDisconnected"])
+        self.assertFalse(ok["authorityLedgerReplayed"])
+        self.assertEqual(ok["releasesGranted"], [])
+
+    def test_restore_refuses_inf_duration_missing_controls_and_same_target_id(self) -> None:
+        base = completed_restore()
+
+        bad_inf = copy.deepcopy(base)
+        bad_inf["phase3SeparateRunningRestores"]["nativeK3sRestore"]["durationSeconds"] = float("inf")
+        with self.assertRaisesRegex(BindingError, "invalid-native-restore-duration"):
+            sq.validate_restore_qualification(bad_inf)
+
+        bad_same_target = copy.deepcopy(base)
+        bad_same_target["phase3SeparateRunningRestores"]["cleanRancherAppRestore"]["targetIdentity"] = (
+            bad_same_target["phase3SeparateRunningRestores"]["nativeK3sRestore"]["targetIdentity"]
+        )
+        with self.assertRaisesRegex(BindingError, "restore-paths-must-use-distinct-target-identities"):
+            sq.validate_restore_qualification(bad_same_target)
+
+        bad_tokens = copy.deepcopy(base)
+        bad_tokens["phase3SeparateRunningRestores"]["cleanRancherAppRestore"]["revivedUserLocalTokenCount"] = 1
+        with self.assertRaisesRegex(BindingError, "restored-revived-local-tokens-must-be-zero"):
+            sq.validate_restore_qualification(bad_tokens)
+
+        bad_tokens_bool = copy.deepcopy(base)
+        bad_tokens_bool["phase3SeparateRunningRestores"]["cleanRancherAppRestore"]["revivedUserLocalTokenCount"] = False
+        with self.assertRaisesRegex(BindingError, "restored-revived-local-tokens-must-be-zero"):
+            sq.validate_restore_qualification(bad_tokens_bool)
+
+        bad_kc = copy.deepcopy(base)
+        bad_kc["phase3SeparateRunningRestores"]["cleanRancherAppRestore"]["keycloakOidcSoleAdminVerified"] = False
+        with self.assertRaisesRegex(BindingError, "restored-keycloak-sole-admin-required"):
+            sq.validate_restore_qualification(bad_kc)
+
+        bad_k3s_key = copy.deepcopy(base)
+        bad_k3s_key["phase2BackupVerification"]["nativeK3sBackup"]["encryptionKeyCustodySeparate"] = False
+        with self.assertRaisesRegex(BindingError, "k3s-backup-separate-key-custody-required"):
+            sq.validate_restore_qualification(bad_k3s_key)
+
+        bad_k3s_os = copy.deepcopy(base)
+        bad_k3s_os["phase2BackupVerification"]["nativeK3sBackup"]["osAndDiskRecoveryMaterialsVerified"] = False
+        with self.assertRaisesRegex(BindingError, "k3s-os-and-disk-recovery-materials-required"):
+            sq.validate_restore_qualification(bad_k3s_os)
+
+        bad_pos_principal = copy.deepcopy(base)
+        bad_pos_principal["phase4AuthorityAndRevocation"]["isolatedServicePositiveControl"]["principal"] = "other@example.com"
+        with self.assertRaisesRegex(BindingError, "phase4-positive-principal-mismatch"):
+            sq.validate_restore_qualification(bad_pos_principal)
+
+        # Boolean schemaVersion=True and lineage backupCutSeq=True refused
+        bad_bool_ver = copy.deepcopy(base)
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            sq.validate_restore_qualification(bad_bool_ver)
+
+        bad_bool_cut = copy.deepcopy(base)
+        bad_bool_cut["phase2BackupVerification"]["rancherAppBackup"]["backupCutSeq"] = 1
+        bad_bool_cut["phase2BackupVerification"]["nativeK3sBackup"]["backupCutSeq"] = 1
+        bad_bool_cut["phase4AuthorityAndRevocation"]["lineageVerification"]["backupCutSeq"] = True
+        with self.assertRaisesRegex(BindingError, "lineage-backup-cut-mismatch"):
+            sq.validate_restore_qualification(bad_bool_cut)
+
+        # Stale/future lineage headTimestampUtc refused
+        bad_stale_head = copy.deepcopy(base)
+        bad_stale_head["phase4AuthorityAndRevocation"]["lineageVerification"]["headTimestampUtc"] = "2026-12-07T13:14:59Z"
+        with self.assertRaisesRegex(BindingError, "lineage-head-stale-or-future"):
+            sq.validate_restore_qualification(bad_stale_head)
+
+        # Identical dual backup ciphertexts or mismatched backupCutSeq refused
+        bad_same_cipher = copy.deepcopy(base)
+        bad_same_cipher["phase2BackupVerification"]["nativeK3sBackup"]["ciphertextSha256"] = (
+            bad_same_cipher["phase2BackupVerification"]["rancherAppBackup"]["ciphertextSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "dual-backup-ciphertexts-must-be-distinct"):
+            sq.validate_restore_qualification(bad_same_cipher)
+
+        bad_cut_mismatch = copy.deepcopy(base)
+        bad_cut_mismatch["phase2BackupVerification"]["nativeK3sBackup"]["backupCutSeq"] = 1
+        with self.assertRaisesRegex(BindingError, "dual-backup-cut-seq-mismatch"):
+            sq.validate_restore_qualification(bad_cut_mismatch)
+
+        # Reused phase receiptSha256 refused
+        bad_dup_receipt = copy.deepcopy(base)
+        bad_dup_receipt["phase5NativeContinuityAndFinalFence"]["receiptSha256"] = (
+            bad_dup_receipt["phase1Fencing"]["receiptSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "phase-receipts-must-be-distinct"):
+            sq.validate_restore_qualification(bad_dup_receipt)
+
+        # Mismatched paired positive control serviceSurface on credential denial refused
+        bad_paired_surface = copy.deepcopy(base)
+        bad_paired_surface["phase4AuthorityAndRevocation"]["credentialDenials"][0]["pairedPositiveControl"]["serviceSurface"] = (
+            "https://192.0.2.20/v3/other"
+        )
+        with self.assertRaisesRegex(BindingError, "paired-positive-service-surface-mismatch"):
+            sq.validate_restore_qualification(bad_paired_surface)
+
+    def test_restore_replays_real_signed_authority_ledger_and_rejects_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            alt_principal = "admin-replay@example.com"
+            key_path, fp = make_temp_key(td / "keys")
+            ledger_dir = td / "ledger"
+            head_sha = build_signed_temp_ledger(ledger_dir, key_path, alt_principal)
+
+            rec = completed_restore(principal=alt_principal, pinned_fp=fp)
+            rec["phase4AuthorityAndRevocation"]["lineageVerification"]["signedHeadSha256"] = head_sha
+            rec_file = td / "restore.json"
+            rec_file.write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
+            sig_file = ssh_sign_file(rec_file, key_path, sq.RESTORE_NAMESPACE)
+
+            verified = sq.verify_signed(
+                rec_file,
+                sig_file,
+                kind="restore",
+                principal=alt_principal,
+                pinned_fp=fp,
+                ledger_dir=ledger_dir,
+            )
+            self.assertEqual(verified["status"], "verified-signed-running-restore-qualification")
+            self.assertTrue(verified["authorityLedgerReplayed"])
+
+            # Mismatched post-cut revocation list fails closed against ledger replay
+            bad_rec = copy.deepcopy(rec)
+            bad_rec["phase4AuthorityAndRevocation"]["lineageVerification"]["postCutRevocationsApplied"] = ["wrong-grant"]
+            with self.assertRaisesRegex(BindingError, "ledger-replay-post-cut-revocations-mismatch"):
+                sq.validate_restore_qualification(
+                    bad_rec, principal=alt_principal, pinned_fp=fp, ledger_dir=ledger_dir
+                )
+
+    def test_upgrade_enforces_no_future_support_ts_strict_int_order_and_ascending_semver(self) -> None:
+        ok = sq.validate_upgrade_plan(completed_upgrade())
+        self.assertEqual(ok["status"], "valid-successor-upgrade-plan")
+
+        # Future support verification timestamp refused
+        bad_future = completed_upgrade()
+        bad_future["candidateTransitions"][0]["hostingSupportVerifiedAtUtc"] = "2026-12-15T10:05:00Z"
+        with self.assertRaisesRegex(BindingError, "hosting-support-stale-or-future"):
+            sq.validate_upgrade_plan(bad_future)
+
+        # Stale (>24h old) support verification timestamp refused
+        bad_stale = completed_upgrade()
+        bad_stale["candidateTransitions"][0]["downstreamImportSupportVerifiedAtUtc"] = "2026-12-14T09:59:59Z"
+        with self.assertRaisesRegex(BindingError, "import-support-stale-or-future"):
+            sq.validate_upgrade_plan(bad_stale)
+
+        # Bool order=True refused
+        bad_bool_order = completed_upgrade()
+        bad_bool_order["candidateTransitions"][0]["order"] = True
+        with self.assertRaisesRegex(BindingError, "transition-order-mismatch"):
+            sq.validate_upgrade_plan(bad_bool_order)
+
+        # Excluded versions (case-insensitive) and downgrades below v2.16.0 refused
+        for bad_ver, err in (
+            ("V2.15.2", "excluded-rancher-version"),
+            ("v2.15.4", "excluded-rancher-version"),
+            ("v2.15.9", "rancher-version-must-ascend"),
+            ("v2.16.0", "rancher-version-must-ascend"),
+        ):
+            bad = completed_upgrade()
+            bad["candidateTransitions"][0]["rancherVersion"] = bad_ver
+            with self.assertRaisesRegex(BindingError, err):
+                sq.validate_upgrade_plan(bad)
+
+        # Missing required artifact digest binding refused
+        bad_digest = completed_upgrade()
+        bad_digest["candidateTransitions"][0]["renderedManifestsSha256"] = "not-hex"
+        with self.assertRaisesRegex(BindingError, "rendered-manifests-sha256-required"):
+            sq.validate_upgrade_plan(bad_digest)
+
+        # Boolean schemaVersion=True refused
+        bad_bool_ver = completed_upgrade()
+        bad_bool_ver["schemaVersion"] = True
+        with self.assertRaisesRegex(BindingError, "unsupported-schema-version"):
+            sq.validate_upgrade_plan(bad_bool_ver)
+
+        # Stale/future advisories verification timestamp refused
+        bad_adv = completed_upgrade()
+        bad_adv["candidateTransitions"][0]["advisoriesVerifiedAtUtc"] = "2026-12-14T09:59:59Z"
+        with self.assertRaisesRegex(BindingError, "advisories-verification-stale-or-future"):
+            sq.validate_upgrade_plan(bad_adv)
+
+        # Missing stop/forward-recovery procedure digest refused
+        bad_stop = completed_upgrade()
+        bad_stop["stopAndForwardRecoveryProcedureSha256"] = "not-a-digest"
+        with self.assertRaisesRegex(BindingError, "invalid-stop-forward-recovery-procedure-sha256"):
+            sq.validate_upgrade_plan(bad_stop)
+
+        # Identical pre-change recovery point digests refused
+        bad_same_rec = completed_upgrade()
+        bad_same_rec["preChangeRecoveryPoints"]["nativeK3sBackupSha256"] = (
+            bad_same_rec["preChangeRecoveryPoints"]["rancherAppBackupSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "pre-change-recovery-points-must-be-distinct"):
+            sq.validate_upgrade_plan(bad_same_rec)
+
+        # Component version downgrades and non-version strings refused
+        for field, val, err in (
+            ("k3sVersion", "v1.36.6+k3s1", "k3s-version-downgrade"),
+            ("k3sVersion", "not-k3s", "invalid-k3s-version"),
+            ("backupOperatorChartVersion", "110.9.0+up11.9.0", "backup-chart-version-downgrade"),
+            ("backupCrdChartVersion", "110.9.0+up11.9.0", "backup-crd-chart-version-downgrade"),
+            ("helmVersion", "v3.22.0", "helm-version-downgrade"),
+            ("helmVersion", "helm-latest", "invalid-helm-version"),
+        ):
+            bad_comp = completed_upgrade()
+            bad_comp["candidateTransitions"][0][field] = val
+            with self.assertRaisesRegex(BindingError, err):
+                sq.validate_upgrade_plan(bad_comp)
+
+    def test_signed_upgrade_and_invalid_kind_refusal(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            alt_principal = "upgrade-admin@example.com"
+            key_path, fp = make_temp_key(td / "keys")
+            u_rec = completed_upgrade(principal=alt_principal, pinned_fp=fp)
+            u_file = td / "upgrade.json"
+            u_file.write_text(json.dumps(u_rec, indent=2) + "\n", encoding="utf-8")
+            u_sig = ssh_sign_file(u_file, key_path, sq.UPGRADE_NAMESPACE)
+
+            res = sq.verify_signed(
+                u_file, u_sig, kind="upgrade", principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(res["status"], "verified-signed-successor-upgrade-plan")
+            self.assertEqual(res["signatureSha256"], hashlib.sha256(u_sig.read_bytes()).hexdigest())
+
+            # CRLF signature file hashes raw bytes, not newline-normalized text
+            crlf_sig = td / "upgrade.crlf.sig"
+            crlf_bytes = u_sig.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            crlf_sig.write_bytes(crlf_bytes)
+            res_crlf = sq.verify_signed(
+                u_file, crlf_sig, kind="upgrade", principal=alt_principal, pinned_fp=fp
+            )
+            self.assertEqual(res_crlf["signatureSha256"], hashlib.sha256(crlf_bytes).hexdigest())
+
+            with self.assertRaisesRegex(BindingError, "invalid-qualification-kind"):
+                sq.verify_signed(u_file, u_sig, kind="invalid", principal=alt_principal, pinned_fp=fp)
+
+            with self.assertRaises(AuthorityLineageError):
+                sq.verify_signed(u_file, u_sig, kind="restore", principal=alt_principal, pinned_fp=fp)
+
+    def test_cli_templates_enforce_outside_repo_no_symlink_and_0600_mode(self) -> None:
+        inside_repo = sq.REPO_ROOT / "should-never-write-successor.json"
+        self.assertEqual(sq.main(["restore-template", "--output", str(inside_repo)]), 1)
+        self.assertEqual(sq.main(["upgrade-template", "--output", str(inside_repo)]), 1)
+        self.assertFalse(inside_repo.exists())
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            r_tpl = td / "r_tpl.json"
+            u_tpl = td / "u_tpl.json"
+            self.assertEqual(sq.main(["restore-template", "--output", str(r_tpl)]), 0)
+            self.assertEqual(sq.main(["upgrade-template", "--output", str(u_tpl)]), 0)
+            self.assertEqual(stat.S_IMODE(r_tpl.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(u_tpl.stat().st_mode), 0o600)
+
+            sym_dir = td / "sym"
+            sym_dir.symlink_to(td)
+            self.assertEqual(sq.main(["restore-template", "--output", str(sym_dir / "x.json")]), 1)
+
+            r_done = td / "r_done.json"
+            u_done = td / "u_done.json"
+            r_done.write_text(json.dumps(completed_restore(), indent=2) + "\n", encoding="utf-8")
+            u_done.write_text(json.dumps(completed_upgrade(), indent=2) + "\n", encoding="utf-8")
+            self.assertEqual(sq.main(["restore-check", "--input", str(r_done)]), 0)
+            self.assertEqual(sq.main(["upgrade-check", "--input", str(u_done)]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
