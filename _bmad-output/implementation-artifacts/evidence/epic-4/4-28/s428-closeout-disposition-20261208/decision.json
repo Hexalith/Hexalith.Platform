@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-closeout-disposition-20261208",
+  "namespace": "hexalith-rancher-closeout-disposition",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "decidedAtUtc": "2026-12-08T09:25:37Z",
+  "procedureSha256": "4657d3af34b87c10640ba8b4c31d09388782d7f6208b42ff54c035fb231585ab",
+  "reconciliationSha256": "78fdd7f51e08eb1c6cdb1d62adbe8f3668444b6534da262460af95f30ec0a195",
+  "p2LaunchDiscrepancy": {
+    "p2DecisionSha256": "838b3f990838781a95b81635a6a663d903918297f6c1ed60072410dcb2bd1b3d",
+    "p2LaunchReceiptSha256": "2d05e380a52169604cd5e32956fdc78d32151cd41041791e67f2c5868bbb5a10",
+    "p2FinalResultSha256": "263370ddb406ef0136b252b437d249247206a5f177841f958a83225f8825eefb",
+    "reconstructedEarlierDecisionSha256": "0d5e0b4f0e90c1cbb9320ad7470f7d92001a6a658361cee049b2fe98b154f61e",
+    "historicalGapAcknowledged": true,
+    "backdatedApprovalClaimed": false,
+    "disposition": "credit-with-later-verified-final-state",
+    "contemporaneousDecisionSha256": null,
+    "contemporaneousSignatureSha256": null,
+    "rationale": "Acknowledge historical gap without backdating: P2 launch-result.json (2026-12-06T12:03:18Z) preceded the committed signed P2 decision window (12:32:54Z-16:32:54Z), and the reconstructed earlier decision (0d5e0b4f...) bound different user-data with no recovered signature bytes. Credit Stage P2 via the later signed P2 decision, matching retained NoCloud seed ISO readback, and verified final P2 VM, firewall, DNS, and private SSH state in result.json (13:54:19Z).",
+    "successorProofRequired": []
+  },
+  "p8RunnerDiscrepancy": {
+    "p8DecisionSha256": "514170262fa15a7ca7b261e365112243ad894b2a01894abd05e66a92c52545dd",
+    "p8ResultSha256": "4d1dcdf97d4ddccfd4783d2833c12fc8c297d54f4843707626484f642abda428",
+    "decisionBoundRunnerSha256": "ba83366943062ba0c1d86b5465ffd8e7aa37ce1e0439f73022ba7908448a5c09",
+    "executedCheckoutRunnerSha256": "0bf7bca45fa761b317ffd77a97d9363ab1ac0ee45b578eb20e1164657cd0911c",
+    "historicalGapAcknowledged": true,
+    "backdatedApprovalClaimed": false,
+    "creditsArchiveVerificationOnly": true,
+    "runningIsolatedRestoreStillRequired": true,
+    "disposition": "credit-backup-and-archive-check-only-require-running-restore",
+    "signedAmendmentSha256": null,
+    "signedAmendmentSignatureSha256": null,
+    "rationale": "Acknowledge historical gap without backdating: passing Stage P8 result.json was executed with post-start edited checkout runner bytes (0bf7bca4...) rather than the decision-bound runner (ba833669...) with no recovered signed amendment. Credit Stage P8 only for off-node immutable Scaleway S3 COMPLIANCE backup creation/readback and fenced docker --network=none archive verification; a fresh signed running isolated K3s and clean Rancher Backup Operator restore remains mandatory under AC7-8."
+  },
+  "ac10ExtraImages": [
+    {
+      "repository": "rancher/cluster-api-controller",
+      "retainedEvidence": "local-report-only",
+      "scannedImage": "rancher/cluster-api-controller@sha256:9338369cbe4c00e2a3765283b153a55b26522b749388b8d6a115885563957fb4",
+      "archiveSha256": "3a082bec921624bad8dfe975c9cb3f193b8776920fc2349c1cce604ffe4bc588",
+      "runtimeImageId": "sha256:1306f147611b11bc794bfaa81cb66711e390bd5f558d08198a1fd33693b99081",
+      "runtimeBinding": "runtime-config-id-only",
+      "sbomSha256": "cde252aec48e60a843f13a8480c0b1f2d66fbed32c9b1882bdf7940be3859229",
+      "scanSha256": "ef4e8a92c527b94228a6decd70387f91c343ec3598b9f7e1275035e28b973ae6",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision, P3 ledger entry, or P4 bundle/receipt entry covered rancher/cluster-api-controller before airgap deployment; runtime was observed by bare config ID (sha256:1306f147...) only, and its local Trivy 0.77.0 scan reports 0 critical, 1 high, 3 medium, 0 low, and 1 unknown findings."
+      },
+      "forward": {
+        "action": "retain-with-accepted-residual-risk",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 1,
+          "medium": 3,
+          "low": 0,
+          "unknown": 1
+        },
+        "provenanceBasis": "Local Docker-save archive config digest (sha256:1306f147...) and all 14 ordered uncompressed layers verified offline against the public linux/amd64 platform manifest and local Trivy 0.77.0 scan subject (sha256:9338369c...); accepted at config-and-layer level for this exact digest only.",
+        "mitigation": "Runs solely inside the private airgap rancher-mgmt VM behind default-DENY host nftables and guest UFW with zero Internet egress, sole-Administrator Keycloak MFA, and no CAPI cluster provisioning enabled; reopen AC10 and replace or upgrade at the next Rancher currency cycle or before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com",
+        "runtimeManifestResolution": "accepted-at-config-and-layer-level",
+        "resolvedRuntimeManifestDigest": null
+      }
+    },
+    {
+      "repository": "rancher/fleet",
+      "retainedEvidence": "p4-receipt-scan-only",
+      "scannedImage": "rancher/fleet@sha256:e79808afc915b5cd6a83a436e0a78c51b155bc202cd5cf23460c8b46ff0fe843",
+      "archiveSha256": "a3daecd861f1e5f457f34540ee87fd3b17f98001bd1dbd2385b2727c4181a7b9",
+      "runtimeImageId": "docker.io/rancher/fleet@sha256:9d5723b52324281dbe3c5fdbbf9e906d4bf7f83d28f86e3dfd0742cf61c1d4b6",
+      "runtimeBinding": "runtime-docker-save-manifest-reproduced",
+      "sbomSha256": "3b6a4f702b5df784af47f10b4c1f12ca7e1c637f6064b7227b18485d14a48263",
+      "scanSha256": "c041155304334bb5587db8f03e9fccce319485bbfc5502acc39d446c0f476a9b",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision or scanner/DB binding covered rancher/fleet before P4 airgap deployment; offline archive-to-scan reconciliation confirmed exact config and ordered uncompressed-layer identity with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings in the P4 receipt-bound Trivy 0.77.0 scan."
+      },
+      "forward": {
+        "action": "retain-with-equivalent-provenance",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unknown": 0
+        },
+        "provenanceBasis": "Exact Docker-save manifest reproduced offline and matched on config and ordered uncompressed layers against the Rancher v2.16.0 linux/amd64 platform manifest and P4 receipt-bound Trivy 0.77.0 SBOM/scan subject (rancher/fleet@sha256:e79808afc915b5cd6a83a436e0a78c51b155bc202cd5cf23460c8b46ff0fe843); zero findings.",
+        "mitigation": "Airgap private management VM with default-DENY host nftables/guest UFW, zero Internet egress, continuous-delivery=false, and sole-Administrator Keycloak MFA; reopen AC10 on any digest or render drift and revalidate before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com"
+      }
+    },
+    {
+      "repository": "rancher/fleet-agent",
+      "retainedEvidence": "p4-receipt-scan-only",
+      "scannedImage": "rancher/fleet-agent@sha256:c1b119219cbdc427f09f52cfb7d2d8503fe2e13dae4f970040b1706a4acc2537",
+      "archiveSha256": "bda48add72d5aff5c60967ad7010238ba6e30627308b9f82fedf5e4a566b35fa",
+      "runtimeImageId": "docker.io/rancher/fleet-agent@sha256:b7af95fec21b94ad2ff88103f744ea7d1cd3ce00dacdd99ecb8b026927684bd8",
+      "runtimeBinding": "runtime-docker-save-manifest-reproduced",
+      "sbomSha256": "346d562192d925f01dd7ea50f338dc0a054c838bf307d5635f0aeb642adf629e",
+      "scanSha256": "1f41c9bc65aac78fb63e00831838734b80f5497650fde6b28c35990df5f45817",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision or scanner/DB binding covered rancher/fleet-agent before P4 airgap deployment; offline archive-to-scan reconciliation confirmed exact config and ordered uncompressed-layer identity with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings in the P4 receipt-bound Trivy 0.77.0 scan."
+      },
+      "forward": {
+        "action": "retain-with-equivalent-provenance",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unknown": 0
+        },
+        "provenanceBasis": "Exact Docker-save manifest reproduced offline and matched on config and ordered uncompressed layers against the Rancher v2.16.0 linux/amd64 platform manifest and P4 receipt-bound Trivy 0.77.0 SBOM/scan subject (rancher/fleet-agent@sha256:c1b119219cbdc427f09f52cfb7d2d8503fe2e13dae4f970040b1706a4acc2537); zero findings.",
+        "mitigation": "Airgap private management VM with default-DENY host nftables/guest UFW, zero Internet egress, continuous-delivery=false, and sole-Administrator Keycloak MFA; reopen AC10 on any digest or render drift and revalidate before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com"
+      }
+    },
+    {
+      "repository": "rancher/rancher-webhook",
+      "retainedEvidence": "p4-receipt-scan-only",
+      "scannedImage": "rancher/rancher-webhook@sha256:12a2fd191cbe9f077e8f0a9f582f3f2929f7d648e8a6a56ec7b0cd61e5f5b2a3",
+      "archiveSha256": "ba123a32356e8ea26573024b4bc0f3de22fdc1c3a52a5b4195ea8c3336da36ca",
+      "runtimeImageId": "docker.io/rancher/rancher-webhook@sha256:c1e242e74c0cd4fd1205fb6b72a6adc636e0a0ed889508f16fe0906689474d71",
+      "runtimeBinding": "runtime-docker-save-manifest-reproduced",
+      "sbomSha256": "7a2504771310949c0bee571ee5b525144305ba41927fe0b84330ba6c8bc7415b",
+      "scanSha256": "f9ec1900617b9da3b965484a81eaf27a8165f9e1b8d5d502adcccf960ebe7952",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision or scanner/DB binding covered rancher/rancher-webhook before P4 airgap deployment; offline archive-to-scan reconciliation confirmed exact config and ordered uncompressed-layer identity with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings in the P4 receipt-bound Trivy 0.77.0 scan."
+      },
+      "forward": {
+        "action": "retain-with-equivalent-provenance",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unknown": 0
+        },
+        "provenanceBasis": "Exact Docker-save manifest reproduced offline and matched on config and ordered uncompressed layers against the Rancher v2.16.0 linux/amd64 platform manifest and P4 receipt-bound Trivy 0.77.0 SBOM/scan subject (rancher/rancher-webhook@sha256:12a2fd191cbe9f077e8f0a9f582f3f2929f7d648e8a6a56ec7b0cd61e5f5b2a3); zero findings.",
+        "mitigation": "Airgap private management VM with default-DENY host nftables/guest UFW, zero Internet egress, continuous-delivery=false, and sole-Administrator Keycloak MFA; reopen AC10 on any digest or render drift and revalidate before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com"
+      }
+    },
+    {
+      "repository": "rancher/system-upgrade-controller",
+      "retainedEvidence": "p4-receipt-scan-only",
+      "scannedImage": "rancher/system-upgrade-controller@sha256:b5666f458b20a13c0c0cebfd34b05d24b6be29f5e0780f52738aa03dc835f3df",
+      "archiveSha256": "496bed34c77b442432b2bfe93bc5ae41cd5beaf5bb4dafbb92771f0d1758d42c",
+      "runtimeImageId": "docker.io/rancher/system-upgrade-controller@sha256:37d8b1e390ec8bd95e5bec0de1c910cb3e08b62432d0f3f866057e9433a54dfb",
+      "runtimeBinding": "runtime-docker-save-manifest-reproduced",
+      "sbomSha256": "0baa8ffe3cadfeaf63372d539d6f07e42f6e86cdc619636ac225b7a697cb4c1d",
+      "scanSha256": "980a2136c4b3f06a9a359f8937f4e60054d02575753186cab0b237d718981b6a",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision or scanner/DB binding covered rancher/system-upgrade-controller before P4 airgap deployment; offline archive-to-scan reconciliation confirmed exact config and ordered uncompressed-layer identity with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings in the P4 receipt-bound Trivy 0.77.0 scan."
+      },
+      "forward": {
+        "action": "retain-with-equivalent-provenance",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unknown": 0
+        },
+        "provenanceBasis": "Exact Docker-save manifest reproduced offline and matched on config and ordered uncompressed layers against the Rancher v2.16.0 linux/amd64 platform manifest and P4 receipt-bound Trivy 0.77.0 SBOM/scan subject (rancher/system-upgrade-controller@sha256:b5666f458b20a13c0c0cebfd34b05d24b6be29f5e0780f52738aa03dc835f3df); zero findings.",
+        "mitigation": "Airgap private management VM with default-DENY host nftables/guest UFW, zero Internet egress, continuous-delivery=false, and sole-Administrator Keycloak MFA; reopen AC10 on any digest or render drift and revalidate before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com"
+      }
+    },
+    {
+      "repository": "rancher/turtles",
+      "retainedEvidence": "p4-receipt-scan-only",
+      "scannedImage": "rancher/turtles@sha256:24bbd9e500fb86f391989e8e23acadd770120e51cb2af121bf414554d483bb06",
+      "archiveSha256": "61f5954042b445310b1d70a95c5e9c9d65df4a2cf7a49cfec9b7b64b5b16182b",
+      "runtimeImageId": "docker.io/rancher/turtles@sha256:c2d56b3b4af9744f75ca64c3dd9394cc114a84ea017c4f9fa633cdb85d20da36",
+      "runtimeBinding": "runtime-docker-save-manifest-reproduced",
+      "sbomSha256": "33b9ef4f850aa5281de34f68ac9f098c4d043119d1128d973df9eab8a2f44571",
+      "scanSha256": "c80a5a7e0ff81c5374c4bc592a774ff9c56d5a012f800722b2a0cc247419d57c",
+      "historical": {
+        "preUseApprovalEstablished": false,
+        "contemporaneousApprovalSha256": null,
+        "contemporaneousApprovalSignatureSha256": null,
+        "omissionImpact": "No pre-use AC10 decision or scanner/DB binding covered rancher/turtles before P4 airgap deployment; offline archive-to-scan reconciliation confirmed exact config and ordered uncompressed-layer identity with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings in the P4 receipt-bound Trivy 0.77.0 scan."
+      },
+      "forward": {
+        "action": "retain-with-equivalent-provenance",
+        "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+        "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+        "findings": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "unknown": 0
+        },
+        "provenanceBasis": "Exact Docker-save manifest reproduced offline and matched on config and ordered uncompressed layers against the Rancher v2.16.0 linux/amd64 platform manifest and P4 receipt-bound Trivy 0.77.0 SBOM/scan subject (rancher/turtles@sha256:24bbd9e500fb86f391989e8e23acadd770120e51cb2af121bf414554d483bb06); zero findings.",
+        "mitigation": "Airgap private management VM with default-DENY host nftables/guest UFW, zero Internet egress, continuous-delivery=false, and sole-Administrator Keycloak MFA; reopen AC10 on any digest or render drift and revalidate before expiry.",
+        "expiresAtUtc": "2027-03-08T00:00:00Z",
+        "owner": "jpiquot@itaneo.com"
+      }
+    }
+  ],
+  "p6WorkloadWebhookDisposition": {
+    "observed": "rancher/rancher-webhook@sha256:260378e718254ce96f2f7cf288bd8a3ccebbaac40836a6be50c0e8f8d264ba02",
+    "retainedScanSubject": "rancher/rancher-webhook@sha256:12a2fd191cbe9f077e8f0a9f582f3f2929f7d648e8a6a56ec7b0cd61e5f5b2a3",
+    "scanBinding": "exact-runtime-index",
+    "approval": "not-established",
+    "historical": {
+      "preUseApprovalEstablished": false,
+      "contemporaneousApprovalSha256": null,
+      "contemporaneousApprovalSignatureSha256": null,
+      "omissionImpact": "No pre-use AC10 decision covered the deployed workload-cluster rancher/rancher-webhook OCI index (sha256:260378e7...) prior to Stage P6 generic import; offline reconciliation verified its raw OCI index bytes select the exact P4 scanned linux/amd64 child (sha256:12a2fd19...) with 0 critical, 0 high, 0 medium, 0 low, and 0 unknown findings."
+    },
+    "forward": {
+      "action": "retain-with-equivalent-provenance",
+      "scannerImageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+      "vulnerabilityDbUpdatedAtUtc": "2026-12-06T07:04:57.280119809Z",
+      "findings": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "unknown": 0
+      },
+      "provenanceBasis": "Raw OCI index bytes verified offline by SHA-256 (sha256:260378e7...) selecting the exact P4 receipt-bound linux/amd64 Trivy 0.77.0 SBOM/scan subject (sha256:12a2fd19...) with zero findings.",
+      "mitigation": "Scoped to imported workload-cluster Rancher admission webhook under sole-Administrator management; reopen AC10 on any digest or render drift and revalidate before expiry.",
+      "expiresAtUtc": "2027-03-08T00:00:00Z",
+      "owner": "jpiquot@itaneo.com"
+    }
+  },
+  "releases": {
+    "liveOperations": false,
+    "story428Acceptance": false,
+    "restoredManagerReconnection": false,
+    "staging414": false,
+    "g1": false
+  }
+}

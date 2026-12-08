@@ -28,6 +28,7 @@ from authority_lineage import (
     verify_detached_signature,
 )
 import evidence
+from rancher_closeout_disposition import verify_signed_disposition
 from rancher_image_scan_binding import BindingError, no_duplicates, require
 
 
@@ -43,6 +44,8 @@ P4_DECISION = EVIDENCE / "s428-stage-p4-install-20261206/decision.json"
 P4_DECISION_SIG = EVIDENCE / "s428-stage-p4-install-20261206/decision.json.sig"
 P8_RESULT = EVIDENCE / "s428-stage-p8-backup-restore-20261206/result.json"
 MGMT_CAPTURE_RESULT = EVIDENCE / "s428-management-inventory-20261206t234610z/result.json"
+CLOSEOUT_DISPOSITION_DECISION = EVIDENCE / "s428-closeout-disposition-20261208/decision.json"
+CLOSEOUT_DISPOSITION_SIG = EVIDENCE / "s428-closeout-disposition-20261208/decision.json.sig"
 
 RESTORE_NAMESPACE = "hexalith-rancher-running-restore"
 UPGRADE_NAMESPACE = "hexalith-rancher-upgrade-plan"
@@ -308,6 +311,13 @@ def _restore_earliest_start_at(
     return max(p8_ts, mgmt_ts)
 
 
+def _verified_committed_ac10_disposition_sha256() -> str | None:
+    if not (CLOSEOUT_DISPOSITION_DECISION.is_file() and CLOSEOUT_DISPOSITION_SIG.is_file()):
+        return None
+    summary = verify_signed_disposition(CLOSEOUT_DISPOSITION_DECISION, CLOSEOUT_DISPOSITION_SIG)
+    return summary["decisionSha256"]
+
+
 def build_restore_template(
     *,
     procedure_path: Path = PROCEDURE,
@@ -316,6 +326,7 @@ def build_restore_template(
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
     baseline = pinned_source_baseline()
+    committed_disp_sha = _verified_committed_ac10_disposition_sha256()
     return {
         "schemaVersion": 1,
         "story": "4.28",
@@ -326,7 +337,7 @@ def build_restore_template(
         "pinnedKeyFingerprint": pinned_fp,
         "procedureSha256": file_sha256(procedure_path),
         "recoveryRunbookSha256": file_sha256(runbook_path),
-        "ac10DispositionSha256": "PENDING-64-HEX-SHA256",
+        "ac10DispositionSha256": committed_disp_sha or "PENDING-64-HEX-SHA256",
         "restoreToolsAndCommandDigestsSha256": "PENDING-64-HEX-SHA256",
         "sourceTuple": baseline,
         "window": {
@@ -760,8 +771,17 @@ def validate_restore_qualification(
         "restore-artifact-and-receipt-digests-must-be-distinct",
     )
     committed_noncovering = _committed_428_noncovering_digests()
-    restore_supplied_digests = (
-        ac10_disp_sha,
+    verified_disp_sha = _verified_committed_ac10_disposition_sha256()
+    ac10_noncovering = (
+        committed_noncovering - {verified_disp_sha}
+        if verified_disp_sha is not None
+        else committed_noncovering
+    )
+    require(
+        ac10_disp_sha not in ac10_noncovering,
+        "restore-digest-reuses-committed-noncovering-evidence",
+    )
+    restore_non_disp_digests = (
         tools_sha,
         app_cipher_sha,
         k3s_cipher_sha,
@@ -769,7 +789,7 @@ def validate_restore_qualification(
         *phase_receipts,
     )
     require(
-        not (set(restore_supplied_digests) & committed_noncovering),
+        not (set(restore_non_disp_digests) & committed_noncovering),
         "restore-digest-reuses-committed-noncovering-evidence",
     )
     require(p5.get("rancherUnreachableDuringNativeCheck") is True,

@@ -31,6 +31,7 @@ from authority_lineage import (
     DEFAULT_PRINCIPAL,
     verify_detached_signature,
 )
+from rancher_closeout_disposition import verify_signed_disposition
 from rancher_image_scan_binding import BindingError, no_duplicates, require
 
 
@@ -58,6 +59,8 @@ LEGACY_UIDS = (
     "41fb8295-bee3-439c-8f9d-7dec999b87ae",
 )
 
+CLOSEOUT_DISPOSITION_FOLDER = "s428-closeout-disposition-20261208"
+
 EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
     "s428-placement-policy-20261206": ("decision.json", "hexalith-placement-policy"),
@@ -73,6 +76,7 @@ EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-rancher-denial-public-20261207t143656z": ("approval.json", "hexalith-rancher-network-denial"),
     "s428-rancher-denial-private-20261207t160037z": ("approval.json", "hexalith-rancher-network-denial"),
     "s428-rancher-admin-20261207t175214z": ("approval.json", "hexalith-rancher-admin-access"),
+    CLOSEOUT_DISPOSITION_FOLDER: ("decision.json", "hexalith-rancher-closeout-disposition"),
 }
 
 # Signed folders whose committed SHA256SUMS ledger includes result.json directly.
@@ -146,6 +150,7 @@ IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     ("s428-rancher-denial-private-20261207t160037z", "entrypointSha256", "eng/cluster-management/rancher_network_denial_capture.py"),
     ("s428-rancher-admin-20261207t175214z", "entrypointSha256", "eng/cluster-management/rancher_admin_access_capture.py"),
     ("s428-rancher-admin-20261207t175214z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
+    (CLOSEOUT_DISPOSITION_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-CLOSEOUT-DISPOSITION.md"),
 )
 
 # Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
@@ -1173,15 +1178,26 @@ def verify_428_signatures_and_ledgers(
         require(declared_ns == expected_ns, f"namespace-mismatch:{folder}")
         require(data.get("story") == "4.28", f"signed-payload-story-mismatch:{folder}")
         if payload_name == "decision.json":
-            expected_live = folder not in OFFLINE_DECISION_FOLDERS
-            require(
-                data.get("decisionId") == folder
-                and data.get("approver") == "Administrator"
-                and data.get("principal") == DEFAULT_PRINCIPAL
-                and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
-                and data.get("liveOperationsAuthorized") is expected_live,
-                f"signed-decision-header-mismatch:{folder}",
-            )
+            if folder == CLOSEOUT_DISPOSITION_FOLDER:
+                releases = _require_dict(data.get("releases"), f"signed-decision-header-mismatch:{folder}")
+                require(
+                    data.get("decisionId") == folder
+                    and data.get("approver") == "Administrator"
+                    and data.get("principal") == DEFAULT_PRINCIPAL
+                    and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
+                    and releases.get("liveOperations") is False,
+                    f"signed-decision-header-mismatch:{folder}",
+                )
+            else:
+                expected_live = folder not in OFFLINE_DECISION_FOLDERS
+                require(
+                    data.get("decisionId") == folder
+                    and data.get("approver") == "Administrator"
+                    and data.get("principal") == DEFAULT_PRINCIPAL
+                    and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
+                    and data.get("liveOperationsAuthorized") is expected_live,
+                    f"signed-decision-header-mismatch:{folder}",
+                )
         elif payload_name == "approval.json":
             require(
                 data.get("attemptId") == f"{folder}-request"
@@ -1507,6 +1523,29 @@ def verify_428_signatures_and_ledgers(
 
     _verify_credited_offline_evidence(evidence_dir)
 
+    disp_dir = evidence_dir / CLOSEOUT_DISPOSITION_FOLDER
+    disp_summary = verify_signed_disposition(
+        disp_dir / "decision.json",
+        disp_dir / "decision.json.sig",
+        procedure_path=repo_root / "eng/cluster-management/RANCHER-CLOSEOUT-DISPOSITION.md",
+        reconciliation_path=evidence_dir / "management-image-archive-reconciliation.json",
+        p2_dir=evidence_dir / "s428-stage-p2-vm-20261206",
+        p4_result_path=evidence_dir / "s428-stage-p4-install-20261206/result.json",
+        p8_dir=evidence_dir / "s428-stage-p8-backup-restore-20261206",
+        p8_runner_path=repo_root / "eng/cluster-management/run_stage_p8_backup_restore.sh",
+        mgmt_capture_result_path=evidence_dir / "s428-management-inventory-20261206t234610z/result.json",
+    )
+    require(
+        disp_summary.get("status") == "verified-signed-disposition"
+        and disp_summary.get("decisionId") == CLOSEOUT_DISPOSITION_FOLDER
+        and disp_summary.get("p2Disposition") == "credit-with-later-verified-final-state"
+        and disp_summary.get("p8Disposition")
+        == "credit-backup-and-archive-check-only-require-running-restore"
+        and disp_summary.get("runningIsolatedRestoreStillRequired") is True
+        and disp_summary.get("releasesGranted") == [],
+        "closeout-disposition-outcome-mismatch",
+    )
+
     return {
         "verifiedSignaturesCount": len(verified_sigs),
         "verifiedSignatures": verified_sigs,
@@ -1515,6 +1554,8 @@ def verify_428_signatures_and_ledgers(
         "workloadKubeSystemUidConsistentAcross": list(UID_RECEIPT_DIRS),
         "p7bLegacyUidsMatch427": True,
         "hop2StorageDigestReproduced": True,
+        "closeoutDispositionVerified": True,
+        "closeoutDispositionId": CLOSEOUT_DISPOSITION_FOLDER,
     }
 
 
@@ -1548,17 +1589,16 @@ def verify_local_markdown_links(docs: tuple[Path, ...] = GOVERNANCE_DOCS, repo_r
 def evaluate_acceptance_gates() -> dict[str, Any]:
     criteria = {
         "AC1-2": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "P2 final verification, P4 CA-verified HTTPS ping, P6 agent",
                 "Allowlisted anonymous 401/403 refusal (s428-rancher-anonymous-20261207t014019z)",
                 "Independent public cellular 5G NXDOMAIN + positive control (s428-rancher-denial-public-20261207t143656z)",
                 "Private non-allowlisted Guest Wi-Fi NXDOMAIN + positive control (s428-rancher-denial-private-20261207t160037z)",
                 "Allowlisted Windows CA trust, live TLSv1.3, fresh Keycloak MFA, 3 API/proxy GETs (s428-rancher-admin-20261207t175214z)",
+                "Signed Administrator historical disposition crediting Stage P2 via signed P2 decision and verified final state without backdating (s428-closeout-disposition-20261208)",
             ],
-            "remaining": [
-                "Signed Administrator historical disposition for P2 launch timestamp/user-data mismatch (rancher_closeout_disposition.py)",
-            ],
+            "remaining": [],
         },
         "AC3,AC5-6": {
             "status": "held",
@@ -1590,11 +1630,11 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "status": "held",
             "verifiedOffline": [
                 "P8 immutable Scaleway S3 COMPLIANCE backups + off-site authority lineage verification",
+                "Signed Administrator historical disposition crediting Stage P8 backup/archive verification only while keeping running isolated restore mandatory (s428-closeout-disposition-20261208)",
                 "Synthetic pinned-binary K3s SQLite restore lab passing (s428-native-sqlite-lab-20261206)",
                 "Pinned successor running-restore contract implemented (rancher_successor_qualification.py)",
             ],
             "remaining": [
-                "Signed Administrator historical disposition for P8 post-start runner edit",
                 "Fresh signed running isolated K3s + clean Rancher Backup Operator restore with bidirectional fencing, off-site lineage reconciliation, HTTP 401/403 denial of stale/revoked credentials, representative native maintenance while Rancher unreachable, and target kept disconnected",
             ],
         },
@@ -1614,9 +1654,9 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "verifiedOffline": [
                 "Signed P3 ledger (14 images) and P4 bundle manifest verified offline",
                 "All 9 management archive manifests, P6 webhook index, and cluster-api-controller config/layers reconciled to scans (management-image-archive-reconciliation.json)",
+                "Signed Administrator historical and forward AC10 disposition for 5 P4 receipt-only images, P6 workload webhook OCI index, and rancher/cluster-api-controller with 90-day expiry 2027-03-08Z (s428-closeout-disposition-20261208)",
             ],
             "remaining": [
-                "Signed Administrator historical and forward AC10 disposition for 5 P4 receipt-only images, P6 workload webhook OCI index, and rancher/cluster-api-controller (rancher_closeout_disposition.py)",
                 "Images not covered by current Pod status (runtime-only images, removed Pods such as rancher/shell, and unrun rendered images)",
                 "Installed OS media and current advisory/support validation for any successor",
             ],

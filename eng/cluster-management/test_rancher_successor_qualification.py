@@ -837,6 +837,29 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "restore-digest-reuses-committed-noncovering-evidence"):
             sq.validate_restore_qualification(bad_restore_receipt)
 
+        # Committed signed AC10 closeout disposition is accepted for ac10DispositionSha256,
+        # pre-populated in build_restore_template, and still forbidden as a receipt/tool digest
+        committed_disp_sha = sq.file_sha256(sq.CLOSEOUT_DISPOSITION_DECISION)
+        committed_disp_sig_sha = sq.file_sha256(sq.CLOSEOUT_DISPOSITION_SIG)
+        self.assertEqual(sq.build_restore_template()["ac10DispositionSha256"], committed_disp_sha)
+
+        ok_with_committed_disp = completed_restore()
+        ok_with_committed_disp["ac10DispositionSha256"] = committed_disp_sha
+        self.assertEqual(
+            sq.validate_restore_qualification(ok_with_committed_disp)["status"],
+            "valid-running-restore-qualification",
+        )
+
+        bad_disp_as_receipt = completed_restore()
+        bad_disp_as_receipt["phase1Fencing"]["receiptSha256"] = committed_disp_sha
+        with self.assertRaisesRegex(BindingError, "restore-digest-reuses-committed-noncovering-evidence"):
+            sq.validate_restore_qualification(bad_disp_as_receipt)
+
+        bad_sig_as_disp = completed_restore()
+        bad_sig_as_disp["ac10DispositionSha256"] = committed_disp_sig_sha
+        with self.assertRaisesRegex(BindingError, "restore-digest-reuses-committed-noncovering-evidence"):
+            sq.validate_restore_qualification(bad_sig_as_disp)
+
         bad_upgrade_plan = completed_upgrade()
         bad_upgrade_plan["stopAndForwardRecoveryProcedureSha256"] = p8_result_sha
         with self.assertRaisesRegex(BindingError, "upgrade-plan-digest-reuses-committed-noncovering-evidence"):

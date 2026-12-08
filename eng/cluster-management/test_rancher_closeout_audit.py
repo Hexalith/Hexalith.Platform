@@ -28,13 +28,24 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertEqual(report["status"], "offline-evidence-verified-holds-retained")
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
-        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 14)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 19)
+        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 15)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 20)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
+        self.assertTrue(report["story428Evidence"]["closeoutDispositionVerified"])
+        self.assertEqual(
+            report["story428Evidence"]["closeoutDispositionId"],
+            audit.CLOSEOUT_DISPOSITION_FOLDER,
+        )
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
 
         readiness = report["readiness"]
+        self.assertEqual(readiness["criteria"]["AC1-2"]["status"], "historical-evidence-verified")
+        self.assertEqual(readiness["criteria"]["AC1-2"]["remaining"], [])
+        self.assertEqual(
+            readiness["openCriteria"],
+            ["AC3,AC5-6", "AC4,AC13", "AC7-8", "AC9", "AC10"],
+        )
         self.assertFalse(readiness["story428ReadyForCloseout"])
         self.assertFalse(readiness["restoredManagerReconnectionReleased"])
         self.assertFalse(readiness["staging414Released"])
@@ -829,6 +840,49 @@ class CloseoutAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "escapes-repo"):
                 audit.verify_local_markdown_links((doc,), repo_root=repo)
 
+    def test_refuses_tampered_closeout_disposition_or_missing_ledger(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            copied = Path(td_str) / "4-28"
+            shutil.copytree(audit.EVIDENCE_428, copied)
+
+            disp_dir = copied / audit.CLOSEOUT_DISPOSITION_FOLDER
+            disp_sums = disp_dir / "SHA256SUMS"
+            orig_sums = disp_sums.read_text(encoding="utf-8")
+
+            # Missing SHA256SUMS on closeout disposition folder fails closed
+            disp_sums.unlink()
+            with self.assertRaisesRegex(
+                BindingError, f"missing-signed-folder-ledger:{audit.CLOSEOUT_DISPOSITION_FOLDER}"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            disp_sums.write_text(orig_sums, encoding="utf-8")
+
+            # Tampered disposition outcome fails closed even if detached signature check is bypassed
+            disp_json = disp_dir / "decision.json"
+            orig_bytes = disp_json.read_bytes()
+            tampered = json.loads(orig_bytes.decode("utf-8"))
+            tampered["p2LaunchDiscrepancy"]["disposition"] = "require-remediation-before-closeout"
+            tampered["p2LaunchDiscrepancy"]["successorProofRequired"] = ["recheck-p2"]
+            tampered_bytes = (json.dumps(tampered, indent=2) + "\n").encode("utf-8")
+            disp_json.write_bytes(tampered_bytes)
+            tampered_sha = hashlib.sha256(tampered_bytes).hexdigest()
+            disp_sums.write_text(
+                "\n".join(
+                    f"{tampered_sha}  decision.json" if ln.endswith("  decision.json") else ln
+                    for ln in orig_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(audit, "verify_detached_signature", return_value=audit.DEFAULT_PINNED_FP),
+                mock.patch(
+                    "rancher_closeout_disposition.verify_detached_signature",
+                    return_value=audit.DEFAULT_PINNED_FP,
+                ),
+            ):
+                with self.assertRaisesRegex(BindingError, "closeout-disposition-outcome-mismatch"):
+                    audit.verify_428_signatures_and_ledgers(copied)
+
     def test_cli_outputs_valid_json_and_summary(self) -> None:
         json_buf = io.StringIO()
         with contextlib.redirect_stdout(json_buf):
@@ -837,7 +891,7 @@ class CloseoutAuditTests(unittest.TestCase):
         parsed = json.loads(json_buf.getvalue())
         self.assertEqual(parsed["story"], "4.28")
         self.assertEqual(parsed["status"], "offline-evidence-verified-holds-retained")
-        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 14)
+        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 15)
         self.assertFalse(parsed["readiness"]["story428ReadyForCloseout"])
 
         summary_buf = io.StringIO()
