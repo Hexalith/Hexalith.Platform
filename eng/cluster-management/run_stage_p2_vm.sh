@@ -213,9 +213,12 @@ remote_sudo "
   done
   ip_fwd=\"\$(sysctl -n net.ipv4.ip_forward)\"
   test \"\$ip_fwd\" = '1' || { echo \"ip_forward=\$ip_fwd (expected 1)\" >&2; exit 1; }
-  mkdir -p /var/lib/libvirt/images
-  mount_src=\"\$(df -P /var/lib/libvirt/images | awk 'NR==2 {print \$1}')\"
-  avail_gib=\"\$(df -BG -P /var/lib/libvirt/images | awk 'NR==2 {gsub(/G/, \"\", \$4); print \$4}')\"
+  storage_probe='/var/lib/libvirt/images'
+  while [[ ! -d \"\$storage_probe\" && \"\$storage_probe\" != '/' ]]; do
+    storage_probe=\"\$(dirname \"\$storage_probe\")\"
+  done
+  mount_src=\"\$(df -P \"\$storage_probe\" | awk 'NR==2 {print \$1}')\"
+  avail_gib=\"\$(df -BG -P \"\$storage_probe\" | awk 'NR==2 {gsub(/G/, \"\", \$4); print \$4}')\"
   echo \"storage_dev=\$mount_src avail_gib=\$avail_gib\"
   test \"\$avail_gib\" -ge 180 || { echo \"Insufficient shared-root free space: \${avail_gib}G < 180G\" >&2; exit 1; }
   test ! -e '$DISK_PATH' || { echo 'Disk already exists: $DISK_PATH' >&2; exit 1; }
@@ -245,6 +248,7 @@ fi
 echo "[stage-p2] Step 5a: Ensuring Ubuntu 24.04.5 LTS ISO is present and SHA-256 verified..."
 remote_sudo "
   export LC_ALL=C
+  mkdir -p /var/lib/libvirt/images
   if [[ ! -f '$ISO_PATH' ]]; then
     echo '[node1] Downloading Ubuntu 24.04.5 LTS live-server ISO...'
     curl -fL --retry 3 -o '${ISO_PATH}.part' '$UBUNTU_ISO_URL'

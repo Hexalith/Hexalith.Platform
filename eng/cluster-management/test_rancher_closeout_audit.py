@@ -409,6 +409,111 @@ class CloseoutAuditTests(unittest.TestCase):
                 audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
             reconciled_file.write_bytes(orig_reconciled)
 
+            # Tampering Dec 7 approval-pinned checkout file, Placement doc, Calico script, or P2 launch-result fails closed
+            for rel_path, expected_err in (
+                (
+                    "eng/cluster-management/rancher_network_denial_capture.py",
+                    "pinned-checkout-input-digest-mismatch:s428-rancher-denial-public-20261207t143656z:entrypointSha256",
+                ),
+                (
+                    "eng/cluster-management/rancher_admin_access_capture.py",
+                    "pinned-checkout-input-digest-mismatch:s428-rancher-admin-20261207t175214z:entrypointSha256",
+                ),
+                (
+                    "eng/cluster-management/RANCHER-CALICO-BASELINE-DECISION.md",
+                    "pinned-checkout-input-digest-mismatch:s428-placement-policy-20261206:calico_baseline_decision_md",
+                ),
+                (
+                    "eng/cluster-management/whisker_dns_timeout.py",
+                    "pinned-checkout-input-digest-mismatch:s428-calico-baseline-20261206:whisker_dns_timeout_py",
+                ),
+            ):
+                p = fake_repo / rel_path
+                orig_p = p.read_bytes()
+                p.write_bytes(orig_p + b"\n# drift\n")
+                with self.assertRaisesRegex(BindingError, expected_err):
+                    audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+                p.write_bytes(orig_p)
+
+            p2_launch = copied / "s428-stage-p2-vm-20261206/launch-result.json"
+            orig_p2_launch = p2_launch.read_bytes()
+            p2_launch.write_bytes(orig_p2_launch + b"\n")
+            with self.assertRaisesRegex(BindingError, "p2-launch-result-digest-mismatch"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p2_launch.write_bytes(orig_p2_launch)
+
+            cal_ev = copied / "s428-native-20261205t072931z/summary.md"
+            orig_cal_ev = cal_ev.read_bytes()
+            cal_ev.write_bytes(orig_cal_ev + b"\n")
+            with self.assertRaisesRegex(BindingError, "calico-evidence-digest-mismatch:4_28_native_summary_md"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            cal_ev.write_bytes(orig_cal_ev)
+
+            # Tampering Stage P8 outcome fields + unsigned SHA256SUMS while keeping status=="passed" fails closed
+            p8_res = copied / "s428-stage-p8-backup-restore-20261206/result.json"
+            p8_sums = copied / "s428-stage-p8-backup-restore-20261206/SHA256SUMS"
+            orig_p8_res = p8_res.read_bytes()
+            orig_p8_sums = p8_sums.read_text(encoding="utf-8")
+            p8_bad = json.loads(orig_p8_res.decode("utf-8"))
+            p8_bad["rancherAppEncryptedBackup"]["s3ImmutableReadback"]["lockMode"] = "GOVERNANCE"
+            p8_bad_bytes = (json.dumps(p8_bad, indent=2) + "\n").encode("utf-8")
+            p8_res.write_bytes(p8_bad_bytes)
+            p8_sums.write_text(
+                "\n".join(
+                    f"{hashlib.sha256(p8_bad_bytes).hexdigest()}  result.json"
+                    if ln.endswith("  result.json")
+                    else ln
+                    for ln in orig_p8_sums.splitlines()
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "p8-outcome-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p8_res.write_bytes(orig_p8_res)
+            p8_sums.write_text(orig_p8_sums, encoding="utf-8")
+
+            # Tampering Stage P7A / P7B / P5 / P6 structured outcomes directly fails _verify_stage_outcomes
+            p7a_res = copied / "s428-stage-p7a-native-cert-20261206/result.json"
+            orig_p7a = p7a_res.read_bytes()
+            p7a_bad = json.loads(orig_p7a.decode("utf-8"))
+            p7a_bad["certificate"]["organizationFieldAbsent"] = False
+            p7a_res.write_bytes((json.dumps(p7a_bad, indent=2) + "\n").encode("utf-8"))
+            signed_map = {
+                folder: json.loads((copied / folder / fname).read_text(encoding="utf-8"))
+                for folder, (fname, _) in audit.EXPECTED_428_SIGNATURES.items()
+            }
+            with self.assertRaisesRegex(BindingError, "p7a-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p7a_res.write_bytes(orig_p7a)
+
+            p7b_res = copied / "s428-stage-p7b-legacy-cleanup-20261206/result.json"
+            orig_p7b = p7b_res.read_bytes()
+            p7b_bad = json.loads(orig_p7b.decode("utf-8"))
+            p7b_bad["danglingGrantReferencesRemaining"] = 1
+            p7b_res.write_bytes((json.dumps(p7b_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p7b-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p7b_res.write_bytes(orig_p7b)
+
+            p5_res = copied / "s428-stage-p5-auth-20261206/result.json"
+            orig_p5 = p5_res.read_bytes()
+            p5_bad = json.loads(orig_p5.decode("utf-8"))
+            p5_bad["localSignInAndRevocation"]["soleAdminInvariant"]["deputyPresent"] = True
+            p5_res.write_bytes((json.dumps(p5_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p5-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p5_res.write_bytes(orig_p5)
+
+            p6_res = copied / "s428-stage-p6-import-20261206/result.json"
+            orig_p6 = p6_res.read_bytes()
+            p6_bad = json.loads(orig_p6.decode("utf-8"))
+            p6_bad["rancherImport"]["continuousDeliveryEnabled"] = True
+            p6_res.write_bytes((json.dumps(p6_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p6-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p6_res.write_bytes(orig_p6)
+
             img_rec = copied / "management-image-archive-reconciliation.json"
             orig_img_rec = img_rec.read_bytes()
             img_bad = json.loads(orig_img_rec.decode("utf-8"))

@@ -78,7 +78,8 @@ def fsha(p):
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
 p7a = json.loads(pathlib.Path("_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json").read_text())
-assert p7a["status"] == "passed", "Stage P7A must pass before signing Stage P7B!"
+if p7a.get("status") != "passed":
+    raise SystemExit("ERROR: Stage P7A must pass before signing Stage P7B!")
 
 now = datetime.datetime.now(datetime.timezone.utc)
 end = now + datetime.timedelta(hours=hours)

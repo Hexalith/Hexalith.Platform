@@ -156,29 +156,41 @@ def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, 
     return findings_by_repo
 
 
+def _committed_428_noncovering_digests(evidence_dir: Path = EVIDENCE) -> frozenset[str]:
+    digests: set[str] = set()
+    if evidence_dir.is_dir():
+        for path in evidence_dir.rglob("*"):
+            if path.is_file():
+                digests.add(file_sha256(path))
+    return frozenset(digests)
+
+
 def _known_noncovering_ac10_digests(
     *,
     p3_dir: Path = P3_DIR,
     p4_dir: Path = P4_DIR,
+    p4_result_path: Path | None = None,
     p6_dir: Path = P6_DIR,
     procedure_path: Path = PROCEDURE,
     reconciliation_path: Path = RECONCILIATION,
+    evidence_dir: Path = EVIDENCE,
     extras: dict[str, dict[str, Any]] | None = None,
 ) -> frozenset[str]:
-    candidates = (
+    candidates = [
         p3_dir / "decision.json",
         p3_dir / "decision.json.sig",
         p3_dir / "artifact-ledger.json",
         p4_dir / "decision.json",
         p4_dir / "decision.json.sig",
-        p4_dir / "result.json",
+        p4_result_path if p4_result_path is not None else (p4_dir / "result.json"),
         p6_dir / "decision.json",
         p6_dir / "decision.json.sig",
         p6_dir / "result.json",
         procedure_path,
         reconciliation_path,
-    )
-    digests = {file_sha256(path) for path in candidates}
+    ]
+    digests = set(_committed_428_noncovering_digests(evidence_dir))
+    digests.update(file_sha256(path) for path in candidates if path.is_file())
     if extras:
         for row in extras.values():
             for field in ("archiveSha256", "sbomSha256", "scanSha256"):
@@ -439,6 +451,8 @@ def validate_disposition(
     expected_findings = load_committed_scan_findings(p4_result_path)
     require(payload.get("reconciliationSha256") == rec_sha, "reconciliation-digest-mismatch")
 
+    committed_noncovering = _committed_428_noncovering_digests()
+
     # P2 historical launch discrepancy
     p2 = payload.get("p2LaunchDiscrepancy")
     require(isinstance(p2, dict), "missing-p2-discrepancy")
@@ -461,7 +475,7 @@ def validate_disposition(
     require_nonempty_text(p2.get("rationale"), "p2-rationale-required")
     p2_contemp_dec = p2.get("contemporaneousDecisionSha256")
     p2_sig = p2.get("contemporaneousSignatureSha256")
-    p2_noncovering = frozenset({
+    p2_noncovering = committed_noncovering | frozenset({
         RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
         p2_decision_sha,
         p2_decision_sig_sha,
@@ -524,7 +538,7 @@ def validate_disposition(
     require_nonempty_text(p8.get("rationale"), "p8-rationale-required")
     p8_amend = p8.get("signedAmendmentSha256")
     p8_amend_sig = p8.get("signedAmendmentSignatureSha256")
-    p8_noncovering = frozenset({
+    p8_noncovering = committed_noncovering | frozenset({
         p8_decision_sha,
         p8_decision_sig_sha,
         p8_result_sha,
@@ -552,6 +566,7 @@ def validate_disposition(
         require(p8_amend_sig is None, "p8-unexpected-signed-amendment-signature")
 
     noncovering_ac10 = _known_noncovering_ac10_digests(
+        p4_result_path=p4_result_path,
         procedure_path=procedure_path,
         reconciliation_path=reconciliation_path,
         extras=extras,

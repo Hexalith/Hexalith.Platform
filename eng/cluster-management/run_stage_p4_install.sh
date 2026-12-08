@@ -254,11 +254,23 @@ OBSERVED_RANCHER_VER="$(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$GUES
 OBSERVED_BACKUP_VER="$(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$GUEST_SSH" 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml /usr/local/bin/helm -n cattle-resources-system list -f "^rancher-backup$" -o json' | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[0]["chart"].removeprefix("rancher-backup-"))')"
 OBSERVED_HELM_VER="$(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$GUEST_SSH" '/usr/local/bin/helm version --short' | cut -d+ -f1)"
 
-python3 - "$DECISION_DIR/result.json" "$TLS_DIR/ca.crt" "$TLS_DIR/tls.crt" "$OBSERVED_K3S_VER" "$OBSERVED_RANCHER_VER" "$OBSERVED_BACKUP_VER" "$OBSERVED_HELM_VER" <<'PY'
+python3 - "$DECISION_DIR/decision.json" "$DECISION_DIR/result.json" "$TLS_DIR/ca.crt" "$TLS_DIR/tls.crt" "$OBSERVED_K3S_VER" "$OBSERVED_RANCHER_VER" "$OBSERVED_BACKUP_VER" "$OBSERVED_HELM_VER" <<'PY'
 import datetime, hashlib, json, pathlib, sys
-out = pathlib.Path(sys.argv[1])
+dec = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+target = dec["target"]
+out = pathlib.Path(sys.argv[2])
 if out.exists():
     raise SystemExit(f"ERROR: Refusing to overwrite existing receipt {out}")
+observed = {
+    "k3sVersion": sys.argv[5],
+    "rancherVersion": sys.argv[6],
+    "backupOperatorChart": sys.argv[7],
+    "helmVersion": sys.argv[8],
+}
+for field, actual in observed.items():
+    expected = target.get(field)
+    if actual != expected:
+        raise SystemExit(f"ERROR: Stage P4 observed {field} drift: got {actual!r}, expected {expected!r}")
 res = {
     "schemaVersion": 1,
     "story": "4.28",
@@ -267,12 +279,12 @@ res = {
     "completedAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "vmName": "rancher-mgmt",
     "fqdn": "rancher.mgmt.hexalith.com",
-    "k3sVersion": sys.argv[4],
-    "rancherVersion": sys.argv[5],
-    "backupOperatorChart": sys.argv[6],
-    "helmVersion": sys.argv[7],
-    "privateCaCrtSha256": hashlib.sha256(pathlib.Path(sys.argv[2]).read_bytes()).hexdigest(),
-    "serverTlsCrtSha256": hashlib.sha256(pathlib.Path(sys.argv[3]).read_bytes()).hexdigest(),
+    "k3sVersion": observed["k3sVersion"],
+    "rancherVersion": observed["rancherVersion"],
+    "backupOperatorChart": observed["backupOperatorChart"],
+    "helmVersion": observed["helmVersion"],
+    "privateCaCrtSha256": hashlib.sha256(pathlib.Path(sys.argv[3]).read_bytes()).hexdigest(),
+    "serverTlsCrtSha256": hashlib.sha256(pathlib.Path(sys.argv[4]).read_bytes()).hexdigest(),
     "httpsPingWithPrivateCa": "pong",
     "independentNativeK3sKubeconfigSavedOutsideGit": True,
     "downstreamClusterCheckedSeparately": True,

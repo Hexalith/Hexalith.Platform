@@ -82,7 +82,10 @@ sign_file() {
 
 # 1. Create and sign private Administrator authority-lineage ledger outside Git (seq 1..3 + head)
 umask 077
-rm -rf "$LEDGER_DIR"
+if [[ -e "$LEDGER_DIR" ]]; then
+  echo "ERROR: Refusing to overwrite existing authority ledger directory ($LEDGER_DIR)." >&2
+  exit 1
+fi
 mkdir -p "$LEDGER_DIR"
 chmod 700 "$LEDGER_DIR"
 
@@ -172,7 +175,8 @@ res = al.verify_and_reconcile_ledger(
     expected_offsite_head_sha256=sys.argv[2],
     backup_cut_seq=2,
 )
-assert res["verified"] and res["postCutRevocationsApplied"] == ["s428-p8-canary-grant"]
+if not (res.get("verified") is True and res.get("postCutRevocationsApplied") == ["s428-p8-canary-grant"]):
+    raise SystemExit(f"ERROR: Signed authority ledger verification failed: {res}")
 print(f"[stage-p8-sign] Signed authority ledger verified (headSeq={res['headSeq']}, headSha256={res['signedHeadSha256']})")
 PY
 

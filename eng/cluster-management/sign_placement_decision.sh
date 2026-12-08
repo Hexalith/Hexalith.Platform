@@ -72,7 +72,8 @@ import datetime, json, pathlib, re, sys
 
 doc_path, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 m = re.search(r"```json\n(.*?)\n```", doc_path.read_text(encoding="utf-8"), re.S)
-assert m, "JSON payload not found in RANCHER-PLACEMENT-DECISION.md"
+if not m:
+    raise SystemExit("ERROR: JSON payload not found in RANCHER-PLACEMENT-DECISION.md")
 data = json.loads(m.group(1))
 data["decidedAtUtc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 out_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

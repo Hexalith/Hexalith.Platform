@@ -24,6 +24,7 @@ import datetime as dt
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import tempfile
 from typing import Any
@@ -32,6 +33,7 @@ DEFAULT_PRINCIPAL = "jpiquot@itaneo.com"
 DEFAULT_PINNED_FP = "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
 DEFAULT_NAMESPACE = "hexalith-rancher-authority-ledger"
 FORBIDDEN_GRANT_TOKENS = ("deputy", "admin", "owner", "superuser")
+SSHSIG_KTYPE_RE = re.compile(r"^[A-Za-z0-9@._-]+$")
 
 
 class AuthorityLineageError(Exception):
@@ -120,6 +122,8 @@ def _extract_sshsig_pubkey(sig_text: str) -> tuple[str, str]:
         ktype = pub_blob[4 : 4 + klen].decode("ascii")
     except UnicodeDecodeError as exc:
         raise AuthorityLineageError("invalid-sshsig-keytype") from exc
+    if not SSHSIG_KTYPE_RE.fullmatch(ktype):
+        raise AuthorityLineageError("invalid-sshsig-keytype")
     pub_line = f"{ktype} {base64.b64encode(pub_blob).decode('ascii')}"
     try:
         proc = subprocess.run(
@@ -132,8 +136,11 @@ def _extract_sshsig_pubkey(sig_text: str) -> tuple[str, str]:
         raise AuthorityLineageError("ssh-keygen-unavailable") from exc
     if proc.returncode != 0:
         raise AuthorityLineageError("invalid-sshsig-pubkey")
-    parts = proc.stdout.decode("ascii", errors="replace").split()
-    if len(parts) < 2:
+    out_lines = [ln for ln in proc.stdout.decode("ascii", errors="replace").splitlines() if ln.strip()]
+    if len(out_lines) != 1:
+        raise AuthorityLineageError("invalid-sshsig-fingerprint-output")
+    parts = out_lines[0].split()
+    if len(parts) < 2 or not parts[1].startswith("SHA256:"):
         raise AuthorityLineageError("invalid-sshsig-fingerprint-output")
     return pub_line, parts[1]
 
@@ -261,6 +268,8 @@ def verify_and_reconcile_ledger(
                 "genesis": True,
             }
         elif ev_type == "grant":
+            if ev.get("deputyAuthorized") not in (None, False):
+                raise AuthorityLineageError("unauthorized-deputy-grant")
             role = ev.get("role")
             if role is not None:
                 if not isinstance(role, str):
@@ -288,6 +297,11 @@ def verify_and_reconcile_ledger(
                 raise AuthorityLineageError("invalid-grant-id")
             if not isinstance(subject, str) or not subject.strip():
                 raise AuthorityLineageError("invalid-grant-subject")
+            bad_subj_tok = _contains_forbidden_token(subject)
+            if bad_subj_tok == "deputy":
+                raise AuthorityLineageError("unauthorized-deputy-grant")
+            if bad_subj_tok is not None:
+                raise AuthorityLineageError(f"unauthorized-privileged-grant-subject:{subject}")
             if gid in revoked_ids:
                 raise AuthorityLineageError(f"reused-revoked-grant-id:{gid}")
             if gid in active_grants:
@@ -375,6 +389,7 @@ def verify_and_reconcile_ledger(
         not info.get("genesis")
         and (
             _contains_forbidden_token(str(info.get("role") or "")) is not None
+            or _contains_forbidden_token(str(info.get("subject") or "")) is not None
             or any(
                 _contains_forbidden_token(str(s)) is not None
                 for s in (info["scope"] if isinstance(info.get("scope"), list) else [info.get("scope", "")])

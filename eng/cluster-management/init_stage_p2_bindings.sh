@@ -4,20 +4,28 @@ set -euo pipefail
 OUT_FILE="${1:-$HOME/.config/hexalith/s428-stage-p2-bindings.json}"
 OUT_DIR="$(dirname "$OUT_FILE")"
 
-# Guard: never allow writing private bindings inside the Git checkout
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-REAL_OUT_DIR="$(mkdir -p "$OUT_DIR" && chmod 700 "$OUT_DIR" && cd "$OUT_DIR" && pwd)"
-case "$REAL_OUT_DIR" in
-  "$REPO_ROOT" | "$REPO_ROOT"/*)
-    echo "ERROR: Refusing to create private Stage P2 bindings inside the Git repository ($REAL_OUT_DIR)." >&2
-    exit 1
-    ;;
-esac
+# Guard: never allow writing private bindings inside the Git checkout or via symlinks
+# Validate BEFORE creating any directory or changing permissions.
+REPO_ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+python3 - "$REPO_ROOT" "$OUT_FILE" <<'PY'
+import pathlib, sys
+repo = pathlib.Path(sys.argv[1]).resolve()
+out_file = pathlib.Path(sys.argv[2]).absolute()
+for part in (out_file, *out_file.parents):
+    if part.is_symlink():
+        raise SystemExit(f"ERROR: Refusing symlink component in Stage P2 bindings path ({part}).")
+resolved = out_file.resolve()
+if resolved == repo or repo in resolved.parents:
+    raise SystemExit(f"ERROR: Refusing to create private Stage P2 bindings inside the Git repository ({resolved}).")
+PY
 
 if [[ -e "$OUT_FILE" ]]; then
   echo "Private bindings file already exists: $OUT_FILE (not overwriting)."
   exit 0
 fi
+
+mkdir -p "$OUT_DIR"
+chmod 700 "$OUT_DIR"
 
 # Auto-detect pinned Administrator SSH public key if available in ssh-agent or ~/.ssh/*.pub
 PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
