@@ -28,8 +28,8 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertEqual(report["status"], "offline-evidence-verified-holds-retained")
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
-        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 17)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 22)
+        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 18)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 23)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
         self.assertTrue(report["story428Evidence"]["closeoutDispositionVerified"])
@@ -47,15 +47,20 @@ class CloseoutAuditTests(unittest.TestCase):
             report["story428Evidence"]["authOutageCloseoutId"],
             audit.AUTH_OUTAGE_CLOSEOUT_FOLDER,
         )
+        self.assertTrue(report["story428Evidence"]["runningRestoreVerified"])
+        self.assertEqual(
+            report["story428Evidence"]["runningRestoreId"],
+            audit.RUNNING_RESTORE_FOLDER,
+        )
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
 
         readiness = report["readiness"]
-        for verified_group in ("AC1-2", "AC3,AC5-6", "AC4,AC13", "AC10", "AC11-12"):
+        for verified_group in ("AC1-2", "AC3,AC5-6", "AC4,AC13", "AC7-8", "AC10", "AC11-12"):
             self.assertEqual(readiness["criteria"][verified_group]["status"], "historical-evidence-verified")
             self.assertEqual(readiness["criteria"][verified_group]["remaining"], [])
         self.assertEqual(
             readiness["openCriteria"],
-            ["AC7-8", "AC9"],
+            ["AC9"],
         )
         self.assertFalse(readiness["story428ReadyForCloseout"])
         self.assertFalse(readiness["restoredManagerReconnectionReleased"])
@@ -938,6 +943,32 @@ class CloseoutAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "auth-outage-ac13-outcome-failed"):
                 audit.verify_428_signatures_and_ledgers(copied)
 
+    def test_refuses_tampered_running_restore_qualification(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            copied = Path(td_str) / "4-28"
+            shutil.copytree(audit.EVIDENCE_428, copied)
+            rdir = copied / audit.RUNNING_RESTORE_FOLDER
+            qpath = rdir / "restore-qualification.json"
+            sums_path = rdir / "SHA256SUMS"
+            orig_q = qpath.read_bytes()
+            orig_sums = sums_path.read_text(encoding="utf-8")
+
+            tampered = json.loads(orig_q.decode("utf-8"))
+            tampered["phase5NativeContinuityAndFinalFence"]["reconnected"] = True
+            tampered_bytes = (json.dumps(tampered, indent=2) + "\n").encode("utf-8")
+            qpath.write_bytes(tampered_bytes)
+            tampered_sha = hashlib.sha256(tampered_bytes).hexdigest()
+            sums_path.write_text(
+                "\n".join(
+                    f"{tampered_sha}  restore-qualification.json" if ln.endswith("  restore-qualification.json") else ln
+                    for ln in orig_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(audit, "verify_detached_signature", return_value=audit.DEFAULT_PINNED_FP):
+                with self.assertRaisesRegex(BindingError, "restored-target-must-stay-disconnected"):
+                    audit.verify_428_signatures_and_ledgers(copied)
+
     def test_cli_outputs_valid_json_and_summary(self) -> None:
         json_buf = io.StringIO()
         with contextlib.redirect_stdout(json_buf):
@@ -946,7 +977,7 @@ class CloseoutAuditTests(unittest.TestCase):
         parsed = json.loads(json_buf.getvalue())
         self.assertEqual(parsed["story"], "4.28")
         self.assertEqual(parsed["status"], "offline-evidence-verified-holds-retained")
-        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 17)
+        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 18)
         self.assertFalse(parsed["readiness"]["story428ReadyForCloseout"])
 
         summary_buf = io.StringIO()

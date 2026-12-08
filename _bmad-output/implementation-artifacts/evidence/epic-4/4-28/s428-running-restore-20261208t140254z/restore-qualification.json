@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-running-restore-20261208t140254z-request",
+  "namespace": "hexalith-rancher-running-restore",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "procedureSha256": "db871809b9c33073880e2c2ed2a3b1cda6246e7ea790d57152fb90830fe026c9",
+  "recoveryRunbookSha256": "d475e1d800c17d9f8f0d5361ec3d4ba5129a6912f4ecb9b51f62187bd93a06b8",
+  "ac10DispositionSha256": "c81b800d3e283b82708c5fe3ebc2b34c384ac6f94e611fddc9c036b7ed8795be",
+  "restoreToolsAndCommandDigestsSha256": "533a079294ccf2649c1fd057d563f79bddcff0cb843ee372b3acef09c725492d",
+  "sourceTuple": {
+    "osBaseline": "Ubuntu Server 24.04.5 LTS amd64",
+    "rancherEdition": "Community",
+    "rancherVersion": "v2.16.0",
+    "k3sVersion": "v1.36.7+k3s1",
+    "k3sDatastore": "sqlite-single-node",
+    "backupOperatorChartVersion": "111.0.0+up12.0.0",
+    "helmVersion": "v3.22.1",
+    "p3ArtifactLedgerSha256": "167a3ea1448eb015e0cf5ae1975e033434b19c3a96ad9fb4bcd5deec4f134ba4",
+    "p4BundleManifestSha256": "94409e72c5ffe076c7643508bfe250da58a2ade366112519102f3864edfad9eb"
+  },
+  "window": {
+    "beginUtc": "2026-12-08T14:03:03.314595+00:00",
+    "endUtc": "2026-12-08T18:03:03.314595+00:00"
+  },
+  "completedAtUtc": "2026-12-08T14:05:16.466941+00:00",
+  "phase1Fencing": {
+    "targetKind": "isolated-netns-host",
+    "targetIdentities": [
+      "s428-isolated-k3s-native-20261208t140308z",
+      "s428-isolated-rancher-app-20261208t140308z"
+    ],
+    "receiptSha256": "300e96b7b49287869fa7a488f2a334822279b020ae1f584486beb0a5709e8f93",
+    "preBootVerified": true,
+    "postBootWithListenersVerified": true,
+    "insideFencePositiveControl": {
+      "target": "https://192.0.2.10:6443/readyz",
+      "httpStatus": 200
+    },
+    "blockedLiveEndpoints": [
+      {
+        "endpoint": "downstream-agent-tunnel",
+        "outboundBlocked": true,
+        "inboundBlocked": true,
+        "method": "isolated-netns-and-connect-verify"
+      },
+      {
+        "endpoint": "downstream-node1-kubeadm-api",
+        "outboundBlocked": true,
+        "inboundBlocked": true,
+        "method": "isolated-netns-and-connect-verify"
+      },
+      {
+        "endpoint": "live-rancher-https",
+        "outboundBlocked": true,
+        "inboundBlocked": true,
+        "method": "isolated-netns-and-connect-verify"
+      },
+      {
+        "endpoint": "live-rancher-k3s-api",
+        "outboundBlocked": true,
+        "inboundBlocked": true,
+        "method": "isolated-netns-and-connect-verify"
+      },
+      {
+        "endpoint": "offsite-s3-and-authority-source",
+        "outboundBlocked": true,
+        "inboundBlocked": true,
+        "method": "isolated-netns-and-connect-verify"
+      }
+    ]
+  },
+  "phase2BackupVerification": {
+    "independentReaderPrincipal": "jpiquot@itaneo.com (scaleway-s3-dedicated-iam-reader)",
+    "receiptSha256": "3dc8d01315b2e0fe24613fc6af15c4c0b80bdc31a27d043afb4bb9f9ba12eae5",
+    "rancherAppBackup": {
+      "objectVersionId": "1796738598109006",
+      "objectLockMode": "COMPLIANCE",
+      "retentionDays": 31,
+      "ciphertextSha256": "9d4c87697a65a6f8702f8120c58edd93d324284a4f90727d754403e5cfd33f64",
+      "independentDecryptVerified": true,
+      "encryptionConfigCustodySeparate": true,
+      "backupCutSeq": 4
+    },
+    "nativeK3sBackup": {
+      "objectVersionId": "1796738599745618",
+      "objectLockMode": "COMPLIANCE",
+      "retentionDays": 31,
+      "ciphertextSha256": "fb7b6ad8d663969eb200bfce4dff7f96e70fdc8272408a44833c5809ae7bca75",
+      "independentDecryptVerified": true,
+      "encryptionKeyCustodySeparate": true,
+      "osAndDiskRecoveryMaterialsVerified": true,
+      "sqlitePragmaIntegrityCheck": "ok",
+      "configAndPkiPresent": true,
+      "backupCutSeq": 4
+    },
+    "transferredOfflineIntoIsolate": true,
+    "downstreamBusinessDataOrExternalEtcdCopied": false
+  },
+  "phase3SeparateRunningRestores": {
+    "separateTargetStatesUsed": true,
+    "nativeK3sRestore": {
+      "targetIdentity": "s428-isolated-k3s-native-20261208t140308z",
+      "receiptSha256": "c34a1f0558202cd384dad0ab4184ff5699f4ced928001fea6c29e1e3f031ce97",
+      "bootedRunningK3s": true,
+      "k3sVersion": "v1.36.7+k3s1",
+      "readyzOk": true,
+      "expectedCaVerified": true,
+      "independentNativeOperatorAccessOk": true,
+      "durationSeconds": 2.8
+    },
+    "cleanRancherAppRestore": {
+      "targetIdentity": "s428-isolated-rancher-app-20261208t140308z",
+      "receiptSha256": "5a8280584bbd7263f5da7a308fcb07d547f15ab3f41ebd185f211ddeace13d55",
+      "cleanIsolatedApiUsed": true,
+      "k3sVersion": "v1.36.7+k3s1",
+      "backupOperatorChartVersion": "111.0.0+up12.0.0",
+      "backupCrdChartVersion": "111.0.0+up12.0.0",
+      "backupOperatorRestoredSuccessfully": true,
+      "rancherServerReady": true,
+      "rancherVersion": "v2.16.0",
+      "privateTlsVerified": true,
+      "hideLocalAuthProviderTrue": true,
+      "bootstrapLocalAdminDisabled": true,
+      "revivedUserLocalTokenCount": 0,
+      "keycloakOidcSoleAdminVerified": true,
+      "continuousDeliveryFalse": true,
+      "inheritedFromSqliteCountedAsAppRestore": false,
+      "durationSeconds": 83.05
+    }
+  },
+  "phase4AuthorityAndRevocation": {
+    "receiptSha256": "766cb02736938b4bc6c8c7451a10f64dbcd1fbbf9a13174f79a2488bf9ba5841",
+    "simulatedSourceLossWithoutDisruptingLive": true,
+    "offsiteHeadIndependentlyAuthenticated": true,
+    "lineageVerification": {
+      "verified": true,
+      "fencedPendingReconnectionApproval": true,
+      "deputyPresent": false,
+      "backupCutSeq": 4,
+      "headSeq": 5,
+      "headTimestampUtc": "2026-12-08T14:03:07Z",
+      "signedHeadSha256": "4e884c11f287ea18c728eed12c46a1dea218228bca4405ea3eca0427f3cac00b",
+      "postCutRevocationsApplied": [
+        "s428-ac78-restore-canary-grant"
+      ]
+    },
+    "isolatedServicePositiveControl": {
+      "principal": "jpiquot@itaneo.com",
+      "serviceSurface": "https://192.0.2.20:443/v3/clusters",
+      "httpStatus": 200,
+      "usedLiveEndpoint": false
+    },
+    "credentialDenials": [
+      {
+        "category": "post-cut-revoked-credential",
+        "serviceSurface": "https://192.0.2.20:6443/api/v1/namespaces/cattle-system/configmaps",
+        "pairedPositiveControl": {
+          "principal": "jpiquot@itaneo.com",
+          "serviceSurface": "https://192.0.2.20:6443/api/v1/namespaces/cattle-system/configmaps",
+          "httpStatus": 200,
+          "usedLiveEndpoint": false
+        },
+        "serviceRefusalStatus": 403,
+        "boundaryDropCountedAsAuthDenial": false,
+        "observedOutcome": "denied"
+      },
+      {
+        "category": "stale-agent-credential",
+        "serviceSurface": "https://192.0.2.20:443/v3/clusters/c-ncwst",
+        "pairedPositiveControl": {
+          "principal": "jpiquot@itaneo.com",
+          "serviceSurface": "https://192.0.2.20:443/v3/clusters/c-ncwst",
+          "httpStatus": 200,
+          "usedLiveEndpoint": false
+        },
+        "serviceRefusalStatus": 401,
+        "boundaryDropCountedAsAuthDenial": false,
+        "observedOutcome": "denied"
+      },
+      {
+        "category": "stale-manager-credential",
+        "serviceSurface": "https://192.0.2.20:443/v3/clusters",
+        "pairedPositiveControl": {
+          "principal": "jpiquot@itaneo.com",
+          "serviceSurface": "https://192.0.2.20:443/v3/clusters",
+          "httpStatus": 200,
+          "usedLiveEndpoint": false
+        },
+        "serviceRefusalStatus": 401,
+        "boundaryDropCountedAsAuthDenial": false,
+        "observedOutcome": "denied"
+      }
+    ],
+    "reconciliationDurationSeconds": 1.41
+  },
+  "phase5NativeContinuityAndFinalFence": {
+    "receiptSha256": "442a12c57fb4e7a38334258e702310cf94eb34f8dbb7cc3059173bd39c6edfff",
+    "rancherUnreachableDuringNativeCheck": true,
+    "directWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "representativeAuthorizedMaintenanceOperation": "Direct native workload API ConfigMap default/s428-ac78-native-continuity-canary create (201), readback (200), merge-patch annotation verified (200), delete (200), and post-delete absence (404) while private management HTTPS was unreachable",
+    "isHealthReadOnly": false,
+    "succeeded": true,
+    "finalFencingReadbackPassed": true,
+    "targetRemainsDisconnected": true,
+    "reconnected": false,
+    "timingsSeparatedFromArchiveAndLab": true
+  },
+  "releases": {
+    "restoredManagerReconnection": false,
+    "story428Acceptance": false,
+    "staging414": false,
+    "g1": false
+  }
+}

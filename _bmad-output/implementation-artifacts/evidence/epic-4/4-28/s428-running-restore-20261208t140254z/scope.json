@@ -1,0 +1,53 @@
+{
+  "authorization": "I approve one bounded AC7 and AC8 running isolated operational restore qualification attempt in the attached exact scope for the named operator, workstation, direct native APIs, pinned rancher-mgmt SSH host, dedicated immutable Scaleway S3 backup bucket, and UTC window: capture and independently verify fresh encrypted dual management backups (Rancher Backup Operator + native K3s SQLite/config/PKI/token) and off-site signed authority ledger under 30-day COMPLIANCE Object Lock, verify bidirectional --network=none fencing before and after boot on two distinct isolated restore targets, boot the pinned K3s v1.36.7+k3s1 from the recovered native backup on Target 1, run a clean isolated K3s v1.36.7+k3s1 + pinned Rancher Backup Operator 111.0.0+up12.0.0 Restore CR + pinned Rancher Community v2.16.0 on Target 2 (zero SQLite inheritance), reconcile the off-site signed authority ledger under simulated source loss, verify explicit HTTP 401/403 service-level denials paired with HTTP 200 positive controls on the same isolated surfaces for stale manager, stale agent, and post-cut revoked credentials, verify representative reversible canary ConfigMap maintenance directly on node1 while rancher-mgmt HTTPS is temporarily unreachable via an atomic nftables rule (reverted in finally), and destroy both isolated targets without reconnecting. Stop on identity, fencing, TLS/host-key, scope, budget, or custody failure. No deputy grant, permanent cluster mutation, credential export, target reconnection, Story 4.28 acceptance, staging, or G1 release is authorized.",
+  "backupCutSeq": 4,
+  "blockedLiveEndpoints": [
+    "downstream-agent-tunnel",
+    "downstream-node1-kubeadm-api",
+    "live-rancher-https",
+    "live-rancher-k3s-api",
+    "offsite-s3-and-authority-source"
+  ],
+  "budgets": {
+    "credentialsExported": 0,
+    "reconnectionAuthorized": false,
+    "standingMutations": 0,
+    "windowMaxHours": 8
+  },
+  "canaryGrantId": "s428-ac78-restore-canary-grant",
+  "expectedBackupChartVersion": "111.0.0+up12.0.0",
+  "expectedHeadSeq": 5,
+  "expectedManagementVersion": "v1.36.7+k3s1",
+  "expectedRancherVersion": "v2.16.0",
+  "expectedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "expectedWorkloadVersion": "v1.36.7",
+  "isolateDockerImage": "python:3.12.13-slim-bookworm",
+  "namespace": "hexalith-rancher-running-restore-attempt",
+  "nativeMaintenanceCanary": {
+    "name": "s428-ac78-native-continuity-canary",
+    "namespace": "default"
+  },
+  "qualificationNamespace": "hexalith-rancher-running-restore",
+  "rancherCaCrtSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+  "rancherHost": "rancher.mgmt.hexalith.com",
+  "requiredCredentialDenials": [
+    "post-cut-revoked-credential",
+    "stale-agent-credential",
+    "stale-manager-credential"
+  ],
+  "schemaVersion": 1,
+  "sourceTuple": {
+    "backupOperatorChartVersion": "111.0.0+up12.0.0",
+    "helmVersion": "v3.22.1",
+    "k3sDatastore": "sqlite-single-node",
+    "k3sVersion": "v1.36.7+k3s1",
+    "osBaseline": "Ubuntu Server 24.04.5 LTS amd64",
+    "p3ArtifactLedgerSha256": "167a3ea1448eb015e0cf5ae1975e033434b19c3a96ad9fb4bcd5deec4f134ba4",
+    "p4BundleManifestSha256": "94409e72c5ffe076c7643508bfe250da58a2ade366112519102f3864edfad9eb",
+    "rancherEdition": "Community",
+    "rancherVersion": "v2.16.0"
+  },
+  "story": "4.28",
+  "target1Ip": "192.0.2.10",
+  "target2Ip": "192.0.2.20"
+}

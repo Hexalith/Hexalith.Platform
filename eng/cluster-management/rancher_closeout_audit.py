@@ -33,6 +33,7 @@ from authority_lineage import (
 )
 from rancher_closeout_disposition import verify_signed_disposition
 from rancher_image_scan_binding import BindingError, no_duplicates, require
+from rancher_successor_qualification import validate_restore_qualification
 
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +63,7 @@ LEGACY_UIDS = (
 CLOSEOUT_DISPOSITION_FOLDER = "s428-closeout-disposition-20261208"
 PRESERVATION_CLOSEOUT_FOLDER = "s428-preservation-closeout-20261208t104326z"
 AUTH_OUTAGE_CLOSEOUT_FOLDER = "s428-auth-outage-closeout-20261208t113128z"
+RUNNING_RESTORE_FOLDER = "s428-running-restore-20261208t140254z"
 
 EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
@@ -81,6 +83,7 @@ EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     CLOSEOUT_DISPOSITION_FOLDER: ("decision.json", "hexalith-rancher-closeout-disposition"),
     PRESERVATION_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-preservation-closeout"),
     AUTH_OUTAGE_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-auth-outage-closeout"),
+    RUNNING_RESTORE_FOLDER: ("restore-qualification.json", "hexalith-rancher-running-restore"),
 }
 
 # Signed folders whose committed SHA256SUMS ledger includes result.json directly.
@@ -161,6 +164,8 @@ IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     (PRESERVATION_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-PRESERVATION-CLOSEOUT-ATTEMPT.md"),
     (AUTH_OUTAGE_CLOSEOUT_FOLDER, "entrypointSha256", "eng/cluster-management/rancher_auth_outage_closeout_capture.py"),
     (AUTH_OUTAGE_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-AUTH-OUTAGE-CLOSEOUT-ATTEMPT.md"),
+    (RUNNING_RESTORE_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-SUCCESSOR-QUALIFICATION.md"),
+    (RUNNING_RESTORE_FOLDER, "recoveryRunbookSha256", "eng/cluster-management/RANCHER-RECOVERY.md"),
 )
 
 # Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
@@ -211,6 +216,7 @@ UID_RECEIPT_DIRS = (
     "s428-rancher-admin-20261207t175214z",
     PRESERVATION_CLOSEOUT_FOLDER,
     AUTH_OUTAGE_CLOSEOUT_FOLDER,
+    RUNNING_RESTORE_FOLDER,
 )
 
 GOVERNANCE_DOCS = (
@@ -443,6 +449,12 @@ def _verify_structured_workload_uids(evidence_dir: Path) -> None:
     require(
         ao.get("verifiedWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         f"workload-uid-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
+    )
+    rr = _load_json(evidence_dir / RUNNING_RESTORE_FOLDER / "restore-qualification.json")
+    rr_p5 = _require_dict(rr.get("phase5NativeContinuityAndFinalFence"), f"workload-uid-mismatch:{RUNNING_RESTORE_FOLDER}")
+    require(
+        rr_p5.get("directWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        f"workload-uid-mismatch:{RUNNING_RESTORE_FOLDER}",
     )
 
 
@@ -1275,7 +1287,7 @@ def verify_428_signatures_and_ledgers(
             required_files.add("result.json")
         if folder in DEC7_ACCESS_FOLDERS:
             required_files.add("scope.json")
-        if folder in (PRESERVATION_CLOSEOUT_FOLDER, AUTH_OUTAGE_CLOSEOUT_FOLDER):
+        if folder in (PRESERVATION_CLOSEOUT_FOLDER, AUTH_OUTAGE_CLOSEOUT_FOLDER, RUNNING_RESTORE_FOLDER):
             required_files.update({"scope.json", "summary.md"})
         missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
@@ -1705,6 +1717,21 @@ def verify_428_signatures_and_ledgers(
         "auth-outage-ac13-outcome-failed",
     )
 
+    rr_dir = evidence_dir / RUNNING_RESTORE_FOLDER
+    rr_rec = _load_json(rr_dir / "restore-qualification.json")
+    rr_summary = validate_restore_qualification(
+        rr_rec,
+        procedure_path=repo_root / "eng/cluster-management/RANCHER-SUCCESSOR-QUALIFICATION.md",
+        runbook_path=repo_root / "eng/cluster-management/RANCHER-RECOVERY.md",
+    )
+    require(
+        rr_summary.get("status") == "valid-running-restore-qualification"
+        and rr_summary.get("attemptId") == f"{RUNNING_RESTORE_FOLDER}-request"
+        and rr_summary.get("targetRemainsDisconnected") is True
+        and rr_summary.get("releasesGranted") == [],
+        "running-restore-outcome-mismatch",
+    )
+
     return {
         "verifiedSignaturesCount": len(verified_sigs),
         "verifiedSignatures": verified_sigs,
@@ -1719,6 +1746,9 @@ def verify_428_signatures_and_ledgers(
         "preservationCloseoutId": PRESERVATION_CLOSEOUT_FOLDER,
         "authOutageCloseoutVerified": True,
         "authOutageCloseoutId": AUTH_OUTAGE_CLOSEOUT_FOLDER,
+        "runningRestoreVerified": True,
+        "runningRestoreId": RUNNING_RESTORE_FOLDER,
+        "runningRestoreTimingsSeconds": rr_summary["timingsSeconds"],
     }
 
 
@@ -1784,26 +1814,24 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "remaining": [],
         },
         "AC7-8": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "P8 immutable Scaleway S3 COMPLIANCE backups + off-site authority lineage verification",
                 "Signed Administrator historical disposition crediting Stage P8 backup/archive verification only while keeping running isolated restore mandatory (s428-closeout-disposition-20261208)",
                 "Synthetic pinned-binary K3s SQLite restore lab passing (s428-native-sqlite-lab-20261206)",
-                "Pinned successor running-restore contract implemented (rancher_successor_qualification.py)",
+                "Signed running isolated operational restore qualification (s428-running-restore-20261208t140254z): two distinct bidirectionally fenced --network=none targets (192.0.2.10 native K3s restore in 2.8s; 192.0.2.20 clean K3s + pinned Backup Operator 111.0.0+up12.0.0 Restore CR + pinned Rancher v2.16.0 in 83.05s with zero SQLite inheritance, private CA TLS, local login 404, 0 revived local tokens, sole-admin Keycloak OIDC, continuous-delivery=false), fresh dual Scaleway S3 COMPLIANCE Object Lock backups (versions 1796738598109006 & 1796738599745618), off-site S3 authority-lineage reconciliation (seq 1..5, backupCutSeq 4, headSeq 5, 1.41s) with explicit HTTP 401/403 service-level denials paired with HTTP 200 positive controls on the same isolated surfaces for stale-manager, stale-agent, and post-cut-revoked credentials, direct native node1 canary maintenance while rancher-mgmt HTTPS was unreachable, and both targets destroyed disconnected (reconnected: false)",
             ],
-            "remaining": [
-                "Fresh signed running isolated K3s + clean Rancher Backup Operator restore with bidirectional fencing, off-site lineage reconciliation, HTTP 401/403 denial of stale/revoked credentials, representative native maintenance while Rancher unreachable, and target kept disconnected",
-            ],
+            "remaining": [],
         },
         "AC9": {
             "status": "held",
             "verifiedOffline": [
                 "Deployed profile, measured limits, initial backup timings, and sole Administrator ownership recorded in RANCHER-RECOVERY.md",
                 "Pinned successor upgrade and operational restore verification procedures retained (RANCHER-SUCCESSOR-QUALIFICATION.md)",
+                "All technical acceptance criteria (AC1-8, AC10 deployed tuple, AC11-13) and separate operational running-restore timings (2.8s native K3s, 83.05s clean Rancher Backup Operator, 1.41s authority reconciliation) verified under signed Administrator decisions",
             ],
             "remaining": [
-                "Signed outcomes covering remaining criteria and separate running-restore timings",
-                "Separate Administrator Story 4.28 closeout sign-off",
+                "Separate final Administrator Story 4.28 closeout sign-off (distinct from restored-manager reconnection, Story 4.14 staging, and G1)",
             ],
         },
         "AC10": {
