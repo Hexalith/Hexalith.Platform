@@ -887,7 +887,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             "    out_tar = td_p / 'bundle.tar.gz'\n"
             "    with tarfile.open(out_tar, 'w:gz') as tf:\n"
             "        tf.add(snap_db, arcname='db/state.db')\n"
-            "        for p, arc in [('/etc/rancher/k3s/config.yaml', 'etc/config.yaml'), ('/var/lib/rancher/k3s/server/token', 'server/token'), ('/var/lib/rancher/k3s/server/tls', 'server/tls')]:\n"
+            "        for p, arc in [('/etc/rancher/k3s/config.yaml', 'etc/config.yaml'), ('/var/lib/rancher/k3s/server/token', 'server/token'), ('/var/lib/rancher/k3s/server/tls', 'server/tls'), ('/var/lib/rancher/k3s/server/cred', 'server/cred')]:\n"
             "            if os.path.exists(p): tf.add(p, arcname=arc)\n"
             "    sys.stdout.buffer.write(out_tar.read_bytes())\n"
             "\""
@@ -987,10 +987,11 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         t1_start = time.monotonic()
         docker_run_cmd([
             "exec", "-d", nat_target_name, "sh", "-eu", "-c",
-            "mkdir -p /var/lib/rancher/k3s/server/db /var/lib/rancher/k3s/server/tls /etc/rancher/k3s && "
+            "mkdir -p /var/lib/rancher/k3s/server/db /var/lib/rancher/k3s/server/tls /var/lib/rancher/k3s/server/cred /etc/rancher/k3s && "
             "cp /mnt/native-backup/db/state.db /var/lib/rancher/k3s/server/db/state.db && "
             "cp /mnt/native-backup/server/token /var/lib/rancher/k3s/server/token && "
             "cp -a /mnt/native-backup/server/tls/. /var/lib/rancher/k3s/server/tls/ && "
+            "if [ -d /mnt/native-backup/server/cred ]; then cp -a /mnt/native-backup/server/cred/. /var/lib/rancher/k3s/server/cred/; fi && "
             "rm -f /var/lib/rancher/k3s/server/tls/serving-kube-apiserver.crt /var/lib/rancher/k3s/server/tls/serving-kube-apiserver.key /var/lib/rancher/k3s/server/tls/dynamic-cert.json && "
             f"exec /usr/local/bin/k3s server --config /dev/null --disable-agent --egress-selector-mode disabled "
             f"--node-ip {TARGET1_IP} --advertise-address {TARGET1_IP} --tls-san {TARGET1_IP} "
