@@ -433,6 +433,59 @@ class CloseoutDispositionTests(unittest.TestCase):
             bad_sig.write_text("-----BEGIN SSH SIGNATURE-----\nnot-b64!!!\n-----END SSH SIGNATURE-----\n", encoding="utf-8")
             self.assertEqual(disp.main(["verify", "--input", str(done), "--signature", str(bad_sig)]), 1)
 
+    def test_refuses_cross_stage_committed_digests_and_custom_p4_result_path(self) -> None:
+        base = completed_disposition()
+        p5_dec_sha = disp.file_sha256(disp.EVIDENCE / "s428-stage-p5-auth-20261206/decision.json")
+        p5_sig_sha = disp.file_sha256(disp.EVIDENCE / "s428-stage-p5-auth-20261206/decision.json.sig")
+        dec7_app_sha = disp.file_sha256(disp.EVIDENCE / "s428-rancher-admin-20261207t175214z/approval.json")
+        dec7_sig_sha = disp.file_sha256(disp.EVIDENCE / "s428-rancher-admin-20261207t175214z/approval.json.sig")
+
+        # Cross-stage P5 decision/sig refused for P2 contemporaneous recovery
+        p2_cross = copy.deepcopy(base)
+        p2_cross["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
+        p2_cross["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = p5_dec_sha
+        p2_cross["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "9" * 64
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+            disp.validate_disposition(p2_cross)
+
+        p2_cross["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = "8" * 64
+        p2_cross["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = p5_sig_sha
+        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-signature-sha256-required"):
+            disp.validate_disposition(p2_cross)
+
+        # Cross-stage Dec 7 approval/sig refused for P8 amendment recovery
+        p8_cross = copy.deepcopy(base)
+        p8_cross["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p8_cross["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = dec7_app_sha
+        p8_cross["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "9" * 64
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+            disp.validate_disposition(p8_cross)
+
+        p8_cross["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = "8" * 64
+        p8_cross["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = dec7_sig_sha
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-signature-sha256-required"):
+            disp.validate_disposition(p8_cross)
+
+        # Cross-stage P5 decision refused for AC10 pre-use approval
+        ac10_cross = copy.deepcopy(base)
+        ac10_cross["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
+        ac10_cross["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = p5_dec_sha
+        ac10_cross["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "9" * 64
+        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+            disp.validate_disposition(ac10_cross)
+
+        # Custom p4_result_path digest is also excluded from AC10 contemporaneousApprovalSha256
+        with tempfile.TemporaryDirectory() as td_str:
+            custom_p4 = Path(td_str) / "custom-p4-result.json"
+            custom_p4.write_bytes(disp.P4_RESULT.read_bytes() + b"\n")
+            custom_sha = disp.file_sha256(custom_p4)
+            ac10_custom = copy.deepcopy(base)
+            ac10_custom["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
+            ac10_custom["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = custom_sha
+            ac10_custom["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "9" * 64
+            with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+                disp.validate_disposition(ac10_custom, p4_result_path=custom_p4)
+
 
 if __name__ == "__main__":
     unittest.main()

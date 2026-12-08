@@ -49,6 +49,7 @@ RETIRE_DIR = EVIDENCE_EPIC4 / "4-27/s427-accept-20261130t1623z"
 HOP2_PVC_DIGEST = "b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b"
 WORKLOAD_KUBE_SYSTEM_UID = "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
 P2_FINAL_RESULT_SHA256 = "263370ddb406ef0136b252b437d249247206a5f177841f958a83225f8825eefb"
+P2_LAUNCH_RESULT_SHA256 = "2d05e380a52169604cd5e32956fdc78d32151cd41041791e67f2c5868bbb5a10"
 LEGACY_UIDS = (
     "fe4fd46f-c040-4719-931f-b9af54cedcde",
     "95c50881-600d-42cf-8d66-52956fa34694",
@@ -113,8 +114,10 @@ CREDITED_UNSIGNED_LEDGER_FOLDERS: dict[str, frozenset[str]] = {
     "s428-native-sqlite-lab-20261206": frozenset({"result.json"}),
 }
 
-# Stage P1-P8 decision-pinned checkout files that must stay byte-identical to their signed prerequisitesSha256
+# Signed decision/approval-pinned checkout files that must stay byte-identical to their signed digests
 IMMUTABLE_PINNED_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
+    ("s428-placement-policy-20261206", "calico_baseline_decision_md", "eng/cluster-management/RANCHER-CALICO-BASELINE-DECISION.md"),
+    ("s428-placement-policy-20261206", "placement_assessment_md", "eng/cluster-management/RANCHER-PLACEMENT-ASSESSMENT.md"),
     ("s428-stage-p1-kubelet-20261206", "stage_p1_kubelet_py", "eng/cluster-management/stage_p1_kubelet.py"),
     ("s428-stage-p2-vm-20261206", "stage_p2_vm_py", "eng/cluster-management/stage_p2_vm.py"),
     ("s428-stage-p5-auth-20261206", "stage_p5_runbook_md", "eng/cluster-management/RANCHER-STAGE-P5-AUTH.md"),
@@ -128,6 +131,24 @@ IMMUTABLE_PINNED_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     ("s428-stage-p7b-legacy-cleanup-20261206", "stage_p7b_runner_sh", "eng/cluster-management/run_stage_p7b_legacy_cleanup.sh"),
     ("s428-stage-p8-backup-restore-20261206", "s3_immutable_backup_py", "eng/cluster-management/s3_immutable_backup.py"),
     ("s428-stage-p8-backup-restore-20261206", "stage_p8_runbook_md", "eng/cluster-management/RANCHER-STAGE-P8-BACKUP-RESTORE.md"),
+)
+
+# Dec 7 approval-pinned checkout files (top-level approval fields)
+IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
+    ("s428-rancher-denial-public-20261207t143656z", "entrypointSha256", "eng/cluster-management/rancher_network_denial_capture.py"),
+    ("s428-rancher-denial-private-20261207t160037z", "entrypointSha256", "eng/cluster-management/rancher_network_denial_capture.py"),
+    ("s428-rancher-admin-20261207t175214z", "entrypointSha256", "eng/cluster-management/rancher_admin_access_capture.py"),
+    ("s428-rancher-admin-20261207t175214z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
+)
+
+# Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
+CALICO_BASELINE_EVIDENCE_FILES: tuple[tuple[str, str], ...] = (
+    ("4_28_native_summary_md", "s428-native-20261205t072931z/summary.md"),
+    ("4_28_calico_followup_summary_md", "s428-calico-20261205t074752985310z/summary.md"),
+    ("4_28_calico_order_summary_md", "s428-calico-order-20261205t083342z/summary.md"),
+    ("4_28_calico_port_peer_review_md", "s428-calico-order-20261205t083342z/port-and-peer-review.md"),
+    ("4_28_whisker_dns_proposal_md", "s428-calico-order-20261205t083342z/whisker-dns-proposal.md"),
+    ("4_28_whisker_transport_summary_md", "s428-whisker-dig-timeout-20261205t161002832230z/summary.md"),
 )
 
 # Decision-pinned checkout files with post-decision updates reconciled in closeout-evidence-review.md
@@ -530,9 +551,257 @@ def _verify_credited_offline_evidence(evidence_dir: Path) -> None:
     )
 
 
+def _verify_stage_outcomes(
+    evidence_dir: Path,
+    signed_decisions: dict[str, dict[str, Any]],
+) -> None:
+    # Stage P5: restricted Keycloak MFA, local auth hidden/disabled, token revocation, sole-admin, outage drill
+    p5 = _load_json(evidence_dir / "s428-stage-p5-auth-20261206/result.json")
+    p5_loc = _require_dict(p5.get("localSignInAndRevocation"), "p5-outcome-failed")
+    p5_sole = _require_dict(p5_loc.get("soleAdminInvariant"), "p5-outcome-failed")
+    p5_rot = _require_dict(p5_loc.get("keycloakTokenRotationRevocation"), "p5-outcome-failed")
+    p5_unauth = _require_dict(p5_loc.get("unauthenticatedApiDenials"), "p5-outcome-failed")
+    p5_drill = _require_dict(p5.get("keycloakUnavailableDrill"), "p5-outcome-failed")
+    p5_outage = _require_dict(p5_drill.get("rancherChecksDuringOutage"), "p5-outcome-failed")
+    p5_n1 = _require_dict(p5_drill.get("independentNativeNode1Access"), "p5-outcome-failed")
+    p5_mgmt = _require_dict(p5_drill.get("independentNativeMgmtK3sAccess"), "p5-outcome-failed")
+    require(
+        p5.get("oidcProvider") == "keycloakoidc"
+        and p5.get("keycloakMfaFlowOverride") == "Browser with 2FA"
+        and p5.get("downstreamWorkloadClusterUntouched") is True
+        and p5_loc.get("hideLocalAuthProviderFlagEnabled") is True
+        and p5_loc.get("bootstrapLocalAdminDisabled") is True
+        and p5_loc.get("publicAuthProvidersFinal") == ["keycloakoidc"]
+        and type(p5_loc.get("localApiLoginFinalHttp")) is int
+        and p5_loc.get("localApiLoginFinalHttp") == 404
+        and type(p5_loc.get("revokedUserLocalTokenCount")) is int
+        and p5_loc.get("revokedUserLocalTokenCount") == 9
+        and type(p5_loc.get("canaryLocalTokenAfterRevokeHttp")) is int
+        and p5_loc.get("canaryLocalTokenAfterRevokeHttp") == 401
+        and type(p5_loc.get("remainingUserLocalTokenCount")) is int
+        and p5_loc.get("remainingUserLocalTokenCount") == 0
+        and p5_loc.get("newLocalUserWebhookDenied") is True
+        and type(p5_rot.get("rotatedTokenBeforeRevokeHttp")) is int
+        and p5_rot.get("rotatedTokenBeforeRevokeHttp") == 200
+        and type(p5_rot.get("rotatedTokenAfterRevokeHttp")) is int
+        and p5_rot.get("rotatedTokenAfterRevokeHttp") == 401
+        and all(type(v) is int and v == 401 for v in p5_unauth.values())
+        and len(p5_unauth) >= 3
+        and type(p5_sole.get("enabledHumanUserCount")) is int
+        and p5_sole.get("enabledHumanUserCount") == 1
+        and type(p5_sole.get("adminGlobalRoleBindingCount")) is int
+        and p5_sole.get("adminGlobalRoleBindingCount") == 1
+        and p5_sole.get("bootstrapLocalAdminEnabled") is False
+        and p5_sole.get("keycloakOidcEnabled") is True
+        and p5_sole.get("accessMode") == "restricted"
+        and type(p5_sole.get("allowedPrincipalCount")) is int
+        and p5_sole.get("allowedPrincipalCount") == 1
+        and p5_sole.get("groupSearchEnabled") is False
+        and p5_sole.get("deputyPresent") is False
+        and p5_drill.get("keycloakUnreachableFromRancherPod") is True
+        and type(p5_outage.get("localLoginHttp")) is int
+        and p5_outage.get("localLoginHttp") == 404
+        and type(p5_outage.get("unauthClustersHttp")) is int
+        and p5_outage.get("unauthClustersHttp") == 401
+        and p5_n1.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID
+        and p5_n1.get("nodeReady") is True
+        and p5_mgmt.get("nodeReady") is True
+        and p5_drill.get("keycloakReachabilityRestored") is True,
+        "p5-outcome-failed",
+    )
+
+    # Stage P6: generic import active, continuousDelivery disabled, agent verified, preservation projections
+    p6 = _load_json(evidence_dir / "s428-stage-p6-import-20261206/result.json")
+    p6_prereqs = _require_dict(
+        signed_decisions["s428-stage-p6-import-20261206"].get("prerequisitesSha256"),
+        "p6-outcome-failed",
+    )
+    p6_imp = _require_dict(p6.get("rancherImport"), "p6-outcome-failed")
+    p6_agent = _require_dict(p6.get("agentVerification"), "p6-outcome-failed")
+    p6_pres = _require_dict(p6.get("downstreamPreservation"), "p6-outcome-failed")
+    p6_crtbs = p6_imp.get("clusterRoleTemplateBindings")
+    require(
+        p6.get("manifestSha256") == p6_prereqs.get("stage_p6_import_manifest_yaml")
+        and p6_imp.get("state") == "active"
+        and p6_imp.get("driver") == "imported"
+        and type(p6_imp.get("rancherApiNodesHttp")) is int
+        and p6_imp.get("rancherApiNodesHttp") == 200
+        and type(p6_imp.get("rancherProxyKubeSystemHttp")) is int
+        and p6_imp.get("rancherProxyKubeSystemHttp") == 200
+        and p6_imp.get("continuousDeliveryEnabled") is False
+        and type(p6_imp.get("fleetGitRepoCount")) is int
+        and p6_imp.get("fleetGitRepoCount") == 0
+        and type(p6_imp.get("fleetHelmOpCount")) is int
+        and p6_imp.get("fleetHelmOpCount") == 0
+        and isinstance(p6_crtbs, list)
+        and len(p6_crtbs) == 1
+        and isinstance(p6_crtbs[0], dict)
+        and p6_crtbs[0].get("roleTemplateId") == "cluster-owner"
+        and p6_crtbs[0].get("groupPrincipalId") is None
+        and p6_agent.get("matchesStageP3Ac10Digest") is True
+        and p6_agent.get("ready") is True
+        and p6_pres.get("nodeReady") is True
+        and type(p6_pres.get("boundPvcCount")) is int
+        and p6_pres.get("boundPvcCount") == 28
+        and p6_pres.get("all28PvcsIdentical") is True
+        and p6_pres.get("all23PreExistingNamespacesIdentical") is True
+        and p6_pres.get("all18K8sNetworkPoliciesIdentical") is True
+        and p6_pres.get("all6CalicoNetworkPoliciesIdentical") is True,
+        "p6-outcome-failed",
+    )
+
+    # Stage P7A (AC11): named one-year cert with no O field, pre-grant & revocation denial, unowned CRB, direct native admin
+    p7a = _load_json(evidence_dir / "s428-stage-p7a-native-cert-20261206/result.json")
+    p7a_cert = _require_dict(p7a.get("certificate"), "p7a-outcome-failed")
+    p7a_pre = _require_dict(p7a.get("preGrantZeroPrivilegeProof"), "p7a-outcome-failed")
+    p7a_rev = _require_dict(p7a.get("revocationTestProof"), "p7a-outcome-failed")
+    p7a_bind = _require_dict(p7a.get("finalBindingReadback"), "p7a-outcome-failed")
+    p7a_role = _require_dict(p7a_bind.get("roleRef"), "p7a-outcome-failed")
+    p7a_dir = _require_dict(p7a.get("directNativeAdministrationProof"), "p7a-outcome-failed")
+    p7a_subjs = p7a_bind.get("subjects")
+    p7a_val_days = p7a_cert.get("validityDays")
+    require(
+        p7a_cert.get("subject") == "CN=hexalith-admin-jpiquot-20261206"
+        and p7a_cert.get("organizationFieldAbsent") is True
+        and p7a_cert.get("caVerified") is True
+        and isinstance(p7a_val_days, (int, float))
+        and not isinstance(p7a_val_days, bool)
+        and 364.0 <= float(p7a_val_days) <= 366.0
+        and p7a_pre.get("authCanIAll") == "no"
+        and p7a_pre.get("getKubeSystemForbidden") is True
+        and p7a_rev.get("postDeleteAuthCanIAll") == "no"
+        and p7a_rev.get("postDeleteGetKubeSystemForbidden") is True
+        and p7a_rev.get("soleAdministrativeGrantProven") is True
+        and p7a_bind.get("ownerReferences") is None
+        and p7a_role.get("kind") == "ClusterRole"
+        and p7a_role.get("name") == "cluster-admin"
+        and isinstance(p7a_subjs, list)
+        and len(p7a_subjs) == 1
+        and isinstance(p7a_subjs[0], dict)
+        and p7a_subjs[0].get("kind") == "User"
+        and p7a_subjs[0].get("name") == "hexalith-admin-jpiquot-20261206"
+        and p7a_bind.get("allMatchingClusterRoleBindings") == [p7a_bind.get("name")]
+        and p7a_dir.get("nodeReady") is True
+        and type(p7a_dir.get("boundPvcCount")) is int
+        and p7a_dir.get("boundPvcCount") == 28
+        and p7a_dir.get("authCanIAll") == "yes"
+        and p7a_dir.get("independentOfRancherProxy") is True
+        and p7a.get("legacyJpiquotObjectsUntouched") is True,
+        "p7a-outcome-failed",
+    )
+
+    # Stage P7B (AC12): 4 legacy objects + LoginRecord NotFound, 0 dangling grants, legacy cert denied, explicit finalizers, replacement admin
+    p7b = _load_json(evidence_dir / "s428-stage-p7b-legacy-cleanup-20261206/result.json")
+    p7b_rem = _require_dict(p7b.get("removedObjectsAndLoginRecordReadback"), "p7b-outcome-failed")
+    p7b_den = _require_dict(p7b.get("legacyJpiquotCertDeniedAfterCleanup"), "p7b-outcome-failed")
+    p7b_rep = _require_dict(p7b.get("replacementNativeAdminVerified"), "p7b-outcome-failed")
+    expected_removed_keys = {
+        "clusterrolebinding/jpiquot-cluster-admin",
+        "globalrolebinding/jpiquot-platform-admin",
+        "user/jpiquot",
+        "secret/kubesphere-system/kubeconfig-jpiquot",
+        "loginrecord/jpiquot-dgjhn",
+    }
+    expected_finalizers = {
+        "finalizers.kubesphere.io/globalrolebindings",
+        "finalizers.kubesphere.io/users",
+    }
+    actual_finalizers = p7b.get("explicitFinalizersRemoved")
+    require(
+        set(p7b_rem.keys()) == expected_removed_keys
+        and all(p7b_rem.get(k) == "NotFound" for k in expected_removed_keys)
+        and type(p7b.get("danglingGrantReferencesRemaining")) is int
+        and p7b.get("danglingGrantReferencesRemaining") == 0
+        and p7b_den.get("authCanIAll") == "no"
+        and p7b_den.get("getKubeSystemForbidden") is True
+        and isinstance(actual_finalizers, list)
+        and len(actual_finalizers) == len(expected_finalizers)
+        and set(actual_finalizers) == expected_finalizers
+        and p7b_rep.get("commonName") == "hexalith-admin-jpiquot-20261206"
+        and p7b_rep.get("defaultKubeconfigPromoted") is True
+        and p7b_rep.get("authCanIAll") == "yes"
+        and p7b_rep.get("nodeReady") is True
+        and type(p7b_rep.get("boundPvcCount")) is int
+        and p7b_rep.get("boundPvcCount") == 28,
+        "p7b-outcome-failed",
+    )
+
+    # Stage P8: COMPLIANCE S3 readbacks, SQLite restore integrity, fenced archive inspection, lineage reconciliation, native continuity
+    p8 = _load_json(evidence_dir / "s428-stage-p8-backup-restore-20261206/result.json")
+    p8_prereqs = _require_dict(
+        signed_decisions["s428-stage-p8-backup-restore-20261206"].get("prerequisitesSha256"),
+        "p8-outcome-failed",
+    )
+    p8_s3 = _require_dict(p8.get("s3BucketVerification"), "p8-outcome-failed")
+    p8_app_rb = _require_dict(
+        _require_dict(p8.get("rancherAppEncryptedBackup"), "p8-outcome-failed").get("s3ImmutableReadback"),
+        "p8-outcome-failed",
+    )
+    p8_k3s = _require_dict(p8.get("k3sNativeSqliteConfigBackup"), "p8-outcome-failed")
+    p8_k3s_rb = _require_dict(p8_k3s.get("s3ImmutableReadback"), "p8-outcome-failed")
+    p8_k3s_int = _require_dict(p8_k3s.get("restoreIntegrity"), "p8-outcome-failed")
+    p8_led_rb = _require_dict(p8.get("authorityLedgerOffsiteMirror"), "p8-outcome-failed")
+    p8_fenced = _require_dict(p8.get("fencedIsolatedRestore"), "p8-outcome-failed")
+    p8_cov = _require_dict(
+        _require_dict(p8_fenced.get("details"), "p8-outcome-failed").get("restoredBackupCoverage"),
+        "p8-outcome-failed",
+    )
+    p8_lin = _require_dict(
+        _require_dict(p8_fenced.get("authorityLineageReconciliation"), "p8-outcome-failed").get("reconciledOffsiteLineage"),
+        "p8-outcome-failed",
+    )
+    p8_cont = _require_dict(p8.get("independentNativeContinuity"), "p8-outcome-failed")
+    for rb in (p8_app_rb, p8_k3s_rb, p8_led_rb):
+        require(
+            rb.get("lockMode") == "COMPLIANCE"
+            and rb.get("readbackMatched") is True
+            and type(rb.get("headHttp")) is int
+            and rb.get("headHttp") == 200
+            and type(rb.get("getHttp")) is int
+            and rb.get("getHttp") == 200,
+            "p8-outcome-failed",
+        )
+    require(
+        p8.get("rancherMgmtRemainsAirgapped") is True
+        and p8_s3.get("objectLockEnabled") == "Enabled"
+        and type(p8_s3.get("headHttp")) is int
+        and p8_s3.get("headHttp") == 200
+        and type(p8_s3.get("objectLockHttp")) is int
+        and p8_s3.get("objectLockHttp") == 200
+        and p8_k3s_int.get("sqliteIntegrityCheck") == "ok"
+        and p8_k3s_int.get("k3sConfigRestored") is True
+        and p8_k3s_int.get("k3sTokenRestored") is True
+        and p8_k3s_int.get("k3sTlsCaRestored") is True
+        and p8_fenced.get("targetKeptFencedZeroReconnection") is True
+        and p8_cov.get("hideLocalAuthProviderTrue") is True
+        and p8_cov.get("continuousDeliveryFalse") is True
+        and p8_cov.get("keycloakOidcRestrictedSoleAdmin") is True
+        and p8_cov.get("bootstrapLocalAdminDisabled") is True
+        and type(p8_cov.get("revivedUserLocalTokenCount")) is int
+        and p8_cov.get("revivedUserLocalTokenCount") == 0
+        and type(p8_cov.get("downstreamBusinessPvcsInRancherBackup")) is int
+        and p8_cov.get("downstreamBusinessPvcsInRancherBackup") == 0
+        and p8_lin.get("verified") is True
+        and p8_lin.get("fencedPendingReconnectionApproval") is True
+        and p8_lin.get("deputyPresent") is False
+        and p8_lin.get("signedHeadSha256") == p8_prereqs.get("authority_ledger_signed_head_json")
+        and p8_lin.get("postCutRevocationsApplied") == ["s428-p8-canary-grant"]
+        and p8_cont.get("directNativeApiEndpoint") is True
+        and p8_cont.get("rancherProxyBypassed") is True
+        and p8_cont.get("nodeReady") is True
+        and type(p8_cont.get("boundPvcCount")) is int
+        and p8_cont.get("boundPvcCount") == 28
+        and p8_cont.get("authCanIAll") == "yes"
+        and p8_cont.get("veleroBackupStorageLocationPhase") == "Available",
+        "p8-outcome-failed",
+    )
+
+
 def verify_428_signatures_and_ledgers(
     evidence_dir: Path = EVIDENCE_428,
     repo_root: Path = REPO_ROOT,
+    hop2_dir: Path = HOP2_DIR,
+    retire_dir: Path = RETIRE_DIR,
 ) -> dict[str, Any]:
     sig_files = sorted(evidence_dir.rglob("*.sig"))
     found_rel = {p.relative_to(evidence_dir).as_posix() for p in sig_files}
@@ -606,8 +875,13 @@ def verify_428_signatures_and_ledgers(
 
     calico_dec_sha = sha256_file(evidence_dir / "s428-calico-baseline-20261206/decision.json")
     placement_dec_sha = sha256_file(evidence_dir / "s428-placement-policy-20261206/decision.json")
+    placement_prereqs = _require_dict(
+        signed_decisions["s428-placement-policy-20261206"].get("prerequisitesSha256"),
+        "missing-placement-prereqs",
+    )
     require(
-        calico_dec_sha == p1_prereqs.get("calico_baseline_decision_json")
+        calico_dec_sha == placement_prereqs.get("calico_baseline_decision_json")
+        and calico_dec_sha == p1_prereqs.get("calico_baseline_decision_json")
         and calico_dec_sha == p2_prereqs.get("calico_baseline_decision_json")
         and placement_dec_sha == p1_prereqs.get("placement_policy_decision_json")
         and placement_dec_sha == p2_prereqs.get("placement_policy_decision_json"),
@@ -622,6 +896,10 @@ def verify_428_signatures_and_ledgers(
     require(
         sha256_file(evidence_dir / "s428-stage-p2-vm-20261206/result.json") == P2_FINAL_RESULT_SHA256,
         "p2-final-result-digest-mismatch",
+    )
+    require(
+        sha256_file(evidence_dir / "s428-stage-p2-vm-20261206/launch-result.json") == P2_LAUNCH_RESULT_SHA256,
+        "p2-launch-result-digest-mismatch",
     )
     p3_decision_sha = sha256_file(evidence_dir / "s428-stage-p3-artifacts-20261206/decision.json")
     p3_ledger_sha = sha256_file(evidence_dir / "s428-stage-p3-artifacts-20261206/artifact-ledger.json")
@@ -668,7 +946,7 @@ def verify_428_signatures_and_ledgers(
         "p7b-result-prerequisite-mismatch",
     )
 
-    # Verify all Stage P1-P8 decision-pinned checkout files (13 immutable exact matches + 3 reconciled evolved files)
+    # Verify all signed decision/approval-pinned checkout and committed evidence files
     for folder, key, rel_path in IMMUTABLE_PINNED_CHECKOUT_FILES:
         prereqs = _require_dict(signed_decisions[folder].get("prerequisitesSha256"), f"missing-prereqs:{folder}")
         target = repo_root / rel_path
@@ -676,6 +954,37 @@ def verify_428_signatures_and_ledgers(
         require(
             sha256_file(target) == prereqs.get(key),
             f"pinned-checkout-input-digest-mismatch:{folder}:{key}",
+        )
+
+    for folder, key, rel_path in IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES:
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-pinned-checkout-input:{folder}:{key}")
+        require(
+            sha256_file(target) == signed_decisions[folder].get(key),
+            f"pinned-checkout-input-digest-mismatch:{folder}:{key}",
+        )
+
+    calico_ev = _require_dict(
+        signed_decisions["s428-calico-baseline-20261206"].get("evidenceSha256"),
+        "missing-calico-evidence-digests",
+    )
+    whisker_py = repo_root / "eng/cluster-management/whisker_dns_timeout.py"
+    require(whisker_py.is_file(), "missing-pinned-checkout-input:s428-calico-baseline-20261206:whisker_dns_timeout_py")
+    require(
+        sha256_file(whisker_py) == calico_ev.get("whisker_dns_timeout_py"),
+        "pinned-checkout-input-digest-mismatch:s428-calico-baseline-20261206:whisker_dns_timeout_py",
+    )
+    require(
+        sha256_file(retire_dir / "result.json") == calico_ev.get("4_27_result_json")
+        and sha256_file(hop2_dir / "summary.md") == calico_ev.get("4_1_hop2_summary_md"),
+        "calico-predecessor-evidence-digest-mismatch",
+    )
+    for key, rel_ev_path in CALICO_BASELINE_EVIDENCE_FILES:
+        ev_file = evidence_dir / rel_ev_path
+        require(ev_file.is_file(), f"missing-calico-evidence-file:{key}")
+        require(
+            sha256_file(ev_file) == calico_ev.get(key),
+            f"calico-evidence-digest-mismatch:{key}",
         )
 
     review_md_path = evidence_dir / "closeout-evidence-review.md"
@@ -720,6 +1029,7 @@ def verify_428_signatures_and_ledgers(
     require(p7b_uids == LEGACY_UIDS, "p7b-legacy-uids-mismatch")
 
     _verify_structured_workload_uids(evidence_dir)
+    _verify_stage_outcomes(evidence_dir, signed_decisions)
 
     nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
     storage = _require_dict(nc.get("storage"), "native-closeout-hop2-digest-mismatch")

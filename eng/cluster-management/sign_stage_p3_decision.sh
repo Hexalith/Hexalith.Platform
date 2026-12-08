@@ -71,12 +71,14 @@ import datetime, hashlib, json, pathlib, re, sys
 doc_path = pathlib.Path(sys.argv[1])
 out_path = pathlib.Path(sys.argv[2])
 m = re.search(r"```json\n(.*?)\n```", doc_path.read_text(encoding="utf-8"), re.S)
-assert m, "JSON payload not found in RANCHER-STAGE-P3-ARTIFACTS.md"
+if not m:
+    raise SystemExit("ERROR: JSON payload not found in RANCHER-STAGE-P3-ARTIFACTS.md")
 data = json.loads(m.group(1))
 
 ledger_path = pathlib.Path("_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p3-artifacts-20261206/artifact-ledger.json")
 actual_ledger_sha = hashlib.sha256(ledger_path.read_bytes()).hexdigest()
-assert actual_ledger_sha == data["artifactLedgerSha256"], (actual_ledger_sha, data["artifactLedgerSha256"])
+if actual_ledger_sha != data["artifactLedgerSha256"]:
+    raise SystemExit(f"ERROR: Artifact ledger SHA-256 mismatch: {actual_ledger_sha} != {data['artifactLedgerSha256']}")
 
 data["decidedAtUtc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 out_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

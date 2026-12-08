@@ -667,6 +667,57 @@ class SuccessorQualificationTests(unittest.TestCase):
             self.assertEqual(sq.main(["restore-check", "--input", str(r_done)]), 0)
             self.assertEqual(sq.main(["upgrade-check", "--input", str(u_done)]), 0)
 
+    def test_restore_refuses_live_target_identities_and_unpinned_app_restore_versions(self) -> None:
+        for live_id in ("rancher-mgmt", "node1", "10.250.28.2", "192.168.1.30"):
+            bad_p1 = completed_restore()
+            bad_p1["phase1Fencing"]["targetIdentities"][0] = live_id
+            bad_p1["phase3SeparateRunningRestores"]["nativeK3sRestore"]["targetIdentity"] = live_id
+            with self.assertRaisesRegex(BindingError, "live-endpoint-forbidden-in-isolated-surface"):
+                sq.validate_restore_qualification(bad_p1)
+
+            bad_app = completed_restore()
+            bad_app["phase1Fencing"]["targetIdentities"][1] = live_id
+            bad_app["phase3SeparateRunningRestores"]["cleanRancherAppRestore"]["targetIdentity"] = live_id
+            with self.assertRaisesRegex(BindingError, "live-endpoint-forbidden-in-isolated-surface"):
+                sq.validate_restore_qualification(bad_app)
+
+        for field, val, err in (
+            ("k3sVersion", "v1.36.8+k3s1", "app-restore-k3s-version-mismatch"),
+            ("backupOperatorChartVersion", "111.0.1+up12.0.1", "app-restore-backup-operator-chart-version-mismatch"),
+            ("backupCrdChartVersion", "111.0.1+up12.0.1", "app-restore-backup-crd-chart-version-mismatch"),
+        ):
+            bad_ver = completed_restore()
+            bad_ver["phase3SeparateRunningRestores"]["cleanRancherAppRestore"][field] = val
+            with self.assertRaisesRegex(BindingError, err):
+                sq.validate_restore_qualification(bad_ver)
+
+    def test_upgrade_refuses_out_of_bounds_os_patch_date_non_apache_license_and_crd_mismatch(self) -> None:
+        # Pre-deployment and future OS patch dates are refused
+        for bad_os in (
+            "Ubuntu Server 24.04.5 LTS amd64 (2020-01-01 patched)",
+            "Ubuntu Server 24.04.5 LTS amd64 (2026-12-05 patched)",
+            "Ubuntu Server 24.04.5 LTS amd64 (2099-12-31 patched)",
+            "Ubuntu Server 24.04.5 LTS amd64 (2026-12-16 patched)",
+        ):
+            bad_date = completed_upgrade()
+            bad_date["candidateTransitions"][0]["osBaseline"] = bad_os
+            with self.assertRaisesRegex(BindingError, "os-patch-date-out-of-bounds:1"):
+                sq.validate_upgrade_plan(bad_date)
+
+        # Commercial / non-Apache-2.0 license refused
+        for bad_lic in ("SUSE Prime Commercial", "Proprietary", "MIT"):
+            bad_license = completed_upgrade()
+            bad_license["candidateTransitions"][0]["license"] = bad_lic
+            with self.assertRaisesRegex(BindingError, "open-source-license-required:1"):
+                sq.validate_upgrade_plan(bad_license)
+
+        # Backup Operator chart advancing ahead of Backup CRD chart refused
+        bad_pair = completed_upgrade()
+        bad_pair["candidateTransitions"][0]["backupOperatorChartVersion"] = "111.0.2+up12.0.2"
+        bad_pair["candidateTransitions"][0]["backupCrdChartVersion"] = "111.0.1+up12.0.1"
+        with self.assertRaisesRegex(BindingError, "backup-chart-and-crd-version-mismatch:1"):
+            sq.validate_upgrade_plan(bad_pair)
+
 
 if __name__ == "__main__":
     unittest.main()

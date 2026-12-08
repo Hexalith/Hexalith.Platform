@@ -471,6 +471,73 @@ class AuthorityLineageTests(unittest.TestCase):
                             pinned_fp=fp,
                         )
 
+    def test_refuses_grant_deputy_authorized_and_privileged_subject(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+            cases = [
+                ({"deputyAuthorized": True, "subject": "s428-canary"}, "unauthorized-deputy-grant"),
+                ({"deputyAuthorized": "yes", "subject": "s428-canary"}, "unauthorized-deputy-grant"),
+                ({"subject": "deputy@example.com"}, "unauthorized-deputy-grant"),
+                ({"subject": "backup-admin@example.com"}, "unauthorized-privileged-grant-subject"),
+            ]
+            for idx, (extra, pattern) in enumerate(cases):
+                ldir = td / f"case-{idx}"
+                ldir.mkdir(parents=True)
+                e1 = {
+                    "seq": 1,
+                    "prevEventSha256": None,
+                    "eventType": "genesis-sole-admin",
+                    "grantId": "sole-admin-jpiquot",
+                    "subject": "test@example.com",
+                    "scope": ["native-cluster-admin", "rancher-admin"],
+                    "deputyAuthorized": False,
+                }
+                p1 = ldir / "seq-0001.json"
+                p1.write_text(json.dumps(e1, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, p1)
+                h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
+
+                e2 = {
+                    "seq": 2,
+                    "prevEventSha256": h1,
+                    "eventType": "grant",
+                    "grantId": "canary-pre-cut-token",
+                    "scope": ["read-only-drill"],
+                    **extra,
+                }
+                p2 = ldir / "seq-0002.json"
+                p2.write_text(json.dumps(e2, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, p2)
+                h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
+
+                ph = ldir / "head.json"
+                ph.write_text(json.dumps({"headSeq": 2, "headEventSha256": h2}, indent=2) + "\n", encoding="utf-8")
+                _sign_file(key, ph)
+                with self.assertRaisesRegex(al.AuthorityLineageError, pattern):
+                    al.verify_and_reconcile_ledger(
+                        ldir,
+                        expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                        backup_cut_seq=1,
+                        principal="test@example.com",
+                        pinned_fp=fp,
+                    )
+
+    def test_refuses_sshsig_ktype_with_whitespace_or_newline(self) -> None:
+        import base64
+        import struct
+
+        for bad_ktype in (b"ssh-ed25519\nevil", b"ssh ed25519", b"ssh-ed25519\tfoo"):
+            pub_blob = struct.pack(">I", len(bad_ktype)) + bad_ktype + b"\x00\x00\x00\x04test"
+            blob = b"SSHSIG" + struct.pack(">I", 1) + struct.pack(">I", len(pub_blob)) + pub_blob
+            armored = (
+                "-----BEGIN SSH SIGNATURE-----\n"
+                + base64.b64encode(blob).decode("ascii")
+                + "\n-----END SSH SIGNATURE-----\n"
+            )
+            with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-sshsig-keytype"):
+                al._extract_sshsig_pubkey(armored)
+
 
 if __name__ == "__main__":
     unittest.main()

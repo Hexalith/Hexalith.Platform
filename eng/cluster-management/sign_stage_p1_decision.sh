@@ -76,7 +76,8 @@ out_path = pathlib.Path(sys.argv[2])
 window_hours = int(sys.argv[3])
 
 m = re.search(r"```json\n(.*?)\n```", doc_path.read_text(encoding="utf-8"), re.S)
-assert m, "JSON payload not found in RANCHER-STAGE-P1-KUBELET.md"
+if not m:
+    raise SystemExit("ERROR: JSON payload not found in RANCHER-STAGE-P1-KUBELET.md")
 data = json.loads(m.group(1))
 
 prereq_paths = {
@@ -88,7 +89,8 @@ prereq_paths = {
 for key, rel_path in prereq_paths.items():
     actual = hashlib.sha256(pathlib.Path(rel_path).read_bytes()).hexdigest()
     expected = data["prerequisitesSha256"][key]
-    assert actual == expected, f"Prerequisite digest mismatch for {rel_path}: {actual} != {expected}"
+    if actual != expected:
+        raise SystemExit(f"ERROR: Prerequisite digest mismatch for {rel_path}: {actual} != {expected}")
 
 now = datetime.datetime.now(datetime.timezone.utc)
 end = now + datetime.timedelta(hours=window_hours)

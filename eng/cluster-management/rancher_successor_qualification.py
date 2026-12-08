@@ -355,6 +355,9 @@ def build_restore_template(
                 "targetIdentity": "PENDING-CLEAN-RANCHER-APP-RESTORE-TARGET-ID",
                 "receiptSha256": "PENDING-64-HEX-SHA256",
                 "cleanIsolatedApiUsed": True,
+                "k3sVersion": baseline["k3sVersion"],
+                "backupOperatorChartVersion": baseline["backupOperatorChartVersion"],
+                "backupCrdChartVersion": baseline["backupOperatorChartVersion"],
                 "backupOperatorRestoredSuccessfully": True,
                 "rancherServerReady": True,
                 "rancherVersion": baseline["rancherVersion"],
@@ -476,7 +479,7 @@ def validate_restore_qualification(
         "invalid-fencing-target-identities",
     )
     fenced_targets = [
-        require_text(tid, "invalid-fencing-target-identity") for tid in fenced_targets_raw
+        require_non_live_surface(tid, "invalid-fencing-target-identity") for tid in fenced_targets_raw
     ]
     require(len(set(fenced_targets)) == 2, "duplicate-fencing-target-identity")
     p1_receipt = require_hex64(p1.get("receiptSha256"), "invalid-phase1-receipt-sha256")
@@ -551,7 +554,7 @@ def validate_restore_qualification(
     nat_r = p3.get("nativeK3sRestore")
     app_r = p3.get("cleanRancherAppRestore")
     require(isinstance(nat_r, dict) and isinstance(app_r, dict), "missing-restore-subpaths")
-    nat_target = require_text(nat_r.get("targetIdentity"), "invalid-native-restore-target-identity")
+    nat_target = require_non_live_surface(nat_r.get("targetIdentity"), "invalid-native-restore-target-identity")
     nat_receipt = require_hex64(nat_r.get("receiptSha256"), "invalid-native-restore-receipt-sha256")
     require(nat_r.get("bootedRunningK3s") is True, "running-k3s-boot-required")
     require(nat_r.get("k3sVersion") == expected_baseline["k3sVersion"], "restored-k3s-version-mismatch")
@@ -560,7 +563,7 @@ def validate_restore_qualification(
     require(nat_r.get("independentNativeOperatorAccessOk") is True, "restored-k3s-operator-access-required")
     native_dur = require_positive_number(nat_r.get("durationSeconds"), "invalid-native-restore-duration")
 
-    app_target = require_text(app_r.get("targetIdentity"), "invalid-app-restore-target-identity")
+    app_target = require_non_live_surface(app_r.get("targetIdentity"), "invalid-app-restore-target-identity")
     require(app_target != nat_target, "restore-paths-must-use-distinct-target-identities")
     require(
         set(fenced_targets) == {nat_target, app_target},
@@ -568,6 +571,12 @@ def validate_restore_qualification(
     )
     app_receipt = require_hex64(app_r.get("receiptSha256"), "invalid-app-restore-receipt-sha256")
     require(app_r.get("cleanIsolatedApiUsed") is True, "clean-isolated-api-required-for-app-restore")
+    require(app_r.get("k3sVersion") == expected_baseline["k3sVersion"],
+            "app-restore-k3s-version-mismatch")
+    require(app_r.get("backupOperatorChartVersion") == expected_baseline["backupOperatorChartVersion"],
+            "app-restore-backup-operator-chart-version-mismatch")
+    require(app_r.get("backupCrdChartVersion") == expected_baseline["backupOperatorChartVersion"],
+            "app-restore-backup-crd-chart-version-mismatch")
     require(app_r.get("backupOperatorRestoredSuccessfully") is True, "backup-operator-restore-required")
     require(app_r.get("rancherServerReady") is True, "restored-rancher-ready-required")
     require(app_r.get("rancherVersion") == expected_baseline["rancherVersion"],
@@ -831,12 +840,20 @@ def validate_upgrade_plan(
     )
     prev_backup_crd_ver = prev_backup_chart_ver
     prev_helm_ver = parse_helm_version(baseline["helmVersion"], "invalid-baseline-helm-version")
+    baseline_date = _deployed_baseline_completed_at().date()
+    decided_date = decided_at.date()
     for idx, step in enumerate(transitions, start=1):
         require(isinstance(step, dict), f"transition-invalid:{idx}")
         order = step.get("order")
         require(isinstance(order, int) and not isinstance(order, bool) and order == idx,
                 f"transition-order-mismatch:{idx}")
         os_ver = parse_os_baseline(step.get("osBaseline"), f"invalid-os-baseline:{idx}")
+        if os_ver[3] != (0, 0, 0):
+            patch_dt = dt.date(*os_ver[3])
+            require(
+                baseline_date <= patch_dt <= decided_date,
+                f"os-patch-date-out-of-bounds:{idx}",
+            )
         require(os_ver >= prev_os_ver, f"os-version-downgrade:{idx}")
         k3s_ver = parse_k3s_version(step.get("k3sVersion"), f"invalid-k3s-version:{idx}")
         require(k3s_ver >= prev_k3s_ver, f"k3s-version-downgrade:{idx}")
@@ -845,7 +862,7 @@ def validate_upgrade_plan(
         require(r_ver_tuple not in EXCLUDED_RANCHER_SEMVERS,
                 f"excluded-rancher-version:{step.get('rancherVersion')}")
         require(r_ver_tuple >= prev_rancher_ver, f"rancher-version-downgrade:{idx}")
-        require_text(step.get("license"), f"license-required:{idx}")
+        require(step.get("license") == "Apache-2.0", f"open-source-license-required:{idx}")
         bc_ver = parse_backup_chart_version(
             step.get("backupOperatorChartVersion"), f"invalid-backup-chart-version:{idx}"
         )
@@ -854,6 +871,7 @@ def validate_upgrade_plan(
             step.get("backupCrdChartVersion"), f"invalid-backup-crd-chart-version:{idx}"
         )
         require(bcrd_ver >= prev_backup_crd_ver, f"backup-crd-chart-version-downgrade:{idx}")
+        require(bc_ver == bcrd_ver, f"backup-chart-and-crd-version-mismatch:{idx}")
         helm_ver = parse_helm_version(step.get("helmVersion"), f"invalid-helm-version:{idx}")
         require(helm_ver >= prev_helm_ver, f"helm-version-downgrade:{idx}")
         advanced = (

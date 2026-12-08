@@ -81,14 +81,19 @@ summary_path = pathlib.Path(sys.argv[1])
 out_path = pathlib.Path(sys.argv[2])
 window_hours = int(sys.argv[3])
 
+def require(cond, msg):
+    if not cond:
+        raise SystemExit(f"ERROR: {msg}")
+
 summary = json.loads(summary_path.read_text(encoding="utf-8"))
-assert summary.get("stage") == "P2"
-assert summary["sanitizedEnvelope"]["natEnabled"] is False
-assert summary["sanitizedEnvelope"]["publicIpOrRoute"] is False
-assert summary["sanitizedEnvelope"]["preallocated"] is True
-assert summary["sanitizedEnvelope"]["openEbsExcluded"] is True
-assert summary["sanitizedEnvelope"]["sshPasswordAuth"] is False
-assert summary["sanitizedEnvelope"]["objectLockImmutable"] is True
+require(summary.get("stage") == "P2", "Unexpected stage in summary")
+env = summary["sanitizedEnvelope"]
+require(env["natEnabled"] is False, "natEnabled must be False")
+require(env["publicIpOrRoute"] is False, "publicIpOrRoute must be False")
+require(env["preallocated"] is True, "preallocated must be True")
+require(env["openEbsExcluded"] is True, "openEbsExcluded must be True")
+require(env["sshPasswordAuth"] is False, "sshPasswordAuth must be False")
+require(env["objectLockImmutable"] is True, "objectLockImmutable must be True")
 
 prereqs = {
     "calico_baseline_decision_json": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-calico-baseline-20261206/decision.json",
