@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -713,6 +714,48 @@ class CloseoutAuditTests(unittest.TestCase):
                 audit.verify_428_signatures_and_ledgers(copied)
             p3_dec_path.write_text(orig_p3_dec, encoding="utf-8")
 
+            # 6. Tampered Dec 7 approval operator or vantage fails closed before signature step
+            pub_app_path = copied / "s428-rancher-denial-public-20261207t143656z/approval.json"
+            orig_pub_app = pub_app_path.read_text(encoding="utf-8")
+            for field, bad_val in (("operator", "other@example.com"), ("vantage", "private-non-allowlisted")):
+                bad_app = json.loads(orig_pub_app)
+                bad_app[field] = bad_val
+                pub_app_path.write_text(json.dumps(bad_app, indent=2) + "\n", encoding="utf-8")
+                with self.assertRaisesRegex(
+                    BindingError, "signed-approval-header-mismatch:s428-rancher-denial-public-20261207t143656z"
+                ):
+                    audit.verify_428_signatures_and_ledgers(copied)
+            pub_app_path.write_text(orig_pub_app, encoding="utf-8")
+
+            # 7. Nested SHA256SUMS ledger with a tampered file is caught by recursive discovery
+            nested_dir = copied / "s428-stage-p1-kubelet-20261206/nested-check"
+            nested_dir.mkdir()
+            (nested_dir / "payload.txt").write_text("tampered\n", encoding="utf-8")
+            (nested_dir / "SHA256SUMS").write_text(f"{'0' * 64}  payload.txt\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "checksum-mismatch:nested-check/payload.txt"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            shutil.rmtree(nested_dir)
+
+            # 8. Predecessor retirement result containing non-finite JSON constant fails closed
+            retire_copy = Path(td_str) / "retire-copy"
+            shutil.copytree(audit.RETIRE_DIR, retire_copy)
+            retire_res = retire_copy / "result.json"
+            retire_text = retire_res.read_text(encoding="utf-8")
+            retire_bad = retire_text[:-2] + ',\n  "badFloat": NaN\n}\n'
+            retire_res.write_text(retire_bad, encoding="utf-8")
+            retire_sha = hashlib.sha256(retire_res.read_bytes()).hexdigest()
+            retire_sums = retire_copy / "SHA256SUMS"
+            retire_sums.write_text(
+                "\n".join(
+                    f"{retire_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in retire_sums.read_text(encoding="utf-8").splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(audit, "verify_detached_signature", return_value=audit.DEFAULT_PINNED_FP):
+                with self.assertRaisesRegex(BindingError, "non-finite-json-constant:NaN"):
+                    audit.verify_predecessors(retire_dir=retire_copy)
+
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
@@ -758,6 +801,12 @@ class CloseoutAuditTests(unittest.TestCase):
             sym_ledger.symlink_to(sub_ledger)
             with self.assertRaisesRegex(BindingError, "symlink-in-checksum-ledger"):
                 audit.verify_checksum_ledger(sym_ledger)
+
+            # Symlinked ledger parent directory fails closed
+            sym_parent = td / "sym-parent"
+            sym_parent.symlink_to(sub)
+            with self.assertRaisesRegex(BindingError, "symlink-in-checksum-ledger-dir"):
+                audit.verify_checksum_ledger(sym_parent / "SHA256SUMS")
 
     def test_markdown_link_checker_detects_broken_and_escaping_links(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:

@@ -42,6 +42,7 @@ P3_LEDGER = EVIDENCE / "s428-stage-p3-artifacts-20261206/artifact-ledger.json"
 P4_DECISION = EVIDENCE / "s428-stage-p4-install-20261206/decision.json"
 P4_DECISION_SIG = EVIDENCE / "s428-stage-p4-install-20261206/decision.json.sig"
 P8_RESULT = EVIDENCE / "s428-stage-p8-backup-restore-20261206/result.json"
+MGMT_CAPTURE_RESULT = EVIDENCE / "s428-management-inventory-20261206t234610z/result.json"
 
 RESTORE_NAMESPACE = "hexalith-rancher-running-restore"
 UPGRADE_NAMESPACE = "hexalith-rancher-upgrade-plan"
@@ -96,6 +97,19 @@ MAX_HEAD_FRESHNESS = dt.timedelta(hours=24)
 
 def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _reject_json_constant(value: str) -> Any:
+    raise BindingError(f"non-finite-json-constant:{value}")
+
+
+def _committed_428_noncovering_digests(evidence_dir: Path = EVIDENCE) -> frozenset[str]:
+    digests: set[str] = set()
+    if evidence_dir.is_dir():
+        for path in evidence_dir.rglob("*"):
+            if path.is_file() and not path.is_symlink():
+                digests.add(file_sha256(path))
+    return frozenset(digests)
 
 
 def parse_utc(value: Any, code: str) -> dt.datetime:
@@ -223,7 +237,11 @@ def pinned_source_baseline(
         pinned_fp=DEFAULT_PINNED_FP,
         namespace="hexalith-stage-p3-artifacts",
     )
-    p3_decision = json.loads(p3_dec_raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    p3_decision = json.loads(
+        p3_dec_raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
 
     p4_dec_raw = p4_decision_path.read_bytes()
     verify_detached_signature(
@@ -233,7 +251,11 @@ def pinned_source_baseline(
         pinned_fp=DEFAULT_PINNED_FP,
         namespace="hexalith-stage-p4-install",
     )
-    p4_decision = json.loads(p4_dec_raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    p4_decision = json.loads(
+        p4_dec_raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
 
     ledger_raw = p3_ledger_path.read_bytes()
     ledger_sha = hashlib.sha256(ledger_raw).hexdigest()
@@ -242,7 +264,11 @@ def pinned_source_baseline(
         p4_decision.get("prerequisitesSha256", {}).get("stage_p3_artifact_ledger_json") == ledger_sha,
         "p4-decision-ledger-mismatch",
     )
-    ledger = json.loads(ledger_raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    ledger = json.loads(
+        ledger_raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     tup = ledger["tuple"]
     return {
         "osBaseline": PINNED_OS_BASELINE,
@@ -258,9 +284,28 @@ def pinned_source_baseline(
 
 
 def _deployed_baseline_completed_at(p8_result_path: Path = P8_RESULT) -> dt.datetime:
-    doc = json.loads(p8_result_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    doc = json.loads(
+        p8_result_path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     require(isinstance(doc, dict), "invalid-p8-result-document")
     return parse_utc(doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
+
+
+def _restore_earliest_start_at(
+    p8_result_path: Path = P8_RESULT,
+    mgmt_capture_result_path: Path = MGMT_CAPTURE_RESULT,
+) -> dt.datetime:
+    p8_ts = _deployed_baseline_completed_at(p8_result_path)
+    mgmt_doc = json.loads(
+        mgmt_capture_result_path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
+    require(isinstance(mgmt_doc, dict), "invalid-management-capture-document")
+    mgmt_ts = parse_utc(mgmt_doc.get("lastRequestUtc"), "invalid-management-capture-timestamp")
+    return max(p8_ts, mgmt_ts)
 
 
 def build_restore_template(
@@ -466,7 +511,7 @@ def validate_restore_qualification(
     begin = parse_utc(window.get("beginUtc"), "invalid-window-begin")
     end = parse_utc(window.get("endUtc"), "invalid-window-end")
     require(begin < end and (end - begin) <= MAX_DRILL_WINDOW, "invalid-drill-window")
-    baseline_ts = _deployed_baseline_completed_at()
+    baseline_ts = _restore_earliest_start_at()
     require(begin >= baseline_ts, "restore-window-before-deployed-baseline")
     completed = parse_utc(payload.get("completedAtUtc"), "invalid-completed-at-utc")
     require(begin <= completed <= end, "completed-outside-window")
@@ -714,6 +759,19 @@ def validate_restore_qualification(
         len(set(all_restore_digests)) == len(all_restore_digests),
         "restore-artifact-and-receipt-digests-must-be-distinct",
     )
+    committed_noncovering = _committed_428_noncovering_digests()
+    restore_supplied_digests = (
+        ac10_disp_sha,
+        tools_sha,
+        app_cipher_sha,
+        k3s_cipher_sha,
+        signed_head_sha,
+        *phase_receipts,
+    )
+    require(
+        not (set(restore_supplied_digests) & committed_noncovering),
+        "restore-digest-reuses-committed-noncovering-evidence",
+    )
     require(p5.get("rancherUnreachableDuringNativeCheck") is True,
             "rancher-must-be-unreachable-during-native-check")
     require(p5.get("directWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
@@ -863,6 +921,11 @@ def validate_upgrade_plan(
         len(set(plan_level_digests)) == len(plan_level_digests),
         "upgrade-plan-digests-must-be-distinct",
     )
+    committed_noncovering = _committed_428_noncovering_digests()
+    require(
+        not ({stop_proc_sha, app_rec_sha, k3s_rec_sha} & committed_noncovering),
+        "upgrade-plan-digest-reuses-committed-noncovering-evidence",
+    )
     plan_level_digest_set = set(plan_level_digests)
     seen_transition_artifacts: set[str] = set()
     seen_transition_cmds: set[str] = set()
@@ -943,6 +1006,10 @@ def validate_upgrade_plan(
             and not (set(step_digests) & plan_level_digest_set),
             f"transition-digests-must-be-distinct:{idx}",
         )
+        require(
+            not (set(step_digests) & committed_noncovering),
+            f"transition-digest-reuses-committed-noncovering-evidence:{idx}",
+        )
         step_unique_artifacts = (art_sha, rend_sha, img_sha)
         require(
             not (set(step_unique_artifacts) & seen_transition_artifacts)
@@ -1010,7 +1077,11 @@ def verify_signed(
     fp = verify_detached_signature(
         raw, sig_text, principal=principal, pinned_fp=pinned_fp, namespace=namespace
     )
-    payload = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    payload = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     if kind == "restore":
         require(ledger_dir is not None, "restore-verify-requires-ledger-dir")
         summary = validate_restore_qualification(
@@ -1071,11 +1142,19 @@ def main(argv: list[str] | None = None) -> int:
                               "sha256": file_sha256(out_path)}, indent=2))
             return 0
         if args.command == "restore-check":
-            payload = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+            payload = json.loads(
+                args.input.read_text(encoding="utf-8"),
+                object_pairs_hook=no_duplicates,
+                parse_constant=_reject_json_constant,
+            )
             print(json.dumps(validate_restore_qualification(payload, ledger_dir=args.ledger_dir), indent=2))
             return 0
         if args.command == "upgrade-check":
-            payload = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+            payload = json.loads(
+                args.input.read_text(encoding="utf-8"),
+                object_pairs_hook=no_duplicates,
+                parse_constant=_reject_json_constant,
+            )
             print(json.dumps(validate_upgrade_plan(payload), indent=2))
             return 0
         if args.command == "restore-verify":

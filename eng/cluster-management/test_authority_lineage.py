@@ -617,6 +617,12 @@ class AuthorityLineageTests(unittest.TestCase):
                     al._extract_sshsig_pubkey(sig_text)
             self.assertEqual(seen_timeouts, [30])
 
+    def test_refuses_non_finite_json_constants(self) -> None:
+        for const in ("NaN", "Infinity", "-Infinity"):
+            raw = f'{{"headSeq": 1, "extra": {const}}}\n'.encode("utf-8")
+            with self.assertRaisesRegex(al.AuthorityLineageError, f"non-finite-json-constant:{const}"):
+                al._load_json_object(raw, "head.json")
+
 
 if __name__ == "__main__":
     unittest.main()

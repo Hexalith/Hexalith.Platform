@@ -134,8 +134,16 @@ def validate_external_output_path(output: Path, repo_root: Path = REPO_ROOT) -> 
     return abs_out
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise BindingError(f"non-finite-json-constant:{value}")
+
+
 def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, dict[str, int]]:
-    data = json.loads(p4_result_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    data = json.loads(
+        p4_result_path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     require(isinstance(data, dict), "invalid-p4-result-document")
     rows = data.get("internalSystemImagesVerifiedAndScanned")
     require(isinstance(rows, list) and len(rows) == len(P4_KEY_TO_REPO),
@@ -211,7 +219,11 @@ def load_extra_image_expectations(
 ) -> tuple[str, dict[str, dict[str, Any]], dict[str, Any]]:
     raw = reconciliation_path.read_bytes()
     rec_sha = hashlib.sha256(raw).hexdigest()
-    data = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    data = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     require(isinstance(data, dict), "invalid-reconciliation-input")
     require(data.get("story") == "4.28" and data.get("status") == "image-content-bindings-verified",
             "invalid-reconciliation-input")
@@ -446,12 +458,14 @@ def validate_disposition(
     p8_result_doc = json.loads(
         (p8_dir / "result.json").read_text(encoding="utf-8"),
         object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
     )
     require(isinstance(p8_result_doc, dict), "invalid-p8-result-document")
     p8_completed_at = parse_utc(p8_result_doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
     rec_doc = json.loads(
         reconciliation_path.read_text(encoding="utf-8"),
         object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
     )
     require(isinstance(rec_doc, dict), "reconciliation-root-not-object")
     require(
@@ -461,6 +475,7 @@ def validate_disposition(
     mgmt_capture_doc = json.loads(
         mgmt_capture_result_path.read_text(encoding="utf-8"),
         object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
     )
     require(isinstance(mgmt_capture_doc, dict), "invalid-management-capture-document")
     mgmt_completed_at = parse_utc(
@@ -730,7 +745,11 @@ def verify_signed_disposition(
         pinned_fp=pinned_fp,
         namespace=NAMESPACE,
     )
-    payload = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
+    payload = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     summary = validate_disposition(
         payload,
         procedure_path=procedure_path,
@@ -779,7 +798,11 @@ def main(argv: list[str] | None = None) -> int:
             }, indent=2))
             return 0
         if args.command == "check":
-            payload = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+            payload = json.loads(
+                args.input.read_text(encoding="utf-8"),
+                object_pairs_hook=no_duplicates,
+                parse_constant=_reject_json_constant,
+            )
             result = validate_disposition(payload)
             print(json.dumps(result, indent=2))
             return 0

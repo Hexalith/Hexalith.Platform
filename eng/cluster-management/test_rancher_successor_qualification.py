@@ -811,6 +811,68 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "unexpected-releases-keys"):
             sq.validate_upgrade_plan(extra_upgrade_rel)
 
+    def test_refuses_pre_mgmt_capture_restore_window_committed_digests_and_non_finite_json(self) -> None:
+        # Restore window after P8 (17:22:31Z) but before management-inventory capture (2026-12-07T01:03:38Z) is refused
+        early_restore = completed_restore()
+        early_restore["window"] = {
+            "beginUtc": "2026-12-06T20:00:00Z",
+            "endUtc": "2026-12-06T23:00:00Z",
+        }
+        early_restore["completedAtUtc"] = "2026-12-06T21:00:00Z"
+        early_restore["phase4AuthorityAndRevocation"]["lineageVerification"]["headTimestampUtc"] = "2026-12-06T20:30:00Z"
+        with self.assertRaisesRegex(BindingError, "restore-window-before-deployed-baseline"):
+            sq.validate_restore_qualification(early_restore)
+
+        # Reusing committed non-covering 4.28 evidence digests fails closed in restore and upgrade plans
+        p8_result_sha = sq.file_sha256(sq.P8_RESULT)
+        lab_result_sha = sq.file_sha256(sq.EVIDENCE / "s428-native-sqlite-lab-20261206/result.json")
+
+        bad_restore_ac10 = completed_restore()
+        bad_restore_ac10["ac10DispositionSha256"] = p8_result_sha
+        with self.assertRaisesRegex(BindingError, "restore-digest-reuses-committed-noncovering-evidence"):
+            sq.validate_restore_qualification(bad_restore_ac10)
+
+        bad_restore_receipt = completed_restore()
+        bad_restore_receipt["phase1Fencing"]["receiptSha256"] = lab_result_sha
+        with self.assertRaisesRegex(BindingError, "restore-digest-reuses-committed-noncovering-evidence"):
+            sq.validate_restore_qualification(bad_restore_receipt)
+
+        bad_upgrade_plan = completed_upgrade()
+        bad_upgrade_plan["stopAndForwardRecoveryProcedureSha256"] = p8_result_sha
+        with self.assertRaisesRegex(BindingError, "upgrade-plan-digest-reuses-committed-noncovering-evidence"):
+            sq.validate_upgrade_plan(bad_upgrade_plan)
+
+        bad_upgrade_step = completed_upgrade()
+        bad_upgrade_step["candidateTransitions"][0]["artifactBundleSha256"] = lab_result_sha
+        with self.assertRaisesRegex(BindingError, "transition-digest-reuses-committed-noncovering-evidence:1"):
+            sq.validate_upgrade_plan(bad_upgrade_step)
+
+        # Non-finite JSON constants (NaN / Infinity) fail closed in CLI check and verify_signed
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            r_nan = completed_restore()
+            r_nan["extraNote"] = "SENTINEL_NAN"
+            r_path = td / "restore-nan.json"
+            r_path.write_text(json.dumps(r_nan).replace('"SENTINEL_NAN"', "NaN") + "\n", encoding="utf-8")
+            self.assertEqual(sq.main(["restore-check", "--input", str(r_path)]), 1)
+
+            u_inf = completed_upgrade()
+            u_inf["extraNote"] = "SENTINEL_INF"
+            u_path = td / "upgrade-inf.json"
+            u_path.write_text(json.dumps(u_inf).replace('"SENTINEL_INF"', "Infinity") + "\n", encoding="utf-8")
+            self.assertEqual(sq.main(["upgrade-check", "--input", str(u_path)]), 1)
+
+            key_path, fp = make_temp_key(td / "keys")
+            u_sig_inf = completed_upgrade(principal="nan-admin@example.com", pinned_fp=fp)
+            u_sig_inf["extraNote"] = "SENTINEL_INF"
+            u_sig_path = td / "signed-upgrade-inf.json"
+            u_sig_path.write_text(json.dumps(u_sig_inf).replace('"SENTINEL_INF"', "Infinity") + "\n", encoding="utf-8")
+            sig_path = ssh_sign_file(u_sig_path, key_path, sq.UPGRADE_NAMESPACE)
+            with self.assertRaisesRegex(BindingError, "non-finite-json-constant:Infinity"):
+                sq.verify_signed(
+                    u_sig_path, sig_path, kind="upgrade", principal="nan-admin@example.com", pinned_fp=fp
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
