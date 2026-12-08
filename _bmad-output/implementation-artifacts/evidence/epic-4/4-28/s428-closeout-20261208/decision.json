@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-closeout-20261208",
+  "namespace": "hexalith-rancher-story-4-28-closeout",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "decidedAtUtc": "2026-12-08T14:17:55Z",
+  "procedureSha256": "14a9087ea07013239277b7f6f1401f12b8ff6eb50e9ec300d3dd658cb6152a8f",
+  "pinnedProceduresSha256": {
+    "rancher_recovery_md": "d475e1d800c17d9f8f0d5361ec3d4ba5129a6912f4ecb9b51f62187bd93a06b8",
+    "rancher_successor_qualification_md": "db871809b9c33073880e2c2ed2a3b1cda6246e7ea790d57152fb90830fe026c9",
+    "rancher_closeout_disposition_md": "4657d3af34b87c10640ba8b4c31d09388782d7f6208b42ff54c035fb231585ab",
+    "rancher_preservation_closeout_attempt_md": "47622833f1006488ebabab034de759bcd41b57a9a3a5a458e4db7556c0831559",
+    "rancher_auth_outage_closeout_attempt_md": "e43a056e2541f0de4b67ec9101656a66c3c635b8d747cda8eabebe35e39756ef",
+    "rancher_running_restore_attempt_md": "6c381cab02f07968cc06a7b42b7df76ca46f984d3091ab821a10420dd0801f1f",
+    "stage_p4_install_md": "c4e07c0e2cadf840010d455ae0f6d75ee66f03242682cfec59f4ed4520533650",
+    "stage_p8_backup_restore_md": "43184276929964bb76f089d499475cf1842e15a5e34dbdfa10a467282d8a6f8c"
+  },
+  "predecessorsSha256": {
+    "hop2_summary_md": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229",
+    "hop2_summary_md_sig": "9f595e0ddda106c7ec4f04782f0baf05d80e454439dbb8a9874f3e981b73b7ed",
+    "retirement_result_json": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1",
+    "retirement_result_json_sig": "d688e4a7024a886d3c0ff8d46531ab3071e9ebfbae9de62c899d6340de122ad4"
+  },
+  "signedEvidenceSha256": {
+    "s428-auth-outage-closeout-20261208t113128z": {
+      "payload": "approval.json",
+      "payloadSha256": "9480dc0b538c36a0bb3ff13fcb30d05e20df1fdc574ec3d35e053ccf466e554e",
+      "signatureSha256": "54829aa178bb86c748b77c9840095136910cd468202c1b10b0a4370376d5a009",
+      "sha256sumsSha256": "fc41be58c25b25a4d6cdcba8404cd8c2a2484641b553086f652b66980743d538",
+      "resultSha256": "397773cdd421658b7162de480c0fcaa4fca115f38e6959aa5d5f32a7bd0aba84"
+    },
+    "s428-calico-baseline-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "9f97d6eec50a46f7e04f71cc5258e28135ec764759996aac1ea0e0291021250a",
+      "signatureSha256": "aa7c809429f4790664309213ce07f0886c7b5782f719d424b4b02e59aae9da29",
+      "sha256sumsSha256": "e8c143e7672383e4bca4b556650246d91f9515c20b23d6214676cd12717b4624"
+    },
+    "s428-closeout-disposition-20261208": {
+      "payload": "decision.json",
+      "payloadSha256": "c81b800d3e283b82708c5fe3ebc2b34c384ac6f94e611fddc9c036b7ed8795be",
+      "signatureSha256": "2d5885cece6a943b3082fb5ba392c2e00c18ecf3a7632c95fc9b9850b73dfc1d",
+      "sha256sumsSha256": "0077dc3d5457778ac3961dac5eb5f4f8d9c78d4c838b410e1d748a3823e8575a"
+    },
+    "s428-placement-policy-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "7c0153559afb74ecc93e11bd5c7919ec91dc03e29d76de08e99980c1bd09ea6c",
+      "signatureSha256": "c62f1a4aba2bdd725f36a1a8096233c53181b121aa2b003a01fe1edad36a3f2c",
+      "sha256sumsSha256": "370fef3183e6273b7ee7c58055055c2fc0cd9b54100b5d668e4b2bdce886c183"
+    },
+    "s428-preservation-closeout-20261208t104326z": {
+      "payload": "approval.json",
+      "payloadSha256": "321ceeca7197c8f21bf373c9fe5af88a232480d25a330a402ea2acba0cecf5c8",
+      "signatureSha256": "e0ef20c9725a66de42fedd893c890d42b56cbd1153a31451f363e0a13045c5a4",
+      "sha256sumsSha256": "f82a091e3ec1175c886efab5747a95b883b54366bfea1b52e6753f61538582e0",
+      "resultSha256": "62cdc2062b1a85907070b9e95b9b37469efcbb95c493ff0ae958fefb0c081043"
+    },
+    "s428-rancher-admin-20261207t175214z": {
+      "payload": "approval.json",
+      "payloadSha256": "3d97da58c7d72e76438d75a2295bceb007dca474c131034e41865401afe0ce49",
+      "signatureSha256": "f3a032dd615873b72557e66a91a97416e0b2e38dc2e8c23f06f3368ab7d40560",
+      "sha256sumsSha256": "46a1b1b8cd65be4417a0a3feb158dbef1e9f1c9ab10c66c67812d46f614cd9e6",
+      "resultSha256": "f86d2792727fa7f36d6873a8554733c017bf7e5c17ffb2bd25e6cf3d0b1f0adc"
+    },
+    "s428-rancher-denial-private-20261207t160037z": {
+      "payload": "approval.json",
+      "payloadSha256": "9ba2851a77f28517962d79489d3972bd72b5ddbba5a58cf90cc71122c5f92a51",
+      "signatureSha256": "3d8be73e99d33dd326a9c43092990660f6e245063cdd45f3b427be5daee1c884",
+      "sha256sumsSha256": "2a0441b295b3e3bc027a1e45ce881482ad21b9d43bb5f9207b40e5be81fef0a1",
+      "resultSha256": "9114a2099fba6f344046d4cda07b95eac63b87f6201a36daae4b9e5e003cdfb2"
+    },
+    "s428-rancher-denial-public-20261207t143656z": {
+      "payload": "approval.json",
+      "payloadSha256": "6f8dcaaad27e22db5c48c40c6b244fee11bfc85f8736bb5400d89d9b30f54694",
+      "signatureSha256": "1bef64f8d4407e84c78a4def34855b8eaf7b04cd6ce1831f11eedc749f48e7fb",
+      "sha256sumsSha256": "f55d986466ef7a69983eaa9ed7210a16a253fa2b94618c25e5bd06095f41f026",
+      "resultSha256": "c3f89503da205c28f16c64102949ef5f5188a446108b110a7613497b8f0f6681"
+    },
+    "s428-running-restore-20261208t140254z": {
+      "payload": "restore-qualification.json",
+      "payloadSha256": "0772fd6fb0434e84e94c803aa5e8a8706e5fefb6a3d32c3e018bafad84918ac9",
+      "signatureSha256": "5d9fa45940f4d9c135f41b21e882d8c22ac88cc8374741ee957949fd322ac831",
+      "sha256sumsSha256": "e319dfe52e765c8d4b9f401ffb0502553b569c190f3ed96cbdefa7c455afdcdd"
+    },
+    "s428-stage-p1-kubelet-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "ccd110cb8deffdda3cc74218610f9299bd0cfb2ab9048b503119aa6ae089089e",
+      "signatureSha256": "a78c9a567836b35c2f90de0371ead307f2d63ea45288581d92d2988bbb7cbf62",
+      "sha256sumsSha256": "e4af0f41166a5c1f20882e48e2d2f89bbb0367da2d8bf261b06f447874b93427",
+      "resultSha256": "3f89ad5d3f6dc457ecae087bd1ff444581b9a8805f5bb913f7d497e2990d4a81"
+    },
+    "s428-stage-p2-vm-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "838b3f990838781a95b81635a6a663d903918297f6c1ed60072410dcb2bd1b3d",
+      "signatureSha256": "d8196087d7b345d65bbc8dbcdab69915f0041488d4ef14195e46e215cc523809",
+      "sha256sumsSha256": "efaa2ba08b98c21955d4eddc737bc2d3775525ec84512551a7f61184c112727b",
+      "resultSha256": "263370ddb406ef0136b252b437d249247206a5f177841f958a83225f8825eefb"
+    },
+    "s428-stage-p3-artifacts-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "18f602122de9d891162b422c9b79a56ce6b0ad3bc3f129d0a4d74c9a5218f11c",
+      "signatureSha256": "735dd5707dee24b3e5e01b05a232c299a2e68ecc197ced35839b34c18e7dc767",
+      "sha256sumsSha256": "5519b09e56f946269e2211446415e9de213b4d4bef22d1cb610398271d0a5d56"
+    },
+    "s428-stage-p4-install-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "905f6454f4f37f7067c0183c22b1403247a2bb9fd7de8d241b8a2f3e2b21c300",
+      "signatureSha256": "cbe62f0d2242bd53c5dac158bb8ee72e5df14c0ab85cd4d5a165becee5ff06db",
+      "sha256sumsSha256": "c2ac0b81c4d1c8d6491502cb0287d94870437e9c3cc240e34dade277b310cca5",
+      "resultSha256": "fd107b0c6f106dd8e86965dd3e65ed753606a9ad852cb142adb39355e14b6c7b"
+    },
+    "s428-stage-p5-auth-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "87b2f4643dc376b21ee2eb9a442e52ae06794565ca1f1987ab672fa9d05ad95e",
+      "signatureSha256": "98d7ef99b90c597d0593f0df61a008aa3b30de94f3bdaa55b82e22517a6ad18d",
+      "sha256sumsSha256": "57ffab083b8a8f2a068e40a18c897d6b576bfe1ab899ac10f0f7cbc3f326a103",
+      "resultSha256": "263698e4f3236ea7798f1b040e5ffda82e8fddcde12125db8a401065abc7c058"
+    },
+    "s428-stage-p6-import-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "1b20f44de9ed6e36a52a8b1264c4722c1dfbbc7223365c97e5d0a4de58e81d97",
+      "signatureSha256": "0a50a70a7a476ec048fac76ee120ea4f80c2fd6e23d4a3098d6330fdd47a4f9b",
+      "sha256sumsSha256": "8ee37d50d1a1283de7bc32f00fff0d6662c4eaed8269b7997a58a745fa6bacc0",
+      "resultSha256": "835d05f7b7be3fdaa259dc648530ad61754443712b7aea20823deb4be1add849"
+    },
+    "s428-stage-p7a-native-cert-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "dc29a772fefa3dde82ffdcc6f1c8e614504b09e4e559ccc051edf480e7f0c8cf",
+      "signatureSha256": "0c98166185b35b1429de5e2217fc3fe6ec648332b231e8d0e3d1b83717277b5f",
+      "sha256sumsSha256": "4b95bdb78a316072e8f511866c8316cd8b1bd84635213ff46cc786733a398ee4",
+      "resultSha256": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3"
+    },
+    "s428-stage-p7b-legacy-cleanup-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "7738c4b01f24bb4156e6a1e22d74307bc00202488bb27c564d80ec2058254739",
+      "signatureSha256": "e05ba62f35a84cc936c7c877b8e39b3e3fbb90dc8005ee8ccd37850134778f22",
+      "sha256sumsSha256": "c3f2e586fbb0ed4b2b4be84cacea3b7e22fc94d8147f9903884c5a05aaee49e3",
+      "resultSha256": "7ea6becc0847e54da84f50230178b32c5a6fb9f62a712994d39ce6c5cad7dacb"
+    },
+    "s428-stage-p8-backup-restore-20261206": {
+      "payload": "decision.json",
+      "payloadSha256": "514170262fa15a7ca7b261e365112243ad894b2a01894abd05e66a92c52545dd",
+      "signatureSha256": "cd4c1d6e8810c61da3b73f1cc1e9ac8265580b46487b16c412c7387a479f973e",
+      "sha256sumsSha256": "e0edbae1da96329d8b8e66b1783fc179588951d741745c7dd5dc97c312fbc073",
+      "resultSha256": "4d1dcdf97d4ddccfd4783d2833c12fc8c297d54f4843707626484f642abda428"
+    }
+  },
+  "criteriaOutcomes": {
+    "AC1-2": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p2-vm-20261206",
+        "s428-stage-p4-install-20261206",
+        "s428-stage-p6-import-20261206",
+        "s428-rancher-denial-public-20261207t143656z",
+        "s428-rancher-denial-private-20261207t160037z",
+        "s428-rancher-admin-20261207t175214z",
+        "s428-closeout-disposition-20261208"
+      ]
+    },
+    "AC3,AC5-6": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p6-import-20261206",
+        "s428-preservation-closeout-20261208t104326z"
+      ]
+    },
+    "AC4,AC13": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p5-auth-20261206",
+        "s428-rancher-admin-20261207t175214z",
+        "s428-auth-outage-closeout-20261208t113128z"
+      ]
+    },
+    "AC7-8": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p8-backup-restore-20261206",
+        "s428-closeout-disposition-20261208",
+        "s428-running-restore-20261208t140254z"
+      ]
+    },
+    "AC10": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p3-artifacts-20261206",
+        "s428-stage-p4-install-20261206",
+        "s428-stage-p6-import-20261206",
+        "s428-closeout-disposition-20261208",
+        "s428-preservation-closeout-20261208t104326z"
+      ]
+    },
+    "AC11-12": {
+      "status": "accepted",
+      "evidenceFolders": [
+        "s428-stage-p7a-native-cert-20261206",
+        "s428-stage-p7b-legacy-cleanup-20261206"
+      ]
+    },
+    "AC9": {
+      "status": "accepted-by-this-decision",
+      "evidenceFolders": [
+        "s428-closeout-20261208"
+      ]
+    }
+  },
+  "deployedProfile": {
+    "hostPlacement": "bare-metal node1 (192.168.1.30), KVM/QEMU/libvirt guest rancher-mgmt (10.250.28.2) on isolated routed virbr-mgmt (10.250.28.0/29, zero NAT, zero Internet egress)",
+    "singleNodeNoHaAccepted": true,
+    "sharedHostFailureDomainWithNode1Accepted": true,
+    "guestAllocation": "4 vCPU / 16 GiB RAM / 80.01 GiB preallocated qcow2",
+    "guestOs": "Ubuntu-Server 24.04.5 LTS \"Noble Numbat\" - Release amd64 (20260909)",
+    "node1KubeletReserved": "6700m CPU / 26250Mi RAM",
+    "node1Allocatable": "25100m CPU / 100391007951 B RAM",
+    "k3sVersion": "v1.36.7+k3s1",
+    "k3sDatastore": "sqlite-single-node",
+    "rancherEdition": "Community",
+    "rancherVersion": "v2.16.0",
+    "rancherReplicas": 1,
+    "backupOperatorChart": "111.0.0+up12.0.0",
+    "helmVersion": "v3.22.1",
+    "privateEndpointFqdn": "rancher.mgmt.hexalith.com",
+    "tlsMode": "privateCA",
+    "privateCaSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+    "importedClusterId": "c-ncwst",
+    "importedClusterName": "hexalith-node1",
+    "workloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "workloadK8sVersion": "v1.36.7",
+    "continuousDeliveryEnabled": false,
+    "hideLocalAuthProvider": true,
+    "bootstrapLocalAdminDisabled": true,
+    "namedNativeAdminCn": "hexalith-admin-jpiquot-20261206",
+    "soleRancherAdminUserId": "u-bfz73pp7eg"
+  },
+  "ownership": {
+    "soleOwner": "jpiquot@itaneo.com",
+    "deputyPresent": false,
+    "scopesOwned": [
+      "capacity",
+      "access",
+      "currency",
+      "certificate-renewal",
+      "monitoring",
+      "backup",
+      "recovery"
+    ],
+    "privateTlsCertExpiresDate": "2027-12-06",
+    "namedNativeAdminCertExpiresDate": "2027-12-06",
+    "ac10ExtraImageDispositionExpiresAtUtc": "2027-03-08T00:00:00Z",
+    "epic8OwnsIntegratedRetentionAndRpoRto": true,
+    "epic9OwnsRecurringCurrency": true,
+    "nativeWorkloadBackupsRemainIndependent": true
+  },
+  "measuredTimingsSeconds": {
+    "p8InitialRancherAppBackup": 5,
+    "p8InitialNativeK3sBackup": 2,
+    "p8ArchiveInspectionOnly": 1,
+    "p8ArchiveInspectionIsNotRunningRestore": true,
+    "ac78NativeK3sRunningRestore": 2.8,
+    "ac78CleanRancherAppRunningRestore": 83.05,
+    "ac78AuthorityReconciliation": 1.41,
+    "timingsAreInitialMeasurementsNotIntegratedRpoRto": true
+  },
+  "releases": {
+    "liveOperations": false,
+    "story428Acceptance": true,
+    "restoredManagerReconnection": false,
+    "staging414": false,
+    "g1": false
+  }
+}

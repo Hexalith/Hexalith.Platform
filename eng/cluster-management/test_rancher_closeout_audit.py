@@ -23,13 +23,13 @@ from rancher_image_scan_binding import BindingError
 
 
 class CloseoutAuditTests(unittest.TestCase):
-    def test_full_repo_offline_audit_passes_and_keeps_holds_closed(self) -> None:
+    def test_full_repo_offline_audit_passes_and_keeps_downstream_gates_held(self) -> None:
         report = audit.run_audit()
-        self.assertEqual(report["status"], "offline-evidence-verified-holds-retained")
+        self.assertEqual(report["status"], "story-4-28-accepted-downstream-gates-retained")
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
-        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 18)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 23)
+        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 19)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 24)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
         self.assertTrue(report["story428Evidence"]["closeoutDispositionVerified"])
@@ -52,17 +52,21 @@ class CloseoutAuditTests(unittest.TestCase):
             report["story428Evidence"]["runningRestoreId"],
             audit.RUNNING_RESTORE_FOLDER,
         )
+        self.assertTrue(report["story428Evidence"]["story428CloseoutVerified"])
+        self.assertEqual(
+            report["story428Evidence"]["story428CloseoutId"],
+            audit.STORY_428_CLOSEOUT_FOLDER,
+        )
+        self.assertTrue(report["story428Evidence"]["story428Accepted"])
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
 
         readiness = report["readiness"]
-        for verified_group in ("AC1-2", "AC3,AC5-6", "AC4,AC13", "AC7-8", "AC10", "AC11-12"):
+        for verified_group in ("AC1-2", "AC3,AC5-6", "AC4,AC13", "AC7-8", "AC9", "AC10", "AC11-12"):
             self.assertEqual(readiness["criteria"][verified_group]["status"], "historical-evidence-verified")
             self.assertEqual(readiness["criteria"][verified_group]["remaining"], [])
-        self.assertEqual(
-            readiness["openCriteria"],
-            ["AC9"],
-        )
-        self.assertFalse(readiness["story428ReadyForCloseout"])
+        self.assertEqual(readiness["openCriteria"], [])
+        self.assertTrue(readiness["story428ReadyForCloseout"])
+        self.assertTrue(readiness["story428Accepted"])
         self.assertFalse(readiness["restoredManagerReconnectionReleased"])
         self.assertFalse(readiness["staging414Released"])
         self.assertFalse(readiness["g1Released"])
@@ -969,6 +973,48 @@ class CloseoutAuditTests(unittest.TestCase):
                 with self.assertRaisesRegex(BindingError, "restored-target-must-stay-disconnected"):
                     audit.verify_428_signatures_and_ledgers(copied)
 
+    def test_refuses_tampered_story_428_final_closeout_decision(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            copied = Path(td_str) / "4-28"
+            shutil.copytree(audit.EVIDENCE_428, copied)
+            cdir = copied / audit.STORY_428_CLOSEOUT_FOLDER
+            dpath = cdir / "decision.json"
+            sums_path = cdir / "SHA256SUMS"
+            orig_d = dpath.read_bytes()
+            orig_sums = sums_path.read_text(encoding="utf-8")
+
+            # Tampering downstream gate fails closed at header check
+            tampered_gate = json.loads(orig_d.decode("utf-8"))
+            tampered_gate["releases"]["staging414"] = True
+            dpath.write_bytes((json.dumps(tampered_gate, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(
+                BindingError, f"signed-decision-header-mismatch:{audit.STORY_428_CLOSEOUT_FOLDER}"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+
+            # Tampering bound evidence digest fails closed even if detached signature check is bypassed
+            tampered_ev = json.loads(orig_d.decode("utf-8"))
+            tampered_ev["signedEvidenceSha256"][audit.RUNNING_RESTORE_FOLDER]["payloadSha256"] = "0" * 64
+            tampered_ev_bytes = (json.dumps(tampered_ev, indent=2) + "\n").encode("utf-8")
+            dpath.write_bytes(tampered_ev_bytes)
+            tampered_sha = hashlib.sha256(tampered_ev_bytes).hexdigest()
+            sums_path.write_text(
+                "\n".join(
+                    f"{tampered_sha}  decision.json" if ln.endswith("  decision.json") else ln
+                    for ln in orig_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with (
+                mock.patch.object(audit, "verify_detached_signature", return_value=audit.DEFAULT_PINNED_FP),
+                mock.patch(
+                    "rancher_story_428_closeout.verify_detached_signature",
+                    return_value=audit.DEFAULT_PINNED_FP,
+                ),
+            ):
+                with self.assertRaisesRegex(BindingError, "prior-signed-evidence-digest-mismatch"):
+                    audit.verify_428_signatures_and_ledgers(copied)
+
     def test_cli_outputs_valid_json_and_summary(self) -> None:
         json_buf = io.StringIO()
         with contextlib.redirect_stdout(json_buf):
@@ -976,15 +1022,20 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         parsed = json.loads(json_buf.getvalue())
         self.assertEqual(parsed["story"], "4.28")
-        self.assertEqual(parsed["status"], "offline-evidence-verified-holds-retained")
-        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 18)
-        self.assertFalse(parsed["readiness"]["story428ReadyForCloseout"])
+        self.assertEqual(parsed["status"], "story-4-28-accepted-downstream-gates-retained")
+        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 19)
+        self.assertTrue(parsed["readiness"]["story428ReadyForCloseout"])
+        self.assertTrue(parsed["readiness"]["story428Accepted"])
+        self.assertFalse(parsed["readiness"]["restoredManagerReconnectionReleased"])
+        self.assertFalse(parsed["readiness"]["staging414Released"])
+        self.assertFalse(parsed["readiness"]["g1Released"])
 
         summary_buf = io.StringIO()
         with contextlib.redirect_stdout(summary_buf):
             rc_sum = audit.main([])
         self.assertEqual(rc_sum, 0)
         self.assertIn("Story 4.28 offline audit PASSED", summary_buf.getvalue())
+        self.assertIn("Story 4.28 ACCEPTED", summary_buf.getvalue())
 
 
 if __name__ == "__main__":

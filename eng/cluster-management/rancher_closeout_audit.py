@@ -33,6 +33,7 @@ from authority_lineage import (
 )
 from rancher_closeout_disposition import verify_signed_disposition
 from rancher_image_scan_binding import BindingError, no_duplicates, require
+from rancher_story_428_closeout import verify_signed_closeout_decision
 from rancher_successor_qualification import validate_restore_qualification
 
 
@@ -64,6 +65,7 @@ CLOSEOUT_DISPOSITION_FOLDER = "s428-closeout-disposition-20261208"
 PRESERVATION_CLOSEOUT_FOLDER = "s428-preservation-closeout-20261208t104326z"
 AUTH_OUTAGE_CLOSEOUT_FOLDER = "s428-auth-outage-closeout-20261208t113128z"
 RUNNING_RESTORE_FOLDER = "s428-running-restore-20261208t140254z"
+STORY_428_CLOSEOUT_FOLDER = "s428-closeout-20261208"
 
 EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
@@ -84,6 +86,7 @@ EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     PRESERVATION_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-preservation-closeout"),
     AUTH_OUTAGE_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-auth-outage-closeout"),
     RUNNING_RESTORE_FOLDER: ("restore-qualification.json", "hexalith-rancher-running-restore"),
+    STORY_428_CLOSEOUT_FOLDER: ("decision.json", "hexalith-rancher-story-4-28-closeout"),
 }
 
 # Signed folders whose committed SHA256SUMS ledger includes result.json directly.
@@ -166,6 +169,7 @@ IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     (AUTH_OUTAGE_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-AUTH-OUTAGE-CLOSEOUT-ATTEMPT.md"),
     (RUNNING_RESTORE_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-SUCCESSOR-QUALIFICATION.md"),
     (RUNNING_RESTORE_FOLDER, "recoveryRunbookSha256", "eng/cluster-management/RANCHER-RECOVERY.md"),
+    (STORY_428_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-STORY-4-28-CLOSEOUT.md"),
 )
 
 # Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
@@ -228,6 +232,7 @@ GOVERNANCE_DOCS = (
     HERE / "RANCHER-CLOSEOUT-DISPOSITION.md",
     HERE / "RANCHER-PRESERVATION-CLOSEOUT-ATTEMPT.md",
     HERE / "RANCHER-RUNNING-RESTORE-ATTEMPT.md",
+    HERE / "RANCHER-STORY-4-28-CLOSEOUT.md",
     HERE / "RANCHER-SUCCESSOR-QUALIFICATION.md",
     EVIDENCE_428 / "closeout-evidence-review.md",
     EVIDENCE_428 / "closeout-readiness.md",
@@ -1225,6 +1230,20 @@ def verify_428_signatures_and_ledgers(
                     and releases.get("liveOperations") is False,
                     f"signed-decision-header-mismatch:{folder}",
                 )
+            elif folder == STORY_428_CLOSEOUT_FOLDER:
+                releases = _require_dict(data.get("releases"), f"signed-decision-header-mismatch:{folder}")
+                require(
+                    data.get("decisionId") == folder
+                    and data.get("approver") == "Administrator"
+                    and data.get("principal") == DEFAULT_PRINCIPAL
+                    and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
+                    and releases.get("liveOperations") is False
+                    and releases.get("story428Acceptance") is True
+                    and releases.get("restoredManagerReconnection") is False
+                    and releases.get("staging414") is False
+                    and releases.get("g1") is False,
+                    f"signed-decision-header-mismatch:{folder}",
+                )
             else:
                 expected_live = folder not in OFFLINE_DECISION_FOLDERS
                 require(
@@ -1289,6 +1308,8 @@ def verify_428_signatures_and_ledgers(
             required_files.add("scope.json")
         if folder in (PRESERVATION_CLOSEOUT_FOLDER, AUTH_OUTAGE_CLOSEOUT_FOLDER, RUNNING_RESTORE_FOLDER):
             required_files.update({"scope.json", "summary.md"})
+        if folder == STORY_428_CLOSEOUT_FOLDER:
+            required_files.add("summary.md")
         missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
 
@@ -1732,6 +1753,25 @@ def verify_428_signatures_and_ledgers(
         "running-restore-outcome-mismatch",
     )
 
+    closeout_dir = evidence_dir / STORY_428_CLOSEOUT_FOLDER
+    closeout_summary = verify_signed_closeout_decision(
+        closeout_dir / "decision.json",
+        closeout_dir / "decision.json.sig",
+        evidence_dir=evidence_dir,
+        repo_root=repo_root,
+        hop2_dir=hop2_dir,
+        retire_dir=retire_dir,
+        procedure_path=repo_root / "eng/cluster-management/RANCHER-STORY-4-28-CLOSEOUT.md",
+    )
+    require(
+        closeout_summary.get("status") == "verified-signed-story-4-28-closeout"
+        and closeout_summary.get("decisionId") == STORY_428_CLOSEOUT_FOLDER
+        and closeout_summary.get("story428Accepted") is True
+        and closeout_summary.get("heldDownstreamGates")
+        == ["liveOperations", "restoredManagerReconnection", "staging414", "g1"],
+        "story-4-28-closeout-outcome-mismatch",
+    )
+
     return {
         "verifiedSignaturesCount": len(verified_sigs),
         "verifiedSignatures": verified_sigs,
@@ -1749,6 +1789,10 @@ def verify_428_signatures_and_ledgers(
         "runningRestoreVerified": True,
         "runningRestoreId": RUNNING_RESTORE_FOLDER,
         "runningRestoreTimingsSeconds": rr_summary["timingsSeconds"],
+        "story428CloseoutVerified": True,
+        "story428CloseoutId": STORY_428_CLOSEOUT_FOLDER,
+        "story428Accepted": True,
+        "story428DecidedAtUtc": closeout_summary["decidedAtUtc"],
     }
 
 
@@ -1824,15 +1868,14 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "remaining": [],
         },
         "AC9": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "Deployed profile, measured limits, initial backup timings, and sole Administrator ownership recorded in RANCHER-RECOVERY.md",
                 "Pinned successor upgrade and operational restore verification procedures retained (RANCHER-SUCCESSOR-QUALIFICATION.md)",
                 "All technical acceptance criteria (AC1-8, AC10 deployed tuple, AC11-13) and separate operational running-restore timings (2.8s native K3s, 83.05s clean Rancher Backup Operator, 1.41s authority reconciliation) verified under signed Administrator decisions",
+                "Final Administrator Story 4.28 AC9 closeout decision signed under hexalith-rancher-story-4-28-closeout (s428-closeout-20261208), binding both predecessors, all 18 prior signed Story 4.28 folders, and all 8 pinned runbooks, accepting Story 4.28 ONLY while keeping restored-manager reconnection, Story 4.14 staging, and G1 strictly held",
             ],
-            "remaining": [
-                "Separate final Administrator Story 4.28 closeout sign-off (distinct from restored-manager reconnection, Story 4.14 staging, and G1)",
-            ],
+            "remaining": [],
         },
         "AC10": {
             "status": "historical-evidence-verified",
@@ -1856,7 +1899,8 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
     return {
         "criteria": criteria,
         "openCriteria": open_criteria,
-        "story428ReadyForCloseout": False,
+        "story428ReadyForCloseout": len(open_criteria) == 0,
+        "story428Accepted": len(open_criteria) == 0,
         "restoredManagerReconnectionReleased": False,
         "staging414Released": False,
         "g1Released": False,
@@ -1871,7 +1915,7 @@ def run_audit() -> dict[str, Any]:
     return {
         "schemaVersion": 1,
         "story": "4.28",
-        "status": "offline-evidence-verified-holds-retained",
+        "status": "story-4-28-accepted-downstream-gates-retained",
         "predecessors": predecessors,
         "story428Evidence": evidence,
         "markdownLinks": links,
@@ -1901,7 +1945,8 @@ def main(argv: list[str] | None = None) -> int:
             f"Story 4.28 offline audit PASSED: 2 predecessors + {ev['verifiedSignaturesCount']} "
             f"4.28 signatures verified, {ev['verifiedLedgersCount']} ledgers "
             f"({ev['verifiedLedgerFilesTotal']} files), {lk['localLinksVerified']} local links OK. "
-            f"Story 4.28 remains OPEN ({len(rd['openCriteria'])} criteria groups held)."
+            f"Story 4.28 ACCEPTED ({len(rd['openCriteria'])} criteria groups held; "
+            f"reconnection, Story 4.14 staging, and G1 remain HELD)."
         )
     return 0
 
