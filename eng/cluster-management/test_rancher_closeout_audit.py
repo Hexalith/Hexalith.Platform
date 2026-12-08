@@ -28,8 +28,8 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertEqual(report["status"], "offline-evidence-verified-holds-retained")
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
-        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 15)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 20)
+        self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 16)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 21)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
         self.assertTrue(report["story428Evidence"]["closeoutDispositionVerified"])
@@ -37,25 +37,25 @@ class CloseoutAuditTests(unittest.TestCase):
             report["story428Evidence"]["closeoutDispositionId"],
             audit.CLOSEOUT_DISPOSITION_FOLDER,
         )
+        self.assertTrue(report["story428Evidence"]["preservationCloseoutVerified"])
+        self.assertEqual(
+            report["story428Evidence"]["preservationCloseoutId"],
+            audit.PRESERVATION_CLOSEOUT_FOLDER,
+        )
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
 
         readiness = report["readiness"]
-        self.assertEqual(readiness["criteria"]["AC1-2"]["status"], "historical-evidence-verified")
-        self.assertEqual(readiness["criteria"]["AC1-2"]["remaining"], [])
+        for verified_group in ("AC1-2", "AC3,AC5-6", "AC10", "AC11-12"):
+            self.assertEqual(readiness["criteria"][verified_group]["status"], "historical-evidence-verified")
+            self.assertEqual(readiness["criteria"][verified_group]["remaining"], [])
         self.assertEqual(
             readiness["openCriteria"],
-            ["AC3,AC5-6", "AC4,AC13", "AC7-8", "AC9", "AC10"],
+            ["AC4,AC13", "AC7-8", "AC9"],
         )
         self.assertFalse(readiness["story428ReadyForCloseout"])
         self.assertFalse(readiness["restoredManagerReconnectionReleased"])
         self.assertFalse(readiness["staging414Released"])
         self.assertFalse(readiness["g1Released"])
-        self.assertTrue(
-            any("unattended workload upgrades" in s for s in readiness["criteria"]["AC3,AC5-6"]["remaining"])
-        )
-        self.assertTrue(
-            any("runtime-only images" in s for s in readiness["criteria"]["AC10"]["remaining"])
-        )
 
     def test_refuses_extra_nested_sig_missing_ledger_entry_and_structured_mismatches(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
@@ -883,6 +883,31 @@ class CloseoutAuditTests(unittest.TestCase):
                 with self.assertRaisesRegex(BindingError, "closeout-disposition-outcome-mismatch"):
                     audit.verify_428_signatures_and_ledgers(copied)
 
+    def test_refuses_tampered_preservation_closeout_result(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            copied = Path(td_str) / "4-28"
+            shutil.copytree(audit.EVIDENCE_428, copied)
+            pdir = copied / audit.PRESERVATION_CLOSEOUT_FOLDER
+            res_path = pdir / "result.json"
+            sums_path = pdir / "SHA256SUMS"
+            orig_res = res_path.read_bytes()
+            orig_sums = sums_path.read_text(encoding="utf-8")
+
+            tampered = json.loads(orig_res.decode("utf-8"))
+            tampered["runtimeImagesAndOs"]["managementContainerd"]["unaccountedRancherImages"] = ["rancher/rogue:1"]
+            tampered_bytes = (json.dumps(tampered, indent=2) + "\n").encode("utf-8")
+            res_path.write_bytes(tampered_bytes)
+            tampered_sha = hashlib.sha256(tampered_bytes).hexdigest()
+            sums_path.write_text(
+                "\n".join(
+                    f"{tampered_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "preservation-runtime-images-or-os-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+
     def test_cli_outputs_valid_json_and_summary(self) -> None:
         json_buf = io.StringIO()
         with contextlib.redirect_stdout(json_buf):
@@ -891,7 +916,7 @@ class CloseoutAuditTests(unittest.TestCase):
         parsed = json.loads(json_buf.getvalue())
         self.assertEqual(parsed["story"], "4.28")
         self.assertEqual(parsed["status"], "offline-evidence-verified-holds-retained")
-        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 15)
+        self.assertEqual(parsed["story428Evidence"]["verifiedSignaturesCount"], 16)
         self.assertFalse(parsed["readiness"]["story428ReadyForCloseout"])
 
         summary_buf = io.StringIO()

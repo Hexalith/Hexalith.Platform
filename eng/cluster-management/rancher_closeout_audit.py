@@ -60,6 +60,7 @@ LEGACY_UIDS = (
 )
 
 CLOSEOUT_DISPOSITION_FOLDER = "s428-closeout-disposition-20261208"
+PRESERVATION_CLOSEOUT_FOLDER = "s428-preservation-closeout-20261208t104326z"
 
 EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
@@ -77,6 +78,7 @@ EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-rancher-denial-private-20261207t160037z": ("approval.json", "hexalith-rancher-network-denial"),
     "s428-rancher-admin-20261207t175214z": ("approval.json", "hexalith-rancher-admin-access"),
     CLOSEOUT_DISPOSITION_FOLDER: ("decision.json", "hexalith-rancher-closeout-disposition"),
+    PRESERVATION_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-preservation-closeout"),
 }
 
 # Signed folders whose committed SHA256SUMS ledger includes result.json directly.
@@ -92,6 +94,7 @@ SIGNED_FOLDERS_REQUIRING_RESULT_IN_LEDGER = frozenset({
     "s428-rancher-denial-public-20261207t143656z",
     "s428-rancher-denial-private-20261207t160037z",
     "s428-rancher-admin-20261207t175214z",
+    PRESERVATION_CLOSEOUT_FOLDER,
 })
 
 STAGE_RESULT_FOLDERS = (
@@ -151,6 +154,8 @@ IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     ("s428-rancher-admin-20261207t175214z", "entrypointSha256", "eng/cluster-management/rancher_admin_access_capture.py"),
     ("s428-rancher-admin-20261207t175214z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
     (CLOSEOUT_DISPOSITION_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-CLOSEOUT-DISPOSITION.md"),
+    (PRESERVATION_CLOSEOUT_FOLDER, "entrypointSha256", "eng/cluster-management/rancher_preservation_closeout_capture.py"),
+    (PRESERVATION_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-PRESERVATION-CLOSEOUT-ATTEMPT.md"),
 )
 
 # Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
@@ -199,6 +204,7 @@ UID_RECEIPT_DIRS = (
     "s428-stage-p8-backup-restore-20261206",
     "s428-native-closeout-20261206t212549z",
     "s428-rancher-admin-20261207t175214z",
+    PRESERVATION_CLOSEOUT_FOLDER,
 )
 
 GOVERNANCE_DOCS = (
@@ -419,6 +425,11 @@ def _verify_structured_workload_uids(evidence_dir: Path) -> None:
         and isinstance(outcomes[2], dict)
         and outcomes[2].get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         "workload-uid-mismatch:s428-rancher-admin-20261207t175214z",
+    )
+    pres = _load_json(evidence_dir / PRESERVATION_CLOSEOUT_FOLDER / "result.json")
+    require(
+        pres.get("verifiedWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        f"workload-uid-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}",
     )
 
 
@@ -1200,13 +1211,26 @@ def verify_428_signatures_and_ledgers(
                     f"signed-decision-header-mismatch:{folder}",
                 )
         elif payload_name == "approval.json":
-            require(
-                data.get("attemptId") == f"{folder}-request"
-                and data.get("operator") == DEFAULT_PRINCIPAL
-                and folder in EXPECTED_DEC7_VANTAGES
-                and data.get("vantage") == EXPECTED_DEC7_VANTAGES[folder],
-                f"signed-approval-header-mismatch:{folder}",
-            )
+            if folder == PRESERVATION_CLOSEOUT_FOLDER:
+                releases = _require_dict(data.get("releases"), f"signed-approval-header-mismatch:{folder}")
+                require(
+                    data.get("attemptId") == f"{folder}-request"
+                    and data.get("operator") == DEFAULT_PRINCIPAL
+                    and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
+                    and releases.get("story428Acceptance") is False
+                    and releases.get("restoredManagerReconnection") is False
+                    and releases.get("staging414") is False
+                    and releases.get("g1") is False,
+                    f"signed-approval-header-mismatch:{folder}",
+                )
+            else:
+                require(
+                    data.get("attemptId") == f"{folder}-request"
+                    and data.get("operator") == DEFAULT_PRINCIPAL
+                    and folder in EXPECTED_DEC7_VANTAGES
+                    and data.get("vantage") == EXPECTED_DEC7_VANTAGES[folder],
+                    f"signed-approval-header-mismatch:{folder}",
+                )
         verify_detached_signature(
             raw,
             sig_path.read_text(encoding="ascii"),
@@ -1238,6 +1262,8 @@ def verify_428_signatures_and_ledgers(
             required_files.add("result.json")
         if folder in DEC7_ACCESS_FOLDERS:
             required_files.add("scope.json")
+        if folder == PRESERVATION_CLOSEOUT_FOLDER:
+            required_files.update({"scope.json", "summary.md"})
         missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
 
@@ -1547,6 +1573,57 @@ def verify_428_signatures_and_ledgers(
         "closeout-disposition-outcome-mismatch",
     )
 
+    pres_dir = evidence_dir / PRESERVATION_CLOSEOUT_FOLDER
+    pres_app = signed_decisions[PRESERVATION_CLOSEOUT_FOLDER]
+    pres_scope_sha = sha256_file(pres_dir / "scope.json")
+    require(
+        pres_scope_sha == pres_app.get("scopeSha256"),
+        f"preservation-scope-binding-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}",
+    )
+    pres_rec = _load_json(pres_dir / "result.json")
+    require(
+        pres_rec.get("status") == "captured-and-verified"
+        and pres_rec.get("attemptId") == pres_app.get("attemptId")
+        and pres_rec.get("persistedMutations") == 0
+        and pres_rec.get("acceptanceGranted") is False
+        and pres_rec.get("verifiedWorkloadVersion") == "v1.36.7"
+        and pres_rec.get("verifiedManagementVersion") == "v1.36.7+k3s1",
+        f"preservation-result-header-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}",
+    )
+    pres_win = _require_dict(pres_app.get("window"), f"missing-preservation-window:{PRESERVATION_CLOSEOUT_FOLDER}")
+    pres_start = _parse_utc(pres_win.get("beginUtc"), f"invalid-preservation-window-start:{PRESERVATION_CLOSEOUT_FOLDER}")
+    pres_end = _parse_utc(pres_win.get("endUtc"), f"invalid-preservation-window-end:{PRESERVATION_CLOSEOUT_FOLDER}")
+    pres_claimed = _parse_utc(pres_rec.get("claimedAtUtc"), f"missing-preservation-claimed:{PRESERVATION_CLOSEOUT_FOLDER}")
+    pres_completed = _parse_utc(pres_rec.get("completedAtUtc"), f"missing-preservation-completed:{PRESERVATION_CLOSEOUT_FOLDER}")
+    require(
+        pres_start <= pres_claimed <= pres_completed <= pres_end,
+        f"preservation-receipt-outside-signed-window:{PRESERVATION_CLOSEOUT_FOLDER}",
+    )
+    pres_bindings = _require_dict(pres_rec.get("bindings"), f"preservation-bindings-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}")
+    require(
+        pres_bindings.get("approvalSha256") == sha256_file(pres_dir / "approval.json")
+        and pres_bindings.get("signatureSha256") == sha256_file(pres_dir / "approval.json.sig")
+        and pres_bindings.get("scopeSha256") == pres_scope_sha
+        and pres_bindings.get("encryptedInputSha256") == pres_app.get("ciphertextSha256")
+        and pres_bindings.get("procedureSha256") == pres_app.get("procedureSha256")
+        and pres_bindings.get("entrypointSha256") == pres_app.get("entrypointSha256")
+        and pres_bindings.get("ageSha256") == pres_app.get("ageSha256"),
+        f"preservation-bindings-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}",
+    )
+    for block_key in ("publicSmoke", "workloadSmoke", "rbacAndPsa", "controllersAndStacks", "coredns", "runtimeImagesAndOs"):
+        block = _require_dict(pres_rec.get(block_key), f"preservation-block-failed:{block_key}")
+        require(block.get("passed") is True, f"preservation-block-failed:{block_key}")
+    rt_ac10 = pres_rec["runtimeImagesAndOs"]
+    rt_os = _require_dict(rt_ac10.get("managementGuestOs"), "preservation-os-failed")
+    rt_mg = _require_dict(rt_ac10.get("managementContainerd"), "preservation-mgmt-containerd-failed")
+    rt_wl = _require_dict(rt_ac10.get("workloadContainerd"), "preservation-wl-containerd-failed")
+    require(
+        rt_os.get("osBaselineMatched") is True
+        and rt_mg.get("unaccountedRancherImages") == []
+        and rt_wl.get("unaccountedRancherImages") == [],
+        "preservation-runtime-images-or-os-failed",
+    )
+
     return {
         "verifiedSignaturesCount": len(verified_sigs),
         "verifiedSignatures": verified_sigs,
@@ -1557,6 +1634,8 @@ def verify_428_signatures_and_ledgers(
         "hop2StorageDigestReproduced": True,
         "closeoutDispositionVerified": True,
         "closeoutDispositionId": CLOSEOUT_DISPOSITION_FOLDER,
+        "preservationCloseoutVerified": True,
+        "preservationCloseoutId": PRESERVATION_CLOSEOUT_FOLDER,
     }
 
 
@@ -1602,19 +1681,15 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "remaining": [],
         },
         "AC3,AC5-6": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "P6 generic import active with matching kube-system UID and continuous-delivery=false",
                 "Signed workload closeout reproducing Hop 2 30-PVC digest (28 live + 2 signed runner removals), 23 namespaces, 18 K8s + 6 Calico policies",
                 "8 added APIServices linked to P6 CRDs and 3 later additions linked to downstream Fleet-agent BundleDeployment",
                 "Signed management inventory confirming 0 Plan, 0 GitRepo, 0 HelmOp",
+                "Signed preservation closeout (s428-preservation-closeout-20261208t104326z): Hop 2 public & workload smoke (7/7 public probes, CNPG 2/2, OpenBao 3/3, ext-secrets 8/8 with 5 daprd, Velero healthy, 6/6 TigeraStatus, 0 unready controllers), effective SAR/PSA dryRun=All (403 privileged denial) and sole human cluster-admin (0 deputies), 0 Plans/GitRepos/HelmOps and 0 optional catalog stacks, and CoreDNS single authorized host entry with explicit not-proven disposition for unrelated rules",
             ],
-            "remaining": [
-                "Representative post-import baseline application smoke checks",
-                "Effective RBAC/admission boundary and deployment-writer/executor authority verification",
-                "Absence of unattended workload upgrades and optional stacks verified against installed controllers",
-                "CoreDNS pre-change Corefile comparison or explicit not-proven disposition for unrelated rules",
-            ],
+            "remaining": [],
         },
         "AC4,AC13": {
             "status": "held",
@@ -1651,16 +1726,14 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             ],
         },
         "AC10": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "Signed P3 ledger (14 images) and P4 bundle manifest verified offline",
                 "All 9 management archive manifests, P6 webhook index, and cluster-api-controller config/layers reconciled to scans (management-image-archive-reconciliation.json)",
                 "Signed Administrator historical and forward AC10 disposition for 5 P4 receipt-only images, P6 workload webhook OCI index, and rancher/cluster-api-controller with 90-day expiry 2027-03-08Z (s428-closeout-disposition-20261208)",
+                "Signed preservation closeout (s428-preservation-closeout-20261208t104326z): 20/20 rancher-mgmt containerd images (including unrun kuberlr-kubectl and rancher/shell matched to signed P4 bundle config digests) and 5/5 node1 Rancher/Fleet containerd images (including removed rancher/shell) reconciled with 0 unaccounted images, plus installed guest OS media verified (Ubuntu-Server 24.04.5 LTS amd64 20260909); any future successor tuple reopens AC10 via rancher_successor_qualification.py",
             ],
-            "remaining": [
-                "Images not covered by current Pod status (runtime-only images, removed Pods such as rancher/shell, and unrun rendered images)",
-                "Installed OS media and current advisory/support validation for any successor",
-            ],
+            "remaining": [],
         },
         "AC11-12": {
             "status": "historical-evidence-verified",

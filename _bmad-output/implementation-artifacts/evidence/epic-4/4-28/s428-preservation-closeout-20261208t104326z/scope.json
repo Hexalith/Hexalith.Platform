@@ -1,0 +1,118 @@
+{
+  "allowedFleetTargetNamespaces": [
+    "cattle-fleet-local-system",
+    "cattle-fleet-system",
+    "cattle-system"
+  ],
+  "allowedManagementSystemApps": [
+    "fleet",
+    "fleet-agent",
+    "fleet-agent-local",
+    "fleet-crd",
+    "rancher",
+    "rancher-backup",
+    "rancher-backup-crd",
+    "rancher-turtles",
+    "rancher-turtles-crd",
+    "rancher-webhook",
+    "system-upgrade-controller",
+    "traefik",
+    "traefik-crd"
+  ],
+  "authorization": "I approve one read-only preservation, smoke, RBAC/admission, controller, CoreDNS, and containerd runtime-image/OS capture attempt in the attached exact scope for the named operator, workstation, direct native API origins, pinned SSH hosts, and UTC window. Server-side dryRun=All PSA checks and SubjectAccessReview queries must persist zero objects. Stop on identity, TLS/host-key, scope, status, budget, or custody failure. No mutation, Rancher proxy call, credential export, or follow-on attempt is authorized.",
+  "budgets": {
+    "httpTimeoutSeconds": 12,
+    "maxApiBytes": 8388608,
+    "maxPublicBytes": 2097152,
+    "maxSshBytes": 2097152,
+    "persistedMutations": 0,
+    "redirects": 0,
+    "retries": 0,
+    "sshTimeoutSeconds": 20,
+    "windowMaxHours": 2
+  },
+  "expectedForgejoVersion": "16.0.5+gitea-1.22.0",
+  "expectedManagementVersion": "v1.36.7+k3s1",
+  "expectedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "expectedWorkloadVersion": "v1.36.7",
+  "importedClusterId": "c-ncwst",
+  "importedClusterName": "hexalith-node1",
+  "namespace": "hexalith-rancher-preservation-closeout",
+  "psaDryRunNamespaces": [
+    "openbao",
+    "ext-secrets-1-isolated"
+  ],
+  "publicSmokeProbes": [
+    {
+      "expectedStatus": 200,
+      "id": "keycloak-tache-oidc-discovery",
+      "url": "https://auth.tache.ai/realms/tache/.well-known/openid-configuration"
+    },
+    {
+      "expectedStatus": 200,
+      "id": "keycloak-tache-jwks",
+      "url": "https://auth.tache.ai/realms/tache/protocol/openid-connect/certs"
+    },
+    {
+      "expectedStatus": 404,
+      "id": "keycloak-master-realm-closed",
+      "url": "https://auth.tache.ai/realms/master"
+    },
+    {
+      "expectedStatus": 404,
+      "id": "keycloak-master-discovery-closed",
+      "url": "https://auth.tache.ai/realms/master/.well-known/openid-configuration"
+    },
+    {
+      "expectedStatus": 200,
+      "id": "forgejo-version",
+      "url": "https://repository.tache.ai/api/v1/version"
+    },
+    {
+      "expectedStatus": 401,
+      "id": "registry-hexalith-v2-auth",
+      "url": "https://registry.hexalith.com/v2/"
+    },
+    {
+      "expectedStatus": 401,
+      "id": "registry-tache-v2-auth",
+      "url": "https://registry.tache.ai/v2/"
+    }
+  ],
+  "sarNamespaces": [
+    "openbao",
+    "ext-secrets-1-isolated",
+    "hexalith-memories",
+    "forgejo",
+    "keycloak"
+  ],
+  "sarSubjects": [
+    {
+      "role": "rancher-agent",
+      "subject": "system:serviceaccount:cattle-system:cattle"
+    },
+    {
+      "role": "downstream-fleet-agent",
+      "subject": "system:serviceaccount:cattle-fleet-system:fleet-agent"
+    },
+    {
+      "role": "rancher-webhook",
+      "subject": "system:serviceaccount:cattle-system:rancher-webhook"
+    },
+    {
+      "role": "sole-administrator-positive-control",
+      "subject": "hexalith-admin-jpiquot-20261206"
+    },
+    {
+      "role": "unprivileged-negative-control",
+      "subject": "system:serviceaccount:default:default"
+    }
+  ],
+  "schemaVersion": 1,
+  "soleAdminCn": "hexalith-admin-jpiquot-20261206",
+  "sshCommands": {
+    "node1": "set -eu; printf '__CRICTL_IMAGES__\\n'; sudo -n /usr/bin/crictl --config /dev/null --runtime-endpoint unix:///run/containerd/containerd.sock --timeout 10s images -o json",
+    "rancherMgmt": "set -eu; printf '__OS_RELEASE__\\n'; cat /etc/os-release; printf '\\n__UNAME__\\n'; uname -a; printf '\\n__MEDIA_INFO__\\n'; if [ -r /var/log/installer/media-info ]; then cat /var/log/installer/media-info; else printf 'ABSENT'; fi; printf '\\n__CRICTL_IMAGES__\\n'; sudo -n /usr/local/bin/k3s crictl images -o json"
+  },
+  "story": "4.28"
+}

@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-preservation-closeout-20261208t104326z-request",
+  "status": "captured-and-verified",
+  "claimedAtUtc": "2026-12-08T10:43:48.308500+00:00",
+  "completedAtUtc": "2026-12-08T10:43:59.184323+00:00",
+  "verifiedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "verifiedWorkloadVersion": "v1.36.7",
+  "verifiedManagementVersion": "v1.36.7+k3s1",
+  "persistedMutations": 0,
+  "bindings": {
+    "approvalSha256": "321ceeca7197c8f21bf373c9fe5af88a232480d25a330a402ea2acba0cecf5c8",
+    "signatureSha256": "e0ef20c9725a66de42fedd893c890d42b56cbd1153a31451f363e0a13045c5a4",
+    "scopeSha256": "d9634f1f26ef641daa4906b79355b7196ca381a1558b4aba379050c87f7e8583",
+    "encryptedInputSha256": "80500eadcc854ef4a440290d94999764665b3465958bb745a14239f288ad1b30",
+    "procedureSha256": "47622833f1006488ebabab034de759bcd41b57a9a3a5a458e4db7556c0831559",
+    "entrypointSha256": "b6b987f0f850b194288df2a510e39c6f3c83860b2d36d960e1bf391697d3fc4e",
+    "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c"
+  },
+  "publicSmoke": {
+    "passed": true,
+    "probes": {
+      "keycloak-tache-oidc-discovery": {
+        "httpStatus": 200,
+        "expectedStatus": 200,
+        "issuerMatched": true,
+        "passed": true
+      },
+      "keycloak-tache-jwks": {
+        "httpStatus": 200,
+        "expectedStatus": 200,
+        "keyCount": 2,
+        "passed": true
+      },
+      "keycloak-master-realm-closed": {
+        "httpStatus": 404,
+        "expectedStatus": 404,
+        "passed": true
+      },
+      "keycloak-master-discovery-closed": {
+        "httpStatus": 404,
+        "expectedStatus": 404,
+        "passed": true
+      },
+      "forgejo-version": {
+        "httpStatus": 200,
+        "expectedStatus": 200,
+        "observedVersion": "16.0.5+gitea-1.22.0",
+        "expectedVersion": "16.0.5+gitea-1.22.0",
+        "passed": true
+      },
+      "registry-hexalith-v2-auth": {
+        "httpStatus": 401,
+        "expectedStatus": 401,
+        "wwwAuthenticatePresent": true,
+        "passed": true
+      },
+      "registry-tache-v2-auth": {
+        "httpStatus": 401,
+        "expectedStatus": 401,
+        "wwwAuthenticatePresent": true,
+        "passed": true
+      }
+    }
+  },
+  "workloadSmoke": {
+    "passed": true,
+    "keycloakPostgresReady": true,
+    "openbaoThreeOfThreeReady": true,
+    "extSecretsReady": true,
+    "extSecretsReadyPods": 8,
+    "extSecretsDaprdSidecars": 5,
+    "veleroHealthy": true,
+    "tigeraAvailable": 6,
+    "tigeraTotal": 6,
+    "tigeraDegraded": 0,
+    "tigeraHealthy": true,
+    "unreadyControllers": []
+  },
+  "rbacAndPsa": {
+    "passed": true,
+    "soleHumanClusterAdminVerified": true,
+    "humanClusterAdminSubjects": [
+      "hexalith-admin-jpiquot-20261206",
+      "u-bfz73pp7eg"
+    ],
+    "serviceAccountClusterAdminSubjects": [
+      "velero/velero-server"
+    ],
+    "sarPositiveControlPassed": true,
+    "sarNegativeControlPassed": true,
+    "sarEffectiveMatrix": {
+      "rancher-agent": {
+        "openbao:create:deployments": true,
+        "openbao:get:secrets": true,
+        "ext-secrets-1-isolated:create:deployments": true,
+        "ext-secrets-1-isolated:get:secrets": true,
+        "hexalith-memories:create:deployments": true,
+        "hexalith-memories:get:secrets": true,
+        "forgejo:create:deployments": true,
+        "forgejo:get:secrets": true,
+        "keycloak:create:deployments": true,
+        "keycloak:get:secrets": true
+      },
+      "downstream-fleet-agent": {
+        "openbao:create:deployments": true,
+        "openbao:get:secrets": true,
+        "ext-secrets-1-isolated:create:deployments": true,
+        "ext-secrets-1-isolated:get:secrets": true,
+        "hexalith-memories:create:deployments": true,
+        "hexalith-memories:get:secrets": true,
+        "forgejo:create:deployments": true,
+        "forgejo:get:secrets": true,
+        "keycloak:create:deployments": true,
+        "keycloak:get:secrets": true
+      },
+      "rancher-webhook": {
+        "openbao:create:deployments": false,
+        "openbao:get:secrets": true,
+        "ext-secrets-1-isolated:create:deployments": false,
+        "ext-secrets-1-isolated:get:secrets": true,
+        "hexalith-memories:create:deployments": false,
+        "hexalith-memories:get:secrets": true,
+        "forgejo:create:deployments": false,
+        "forgejo:get:secrets": true,
+        "keycloak:create:deployments": false,
+        "keycloak:get:secrets": true
+      },
+      "sole-administrator-positive-control": {
+        "openbao:create:deployments": true,
+        "openbao:get:secrets": true,
+        "ext-secrets-1-isolated:create:deployments": true,
+        "ext-secrets-1-isolated:get:secrets": true,
+        "hexalith-memories:create:deployments": true,
+        "hexalith-memories:get:secrets": true,
+        "forgejo:create:deployments": true,
+        "forgejo:get:secrets": true,
+        "keycloak:create:deployments": true,
+        "keycloak:get:secrets": true
+      },
+      "unprivileged-negative-control": {
+        "openbao:create:deployments": false,
+        "openbao:get:secrets": false,
+        "ext-secrets-1-isolated:create:deployments": false,
+        "ext-secrets-1-isolated:get:secrets": false,
+        "hexalith-memories:create:deployments": false,
+        "hexalith-memories:get:secrets": false,
+        "forgejo:create:deployments": false,
+        "forgejo:get:secrets": false,
+        "keycloak:create:deployments": false,
+        "keycloak:get:secrets": false
+      }
+    },
+    "psaDryRun": {
+      "openbao": {
+        "privilegedPodDenied403": true,
+        "restrictedPodDryRunAdmitted": true,
+        "passed": true
+      },
+      "ext-secrets-1-isolated": {
+        "privilegedPodDenied403": true,
+        "restrictedPodDryRunAdmitted": true,
+        "passed": true
+      }
+    },
+    "webhooks": {
+      "validatingCount": 3,
+      "validatingNames": [
+        "cert-manager-webhook",
+        "cnpg-validating-webhook-configuration",
+        "rancher.cattle.io"
+      ],
+      "mutatingCount": 4,
+      "mutatingNames": [
+        "cert-manager-webhook",
+        "cnpg-mutating-webhook-configuration",
+        "dapr-sidecar-injector",
+        "rancher.cattle.io"
+      ],
+      "rancherValidatingWebhooks": [
+        {
+          "name": "rancher.cattle.io",
+          "webhookCount": 11,
+          "rulesSummary": [
+            "/limitranges,limitranges/status",
+            "/namespaces",
+            "/resourcequotas,resourcequotas/status",
+            "auditlog.cattle.io/auditpolicies",
+            "catalog.cattle.io/clusterrepos",
+            "cluster.cattle.io/clusterauthtokens",
+            "management.cattle.io/clusters",
+            "management.cattle.io/features",
+            "rke-machine-config.cattle.io/*"
+          ]
+        }
+      ]
+    }
+  },
+  "controllersAndStacks": {
+    "passed": true,
+    "genericImportedNoAutoUpgrade": true,
+    "continuousDeliveryDisabled": true,
+    "managementPlanCount": 0,
+    "workloadPlanCount": 0,
+    "gitRepoCount": 0,
+    "helmOpCount": 0,
+    "bundleCount": 2,
+    "bundleDeploymentCount": 2,
+    "nonSystemBundles": [],
+    "nonSystemBundleDeployments": [],
+    "catalogApps": [
+      "fleet",
+      "fleet-agent-local",
+      "fleet-crd",
+      "rancher",
+      "rancher-backup",
+      "rancher-backup-crd",
+      "rancher-turtles",
+      "rancher-webhook",
+      "system-upgrade-controller",
+      "traefik",
+      "traefik-crd"
+    ],
+    "unexpectedOptionalApps": []
+  },
+  "coredns": {
+    "singleAuthorizedHostEntryVerified": true,
+    "hostEntryOccurrences": 1,
+    "currentCorefileSha256": "9b1754584eb7b16c15d3c8b7c5a7c9f7e00dbed92256e259162b7ed6b1db5d70",
+    "unrelatedRulesStatus": "not-proven",
+    "baselineSupplied": false,
+    "passed": true
+  },
+  "runtimeImagesAndOs": {
+    "passed": true,
+    "managementGuestOs": {
+      "prettyName": "Ubuntu 24.04.5 LTS",
+      "versionId": "24.04",
+      "uname": "Linux rancher-mgmt 6.8.0-139-generic #139-Ubuntu SMP PREEMPT_DYNAMIC Sat Aug  1 03:52:05 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux",
+      "installerMediaInfoPresent": true,
+      "installerMediaInfo": "Ubuntu-Server 24.04.5 LTS \"Noble Numbat\" - Release amd64 (20260909)",
+      "osBaselineMatched": true
+    },
+    "managementContainerd": {
+      "totalContainerdImages": 20,
+      "rancherAndManagementImageCount": 20,
+      "unaccountedRancherImages": [],
+      "rancherAndManagementImages": [
+        {
+          "id": "sha256:404e6974cf1b323019f835da106c995fee87a7ff498750defeaac5fc67724036",
+          "repoTags": [
+            "docker.io/rancher/backup-restore-operator:v12.0.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/backup-restore-operator@sha256:b46ad7bb0384b21e2edd0177efbb3dd4426f3a1dd2d5af06382844a546061962"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:1306f147611b11bc794bfaa81cb66711e390bd5f558d08198a1fd33693b99081",
+          "repoTags": [
+            "docker.io/rancher/cluster-api-controller:v1.14.4_turtles.3"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/cluster-api-controller@sha256:34ff41afbe8085521584d68bd62ff22db7ae3e3fff9bb27d670a98c9de27fca0"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:998ec3141ff5a50b5b16bf3851648aaebce33e636ddb9f2d87a4a4394119a140",
+          "repoTags": [
+            "docker.io/rancher/fleet-agent:v0.17.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/fleet-agent@sha256:b7af95fec21b94ad2ff88103f744ea7d1cd3ce00dacdd99ecb8b026927684bd8"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:53e629c37194fdd94036e6c55706e610616d7a36bab21ad8c4dd25e3283d3e7e",
+          "repoTags": [
+            "docker.io/rancher/fleet:v0.17.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/fleet@sha256:9d5723b52324281dbe3c5fdbbf9e906d4bf7f83d28f86e3dfd0742cf61c1d4b6"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:5db61be6a0eca13922a67663c7850e2cc42d12f498a61a5d0e03975044321ddb",
+          "repoTags": [
+            "docker.io/rancher/klipper-helm:v0.14.0-build20261106"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/klipper-helm@sha256:e2289066485f0bd74730401d3fbd91f6918c5e5bd100943aa743b6f39dfc3019"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:cb557d1a0ca7eed4492e14afb83a93630f74a8536149d319b765584f6f46078f",
+          "repoTags": [
+            "docker.io/rancher/klipper-lb:v0.4.18"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:bfaf2aa172074aff6a7e1f8fd7875122aec75e15eef4efe36aa2c673209ab07d",
+          "repoTags": [
+            "docker.io/rancher/kuberlr-kubectl:v9.0.6"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/kuberlr-kubectl@sha256:c7e0a8121de0a626b8ae268ddd9b3a40a982f14569c16c24cf943edf70c97d82"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:683316f41426e4fc774e1cd7388e3bcbd5d4d63837753a789d929d64365c399a",
+          "repoTags": [
+            "docker.io/rancher/local-path-provisioner:v0.0.37"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/local-path-provisioner@sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:881cbdacb8c168aaba50f10b1458f36d1b976c5a856e72d3589bc9cd262f3442",
+          "repoTags": [
+            "docker.io/rancher/mirrored-coredns-coredns:1.15.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/mirrored-coredns-coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:aaef90e065235eb0b2d9938be85d1b81add2902cf89affe2cdfa19be33476ac0",
+          "repoTags": [
+            "docker.io/rancher/mirrored-library-busybox:1.38.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/mirrored-library-busybox@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:8944b2f2cff92fb467db5d2abe00ede4d3582a8fb1f7b7e468cd076e80ddff8a",
+          "repoTags": [
+            "docker.io/rancher/mirrored-library-traefik:3.7.19"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/mirrored-library-traefik@sha256:aa942a00bce033c909bf1f7e861d93761be4b31a035f10d2410d33e38a8f41cf"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:87cb999f047688a765afc2763fdf33273a30b03184e6152f2cd7617728ecb677",
+          "repoTags": [
+            "docker.io/rancher/mirrored-metrics-server:v0.9.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/mirrored-metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:4a83b15d3ecfe0d916b2d0a7991bc2854a629b8097017c2ee1ff65b30ae4c07c",
+          "repoTags": [
+            "docker.io/rancher/mirrored-pause:3.10.2"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/mirrored-pause@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:0b820128fc4180ea27e37e2d45da617c510979f50b366f1d37755da5d0a00ffb",
+          "repoTags": [
+            "docker.io/rancher/rancher-agent:v2.16.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-agent@sha256:98c836c31b9353f1395fe177d267772eff8c5ec1b5be219bacaef8867798fba0"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:b7fa963a083a5de7d8bff95ac31bafb49a2253791c1797dec286bdcc0df96991",
+          "repoTags": [
+            "docker.io/rancher/rancher-assets:v2.16-20261126T1714Z"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-assets@sha256:043b77878a828fb100381e1f9330620bd6b138aedf455586b89a68e9a33e3847"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:2d4b30d4b4db62f6cc465a2d7c49c948cba141c6092751db537cbf3b244c2127",
+          "repoTags": [
+            "docker.io/rancher/rancher-server:v2.16.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-server@sha256:18e61747980237536f7be46567fd50817a783060e273f7f5cd624858d3373eaf"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:689ad410781307f685cf75e2f8799f7efd834326df4b0cba51c16194e19728c7",
+          "repoTags": [
+            "docker.io/rancher/rancher-webhook:v0.12.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-webhook@sha256:c1e242e74c0cd4fd1205fb6b72a6adc636e0a0ed889508f16fe0906689474d71"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:872d03fd261862fc58e673087ea87d33f4167fa276b4a5df2e0019d205ca6d04",
+          "repoTags": [
+            "docker.io/rancher/shell:v0.9.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/shell@sha256:abf7f1383d5c18ca3277d5db1416d7639ba8f18744e515e0b2d981255568e064"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:a29e857ea65280acd889afb41a206efd746d3f47d8ea960fbdb7085f183b750a",
+          "repoTags": [
+            "docker.io/rancher/system-upgrade-controller:v0.21.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/system-upgrade-controller@sha256:37d8b1e390ec8bd95e5bec0de1c910cb3e08b62432d0f3f866057e9433a54dfb"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:c4da056c3b03a72443d78617e2c6a465e9658ced06c26e936f0d3296b219b8c5",
+          "repoTags": [
+            "docker.io/rancher/turtles:v0.28.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/turtles@sha256:c2d56b3b4af9744f75ca64c3dd9394cc114a84ea017c4f9fa633cdb85d20da36"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        }
+      ]
+    },
+    "workloadContainerd": {
+      "totalContainerdImages": 147,
+      "rancherAndManagementImageCount": 5,
+      "unaccountedRancherImages": [],
+      "rancherAndManagementImages": [
+        {
+          "id": "sha256:998ec3141ff5a50b5b16bf3851648aaebce33e636ddb9f2d87a4a4394119a140",
+          "repoTags": [
+            "docker.io/rancher/fleet-agent:v0.17.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/fleet-agent@sha256:58ff2c4b5c7fe53f0d2ca5ce87bac22e339a0ce8ba26f4eca6dfb218071decf8"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:0b820128fc4180ea27e37e2d45da617c510979f50b366f1d37755da5d0a00ffb",
+          "repoTags": [
+            "docker.io/rancher/rancher-agent:v2.16.0"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-agent@sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:b7fa963a083a5de7d8bff95ac31bafb49a2253791c1797dec286bdcc0df96991",
+          "repoTags": [
+            "docker.io/rancher/rancher-assets:v2.16-20261126T1714Z"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-assets@sha256:f9921347734bbd46cd118a80f545b2438486767f941d9661d4a6fd49ca4ea750"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        },
+        {
+          "id": "sha256:689ad410781307f685cf75e2f8799f7efd834326df4b0cba51c16194e19728c7",
+          "repoTags": [
+            "docker.io/rancher/rancher-webhook:v0.12.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/rancher-webhook@sha256:260378e718254ce96f2f7cf288bd8a3ccebbaac40836a6be50c0e8f8d264ba02"
+          ],
+          "classification": "covered-by-signed-closeout-disposition"
+        },
+        {
+          "id": "sha256:872d03fd261862fc58e673087ea87d33f4167fa276b4a5df2e0019d205ca6d04",
+          "repoTags": [
+            "docker.io/rancher/shell:v0.9.1"
+          ],
+          "repoDigests": [
+            "docker.io/rancher/shell@sha256:de7753c4d782269fab13a70c639d78bdcfeae0d8732dac1a4830542d843d2f76"
+          ],
+          "classification": "covered-by-signed-p3-ledger"
+        }
+      ]
+    }
+  },
+  "acceptanceGranted": false
+}

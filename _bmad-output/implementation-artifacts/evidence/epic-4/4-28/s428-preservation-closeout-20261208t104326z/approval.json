@@ -1,0 +1,27 @@
+{
+  "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c",
+  "attemptId": "s428-preservation-closeout-20261208t104326z-request",
+  "authorization": "I approve one read-only preservation, smoke, RBAC/admission, controller, CoreDNS, and containerd runtime-image/OS capture attempt in the attached exact scope for the named operator, workstation, direct native API origins, pinned SSH hosts, and UTC window. Server-side dryRun=All PSA checks and SubjectAccessReview queries must persist zero objects. Stop on identity, TLS/host-key, scope, status, budget, or custody failure. No mutation, Rancher proxy call, credential export, or follow-on attempt is authorized.",
+  "baselineCorefileSha256": null,
+  "ciphertextSha256": "80500eadcc854ef4a440290d94999764665b3465958bb745a14239f288ad1b30",
+  "entrypointSha256": "b6b987f0f850b194288df2a510e39c6f3c83860b2d36d960e1bf391697d3fc4e",
+  "managementIdentityReceiptSha256": "fc2c3c4acab71076c7f6eb017fbe2c408d4db18309a35add58d9a3dc9bd96e63",
+  "namespace": "hexalith-rancher-preservation-closeout",
+  "operator": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "procedureSha256": "47622833f1006488ebabab034de759bcd41b57a9a3a5a458e4db7556c0831559",
+  "releases": {
+    "g1": false,
+    "restoredManagerReconnection": false,
+    "staging414": false,
+    "story428Acceptance": false
+  },
+  "schemaVersion": 1,
+  "scopeSha256": "d9634f1f26ef641daa4906b79355b7196ca381a1558b4aba379050c87f7e8583",
+  "sshHostPinsSha256": "cff1c1e38c1e1bb40cd6e609fe94ccbef84decc09ac2a21a97759ecdd38f9ba5",
+  "story": "4.28",
+  "window": {
+    "beginUtc": "2026-12-08T10:43:43.347258+00:00",
+    "endUtc": "2026-12-08T12:43:43.347258+00:00"
+  }
+}
