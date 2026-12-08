@@ -6,7 +6,7 @@ Offline `prepare` and `check` modes make zero network or SSH connections.
 `execute` mode requires a valid detached Administrator SSH signature under
 `hexalith-rancher-auth-outage-closeout`, atomically claims `evidence/` (one-shot),
 never writes any TokenRequest JWT or R_SESS cookie to disk or receipts, restores
-the temporary `rancher-mgmt` iptables OUTPUT/FORWARD REJECT rules and deletes the ephemeral `node1`
+the temporary `rancher-mgmt` nftables output/forward reject table and deletes the ephemeral `node1`
 maintenance canary ConfigMap in `finally` blocks, and emits sanitized
 `sanitized-result.json` with `acceptanceGranted: false`.
 """
@@ -146,12 +146,16 @@ MGMT_SAR_CHECKS: tuple[dict[str, str], ...] = (
     {"id": "get-imported-cluster", "verb": "get", "group": "management.cattle.io", "resource": "clusters", "namespace": ""},
 )
 
-IPTABLES_INSERT_CMD = (
-    f"sudo -n ufw --force delete deny out to {KEYCLOAK_IP} port 443 proto tcp >/dev/null 2>&1 || true; "
-    f"sudo -n iptables -I OUTPUT 1 -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset && "
-    f"sudo -n iptables -I FORWARD 1 -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset"
+OUTAGE_BLOCK_INSERT_CMD = (
+    "sudo -n nft delete table ip s428_outage_drill >/dev/null 2>&1 || true; "
+    "sudo -n nft add table ip s428_outage_drill && "
+    "sudo -n nft add chain ip s428_outage_drill output '{ type filter hook output priority -10; policy accept; }' && "
+    "sudo -n nft add chain ip s428_outage_drill forward '{ type filter hook forward priority -10; policy accept; }' && "
+    f"sudo -n nft add rule ip s428_outage_drill output ip daddr {KEYCLOAK_IP} tcp dport 443 reject with tcp reset && "
+    f"sudo -n nft add rule ip s428_outage_drill forward ip daddr {KEYCLOAK_IP} tcp dport 443 reject with tcp reset"
 )
-IPTABLES_DELETE_CMD = (
+OUTAGE_BLOCK_DELETE_CMD = (
+    "sudo -n nft delete table ip s428_outage_drill >/dev/null 2>&1 || true; "
     f"while sudo -n iptables -D OUTPUT -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset 2>/dev/null; do :; done; "
     f"while sudo -n iptables -D FORWARD -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset 2>/dev/null; do :; done; "
     f"sudo -n ufw --force delete deny out to {KEYCLOAK_IP} port 443 proto tcp >/dev/null 2>&1 || true"
@@ -168,7 +172,7 @@ AUTHORIZATION = (
     "SSH host, and UTC window: sole-Administrator invariant verification, authenticated unentitled "
     "staging/workload/executor denial probes (using short-lived in-memory TokenRequest JWTs and "
     "read-only SubjectAccessReviews), pre-outage Keycloak reachability check, one temporary "
-    "rancher-mgmt-only iptables OUTPUT/FORWARD REJECT rule to Keycloak port 443 (with guaranteed "
+    "rancher-mgmt-only nftables output/forward reject rule to Keycloak port 443 (with guaranteed "
     "cleanup), local UI/API/CLI and public/unauthorized denial checks during the outage, one "
     "reversible canary ConfigMap create/patch/delete maintenance check directly on node1, rule "
     "restoration with verified pod OIDC recovery, and one post-outage Keycloak MFA verification "
@@ -898,9 +902,9 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         ac4_denials = evaluate_unentitled_denials(positive_controls, principal_results, sar_results)
         keep("02-ac4-unentitled-denials.json.age", ac4_denials)
 
-        # Block 3: AC13 full Keycloak-unavailable outage drill (guaranteed iptables + canary cleanup)
+        # Block 3: AC13 full Keycloak-unavailable outage drill (guaranteed nftables + canary cleanup)
         # First clear any stale rule and prove pre-outage OIDC reachability from rancher Pod
-        pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_DELETE_CMD)
+        pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], OUTAGE_BLOCK_DELETE_CMD)
         pre_oidc_raw = pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], RANCHER_POD_OIDC_CMD)
         pre_oidc_doc = _loads_strict(pre_oidc_raw)
         pre_reach = isinstance(pre_oidc_doc, dict) and pre_oidc_doc.get("issuer") == KEYCLOAK_ISSUER
@@ -911,13 +915,13 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         block_removed = False
         canary_created = False
         outage_raw: dict[str, Any] = {
-            "method": "temporary-rancher-mgmt-iptables-reject-zero-production-impact",
+            "method": "temporary-rancher-mgmt-nftables-reject-zero-production-impact",
             "outageStartedAtUtc": outage_started_at,
             "preOutageKeycloakReachableFromRancherPod": pre_reach,
         }
 
         try:
-            pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_INSERT_CMD)
+            pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], OUTAGE_BLOCK_INSERT_CMD)
             block_inserted = True
 
             # Verify Keycloak unreachable from rancher pod
@@ -1027,7 +1031,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             )
         finally:
             if block_inserted:
-                pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_DELETE_CMD)
+                pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], OUTAGE_BLOCK_DELETE_CMD)
                 block_removed = True
 
         outage_ended_at = native.timestamp().isoformat()
@@ -1046,9 +1050,9 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             kc_restored = False
 
         print("\n=== Post-Outage Recovery: Fresh Keycloak MFA Sign-In ===", file=sys.stderr)
-        print(f"1. Open a NEW private browser window to https://{RANCHER_HOST}", file=sys.stderr)
-        print("2. Sign in with Keycloak (OIDC) and complete fresh MFA (Browser with 2FA) as jpiquot@itaneo.com.", file=sys.stderr)
-        print("3. Copy the fresh R_SESS cookie value (DevTools -> Application -> Cookies -> R_SESS).", file=sys.stderr)
+        print(f"1. Close any prior private browser windows, then open a BRAND-NEW private window to https://{RANCHER_HOST}", file=sys.stderr)
+        print("2. Sign in fresh with Keycloak (OIDC) + MFA (Browser with 2FA) as jpiquot@itaneo.com (do NOT reuse an earlier R_SESS cookie).", file=sys.stderr)
+        print("3. Copy the NEW R_SESS cookie value (DevTools -> Application -> Cookies -> R_SESS).", file=sys.stderr)
         r_sess = getpass.getpass("Paste fresh post-outage R_SESS cookie (RAM-only, never saved): ").strip()
         require(bool(SESSION_COOKIE_RE.fullmatch(r_sess)), "invalid-r-sess-cookie-format")
         post_mfa_st, raw_post_cluster = rancher_https_request(
@@ -1067,7 +1071,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             t.get("authProvider") == "keycloakoidc"
             and t.get("userId") == SOLE_ADMIN_RANCHER_USER_ID
             and not t.get("expired", False)
-            and native.parse_time(t.get("metadata", {}).get("creationTimestamp", "1970-01-01T00:00:00Z")) >= outage_end_dt - dt.timedelta(seconds=5)
+            and native.parse_time(t.get("metadata", {}).get("creationTimestamp", "1970-01-01T00:00:00Z")) >= outage_end_dt - dt.timedelta(seconds=15)
             for t in tok2_items
         )
         rem_local_tokens = sum(

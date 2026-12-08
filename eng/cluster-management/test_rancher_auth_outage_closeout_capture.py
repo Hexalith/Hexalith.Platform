@@ -171,6 +171,10 @@ class AuthOutageCloseoutCaptureTests(unittest.TestCase):
         self.assertIn("env -u SSL_CERT_DIR -u SSL_CERT_FILE curl -fsS", cap.RANCHER_POD_OIDC_CMD)
         self.assertNotIn(" -k ", cap.RANCHER_POD_OIDC_CMD)
         self.assertNotIn("--insecure", cap.RANCHER_POD_OIDC_CMD)
+        self.assertIn("s428_outage_drill", cap.OUTAGE_BLOCK_INSERT_CMD)
+        self.assertIn("priority -10", cap.OUTAGE_BLOCK_INSERT_CMD)
+        self.assertIn("reject with tcp reset", cap.OUTAGE_BLOCK_INSERT_CMD)
+        self.assertIn("nft delete table ip s428_outage_drill", cap.OUTAGE_BLOCK_DELETE_CMD)
 
         # Local provider visible in UI fails closed
         bad_ui = copy.deepcopy(good_outage_input())
