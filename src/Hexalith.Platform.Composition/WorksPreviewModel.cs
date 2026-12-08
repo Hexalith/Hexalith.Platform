@@ -271,6 +271,8 @@ public static class WorksPreviewModel
             .WithEnvironment("EventStoreOperations__ReplayAppId", "works")
             .WithEnvironment("EventStoreOperations__ReplayMethodName", "work/events")
             .WithEnvironment("EventStoreOperations__IsolatedSubscriberRecovery", "true")
+            // The one-MiB event writer payload expands in the Base64 CloudEvent and observation wrapper.
+            .WithEnvironment("EventStoreOperations__MaxBodyBytes", "1572864")
             .WithReference(works)
             .WaitForStart(works)
             .WaitFor(eventStoreResources.StateStore)
