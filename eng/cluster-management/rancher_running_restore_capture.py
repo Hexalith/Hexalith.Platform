@@ -356,7 +356,7 @@ def docker_run_cmd(args: list[str], *, timeout: int = 300, check: bool = True) -
         check=False,
     )
     if check and proc.returncode != 0:
-        raise BindingError(f"docker-command-failed:{args[0]}:rc={proc.returncode}:{proc.stderr.strip()[:240]}")
+        raise BindingError(f"docker-command-failed:{args[0]}:rc={proc.returncode}:{proc.stderr.strip()[-1200:]}")
     return proc
 
 
@@ -972,9 +972,14 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             "/usr/local/bin/k3s crictl --version >/dev/null 2>&1 || true; "
             "IP_BIN=$(find /var/lib/rancher/k3s/data -maxdepth 3 -name ip | head -n 1); "
             f"\"$IP_BIN\" link add eth0 type dummy && \"$IP_BIN\" addr add {TARGET1_IP}/24 dev eth0 && \"$IP_BIN\" link set eth0 up && "
-            "sleep 3600",
+            "touch /tmp/.init-done && sleep 3600",
         ], timeout=60)
-        time.sleep(2)
+        for _ in range(30):
+            if docker_run_cmd(["exec", nat_target_name, "test", "-f", "/tmp/.init-done"], timeout=10, check=False).returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise BindingError("target1-init-timeout")
 
         t1_pre_in = verify_container_inbound_fenced(nat_target_name)
         t1_pre_out = verify_container_outbound_fenced(nat_target_name, TARGET1_IP)
@@ -988,7 +993,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
             "cp -a /mnt/native-backup/server/tls/. /var/lib/rancher/k3s/server/tls/ && "
             "rm -f /var/lib/rancher/k3s/server/tls/serving-kube-apiserver.crt /var/lib/rancher/k3s/server/tls/serving-kube-apiserver.key /var/lib/rancher/k3s/server/tls/dynamic-cert.json && "
             f"exec /usr/local/bin/k3s server --config /dev/null --disable-agent --egress-selector-mode disabled "
-            f"--node-ip {TARGET1_IP} --advertise-address {TARGET1_IP} --bind-address {TARGET1_IP} --tls-san {TARGET1_IP} "
+            f"--node-ip {TARGET1_IP} --advertise-address {TARGET1_IP} --tls-san {TARGET1_IP} "
             "--disable traefik,servicelb,metrics-server,local-storage,coredns --disable-network-policy --disable-cloud-controller "
             "--write-kubeconfig /tmp/restored-k3s.kubeconfig --write-kubeconfig-mode 0600 >/tmp/k3s-t1.log 2>&1",
         ], timeout=30)
@@ -1085,19 +1090,25 @@ print(json.dumps({
             "IP_BIN=$(find /var/lib/rancher/k3s/data -maxdepth 3 -name ip | head -n 1); "
             f"\"$IP_BIN\" link add eth0 type dummy && \"$IP_BIN\" addr add {TARGET2_IP}/24 dev eth0 && \"$IP_BIN\" link set eth0 up && "
             "mkdir -p /var/lib/isolated-backups && cp /mnt/rancher-app-backup/*.tar.gz.enc /var/lib/isolated-backups/ && "
-            "sleep 7200",
+            "chmod 755 /var/lib/isolated-backups && chmod 644 /var/lib/isolated-backups/*.tar.gz.enc && "
+            "touch /tmp/.init-done && sleep 7200",
         ], timeout=60)
-        time.sleep(2)
+        for _ in range(30):
+            if docker_run_cmd(["exec", app_target_name, "test", "-f", "/tmp/.init-done"], timeout=10, check=False).returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise BindingError("target2-init-timeout")
 
         t2_pre_in = verify_container_inbound_fenced(app_target_name)
         t2_pre_out = verify_container_outbound_fenced(app_target_name, TARGET2_IP)
 
-        # Boot clean isolated K3s v1.36.7+k3s1 (empty SQLite, full agent + Traefik + CoreDNS + local-path)
+        # Boot clean isolated K3s v1.36.7+k3s1 (empty SQLite, full agent + Traefik + servicelb + CoreDNS + local-path)
         docker_run_cmd([
             "exec", "-d", app_target_name, "sh", "-eu", "-c",
             f"exec /usr/local/bin/k3s server --node-name s428-isolated-app "
-            f"--node-ip {TARGET2_IP} --advertise-address {TARGET2_IP} --bind-address {TARGET2_IP} --tls-san {TARGET2_IP} "
-            "--disable servicelb,metrics-server --egress-selector-mode disabled --snapshotter native "
+            f"--node-ip {TARGET2_IP} --advertise-address {TARGET2_IP} --tls-san {TARGET2_IP} "
+            "--disable metrics-server --egress-selector-mode disabled --snapshotter native "
             "--write-kubeconfig /etc/rancher/k3s/k3s.yaml --write-kubeconfig-mode 0600 >/tmp/k3s-t2.log 2>&1",
         ], timeout=30)
 
@@ -1251,21 +1262,25 @@ pathlib.Path("/tmp/rancher-isolated-values.yaml").unlink(missing_ok=True)
 ca_path = "/mnt/rancher-app-backup/ca.crt"
 ctx = ssl.create_default_context(cafile=ca_path)
 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+
+class SNIHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, connect_ip, port, sni_host, context, timeout=10):
+        super().__init__(connect_ip, port, timeout=timeout, context=context)
+        self._sni_host = sni_host
+    def connect(self):
+        sock = __import__("socket").create_connection((self.host, self.port), self.timeout)
+        self.sock = self._context.wrap_socket(sock, server_hostname=self._sni_host)
+
 ping_ok = False
-deadline = time.monotonic() + 180
+deadline = time.monotonic() + 240
 while time.monotonic() < deadline:
     try:
-        raw_sock = __import__("socket").create_connection((target_ip, 443), timeout=5)
-        tls_sock = ctx.wrap_socket(raw_sock, server_hostname=rancher_fqdn)
-        tls_sock.sendall(f"GET /ping HTTP/1.1\r\nHost: {rancher_fqdn}\r\nConnection: close\r\n\r\n".encode("ascii"))
-        resp = b""
-        while True:
-            chunk = tls_sock.recv(4096)
-            if not chunk:
-                break
-            resp += chunk
-        tls_sock.close()
-        if b"200 OK" in resp and resp.endswith(b"pong"):
+        conn = SNIHTTPSConnection(target_ip, 443, rancher_fqdn, ctx, timeout=5)
+        conn.request("GET", "/ping", headers={"Host": rancher_fqdn, "Connection": "close"})
+        r = conn.getresponse()
+        body = r.read()
+        conn.close()
+        if r.status == 200 and body.strip() == b"pong":
             ping_ok = True
             break
     except Exception:
@@ -1312,22 +1327,18 @@ kc_sole = (
 )
 
 # Verify local login returns 404 over private TLS
-raw_sock = __import__("socket").create_connection((target_ip, 443), timeout=10)
-tls_sock = ctx.wrap_socket(raw_sock, server_hostname=rancher_fqdn)
+conn = SNIHTTPSConnection(target_ip, 443, rancher_fqdn, ctx, timeout=10)
 body = b'{"username":"admin","password":"not-a-password"}'
-req = (
-    f"POST /v3-public/localProviders/local?action=login HTTP/1.1\r\n"
-    f"Host: {rancher_fqdn}\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
-).encode("ascii") + body
-tls_sock.sendall(req)
-lresp = b""
-while True:
-    ch = tls_sock.recv(4096)
-    if not ch:
-        break
-    lresp += ch
-tls_sock.close()
-local_login_http = int(lresp.split(b"\r\n", 1)[0].split()[1])
+conn.request(
+    "POST",
+    "/v3-public/localProviders/local?action=login",
+    body=body,
+    headers={"Host": rancher_fqdn, "Content-Type": "application/json", "Connection": "close"},
+)
+lresp = conn.getresponse()
+lresp.read()
+local_login_http = lresp.status
+conn.close()
 
 print(json.dumps({
     "backupOperatorRestoredSuccessfully": True,
