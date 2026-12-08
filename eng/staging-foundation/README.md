@@ -1,6 +1,13 @@
 # Staging foundation (Story 4.14) - BLOCKED, offline only
 
-Status: `BLOCKED_NOT_FOR_EXECUTION`. `approvalGranted=false`, no executable dispatcher exists, and nothing here touches the cluster. Story 4.14 stays in-progress. Required gates 4.1, 4.2, 4.3, 4.27 (in-progress) and 4.28 (backlog) lack full dependency acceptance. Story 4.2 has accepted scoped exposure/registry results; its full workflow review remains pending. See the evidence-backed [approval package](APPROVAL-PACKAGE.md) and [gate assessment](gates.assessed.json).
+Status: `BLOCKED_NOT_FOR_EXECUTION`. Story 4.14 stays in-progress and
+`approvalGranted=false`. All five story predecessors are accepted after
+`s428-closeout-20261208`. The [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
+and [successor inputs](inputs.post-428.candidate.json) record the current evidence
+and the exact remaining blockers. The first live packet is limited to cluster
+RBAC and still lacks approved manifest bytes and a signed execution window.
+The [October approval package](APPROVAL-PACKAGE.md) and
+[gate assessment](gates.assessed.json) are historical.
 
 The [historical unblocking handoff](UNBLOCKING-REPORT.md) and
 [source-bound assessment](unblocking.assessed.json) retain the exact 37-field
@@ -11,17 +18,13 @@ the earlier guarded path. The six foundation files pinned
 by Story 4.15 and the historical receipts remain unchanged. Approval and live
 acceptance remain false.
 
-The **2026-11-02 approved offline candidate** is now
-[candidate.py](candidate.py), with [selected inputs](inputs.candidate.json) and
-the [continuation package](CONTINUATION-PACKAGE.md). “Apply recommended” resolved
-the four design decision groups and authorized these additive definitions. Real
-mounts/devices, encryption/custody, principals, provider/role inventories, actual
-DNS/services, capacity, target/tool/image and accepted dependency facts remain
-missing. Assessment and rendering refuse them with field-specific errors; the
-current candidate creates no deployment-manifest directory. Native admission,
-separate grants, per-service flows and bounded storage proposals remain subject
-to independent runtime qualification. Application deployment grants stay
-withheld throughout the staged foundation/provider acceptance path.
+The offline entry point is [candidate.py](candidate.py). The original November
+[selected inputs](inputs.candidate.json) and the [continuation design](CONTINUATION-PACKAGE.md)
+preserve the approved baseline. The December successor assessment still refuses
+to create a deployment-manifest directory. Native admission, separate grants,
+per-service flows and bounded storage proposals remain subject to independent
+runtime qualification. Application deployment grants stay withheld throughout
+the foundation and provider acceptance stages.
 
 The active candidate supports one human operator through
 [off-host recovery custody and independent runtime evidence](CONTINUATION-PACKAGE.md#sole-operator-custody-and-acceptance).
@@ -33,7 +36,9 @@ controller principals.
 
 | File | Purpose |
 |---|---|
-| `inputs.candidate.json` | Approved storage/priority/budgets, explicit proposed temporary-storage and XFS quota defaults, decision provenance and unresolved real facts. |
+| `inputs.post-428.candidate.json` | December owner inputs with five accepted predecessor references and explicit remaining operational gaps. |
+| `POST-428-ADMINISTRATOR-HANDOFF.md` | Current target and qualifications checklist, exact Stage 1 scope and required Administrator decision bindings. |
+| `inputs.candidate.json` | Original approved storage/priority/budgets, explicit proposed temporary-storage and XFS quota defaults, decision provenance and unresolved real facts. |
 | `candidate.py` | Current additive stdlib-only `assess`, `render` and `plan`; exact source/input/manifest/target/identity binding, native admission, separated grants, per-service policies and blocked stage ownership. |
 | `candidate_probe.py` | Explicit public target/exact observer binding, per-attempt read-only observer grants, staging priority, fresh owned attempt, independent ingress/egress denial phases bracketed by both-peer positive controls, strict UID/phase consistency and unqualified finite cleanup proposal. |
 | `CONTINUATION-PACKAGE.md` | Selected values, precise missing facts, stage owners, provider TLS proof, operational authorization, enforcement limitations and forward recovery. |
@@ -41,7 +46,7 @@ controller principals.
 | `inputs.example.json` | Required-input schema, all `null`. The renderer refuses it. Provisioner, encryption attestation, custody holders, production StorageClass, deploy-identity names, quotas and DNS selectors are never defaulted. |
 | `inputs.resolved.json` | Same input schema, with two cited DNS observations and 35 null fields; `_provenance` records source paths, JSON pointers and hashes. Still refused. |
 | `MISSING-INPUTS.md` / `INPUT-EVIDENCE.md` | Exact question for every null field, additional live prerequisites and reasons historical observations cannot become defaults. |
-| `APPROVAL-PACKAGE.md` / `gates.assessed.json` | Current approval boundary, per-stage refusal, target, effects, read-only checks, forward recovery and dependency acceptance audit. |
+| `APPROVAL-PACKAGE.md` / `gates.assessed.json` | Historical October approval boundary, per-stage refusal, target, effects, read-only checks, forward recovery and dependency acceptance audit. |
 | `render.py` | `render` writes `shared-infrastructure.yaml` and `environment-layer.yaml`; `plan` prints the concrete apply plan. Refuses (exit 2, no output) on missing/placeholder input or a target other than `jpiquot@local` / `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`. |
 | `preflight.py` | Preserved earlier guarded entry point and quantity helper reused by the additive candidate. |
 | `cni_probe.py` | Per-attempt Calico enforcement probe: digest-pinned manifests, collision and UID observation checks, strict result evaluation, and a blocked cleanup proposal that records the checked UID condition. |
@@ -59,8 +64,8 @@ controller principals.
 The current candidate commands are:
 
 ```sh
-python3 -B eng/staging-foundation/candidate.py assess --inputs eng/staging-foundation/inputs.candidate.json
-python3 -B eng/staging-foundation/candidate.py render --inputs eng/staging-foundation/inputs.candidate.json --output /tmp/staging-candidate-not-created
+python3 -B eng/staging-foundation/candidate.py assess --inputs eng/staging-foundation/inputs.post-428.candidate.json
+run-with-temp bash -c 'python3 -B eng/staging-foundation/candidate.py render --inputs eng/staging-foundation/inputs.post-428.candidate.json --output "$TMPDIR/staging-candidate-not-created"'
 python3 -B eng/staging-foundation/candidate.py plan --inputs <completed-inputs.json> --manifest-dir <exact-rendered-directory>
 python3 -B -m unittest discover -s eng/staging-foundation -v
 python3 -B -m unittest discover -s eng/staging-secrets -v

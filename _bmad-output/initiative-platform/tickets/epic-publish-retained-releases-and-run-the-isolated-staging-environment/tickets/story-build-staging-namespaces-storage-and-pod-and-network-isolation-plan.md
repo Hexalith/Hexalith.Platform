@@ -47,6 +47,29 @@ context:
 
 </frozen-after-approval>
 
+## Current continuation — 2026-12-08
+
+All five predecessor gates are satisfied. Story 4.28's verified Administrator
+decision `s428-closeout-20261208` explicitly leaves 4.14 held. The original
+frozen intent and prior receipts below describe their historical evidence cuts.
+
+The [post-4.28 Administrator handoff](../../../../../eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md)
+and [successor inputs](../../../../../eng/staging-foundation/inputs.post-428.candidate.json)
+record the five evidence bindings and the eleven current refusals (ten
+unresolved fields plus an expired target attempt). The first operational
+decision must be a separate signed, exact-byte, target-bound
+`access-bootstrap` decision for four cluster RBAC objects only.
+No manifest or plan digest is available yet. Story 4.14 remains
+`in-progress`, with approval, live acceptance and application deployment
+authority withheld. No cluster contact, server dry-run or mutation is in scope
+for this continuation.
+
+Offline verification for this checkpoint passed 110 foundation tests, 48
+staging-secrets tests, and the Rancher closeout audit. The successor
+`assess`, `render` and `plan` all returned the expected exit 2. All five
+dependency source hashes matched, all live flags stayed false and no manifest
+directory was created.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

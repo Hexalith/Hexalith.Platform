@@ -1,4 +1,17 @@
-# Approved offline candidate — 2026-11-02
+# Staging foundation continuation
+
+## Current checkpoint — 2026-12-08
+
+All five prerequisites (4.1, 4.2, 4.3, 4.27 and 4.28) are accepted.
+The verified `s428-closeout-20261208` decision releases Story 4.28 only.
+Story 4.14 stays **in-progress** and **BLOCKED_NOT_FOR_EXECUTION**.
+Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
+and [successor inputs](inputs.post-428.candidate.json) for the exact ten
+unresolved fields, replacement target observation, and signed Stage 1 packet.
+The candidate still cannot render any manifest. No server dry-run, cluster
+contact or mutation was performed for this refresh.
+
+## Approved offline design baseline — 2026-11-02
 
 `BLOCKED_NOT_FOR_EXECUTION`. `approvalGranted=false`, `liveAcceptance=false`.
 Story 4.14 stays **in-progress**. The instruction “apply recommended” approved
@@ -7,8 +20,9 @@ decision groups. It supplied no operational facts, accepted dependency evidence,
 credentials or authority to contact or mutate a cluster. No generated operation
 has been executed.
 
-The current entry point is [candidate.py](candidate.py), with selected values and
-explicit nulls in [inputs.candidate.json](inputs.candidate.json). The historical
+The entry point is [candidate.py](candidate.py). The original design input
+[inputs.candidate.json](inputs.candidate.json) retains its selected values and
+explicit nulls. The historical
 renderer, six Story 4.15 source pins, assessments and receipts retain their bytes.
 The prior reports describe their original evidence cut; their unanswered design
 choices are superseded only to the extent recorded by this approved candidate.
@@ -135,13 +149,11 @@ rendered. Future application authority requires a separate decision and accepted
 live criteria. Stories 4.15/4.16 provide downstream provider material; their story
 acceptance is never a reverse gate in foundation definitions.
 
-All five dependencies currently lack full accepted completion. Scoped 4.2
-passes and original-scope 4.26 qualification remain credited only within their
-recorded scope. The stopped 4.27 attempt expired **2026-11-01T23:00:00Z**; no
-old timestamp, caller assertion or offline byte check renews it. The candidate
-checks target observation freshness (15 minutes) and finite attempt validity
-(at most one hour); these design bounds do not authenticate a clock, observer
-or operational approval.
+The historical 4.27 attempt expired **2026-11-01T23:00:00Z**.
+Later acceptance of 4.27 and the other four predecessors does not renew any
+historical attempt or recovery window. The candidate checks target observation
+freshness (15 minutes) and finite attempt validity (at most one hour).
+These design bounds do not authenticate a clock, observer or operational approval.
 
 ## Admission, permissions and their limits
 
@@ -298,10 +310,10 @@ still be proposed for later authorized cleanup.
 Run from the repository root:
 
 ```sh
-python3 -B eng/staging-foundation/candidate.py assess --inputs eng/staging-foundation/inputs.candidate.json
-python3 -B eng/staging-foundation/candidate.py render --inputs eng/staging-foundation/inputs.candidate.json --output /tmp/staging-candidate-not-created
-python3 -B -m unittest discover -s eng/staging-foundation -v
-python3 -B -m unittest discover -s eng/staging-secrets -v
+python3 -B eng/staging-foundation/candidate.py assess --inputs eng/staging-foundation/inputs.post-428.candidate.json
+run-with-temp bash -c 'python3 -B eng/staging-foundation/candidate.py render --inputs eng/staging-foundation/inputs.post-428.candidate.json --output "$TMPDIR/staging-candidate-not-created"'
+run-with-temp python3 -B -m unittest discover -s eng/staging-foundation -v
+run-with-temp python3 -B -m unittest discover -s eng/staging-secrets -v
 ```
 
 The current assessment and render exit **2**, list field-specific missing facts,
