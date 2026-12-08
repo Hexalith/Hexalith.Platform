@@ -26,6 +26,10 @@ companions:
 
 # Architecture Spine — EXT-PROTECTION-1 custody
 
+## Active delivery scope — 2026-12-08
+
+The advanced Agents custody delivery described here is withdrawn from the active plan. These adopted decisions remain historical design and security constraints, not an implementation mandate. Neither this withdrawal nor the ordinary HMAC and inventory work qualifies an engine, relaxes a protection guard, or authorizes use of the prepared infrastructure. [Approved scope change](../sprint-change-proposal-2026-12-08-remove-advanced-custody/sprint-change-proposal-2026-12-08-remove-advanced-custody.md).
+
 ## Design Paradigm
 
 **Hexagonal custody boundary with a recoverable state machine.** Provider-neutral ports surround separately governed current authority and physical epoch erasure. Actors/restored application state are projections, never physical authority.

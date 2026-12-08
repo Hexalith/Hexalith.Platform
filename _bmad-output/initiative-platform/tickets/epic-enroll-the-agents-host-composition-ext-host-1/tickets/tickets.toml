@@ -9,6 +9,7 @@ after = []
 hitl = false
 risk = "low"
 v6_key = "12-1-declare-agents-and-its-dependencies-through-the-platform-sch"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. Only independently scoped declaration and schema work may continue. No hosting or acceptance is implied."]
 
 [[entry]]
 id = 2
@@ -21,3 +22,4 @@ after = [1]
 hitl = false
 risk = "low"
 v6_key = "12-2-compose-agents-from-a-clean-checkout-and-pass-the-ext-host-1"
+notes = ["2026-12-08 owner-approved advanced custody withdrawal. The coupled Live delivery and Full acceptance target are withdrawn. Preserve prior source and refusal evidence."]

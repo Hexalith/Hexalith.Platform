@@ -1,5 +1,7 @@
 # D2 resource resolution and provisioning request — 2026-10-28
 
+**Withdrawn from active delivery — 2026-12-08.** Do not forward this historical D2 request, allocate resources or spend against it. The owner closed the evaluation. The original qualification constraints and evidence below remain unchanged. [Approved scope change](../../../_bmad-output/initiative-platform/sprint-change-proposal-2026-12-08-remove-advanced-custody/sprint-change-proposal-2026-12-08-remove-advanced-custody.md).
+
 ## Deferred from MVP work by later owner approval — 2026-10-28
 
 The owner approved the [pragmatic scope amendment](../../../../../_bmad-output/planning-artifacts/sprint-change-proposal-2026-10-28-mvp-custody.md). The provisioning/evaluation next action below is **deferred**, not the current MVP instruction. Retain this request and its conditional vendor assessment as evidence; no appliance, authority cluster or archive is selected or procured. Current work reuses installed operational services and keeps ordinary security controls. All dependent Human/history/content/export/erasure and full qualification gates remain enforced. A later explicit scope/resource decision is required to reopen this advanced provisioning path; see [owner-decisions.json](owner-decisions.json).

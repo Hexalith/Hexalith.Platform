@@ -10,6 +10,10 @@ risk: "medium"
 
 # Enroll the Agents host composition (EXT-HOST-1) *(post-MVP)*
 
+## Active delivery scope — 2026-12-08
+
+The coupled Live delivery in Story 12.2 is withdrawn from active planning, not completed or qualified. Story 12.1 may retain only independently scoped schema and declaration work. Its original delivery outcome and the qualification criteria below are kept as history and must not be used to infer availability. This changes neither the seven-module Platform MVP nor Platform backup/recovery and Memories erasure continuity. [Approved scope change](../../sprint-change-proposal-2026-12-08-remove-advanced-custody/sprint-change-proposal-2026-12-08-remove-advanced-custody.md).
+
 ## Description
 
 Platform composes Agents without an Agents-owned AppHost, Aspire or ServiceDefaults. The Agents owner reviews the declaration and dependency contracts. The approved exact-target OQ-5.4-1 joint qualification and register acceptance make the host available for Agents Story 5.6.
