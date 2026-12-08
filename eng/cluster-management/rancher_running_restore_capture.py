@@ -1080,7 +1080,7 @@ print(json.dumps({
         docker_run_cmd([
             "run", "-d", "--name", app_target_name,
             "--network=none", "--privileged", "--cgroupns=host",
-            "--mount", "type=tmpfs,destination=/var/lib/rancher/k3s/agent/containerd,tmpfs-size=17179869184",
+            "--tmpfs", "/var/lib/rancher/k3s/agent/containerd:rw,exec,dev,suid,size=16g",
             "-v", f"{bundle_dir / 'k3s'}:/mnt/k3s:ro",
             "-v", f"{bundle_dir / 'helm'}:/mnt/helm:ro",
             "-v", f"{bundle_dir / 'rancher-2.16.0.tgz'}:/mnt/charts/rancher-2.16.0.tgz:ro",
