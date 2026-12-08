@@ -163,9 +163,14 @@ class AuthOutageCloseoutCaptureTests(unittest.TestCase):
         bad_pre["preOutageKeycloakReachableFromRancherPod"] = False
         self.assertFalse(cap.evaluate_outage_drill(bad_pre)["passed"])
 
-        # RANCHER_POD_OIDC_CMD must not pass env assignment directly to sudo -n
+        # RANCHER_POD_OIDC_CMD must not pass env assignment directly to sudo -n,
+        # must unset SSL_CERT_DIR/SSL_CERT_FILE so curl verifies against the container's public CA bundle,
+        # and must never disable TLS verification.
         self.assertNotIn("sudo -n KUBECONFIG=", cap.RANCHER_POD_OIDC_CMD)
         self.assertIn("--kubeconfig /etc/rancher/k3s/k3s.yaml", cap.RANCHER_POD_OIDC_CMD)
+        self.assertIn("env -u SSL_CERT_DIR -u SSL_CERT_FILE curl -fsS", cap.RANCHER_POD_OIDC_CMD)
+        self.assertNotIn(" -k ", cap.RANCHER_POD_OIDC_CMD)
+        self.assertNotIn("--insecure", cap.RANCHER_POD_OIDC_CMD)
 
         # Local provider visible in UI fails closed
         bad_ui = copy.deepcopy(good_outage_input())

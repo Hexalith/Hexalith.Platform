@@ -158,7 +158,8 @@ IPTABLES_DELETE_CMD = (
 )
 RANCHER_POD_OIDC_CMD = (
     f"sudo -n /usr/local/bin/k3s kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml -n cattle-system "
-    f"exec deploy/rancher -c rancher -- curl -fsS --max-time 8 {KEYCLOAK_ISSUER}/.well-known/openid-configuration"
+    f"exec deploy/rancher -c rancher -- env -u SSL_CERT_DIR -u SSL_CERT_FILE "
+    f"curl -fsS --max-time 8 {KEYCLOAK_ISSUER}/.well-known/openid-configuration"
 )
 
 AUTHORIZATION = (
