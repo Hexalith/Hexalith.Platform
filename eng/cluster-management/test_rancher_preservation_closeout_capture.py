@@ -165,6 +165,10 @@ class PreservationCloseoutCaptureTests(unittest.TestCase):
             },
             {
                 "roleRef": {"kind": "ClusterRole", "name": "cluster-admin"},
+                "subjects": [{"kind": "User", "name": cap.SOLE_ADMIN_RANCHER_USER_ID}],
+            },
+            {
+                "roleRef": {"kind": "ClusterRole", "name": "cluster-admin"},
                 "subjects": [{"kind": "ServiceAccount", "namespace": "cattle-system", "name": "cattle"}],
             },
         ]
@@ -314,6 +318,16 @@ class PreservationCloseoutCaptureTests(unittest.TestCase):
         self.assertIn("x86_64", uname)
         self.assertEqual(media, "ABSENT")
         self.assertEqual(crictl["images"], [])
+
+        # Also handle media-info without trailing newline (Ubuntu Server /var/log/installer/media-info)
+        raw_no_nl = (
+            b"__OS_RELEASE__\nPRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\n"
+            b"__UNAME__\nLinux host x86_64 GNU/Linux\n"
+            b"__MEDIA_INFO__\nUbuntu-Server 24.04.5 LTS__CRICTL_IMAGES__\n{\"images\":[]}\n"
+        )
+        _, _, media_no_nl, crictl_no_nl = cap.parse_mgmt_ssh_output(raw_no_nl)
+        self.assertEqual(media_no_nl, "Ubuntu-Server 24.04.5 LTS")
+        self.assertEqual(crictl_no_nl["images"], [])
 
         raw_node1 = b"__CRICTL_IMAGES__\n{\"images\":[]}\n"
         self.assertEqual(cap.parse_node1_ssh_output(raw_node1)["images"], [])

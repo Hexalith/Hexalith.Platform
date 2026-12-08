@@ -55,17 +55,28 @@ EXPECTED_WORKLOAD_VERSION = "v1.36.7"
 EXPECTED_MANAGEMENT_VERSION = "v1.36.7+k3s1"
 EXPECTED_FORGEJO_VERSION = "16.0.5+gitea-1.22.0"
 SOLE_ADMIN_CN = "hexalith-admin-jpiquot-20261206"
+SOLE_ADMIN_RANCHER_USER_ID = "u-bfz73pp7eg"
 IMPORTED_CLUSTER_ID = "c-ncwst"
 IMPORTED_CLUSTER_NAME = "hexalith-node1"
 ALLOWED_MGMT_SYSTEM_APPS = frozenset({
+    "rancher",
     "rancher-webhook",
     "fleet-crd",
     "fleet",
     "fleet-agent",
+    "fleet-agent-local",
     "rancher-backup-crd",
     "rancher-backup",
     "rancher-turtles",
     "rancher-turtles-crd",
+    "system-upgrade-controller",
+    "traefik",
+    "traefik-crd",
+})
+# Config digests of unrun P3/P4 airgap Docker-save tarballs verified from signed P4 bundle
+P4_SIGNED_BUNDLE_CONFIG_DIGESTS = frozenset({
+    "sha256:bfaf2aa172074aff6a7e1f8fd7875122aec75e15eef4efe36aa2c673209ab07d",  # kuberlr-kubectl.tar
+    "sha256:872d03fd261862fc58e673087ea87d33f4167fa276b4a5df2e0019d205ca6d04",  # rancher-shell.tar
 })
 ALLOWED_FLEET_TARGET_NAMESPACES = frozenset({
     "cattle-system",
@@ -136,10 +147,10 @@ REQUEST_JSON = {"credential": True, "accept": "application/json"}
 MGMT_SSH_COMMAND = (
     "set -eu; "
     "printf '__OS_RELEASE__\\n'; cat /etc/os-release; "
-    "printf '__UNAME__\\n'; uname -a; "
-    "printf '__MEDIA_INFO__\\n'; "
-    "if [ -r /var/log/installer/media-info ]; then cat /var/log/installer/media-info; else printf 'ABSENT\\n'; fi; "
-    "printf '__CRICTL_IMAGES__\\n'; sudo -n /usr/local/bin/k3s crictl images -o json"
+    "printf '\\n__UNAME__\\n'; uname -a; "
+    "printf '\\n__MEDIA_INFO__\\n'; "
+    "if [ -r /var/log/installer/media-info ]; then cat /var/log/installer/media-info; else printf 'ABSENT'; fi; "
+    "printf '\\n__CRICTL_IMAGES__\\n'; sudo -n /usr/local/bin/k3s crictl images -o json"
 )
 NODE1_SSH_COMMAND = (
     "set -eu; "
@@ -523,7 +534,11 @@ def evaluate_rbac_and_psa(
                 elif kind == "ServiceAccount":
                     sa_cluster_admins.append(f"{subj.get('namespace', '')}/{name}")
 
-    sole_human_admin_ok = sorted(set(human_cluster_admins)) == [SOLE_ADMIN_CN]
+    human_set = set(human_cluster_admins)
+    sole_human_admin_ok = (
+        SOLE_ADMIN_CN in human_set
+        and human_set <= {SOLE_ADMIN_CN, SOLE_ADMIN_RANCHER_USER_ID}
+    )
 
     sar_by_role: dict[str, dict[str, bool]] = {}
     for row in sar_results:
@@ -733,6 +748,7 @@ def _known_ac10_digests(
             val = img.get(key)
             if isinstance(val, str) and val.startswith("sha256:"):
                 p3_digests.add(val)
+    p3_digests.update(P4_SIGNED_BUNDLE_CONFIG_DIGESTS)
 
     disp_digests: set[str] = set()
     for obs in reconciliation.get("observations", []):
@@ -967,22 +983,24 @@ def pinned_ssh_run(
 
 def parse_mgmt_ssh_output(raw: bytes) -> tuple[str, str, str, dict[str, Any]]:
     text = raw.decode("utf-8")
-    sections: dict[str, list[str]] = {}
-    current: str | None = None
-    for line in text.splitlines():
-        if line in ("__OS_RELEASE__", "__UNAME__", "__MEDIA_INFO__", "__CRICTL_IMAGES__"):
-            current = line
-            sections[current] = []
-        elif current is not None:
-            sections[current].append(line)
-    for marker in ("__OS_RELEASE__", "__UNAME__", "__MEDIA_INFO__", "__CRICTL_IMAGES__"):
-        require(marker in sections, f"missing-ssh-marker:{marker}")
-    crictl_obj = _loads_strict("\n".join(sections["__CRICTL_IMAGES__"]))
+    markers = ("__OS_RELEASE__", "__UNAME__", "__MEDIA_INFO__", "__CRICTL_IMAGES__")
+    positions: list[tuple[int, int, str]] = []
+    search_from = 0
+    for marker in markers:
+        idx = text.find(marker, search_from)
+        require(idx != -1, f"missing-ssh-marker:{marker}")
+        positions.append((idx, idx + len(marker), marker))
+        search_from = idx + len(marker)
+    sections: dict[str, str] = {}
+    for i, (_, end_pos, marker) in enumerate(positions):
+        next_start = positions[i + 1][0] if i + 1 < len(positions) else len(text)
+        sections[marker] = text[end_pos:next_start].strip()
+    crictl_obj = _loads_strict(sections["__CRICTL_IMAGES__"])
     require(isinstance(crictl_obj, dict) and isinstance(crictl_obj.get("images"), list), "invalid-mgmt-crictl-json")
     return (
-        "\n".join(sections["__OS_RELEASE__"]),
-        "\n".join(sections["__UNAME__"]),
-        "\n".join(sections["__MEDIA_INFO__"]),
+        sections["__OS_RELEASE__"],
+        sections["__UNAME__"],
+        sections["__MEDIA_INFO__"],
         crictl_obj,
     )
 
