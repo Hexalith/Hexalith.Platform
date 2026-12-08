@@ -600,7 +600,7 @@ def prepare(ns: argparse.Namespace) -> dict[str, Any]:
         "ac10DispositionSha256": disp_sha,
         "p4BundleManifestSha256": bundle_info["bundleManifestSha256"],
         "managementIdentityReceiptSha256": prior_mgmt["receiptSha256"],
-        "mgmtSshHostPinSha256": mgmt_ssh["knownHostsSha256"],
+        "mgmtSshHostPinSha256": mgmt_ssh["linesSha256"],
         "rancherCaCrtSha256": ca_bound["sha256"],
         "ageSha256": custody["age"]["sha256"],
         "releases": {
