@@ -78,9 +78,17 @@ def _read_sig_text(path: pathlib.Path, label: str) -> str:
         raise AuthorityLineageError(f"invalid-signature-file:{label}") from exc
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise AuthorityLineageError(f"non-finite-json-constant:{value}")
+
+
 def _load_json_object(raw_bytes: bytes, label: str) -> dict[str, Any]:
     try:
-        obj = json.loads(raw_bytes.decode("utf-8"), object_pairs_hook=_no_duplicates)
+        obj = json.loads(
+            raw_bytes.decode("utf-8"),
+            object_pairs_hook=_no_duplicates,
+            parse_constant=_reject_json_constant,
+        )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise AuthorityLineageError(f"invalid-json:{label}") from exc
     if not isinstance(obj, dict):

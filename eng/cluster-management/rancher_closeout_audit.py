@@ -107,6 +107,12 @@ DEC7_ACCESS_FOLDERS = (
     "s428-rancher-admin-20261207t175214z",
 )
 
+EXPECTED_DEC7_VANTAGES: dict[str, str] = {
+    "s428-rancher-denial-public-20261207t143656z": "independent-public",
+    "s428-rancher-denial-private-20261207t160037z": "private-non-allowlisted",
+    "s428-rancher-admin-20261207t175214z": "allowlisted-workstation-administrator",
+}
+
 CREDITED_UNSIGNED_LEDGER_FOLDERS: dict[str, frozenset[str]] = {
     "s428-native-closeout-20261206t212549z": frozenset({"result.json", "summary.md"}),
     "s428-management-identity-20261206t230524z": frozenset({"result.json"}),
@@ -219,6 +225,7 @@ def sha256_file(path: Path) -> str:
 
 
 def verify_checksum_ledger(ledger_path: Path) -> dict[str, str]:
+    require(not ledger_path.parent.is_symlink(), f"symlink-in-checksum-ledger-dir:{ledger_path.parent}")
     require(not ledger_path.is_symlink(), f"symlink-in-checksum-ledger:{ledger_path}")
     require(ledger_path.is_file(), f"missing-checksum-ledger:{ledger_path}")
     base_dir = ledger_path.parent.resolve()
@@ -286,7 +293,11 @@ def verify_predecessors(
         namespace="hexalith-retirement",
     )
     retire_doc = _require_dict(
-        json.loads(retire_raw.decode("utf-8"), object_pairs_hook=no_duplicates),
+        json.loads(
+            retire_raw.decode("utf-8"),
+            object_pairs_hook=no_duplicates,
+            parse_constant=_reject_json_constant,
+        ),
         "retirement-result-not-object",
     )
     retire_outcome = _require_dict(retire_doc.get("outcome"), "retirement-missing-outcome")
@@ -1173,7 +1184,10 @@ def verify_428_signatures_and_ledgers(
             )
         elif payload_name == "approval.json":
             require(
-                data.get("attemptId") == f"{folder}-request",
+                data.get("attemptId") == f"{folder}-request"
+                and data.get("operator") == DEFAULT_PRINCIPAL
+                and folder in EXPECTED_DEC7_VANTAGES
+                and data.get("vantage") == EXPECTED_DEC7_VANTAGES[folder],
                 f"signed-approval-header-mismatch:{folder}",
             )
         verify_detached_signature(
@@ -1186,11 +1200,16 @@ def verify_428_signatures_and_ledgers(
         signed_decisions[folder] = data
         verified_sigs.append(f"{folder}/{payload_name}")
 
-    # Verify every SHA256SUMS ledger under evidence_dir AND enforce required coverage per signed folder
-    ledgers = sorted(evidence_dir.glob("*/SHA256SUMS"))
+    # Verify every SHA256SUMS ledger recursively under evidence_dir AND enforce required coverage per folder
+    ledgers = sorted(evidence_dir.rglob("SHA256SUMS"))
     ledger_entries_by_folder: dict[str, dict[str, str]] = {}
     for ledger in ledgers:
-        ledger_entries_by_folder[ledger.parent.name] = verify_checksum_ledger(ledger)
+        rel_dir = ledger.parent.relative_to(evidence_dir)
+        cur = evidence_dir
+        for part in rel_dir.parts:
+            cur = cur / part
+            require(not cur.is_symlink(), f"symlink-in-checksum-ledger-dir:{cur}")
+        ledger_entries_by_folder[rel_dir.as_posix()] = verify_checksum_ledger(ledger)
 
     for folder, (payload_name, _) in sorted(EXPECTED_428_SIGNATURES.items()):
         require(folder in ledger_entries_by_folder, f"missing-signed-folder-ledger:{folder}")

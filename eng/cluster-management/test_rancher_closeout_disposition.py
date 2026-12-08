@@ -613,6 +613,29 @@ class CloseoutDispositionTests(unittest.TestCase):
             )
             self.assertEqual(verified["status"], "verified-signed-disposition")
 
+            # Non-finite JSON constants (NaN / Infinity) fail closed in check CLI and verify_signed_disposition
+            nan_payload = completed_disposition()
+            nan_payload["pinnedKeyFingerprint"] = fp
+            nan_payload["extraNote"] = "SENTINEL_NAN"
+            nan_path = td / "nan-disp.json"
+            nan_path.write_text(
+                json.dumps(nan_payload, indent=2).replace('"SENTINEL_NAN"', "NaN") + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(disp.main(["check", "--input", str(nan_path)]), 1)
+            subprocess.run(
+                ["ssh-keygen", "-Y", "sign", "-f", str(td / "sig/id_ed25519"), "-n", disp.NAMESPACE, str(nan_path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            with self.assertRaisesRegex(BindingError, "non-finite-json-constant:NaN"):
+                disp.verify_signed_disposition(
+                    nan_path,
+                    nan_path.with_suffix(".json.sig"),
+                    pinned_fp=fp,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
