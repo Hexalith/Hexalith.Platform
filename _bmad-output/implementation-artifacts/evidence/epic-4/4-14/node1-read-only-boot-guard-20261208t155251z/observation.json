@@ -1,0 +1,66 @@
+{
+  "bootId": "aa2d975a-20a5-43dd-b6f7-2682465803a6",
+  "collectorSha256": "9ca8bad7eb1dac4b278ca29c3edc06b0cd1f461c6028a918dfb978d3eb17f086",
+  "crypttab": {
+    "status": "absent"
+  },
+  "fstab": {
+    "matchingEntryCount": 0,
+    "status": "readable"
+  },
+  "hostMutationPerformed": false,
+  "kind": "story-4.14-node1-boot-guard-read-only-observation-v1",
+  "kubernetesContacted": false,
+  "node": "node1",
+  "nodeRoleCertificateInventory": {
+    "directoryPresent": false,
+    "matches": {},
+    "notSeen": [
+      "hexalith-staging-app",
+      "hexalith-staging-env",
+      "hexalith-staging-observer",
+      "hexalith-staging-shared"
+    ]
+  },
+  "observedAt": "2026-12-08T15:52:51Z",
+  "ssh": {
+    "clientKeyPublicFingerprint": "SHA256:iFRpDxQOLv+MA6t7bRDc4X1OuMJIo8lLAfW5ttsl4j0",
+    "host": "192.168.1.30",
+    "hostKeyEd25519Fingerprint": "SHA256:cC09u9n08cO/+GKfx4TL6xMuFHQUiQXm3UFaF3TWFGw",
+    "matchedRetainedHostFingerprint": true,
+    "user": "jpiquot"
+  },
+  "systemd": {
+    "cryptsetup": {
+      "ActiveState": "inactive",
+      "FragmentPath": "",
+      "LoadState": "not-found",
+      "SourcePath": "",
+      "UnitFileState": "",
+      "unit": "systemd-cryptsetup@hexalith\\x2dstaging\\x2dlocalpv.service"
+    },
+    "kubeletActiveState": "active",
+    "kubeletStagingDependencies": {
+      "After": [],
+      "BindsTo": [],
+      "Requires": [],
+      "RequiresMountsFor": [],
+      "Requisite": []
+    },
+    "matchingInstalledUnitNames": [
+      "deployment-staging-mail-catcher.service"
+    ],
+    "matchingInstalledUnitQueryExit": 0,
+    "mount": {
+      "ActiveState": "active",
+      "FragmentPath": "",
+      "LoadState": "loaded",
+      "SourcePath": "/proc/self/mountinfo",
+      "UnitFileState": "",
+      "What": "/dev/mapper/hexalith-staging-localpv",
+      "Where": "/var/lib/hexalith-staging-localpv",
+      "unit": "var-lib-hexalith\\x2dstaging\\x2dlocalpv.mount"
+    }
+  },
+  "workspaceRoleCertificateDirectoryPresent": false
+}

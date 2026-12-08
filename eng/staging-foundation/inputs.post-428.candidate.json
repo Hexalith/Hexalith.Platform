@@ -8,12 +8,34 @@
     "stagingUsableStorage": "110Gi"
   },
   "decisionProvenance": {
+    "administratorPrincipalReconciliation": {
+      "closeoutEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+        "sha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+      },
+      "date": "2026-12-08",
+      "nativeCertificateEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json",
+        "sha256": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3"
+      },
+      "scope": "Replace the proposed Administrator username with the retained native certificate CN for the same sole operator. No current identity qualification, off-host custody, or Story 4.14 authority is asserted."
+    },
     "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; capacity and compatibility are unqualified.",
     "date": "2026-11-02",
     "instruction": "apply recommended",
+    "node1ReadOnlyBootGuardObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json",
+      "scope": "Read-only observation of the running mount and standard boot configuration. No persistent mount configuration or explicit kubelet dependency was observed, and no role certificates were found in the documented directory. This is not a reboot, LocalPV fencing, or credential issuance proof.",
+      "sha256": "6f07bb4292ed8b831cc78ade5e8b374e9be91fa763352086b1802eeb6c36703b"
+    },
+    "node1ReadOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "scope": "Observed the staging LUKS2 image on the node1 OS partition, separate from the production OpenEBS backing partition, and verified the current XFS mount and active project quotas. Mount persistence, fail-closed reboot behavior, off-host custody, and live foundation acceptance remain unqualified.",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    },
     "post428Refresh": {
       "date": "2026-12-08",
-      "scope": "Refresh predecessor evidence only. Operational fields are carried forward as proposals or dated observations, including the expired target and superseded Administrator CN. No execution approval or runtime acceptance.",
+      "scope": "Initial successor refresh updated predecessor evidence only. Remaining operational fields carry proposals or dated observations, including the expired target. No execution approval or runtime acceptance.",
       "source": {
         "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/candidate.sole-operator.inputs.json",
         "sha256": "651667d621c5e7a49e1c89b0cf1afbcd465187a96cd3e760610f680b54685440"
@@ -60,7 +82,7 @@
     }
   },
   "identities": {
-    "administrator": "hexalith-admin-2026",
+    "administrator": "hexalith-admin-jpiquot-20261206",
     "applicationDeploy": "hexalith-staging-app",
     "environmentLayer": "hexalith-staging-env",
     "observer": "hexalith-staging-observer",
@@ -204,8 +226,8 @@
     "providerResources": []
   },
   "storage": {
-    "administrator": "hexalith-admin-2026",
-    "backingDevice": null,
+    "administrator": "hexalith-admin-jpiquot-20261206",
+    "backingDevice": "/dev/nvme0n1p2",
     "basePath": "/var/lib/hexalith-staging-localpv",
     "binderPrincipal": "system:serviceaccount:kube-system:persistent-volume-binder",
     "compatibilityEvidence": null,

@@ -6,10 +6,11 @@ All five prerequisites (4.1, 4.2, 4.3, 4.27 and 4.28) are accepted.
 The verified `s428-closeout-20261208` decision releases Story 4.28 only.
 Story 4.14 stays **in-progress** and **BLOCKED_NOT_FOR_EXECUTION**.
 Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
-and [successor inputs](inputs.post-428.candidate.json) for the exact ten
+and [successor inputs](inputs.post-428.candidate.json) for the exact nine
 unresolved fields, replacement target observation, and signed Stage 1 packet.
-The candidate still cannot render any manifest. No server dry-run, cluster
-contact or mutation was performed for this refresh.
+The authorized read-only `node1` inventory identified the staging backing
+device. The candidate still cannot render any manifest. No server dry-run,
+Kubernetes API contact or mutation was performed for this refresh.
 
 ## Approved offline design baseline — 2026-11-02
 

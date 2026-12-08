@@ -1,0 +1,198 @@
+{
+  "bootId": "aa2d975a-20a5-43dd-b6f7-2682465803a6",
+  "collectorSha256": "5193e7abb10fbe12ecdf50edb828a7953ef3da264c892a033cbe6569a705a231",
+  "hostMutationPerformed": false,
+  "kind": "story-4.14-node1-storage-read-only-observation-v1",
+  "kubeletEvictionConfig": {
+    "file": "/var/lib/kubelet/config.yaml",
+    "readable": false
+  },
+  "kubernetesContacted": false,
+  "luks2ImageProbe": {
+    "reason": "No readable known regular image or cryptsetup unavailable",
+    "verified": null
+  },
+  "node": "node1",
+  "observedAt": "2026-12-08T15:31:46Z",
+  "productionOpenEbs": {
+    "availableBytes": 926252380160,
+    "blockAncestry": [
+      {
+        "children": [
+          {
+            "fstype": null,
+            "kname": "nvme1n1",
+            "name": "nvme1n1",
+            "pkname": "nvme1n1p1",
+            "size": 1000204886016,
+            "type": "disk",
+            "uuid": null
+          }
+        ],
+        "fstype": "ext4",
+        "kname": "nvme1n1p1",
+        "name": "nvme1n1p1",
+        "pkname": "nvme1n1",
+        "size": 1000203091968,
+        "type": "part",
+        "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84"
+      }
+    ],
+    "filesystem": "ext4",
+    "majorMinor": "259:5",
+    "mounted": true,
+    "mountpoint": "/var/openebs/local",
+    "requestedPath": "/var/openebs/local",
+    "selectedOptions": [
+      "rw"
+    ],
+    "source": "/dev/nvme1n1p1[/baremetal-openebs]",
+    "totalBytes": 983349346304,
+    "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84"
+  },
+  "root": {
+    "availableBytes": 615187513344,
+    "blockAncestry": [
+      {
+        "children": [
+          {
+            "fstype": null,
+            "kname": "nvme0n1",
+            "name": "nvme0n1",
+            "pkname": "nvme0n1p2",
+            "size": 1000204886016,
+            "type": "disk",
+            "uuid": null
+          }
+        ],
+        "fstype": "ext4",
+        "kname": "nvme0n1p2",
+        "name": "nvme0n1p2",
+        "pkname": "nvme0n1",
+        "size": 999074824192,
+        "type": "part",
+        "uuid": "6db75537-eccf-4048-abe8-a414616435ea"
+      }
+    ],
+    "filesystem": "ext4",
+    "majorMinor": "259:4",
+    "mounted": true,
+    "mountpoint": "/",
+    "requestedPath": "/",
+    "selectedOptions": [
+      "relatime",
+      "rw"
+    ],
+    "source": "/dev/nvme0n1p2",
+    "totalBytes": 982240026624,
+    "uuid": "6db75537-eccf-4048-abe8-a414616435ea"
+  },
+  "ssh": {
+    "clientKeyPublicFingerprint": "SHA256:iFRpDxQOLv+MA6t7bRDc4X1OuMJIo8lLAfW5ttsl4j0",
+    "host": "192.168.1.30",
+    "hostKeyEd25519Fingerprint": "SHA256:cC09u9n08cO/+GKfx4TL6xMuFHQUiQXm3UFaF3TWFGw",
+    "matchedRetainedHostFingerprint": true,
+    "user": "jpiquot"
+  },
+  "staging": {
+    "availableBytes": 126265659392,
+    "blockAncestry": [
+      {
+        "children": [
+          {
+            "fstype": "crypto_LUKS",
+            "kname": "loop22",
+            "name": "loop22",
+            "pkname": "dm-0",
+            "size": 128849018880,
+            "type": "loop",
+            "uuid": "41335311-f6f7-40a8-b904-4897a4b51142"
+          }
+        ],
+        "fstype": "xfs",
+        "kname": "dm-0",
+        "name": "hexalith-staging-localpv",
+        "pkname": null,
+        "size": 128832241664,
+        "type": "crypt",
+        "uuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+      }
+    ],
+    "filesystem": "xfs",
+    "majorMinor": "252:0",
+    "mounted": true,
+    "mountpoint": "/var/lib/hexalith-staging-localpv",
+    "requestedPath": "/var/lib/hexalith-staging-localpv",
+    "selectedOptions": [
+      "prjquota",
+      "relatime",
+      "rw"
+    ],
+    "source": "/dev/mapper/hexalith-staging-localpv",
+    "totalBytes": 128765132800,
+    "uuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+  },
+  "stagingImage": {
+    "path": "/var/lib/hexalith-staging-storage/staging-localpv.luks",
+    "present": null,
+    "reason": "permission-denied"
+  },
+  "stagingLoopBackings": [
+    {
+      "backingFile": "/var/lib/hexalith-staging-storage/staging-localpv.luks",
+      "device": "/dev/loop22"
+    }
+  ],
+  "stagingMapper": {
+    "allocatedBytes": null,
+    "path": "/dev/mapper/hexalith-staging-localpv",
+    "present": true,
+    "sizeBytes": 7,
+    "type": "symlink"
+  },
+  "stagingMountpointPath": {
+    "allocatedBytes": null,
+    "present": true,
+    "sizeBytes": 6,
+    "type": "directory"
+  },
+  "toolsPresent": {
+    "cryptsetup": true,
+    "mkfs.xfs": true,
+    "xfs_quota": true
+  },
+  "xfsProjectQuota": {
+    "accounting": true,
+    "enforcement": true,
+    "inspectionExit": 0
+  },
+  "backingChainVerification": {
+    "backingImage": "/var/lib/hexalith-staging-storage/staging-localpv.luks",
+    "bootId": "aa2d975a-20a5-43dd-b6f7-2682465803a6",
+    "collectorSha256": "50244924f622f1bed211b5ba2079de1c641bb093eddaa32f634718b8a3bfe911",
+    "imageParentFilesystem": {
+      "fstype": "ext4",
+      "source": "/dev/nvme0n1p2",
+      "target": "/",
+      "uuid": "6db75537-eccf-4048-abe8-a414616435ea"
+    },
+    "loopBlockMetadata": [
+      {
+        "fstype": "crypto_LUKS",
+        "fsver": "2",
+        "name": "loop22",
+        "uuid": "41335311-f6f7-40a8-b904-4897a4b51142"
+      }
+    ],
+    "loopDevice": "/dev/loop22",
+    "mapperDevice": "/dev/dm-0",
+    "mapperUuid": "CRYPT-LUKS2-41335311f6f740a8b9044897a4b51142-hexalith-staging-localpv",
+    "mount": {
+      "fstype": "xfs",
+      "source": "/dev/mapper/hexalith-staging-localpv",
+      "target": "/var/lib/hexalith-staging-localpv",
+      "uuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+    },
+    "parentIsSeparateMount": false
+  }
+}

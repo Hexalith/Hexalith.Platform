@@ -1,0 +1,9 @@
+lab_script_sha256=2d4baebcc96b93ac63c6f0c5133be1d9e2b9dbeb1491188b11c2cb60e5aad2ed
+kernel=6.6.87.2-microsoft-standard-WSL2
+stagingmkdir_errno=EPERM
+phase=unavailable_before_open fallback=empty other-directory=write-read-ok
+phase=encrypted_mounted staging=write-read-ok mapper=luks2 filesystem=xfs project-quota=accounting-and-enforcement-on other-directory=write-read-ok
+stagingmkdir_errno=EPERM
+phase=unavailable_after_close fallback=empty other-directory=write-read-ok
+phase=reopened staging=original-fixture-readback-ok
+cleanup=complete

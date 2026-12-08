@@ -2,9 +2,9 @@
 
 **Five predecessors accepted. Live foundation held.** This is an unsigned
 preparation handoff, not an execution or acceptance decision. The first
-operational packet is for the four `access-bootstrap` RBAC objects only. No
-cluster or host contact, server dry-run, credential issuance, probe, signing,
-or mutation was performed for this refresh.
+cluster change packet is for the four `access-bootstrap` RBAC objects only.
+The authorized read-only `node1` storage inventory is complete. There was no
+Kubernetes API contact, server dry-run, credential issuance, signing or mutation.
 
 ## What changed
 
@@ -25,9 +25,45 @@ creation. The dated October/November reports and December evidence bundles
 remain historical. The December 1 four-object scope approval was for
 preparation, not permission to install those objects.
 
+The candidate now uses `hexalith-admin-jpiquot-20261206` for the
+Administrator and same-operator storage ownership entry. The signed closeout
+names this CN, and the [P7A native certificate receipt](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json)
+records its public fingerprint, absence of an X.509 organization group, and
+direct native access independent of Rancher. Both receipts are hash-bound in
+the candidate. This reconciles the name only. It does not qualify the current
+five-principal setup, the storage custody arrangement, or Story 4.14 authority.
+
+The [read-only storage receipt](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json)
+confirms the staging XFS mount at `/var/lib/hexalith-staging-localpv`, backed
+by the LUKS2 image on the OS partition `/dev/nvme0n1p2`. Production
+`/var/openebs/local` is mounted from `/dev/nvme1n1p1`. Staging had 117.6 GiB
+available with project quota accounting and enforcement both on. The
+candidate now carries the observed staging backing device and receipt hash.
+No unlock, remount or reboot was performed. Persistence, fail-closed behavior
+if the mount is absent, off-host recovery and reserved capacity remain open.
+
+The [boot and role inventory](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json)
+found the active mount in systemd's kernel mount table, with no unit fragment,
+matching `fstab` entry or configured staging cryptsetup unit. No explicit
+staging mount dependency appeared on kubelet. This does not rule out an
+operator-run recovery procedure or nonstandard guard. The documented
+certificate directory was absent on both the operator workspace and
+`node1`, so issuance of the four remaining role certificates is unverified.
+
+The [isolated storage rehearsal](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/isolated-storage-fence-20261208/summary.md)
+demonstrated an immutable empty fallback directory. In the disposable
+Kubernetes `v1.36.7` / OpenEBS LocalPV `4.6.0` lab, staging remained
+unbound with the encrypted mount locked while a separate control claim
+bound. The current candidate's quota grace values of `"0"` were rejected
+after unlock. Correcting both to `"0%"` preserves zero grace but requires
+an updated candidate and verification. A fresh lab using `"0%"` passed both
+the locked and unlocked phases, including staging write/read on XFS and the
+separate control claim. This lab did not alter `node1` or change the candidate
+renderer.
+
 ## Exact inputs still missing
 
-The successor assessment reports **10 unresolved fields and one expired target
+The successor assessment reports **9 unresolved fields and one expired target
 attempt**. Keep the approved choices below as proposals or dated observations
 until the relevant evidence is available. Every evidence input is a sanitized
 repository-relative regular file and its SHA-256 (`{path, sha256}`), without
@@ -37,11 +73,11 @@ Administrator record.
 
 | Missing fields | What would resolve them |
 | --- | --- |
-| `storage.backingDevice`, `storage.encryptionEvidence` | Identify the real, separately backed staging device and mounted filesystem at the selected `/var/lib/hexalith-staging-localpv`. Prove LUKS2, XFS `prjquota`, persistent mount identity, and separation from the production class `openebs-hostpath-retain` and its recorded `/var/openebs/local` backing on `/dev/nvme1n1p1`. The chosen target is 120 GiB. If it does not exist, the host work needs its own exact device/mount, risk and approval scope. The old disk inventory is not permission to format a device. |
-| `storage.compatibilityEvidence` | Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage in a matching rehearsal. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
+| `storage.encryptionEvidence` | Qualify persistent mount identity and fail-closed behavior if the mount is absent. The read-only receipt already proves the current LUKS2 mapper, XFS `prjquota` accounting/enforcement and distinct production backing. It does not show how the correct encrypted filesystem is restored after reboot or how LocalPV is fenced until then. Scope any proof that requires interruption or host changes separately. |
+| `storage.compatibilityEvidence` | Correct the candidate's zero-grace spelling and verify the resulting annotation. Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
 | `storage.custodyEvidence` | Qualify the proposed dedicated off-host recovery principal and its separate authentication. Bind the device, off-host store, protected key/policy ID, retention and audit settings, exact backup version, expected integrity baseline and fenced restore result. Show that routine Administrator, node and deploy credentials cannot recover or alter the material, key, policy, retention or audit trail. Use a pre-apply rehearsal with the original node and ordinary Administrator credential unavailable, then retain a separate authenticated recovery receipt for the actual staging volume after apply. Rancher and Story 4.0 recovery receipts do not substitute. |
 | `priority.productionEvidence` | Attest the distinct `hexalith-production` reservation at `1000` and qualify priority admission/defaulting for staging `-1000` with preemption `Never`, including controller-created Pods and omission, default and system-priority denials. Do not substitute a Kubernetes system class. |
-| `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. The old candidate's `hexalith-admin-2026` was a proposal. The signed 4.28 closeout names the actual native certificate CN `hexalith-admin-jpiquot-20261206`. Confirm the correct native Administrator principal and update `identities.administrator` and the storage ownership entry as appropriate. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Qualify the proposed separate shared, environment, future application and observer identities. The future application role remains unbound. |
+| `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. Reconfirm the reconciled native Administrator against the intended cluster and current credential. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Qualify the proposed separate shared, environment, future application and observer identities. The future application role remains unbound. |
 | `network.qualificationEvidence` | Qualify Calico on the matching datapath for restricted staging workloads. The five-phase check needs healthy unchanged peers, positive controls before, between and after independent ingress and egress denials, exact policy and Pod identities, separately approved policy writers and active measurement, and read-only observer readback. Obtain pre-apply rehearsal evidence without claiming actual staging proof. Confirm cluster image pull/mirror, clock, non-root scratch and deadlines during runtime verification. The pinned BusyBox image already passed the local command check. |
 | `network.dns.peers`, `network.dns.qualificationEvidence` | Confirm the actual resolver address and packet path from restricted Pods. `169.254.25.10` is a dated observation. Determine whether NodeLocal/host networking or translation is involved, select an exact namespace+Pod selector or per-resolver `/32` or `/128` peer as applicable, and qualify TCP and UDP 53 through default deny. Neither a historic CoreDNS selector nor a guessed host CIDR proves the actual path. |
 | `capacity.compositionEvidence` | Provide post-runner-relocation, post-Rancher placement/allocatable measurements and a reservation calculation after production and system allocations and eviction headroom. Qualify the selected `16` CPU, `32Gi` memory, `64Gi` ephemeral and `110Gi` usable storage. The pre-relocation inventory and advertised node allocatable do not establish reserved staging headroom. |
@@ -126,9 +162,31 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-Name or confirm the five principals and the actual staging backing device or
-the exact bounded host-preparation proposal for it. Identify which post-upgrade
-qualification and recovery receipts already exist. Prepare any needed separate
-fact-collection scopes first. Collect the short-lived target receipt last, then
-render offline and bring back the exact, still-unsigned Stage 1 decision for
-review. Until then there are no Stage 1 manifest bytes or plan digest to sign.
+1. **Confirm which role credentials already exist.** For the four proposed
+   non-Administrator usernames above, identify the custodian and return each
+   issued certificate's public fingerprint and subject, or confirm it was
+   never issued. A missing directory cannot establish non-issuance. Scope
+   any needed issuance separately, followed by native readback of current
+   effective groups and grants, including inherited privileges and the
+   absence of an application binding. Keep private keys, kubeconfigs and
+   passphrases outside the record.
+2. **Qualify reboot and off-host recovery behavior.** The encrypted volume
+   already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
+   to create or open it now. Identify any existing reopen procedure. Use
+   the isolated rehearsal to scope a staging-only host guard and verified
+   reopen, with no change to the production class or its backing disk.
+   The lab did not qualify real boot-time unlock, the host's mount ordering
+   or the off-host recovery arrangement. Scope host changes, reboot testing
+   and the off-host recovery rehearsal separately.
+3. **Recalculate staging capacity on the current stack.** The closeout
+   records 25.1 allocatable CPU after the Rancher reservation. Even removing
+   the old runner's 0.61 CPU request from the December 2 baseline of 13.9
+   leaves only 11.81 CPU before any further headroom, if other demand is
+   unchanged. That is a reason to measure, not a current shortfall finding.
+   Keep the selected 16 CPU and `capacity.compositionEvidence` unchanged
+   until current placement and reservations are measured.
+
+Collect the short-lived Kubernetes target receipt last, after the remaining
+qualifications and rehearsals. Render offline and bring back the exact,
+still-unsigned Stage 1 decision for review. Until then there are no Stage 1
+manifest bytes or plan digest to sign.

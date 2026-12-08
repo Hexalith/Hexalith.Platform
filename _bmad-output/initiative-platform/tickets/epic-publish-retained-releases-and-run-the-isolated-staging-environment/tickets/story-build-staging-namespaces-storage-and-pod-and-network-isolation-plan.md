@@ -55,14 +55,13 @@ frozen intent and prior receipts below describe their historical evidence cuts.
 
 The [post-4.28 Administrator handoff](../../../../../eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md)
 and [successor inputs](../../../../../eng/staging-foundation/inputs.post-428.candidate.json)
-record the five evidence bindings and the eleven current refusals (ten
-unresolved fields plus an expired target attempt). The first operational
+record the five evidence bindings and the current refusals. The first operational
 decision must be a separate signed, exact-byte, target-bound
 `access-bootstrap` decision for four cluster RBAC objects only.
 No manifest or plan digest is available yet. Story 4.14 remains
 `in-progress`, with approval, live acceptance and application deployment
-authority withheld. No cluster contact, server dry-run or mutation is in scope
-for this continuation.
+authority withheld. No Kubernetes API contact, server dry-run or mutation is in
+scope for this continuation.
 
 Offline verification for this checkpoint passed 110 foundation tests, 48
 staging-secrets tests, and the Rancher closeout audit. The successor
@@ -76,6 +75,14 @@ and the exact four-object cluster RBAC stage. All 111 foundation tests, all 48
 staging-secrets tests, and the offline Rancher closeout audit passed. The real
 candidate still produced no manifests or plan digest. Stage 1 remains held
 pending the missing evidence, a fresh target receipt and signed approval.
+
+The authorized read-only `node1` inventory on 2026-12-08 identified the
+physical staging backing partition and verified the current LUKS2-backed XFS
+mount and project quotas. The candidate binds the
+[observation receipt](../../../../implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json)
+and now reports nine unresolved fields plus the expired target attempt.
+Mount persistence, fail-closed behavior and off-host custody remain
+unqualified. No host mutation or Kubernetes API call was made.
 
 ## Code Map
 

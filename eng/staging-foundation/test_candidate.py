@@ -77,7 +77,16 @@ class CandidateTests(unittest.TestCase):
 
     def test_post_428_handoff_keeps_current_checkpoint_blocked(self):
         source = HERE / "inputs.post-428.candidate.json"
-        checkpoint = datetime(2026, 12, 8, 15, tzinfo=timezone.utc)
+        inputs = json.loads(source.read_bytes())
+        storage = inputs["storage"]
+        observation = inputs["decisionProvenance"]["node1ReadOnlyStorageObservation"]
+        receipt_bytes = (candidate.PROJECT / observation["path"]).read_bytes()
+        self.assertEqual(candidate.digest(receipt_bytes), observation["sha256"])
+        receipt = json.loads(receipt_bytes)
+        self.assertEqual(storage["backingDevice"], receipt["backingChainVerification"]["imageParentFilesystem"]["source"])
+        self.assertEqual(storage["basePath"], receipt["staging"]["mountpoint"])
+        self.assertIsNone(storage["encryptionEvidence"])
+        checkpoint = datetime(2026, 12, 8, 16, tzinfo=timezone.utc)
         with mock.patch.object(candidate, "datetime", wraps=datetime) as clock:
             clock.now.return_value = checkpoint
             stdout = io.StringIO()
@@ -87,7 +96,7 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(stderr.getvalue(), "")
             assessment = json.loads(stdout.getvalue())
             self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
-                "storage.backingDevice", "storage.compatibilityEvidence", "storage.encryptionEvidence",
+                "storage.compatibilityEvidence", "storage.encryptionEvidence",
                 "storage.custodyEvidence", "priority.productionEvidence", "identities.qualificationEvidence",
                 "network.qualificationEvidence", "network.dns.qualificationEvidence", "network.dns.peers",
                 "capacity.compositionEvidence", "target.observedAt/expiresAt",

@@ -1,0 +1,42 @@
+provider_script_sha256=e6350cdc308e88b00cf6af2bbf569120da95c0a81686e6d4332f9840574a0518
+openebs_upstream_sha256=c85033090f2b8c24024412fee17a5b6f628a379c3b515bdbf14d221158af144e
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+node/hx414-2jcpsm0m-control-plane condition met
+isolation=internal-network,no-published-api,one-disposable-node kubelet=v1.36.7 api=v1.36.7
+imported=hx414-2jcpsm0m-provisioner:4.6.0 platform=linux/amd64
+imported=hx414-2jcpsm0m-helper:4.5.0 platform=linux/amd64
+imported=hx414-2jcpsm0m-smoke:1 platform=linux/amd64
+namespace/openebs created
+serviceaccount/openebs-maya-operator created
+clusterrole.rbac.authorization.k8s.io/openebs-maya-operator created
+clusterrolebinding.rbac.authorization.k8s.io/openebs-maya-operator created
+deployment.apps/openebs-localpv-provisioner created
+deployment "openebs-localpv-provisioner" successfully rolled out
+storageclass.storage.k8s.io/hx414-control created
+persistentvolumeclaim/control-before created
+pod/control-before created
+storageclass.storage.k8s.io/hx414-encrypted created
+persistentvolumeclaim/staging created
+pod/staging created
+pod/control-before condition met
+phase=locked staging=ProvisioningFailed,Pending,no-PV,fallback-empty control=Bound,write-read-ok
+[{"reason":"ProvisioningFailed","message":"pod init-pvc-111c2e98-2234-4fe4-8a1b-77d34794ee99 has failed"}]
+xfs    rw,nosuid,nodev,relatime,attr2,inode64,logbufs=8,logbsize=32k,prjquota
+error: timed out waiting for the condition on pods/staging
+Deleting cluster "hx414-2jcpsm0m" ...
+Deleted nodes: ["hx414-2jcpsm0m-control-plane"]
+cleanup=complete
+
+Independent readback after opening the synthetic encrypted volume
+ProvisioningFailed: invalid format for limit grace
+
+Disposable StorageClass only, changed during the first attempt
+storageclass.storage.k8s.io/hx414-encrypted annotated
+    softLimitGrace: "0%"
+    hardLimitGrace: "0%"
+The pending claim did not bind before that attempt timed out.
