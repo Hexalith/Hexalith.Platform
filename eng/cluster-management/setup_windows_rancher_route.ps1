@@ -22,11 +22,14 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "[2/3] Ensuring $GuestIp $Fqdn is present in Windows hosts..."
 $hostsPath = "$env:SystemRoot\System32\drivers\etc\hosts"
 $content = Get-Content -Path $hostsPath -ErrorAction Stop
-$filtered = $content | Where-Object { $_ -notmatch "(?i)\b$([regex]::Escape($Fqdn))\b" }
+$filtered = @($content | Where-Object { $_ -notmatch "(?i)\b$([regex]::Escape($Fqdn))\b" })
 $filtered += "$GuestIp`t$Fqdn"
 Set-Content -Path $hostsPath -Value $filtered -Encoding ASCII
 
-if ($CaCertPath -and (Test-Path -LiteralPath $CaCertPath)) {
+if ($CaCertPath) {
+    if (-not (Test-Path -LiteralPath $CaCertPath)) {
+        throw "Refusing to continue: CA certificate file not found at '$CaCertPath'"
+    }
     $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2((Resolve-Path -LiteralPath $CaCertPath).Path)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     $actualDerSha256 = ([BitConverter]::ToString($sha.ComputeHash($cert.RawData)) -replace "-", "").ToLowerInvariant()

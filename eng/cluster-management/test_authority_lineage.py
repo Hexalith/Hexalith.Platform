@@ -39,7 +39,9 @@ def _sign_file(key_path: pathlib.Path, target: pathlib.Path, namespace: str = al
     )
 
 
-def _build_valid_ledger(td: pathlib.Path, key_path: pathlib.Path) -> tuple[pathlib.Path, str]:
+def _build_valid_ledger(
+    td: pathlib.Path, key_path: pathlib.Path, principal: str = "test@example.com"
+) -> tuple[pathlib.Path, str]:
     ldir = td / "ledger"
     ldir.mkdir(parents=True)
 
@@ -48,7 +50,7 @@ def _build_valid_ledger(td: pathlib.Path, key_path: pathlib.Path) -> tuple[pathl
         "prevEventSha256": None,
         "eventType": "genesis-sole-admin",
         "grantId": "sole-admin-jpiquot",
-        "subject": "jpiquot@itaneo.com",
+        "subject": principal,
         "scope": ["native-cluster-admin", "rancher-admin"],
         "deputyAuthorized": False,
     }
@@ -105,8 +107,52 @@ class AuthorityLineageTests(unittest.TestCase):
             self.assertTrue(res["verified"])
             self.assertEqual(res["postCutRevocationsApplied"], ["canary-pre-cut-token"])
             self.assertEqual(res["activeGrantIds"], ["sole-admin-jpiquot"])
+            self.assertEqual(res["nonGenesisActiveGrantIds"], [])
+            self.assertEqual(res["genesisGrantId"], "sole-admin-jpiquot")
             self.assertEqual(res["revokedGrantIds"], ["canary-pre-cut-token"])
             self.assertFalse(res["deputyPresent"])
+
+    def test_refuses_genesis_subject_mismatch_and_invalid_genesis_scope(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+            ldir_subj, head_sha = _build_valid_ledger(td / "wrong-subj", key, principal="other@example.com")
+            with self.assertRaisesRegex(al.AuthorityLineageError, "genesis-subject-principal-mismatch"):
+                al.verify_and_reconcile_ledger(
+                    ldir_subj,
+                    expected_offsite_head_sha256=head_sha,
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            ldir_scope = td / "bad-scope"
+            ldir_scope.mkdir()
+            p1 = ldir_scope / "seq-0001.json"
+            p1.write_text(
+                json.dumps(
+                    {
+                        "seq": 1,
+                        "prevEventSha256": None,
+                        "eventType": "genesis-sole-admin",
+                        "grantId": "sole-admin",
+                        "subject": "test@example.com",
+                        "scope": [],
+                        "deputyAuthorized": False,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, p1)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-genesis-scope"):
+                al.verify_and_reconcile_ledger(
+                    ldir_scope,
+                    expected_offsite_head_sha256="0" * 64,
+                    backup_cut_seq=1,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
 
     def test_refuses_gapped_sequence(self) -> None:
         with tempfile.TemporaryDirectory() as td_s:
@@ -327,6 +373,103 @@ class AuthorityLineageTests(unittest.TestCase):
             ):
                 with self.assertRaises(al.AuthorityLineageError):
                     al.verify_detached_signature(b"payload", bad_sig, principal="test@example.com", pinned_fp=fp)
+
+    def test_head_timestamp_supports_p8_recorded_at_utc_and_rejects_invalid_or_conflicting(self) -> None:
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+
+            # 1. Stage P8 schema using recordedAtUtc only exposes normalized headTimestampUtc
+            ldir_p8, _ = _build_valid_ledger(td / "p8-ts", key)
+            h3 = hashlib.sha256((ldir_p8 / "seq-0003.json").read_bytes()).hexdigest()
+            ph = ldir_p8 / "head.json"
+            ph.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            res_p8 = al.verify_and_reconcile_ledger(
+                ldir_p8,
+                expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                backup_cut_seq=2,
+                principal="test@example.com",
+                pinned_fp=fp,
+            )
+            self.assertEqual(res_p8["headTimestampUtc"], "2026-12-06T16:30:09Z")
+
+            # 2. Equivalent UTC instants in both headTimestampUtc and recordedAtUtc pass
+            ph.write_text(
+                json.dumps(
+                    {
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headTimestampUtc": "2026-12-06T16:30:09+00:00",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            res_both = al.verify_and_reconcile_ledger(
+                ldir_p8,
+                expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                backup_cut_seq=2,
+                principal="test@example.com",
+                pinned_fp=fp,
+            )
+            self.assertEqual(res_both["headTimestampUtc"], "2026-12-06T16:30:09+00:00")
+
+            # 3. Conflicting headTimestampUtc vs recordedAtUtc fails closed
+            ph.write_text(
+                json.dumps(
+                    {
+                        "recordedAtUtc": "2026-12-06T16:30:09Z",
+                        "headTimestampUtc": "2026-12-06T16:31:00Z",
+                        "headSeq": 3,
+                        "headEventSha256": h3,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "conflicting-head-timestamps"):
+                al.verify_and_reconcile_ledger(
+                    ldir_p8,
+                    expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            # 4. Non-ISO-8601 or timezone-naive timestamps fail closed directly
+            for bad_ts in ("not-a-timestamp", "2026-12-06T16:30:09", "   "):
+                for field in ("headTimestampUtc", "recordedAtUtc"):
+                    ph.write_text(
+                        json.dumps({field: bad_ts, "headSeq": 3, "headEventSha256": h3}, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                    _sign_file(key, ph)
+                    with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-head-timestamp"):
+                        al.verify_and_reconcile_ledger(
+                            ldir_p8,
+                            expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                            backup_cut_seq=2,
+                            principal="test@example.com",
+                            pinned_fp=fp,
+                        )
 
 
 if __name__ == "__main__":

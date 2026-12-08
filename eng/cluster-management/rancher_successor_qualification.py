@@ -51,6 +51,11 @@ SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$", re.IGNORECASE)
 K3S_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)\+k3s(\d+)$")
 BACKUP_CHART_VER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\+up(\d+)\.(\d+)\.(\d+)$")
 HELM_VER_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+OS_BASELINE_RE = re.compile(
+    r"^Ubuntu Server (\d+)\.(\d+)(?:\.(\d+))? LTS amd64"
+    r"(?:\s*\((\d{4})-(\d{2})-(\d{2})\s+patched\))?$"
+)
+PINNED_OS_BASELINE = "Ubuntu Server 24.04.5 LTS amd64"
 PLACEHOLDER_PREFIX = "PENDING-"
 
 REQUIRED_BLOCKED_ENDPOINTS = frozenset({
@@ -72,6 +77,18 @@ ALLOWED_FENCE_METHODS = frozenset({
     "firewall-and-socket-verify",
 })
 EXCLUDED_RANCHER_SEMVERS = frozenset({(2, 15, 2), (2, 15, 4)})
+FORBIDDEN_LIVE_SURFACE_SUBSTRINGS = (
+    "rancher.mgmt.hexalith.com",
+    "10.250.28.1",
+    "10.250.28.2",
+    "192.168.1.30",
+    "auth.tache.ai",
+    "s3.fr-par.scw.cloud",
+    "hexalith-rancher-mgmt-backups",
+)
+FORBIDDEN_LIVE_HOST_TOKEN_RE = re.compile(
+    r"(?<![a-z0-9-])(?:node1|rancher-mgmt)(?![a-z0-9-])", re.IGNORECASE
+)
 MAX_DRILL_WINDOW = dt.timedelta(hours=8)
 MAX_SUPPORT_FRESHNESS = dt.timedelta(hours=24)
 MAX_HEAD_FRESHNESS = dt.timedelta(hours=24)
@@ -98,6 +115,18 @@ def require_text(value: Any, code: str) -> str:
     require(isinstance(value, str) and bool(value.strip()), code)
     text = value.strip()
     require(not text.startswith(PLACEHOLDER_PREFIX), f"unresolved-placeholder:{code}")
+    return text
+
+
+def require_non_live_surface(value: Any, code: str) -> str:
+    text = require_text(value, code)
+    lowered = text.lower()
+    for marker in FORBIDDEN_LIVE_SURFACE_SUBSTRINGS:
+        require(marker not in lowered, f"live-endpoint-forbidden-in-isolated-surface:{code}")
+    require(
+        FORBIDDEN_LIVE_HOST_TOKEN_RE.search(lowered) is None,
+        f"live-endpoint-forbidden-in-isolated-surface:{code}",
+    )
     return text
 
 
@@ -144,6 +173,25 @@ def parse_helm_version(value: Any, code: str) -> tuple[int, int, int]:
     m = HELM_VER_RE.fullmatch(text)
     require(m is not None, code)
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def parse_os_baseline(value: Any, code: str) -> tuple[int, int, int, tuple[int, int, int]]:
+    text = require_text(value, code)
+    m = OS_BASELINE_RE.fullmatch(text)
+    require(m is not None, code)
+    major = int(m.group(1))
+    minor = int(m.group(2))
+    point = int(m.group(3)) if m.group(3) is not None else 0
+    if m.group(4) is not None:
+        year, month, day = int(m.group(4)), int(m.group(5)), int(m.group(6))
+        try:
+            dt.date(year, month, day)
+        except ValueError as exc:
+            raise BindingError(code) from exc
+        patch_date = (year, month, day)
+    else:
+        patch_date = (0, 0, 0)
+    return (major, minor, point, patch_date)
 
 
 def validate_external_output_path(output: Path, repo_root: Path = REPO_ROOT) -> Path:
@@ -197,6 +245,7 @@ def pinned_source_baseline(
     ledger = json.loads(ledger_raw.decode("utf-8"), object_pairs_hook=no_duplicates)
     tup = ledger["tuple"]
     return {
+        "osBaseline": PINNED_OS_BASELINE,
         "rancherEdition": tup["rancherEdition"],
         "rancherVersion": tup["rancherVersion"],
         "k3sVersion": tup["k3sVersion"],
@@ -440,7 +489,7 @@ def validate_restore_qualification(
         and pos1.get("httpStatus") == 200,
         "invalid-phase1-positive-control",
     )
-    require_text(pos1.get("target"), "invalid-phase1-positive-control-target")
+    require_non_live_surface(pos1.get("target"), "invalid-phase1-positive-control-target")
 
     blocked = p1.get("blockedLiveEndpoints")
     require(isinstance(blocked, list), "blocked-endpoints-must-be-list")
@@ -581,12 +630,17 @@ def validate_restore_qualification(
         require(reconciled_head_ts == head_ts, "ledger-replay-head-timestamp-mismatch")
         require(reconciled["postCutRevocationsApplied"] == sorted(revoked),
                 "ledger-replay-post-cut-revocations-mismatch")
+        require(
+            not reconciled.get("nonGenesisActiveGrantIds")
+            and reconciled.get("activeGrantIds") == [reconciled.get("genesisGrantId")],
+            "ledger-replay-unexpected-active-grant",
+        )
         ledger_replayed = True
 
     pos4 = p4.get("isolatedServicePositiveControl")
     require(isinstance(pos4, dict), "missing-phase4-positive-control")
     require(pos4.get("principal") == principal, "phase4-positive-principal-mismatch")
-    require_text(pos4.get("serviceSurface"), "phase4-positive-service-surface-required")
+    require_non_live_surface(pos4.get("serviceSurface"), "phase4-positive-service-surface-required")
     require(type(pos4.get("httpStatus")) is int and pos4.get("httpStatus") == 200,
             "phase4-positive-control-must-return-200")
     require(pos4.get("usedLiveEndpoint") is False, "positive-control-cannot-use-live-endpoint")
@@ -600,11 +654,11 @@ def validate_restore_qualification(
         require(isinstance(cat, str) and cat in REQUIRED_CREDENTIAL_DENIALS and cat not in seen_cats,
                 "unexpected-or-duplicate-credential-denial")
         seen_cats.add(cat)
-        denial_surface = require_text(row.get("serviceSurface"), f"denial-service-surface-required:{cat}")
+        denial_surface = require_non_live_surface(row.get("serviceSurface"), f"denial-service-surface-required:{cat}")
         paired_pos = row.get("pairedPositiveControl")
         require(isinstance(paired_pos, dict), f"missing-paired-positive-control:{cat}")
         require(paired_pos.get("principal") == principal, f"paired-positive-principal-mismatch:{cat}")
-        paired_surface = require_text(
+        paired_surface = require_non_live_surface(
             paired_pos.get("serviceSurface"),
             f"paired-positive-service-surface-required:{cat}",
         )
@@ -769,6 +823,7 @@ def validate_upgrade_plan(
     transitions = payload.get("candidateTransitions")
     require(isinstance(transitions, list) and len(transitions) >= 1,
             "candidate-transitions-required")
+    prev_os_ver = parse_os_baseline(baseline["osBaseline"], "invalid-baseline-os-baseline")
     prev_rancher_ver = parse_semver(baseline["rancherVersion"], "invalid-baseline-rancher-version")
     prev_k3s_ver = parse_k3s_version(baseline["k3sVersion"], "invalid-baseline-k3s-version")
     prev_backup_chart_ver = parse_backup_chart_version(
@@ -781,29 +836,40 @@ def validate_upgrade_plan(
         order = step.get("order")
         require(isinstance(order, int) and not isinstance(order, bool) and order == idx,
                 f"transition-order-mismatch:{idx}")
-        require_text(step.get("osBaseline"), f"os-baseline-required:{idx}")
+        os_ver = parse_os_baseline(step.get("osBaseline"), f"invalid-os-baseline:{idx}")
+        require(os_ver >= prev_os_ver, f"os-version-downgrade:{idx}")
         k3s_ver = parse_k3s_version(step.get("k3sVersion"), f"invalid-k3s-version:{idx}")
         require(k3s_ver >= prev_k3s_ver, f"k3s-version-downgrade:{idx}")
-        prev_k3s_ver = k3s_ver
         require(step.get("rancherEdition") == "Community", f"community-edition-required:{idx}")
         r_ver_tuple = parse_semver(step.get("rancherVersion"), f"invalid-rancher-semver:{idx}")
         require(r_ver_tuple not in EXCLUDED_RANCHER_SEMVERS,
                 f"excluded-rancher-version:{step.get('rancherVersion')}")
-        require(r_ver_tuple > prev_rancher_ver, f"rancher-version-must-ascend:{idx}")
-        prev_rancher_ver = r_ver_tuple
+        require(r_ver_tuple >= prev_rancher_ver, f"rancher-version-downgrade:{idx}")
         require_text(step.get("license"), f"license-required:{idx}")
         bc_ver = parse_backup_chart_version(
             step.get("backupOperatorChartVersion"), f"invalid-backup-chart-version:{idx}"
         )
         require(bc_ver >= prev_backup_chart_ver, f"backup-chart-version-downgrade:{idx}")
-        prev_backup_chart_ver = bc_ver
         bcrd_ver = parse_backup_chart_version(
             step.get("backupCrdChartVersion"), f"invalid-backup-crd-chart-version:{idx}"
         )
         require(bcrd_ver >= prev_backup_crd_ver, f"backup-crd-chart-version-downgrade:{idx}")
-        prev_backup_crd_ver = bcrd_ver
         helm_ver = parse_helm_version(step.get("helmVersion"), f"invalid-helm-version:{idx}")
         require(helm_ver >= prev_helm_ver, f"helm-version-downgrade:{idx}")
+        advanced = (
+            os_ver > prev_os_ver
+            or k3s_ver > prev_k3s_ver
+            or r_ver_tuple > prev_rancher_ver
+            or bc_ver > prev_backup_chart_ver
+            or bcrd_ver > prev_backup_crd_ver
+            or helm_ver > prev_helm_ver
+        )
+        require(advanced, f"transition-must-advance-component:{idx}")
+        prev_os_ver = os_ver
+        prev_k3s_ver = k3s_ver
+        prev_rancher_ver = r_ver_tuple
+        prev_backup_chart_ver = bc_ver
+        prev_backup_crd_ver = bcrd_ver
         prev_helm_ver = helm_ver
         require_hex64(step.get("artifactBundleSha256"), f"artifact-bundle-sha256-required:{idx}")
         require_hex64(step.get("renderedManifestsSha256"), f"rendered-manifests-sha256-required:{idx}")
@@ -867,6 +933,7 @@ def verify_signed(
     )
     payload = json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates)
     if kind == "restore":
+        require(ledger_dir is not None, "restore-verify-requires-ledger-dir")
         summary = validate_restore_qualification(
             payload,
             procedure_path=procedure_path,
@@ -906,7 +973,7 @@ def main(argv: list[str] | None = None) -> int:
         p_v.add_argument("--input", type=Path, required=True)
         p_v.add_argument("--signature", type=Path, required=True)
         if prefix == "restore":
-            p_v.add_argument("--ledger-dir", type=Path, default=None)
+            p_v.add_argument("--ledger-dir", type=Path, required=True)
 
     args = parser.parse_args(argv)
     try:

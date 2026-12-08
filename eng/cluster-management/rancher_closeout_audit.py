@@ -105,10 +105,36 @@ DEC7_ACCESS_FOLDERS = (
     "s428-rancher-admin-20261207t175214z",
 )
 
-CREDITED_UNSIGNED_LEDGER_FOLDERS = (
-    "s428-native-closeout-20261206t212549z",
-    "s428-management-inventory-20261206t234610z",
-    "s428-rancher-anonymous-20261207t014019z",
+CREDITED_UNSIGNED_LEDGER_FOLDERS: dict[str, frozenset[str]] = {
+    "s428-native-closeout-20261206t212549z": frozenset({"result.json", "summary.md"}),
+    "s428-management-identity-20261206t230524z": frozenset({"result.json"}),
+    "s428-management-inventory-20261206t234610z": frozenset({"result.json", "summary.md"}),
+    "s428-rancher-anonymous-20261207t014019z": frozenset({"result.json", "summary.md"}),
+    "s428-native-sqlite-lab-20261206": frozenset({"result.json"}),
+}
+
+# Stage P1-P8 decision-pinned checkout files that must stay byte-identical to their signed prerequisitesSha256
+IMMUTABLE_PINNED_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
+    ("s428-stage-p1-kubelet-20261206", "stage_p1_kubelet_py", "eng/cluster-management/stage_p1_kubelet.py"),
+    ("s428-stage-p2-vm-20261206", "stage_p2_vm_py", "eng/cluster-management/stage_p2_vm.py"),
+    ("s428-stage-p5-auth-20261206", "stage_p5_runbook_md", "eng/cluster-management/RANCHER-STAGE-P5-AUTH.md"),
+    ("s428-stage-p5-auth-20261206", "stage_p5_runner_sh", "eng/cluster-management/run_stage_p5_auth.sh"),
+    ("s428-stage-p5-auth-20261206", "node1_nft_keycloak_patch_sh", "eng/cluster-management/patch_node1_nft_keycloak_egress.sh"),
+    ("s428-stage-p6-import-20261206", "stage_p6_runbook_md", "eng/cluster-management/RANCHER-STAGE-P6-IMPORT.md"),
+    ("s428-stage-p6-import-20261206", "stage_p6_runner_sh", "eng/cluster-management/run_stage_p6_import.sh"),
+    ("s428-stage-p7a-native-cert-20261206", "stage_p7a_runbook_md", "eng/cluster-management/RANCHER-STAGE-P7A-NATIVE-CERT.md"),
+    ("s428-stage-p7a-native-cert-20261206", "stage_p7a_runner_sh", "eng/cluster-management/run_stage_p7a_native_cert.sh"),
+    ("s428-stage-p7b-legacy-cleanup-20261206", "stage_p7b_runbook_md", "eng/cluster-management/RANCHER-STAGE-P7B-LEGACY-CLEANUP.md"),
+    ("s428-stage-p7b-legacy-cleanup-20261206", "stage_p7b_runner_sh", "eng/cluster-management/run_stage_p7b_legacy_cleanup.sh"),
+    ("s428-stage-p8-backup-restore-20261206", "s3_immutable_backup_py", "eng/cluster-management/s3_immutable_backup.py"),
+    ("s428-stage-p8-backup-restore-20261206", "stage_p8_runbook_md", "eng/cluster-management/RANCHER-STAGE-P8-BACKUP-RESTORE.md"),
+)
+
+# Decision-pinned checkout files with post-decision updates reconciled in closeout-evidence-review.md
+RECONCILED_EVOLVED_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
+    ("s428-stage-p1-kubelet-20261206", "placement_decision_md", "eng/cluster-management/RANCHER-PLACEMENT-DECISION.md"),
+    ("s428-stage-p8-backup-restore-20261206", "stage_p8_runner_sh", "eng/cluster-management/run_stage_p8_backup_restore.sh"),
+    ("s428-stage-p8-backup-restore-20261206", "authority_lineage_py", "eng/cluster-management/authority_lineage.py"),
 )
 
 UID_RECEIPT_DIRS = (
@@ -391,7 +417,123 @@ def _verify_dec7_outcomes(access_dir: str, rec: dict[str, Any]) -> None:
                 )
 
 
-def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict[str, Any]:
+def _verify_credited_offline_evidence(evidence_dir: Path) -> None:
+    # 1. Allowlisted anonymous 401/403 refusal
+    anon = _load_json(evidence_dir / "s428-rancher-anonymous-20261207t014019z/result.json")
+    require(
+        anon.get("status") == "captured-and-verified"
+        and type(anon.get("mutations")) is int
+        and anon.get("mutations") == 0
+        and anon.get("sentCredentials") is False
+        and anon.get("verifiedPrivateCaAndHostname") is True
+        and anon.get("acceptanceGranted") is False,
+        "credited-anonymous-posture-failed",
+    )
+    anon_outcomes = anon.get("outcomes")
+    require(isinstance(anon_outcomes, list) and len(anon_outcomes) == 3, "credited-anonymous-outcomes-invalid")
+    by_surface = {
+        _require_dict(row, "credited-anonymous-outcome-row-invalid").get("surface"): row
+        for row in anon_outcomes
+    }
+    clusters_row = _require_dict(by_surface.get("private-rancher-clusters-api"), "credited-anonymous-clusters-missing")
+    proxy_row = _require_dict(by_surface.get("imported-workload-proxy"), "credited-anonymous-proxy-missing")
+    require(
+        type(clusters_row.get("httpStatus")) is int
+        and clusters_row.get("httpStatus") == 401
+        and clusters_row.get("classification") == "anonymous-denied"
+        and type(proxy_row.get("httpStatus")) is int
+        and proxy_row.get("httpStatus") == 403
+        and proxy_row.get("classification") == "anonymous-denied",
+        "credited-anonymous-denial-failed",
+    )
+
+    # 2. Signed management K3s identity observation (precondition for management inventory)
+    mgmt_id = _load_json(evidence_dir / "s428-management-identity-20261206t230524z/result.json")
+    require(
+        mgmt_id.get("status") == "observed"
+        and mgmt_id.get("scope") == "management-k3s-kube-system-identity-only"
+        and type(mgmt_id.get("httpStatus")) is int
+        and mgmt_id.get("httpStatus") == 200
+        and mgmt_id.get("verifiedDirectTls") is True
+        and mgmt_id.get("distinctFromWorkloadCluster") is True
+        and mgmt_id.get("remoteMutationRun") is False
+        and mgmt_id.get("independentEncryptedReceiptReadback") is True,
+        "credited-management-identity-failed",
+    )
+
+    # 3. Signed management inventory (0 Plan, 0 GitRepo, 0 HelmOp)
+    mgmt_path = evidence_dir / "s428-management-inventory-20261206t234610z/result.json"
+    mgmt = _load_json(mgmt_path)
+    reconcilers = _require_dict(mgmt.get("reconcilers"), "credited-management-reconcilers-missing")
+    require(
+        mgmt.get("status") == "captured-and-replayed"
+        and type(mgmt.get("mutations")) is int
+        and mgmt.get("mutations") == 0
+        and mgmt.get("verifiedDirectTls") is True
+        and mgmt.get("matchedPriorManagementIdentity") is True
+        and mgmt.get("acceptanceGranted") is False
+        and reconcilers.get("continuousDeliverySpecValue") is False
+        and type(reconcilers.get("plans")) is int
+        and reconcilers.get("plans") == 0
+        and type(reconcilers.get("gitRepos")) is int
+        and reconcilers.get("gitRepos") == 0
+        and type(reconcilers.get("helmOps")) is int
+        and reconcilers.get("helmOps") == 0
+        and reconcilers.get("bundleNamesMatchP6") is True,
+        "credited-management-inventory-failed",
+    )
+
+    # 3. Synthetic pinned-binary K3s SQLite restore lab
+    lab = _load_json(evidence_dir / "s428-native-sqlite-lab-20261206/result.json")
+    require(
+        lab.get("status") == "passed"
+        and lab.get("scope") == "synthetic-native-k3s-sqlite-only"
+        and lab.get("restoredApiReady") is True
+        and lab.get("restoredCanaryUidAndDataMatched") is True
+        and lab.get("restoredCaMatched") is True
+        and type(lab.get("preCutSyntheticGrantHttp")) is int
+        and lab.get("preCutSyntheticGrantHttp") == 200
+        and type(lab.get("postCutSyntheticRevocationHttp")) is int
+        and lab.get("postCutSyntheticRevocationHttp") == 403
+        and lab.get("externalRouteAbsent") is True
+        and lab.get("rancherStarted") is False
+        and lab.get("productionInputsUsed") is False,
+        "credited-sqlite-lab-failed",
+    )
+
+    # 4. Management image archive reconciliation
+    rec_img = _load_json(evidence_dir / "management-image-archive-reconciliation.json")
+    p6_wh = _require_dict(rec_img.get("p6WorkloadWebhook"), "credited-image-reconciliation-webhook-missing")
+    obs = rec_img.get("observations")
+    require(
+        rec_img.get("status") == "image-content-bindings-verified"
+        and rec_img.get("managementCaptureResultSha256") == sha256_file(mgmt_path)
+        and type(rec_img.get("managementArchiveManifestMatches")) is int
+        and rec_img.get("managementArchiveManifestMatches") == 9
+        and type(rec_img.get("managementConfigOnlyMatches")) is int
+        and rec_img.get("managementConfigOnlyMatches") == 1
+        and type(rec_img.get("signedP3AndP4ArchiveMatches")) is int
+        and rec_img.get("signedP3AndP4ArchiveMatches") == 4
+        and type(rec_img.get("p4ReceiptOnlyArchiveContentMatches")) is int
+        and rec_img.get("p4ReceiptOnlyArchiveContentMatches") == 5
+        and rec_img.get("acceptanceGranted") is False
+        and p6_wh.get("scanBinding") == "exact-runtime-index"
+        and isinstance(obs, list)
+        and len(obs) == 10
+        and all(isinstance(row, dict) and row.get("status") == "verified" for row in obs)
+        and any(
+            row.get("repository") == "rancher/cluster-api-controller"
+            and row.get("runtimeBinding") == "runtime-config-id-only"
+            for row in obs
+        ),
+        "credited-image-reconciliation-failed",
+    )
+
+
+def verify_428_signatures_and_ledgers(
+    evidence_dir: Path = EVIDENCE_428,
+    repo_root: Path = REPO_ROOT,
+) -> dict[str, Any]:
     sig_files = sorted(evidence_dir.rglob("*.sig"))
     found_rel = {p.relative_to(evidence_dir).as_posix() for p in sig_files}
     expected_rel = {
@@ -446,13 +588,14 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
 
     # Enforce SHA256SUMS ledger coverage for unsigned credited folders read by the audit
-    for folder in CREDITED_UNSIGNED_LEDGER_FOLDERS:
+    for folder, required_files in CREDITED_UNSIGNED_LEDGER_FOLDERS.items():
         require(folder in ledger_entries_by_folder, f"missing-credited-folder-ledger:{folder}")
         entries = ledger_entries_by_folder[folder]
-        missing = sorted({"result.json", "summary.md"} - set(entries.keys()))
+        missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
 
     # Cross-check signed prerequisite and payload bindings against files on disk
+    p1_prereqs = _require_dict(signed_decisions["s428-stage-p1-kubelet-20261206"].get("prerequisitesSha256"), "missing-p1-prereqs")
     p2_prereqs = _require_dict(signed_decisions["s428-stage-p2-vm-20261206"].get("prerequisitesSha256"), "missing-p2-prereqs")
     p4_prereqs = _require_dict(signed_decisions["s428-stage-p4-install-20261206"].get("prerequisitesSha256"), "missing-p4-prereqs")
     p5_prereqs = _require_dict(signed_decisions["s428-stage-p5-auth-20261206"].get("prerequisitesSha256"), "missing-p5-prereqs")
@@ -460,6 +603,16 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
     p7a_prereqs = _require_dict(signed_decisions["s428-stage-p7a-native-cert-20261206"].get("prerequisitesSha256"), "missing-p7a-prereqs")
     p7b_prereqs = _require_dict(signed_decisions["s428-stage-p7b-legacy-cleanup-20261206"].get("prerequisitesSha256"), "missing-p7b-prereqs")
     p8_prereqs = _require_dict(signed_decisions["s428-stage-p8-backup-restore-20261206"].get("prerequisitesSha256"), "missing-p8-prereqs")
+
+    calico_dec_sha = sha256_file(evidence_dir / "s428-calico-baseline-20261206/decision.json")
+    placement_dec_sha = sha256_file(evidence_dir / "s428-placement-policy-20261206/decision.json")
+    require(
+        calico_dec_sha == p1_prereqs.get("calico_baseline_decision_json")
+        and calico_dec_sha == p2_prereqs.get("calico_baseline_decision_json")
+        and placement_dec_sha == p1_prereqs.get("placement_policy_decision_json")
+        and placement_dec_sha == p2_prereqs.get("placement_policy_decision_json"),
+        "policy-decision-prerequisite-mismatch",
+    )
 
     require(
         sha256_file(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
@@ -482,7 +635,10 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
     p4_result_sha = sha256_file(evidence_dir / "s428-stage-p4-install-20261206/result.json")
     require(
         p4_result_sha == p5_prereqs.get("stage_p4_result_json")
-        and p4_result_sha == signed_decisions["s428-rancher-admin-20261207t175214z"].get("p4ResultSha256"),
+        and all(
+            p4_result_sha == signed_decisions[access_dir].get("p4ResultSha256")
+            for access_dir in DEC7_ACCESS_FOLDERS
+        ),
         "p4-result-prerequisite-mismatch",
     )
     p5_result_sha = sha256_file(evidence_dir / "s428-stage-p5-auth-20261206/result.json")
@@ -511,6 +667,34 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         == p8_prereqs.get("stage_p7b_result_json"),
         "p7b-result-prerequisite-mismatch",
     )
+
+    # Verify all Stage P1-P8 decision-pinned checkout files (13 immutable exact matches + 3 reconciled evolved files)
+    for folder, key, rel_path in IMMUTABLE_PINNED_CHECKOUT_FILES:
+        prereqs = _require_dict(signed_decisions[folder].get("prerequisitesSha256"), f"missing-prereqs:{folder}")
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-pinned-checkout-input:{folder}:{key}")
+        require(
+            sha256_file(target) == prereqs.get(key),
+            f"pinned-checkout-input-digest-mismatch:{folder}:{key}",
+        )
+
+    review_md_path = evidence_dir / "closeout-evidence-review.md"
+    require(review_md_path.is_file(), "missing-closeout-evidence-review")
+    review_lines = review_md_path.read_text(encoding="utf-8").splitlines()
+    for folder, key, rel_path in RECONCILED_EVOLVED_CHECKOUT_FILES:
+        prereqs = _require_dict(signed_decisions[folder].get("prerequisitesSha256"), f"missing-prereqs:{folder}")
+        decision_sha = prereqs.get(key)
+        require(isinstance(decision_sha, str) and bool(decision_sha), f"missing-prereq-digest:{folder}:{key}")
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-reconciled-checkout-input:{folder}:{key}")
+        checkout_sha = sha256_file(target)
+        reconciled_row = any(
+            line.lstrip().startswith("|")
+            and f"`{decision_sha}`" in line
+            and f"`{checkout_sha}`" in line
+            for line in review_lines
+        )
+        require(reconciled_row, f"reconciled-checkout-input-untracked:{folder}:{key}")
 
     # Verify P1-P8 execution receipts have status == "passed", matching decisionId, and timestamp within signed window
     for folder in STAGE_RESULT_FOLDERS:
@@ -545,17 +729,43 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         "native-closeout-hop2-digest-mismatch",
     )
 
-    # Verify Dec 7 access receipts status and cryptographic bindings to approval.json, .sig, and scope.json
+    # Verify Dec 7 access receipts status, window bounds, identity, and cryptographic bindings to approval.json, .sig, and scope.json
     for access_dir in DEC7_ACCESS_FOLDERS:
         folder_path = evidence_dir / access_dir
+        approval = signed_decisions[access_dir]
         scope_sha = sha256_file(folder_path / "scope.json")
         require(
-            scope_sha == signed_decisions[access_dir].get("scopeSha256"),
+            scope_sha == approval.get("scopeSha256"),
             f"access-scope-binding-mismatch:{access_dir}",
         )
         rec = _load_json(folder_path / "result.json")
         require(rec.get("status") == "captured-and-verified",
                 f"unexpected-access-result-status:{access_dir}:{rec.get('status')}")
+        require(
+            rec.get("attemptId") == approval.get("attemptId")
+            and rec.get("vantage") == approval.get("vantage")
+            and rec.get("acceptanceGranted") is False,
+            f"access-receipt-identity-or-acceptance-mismatch:{access_dir}",
+        )
+        win = _require_dict(approval.get("window"), f"missing-access-approval-window:{access_dir}")
+        win_start = _parse_utc(win.get("beginUtc"), f"invalid-access-window-start:{access_dir}")
+        win_end = _parse_utc(win.get("endUtc"), f"invalid-access-window-end:{access_dir}")
+        ts_fields = (
+            ("claimedAtUtc", "browserMfaConfirmedAtUtc", "firstRequestUtc", "lastRequestUtc")
+            if access_dir == "s428-rancher-admin-20261207t175214z"
+            else ("claimedAtUtc", "firstProbeUtc", "lastProbeUtc")
+        )
+        prev_ts: dt.datetime | None = None
+        for field in ts_fields:
+            ts = _parse_utc(rec.get(field), f"missing-access-timestamp:{access_dir}:{field}")
+            require(
+                win_start <= ts <= win_end,
+                f"access-receipt-outside-signed-window:{access_dir}:{field}",
+            )
+            if prev_ts is not None:
+                require(ts >= prev_ts, f"access-receipt-timestamp-order-invalid:{access_dir}:{field}")
+            prev_ts = ts
+
         bindings = _require_dict(
             rec.get("bindings"),
             f"access-receipt-approval-binding-mismatch:{access_dir}",
@@ -563,10 +773,16 @@ def verify_428_signatures_and_ledgers(evidence_dir: Path = EVIDENCE_428) -> dict
         require(
             bindings.get("approvalSha256") == sha256_file(folder_path / "approval.json")
             and bindings.get("signatureSha256") == sha256_file(folder_path / "approval.json.sig")
-            and bindings.get("scopeSha256") == scope_sha,
+            and bindings.get("scopeSha256") == scope_sha
+            and bindings.get("encryptedInputSha256") == approval.get("ciphertextSha256")
+            and bindings.get("procedureSha256") == approval.get("procedureSha256")
+            and bindings.get("entrypointSha256") == approval.get("entrypointSha256")
+            and bindings.get("ageSha256") == approval.get("ageSha256"),
             f"access-receipt-approval-binding-mismatch:{access_dir}",
         )
         _verify_dec7_outcomes(access_dir, rec)
+
+    _verify_credited_offline_evidence(evidence_dir)
 
     return {
         "verifiedSignaturesCount": len(verified_sigs),

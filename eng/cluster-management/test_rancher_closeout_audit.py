@@ -28,7 +28,7 @@ class CloseoutAuditTests(unittest.TestCase):
         self.assertTrue(report["predecessors"]["hop2"]["verified"])
         self.assertTrue(report["predecessors"]["retirement"]["verified"])
         self.assertEqual(report["story428Evidence"]["verifiedSignaturesCount"], 14)
-        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 18)
+        self.assertEqual(report["story428Evidence"]["verifiedLedgersCount"], 19)
         self.assertTrue(report["story428Evidence"]["p7bLegacyUidsMatch427"])
         self.assertTrue(report["story428Evidence"]["hop2StorageDigestReproduced"])
         self.assertGreater(report["markdownLinks"]["localLinksVerified"], 40)
@@ -283,6 +283,140 @@ class CloseoutAuditTests(unittest.TestCase):
                 audit.verify_428_signatures_and_ledgers(copied)
             adm_res_path.write_bytes(orig_adm_res)
             adm_ledger.write_text(orig_adm_ledger, encoding="utf-8")
+
+            # 14. Dec 7 access receipt outside signed window, wrong vantage, acceptanceGranted=True, or mismatched procedureSha256 fails closed
+            for mut_fn, err in (
+                (lambda d: d.__setitem__("lastProbeUtc", "2026-12-07T23:59:59+00:00"), "access-receipt-outside-signed-window:s428-rancher-denial-public-20261207t143656z:lastProbeUtc"),
+                (lambda d: d.__setitem__("acceptanceGranted", True), "access-receipt-identity-or-acceptance-mismatch:s428-rancher-denial-public-20261207t143656z"),
+                (lambda d: d["bindings"].__setitem__("procedureSha256", "0" * 64), "access-receipt-approval-binding-mismatch:s428-rancher-denial-public-20261207t143656z"),
+            ):
+                mut = json.loads(orig_pub_res.decode("utf-8"))
+                mut_fn(mut)
+                mut_bytes = (json.dumps(mut, indent=2) + "\n").encode("utf-8")
+                pub_res_path.write_bytes(mut_bytes)
+                mut_sha = hashlib.sha256(mut_bytes).hexdigest()
+                pub_ledger.write_text(
+                    "\n".join(
+                        f"{mut_sha}  result.json" if ln.endswith("  result.json") else ln
+                        for ln in orig_pub_ledger.splitlines()
+                    ) + "\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(BindingError, err):
+                    audit.verify_428_signatures_and_ledgers(copied)
+                pub_res_path.write_bytes(orig_pub_res)
+                pub_ledger.write_text(orig_pub_ledger, encoding="utf-8")
+
+            # 15. Tampered credited offline JSON files (anonymous, management inventory, sqlite lab, image reconciliation) fail closed
+            anon_res = copied / "s428-rancher-anonymous-20261207t014019z/result.json"
+            orig_anon_res = anon_res.read_bytes()
+            anon_bad = json.loads(orig_anon_res.decode("utf-8"))
+            anon_bad["outcomes"][0]["httpStatus"] = 200
+            anon_bad_bytes = (json.dumps(anon_bad, indent=2) + "\n").encode("utf-8")
+            anon_res.write_bytes(anon_bad_bytes)
+            anon_bad_sha = hashlib.sha256(anon_bad_bytes).hexdigest()
+            anon_sums.write_text(
+                "\n".join(
+                    f"{anon_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_anon_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "credited-anonymous-denial-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            anon_res.write_bytes(orig_anon_res)
+            anon_sums.write_text(orig_anon_sums, encoding="utf-8")
+
+            mgmt_res = copied / "s428-management-inventory-20261206t234610z/result.json"
+            mgmt_sums = copied / "s428-management-inventory-20261206t234610z/SHA256SUMS"
+            orig_mgmt_res = mgmt_res.read_bytes()
+            orig_mgmt_sums = mgmt_sums.read_text(encoding="utf-8")
+            mgmt_bad = json.loads(orig_mgmt_res.decode("utf-8"))
+            mgmt_bad["reconcilers"]["plans"] = 1
+            mgmt_bad_bytes = (json.dumps(mgmt_bad, indent=2) + "\n").encode("utf-8")
+            mgmt_res.write_bytes(mgmt_bad_bytes)
+            mgmt_bad_sha = hashlib.sha256(mgmt_bad_bytes).hexdigest()
+            mgmt_sums.write_text(
+                "\n".join(
+                    f"{mgmt_bad_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_mgmt_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "credited-management-inventory-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            mgmt_res.write_bytes(orig_mgmt_res)
+            mgmt_sums.write_text(orig_mgmt_sums, encoding="utf-8")
+
+            lab_res = copied / "s428-native-sqlite-lab-20261206/result.json"
+            lab_sums = copied / "s428-native-sqlite-lab-20261206/SHA256SUMS"
+            orig_lab_res = lab_res.read_bytes()
+            orig_lab_sums = lab_sums.read_text(encoding="utf-8")
+            lab_sums.unlink()
+            with self.assertRaisesRegex(BindingError, "missing-credited-folder-ledger:s428-native-sqlite-lab-20261206"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            lab_sums.write_text(orig_lab_sums, encoding="utf-8")
+
+            lab_bad = json.loads(orig_lab_res.decode("utf-8"))
+            lab_bad["postCutSyntheticRevocationHttp"] = 200
+            lab_bad_bytes = (json.dumps(lab_bad, indent=2) + "\n").encode("utf-8")
+            lab_res.write_bytes(lab_bad_bytes)
+            lab_sums.write_text(f"{hashlib.sha256(lab_bad_bytes).hexdigest()}  result.json\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "credited-sqlite-lab-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            lab_res.write_bytes(orig_lab_res)
+            lab_sums.write_text(orig_lab_sums, encoding="utf-8")
+
+            # Deleting management-identity SHA256SUMS or tampering its result fails closed
+            id_res = copied / "s428-management-identity-20261206t230524z/result.json"
+            id_sums = copied / "s428-management-identity-20261206t230524z/SHA256SUMS"
+            orig_id_res = id_res.read_bytes()
+            orig_id_sums = id_sums.read_text(encoding="utf-8")
+            id_sums.unlink()
+            with self.assertRaisesRegex(
+                BindingError, "missing-credited-folder-ledger:s428-management-identity-20261206t230524z"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            id_sums.write_text(orig_id_sums, encoding="utf-8")
+            id_bad = json.loads(orig_id_res.decode("utf-8"))
+            id_bad["distinctFromWorkloadCluster"] = False
+            id_bad_bytes = (json.dumps(id_bad, indent=2) + "\n").encode("utf-8")
+            id_res.write_bytes(id_bad_bytes)
+            id_sums.write_text(f"{hashlib.sha256(id_bad_bytes).hexdigest()}  result.json\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "credited-management-identity-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            id_res.write_bytes(orig_id_res)
+            id_sums.write_text(orig_id_sums, encoding="utf-8")
+
+            # Tampering an immutable pinned checkout file or untracked reconciled drift fails closed
+            fake_repo = Path(td_str) / "repo"
+            shutil.copytree(audit.REPO_ROOT / "eng/cluster-management", fake_repo / "eng/cluster-management")
+            pinned_file = fake_repo / "eng/cluster-management/stage_p1_kubelet.py"
+            orig_pinned = pinned_file.read_bytes()
+            pinned_file.write_bytes(orig_pinned + b"\n# tampered\n")
+            with self.assertRaisesRegex(
+                BindingError, "pinned-checkout-input-digest-mismatch:s428-stage-p1-kubelet-20261206:stage_p1_kubelet_py"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+            pinned_file.write_bytes(orig_pinned)
+
+            reconciled_file = fake_repo / "eng/cluster-management/authority_lineage.py"
+            orig_reconciled = reconciled_file.read_bytes()
+            reconciled_file.write_bytes(orig_reconciled + b"\n# unreconciled\n")
+            with self.assertRaisesRegex(
+                BindingError, "reconciled-checkout-input-untracked:s428-stage-p8-backup-restore-20261206:authority_lineage_py"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+            reconciled_file.write_bytes(orig_reconciled)
+
+            img_rec = copied / "management-image-archive-reconciliation.json"
+            orig_img_rec = img_rec.read_bytes()
+            img_bad = json.loads(orig_img_rec.decode("utf-8"))
+            img_bad["managementArchiveManifestMatches"] = 8
+            img_rec.write_bytes((json.dumps(img_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "credited-image-reconciliation-failed"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            img_rec.write_bytes(orig_img_rec)
 
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:

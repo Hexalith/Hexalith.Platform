@@ -157,9 +157,13 @@ def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, 
 
 
 def _known_noncovering_ac10_digests(
+    *,
     p3_dir: Path = P3_DIR,
     p4_dir: Path = P4_DIR,
     p6_dir: Path = P6_DIR,
+    procedure_path: Path = PROCEDURE,
+    reconciliation_path: Path = RECONCILIATION,
+    extras: dict[str, dict[str, Any]] | None = None,
 ) -> frozenset[str]:
     candidates = (
         p3_dir / "decision.json",
@@ -171,8 +175,17 @@ def _known_noncovering_ac10_digests(
         p6_dir / "decision.json",
         p6_dir / "decision.json.sig",
         p6_dir / "result.json",
+        procedure_path,
+        reconciliation_path,
     )
-    return frozenset(file_sha256(path) for path in candidates)
+    digests = {file_sha256(path) for path in candidates}
+    if extras:
+        for row in extras.values():
+            for field in ("archiveSha256", "sbomSha256", "scanSha256"):
+                val = row.get(field)
+                if isinstance(val, str) and HEX64_RE.fullmatch(val):
+                    digests.add(val)
+    return frozenset(digests)
 
 
 def load_extra_image_expectations(
@@ -232,6 +245,7 @@ def build_template(
             "historical": {
                 "preUseApprovalEstablished": False,
                 "contemporaneousApprovalSha256": None,
+                "contemporaneousApprovalSignatureSha256": None,
                 "omissionImpact": "PENDING-ADMINISTRATOR-HISTORICAL-ASSESSMENT",
             },
             "forward": {
@@ -299,6 +313,7 @@ def build_template(
             "historical": {
                 "preUseApprovalEstablished": False,
                 "contemporaneousApprovalSha256": None,
+                "contemporaneousApprovalSignatureSha256": None,
                 "omissionImpact": "PENDING-ADMINISTRATOR-HISTORICAL-ASSESSMENT",
             },
             "forward": {
@@ -335,6 +350,7 @@ def _validate_image_historical_and_forward(
     require(isinstance(hist, dict), f"ac10-missing-historical:{label}")
     pre_use = hist.get("preUseApprovalEstablished")
     contemp = hist.get("contemporaneousApprovalSha256")
+    contemp_sig = hist.get("contemporaneousApprovalSignatureSha256")
     require(isinstance(pre_use, bool), f"ac10-invalid-pre-use-flag:{label}")
     if pre_use:
         require(
@@ -343,8 +359,16 @@ def _validate_image_historical_and_forward(
             and contemp not in noncovering_digests,
             f"ac10-pre-use-approval-requires-contemporaneous-sha256:{label}",
         )
+        require(
+            isinstance(contemp_sig, str)
+            and bool(HEX64_RE.fullmatch(contemp_sig))
+            and contemp_sig not in noncovering_digests
+            and contemp_sig != contemp,
+            f"ac10-pre-use-approval-requires-contemporaneous-signature-sha256:{label}",
+        )
     else:
         require(contemp is None, f"ac10-unexpected-contemporaneous-approval:{label}")
+        require(contemp_sig is None, f"ac10-unexpected-contemporaneous-approval-signature:{label}")
     require_nonempty_text(hist.get("omissionImpact"), f"ac10-historical-impact-required:{label}")
 
     fwd = item.get("forward")
@@ -408,7 +432,8 @@ def validate_disposition(
     p8_completed_at = parse_utc(p8_result_doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
     require(decided_at >= p8_completed_at, "decided-at-before-historical-execution")
 
-    require(payload.get("procedureSha256") == file_sha256(procedure_path),
+    procedure_sha = file_sha256(procedure_path)
+    require(payload.get("procedureSha256") == procedure_sha,
             "procedure-digest-mismatch")
     rec_sha, extras, p6_webhook = load_extra_image_expectations(reconciliation_path)
     expected_findings = load_committed_scan_findings(p4_result_path)
@@ -419,11 +444,13 @@ def validate_disposition(
     require(isinstance(p2, dict), "missing-p2-discrepancy")
     p2_decision_sha = file_sha256(p2_dir / "decision.json")
     p2_decision_sig_sha = file_sha256(p2_dir / "decision.json.sig")
+    p2_launch_sha = file_sha256(p2_dir / "launch-result.json")
+    p2_final_sha = file_sha256(p2_dir / "result.json")
     require(p2.get("p2DecisionSha256") == p2_decision_sha,
             "p2-decision-digest-mismatch")
-    require(p2.get("p2LaunchReceiptSha256") == file_sha256(p2_dir / "launch-result.json"),
+    require(p2.get("p2LaunchReceiptSha256") == p2_launch_sha,
             "p2-launch-receipt-digest-mismatch")
-    require(p2.get("p2FinalResultSha256") == file_sha256(p2_dir / "result.json"),
+    require(p2.get("p2FinalResultSha256") == p2_final_sha,
             "p2-final-result-digest-mismatch")
     require(p2.get("reconstructedEarlierDecisionSha256") == RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
             "p2-earlier-decision-digest-mismatch")
@@ -434,13 +461,29 @@ def validate_disposition(
     require_nonempty_text(p2.get("rationale"), "p2-rationale-required")
     p2_contemp_dec = p2.get("contemporaneousDecisionSha256")
     p2_sig = p2.get("contemporaneousSignatureSha256")
+    p2_noncovering = frozenset({
+        RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
+        p2_decision_sha,
+        p2_decision_sig_sha,
+        p2_launch_sha,
+        p2_final_sha,
+        procedure_sha,
+        rec_sha,
+    })
     if p2_disp == "recovered-contemporaneous-signature":
-        require(isinstance(p2_contemp_dec, str) and bool(HEX64_RE.fullmatch(p2_contemp_dec))
-                and p2_contemp_dec not in (RECONSTRUCTED_EARLIER_P2_DECISION_SHA256, p2_decision_sha),
-                "p2-contemporaneous-decision-sha256-required")
-        require(isinstance(p2_sig, str) and bool(HEX64_RE.fullmatch(p2_sig))
-                and p2_sig != p2_decision_sig_sha,
-                "p2-contemporaneous-signature-sha256-required")
+        require(
+            isinstance(p2_contemp_dec, str)
+            and bool(HEX64_RE.fullmatch(p2_contemp_dec))
+            and p2_contemp_dec not in p2_noncovering,
+            "p2-contemporaneous-decision-sha256-required",
+        )
+        require(
+            isinstance(p2_sig, str)
+            and bool(HEX64_RE.fullmatch(p2_sig))
+            and p2_sig not in p2_noncovering
+            and p2_sig != p2_contemp_dec,
+            "p2-contemporaneous-signature-sha256-required",
+        )
     else:
         require(p2_contemp_dec is None, "p2-unexpected-contemporaneous-decision")
         require(p2_sig is None, "p2-unexpected-contemporaneous-signature")
@@ -481,29 +524,38 @@ def validate_disposition(
     require_nonempty_text(p8.get("rationale"), "p8-rationale-required")
     p8_amend = p8.get("signedAmendmentSha256")
     p8_amend_sig = p8.get("signedAmendmentSignatureSha256")
+    p8_noncovering = frozenset({
+        p8_decision_sha,
+        p8_decision_sig_sha,
+        p8_result_sha,
+        P8_DECISION_BOUND_RUNNER_SHA256,
+        p8_exec_runner_sha,
+        procedure_sha,
+        rec_sha,
+    })
     if p8_disp == "recovered-signed-amendment":
         require(
             isinstance(p8_amend, str)
             and bool(HEX64_RE.fullmatch(p8_amend))
-            and p8_amend not in (
-                p8_decision_sha,
-                p8_result_sha,
-                P8_DECISION_BOUND_RUNNER_SHA256,
-                p8_exec_runner_sha,
-            ),
+            and p8_amend not in p8_noncovering,
             "p8-signed-amendment-sha256-required",
         )
         require(
             isinstance(p8_amend_sig, str)
             and bool(HEX64_RE.fullmatch(p8_amend_sig))
-            and p8_amend_sig != p8_decision_sig_sha,
+            and p8_amend_sig not in p8_noncovering
+            and p8_amend_sig != p8_amend,
             "p8-signed-amendment-signature-sha256-required",
         )
     else:
         require(p8_amend is None, "p8-unexpected-signed-amendment")
         require(p8_amend_sig is None, "p8-unexpected-signed-amendment-signature")
 
-    noncovering_ac10 = _known_noncovering_ac10_digests()
+    noncovering_ac10 = _known_noncovering_ac10_digests(
+        procedure_path=procedure_path,
+        reconciliation_path=reconciliation_path,
+        extras=extras,
+    )
 
     # AC10 extra images (5 P4 receipt-only + cluster-api-controller)
     images = payload.get("ac10ExtraImages")
@@ -547,8 +599,12 @@ def validate_disposition(
                     "capi-action-and-resolution-contradiction")
             resolved_digest = fwd.get("resolvedRuntimeManifestDigest")
             if capi_res == "resolved-via-runtime-manifest":
-                require(isinstance(resolved_digest, str) and bool(SHA256_DIGEST_RE.fullmatch(resolved_digest)),
-                        "capi-resolved-runtime-manifest-digest-required")
+                require(
+                    isinstance(resolved_digest, str)
+                    and bool(SHA256_DIGEST_RE.fullmatch(resolved_digest))
+                    and resolved_digest != item["runtimeImageId"],
+                    "capi-resolved-runtime-manifest-digest-required",
+                )
             else:
                 require(resolved_digest is None, "capi-unexpected-resolved-runtime-manifest-digest")
 

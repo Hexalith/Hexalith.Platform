@@ -229,26 +229,35 @@ class CloseoutDispositionTests(unittest.TestCase):
         p8_rerun_ok["p8RunnerDiscrepancy"]["creditsArchiveVerificationOnly"] = False
         self.assertEqual(disp.validate_disposition(p8_rerun_ok)["p8Disposition"], "require-full-p8-rerun")
 
-        # P2 recovered-contemporaneous-signature refuses reconstructed earlier AND committed post-launch P2 decision/sig
+        # P2 recovered-contemporaneous-signature refuses known non-covering digests and equal doc/sig digests
         p2_rec = copy.deepcopy(base)
         p2_rec["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
         p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
-        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = (
-            disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256
-        )
-        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
-            disp.validate_disposition(p2_rec)
-
-        p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = p2_rec["p2LaunchDiscrepancy"]["p2DecisionSha256"]
-        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
-            disp.validate_disposition(p2_rec)
+        for non_cov_p2 in (
+            disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
+            p2_rec["p2LaunchDiscrepancy"]["p2DecisionSha256"],
+            disp.file_sha256(disp.P2_DIR / "decision.json.sig"),
+            p2_rec["p2LaunchDiscrepancy"]["p2LaunchReceiptSha256"],
+            p2_rec["p2LaunchDiscrepancy"]["p2FinalResultSha256"],
+            p2_rec["procedureSha256"],
+            p2_rec["reconciliationSha256"],
+        ):
+            p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = non_cov_p2
+            with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+                disp.validate_disposition(p2_rec)
 
         p2_rec["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = "2" * 64
-        p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = disp.file_sha256(
-            disp.P2_DIR / "decision.json.sig"
-        )
-        with self.assertRaisesRegex(BindingError, "p2-contemporaneous-signature-sha256-required"):
-            disp.validate_disposition(p2_rec)
+        for non_cov_p2_sig in (
+            "2" * 64,
+            disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
+            p2_rec["p2LaunchDiscrepancy"]["p2DecisionSha256"],
+            disp.file_sha256(disp.P2_DIR / "decision.json.sig"),
+            p2_rec["p2LaunchDiscrepancy"]["p2LaunchReceiptSha256"],
+            p2_rec["p2LaunchDiscrepancy"]["p2FinalResultSha256"],
+        ):
+            p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = non_cov_p2_sig
+            with self.assertRaisesRegex(BindingError, "p2-contemporaneous-signature-sha256-required"):
+                disp.validate_disposition(p2_rec)
 
         p2_rec["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "1" * 64
         p2_rec["p2LaunchDiscrepancy"]["successorProofRequired"] = []
@@ -257,45 +266,73 @@ class CloseoutDispositionTests(unittest.TestCase):
             "recovered-contemporaneous-signature",
         )
 
-        # P8 recovered-signed-amendment refuses committed P8 decision/result/runner digests and requires detached signature digest
+        # P8 recovered-signed-amendment refuses known non-covering digests and equal doc/sig digests
         p8_amend = copy.deepcopy(base)
         p8_amend["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
         p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "3" * 64
         for non_covering in (
             p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"],
+            disp.file_sha256(disp.P8_DIR / "decision.json.sig"),
             p8_amend["p8RunnerDiscrepancy"]["p8ResultSha256"],
             p8_amend["p8RunnerDiscrepancy"]["decisionBoundRunnerSha256"],
             p8_amend["p8RunnerDiscrepancy"]["executedCheckoutRunnerSha256"],
+            p8_amend["procedureSha256"],
+            p8_amend["reconciliationSha256"],
         ):
             p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = non_covering
             with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
                 disp.validate_disposition(p8_amend)
         p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = "4" * 64
-        p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = disp.file_sha256(
-            disp.P8_DIR / "decision.json.sig"
-        )
-        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-signature-sha256-required"):
-            disp.validate_disposition(p8_amend)
+        for non_covering_sig in (
+            "4" * 64,
+            p8_amend["p8RunnerDiscrepancy"]["p8DecisionSha256"],
+            disp.file_sha256(disp.P8_DIR / "decision.json.sig"),
+            p8_amend["p8RunnerDiscrepancy"]["p8ResultSha256"],
+            p8_amend["p8RunnerDiscrepancy"]["decisionBoundRunnerSha256"],
+            p8_amend["p8RunnerDiscrepancy"]["executedCheckoutRunnerSha256"],
+        ):
+            p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = non_covering_sig
+            with self.assertRaisesRegex(BindingError, "p8-signed-amendment-signature-sha256-required"):
+                disp.validate_disposition(p8_amend)
         p8_amend["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "3" * 64
         self.assertEqual(
             disp.validate_disposition(p8_amend)["p8Disposition"],
             "recovered-signed-amendment",
         )
 
-        # AC10 preUseApprovalEstablished rejects known non-covering committed P3/P4/P6 digests
+        # AC10 preUseApprovalEstablished rejects known non-covering committed P3/P4/P6, archive/scan/procedure/reconciliation digests and requires distinct detached signature digest
         bad_ac10_contemp = copy.deepcopy(base)
         bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
-        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
-            disp.P4_DIR / "decision.json"
-        )
-        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
-            disp.validate_disposition(bad_ac10_contemp)
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "5" * 64
+        for non_cov in (
+            disp.file_sha256(disp.P4_DIR / "decision.json"),
+            bad_ac10_contemp["ac10ExtraImages"][0]["archiveSha256"],
+            bad_ac10_contemp["ac10ExtraImages"][0]["sbomSha256"],
+            bad_ac10_contemp["ac10ExtraImages"][0]["scanSha256"],
+            bad_ac10_contemp["procedureSha256"],
+            bad_ac10_contemp["reconciliationSha256"],
+        ):
+            bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = non_cov
+            with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+                disp.validate_disposition(bad_ac10_contemp)
+
+        # Missing or identical contemporaneousApprovalSignatureSha256 refused when preUseApprovalEstablished=True
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = "6" * 64
+        for bad_sig in (None, "6" * 64, disp.file_sha256(disp.P4_DIR / "decision.json.sig")):
+            bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = bad_sig
+            with self.assertRaisesRegex(
+                BindingError, "ac10-pre-use-approval-requires-contemporaneous-signature-sha256"
+            ):
+                disp.validate_disposition(bad_ac10_contemp)
+        bad_ac10_contemp["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "5" * 64
+        self.assertEqual(disp.validate_disposition(bad_ac10_contemp)["ac10ImageCount"], 6)
 
         bad_wh_contemp = copy.deepcopy(base)
         bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["preUseApprovalEstablished"] = True
         bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSha256"] = disp.file_sha256(
             disp.P6_DIR / "decision.json"
         )
+        bad_wh_contemp["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSignatureSha256"] = "7" * 64
         with self.assertRaisesRegex(
             BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256:p6-workload-webhook"
         ):
@@ -308,12 +345,18 @@ class CloseoutDispositionTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "p2-remediation-requires-successor-proof"):
             disp.validate_disposition(p2_rem)
 
-        # CAPI resolved-via-runtime-manifest requires resolvedRuntimeManifestDigest
+        # CAPI resolved-via-runtime-manifest requires resolvedRuntimeManifestDigest distinct from bare config runtimeImageId
         capi_res = copy.deepcopy(base)
         for item in capi_res["ac10ExtraImages"]:
             if item["repository"] == "rancher/cluster-api-controller":
                 item["forward"]["runtimeManifestResolution"] = "resolved-via-runtime-manifest"
                 item["forward"]["resolvedRuntimeManifestDigest"] = None
+        with self.assertRaisesRegex(BindingError, "capi-resolved-runtime-manifest-digest-required"):
+            disp.validate_disposition(capi_res)
+
+        for item in capi_res["ac10ExtraImages"]:
+            if item["repository"] == "rancher/cluster-api-controller":
+                item["forward"]["resolvedRuntimeManifestDigest"] = item["runtimeImageId"]
         with self.assertRaisesRegex(BindingError, "capi-resolved-runtime-manifest-digest-required"):
             disp.validate_disposition(capi_res)
 

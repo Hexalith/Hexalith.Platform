@@ -9,6 +9,10 @@ PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-stage-p1-kubelet"
 DOC="eng/cluster-management/RANCHER-STAGE-P1-KUBELET.md"
 OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p1-kubelet-20261206"
+if [[ -e "$OUT_DIR/decision.json" || -e "$OUT_DIR/decision.json.sig" || -e "$OUT_DIR/SHA256SUMS" ]]; then
+  echo "ERROR: Refusing to overwrite committed signed historical decision artifacts in $OUT_DIR." >&2
+  exit 1
+fi
 WINDOW_HOURS="${WINDOW_HOURS:-2}"
 
 SIGNING_KEY="${1:-${SIGNING_KEY:-}}"

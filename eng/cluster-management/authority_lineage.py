@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import datetime as dt
 import hashlib
 import json
 import pathlib
@@ -44,6 +45,21 @@ def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
             raise AuthorityLineageError(f"duplicate-json-key:{key}")
         out[key] = val
     return out
+
+
+def _parse_utc_timestamp(value: Any, code: str) -> dt.datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise AuthorityLineageError(code)
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = dt.datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise AuthorityLineageError(code) from exc
+    if parsed.tzinfo is None:
+        raise AuthorityLineageError(code)
+    return parsed.astimezone(dt.timezone.utc)
 
 
 def _load_json_object(raw_bytes: bytes, label: str) -> dict[str, Any]:
@@ -229,10 +245,18 @@ def verify_and_reconcile_ledger(
                 raise AuthorityLineageError("invalid-genesis-grant-id")
             if not isinstance(subject, str) or not subject.strip():
                 raise AuthorityLineageError("invalid-genesis-subject")
+            if subject != principal:
+                raise AuthorityLineageError("genesis-subject-principal-mismatch")
+            g_scope = ev.get("scope")
+            g_scope_items = [g_scope] if isinstance(g_scope, str) else g_scope
+            if not isinstance(g_scope_items, list) or not g_scope_items or not all(
+                isinstance(item, str) and bool(item.strip()) for item in g_scope_items
+            ):
+                raise AuthorityLineageError("invalid-genesis-scope")
             genesis_grant_id = gid
             active_grants[gid] = {
                 "subject": subject,
-                "scope": ev.get("scope"),
+                "scope": g_scope,
                 "seq": expected_seq,
                 "genesis": True,
             }
@@ -314,9 +338,29 @@ def verify_and_reconcile_ledger(
     ):
         raise AuthorityLineageError("head-mismatch-with-chain-tip")
 
-    head_ts = head_obj.get("headTimestampUtc")
-    if head_ts is not None and (not isinstance(head_ts, str) or not head_ts.strip()):
-        raise AuthorityLineageError("invalid-head-timestamp")
+    raw_head_ts = head_obj.get("headTimestampUtc")
+    raw_recorded_ts = head_obj.get("recordedAtUtc")
+    parsed_head_ts = (
+        _parse_utc_timestamp(raw_head_ts, "invalid-head-timestamp")
+        if raw_head_ts is not None
+        else None
+    )
+    parsed_recorded_ts = (
+        _parse_utc_timestamp(raw_recorded_ts, "invalid-head-timestamp")
+        if raw_recorded_ts is not None
+        else None
+    )
+    if (
+        parsed_head_ts is not None
+        and parsed_recorded_ts is not None
+        and parsed_head_ts != parsed_recorded_ts
+    ):
+        raise AuthorityLineageError("conflicting-head-timestamps")
+    head_ts: str | None = None
+    if raw_head_ts is not None:
+        head_ts = raw_head_ts.strip()
+    elif raw_recorded_ts is not None:
+        head_ts = raw_recorded_ts.strip()
 
     actual_head_sha = hashlib.sha256(head_bytes).hexdigest()
     if actual_head_sha != expected_offsite_head_sha256:
@@ -341,6 +385,9 @@ def verify_and_reconcile_ledger(
     if deputy_present:
         raise AuthorityLineageError("unauthorized-deputy-in-active-grants")
 
+    non_genesis_active = sorted(
+        gid for gid, info in active_grants.items() if not info.get("genesis")
+    )
     result: dict[str, Any] = {
         "verified": True,
         "fencedPendingReconnectionApproval": True,
@@ -349,8 +396,10 @@ def verify_and_reconcile_ledger(
         "signedHeadSha256": actual_head_sha,
         "backupCutSeq": backup_cut_seq,
         "verifiedEventCount": len(verified_events),
+        "genesisGrantId": genesis_grant_id,
         "postCutRevocationsApplied": sorted(post_cut_revocations),
         "activeGrantIds": sorted(active_grants.keys()),
+        "nonGenesisActiveGrantIds": non_genesis_active,
         "revokedGrantIds": sorted(revoked_ids),
         "deputyPresent": deputy_present,
     }

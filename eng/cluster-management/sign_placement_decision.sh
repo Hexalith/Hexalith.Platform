@@ -9,6 +9,10 @@ PRINCIPAL="jpiquot@itaneo.com"
 NAMESPACE="hexalith-placement-policy"
 DOC="eng/cluster-management/RANCHER-PLACEMENT-DECISION.md"
 OUT_DIR="_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-placement-policy-20261206"
+if [[ -e "$OUT_DIR/decision.json" || -e "$OUT_DIR/decision.json.sig" || -e "$OUT_DIR/SHA256SUMS" ]]; then
+  echo "ERROR: Refusing to overwrite committed signed historical decision artifacts in $OUT_DIR." >&2
+  exit 1
+fi
 
 SIGNING_KEY="${1:-${SIGNING_KEY:-}}"
 
