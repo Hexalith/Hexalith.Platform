@@ -272,7 +272,10 @@ def validate(inputs, root=PROJECT, now=None):
     for path in ("storage.basePath", "storage.productionBasePath", "storage.backingDevice", "storage.productionBackingDevice"):
         value = required(path)
         if value:
-            if not value.startswith("/") or str(PurePosixPath(value)) != value or ".." in PurePosixPath(value).parts or value == "/":
+            # PurePosixPath preserves exactly two leading slashes, but Linux
+            # resolves them like one. Refuse aliases before comparing paths.
+            if (not value.startswith("/") or value.startswith("//") or value == "/" or "\x00" in value
+                    or str(PurePosixPath(value)) != value or ".." in PurePosixPath(value).parts):
                 problems.append(f"{path}: canonical absolute non-root path required")
             else:
                 paths[path] = PurePosixPath(value)

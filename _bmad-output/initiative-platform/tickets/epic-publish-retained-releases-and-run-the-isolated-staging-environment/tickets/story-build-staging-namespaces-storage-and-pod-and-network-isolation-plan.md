@@ -9,6 +9,9 @@ v6_record_status: "done"
 title: 'Story 4.14: Apply the approved staging isolation recommendations offline'
 created: '2026-11-02'
 route: 'dispatch'
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 1
 baseline_commit: '52e361d4a41b681b06f5e885f9f9857d8b08f5b2'
 story_key: '4-14-build-staging-namespaces-storage-and-pod-and-network-isolati'
@@ -83,6 +86,14 @@ mount and project quotas. The candidate binds the
 and now reports nine unresolved fields plus the expired target attempt.
 Mount persistence, fail-closed behavior and off-host custody remain
 unqualified. No host mutation or Kubernetes API call was made.
+
+The offline storage guard now refuses double-leading-slash aliases and
+embedded NULs in all four staging and production mount and device paths.
+Regression coverage passed with all 113 foundation and 48 staging-secrets
+tests. The offline 4.28 audit passed and the real candidate still refused
+assessment, rendering and planning with no manifest directory. The nine
+missing fields and expired target attempt remain. No host or cluster operation
+ran and the live story remains `in-progress`.
 
 ## Code Map
 
@@ -185,6 +196,7 @@ Second review, 2026-11-02. Each item is a direct validation, template, existing 
 | VG2-1 | medium | patch | Pre-verified mutation assigns environment stage to shared principal and all 95 tests pass. Assert explicit expected stage/identity/manifest mappings independent of generated fields. |
 | VG2-2 | medium | patch | Pre-verified CLI mutation returns success for inconsistent evaluation and all 95 tests pass. Test request-file CLI success/refusal status and emitted false live flags. |
 | Parent-2 | medium | patch | Mixed selector/IP DNS paths accept unspecified/multicast resolver addresses; require real non-unspecified/non-multicast IP strings even where translation remains unqualified. |
+| Storage path review, 2026-12-08 | medium | patch | Embedded NUL reached the offline manifest from the path guard. Reject it in the same guard as doubled leading slashes and verify all four fields before rendering. |
 
 ## Verification
 

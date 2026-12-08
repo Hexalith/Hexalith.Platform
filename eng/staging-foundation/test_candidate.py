@@ -213,6 +213,25 @@ class CandidateTests(unittest.TestCase):
                 set_path(data, path, value)
                 self.assertFalse(candidate.assess(data, now=self.now)["offlineComplete"])
 
+    def test_noncanonical_linux_storage_paths_refuse_before_render(self):
+        cases = [
+            ("basePath", "/" + self.inputs["storage"]["productionBasePath"]),
+            ("productionBasePath", "/" + self.inputs["storage"]["basePath"]),
+            ("backingDevice", "/" + self.inputs["storage"]["productionBackingDevice"]),
+            ("productionBackingDevice", "/" + self.inputs["storage"]["backingDevice"]),
+            ("basePath", "//"),
+        ]
+        cases.extend(
+            (field, self.inputs["storage"][field] + "\x00invalid")
+            for field in ("basePath", "productionBasePath", "backingDevice", "productionBackingDevice")
+        )
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                data = copy.deepcopy(self.inputs)
+                data["storage"][field] = value
+                with self.assertRaisesRegex(candidate.ERROR, rf"storage\.{field}: canonical absolute non-root path required"):
+                    candidate.render(data, now=self.now)
+
     def test_quantity_and_budget_refusals(self):
         for path, values in {"quotas.application.requestsEphemeralStorage": ["-1", "1e99999", "1wat", "1m", "9Gi"], "quotas.application.limitsEphemeralStorage": ["1Mi", "0", "1e-1"], "limitRange.defaultRequestEphemeralStorage": ["0", "512Mi"], "quotas.data.pods": ["1.5", "1"]}.items():
             for value in values:

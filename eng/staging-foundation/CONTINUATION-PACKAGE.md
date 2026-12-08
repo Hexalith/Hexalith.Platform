@@ -165,6 +165,10 @@ may set the initial `volumeName`; a previously bound claim retains its volume.
 PV admission covers both old and new staging classes and staging claimRefs,
 requires the staging-data claim UID and a retained local path below BasePath,
 and permits only the qualified provisioning/binding controller identities.
+Preparation requires canonical, non-root mount and device paths. It refuses
+double-leading-slash spellings because they resolve like a single slash on the
+Linux host and could otherwise conceal staging and production path overlap.
+It also refuses embedded NUL characters, which Linux paths cannot contain.
 Controller-added binding metadata can change while claim name/namespace/UID and
 local volume identity stay fixed. Actual controller identities and implementation
 compatibility remain mandatory; CEL source inspection is **not runtime CEL
