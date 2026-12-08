@@ -60,3 +60,4 @@ Exact-release staging checks gate each promotion path with required provenance, 
 ## Notes
 
 - Sequencing: First-install staging evidence can precede G1. Only baseline-dependent qualification waits for the first working production baseline.
+- Decision: (2026-12-08) [Story 5.12 — Conversations tenant-index rollback and reopening](tickets/story-rehearse-conversations-tenant-index-rollback-and-verify-reopening.md) uses Story 5.6's exact-release staging lane. Its signed rehearsal is candidate-specific evidence for Story 5.8 where applicable. The isolated rehearsal does not wait for a production baseline or prove automatic rollback compatibility.
