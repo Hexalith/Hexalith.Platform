@@ -1080,6 +1080,7 @@ print(json.dumps({
         docker_run_cmd([
             "run", "-d", "--name", app_target_name,
             "--network=none", "--privileged", "--cgroupns=host",
+            "--mount", "type=tmpfs,destination=/var/lib/rancher/k3s/agent/containerd,tmpfs-size=17179869184",
             "-v", f"{bundle_dir / 'k3s'}:/mnt/k3s:ro",
             "-v", f"{bundle_dir / 'helm'}:/mnt/helm:ro",
             "-v", f"{bundle_dir / 'rancher-2.16.0.tgz'}:/mnt/charts/rancher-2.16.0.tgz:ro",
@@ -1113,6 +1114,7 @@ print(json.dumps({
             "exec", "-d", app_target_name, "sh", "-eu", "-c",
             f"exec /usr/local/bin/k3s server --node-name s428-isolated-app "
             f"--node-ip {TARGET2_IP} --advertise-address {TARGET2_IP} --tls-san {TARGET2_IP} "
+            "--flannel-iface eth0 "
             "--disable metrics-server --egress-selector-mode disabled --snapshotter native "
             "--write-kubeconfig /etc/rancher/k3s/k3s.yaml --write-kubeconfig-mode 0600 >/tmp/k3s-t2.log 2>&1",
         ], timeout=30)
@@ -1363,7 +1365,7 @@ print(json.dumps({
 }))
 """,
             args=[TARGET2_IP, backup_filename, ephemeral_bootstrap_pw, RANCHER_HOST],
-            timeout=660,
+            timeout=900,
         )
         ephemeral_bootstrap_pw = ""
         t2_duration = round(time.monotonic() - t2_restore_start, 2)
