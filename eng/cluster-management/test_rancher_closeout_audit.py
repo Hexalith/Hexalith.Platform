@@ -473,16 +473,54 @@ class CloseoutAuditTests(unittest.TestCase):
             p8_res.write_bytes(orig_p8_res)
             p8_sums.write_text(orig_p8_sums, encoding="utf-8")
 
-            # Tampering Stage P7A / P7B / P5 / P6 structured outcomes directly fails _verify_stage_outcomes
+            # Tampering Stage P1 / P2 / P4 / P7A / P7B / P5 / P6 structured outcomes directly fails _verify_stage_outcomes
+            signed_map = {
+                folder: json.loads((copied / folder / fname).read_text(encoding="utf-8"))
+                for folder, (fname, _) in audit.EXPECTED_428_SIGNATURES.items()
+            }
+
+            p1_res = copied / "s428-stage-p1-kubelet-20261206/result.json"
+            orig_p1 = p1_res.read_bytes()
+            p1_bad = json.loads(orig_p1.decode("utf-8"))
+            p1_bad["postcheck"]["nodeReady"] = False
+            p1_res.write_bytes((json.dumps(p1_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p1-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p1_bad_uid = json.loads(orig_p1.decode("utf-8"))
+            p1_bad_uid["kubeSystemUid"] = "00000000-0000-0000-0000-000000000000"
+            p1_res.write_bytes((json.dumps(p1_bad_uid, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "workload-uid-mismatch:s428-stage-p1-kubelet-20261206"):
+                audit._verify_structured_workload_uids(copied)
+            p1_res.write_bytes(orig_p1)
+
+            p2_res = copied / "s428-stage-p2-vm-20261206/result.json"
+            orig_p2 = p2_res.read_bytes()
+            p2_bad = json.loads(orig_p2.decode("utf-8"))
+            p2_bad["connectivityAndDenial"]["internetEgressDenied"] = "failed"
+            p2_res.write_bytes((json.dumps(p2_bad, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p2-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p2_bad_uid = json.loads(orig_p2.decode("utf-8"))
+            p2_bad_uid["kubeSystemUid"] = "00000000-0000-0000-0000-000000000000"
+            p2_res.write_bytes((json.dumps(p2_bad_uid, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "workload-uid-mismatch:s428-stage-p2-vm-20261206"):
+                audit._verify_structured_workload_uids(copied)
+            p2_res.write_bytes(orig_p2)
+
+            p4_res = copied / "s428-stage-p4-install-20261206/result.json"
+            orig_p4 = p4_res.read_bytes()
+            p4_bad_out = json.loads(orig_p4.decode("utf-8"))
+            p4_bad_out["httpsPingWithPrivateCa"] = "error"
+            p4_res.write_bytes((json.dumps(p4_bad_out, indent=2) + "\n").encode("utf-8"))
+            with self.assertRaisesRegex(BindingError, "p4-outcome-failed"):
+                audit._verify_stage_outcomes(copied, signed_map)
+            p4_res.write_bytes(orig_p4)
+
             p7a_res = copied / "s428-stage-p7a-native-cert-20261206/result.json"
             orig_p7a = p7a_res.read_bytes()
             p7a_bad = json.loads(orig_p7a.decode("utf-8"))
             p7a_bad["certificate"]["organizationFieldAbsent"] = False
             p7a_res.write_bytes((json.dumps(p7a_bad, indent=2) + "\n").encode("utf-8"))
-            signed_map = {
-                folder: json.loads((copied / folder / fname).read_text(encoding="utf-8"))
-                for folder, (fname, _) in audit.EXPECTED_428_SIGNATURES.items()
-            }
             with self.assertRaisesRegex(BindingError, "p7a-outcome-failed"):
                 audit._verify_stage_outcomes(copied, signed_map)
             p7a_res.write_bytes(orig_p7a)
@@ -507,12 +545,52 @@ class CloseoutAuditTests(unittest.TestCase):
 
             p6_res = copied / "s428-stage-p6-import-20261206/result.json"
             orig_p6 = p6_res.read_bytes()
-            p6_bad = json.loads(orig_p6.decode("utf-8"))
-            p6_bad["rancherImport"]["continuousDeliveryEnabled"] = True
-            p6_res.write_bytes((json.dumps(p6_bad, indent=2) + "\n").encode("utf-8"))
-            with self.assertRaisesRegex(BindingError, "p6-outcome-failed"):
-                audit._verify_stage_outcomes(copied, signed_map)
+            for mutate in (
+                lambda d: d["rancherImport"].__setitem__("continuousDeliveryEnabled", True),
+                lambda d: d["rancherImport"]["clusterRoleTemplateBindings"][0].__setitem__("userId", "u-other"),
+                lambda d: d["agentVerification"].__setitem__("imageID", "docker.io/rancher/rancher-agent@sha256:" + "0" * 64),
+            ):
+                p6_bad = json.loads(orig_p6.decode("utf-8"))
+                mutate(p6_bad)
+                p6_res.write_bytes((json.dumps(p6_bad, indent=2) + "\n").encode("utf-8"))
+                with self.assertRaisesRegex(BindingError, "p6-outcome-failed"):
+                    audit._verify_stage_outcomes(copied, signed_map)
             p6_res.write_bytes(orig_p6)
+
+            # Tampering stage ID on P8 receipt fails unexpected-stage-result even when decisionId/status/window pass
+            p8_stage_bad = json.loads(orig_p8_res.decode("utf-8"))
+            p8_stage_bad["stage"] = "P9"
+            p8_stage_bytes = (json.dumps(p8_stage_bad, indent=2) + "\n").encode("utf-8")
+            p8_res.write_bytes(p8_stage_bytes)
+            p8_stage_sha = hashlib.sha256(p8_stage_bytes).hexdigest()
+            p8_sums.write_text(
+                "\n".join(
+                    f"{p8_stage_sha}  result.json" if ln.endswith("  result.json") else ln
+                    for ln in orig_p8_sums.splitlines()
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(BindingError, "unexpected-stage-result:s428-stage-p8-backup-restore-20261206"):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p8_res.write_bytes(orig_p8_res)
+            p8_sums.write_text(orig_p8_sums, encoding="utf-8")
+
+            # Dropping the Dec 7 network-denial procedure reconciliation row fails closed
+            rev_md = copied / "closeout-evidence-review.md"
+            orig_rev_md = rev_md.read_text(encoding="utf-8")
+            rev_md.write_text(
+                "\n".join(
+                    ln for ln in orig_rev_md.splitlines()
+                    if "7f2a29c21a7426e233b7d3e66db084fc2f59d32305528b8542bd5e105e468b98" not in ln
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                BindingError,
+                "reconciled-checkout-input-untracked:s428-rancher-denial-public-20261207t143656z:procedureSha256",
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            rev_md.write_text(orig_rev_md, encoding="utf-8")
 
             img_rec = copied / "management-image-archive-reconciliation.json"
             orig_img_rec = img_rec.read_bytes()
@@ -542,6 +620,32 @@ class CloseoutAuditTests(unittest.TestCase):
             sample.unlink()
             with self.assertRaisesRegex(BindingError, "missing-checksummed-file"):
                 audit.verify_checksum_ledger(ledger)
+
+            # Symlink target pointing outside ledger directory fails closed
+            outside = td / "outside.json"
+            outside.write_bytes(b'{"ok":true}\n')
+            sub = td / "folder"
+            sub.mkdir()
+            sym_target = sub / "data.json"
+            sym_target.symlink_to(outside)
+            sub_ledger = sub / "SHA256SUMS"
+            sub_ledger.write_text(f"{digest}  data.json\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "symlink-in-checksummed-file"):
+                audit.verify_checksum_ledger(sub_ledger)
+
+            # Symlink intermediate directory fails closed
+            sym_target.unlink()
+            sym_dir = sub / "nested"
+            sym_dir.symlink_to(td)
+            sub_ledger.write_text(f"{digest}  nested/outside.json\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "symlink-in-checksummed-file"):
+                audit.verify_checksum_ledger(sub_ledger)
+
+            # Symlinked SHA256SUMS ledger fails closed
+            sym_ledger = sub / "SHA256SUMS.sym"
+            sym_ledger.symlink_to(sub_ledger)
+            with self.assertRaisesRegex(BindingError, "symlink-in-checksum-ledger"):
+                audit.verify_checksum_ledger(sym_ledger)
 
     def test_markdown_link_checker_detects_broken_and_escaping_links(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:

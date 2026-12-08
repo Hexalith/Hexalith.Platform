@@ -64,6 +64,20 @@ def _parse_utc_timestamp(value: Any, code: str) -> dt.datetime:
     return parsed.astimezone(dt.timezone.utc)
 
 
+def _read_file_bytes(path: pathlib.Path, label: str) -> bytes:
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise AuthorityLineageError(f"unreadable-file:{label}") from exc
+
+
+def _read_sig_text(path: pathlib.Path, label: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise AuthorityLineageError(f"invalid-signature-file:{label}") from exc
+
+
 def _load_json_object(raw_bytes: bytes, label: str) -> dict[str, Any]:
     try:
         obj = json.loads(raw_bytes.decode("utf-8"), object_pairs_hook=_no_duplicates)
@@ -162,24 +176,28 @@ def verify_detached_signature(
         sig_file = td_p / "payload.sig"
         allowed.write_text(f"{principal} {pub_line}\n", encoding="utf-8")
         sig_file.write_text(sig_text, encoding="utf-8")
-        proc = subprocess.run(
-            [
-                "ssh-keygen",
-                "-Y",
-                "verify",
-                "-f",
-                str(allowed),
-                "-I",
-                principal,
-                "-n",
-                namespace,
-                "-s",
-                str(sig_file),
-            ],
-            input=payload_bytes,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        try:
+            proc = subprocess.run(
+                [
+                    "ssh-keygen",
+                    "-Y",
+                    "verify",
+                    "-f",
+                    str(allowed),
+                    "-I",
+                    principal,
+                    "-n",
+                    namespace,
+                    "-s",
+                    str(sig_file),
+                ],
+                input=payload_bytes,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise AuthorityLineageError("signature-verification-tool-error") from exc
         if proc.returncode != 0:
             raise AuthorityLineageError("signature-verification-failed")
     return fp
@@ -219,10 +237,10 @@ def verify_and_reconcile_ledger(
         sig_path = ev_path.with_suffix(".json.sig")
         if not sig_path.is_file():
             raise AuthorityLineageError(f"missing-signature:{ev_path.name}")
-        raw_bytes = ev_path.read_bytes()
+        raw_bytes = _read_file_bytes(ev_path, ev_path.name)
         verify_detached_signature(
             raw_bytes,
-            sig_path.read_text(encoding="utf-8"),
+            _read_sig_text(sig_path, sig_path.name),
             principal=principal,
             pinned_fp=pinned_fp,
             namespace=namespace,
@@ -335,10 +353,10 @@ def verify_and_reconcile_ledger(
     head_sig_path = ledger_dir / "head.json.sig"
     if not head_path.is_file() or not head_sig_path.is_file():
         raise AuthorityLineageError("missing-signed-head")
-    head_bytes = head_path.read_bytes()
+    head_bytes = _read_file_bytes(head_path, head_path.name)
     verify_detached_signature(
         head_bytes,
-        head_sig_path.read_text(encoding="utf-8"),
+        _read_sig_text(head_sig_path, head_sig_path.name),
         principal=principal,
         pinned_fp=pinned_fp,
         namespace=namespace,

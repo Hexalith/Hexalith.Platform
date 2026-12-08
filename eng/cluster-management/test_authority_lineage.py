@@ -538,6 +538,53 @@ class AuthorityLineageTests(unittest.TestCase):
             with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-sshsig-keytype"):
                 al._extract_sshsig_pubkey(armored)
 
+    def test_refuses_non_utf8_signature_and_subprocess_tool_errors_as_lineage_error(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as td_s:
+            td = pathlib.Path(td_s)
+            key, fp = _gen_test_key(td)
+            ldir, head_sha = _build_valid_ledger(td / "bad-ev-sig", key)
+            (ldir / "seq-0001.json.sig").write_bytes(b"\xff\xfe\x00invalid")
+            with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-signature-file:seq-0001.json.sig"):
+                al.verify_and_reconcile_ledger(
+                    ldir,
+                    expected_offsite_head_sha256=head_sha,
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            ldir2, head_sha2 = _build_valid_ledger(td / "bad-head-sig", key)
+            (ldir2 / "head.json.sig").write_bytes(b"\xff\xfe\x00invalid")
+            with self.assertRaisesRegex(al.AuthorityLineageError, "invalid-signature-file:head.json.sig"):
+                al.verify_and_reconcile_ledger(
+                    ldir2,
+                    expected_offsite_head_sha256=head_sha2,
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
+
+            ldir3, _ = _build_valid_ledger(td / "tool-err", key)
+            sig_text = (ldir3 / "seq-0001.json.sig").read_text(encoding="utf-8")
+            raw = (ldir3 / "seq-0001.json").read_bytes()
+            real_run = al.subprocess.run
+
+            def fail_verify(cmd, *args, **kwargs):
+                if "-Y" in cmd:
+                    raise FileNotFoundError("no ssh-keygen")
+                return real_run(cmd, *args, **kwargs)
+
+            with mock.patch.object(al.subprocess, "run", side_effect=fail_verify):
+                with self.assertRaisesRegex(al.AuthorityLineageError, "signature-verification-tool-error"):
+                    al.verify_detached_signature(
+                        raw,
+                        sig_text,
+                        principal="test@example.com",
+                        pinned_fp=fp,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

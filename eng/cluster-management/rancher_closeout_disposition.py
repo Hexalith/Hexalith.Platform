@@ -145,13 +145,18 @@ def load_committed_scan_findings(p4_result_path: Path = P4_RESULT) -> dict[str, 
         key = row.get("key")
         require(key in P4_KEY_TO_REPO, f"unexpected-p4-scan-key:{key}")
         repo = P4_KEY_TO_REPO[key]
+        require(repo not in findings_by_repo, f"duplicate-p4-scan-key:{key}")
         counts = row.get("severityCounts")
         require(isinstance(counts, dict), f"missing-p4-severity-counts:{key}")
-        normalized = {sev: counts[sev.upper()] for sev in REQUIRED_SEVERITIES}
-        for sev, val in normalized.items():
+        normalized: dict[str, int] = {}
+        for sev in REQUIRED_SEVERITIES:
+            require(sev.upper() in counts, f"missing-p4-severity-count:{key}:{sev}")
+            val = counts[sev.upper()]
             require(isinstance(val, int) and not isinstance(val, bool) and val >= 0,
                     f"invalid-p4-severity-count:{key}:{sev}")
+            normalized[sev] = val
         findings_by_repo[repo] = normalized
+    require(len(findings_by_repo) == len(P4_KEY_TO_REPO), "incomplete-p4-scan-cohort")
     findings_by_repo["rancher/cluster-api-controller"] = dict(CAPI_EXPECTED_FINDINGS)
     return findings_by_repo
 
@@ -475,14 +480,19 @@ def validate_disposition(
     require_nonempty_text(p2.get("rationale"), "p2-rationale-required")
     p2_contemp_dec = p2.get("contemporaneousDecisionSha256")
     p2_sig = p2.get("contemporaneousSignatureSha256")
-    p2_noncovering = committed_noncovering | frozenset({
+    p8_exec_runner_sha = file_sha256(p8_runner_path)
+    shared_noncovering = committed_noncovering | frozenset({
         RECONSTRUCTED_EARLIER_P2_DECISION_SHA256,
+        P8_DECISION_BOUND_RUNNER_SHA256,
+        p8_exec_runner_sha,
+        procedure_sha,
+        rec_sha,
+    })
+    p2_noncovering = shared_noncovering | frozenset({
         p2_decision_sha,
         p2_decision_sig_sha,
         p2_launch_sha,
         p2_final_sha,
-        procedure_sha,
-        rec_sha,
     })
     if p2_disp == "recovered-contemporaneous-signature":
         require(
@@ -514,7 +524,6 @@ def validate_disposition(
     p8_decision_sha = file_sha256(p8_dir / "decision.json")
     p8_decision_sig_sha = file_sha256(p8_dir / "decision.json.sig")
     p8_result_sha = file_sha256(p8_dir / "result.json")
-    p8_exec_runner_sha = file_sha256(p8_runner_path)
     require(p8.get("p8DecisionSha256") == p8_decision_sha,
             "p8-decision-digest-mismatch")
     require(p8.get("p8ResultSha256") == p8_result_sha,
@@ -538,14 +547,10 @@ def validate_disposition(
     require_nonempty_text(p8.get("rationale"), "p8-rationale-required")
     p8_amend = p8.get("signedAmendmentSha256")
     p8_amend_sig = p8.get("signedAmendmentSignatureSha256")
-    p8_noncovering = committed_noncovering | frozenset({
+    p8_noncovering = shared_noncovering | frozenset({
         p8_decision_sha,
         p8_decision_sig_sha,
         p8_result_sha,
-        P8_DECISION_BOUND_RUNNER_SHA256,
-        p8_exec_runner_sha,
-        procedure_sha,
-        rec_sha,
     })
     if p8_disp == "recovered-signed-amendment":
         require(
@@ -565,7 +570,7 @@ def validate_disposition(
         require(p8_amend is None, "p8-unexpected-signed-amendment")
         require(p8_amend_sig is None, "p8-unexpected-signed-amendment-signature")
 
-    noncovering_ac10 = _known_noncovering_ac10_digests(
+    noncovering_ac10 = shared_noncovering | _known_noncovering_ac10_digests(
         p4_result_path=p4_result_path,
         procedure_path=procedure_path,
         reconciliation_path=reconciliation_path,

@@ -329,6 +329,11 @@ def main(argv=None):
         origin, contexts = ssl_contexts(packet)
         dest = Path(custody["newDestination"])
         check_private(dest.parent, directory=True)
+        repo_root = HERE.parents[1]
+        require(
+            not dest.parent.is_relative_to(repo_root) and not dest.resolve().is_relative_to(repo_root),
+            "destination-must-stay-outside-checkout",
+        )
         require(not dest.exists() and not dest.is_symlink(), "attempt-destination-already-used")
         with tempfile.TemporaryDirectory(prefix="s428-custody-") as directory:
             store(Path(directory) / "synthetic.age", b"4.28 synthetic evidence check", custody)

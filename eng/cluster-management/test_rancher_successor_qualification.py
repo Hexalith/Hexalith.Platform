@@ -35,6 +35,8 @@ HEX_4 = "4" * 64
 HEX_5 = "5" * 64
 HEX_6 = "6" * 64
 HEX_7 = "7" * 64
+HEX_8 = "8" * 64
+HEX_9 = "9" * 64
 
 
 def completed_restore(
@@ -45,7 +47,7 @@ def completed_restore(
     rec = sq.build_restore_template(principal=principal, pinned_fp=pinned_fp)
     rec["attemptId"] = "s428-running-restore-20261208t120000z"
     rec["ac10DispositionSha256"] = HEX_A
-    rec["restoreToolsAndCommandDigestsSha256"] = HEX_B
+    rec["restoreToolsAndCommandDigestsSha256"] = HEX_8
     rec["window"] = {
         "beginUtc": "2026-12-08T12:00:00Z",
         "endUtc": "2026-12-08T16:00:00Z",
@@ -514,6 +516,10 @@ class SuccessorQualificationTests(unittest.TestCase):
         step2["order"] = 2
         step2["k3sVersion"] = "v1.36.8+k3s1"
         step2["rancherVersion"] = "v2.16.1"
+        step2["artifactBundleSha256"] = HEX_1
+        step2["renderedManifestsSha256"] = HEX_2
+        step2["realizedImagesLedgerSha256"] = HEX_3
+        step2["commandAndToolDigestsSha256"] = HEX_4
         two_step["candidateTransitions"] = [step1, step2]
         ok_two = sq.validate_upgrade_plan(two_step)
         self.assertEqual(ok_two["transitionCount"], 2)
@@ -717,6 +723,46 @@ class SuccessorQualificationTests(unittest.TestCase):
         bad_pair["candidateTransitions"][0]["backupCrdChartVersion"] = "111.0.1+up12.0.1"
         with self.assertRaisesRegex(BindingError, "backup-chart-and-crd-version-mismatch:1"):
             sq.validate_upgrade_plan(bad_pair)
+
+        # Backup Operator/CRD upstream app downgrade masked by chart semver increment refused
+        bad_up_down = completed_upgrade()
+        bad_up_down["candidateTransitions"][0]["backupOperatorChartVersion"] = "111.0.1+up11.0.3"
+        bad_up_down["candidateTransitions"][0]["backupCrdChartVersion"] = "111.0.1+up11.0.3"
+        with self.assertRaisesRegex(BindingError, "backup-chart-version-downgrade:1"):
+            sq.validate_upgrade_plan(bad_up_down)
+
+        # Cross-field duplicate digests refused in restore qualification and upgrade plans
+        bad_restore_dup = completed_restore()
+        bad_restore_dup["restoreToolsAndCommandDigestsSha256"] = (
+            bad_restore_dup["phase2BackupVerification"]["rancherAppBackup"]["ciphertextSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "restore-artifact-and-receipt-digests-must-be-distinct"):
+            sq.validate_restore_qualification(bad_restore_dup)
+
+        bad_plan_dup = completed_upgrade()
+        bad_plan_dup["stopAndForwardRecoveryProcedureSha256"] = (
+            bad_plan_dup["preChangeRecoveryPoints"]["rancherAppBackupSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "upgrade-plan-digests-must-be-distinct"):
+            sq.validate_upgrade_plan(bad_plan_dup)
+
+        bad_step_dup = completed_upgrade()
+        bad_step_dup["candidateTransitions"][0]["renderedManifestsSha256"] = (
+            bad_step_dup["candidateTransitions"][0]["artifactBundleSha256"]
+        )
+        with self.assertRaisesRegex(BindingError, "transition-digests-must-be-distinct:1"):
+            sq.validate_upgrade_plan(bad_step_dup)
+
+        bad_cross_step = completed_upgrade()
+        s2 = copy.deepcopy(bad_cross_step["candidateTransitions"][0])
+        s2["order"] = 2
+        s2["rancherVersion"] = "v2.16.2"
+        s2["renderedManifestsSha256"] = HEX_2
+        s2["realizedImagesLedgerSha256"] = HEX_3
+        s2["commandAndToolDigestsSha256"] = HEX_4
+        bad_cross_step["candidateTransitions"].append(s2)
+        with self.assertRaisesRegex(BindingError, "duplicate-transition-artifact-digest:2"):
+            sq.validate_upgrade_plan(bad_cross_step)
 
 
 if __name__ == "__main__":

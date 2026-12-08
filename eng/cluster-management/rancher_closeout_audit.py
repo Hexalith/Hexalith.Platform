@@ -158,7 +158,15 @@ RECONCILED_EVOLVED_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     ("s428-stage-p8-backup-restore-20261206", "authority_lineage_py", "eng/cluster-management/authority_lineage.py"),
 )
 
+# Approval-pinned checkout files (top-level approval fields) with post-approval updates reconciled in closeout-evidence-review.md
+RECONCILED_EVOLVED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
+    ("s428-rancher-denial-public-20261207t143656z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
+    ("s428-rancher-denial-private-20261207t160037z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
+)
+
 UID_RECEIPT_DIRS = (
+    "s428-stage-p1-kubelet-20261206",
+    "s428-stage-p2-vm-20261206",
     "s428-stage-p6-import-20261206",
     "s428-stage-p7a-native-cert-20261206",
     "s428-stage-p7b-legacy-cleanup-20261206",
@@ -188,7 +196,9 @@ def sha256_file(path: Path) -> str:
 
 
 def verify_checksum_ledger(ledger_path: Path) -> dict[str, str]:
+    require(not ledger_path.is_symlink(), f"symlink-in-checksum-ledger:{ledger_path}")
     require(ledger_path.is_file(), f"missing-checksum-ledger:{ledger_path}")
+    base_dir = ledger_path.parent.resolve()
     lines = [ln for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     require(len(lines) > 0, f"empty-checksum-ledger:{ledger_path}")
     entries: dict[str, str] = {}
@@ -196,10 +206,26 @@ def verify_checksum_ledger(ledger_path: Path) -> dict[str, str]:
         m = SHA_ROW_RE.fullmatch(line)
         require(m is not None, f"malformed-checksum-row:{ledger_path.parent.name}")
         expected_hex, rel_name = m.groups()
-        require(rel_name not in entries and ".." not in Path(rel_name).parts,
-                f"invalid-or-duplicate-ledger-entry:{ledger_path.parent.name}:{rel_name}")
-        target = ledger_path.parent / rel_name
+        rel_path = Path(rel_name)
+        require(
+            rel_name not in entries
+            and not rel_path.is_absolute()
+            and ".." not in rel_path.parts,
+            f"invalid-or-duplicate-ledger-entry:{ledger_path.parent.name}:{rel_name}",
+        )
+        cur = ledger_path.parent
+        for part in rel_path.parts:
+            cur = cur / part
+            require(
+                not cur.is_symlink(),
+                f"symlink-in-checksummed-file:{ledger_path.parent.name}/{rel_name}",
+            )
+        target = ledger_path.parent / rel_path
         require(target.is_file(), f"missing-checksummed-file:{ledger_path.parent.name}/{rel_name}")
+        require(
+            target.resolve().is_relative_to(base_dir),
+            f"checksummed-file-escapes-ledger-dir:{ledger_path.parent.name}/{rel_name}",
+        )
         actual = sha256_file(target)
         require(actual == expected_hex,
                 f"checksum-mismatch:{ledger_path.parent.name}/{rel_name}")
@@ -283,6 +309,16 @@ def _load_json(path: Path) -> dict[str, Any]:
 
 
 def _verify_structured_workload_uids(evidence_dir: Path) -> None:
+    p1 = _load_json(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
+    require(
+        p1.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p1-kubelet-20261206",
+    )
+    p2 = _load_json(evidence_dir / "s428-stage-p2-vm-20261206/result.json")
+    require(
+        p2.get("kubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        "workload-uid-mismatch:s428-stage-p2-vm-20261206",
+    )
     p6 = _load_json(evidence_dir / "s428-stage-p6-import-20261206/result.json")
     p6_import = _require_dict(p6.get("rancherImport"), "workload-uid-mismatch:s428-stage-p6-import-20261206")
     p6_pres = _require_dict(p6.get("downstreamPreservation"), "workload-uid-mismatch:s428-stage-p6-import-20261206")
@@ -555,6 +591,93 @@ def _verify_stage_outcomes(
     evidence_dir: Path,
     signed_decisions: dict[str, dict[str, Any]],
 ) -> None:
+    # Stage P1: node1 kubelet reservation and shared-root disk-eviction headroom
+    p1 = _load_json(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
+    p1_headroom = _require_dict(p1.get("preflightHeadroomPct"), "p1-outcome-failed")
+    p1_post = _require_dict(p1.get("postcheck"), "p1-outcome-failed")
+    nodefs_avail = p1_headroom.get("nodefsAvailable")
+    inodes_free = p1_headroom.get("nodefsInodesFree")
+    require(
+        p1.get("hostName") == "node1"
+        and isinstance(nodefs_avail, (int, float))
+        and not isinstance(nodefs_avail, bool)
+        and float(nodefs_avail) >= 15.0
+        and isinstance(inodes_free, (int, float))
+        and not isinstance(inodes_free, bool)
+        and float(inodes_free) >= 5.0
+        and p1_post.get("cpuAllocatableAfter") == "25100m"
+        and p1_post.get("memoryAllocatableAfter") == "100391007951"
+        and p1_post.get("nodeReady") is True
+        and p1_post.get("pressureFree") is True
+        and type(p1_post.get("boundPvcCount")) is int
+        and p1_post.get("boundPvcCount") == 28,
+        "p1-outcome-failed",
+    )
+
+    # Stage P2: isolated KVM guest, nftables firewall, private DNS, SSH key-only & egress denial
+    p2 = _load_json(evidence_dir / "s428-stage-p2-vm-20261206/result.json")
+    p2_k8s = _require_dict(p2.get("kubernetesHealth"), "p2-outcome-failed")
+    p2_virt = _require_dict(p2.get("hostVirtualization"), "p2-outcome-failed")
+    p2_conn = _require_dict(p2.get("connectivityAndDenial"), "p2-outcome-failed")
+    require(
+        p2.get("hostName") == "node1"
+        and p2_k8s.get("nodeReady") is True
+        and p2_k8s.get("pressureFree") is True
+        and p2_k8s.get("allocatableCpu") == "25100m"
+        and p2_k8s.get("allocatableMemoryBytes") == "100391007951"
+        and type(p2_k8s.get("boundPvcCount")) is int
+        and p2_k8s.get("boundPvcCount") == 28
+        and p2_virt.get("domState") == "running"
+        and p2_virt.get("netActive") == "yes"
+        and p2_virt.get("netAutostart") == "yes"
+        and p2_virt.get("nftTableLoaded") is True
+        and p2_virt.get("diskFormat") == "qcow2"
+        and p2_virt.get("unauthBridgeIpSshBlocked") is True
+        and p2_virt.get("authLanIpSshBannerSeen") is True
+        and p2_conn.get("directPrivateKeySsh") == "passed"
+        and p2_conn.get("passwordSshRefused") == "passed"
+        and p2_conn.get("internetEgressDenied") == "passed"
+        and p2_conn.get("guestHostname") == "rancher-mgmt"
+        and p2_conn.get("guestOsPrettyName") == "Ubuntu 24.04.5 LTS"
+        and p2_conn.get("internalDnsFqdnStatus") == "resolved-matches-guest",
+        "p2-outcome-failed",
+    )
+
+    # Stage P4: airgap K3s/Rancher/Backup install bound to signed target versions and TLS digests
+    p4 = _load_json(evidence_dir / "s428-stage-p4-install-20261206/result.json")
+    p4_dec = signed_decisions["s428-stage-p4-install-20261206"]
+    p4_target = _require_dict(p4_dec.get("target"), "p4-outcome-failed")
+    p4_prereqs = _require_dict(p4_dec.get("prerequisitesSha256"), "p4-outcome-failed")
+    p4_imgs = p4.get("internalSystemImagesVerifiedAndScanned")
+    require(
+        p4.get("vmName") == p4_target.get("vmName")
+        and p4.get("fqdn") == p4_target.get("fqdn")
+        and p4.get("k3sVersion") == p4_target.get("k3sVersion")
+        and p4.get("rancherVersion") == p4_target.get("rancherVersion")
+        and p4.get("backupOperatorChart") == p4_target.get("backupOperatorChart")
+        and p4.get("backupOperatorPullPolicy") == "IfNotPresent"
+        and p4.get("helmVersion") == p4_target.get("helmVersion")
+        and p4.get("privateCaCrtSha256") == p4_prereqs.get("private_ca_crt")
+        and p4.get("serverTlsCrtSha256") == p4_prereqs.get("server_tls_crt")
+        and p4.get("httpsPingWithPrivateCa") == "pong"
+        and p4.get("independentNativeK3sApiVerified") is True
+        and p4.get("downstreamWorkloadClusterUntouched") is True
+        and type(p4.get("downstreamBoundPvcCount")) is int
+        and p4.get("downstreamBoundPvcCount") == 28
+        and isinstance(p4_imgs, list)
+        and len(p4_imgs) == 5
+        and all(
+            isinstance(row, dict)
+            and isinstance(row.get("severityCounts"), dict)
+            and type(row["severityCounts"].get("CRITICAL")) is int
+            and row["severityCounts"].get("CRITICAL") == 0
+            and type(row["severityCounts"].get("HIGH")) is int
+            and row["severityCounts"].get("HIGH") == 0
+            for row in p4_imgs
+        ),
+        "p4-outcome-failed",
+    )
+
     # Stage P5: restricted Keycloak MFA, local auth hidden/disabled, token revocation, sole-admin, outage drill
     p5 = _load_json(evidence_dir / "s428-stage-p5-auth-20261206/result.json")
     p5_loc = _require_dict(p5.get("localSignInAndRevocation"), "p5-outcome-failed")
@@ -612,10 +735,13 @@ def _verify_stage_outcomes(
 
     # Stage P6: generic import active, continuousDelivery disabled, agent verified, preservation projections
     p6 = _load_json(evidence_dir / "s428-stage-p6-import-20261206/result.json")
+    p6_dec = signed_decisions["s428-stage-p6-import-20261206"]
     p6_prereqs = _require_dict(
-        signed_decisions["s428-stage-p6-import-20261206"].get("prerequisitesSha256"),
+        p6_dec.get("prerequisitesSha256"),
         "p6-outcome-failed",
     )
+    p6_target = _require_dict(p6_dec.get("target"), "p6-outcome-failed")
+    p6_agent_idx = p6_target.get("rancherAgentApprovedIndexDigest")
     p6_imp = _require_dict(p6.get("rancherImport"), "p6-outcome-failed")
     p6_agent = _require_dict(p6.get("agentVerification"), "p6-outcome-failed")
     p6_pres = _require_dict(p6.get("downstreamPreservation"), "p6-outcome-failed")
@@ -636,8 +762,13 @@ def _verify_stage_outcomes(
         and isinstance(p6_crtbs, list)
         and len(p6_crtbs) == 1
         and isinstance(p6_crtbs[0], dict)
+        and p6_crtbs[0].get("userId") == "u-bfz73pp7eg"
         and p6_crtbs[0].get("roleTemplateId") == "cluster-owner"
         and p6_crtbs[0].get("groupPrincipalId") is None
+        and isinstance(p6_agent_idx, str)
+        and p6_agent_idx.startswith("sha256:")
+        and isinstance(p6_agent.get("imageID"), str)
+        and p6_agent["imageID"].endswith(f"@{p6_agent_idx}")
         and p6_agent.get("matchesStageP3Ac10Digest") is True
         and p6_agent.get("ready") is True
         and p6_pres.get("nodeReady") is True
@@ -1005,14 +1136,31 @@ def verify_428_signatures_and_ledgers(
         )
         require(reconciled_row, f"reconciled-checkout-input-untracked:{folder}:{key}")
 
-    # Verify P1-P8 execution receipts have status == "passed", matching decisionId, and timestamp within signed window
+    for folder, key, rel_path in RECONCILED_EVOLVED_APPROVAL_CHECKOUT_FILES:
+        approval_sha = signed_decisions[folder].get(key)
+        require(isinstance(approval_sha, str) and bool(approval_sha), f"missing-approval-digest:{folder}:{key}")
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-reconciled-checkout-input:{folder}:{key}")
+        checkout_sha = sha256_file(target)
+        reconciled_row = any(
+            line.lstrip().startswith("|")
+            and f"`{approval_sha}`" in line
+            and f"`{checkout_sha}`" in line
+            for line in review_lines
+        )
+        require(reconciled_row, f"reconciled-checkout-input-untracked:{folder}:{key}")
+
+    # Verify P1-P8 execution receipts have status == "passed", matching decisionId/stage/story, and timestamp within signed window
     for folder in STAGE_RESULT_FOLDERS:
         rec = _load_json(evidence_dir / folder / "result.json")
+        dec = signed_decisions[folder]
         require(
-            rec.get("status") == "passed" and rec.get("decisionId") == folder,
+            rec.get("status") == "passed"
+            and rec.get("decisionId") == folder
+            and rec.get("story") == "4.28"
+            and rec.get("stage") == dec.get("stage"),
             f"unexpected-stage-result:{folder}",
         )
-        dec = signed_decisions[folder]
         win_start = _parse_utc(dec.get("windowStartUtc"), f"invalid-decision-window-start:{folder}")
         win_end = _parse_utc(dec.get("windowEndUtc"), f"invalid-decision-window-end:{folder}")
         raw_ts = rec.get("completedAtUtc") or rec.get("verifiedAtUtc") or rec.get("executedAtUtc")
