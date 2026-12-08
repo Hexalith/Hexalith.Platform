@@ -585,6 +585,19 @@ class AuthorityLineageTests(unittest.TestCase):
                         pinned_fp=fp,
                     )
 
+            seen_timeouts: list[object] = []
+
+            def timeout_fingerprint(cmd, *args, **kwargs):
+                if "-lf" in cmd:
+                    seen_timeouts.append(kwargs.get("timeout"))
+                    raise subprocess.TimeoutExpired(cmd=cmd, timeout=kwargs.get("timeout", 30))
+                return real_run(cmd, *args, **kwargs)
+
+            with mock.patch.object(al.subprocess, "run", side_effect=timeout_fingerprint):
+                with self.assertRaisesRegex(al.AuthorityLineageError, "ssh-keygen-unavailable"):
+                    al._extract_sshsig_pubkey(sig_text)
+            self.assertEqual(seen_timeouts, [30])
+
 
 if __name__ == "__main__":
     unittest.main()

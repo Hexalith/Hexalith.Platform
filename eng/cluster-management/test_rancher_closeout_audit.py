@@ -601,6 +601,62 @@ class CloseoutAuditTests(unittest.TestCase):
                 audit.verify_428_signatures_and_ledgers(copied)
             img_rec.write_bytes(orig_img_rec)
 
+            # Tampered native closeout preservation / read-only posture fails closed
+            nc_path = copied / "s428-native-closeout-20261206t212549z/result.json"
+            nc_sums = copied / "s428-native-closeout-20261206t212549z/SHA256SUMS"
+            orig_nc_bytes = nc_path.read_bytes()
+            orig_nc_sums = nc_sums.read_text(encoding="utf-8")
+            for mut_fn, err in (
+                (lambda d: d["requests"].__setitem__("mutations", 1), "credited-native-closeout-failed"),
+                (lambda d: d["storage"].__setitem__("boundClaims", 27), "credited-native-closeout-failed"),
+                (lambda d: d["nativeAccess"].__setitem__("anonymousHttp", 200), "credited-native-closeout-failed"),
+                (lambda d: d["p6Additions"].__setitem__("changedPreExistingPodTemplatesAnnotationOnly", False), "credited-native-closeout-failed"),
+                (lambda d: d["namespaceAndWorkloadDiff"]["namespaces"].__setitem__("removed", 1), "credited-native-closeout-diff-failed:namespaces"),
+                (lambda d: d["namespaceAndWorkloadDiff"]["apiServices"].__setitem__("added", 7), "credited-native-closeout-diff-failed:apiServices"),
+            ):
+                nc_mut = json.loads(orig_nc_bytes.decode("utf-8"))
+                mut_fn(nc_mut)
+                nc_mut_bytes = (json.dumps(nc_mut, indent=2) + "\n").encode("utf-8")
+                nc_path.write_bytes(nc_mut_bytes)
+                nc_mut_sha = hashlib.sha256(nc_mut_bytes).hexdigest()
+                nc_sums.write_text(
+                    "\n".join(
+                        f"{nc_mut_sha}  result.json" if ln.endswith("  result.json") else ln
+                        for ln in orig_nc_sums.splitlines()
+                    ) + "\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(BindingError, err):
+                    audit.verify_428_signatures_and_ledgers(copied)
+            nc_path.write_bytes(orig_nc_bytes)
+            nc_sums.write_text(orig_nc_sums, encoding="utf-8")
+
+            # Tampered immutable capture-bound checkout file fails closed
+            fake_repo = Path(td_str) / "fake-repo"
+            shutil.copytree(audit.HERE, fake_repo / "eng/cluster-management")
+            cap_py = fake_repo / "eng/cluster-management/rancher_management_capture.py"
+            cap_py.write_bytes(cap_py.read_bytes() + b"\n# drift\n")
+            with self.assertRaisesRegex(
+                BindingError,
+                "pinned-checkout-input-digest-mismatch:s428-management-inventory-20261206t234610z:entrypointSha256",
+            ):
+                audit.verify_428_signatures_and_ledgers(copied, repo_root=fake_repo)
+
+            # Untracked evolved capture procedure in closeout-evidence-review.md fails closed
+            rev_md.write_text(
+                "\n".join(
+                    ln for ln in orig_rev_md.splitlines()
+                    if "3a5fd22ba0928973bbc1590b0228728d0cd7f717579be9e0553994ff5e04f5b0" not in ln
+                ) + "\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(
+                BindingError,
+                "reconciled-checkout-input-untracked:s428-native-closeout-20261206t212549z:procedureSha256",
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            rev_md.write_text(orig_rev_md, encoding="utf-8")
+
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)

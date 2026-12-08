@@ -522,6 +522,18 @@ class CloseoutDispositionTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "duplicate-p4-scan-key"):
                 disp.load_committed_scan_findings(dup_p4)
 
+    def test_refuses_decided_at_before_management_inventory_capture(self) -> None:
+        # After Stage P8 (2026-12-06T17:22:31Z) but before bound management-inventory capture (2026-12-07T01:03:38.077976Z)
+        early = completed_disposition()
+        early["decidedAtUtc"] = "2026-12-06T20:00:00Z"
+        with self.assertRaisesRegex(BindingError, "decided-at-before-historical-execution"):
+            disp.validate_disposition(early)
+
+        just_after = completed_disposition()
+        just_after["decidedAtUtc"] = "2026-12-07T01:03:39Z"
+        summary = disp.validate_disposition(just_after)
+        self.assertEqual(summary["status"], "valid-disposition-schema-and-bindings")
+
 
 if __name__ == "__main__":
     unittest.main()

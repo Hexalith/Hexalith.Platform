@@ -164,6 +164,20 @@ RECONCILED_EVOLVED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     ("s428-rancher-denial-private-20261207t160037z", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
 )
 
+# Credited unsigned capture-receipt checkout files that must stay byte-identical to their bound digests
+IMMUTABLE_PINNED_CAPTURE_CHECKOUT_FILES: tuple[tuple[str, str | None, str, str], ...] = (
+    ("s428-management-identity-20261206t230524z", None, "procedureSha256", "eng/cluster-management/rancher_management_identity.py"),
+    ("s428-management-inventory-20261206t234610z", "bindings", "procedureSha256", "eng/cluster-management/RANCHER-MANAGEMENT-INVENTORY-ATTEMPT.md"),
+    ("s428-management-inventory-20261206t234610z", "bindings", "entrypointSha256", "eng/cluster-management/rancher_management_capture.py"),
+    ("s428-rancher-anonymous-20261207t014019z", "bindings", "entrypointSha256", "eng/cluster-management/rancher_anonymous_access_capture.py"),
+)
+
+# Credited unsigned capture-receipt checkout files with post-capture updates reconciled in closeout-evidence-review.md
+RECONCILED_EVOLVED_CAPTURE_CHECKOUT_FILES: tuple[tuple[str, str | None, str, str], ...] = (
+    ("s428-native-closeout-20261206t212549z", "bindings", "procedureSha256", "eng/cluster-management/RANCHER-CLOSEOUT-ATTEMPT.md"),
+    ("s428-rancher-anonymous-20261207t014019z", "bindings", "procedureSha256", "eng/cluster-management/RANCHER-ACCESS-CLOSEOUT-ATTEMPT.md"),
+)
+
 UID_RECEIPT_DIRS = (
     "s428-stage-p1-kubelet-20261206",
     "s428-stage-p2-vm-20261206",
@@ -475,6 +489,87 @@ def _verify_dec7_outcomes(access_dir: str, rec: dict[str, Any]) -> None:
 
 
 def _verify_credited_offline_evidence(evidence_dir: Path) -> None:
+    # 0. Signed native workload closeout preservation and read-only posture
+    nc = _load_json(evidence_dir / "s428-native-closeout-20261206t212549z/result.json")
+    nc_req = _require_dict(nc.get("requests"), "credited-native-closeout-failed")
+    nc_sto = _require_dict(nc.get("storage"), "credited-native-closeout-failed")
+    nc_acc = _require_dict(nc.get("nativeAccess"), "credited-native-closeout-failed")
+    nc_diff = _require_dict(nc.get("namespaceAndWorkloadDiff"), "credited-native-closeout-failed")
+    nc_p6 = _require_dict(nc.get("p6Additions"), "credited-native-closeout-failed")
+    nc_ready = _require_dict(nc.get("workloadReadiness"), "credited-native-closeout-failed")
+    nc_unready = _require_dict(nc_ready.get("unreadyControllers"), "credited-native-closeout-failed")
+    require(
+        nc.get("attemptId") == "s428-native-closeout-20261206t212549z"
+        and nc.get("story") == "4.28"
+        and nc.get("status") == "captured-with-open-findings"
+        and type(nc_req.get("mutations")) is int
+        and nc_req.get("mutations") == 0
+        and type(nc_req.get("sshConnections")) is int
+        and nc_req.get("sshConnections") == 0
+        and type(nc_sto.get("boundClaims")) is int
+        and nc_sto.get("boundClaims") == 28
+        and nc_sto.get("erasedRunnerStorageAbsent") is True
+        and nc_sto.get("hop2StorageDigestReproduced") is True
+        and nc_sto.get("reconstructedHop2Digest") == HOP2_PVC_DIGEST
+        and type(nc_acc.get("anonymousHttp")) is int
+        and nc_acc.get("anonymousHttp") == 403
+        and nc_acc.get("historicalLegacyClusterAdminBindingAbsent") is True
+        and nc_acc.get("namedBindingMatchesP7A") is True
+        and nc_acc.get("namedBindingOnlyDirectReferenceInObservedRbac") is True
+        and nc_acc.get("readySchedulableWithoutPressure") is True
+        and nc_acc.get("verifiedClusterUid") == WORKLOAD_KUBE_SYSTEM_UID
+        and nc_p6.get("changedPreExistingPodTemplatesAnnotationOnly") is True
+        and nc_p6.get("crdAndWebhookAdditionNamesMatchP6") is True
+        and nc_p6.get("namespaceAdditionsRecordedByP6Found") is True
+        and type(nc_unready.get("daemonSets")) is int
+        and nc_unready.get("daemonSets") == 0
+        and type(nc_unready.get("deployments")) is int
+        and nc_unready.get("deployments") == 0
+        and type(nc_unready.get("statefulSets")) is int
+        and nc_unready.get("statefulSets") == 0,
+        "credited-native-closeout-failed",
+    )
+    for diff_key in (
+        "namespaces",
+        "kubernetesNetworkPolicies",
+        "calicoNetworkPolicies",
+        "calicoGlobalPolicies",
+        "calicoTiers",
+        "persistentVolumeClaims",
+        "persistentVolumes",
+        "storageClasses",
+        "statefulSets",
+        "cronJobs",
+        "apiServices",
+        "customResourceDefinitions",
+        "mutatingWebhooks",
+        "validatingWebhooks",
+    ):
+        row = _require_dict(nc_diff.get(diff_key), f"credited-native-closeout-diff-failed:{diff_key}")
+        require(
+            type(row.get("changed")) is int
+            and row.get("changed") == 0
+            and type(row.get("removed")) is int
+            and row.get("removed") == 0
+            and type(row.get("replaced")) is int
+            and row.get("replaced") == 0,
+            f"credited-native-closeout-diff-failed:{diff_key}",
+        )
+    for diff_key in ("daemonSets", "deployments"):
+        row = _require_dict(nc_diff.get(diff_key), f"credited-native-closeout-diff-failed:{diff_key}")
+        require(
+            type(row.get("removed")) is int
+            and row.get("removed") == 0
+            and type(row.get("replaced")) is int
+            and row.get("replaced") == 0,
+            f"credited-native-closeout-diff-failed:{diff_key}",
+        )
+    api_svcs = _require_dict(nc_diff.get("apiServices"), "credited-native-closeout-diff-failed:apiServices")
+    require(
+        type(api_svcs.get("added")) is int and api_svcs.get("added") == 8,
+        "credited-native-closeout-diff-failed:apiServices",
+    )
+
     # 1. Allowlisted anonymous 401/403 refusal
     anon = _load_json(evidence_dir / "s428-rancher-anonymous-20261207t014019z/result.json")
     require(
@@ -1145,6 +1240,34 @@ def verify_428_signatures_and_ledgers(
         reconciled_row = any(
             line.lstrip().startswith("|")
             and f"`{approval_sha}`" in line
+            and f"`{checkout_sha}`" in line
+            for line in review_lines
+        )
+        require(reconciled_row, f"reconciled-checkout-input-untracked:{folder}:{key}")
+
+    for folder, section, key, rel_path in IMMUTABLE_PINNED_CAPTURE_CHECKOUT_FILES:
+        cap_doc = _load_json(evidence_dir / folder / "result.json")
+        holder = _require_dict(cap_doc.get(section), f"missing-capture-section:{folder}:{section}") if section else cap_doc
+        bound_sha = holder.get(key)
+        require(isinstance(bound_sha, str) and bool(bound_sha), f"missing-capture-digest:{folder}:{key}")
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-pinned-checkout-input:{folder}:{key}")
+        require(
+            sha256_file(target) == bound_sha,
+            f"pinned-checkout-input-digest-mismatch:{folder}:{key}",
+        )
+
+    for folder, section, key, rel_path in RECONCILED_EVOLVED_CAPTURE_CHECKOUT_FILES:
+        cap_doc = _load_json(evidence_dir / folder / "result.json")
+        holder = _require_dict(cap_doc.get(section), f"missing-capture-section:{folder}:{section}") if section else cap_doc
+        bound_sha = holder.get(key)
+        require(isinstance(bound_sha, str) and bool(bound_sha), f"missing-capture-digest:{folder}:{key}")
+        target = repo_root / rel_path
+        require(target.is_file(), f"missing-reconciled-checkout-input:{folder}:{key}")
+        checkout_sha = sha256_file(target)
+        reconciled_row = any(
+            line.lstrip().startswith("|")
+            and f"`{bound_sha}`" in line
             and f"`{checkout_sha}`" in line
             for line in review_lines
         )
