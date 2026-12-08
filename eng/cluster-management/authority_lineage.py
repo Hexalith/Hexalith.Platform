@@ -389,11 +389,13 @@ def verify_and_reconcile_ledger(
         and parsed_head_ts != parsed_recorded_ts
     ):
         raise AuthorityLineageError("conflicting-head-timestamps")
-    head_ts: str | None = None
-    if raw_head_ts is not None:
-        head_ts = raw_head_ts.strip()
-    elif raw_recorded_ts is not None:
-        head_ts = raw_recorded_ts.strip()
+    if parsed_head_ts is None and parsed_recorded_ts is None:
+        raise AuthorityLineageError("missing-head-timestamp")
+    head_ts: str = (
+        raw_head_ts.strip()
+        if raw_head_ts is not None
+        else raw_recorded_ts.strip()
+    )
 
     actual_head_sha = hashlib.sha256(head_bytes).hexdigest()
     if actual_head_sha != expected_offsite_head_sha256:

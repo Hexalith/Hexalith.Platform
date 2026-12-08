@@ -699,6 +699,8 @@ def validate_restore_qualification(
     phase_receipts = (p1_receipt, p2_receipt, nat_receipt, app_receipt, p4_receipt, p5_receipt)
     require(len(set(phase_receipts)) == len(phase_receipts), "phase-receipts-must-be-distinct")
     all_restore_digests = (
+        expected_baseline["p3ArtifactLedgerSha256"],
+        expected_baseline["p4BundleManifestSha256"],
         proc_sha,
         runbook_sha,
         ac10_disp_sha,
@@ -728,7 +730,9 @@ def validate_restore_qualification(
 
     releases = payload.get("releases")
     require(isinstance(releases, dict), "missing-releases-block")
-    for gate in ("restoredManagerReconnection", "story428Acceptance", "staging414", "g1"):
+    expected_restore_gates = {"restoredManagerReconnection", "story428Acceptance", "staging414", "g1"}
+    require(set(releases.keys()) == expected_restore_gates, "unexpected-releases-keys")
+    for gate in expected_restore_gates:
         require(releases.get(gate) is False, f"restore-qualification-cannot-release:{gate}")
 
     return {
@@ -846,13 +850,22 @@ def validate_upgrade_plan(
     app_rec_sha = require_hex64(rec_pts.get("rancherAppBackupSha256"), "invalid-pre-change-app-backup-sha256")
     k3s_rec_sha = require_hex64(rec_pts.get("nativeK3sBackupSha256"), "invalid-pre-change-k3s-backup-sha256")
     require(app_rec_sha != k3s_rec_sha, "pre-change-recovery-points-must-be-distinct")
-    plan_level_digests = (proc_sha, runbook_sha, stop_proc_sha, app_rec_sha, k3s_rec_sha)
+    plan_level_digests = (
+        baseline["p3ArtifactLedgerSha256"],
+        baseline["p4BundleManifestSha256"],
+        proc_sha,
+        runbook_sha,
+        stop_proc_sha,
+        app_rec_sha,
+        k3s_rec_sha,
+    )
     require(
         len(set(plan_level_digests)) == len(plan_level_digests),
         "upgrade-plan-digests-must-be-distinct",
     )
     plan_level_digest_set = set(plan_level_digests)
     seen_transition_artifacts: set[str] = set()
+    seen_transition_cmds: set[str] = set()
 
     transitions = payload.get("candidateTransitions")
     require(isinstance(transitions, list) and len(transitions) >= 1,
@@ -932,10 +945,13 @@ def validate_upgrade_plan(
         )
         step_unique_artifacts = (art_sha, rend_sha, img_sha)
         require(
-            not (set(step_unique_artifacts) & seen_transition_artifacts),
+            not (set(step_unique_artifacts) & seen_transition_artifacts)
+            and cmd_sha not in seen_transition_artifacts
+            and not (set(step_unique_artifacts) & seen_transition_cmds),
             f"duplicate-transition-artifact-digest:{idx}",
         )
         seen_transition_artifacts.update(step_unique_artifacts)
+        seen_transition_cmds.add(cmd_sha)
 
         host_ts = parse_utc(step.get("hostingSupportVerifiedAtUtc"), f"hosting-support-time-invalid:{idx}")
         imp_ts = parse_utc(step.get("downstreamImportSupportVerifiedAtUtc"),
@@ -962,7 +978,9 @@ def validate_upgrade_plan(
 
     releases = payload.get("releases")
     require(isinstance(releases, dict), "missing-releases-block")
-    for gate in ("liveUpgradeWindow", "story428Acceptance", "staging414", "g1"):
+    expected_upgrade_gates = {"liveUpgradeWindow", "story428Acceptance", "staging414", "g1"}
+    require(set(releases.keys()) == expected_upgrade_gates, "unexpected-releases-keys")
+    for gate in expected_upgrade_gates:
         require(releases.get(gate) is False, f"upgrade-plan-cannot-release:{gate}")
 
     return {

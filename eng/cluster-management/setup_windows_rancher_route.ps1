@@ -12,26 +12,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "[1/3] Configuring persistent route $Subnet/$Mask via $Gateway..."
-$prevErrorAction = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-try {
-    route delete $Subnet 2>$null | Out-Null
-} finally {
-    $ErrorActionPreference = $prevErrorAction
-}
-route -p add $Subnet mask $Mask $Gateway
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to add persistent route $Subnet/$Mask via $Gateway"
-}
-
-Write-Host "[2/3] Ensuring $GuestIp $Fqdn is present in Windows hosts..."
-$hostsPath = "$env:SystemRoot\System32\drivers\etc\hosts"
-$content = Get-Content -Path $hostsPath -ErrorAction Stop
-$filtered = @($content | Where-Object { $_ -notmatch "(?i)\b$([regex]::Escape($Fqdn))\b" })
-$filtered += "$GuestIp`t$Fqdn"
-Set-Content -Path $hostsPath -Value $filtered -Encoding ASCII
-
+$verifiedCaCert = $null
 if ($CaCertPath) {
     if (-not (Test-Path -LiteralPath $CaCertPath -PathType Leaf)) {
         throw "Refusing to continue: CA certificate file not found at '$CaCertPath'"
@@ -52,11 +33,35 @@ if ($CaCertPath) {
     if ($actualDerSha256 -ne $ExpectedCaDerSha256.ToLowerInvariant()) {
         throw "Refusing to import CA certificate: DER SHA-256 mismatch ($actualDerSha256 != $ExpectedCaDerSha256)"
     }
+    $verifiedCaCert = $cert
+}
+
+Write-Host "[1/3] Configuring persistent route $Subnet/$Mask via $Gateway..."
+$prevErrorAction = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    route delete $Subnet 2>$null | Out-Null
+} finally {
+    $ErrorActionPreference = $prevErrorAction
+}
+route -p add $Subnet mask $Mask $Gateway
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to add persistent route $Subnet/$Mask via $Gateway"
+}
+
+Write-Host "[2/3] Ensuring $GuestIp $Fqdn is present in Windows hosts..."
+$hostsPath = "$env:SystemRoot\System32\drivers\etc\hosts"
+$content = Get-Content -Path $hostsPath -ErrorAction Stop
+$filtered = @($content | Where-Object { $_ -notmatch "(?i)(?:^|\s)$([regex]::Escape($Fqdn))(?:\s|$|#)" })
+$filtered += "$GuestIp`t$Fqdn"
+Set-Content -Path $hostsPath -Value $filtered -Encoding ASCII
+
+if ($null -ne $verifiedCaCert) {
     Write-Host "[2b/3] Importing verified Hexalith Private Root CA into CurrentUser\Root only..."
     $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "CurrentUser")
     $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
     try {
-        $store.Add($cert)
+        $store.Add($verifiedCaCert)
     } finally {
         $store.Close()
     }

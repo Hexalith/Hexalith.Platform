@@ -657,6 +657,62 @@ class CloseoutAuditTests(unittest.TestCase):
                 audit.verify_428_signatures_and_ledgers(copied)
             rev_md.write_text(orig_rev_md, encoding="utf-8")
 
+    def test_rejects_p1_headroom_below_signed_min_non_finite_json_p3_ledger_replay_and_header_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            copied = td / "4-28"
+            shutil.copytree(audit.EVIDENCE_428, copied)
+
+            # 1. Stage P1 preflight headroom in [15.0, 25.0) fails against signed minPreflightHeadroomPct (25.0)
+            p1_res_path = copied / "s428-stage-p1-kubelet-20261206/result.json"
+            orig_p1 = p1_res_path.read_text(encoding="utf-8")
+            p1_doc = json.loads(orig_p1)
+            p1_doc["preflightHeadroomPct"]["nodefsAvailable"] = 20.0
+            p1_res_path.write_text(json.dumps(p1_doc, indent=2) + "\n", encoding="utf-8")
+            p1_dec = json.loads(
+                (copied / "s428-stage-p1-kubelet-20261206/decision.json").read_text(encoding="utf-8")
+            )
+            with self.assertRaisesRegex(BindingError, "p1-outcome-failed"):
+                audit._verify_stage_outcomes(copied, {"s428-stage-p1-kubelet-20261206": p1_dec})
+
+            # 2. Non-finite JSON constant Infinity is refused by _load_json
+            p1_res_path.write_text(orig_p1.replace("85.38", "Infinity"), encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "non-finite-json-constant:Infinity"):
+                audit._load_json(p1_res_path)
+            p1_res_path.write_text(orig_p1, encoding="utf-8")
+
+            # 3. Tampered offline-artifact-replay.json fails closed in _verify_credited_offline_evidence
+            replay_path = copied / "offline-artifact-replay.json"
+            orig_replay = replay_path.read_text(encoding="utf-8")
+            bad_replay = json.loads(orig_replay)
+            bad_replay["p3ScanPairsMatchedSignedLedger"] = 13
+            replay_path.write_text(json.dumps(bad_replay, indent=2) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "credited-offline-artifact-replay-failed"):
+                audit._verify_credited_offline_evidence(copied)
+            replay_path.write_text(orig_replay, encoding="utf-8")
+
+            # 4. Tampered Stage P3 artifact-ledger.json fails closed in _verify_credited_offline_evidence
+            p3_ledger_path = copied / "s428-stage-p3-artifacts-20261206/artifact-ledger.json"
+            orig_p3_ledger = p3_ledger_path.read_text(encoding="utf-8")
+            bad_p3_ledger = json.loads(orig_p3_ledger)
+            bad_p3_ledger["images"].pop()
+            p3_ledger_path.write_text(json.dumps(bad_p3_ledger, indent=2) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "credited-p3-artifact-ledger-failed"):
+                audit._verify_credited_offline_evidence(copied)
+            p3_ledger_path.write_text(orig_p3_ledger, encoding="utf-8")
+
+            # 5. Tampered liveOperationsAuthorized header on offline P3 decision fails closed before signature step
+            p3_dec_path = copied / "s428-stage-p3-artifacts-20261206/decision.json"
+            orig_p3_dec = p3_dec_path.read_text(encoding="utf-8")
+            bad_p3_dec = json.loads(orig_p3_dec)
+            bad_p3_dec["liveOperationsAuthorized"] = True
+            p3_dec_path.write_text(json.dumps(bad_p3_dec, indent=2) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(
+                BindingError, "signed-decision-header-mismatch:s428-stage-p3-artifacts-20261206"
+            ):
+                audit.verify_428_signatures_and_ledgers(copied)
+            p3_dec_path.write_text(orig_p3_dec, encoding="utf-8")
+
     def test_checksum_ledger_verifier_rejects_tampered_or_missing_file(self) -> None:
         with tempfile.TemporaryDirectory() as td_str:
             td = Path(td_str)
