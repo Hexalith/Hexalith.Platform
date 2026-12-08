@@ -6,7 +6,7 @@ Offline `prepare` and `check` modes make zero network or SSH connections.
 `execute` mode requires a valid detached Administrator SSH signature under
 `hexalith-rancher-auth-outage-closeout`, atomically claims `evidence/` (one-shot),
 never writes any TokenRequest JWT or R_SESS cookie to disk or receipts, restores
-the temporary `rancher-mgmt` UFW deny rule and deletes the ephemeral `node1`
+the temporary `rancher-mgmt` iptables OUTPUT/FORWARD REJECT rules and deletes the ephemeral `node1`
 maintenance canary ConfigMap in `finally` blocks, and emits sanitized
 `sanitized-result.json` with `acceptanceGranted: false`.
 """
@@ -30,6 +30,7 @@ import ssl
 import struct
 import subprocess
 import sys
+import time
 import urllib.parse
 from typing import Any
 
@@ -145,11 +146,19 @@ MGMT_SAR_CHECKS: tuple[dict[str, str], ...] = (
     {"id": "get-imported-cluster", "verb": "get", "group": "management.cattle.io", "resource": "clusters", "namespace": ""},
 )
 
-UFW_INSERT_CMD = f"sudo -n ufw insert 1 deny out to {KEYCLOAK_IP} port 443 proto tcp"
-UFW_DELETE_CMD = f"sudo -n ufw delete deny out to {KEYCLOAK_IP} port 443 proto tcp >/dev/null 2>&1 || true"
+IPTABLES_INSERT_CMD = (
+    f"sudo -n ufw --force delete deny out to {KEYCLOAK_IP} port 443 proto tcp >/dev/null 2>&1 || true; "
+    f"sudo -n iptables -I OUTPUT 1 -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset && "
+    f"sudo -n iptables -I FORWARD 1 -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset"
+)
+IPTABLES_DELETE_CMD = (
+    f"while sudo -n iptables -D OUTPUT -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset 2>/dev/null; do :; done; "
+    f"while sudo -n iptables -D FORWARD -d {KEYCLOAK_IP} -p tcp --dport 443 -j REJECT --reject-with tcp-reset 2>/dev/null; do :; done; "
+    f"sudo -n ufw --force delete deny out to {KEYCLOAK_IP} port 443 proto tcp >/dev/null 2>&1 || true"
+)
 RANCHER_POD_OIDC_CMD = (
-    f"sudo -n /usr/local/bin/k3s kubectl -n cattle-system exec deploy/rancher -c rancher -- "
-    f"curl -fsS --max-time 4 {KEYCLOAK_ISSUER}/.well-known/openid-configuration >/dev/null"
+    f"sudo -n /usr/local/bin/k3s kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml -n cattle-system "
+    f"exec deploy/rancher -c rancher -- curl -fsS --max-time 8 {KEYCLOAK_ISSUER}/.well-known/openid-configuration"
 )
 
 AUTHORIZATION = (
@@ -157,12 +166,14 @@ AUTHORIZATION = (
     "named operator, workstation, direct native APIs, private Rancher endpoint, pinned rancher-mgmt "
     "SSH host, and UTC window: sole-Administrator invariant verification, authenticated unentitled "
     "staging/workload/executor denial probes (using short-lived in-memory TokenRequest JWTs and "
-    "read-only SubjectAccessReviews), one temporary rancher-mgmt-only UFW egress deny to Keycloak "
-    "port 443 (with guaranteed cleanup), local UI/API/CLI and public/unauthorized denial checks "
-    "during the outage, one reversible canary ConfigMap create/patch/delete maintenance check "
-    "directly on node1, UFW restoration, and one post-outage Keycloak MFA verification using an "
-    "in-memory session cookie. Stop on identity, TLS/host-key, scope, budget, or custody failure. "
-    "No deputy grant, permanent cluster mutation, credential export, or follow-on attempt is authorized."
+    "read-only SubjectAccessReviews), pre-outage Keycloak reachability check, one temporary "
+    "rancher-mgmt-only iptables OUTPUT/FORWARD REJECT rule to Keycloak port 443 (with guaranteed "
+    "cleanup), local UI/API/CLI and public/unauthorized denial checks during the outage, one "
+    "reversible canary ConfigMap create/patch/delete maintenance check directly on node1, rule "
+    "restoration with verified pod OIDC recovery, and one post-outage Keycloak MFA verification "
+    "using an in-memory session cookie. Stop on identity, TLS/host-key, scope, budget, or custody "
+    "failure. No deputy grant, permanent cluster mutation, credential export, or follow-on attempt "
+    "is authorized."
 )
 
 
@@ -408,6 +419,7 @@ def evaluate_unentitled_denials(
 
 
 def evaluate_outage_drill(outage: dict[str, Any]) -> dict[str, Any]:
+    pre_reach = outage.get("preOutageKeycloakReachableFromRancherPod") is True
     kc_unreach = outage.get("keycloakUnreachableFromRancherPod") is True
     providers = outage.get("publicAuthProviders", [])
     ui_refused = (
@@ -446,7 +458,8 @@ def evaluate_outage_drill(outage: dict[str, Any]) -> dict[str, Any]:
         and outage.get("independentNativeMgmtK3sUidMatched") is True
     )
     passed = (
-        kc_unreach
+        pre_reach
+        and kc_unreach
         and ui_refused
         and api_refused
         and cli_refused
@@ -457,6 +470,7 @@ def evaluate_outage_drill(outage: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "passed": passed,
+        "preOutageKeycloakReachableFromRancherPod": pre_reach,
         "keycloakUnreachableFromRancherPod": kc_unreach,
         "localUiSignInRefused": ui_refused,
         "localApiSignInRefused": api_refused,
@@ -470,7 +484,7 @@ def evaluate_outage_drill(outage: dict[str, Any]) -> dict[str, Any]:
 
 
 def evaluate_post_outage_recovery(rec: dict[str, Any]) -> dict[str, Any]:
-    ufw_removed = rec.get("ufwDenyRuleRemoved") is True
+    block_removed = rec.get("outageBlockRuleRemoved") is True
     kc_restored = rec.get("keycloakReachableFromRancherPodAfterRestore") is True
     mfa_ok = (
         rec.get("postOutageAdminClusterGetHttp") == 200
@@ -481,10 +495,10 @@ def evaluate_post_outage_recovery(rec: dict[str, Any]) -> dict[str, Any]:
         rec.get("revokedTokenProbeHttp") == 401
         and rec.get("remainingUserLocalTokenCount") == 0
     )
-    passed = ufw_removed and kc_restored and mfa_ok and revoked_still_denied
+    passed = block_removed and kc_restored and mfa_ok and revoked_still_denied
     return {
         "passed": passed,
-        "ufwDenyRuleRemoved": ufw_removed,
+        "outageBlockRuleRemoved": block_removed,
         "keycloakReachableAfterRestore": kc_restored,
         "postOutageKeycloakMfaVerified": mfa_ok,
         "revokedCredentialsStillDenied": revoked_still_denied,
@@ -883,16 +897,27 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         ac4_denials = evaluate_unentitled_denials(positive_controls, principal_results, sar_results)
         keep("02-ac4-unentitled-denials.json.age", ac4_denials)
 
-        # Block 3: AC13 full Keycloak-unavailable outage drill (guaranteed UFW + canary cleanup)
+        # Block 3: AC13 full Keycloak-unavailable outage drill (guaranteed iptables + canary cleanup)
+        # First clear any stale rule and prove pre-outage OIDC reachability from rancher Pod
+        pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_DELETE_CMD)
+        pre_oidc_raw = pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], RANCHER_POD_OIDC_CMD)
+        pre_oidc_doc = _loads_strict(pre_oidc_raw)
+        pre_reach = isinstance(pre_oidc_doc, dict) and pre_oidc_doc.get("issuer") == KEYCLOAK_ISSUER
+        require(pre_reach, "pre-outage-rancher-pod-keycloak-unreachable")
+
         outage_started_at = native.timestamp().isoformat()
-        ufw_inserted = False
-        ufw_removed = False
+        block_inserted = False
+        block_removed = False
         canary_created = False
-        outage_raw: dict[str, Any] = {"outageStartedAtUtc": outage_started_at}
+        outage_raw: dict[str, Any] = {
+            "method": "temporary-rancher-mgmt-iptables-reject-zero-production-impact",
+            "outageStartedAtUtc": outage_started_at,
+            "preOutageKeycloakReachableFromRancherPod": pre_reach,
+        }
 
         try:
-            pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], UFW_INSERT_CMD)
-            ufw_inserted = True
+            pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_INSERT_CMD)
+            block_inserted = True
 
             # Verify Keycloak unreachable from rancher pod
             kc_unreach = False
@@ -1000,9 +1025,9 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
                 c.get("type") == "Ready" and c.get("status") == "True" for c in m_conds
             )
         finally:
-            if ufw_inserted:
-                pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], UFW_DELETE_CMD)
-                ufw_removed = True
+            if block_inserted:
+                pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], IPTABLES_DELETE_CMD)
+                block_removed = True
 
         outage_ended_at = native.timestamp().isoformat()
         outage_raw["outageEndedAtUtc"] = outage_ended_at
@@ -1010,10 +1035,12 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         keep("03-ac13-outage-drill.json.age", outage_drill)
 
         # Block 4: Post-outage recovery & fresh Keycloak MFA verification
+        time.sleep(1)
         kc_restored = False
         try:
-            pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], RANCHER_POD_OIDC_CMD)
-            kc_restored = True
+            post_oidc_raw = pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], RANCHER_POD_OIDC_CMD)
+            post_oidc_doc = _loads_strict(post_oidc_raw)
+            kc_restored = isinstance(post_oidc_doc, dict) and post_oidc_doc.get("issuer") == KEYCLOAK_ISSUER
         except BindingError:
             kc_restored = False
 
@@ -1054,7 +1081,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         )
 
         post_recovery = evaluate_post_outage_recovery({
-            "ufwDenyRuleRemoved": ufw_removed,
+            "outageBlockRuleRemoved": block_removed,
             "keycloakReachableFromRancherPodAfterRestore": kc_restored,
             "postOutageAdminClusterGetHttp": post_mfa_st,
             "postOutageClusterState": post_cluster_state,

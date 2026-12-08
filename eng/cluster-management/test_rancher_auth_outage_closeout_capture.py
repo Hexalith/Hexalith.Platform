@@ -62,6 +62,7 @@ def good_unentitled_inputs() -> tuple:
 
 def good_outage_input() -> dict:
     return {
+        "preOutageKeycloakReachableFromRancherPod": True,
         "keycloakUnreachableFromRancherPod": True,
         "publicAuthProviders": ["keycloakoidc"],
         "localProviderGetHttp": 404,
@@ -93,7 +94,7 @@ def good_outage_input() -> dict:
 
 def good_recovery_input() -> dict:
     return {
-        "ufwDenyRuleRemoved": True,
+        "outageBlockRuleRemoved": True,
         "keycloakReachableFromRancherPodAfterRestore": True,
         "postOutageAdminClusterGetHttp": 200,
         "postOutageClusterState": "active",
@@ -157,6 +158,15 @@ class AuthOutageCloseoutCaptureTests(unittest.TestCase):
         ok = cap.evaluate_outage_drill(good_outage_input())
         self.assertTrue(ok["passed"])
 
+        # Missing pre-outage pod OIDC baseline fails closed
+        bad_pre = copy.deepcopy(good_outage_input())
+        bad_pre["preOutageKeycloakReachableFromRancherPod"] = False
+        self.assertFalse(cap.evaluate_outage_drill(bad_pre)["passed"])
+
+        # RANCHER_POD_OIDC_CMD must not pass env assignment directly to sudo -n
+        self.assertNotIn("sudo -n KUBECONFIG=", cap.RANCHER_POD_OIDC_CMD)
+        self.assertIn("--kubeconfig /etc/rancher/k3s/k3s.yaml", cap.RANCHER_POD_OIDC_CMD)
+
         # Local provider visible in UI fails closed
         bad_ui = copy.deepcopy(good_outage_input())
         bad_ui["publicAuthProviders"] = ["keycloakoidc", "local"]
@@ -177,8 +187,8 @@ class AuthOutageCloseoutCaptureTests(unittest.TestCase):
         ok = cap.evaluate_post_outage_recovery(good_recovery_input())
         self.assertTrue(ok["passed"])
 
-        bad_ufw = dict(good_recovery_input(), ufwDenyRuleRemoved=False)
-        self.assertFalse(cap.evaluate_post_outage_recovery(bad_ufw)["passed"])
+        bad_block = dict(good_recovery_input(), outageBlockRuleRemoved=False)
+        self.assertFalse(cap.evaluate_post_outage_recovery(bad_block)["passed"])
 
         bad_mfa = dict(good_recovery_input(), postOutageFreshKeycloakTokenObserved=False)
         self.assertFalse(cap.evaluate_post_outage_recovery(bad_mfa)["passed"])
