@@ -1018,6 +1018,10 @@ else:
 
 ca_sha = hashlib.sha256(ca_path.read_bytes()).hexdigest()
 ctx = ssl.create_default_context(cafile=str(ca_path))
+ctx.load_cert_chain(
+    certfile="/var/lib/rancher/k3s/server/tls/client-admin.crt",
+    keyfile="/var/lib/rancher/k3s/server/tls/client-admin.key",
+)
 conn = http.client.HTTPSConnection(ip, 6443, context=ctx, timeout=10)
 conn.request("GET", "/readyz")
 r = conn.getresponse()
@@ -1028,7 +1032,7 @@ conn.close()
 ver = json.loads(subprocess.check_output(["/usr/local/bin/k3s", "kubectl", "--kubeconfig", kc, "get", "--raw=/version"], text=True))["gitVersion"]
 ks_uid = json.loads(subprocess.check_output(["/usr/local/bin/k3s", "kubectl", "--kubeconfig", kc, "get", "ns", "kube-system", "-o", "json"], text=True))["metadata"]["uid"]
 users = json.loads(subprocess.check_output(["/usr/local/bin/k3s", "kubectl", "--kubeconfig", kc, "get", "users.management.cattle.io", "-o", "json"], text=True))["items"]
-sole_present = any(u.get("metadata", {}).get("name") == "u-bfz73pp7eg" and u.get("enabled") is True for u in users)
+sole_present = any(u.get("metadata", {}).get("name") == "u-bfz73pp7eg" and u.get("enabled", True) is True for u in users)
 print(json.dumps({
     "readyzHttp": readyz_status,
     "readyzOk": readyz_status == 200 and readyz_body.strip() == "ok",
@@ -1304,10 +1308,11 @@ rancher_app_ver = helm_list[0]["app_version"] if helm_list else ""
 
 enabled_humans = [
     u["metadata"]["name"] for u in users
-    if u.get("enabled") is True and not str(u.get("username", "")).startswith("system-")
+    if u.get("enabled", True) is True
+    and not any(str(p).startswith("system://") for p in (u.get("principalIds") or []))
 ]
 bootstrap_admin = next((u for u in users if u.get("username") == "admin"), None)
-bootstrap_disabled = bootstrap_admin is not None and bootstrap_admin.get("enabled") is False
+bootstrap_disabled = bootstrap_admin is not None and bootstrap_admin.get("enabled", True) is False
 admin_grb_users = sorted({g.get("userName") for g in grbs if g.get("globalRoleName") == "admin" and g.get("userName")})
 revived_local_tokens = sum(
     1 for t in toks
@@ -1457,16 +1462,20 @@ def rancher_get(path, auth_header=None):
     return int(resp.split(b"\r\n", 1)[0].split()[1])
 
 # 1. Mint one ephemeral RAM-only isolated admin Rancher Token CR for sole admin u-bfz73pp7eg
-tok_secret = secrets.token_hex(24)
+tok_secret = secrets.token_hex(27)
 tok_name = "token-s428isopos"
 tok_cr = {
     "apiVersion": "management.cattle.io/v3",
     "kind": "Token",
-    "metadata": {"name": tok_name},
+    "metadata": {
+        "name": tok_name,
+        "labels": {"authn.management.cattle.io/token-userId": "u-bfz73pp7eg"},
+    },
     "userId": "u-bfz73pp7eg",
     "userPrincipal": {"metadata": {"name": "keycloakoidc_user://5eec1154-ae14-4041-8c08-3c51df8e5550"}},
     "authProvider": "keycloakoidc",
     "token": tok_secret,
+    "enabled": True,
     "isDerived": True,
     "ttl": 600000,
 }
