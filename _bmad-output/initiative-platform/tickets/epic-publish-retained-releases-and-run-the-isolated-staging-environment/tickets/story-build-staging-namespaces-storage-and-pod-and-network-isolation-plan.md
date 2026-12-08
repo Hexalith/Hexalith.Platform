@@ -70,6 +70,13 @@ staging-secrets tests, and the Rancher closeout audit. The successor
 dependency source hashes matched, all live flags stayed false and no manifest
 directory was created.
 
+The build continuation added regression coverage for the eleven refusals, the
+distinction between matching predecessor evidence bytes and live authority,
+and the exact four-object cluster RBAC stage. All 111 foundation tests, all 48
+staging-secrets tests, and the offline Rancher closeout audit passed. The real
+candidate still produced no manifests or plan digest. Stage 1 remains held
+pending the missing evidence, a fresh target receipt and signed approval.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

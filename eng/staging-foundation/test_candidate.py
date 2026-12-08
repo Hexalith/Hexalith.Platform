@@ -75,6 +75,49 @@ class CandidateTests(unittest.TestCase):
                 self.assertEqual(2, candidate.main(["render", "--inputs", str(HERE / "inputs.candidate.json"), "--output", str(output)]))
             self.assertFalse(output.exists())
 
+    def test_post_428_handoff_keeps_current_checkpoint_blocked(self):
+        source = HERE / "inputs.post-428.candidate.json"
+        checkpoint = datetime(2026, 12, 8, 15, tzinfo=timezone.utc)
+        with mock.patch.object(candidate, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = checkpoint
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                self.assertEqual(candidate.main(["assess", "--inputs", str(source)]), 2)
+            self.assertEqual(stderr.getvalue(), "")
+            assessment = json.loads(stdout.getvalue())
+            self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
+                "storage.backingDevice", "storage.compatibilityEvidence", "storage.encryptionEvidence",
+                "storage.custodyEvidence", "priority.productionEvidence", "identities.qualificationEvidence",
+                "network.qualificationEvidence", "network.dns.qualificationEvidence", "network.dns.peers",
+                "capacity.compositionEvidence", "target.observedAt/expiresAt",
+            ])
+            self.assertIn("target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required", assessment["problems"])
+            self.assertCountEqual([row["story"] for row in assessment["dependencies"]], ["4.1", "4.2", "4.3", "4.27", "4.28"])
+            for row in assessment["dependencies"]:
+                with self.subTest(story=row["story"]):
+                    self.assertIs(row["claimedAccepted"], True)
+                    self.assertIs(row["sourceBytesValid"], True)
+                    self.assertIs(row["acceptedForLiveApply"], False)
+                    self.assertEqual(row["problems"], [])
+            for key in ("offlineComplete", "approvalGranted", "liveAcceptance", "namespaceCreationQualified", "evidenceAuthenticated"):
+                self.assertIs(assessment[key], False, key)
+            self.assertEqual(assessment["applicationDeploymentAuthority"], "withheld")
+            self.assertEqual(assessment["parentStoryStatus"], "in-progress")
+            self.assertEqual(assessment["status"], "BLOCKED_NOT_FOR_EXECUTION")
+
+            with tempfile.TemporaryDirectory() as temp:
+                output = Path(temp) / "manifests"
+                for command, option in (("render", "--output"), ("plan", "--manifest-dir")):
+                    with self.subTest(command=command):
+                        stdout = io.StringIO()
+                        stderr = io.StringIO()
+                        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                            self.assertEqual(candidate.main([command, "--inputs", str(source), option, str(output)]), 2)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertCountEqual(stderr.getvalue().splitlines(), [f"refused: {problem}" for problem in assessment["problems"]])
+                        self.assertFalse(output.exists())
+
     def test_complete_synthetic_candidate_is_deterministic_and_remains_blocked(self):
         candidate.validate(self.inputs, now=self.now)
         first = candidate.render(self.inputs, now=self.now)
@@ -523,7 +566,16 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_layer_files_are_owned_and_namespaces_precede_namespaced_grants(self):
-        self.assertTrue(all("namespace" not in doc["metadata"] for doc in self.layers[candidate.FILES[0]]))
+        cluster_access = self.layers["00-access-cluster.yaml"]
+        self.assertCountEqual([
+            (doc["apiVersion"], doc["kind"], doc["metadata"]["name"], doc["metadata"].get("namespace"))
+            for doc in cluster_access
+        ], [
+            ("rbac.authorization.k8s.io/v1", kind, name, None)
+            for kind in ("ClusterRole", "ClusterRoleBinding")
+            for name in ("staging-shared-deploy", "staging-verification-observer")
+        ])
+        self.assertTrue(all("namespace" not in doc["metadata"] for doc in cluster_access))
         self.assertTrue(all("namespace" in doc["metadata"] for doc in self.layers[candidate.FILES[3]]))
         self.assertTrue(all(doc["kind"] in ("Namespace", "StorageClass", "PriorityClass") for doc in self.layers[candidate.FILES[2]]))
         for ns in (doc for doc in self.all if doc["kind"] == "Namespace"):
