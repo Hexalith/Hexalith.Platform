@@ -93,8 +93,8 @@ SSH_TIMEOUT = 60
 RANCHER_UNREACH_INSERT_CMD = (
     "sudo -n nft delete table ip s428_ac78_rancher_unreach >/dev/null 2>&1 || true; "
     "sudo -n nft add table ip s428_ac78_rancher_unreach && "
-    "sudo -n nft add chain ip s428_ac78_rancher_unreach input '{ type filter hook input priority -10; policy accept; }' && "
-    "sudo -n nft add rule ip s428_ac78_rancher_unreach input tcp dport 443 reject with tcp reset"
+    "sudo -n nft add chain ip s428_ac78_rancher_unreach prerouting '{ type filter hook prerouting priority -150; policy accept; }' && "
+    "sudo -n nft add rule ip s428_ac78_rancher_unreach prerouting ip daddr 10.250.28.2 tcp dport 443 drop"
 )
 RANCHER_UNREACH_DELETE_CMD = (
     "sudo -n nft delete table ip s428_ac78_rancher_unreach >/dev/null 2>&1 || true"
@@ -1626,7 +1626,7 @@ print(json.dumps({
             pres.pinned_ssh_run(mgmt_ssh["spec"], mgmt_ssh["knownHostsLines"], RANCHER_UNREACH_INSERT_CMD)
             unreach_inserted = True
             try:
-                ao_cap.rancher_https_request(ca_path, "GET", "/ping", timeout=5)
+                ao_cap.rancher_https_request(ca_path, "GET", "/ping", timeout=4)
                 rancher_unreach_ok = False
             except (OSError, http.client.HTTPException, BindingError):
                 rancher_unreach_ok = True

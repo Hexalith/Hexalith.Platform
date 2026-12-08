@@ -31,7 +31,7 @@ class RunningRestoreCaptureTests(unittest.TestCase):
         self.assertEqual(set(doc["blockedLiveEndpoints"]), succ.REQUIRED_BLOCKED_ENDPOINTS)
         self.assertEqual(set(doc["requiredCredentialDenials"]), succ.REQUIRED_CREDENTIAL_DENIALS)
         self.assertIn("s428_ac78_rancher_unreach", cap.RANCHER_UNREACH_INSERT_CMD)
-        self.assertIn("priority -10", cap.RANCHER_UNREACH_INSERT_CMD)
+        self.assertIn("prerouting priority -150", cap.RANCHER_UNREACH_INSERT_CMD)
         self.assertIn("nft delete table ip s428_ac78_rancher_unreach", cap.RANCHER_UNREACH_DELETE_CMD)
 
     def test_parse_s3_object_lock_headers_positive_and_negative(self) -> None:
