@@ -81,7 +81,7 @@ SAR_SUBJECTS = (
 SAR_NAMESPACES = (
     "openbao",
     "ext-secrets-1-isolated",
-    "memories",
+    "hexalith-memories",
     "forgejo",
     "keycloak",
 )
@@ -109,7 +109,7 @@ PUBLIC_SMOKE_PROBES: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "forgejo-version",
-        "url": "https://git.tache.ai/api/v1/version",
+        "url": "https://repository.tache.ai/api/v1/version",
         "expectedStatus": 200,
     },
     {
@@ -128,7 +128,7 @@ HTTP_TIMEOUT = 12
 SSH_TIMEOUT = 20
 MAX_API_BYTES = 8 * 1024 * 1024
 MAX_PUBLIC_BYTES = 2 * 1024 * 1024
-MAX_SSH_BYTES = 256 * 1024
+MAX_SSH_BYTES = 2 * 1024 * 1024
 WINDOW_LIMIT = dt.timedelta(hours=2)
 REQUEST_JSON = {"credential": True, "accept": "application/json"}
 
@@ -142,7 +142,8 @@ MGMT_SSH_COMMAND = (
 )
 NODE1_SSH_COMMAND = (
     "set -eu; "
-    "printf '__CRICTL_IMAGES__\\n'; sudo -n /usr/bin/crictl images -o json"
+    "printf '__CRICTL_IMAGES__\\n'; "
+    "sudo -n /usr/bin/crictl --config /dev/null --runtime-endpoint unix:///run/containerd/containerd.sock --timeout 10s images -o json"
 )
 SSH_SPEC_RE = re.compile(r"^[A-Za-z0-9._-]+@[A-Za-z0-9.:_-]+$")
 AUTHORIZATION = (
