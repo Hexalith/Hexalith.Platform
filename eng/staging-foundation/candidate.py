@@ -259,7 +259,7 @@ def validate(inputs, root=PROJECT, now=None):
     for path, value in {"storage.provisioner": "openebs.io/local", "storage.parameters": {},
                         "storage.stagingStorageClassName": CLASS, "storage.reclaimPolicy": "Retain",
                         "storage.volumeBindingMode": "WaitForFirstConsumer", "storage.filesystem": "xfs",
-                        "storage.mountOptions": ["prjquota"], "storage.projectQuota": {"name": "XFSQuota", "enabled": "true", "data": {"softLimitGrace": "0", "hardLimitGrace": "0"}},
+                        "storage.mountOptions": ["prjquota"], "storage.projectQuota": {"name": "XFSQuota", "enabled": "true", "data": {"softLimitGrace": "0%", "hardLimitGrace": "0%"}},
                         "priority.stagingValue": -1000, "priority.productionValue": 1000,
                         "network.cni": "Calico", "approvalGranted": False, "liveAcceptance": False}.items():
         selected(path, value)

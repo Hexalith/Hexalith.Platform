@@ -63,6 +63,15 @@ class CandidateTests(unittest.TestCase):
         self.now = datetime.now(timezone.utc)
         self.inputs = complete_inputs(self.now)
 
+    def test_project_quota_requires_explicit_zero_percent_grace(self):
+        for field in ("softLimitGrace", "hardLimitGrace"):
+            for value in ("0", "1%"):
+                with self.subTest(field=field, value=value):
+                    data = copy.deepcopy(self.inputs)
+                    data["storage"]["projectQuota"]["data"][field] = value
+                    with self.assertRaisesRegex(candidate.ERROR, r"storage\.projectQuota:"):
+                        candidate.render(data, now=self.now)
+
     def test_current_candidate_refuses_exact_missing_facts_without_output(self):
         current = json.loads((HERE / "inputs.candidate.json").read_bytes())
         result = candidate.assess(current, now=self.now)
@@ -492,9 +501,18 @@ class DefinitionTests(unittest.TestCase):
     def test_openebs_config_is_annotation_based_with_separate_qualified_mount(self):
         sc = next(doc for doc in self.all if doc["kind"] == "StorageClass")
         self.assertEqual(sc["parameters"], {})
-        config = json.loads(sc["metadata"]["annotations"]["cas.openebs.io/config"])
+        annotation = sc["metadata"]["annotations"]["cas.openebs.io/config"]
+        config = json.loads(annotation)
         self.assertEqual(config[1], {"name": "BasePath", "value": self.inputs["storage"]["basePath"]})
-        self.assertEqual(config[2]["name"], "XFSQuota")
+        self.assertEqual(config[2], {
+            "name": "XFSQuota",
+            "enabled": "true",
+            "data": {"softLimitGrace": "0%", "hardLimitGrace": "0%"},
+        })
+        self.assertIn(
+            f"object.metadata.annotations['cas.openebs.io/config'] == {json.dumps(annotation)}",
+            self.expressions("staging-owned-objects"),
+        )
         self.assertEqual(sc["reclaimPolicy"], "Retain")
         self.assertEqual(sc["volumeBindingMode"], "WaitForFirstConsumer")
         self.assertFalse(sc["allowVolumeExpansion"])

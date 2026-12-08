@@ -20,7 +20,7 @@
     "productionBackingDevice": null,
     "filesystem": "xfs",
     "mountOptions": ["prjquota"],
-    "projectQuota": {"name": "XFSQuota", "enabled": "true", "data": {"softLimitGrace": "0", "hardLimitGrace": "0"}},
+    "projectQuota": {"name": "XFSQuota", "enabled": "true", "data": {"softLimitGrace": "0%", "hardLimitGrace": "0%"}},
     "compatibilityEvidence": null,
     "encryptionEvidence": null,
     "custodyEvidence": null,

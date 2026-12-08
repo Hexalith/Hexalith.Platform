@@ -54,12 +54,12 @@ The [isolated storage rehearsal](../../_bmad-output/implementation-artifacts/evi
 demonstrated an immutable empty fallback directory. In the disposable
 Kubernetes `v1.36.7` / OpenEBS LocalPV `4.6.0` lab, staging remained
 unbound with the encrypted mount locked while a separate control claim
-bound. The current candidate's quota grace values of `"0"` were rejected
-after unlock. Correcting both to `"0%"` preserves zero grace but requires
-an updated candidate and verification. A fresh lab using `"0%"` passed both
-the locked and unlocked phases, including staging write/read on XFS and the
-separate control claim. This lab did not alter `node1` or change the candidate
-renderer.
+bound. The original quota grace values of `"0"` were rejected after unlock.
+A fresh lab using `"0%"` passed both phases, including staging write/read on
+XFS and the separate control claim. The candidate now requires `"0%"` for
+both soft and hard grace. Offline rendering verifies that the StorageClass
+and its admission guard use the same corrected annotation. There was no
+change to `node1` and no live qualification was granted.
 
 ## Exact inputs still missing
 
@@ -74,7 +74,7 @@ Administrator record.
 | Missing fields | What would resolve them |
 | --- | --- |
 | `storage.encryptionEvidence` | Qualify persistent mount identity and fail-closed behavior if the mount is absent. The read-only receipt already proves the current LUKS2 mapper, XFS `prjquota` accounting/enforcement and distinct production backing. It does not show how the correct encrypted filesystem is restored after reboot or how LocalPV is fenced until then. Scope any proof that requires interruption or host changes separately. |
-| `storage.compatibilityEvidence` | Correct the candidate's zero-grace spelling and verify the resulting annotation. Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
+| `storage.compatibilityEvidence` | The candidate's zero-grace spelling is corrected and its annotation is verified offline. Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
 | `storage.custodyEvidence` | Qualify the proposed dedicated off-host recovery principal and its separate authentication. Bind the device, off-host store, protected key/policy ID, retention and audit settings, exact backup version, expected integrity baseline and fenced restore result. Show that routine Administrator, node and deploy credentials cannot recover or alter the material, key, policy, retention or audit trail. Use a pre-apply rehearsal with the original node and ordinary Administrator credential unavailable, then retain a separate authenticated recovery receipt for the actual staging volume after apply. Rancher and Story 4.0 recovery receipts do not substitute. |
 | `priority.productionEvidence` | Attest the distinct `hexalith-production` reservation at `1000` and qualify priority admission/defaulting for staging `-1000` with preemption `Never`, including controller-created Pods and omission, default and system-priority denials. Do not substitute a Kubernetes system class. |
 | `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. Reconfirm the reconciled native Administrator against the intended cluster and current credential. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Qualify the proposed separate shared, environment, future application and observer identities. The future application role remains unbound. |

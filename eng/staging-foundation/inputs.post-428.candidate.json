@@ -244,8 +244,8 @@
     "productionStorageClassName": "openebs-hostpath-retain",
     "projectQuota": {
       "data": {
-        "hardLimitGrace": "0",
-        "softLimitGrace": "0"
+        "hardLimitGrace": "0%",
+        "softLimitGrace": "0%"
       },
       "enabled": "true",
       "name": "XFSQuota"
