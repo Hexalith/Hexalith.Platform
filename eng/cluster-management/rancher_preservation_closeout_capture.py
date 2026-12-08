@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import getpass
 import hashlib
 import http.client
 import json
@@ -856,7 +857,7 @@ def evaluate_runtime_images_and_os(
 
 def wire_post_json(
     origin: urllib.parse.ParseResult,
-    contexts: dict[str, ssl.SSLContext],
+    contexts: dict[bool, ssl.SSLContext],
     path: str,
     payload: dict[str, Any],
     timeout: float,
@@ -867,7 +868,7 @@ def wire_post_json(
         origin.hostname,
         origin.port or 443,
         timeout=timeout,
-        context=contexts["client"],
+        context=contexts[True],
     )
     try:
         conn.request(
@@ -882,6 +883,7 @@ def wire_post_json(
         )
         resp = conn.getresponse()
         data = resp.read(limit + 1)
+        require(len(data) <= limit, f"k8s-post-response-over-limit:{path}")
         require(resp.status not in (301, 302, 303, 307, 308), "unexpected-redirect")
         return resp.status, data
     finally:
@@ -940,14 +942,24 @@ def pinned_ssh_run(
         ]
         if ssh_identity:
             cmd.extend(["-o", "IdentitiesOnly=yes", "-i", ssh_identity])
-        cmd.extend([target_spec, remote_command])
         proc = subprocess.run(
-            cmd,
+            cmd + [target_spec, remote_command],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=timeout,
             check=False,
         )
+        if proc.returncode != 0 and "sudo -n " in remote_command and sys.stdin.isatty():
+            pw = getpass.getpass(f"Remote sudo password for {target_spec} (kept in RAM only): ")
+            sudo_cmd = remote_command.replace("sudo -n ", "sudo -S -p '' ", 1)
+            proc = subprocess.run(
+                cmd + [target_spec, sudo_cmd],
+                input=(pw + "\n").encode("utf-8"),
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+            pw = ""
         require(proc.returncode == 0, f"ssh-command-failed:{target_spec}:rc={proc.returncode}")
         require(len(proc.stdout) <= max_bytes, f"ssh-output-over-limit:{target_spec}")
         return proc.stdout

@@ -333,6 +333,23 @@ class PreservationCloseoutCaptureTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "missing-pinned-ssh-host-key:192.0.2.99"):
                 cap.extract_pinned_host_keys(kh, "192.0.2.99")
 
+    def test_wire_post_json_uses_boolean_true_client_context(self) -> None:
+        fake_ctx = object()
+        fake_resp = mock.Mock()
+        fake_resp.status = 201
+        fake_resp.read.return_value = b'{"status":{"allowed":true}}'
+        fake_conn = mock.Mock()
+        fake_conn.getresponse.return_value = fake_resp
+        origin = cap.urllib.parse.urlparse("https://192.0.2.10:6443")
+        with mock.patch("http.client.HTTPSConnection", return_value=fake_conn) as mock_cls:
+            st, body = cap.wire_post_json(
+                origin, {True: fake_ctx, False: object()}, "/apis/authorization.k8s.io/v1/subjectaccessreviews",
+                {"kind": "SubjectAccessReview"}, 5, 1024,
+            )
+        self.assertEqual(st, 201)
+        self.assertEqual(body, b'{"status":{"allowed":true}}')
+        mock_cls.assert_called_once_with("192.0.2.10", 6443, timeout=5, context=fake_ctx)
+
     def test_cli_refuses_missing_signature_and_invalid_path(self) -> None:
         rc = cap.main([
             "prepare",
