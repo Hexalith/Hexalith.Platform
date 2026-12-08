@@ -61,6 +61,7 @@ LEGACY_UIDS = (
 
 CLOSEOUT_DISPOSITION_FOLDER = "s428-closeout-disposition-20261208"
 PRESERVATION_CLOSEOUT_FOLDER = "s428-preservation-closeout-20261208t104326z"
+AUTH_OUTAGE_CLOSEOUT_FOLDER = "s428-auth-outage-closeout-20261208t113128z"
 
 EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-calico-baseline-20261206": ("decision.json", "hexalith-calico-baseline"),
@@ -79,6 +80,7 @@ EXPECTED_428_SIGNATURES: dict[str, tuple[str, str]] = {
     "s428-rancher-admin-20261207t175214z": ("approval.json", "hexalith-rancher-admin-access"),
     CLOSEOUT_DISPOSITION_FOLDER: ("decision.json", "hexalith-rancher-closeout-disposition"),
     PRESERVATION_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-preservation-closeout"),
+    AUTH_OUTAGE_CLOSEOUT_FOLDER: ("approval.json", "hexalith-rancher-auth-outage-closeout"),
 }
 
 # Signed folders whose committed SHA256SUMS ledger includes result.json directly.
@@ -95,6 +97,7 @@ SIGNED_FOLDERS_REQUIRING_RESULT_IN_LEDGER = frozenset({
     "s428-rancher-denial-private-20261207t160037z",
     "s428-rancher-admin-20261207t175214z",
     PRESERVATION_CLOSEOUT_FOLDER,
+    AUTH_OUTAGE_CLOSEOUT_FOLDER,
 })
 
 STAGE_RESULT_FOLDERS = (
@@ -156,6 +159,8 @@ IMMUTABLE_PINNED_APPROVAL_CHECKOUT_FILES: tuple[tuple[str, str, str], ...] = (
     (CLOSEOUT_DISPOSITION_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-CLOSEOUT-DISPOSITION.md"),
     (PRESERVATION_CLOSEOUT_FOLDER, "entrypointSha256", "eng/cluster-management/rancher_preservation_closeout_capture.py"),
     (PRESERVATION_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-PRESERVATION-CLOSEOUT-ATTEMPT.md"),
+    (AUTH_OUTAGE_CLOSEOUT_FOLDER, "entrypointSha256", "eng/cluster-management/rancher_auth_outage_closeout_capture.py"),
+    (AUTH_OUTAGE_CLOSEOUT_FOLDER, "procedureSha256", "eng/cluster-management/RANCHER-AUTH-OUTAGE-CLOSEOUT-ATTEMPT.md"),
 )
 
 # Calico baseline decision evidenceSha256 committed files (relative to evidence_dir, except whisker_dns_timeout_py in repo_root)
@@ -205,6 +210,7 @@ UID_RECEIPT_DIRS = (
     "s428-native-closeout-20261206t212549z",
     "s428-rancher-admin-20261207t175214z",
     PRESERVATION_CLOSEOUT_FOLDER,
+    AUTH_OUTAGE_CLOSEOUT_FOLDER,
 )
 
 GOVERNANCE_DOCS = (
@@ -431,6 +437,11 @@ def _verify_structured_workload_uids(evidence_dir: Path) -> None:
     require(
         pres.get("verifiedWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
         f"workload-uid-mismatch:{PRESERVATION_CLOSEOUT_FOLDER}",
+    )
+    ao = _load_json(evidence_dir / AUTH_OUTAGE_CLOSEOUT_FOLDER / "result.json")
+    require(
+        ao.get("verifiedWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
+        f"workload-uid-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
     )
 
 
@@ -1212,7 +1223,7 @@ def verify_428_signatures_and_ledgers(
                     f"signed-decision-header-mismatch:{folder}",
                 )
         elif payload_name == "approval.json":
-            if folder == PRESERVATION_CLOSEOUT_FOLDER:
+            if folder in (PRESERVATION_CLOSEOUT_FOLDER, AUTH_OUTAGE_CLOSEOUT_FOLDER):
                 releases = _require_dict(data.get("releases"), f"signed-approval-header-mismatch:{folder}")
                 require(
                     data.get("attemptId") == f"{folder}-request"
@@ -1263,7 +1274,7 @@ def verify_428_signatures_and_ledgers(
             required_files.add("result.json")
         if folder in DEC7_ACCESS_FOLDERS:
             required_files.add("scope.json")
-        if folder == PRESERVATION_CLOSEOUT_FOLDER:
+        if folder in (PRESERVATION_CLOSEOUT_FOLDER, AUTH_OUTAGE_CLOSEOUT_FOLDER):
             required_files.update({"scope.json", "summary.md"})
         missing = sorted(required_files - set(entries.keys()))
         require(not missing, f"ledger-missing-required-entry:{folder}:{','.join(missing)}")
@@ -1625,6 +1636,74 @@ def verify_428_signatures_and_ledgers(
         "preservation-runtime-images-or-os-failed",
     )
 
+    ao_dir = evidence_dir / AUTH_OUTAGE_CLOSEOUT_FOLDER
+    ao_app = signed_decisions[AUTH_OUTAGE_CLOSEOUT_FOLDER]
+    ao_scope_sha = sha256_file(ao_dir / "scope.json")
+    require(
+        ao_scope_sha == ao_app.get("scopeSha256"),
+        f"auth-outage-scope-binding-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
+    )
+    ao_rec = _load_json(ao_dir / "result.json")
+    require(
+        ao_rec.get("status") == "captured-and-verified"
+        and ao_rec.get("attemptId") == ao_app.get("attemptId")
+        and ao_rec.get("standingMutations") == 0
+        and ao_rec.get("credentialsExported") == 0
+        and ao_rec.get("acceptanceGranted") is False,
+        f"auth-outage-result-header-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
+    )
+    ao_win = _require_dict(ao_app.get("window"), f"missing-auth-outage-window:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    ao_start = _parse_utc(ao_win.get("beginUtc"), f"invalid-auth-outage-window-start:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    ao_end = _parse_utc(ao_win.get("endUtc"), f"invalid-auth-outage-window-end:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    ao_claimed = _parse_utc(ao_rec.get("claimedAtUtc"), f"missing-auth-outage-claimed:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    ao_completed = _parse_utc(ao_rec.get("completedAtUtc"), f"missing-auth-outage-completed:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    require(
+        ao_start <= ao_claimed <= ao_completed <= ao_end,
+        f"auth-outage-receipt-outside-signed-window:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
+    )
+    ao_bindings = _require_dict(ao_rec.get("bindings"), f"auth-outage-bindings-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}")
+    require(
+        ao_bindings.get("approvalSha256") == sha256_file(ao_dir / "approval.json")
+        and ao_bindings.get("signatureSha256") == sha256_file(ao_dir / "approval.json.sig")
+        and ao_bindings.get("scopeSha256") == ao_scope_sha
+        and ao_bindings.get("encryptedInputSha256") == ao_app.get("ciphertextSha256")
+        and ao_bindings.get("procedureSha256") == ao_app.get("procedureSha256")
+        and ao_bindings.get("entrypointSha256") == ao_app.get("entrypointSha256")
+        and ao_bindings.get("ageSha256") == ao_app.get("ageSha256"),
+        f"auth-outage-bindings-mismatch:{AUTH_OUTAGE_CLOSEOUT_FOLDER}",
+    )
+    for block_key in ("soleAdminInvariant", "ac4UnentitledDenials", "ac13OutageDrill", "ac13PostOutageRecovery"):
+        block = _require_dict(ao_rec.get(block_key), f"auth-outage-block-failed:{block_key}")
+        require(block.get("passed") is True, f"auth-outage-block-failed:{block_key}")
+    ao_principals = _require_dict(ao_rec["ac4UnentitledDenials"].get("principals"), "auth-outage-ac4-principals-failed")
+    for cat in ("staging", "workload-service", "executor"):
+        p_rec = _require_dict(ao_principals.get(cat), f"auth-outage-ac4-principal-failed:{cat}")
+        require(
+            p_rec.get("passed") is True
+            and p_rec.get("rancherAllDenied401Or403") is True
+            and p_rec.get("directK8sAuthenticated403Verified") is True
+            and p_rec.get("mgmtSarAllDenied") is True,
+            f"auth-outage-ac4-principal-failed:{cat}",
+        )
+    ao_drill = ao_rec["ac13OutageDrill"]
+    ao_recov = ao_rec["ac13PostOutageRecovery"]
+    require(
+        ao_drill.get("preOutageKeycloakReachableFromRancherPod") is True
+        and ao_drill.get("keycloakUnreachableFromRancherPod") is True
+        and ao_drill.get("localUiSignInRefused") is True
+        and ao_drill.get("localApiSignInRefused") is True
+        and ao_drill.get("localCliSignInRefused") is True
+        and ao_drill.get("unauthenticatedAccessDenied") is True
+        and ao_drill.get("publicDnsAbsentDuringOutage") is True
+        and ao_drill.get("directNativeMaintenancePassed") is True
+        and ao_drill.get("independentNativeMgmtK3sPassed") is True
+        and ao_recov.get("outageBlockRuleRemoved") is True
+        and ao_recov.get("keycloakReachableAfterRestore") is True
+        and ao_recov.get("postOutageKeycloakMfaVerified") is True
+        and ao_recov.get("revokedCredentialsStillDenied") is True,
+        "auth-outage-ac13-outcome-failed",
+    )
+
     return {
         "verifiedSignaturesCount": len(verified_sigs),
         "verifiedSignatures": verified_sigs,
@@ -1637,6 +1716,8 @@ def verify_428_signatures_and_ledgers(
         "closeoutDispositionId": CLOSEOUT_DISPOSITION_FOLDER,
         "preservationCloseoutVerified": True,
         "preservationCloseoutId": PRESERVATION_CLOSEOUT_FOLDER,
+        "authOutageCloseoutVerified": True,
+        "authOutageCloseoutId": AUTH_OUTAGE_CLOSEOUT_FOLDER,
     }
 
 
@@ -1693,15 +1774,13 @@ def evaluate_acceptance_gates() -> dict[str, Any]:
             "remaining": [],
         },
         "AC4,AC13": {
-            "status": "held",
+            "status": "historical-evidence-verified",
             "verifiedOffline": [
                 "P5 restricted Keycloak MFA, local provider hidden, local admin disabled, 9 local tokens revoked, Keycloak token rotation/revocation",
                 "Fresh allowlisted Administrator Keycloak MFA browser login (s428-rancher-admin-20261207t175214z)",
+                "Signed AC4 & AC13 closeout (s428-auth-outage-closeout-20261208t113128z): sole-Administrator invariant (u-bfz73pp7eg, 0 deputies, 0 user local tokens), authenticated unentitled staging/workload-service/executor denial probes (401/403 + 5/5 management SAR false paired with live 200 positive controls), full Keycloak-unavailable nftables outage drill (pre-outage OIDC 200 -> unreachable -> local UI/API/CLI refused, unauth 401/403, public DNS NXDOMAIN, direct native node1 canary create/patch/delete/404 maintenance, independent mgmt K3s Ready=True -> atomic table deletion -> OIDC restored 200 -> fresh post-outage Keycloak MFA 200 active + revoked token 401)",
             ],
-            "remaining": [
-                "Authenticated unentitled staging, workload/service, and executor denial tests (role escalation, prod proxy, prod credentials)",
-                "Full Keycloak-unavailable drill covering local UI/CLI refusal, public denial during outage, representative direct native maintenance operation, and post-outage MFA sign-in",
-            ],
+            "remaining": [],
         },
         "AC7-8": {
             "status": "held",
