@@ -84,7 +84,11 @@ def _build_valid_ledger(
     _sign_file(key_path, p3)
     h3 = hashlib.sha256(p3.read_bytes()).hexdigest()
 
-    head = {"headSeq": 3, "headEventSha256": h3}
+    head = {
+        "headSeq": 3,
+        "headEventSha256": h3,
+        "headTimestampUtc": "2026-12-06T16:30:09Z",
+    }
     ph = ldir / "head.json"
     ph.write_text(json.dumps(head, indent=2) + "\n", encoding="utf-8")
     _sign_file(key_path, ph)
@@ -470,6 +474,21 @@ class AuthorityLineageTests(unittest.TestCase):
                             principal="test@example.com",
                             pinned_fp=fp,
                         )
+
+            # 5. Missing both headTimestampUtc and recordedAtUtc fails closed
+            ph.write_text(
+                json.dumps({"headSeq": 3, "headEventSha256": h3}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            _sign_file(key, ph)
+            with self.assertRaisesRegex(al.AuthorityLineageError, "missing-head-timestamp"):
+                al.verify_and_reconcile_ledger(
+                    ldir_p8,
+                    expected_offsite_head_sha256=hashlib.sha256(ph.read_bytes()).hexdigest(),
+                    backup_cut_seq=2,
+                    principal="test@example.com",
+                    pinned_fp=fp,
+                )
 
     def test_refuses_grant_deputy_authorized_and_privileged_subject(self) -> None:
         with tempfile.TemporaryDirectory() as td_s:

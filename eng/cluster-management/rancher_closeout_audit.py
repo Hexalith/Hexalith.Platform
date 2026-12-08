@@ -18,6 +18,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -201,6 +202,14 @@ GOVERNANCE_DOCS = (
     EVIDENCE_428 / "management-image-archive-reconciliation.md",
 )
 
+OFFLINE_DECISION_FOLDERS = frozenset({
+    "s428-calico-baseline-20261206",
+    "s428-placement-policy-20261206",
+    "s428-stage-p3-artifacts-20261206",
+})
+
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+SHA256_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 SHA_ROW_RE = re.compile(r"^([0-9a-f]{64})  ([^\s/][^\n]*)$")
 MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
@@ -317,8 +326,16 @@ def _require_dict(value: Any, code: str) -> dict[str, Any]:
     return value
 
 
+def _reject_json_constant(value: str) -> Any:
+    raise BindingError(f"non-finite-json-constant:{value}")
+
+
 def _load_json(path: Path) -> dict[str, Any]:
-    parsed = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+    parsed = json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+        parse_constant=_reject_json_constant,
+    )
     return _require_dict(parsed, f"json-root-not-object:{path.name}")
 
 
@@ -681,6 +698,74 @@ def _verify_credited_offline_evidence(evidence_dir: Path) -> None:
         "credited-image-reconciliation-failed",
     )
 
+    # 5. Stage P3 signed artifact ledger (14 pinned amd64 images + tuple)
+    p3_ledger = _load_json(evidence_dir / "s428-stage-p3-artifacts-20261206/artifact-ledger.json")
+    p3_tuple = _require_dict(p3_ledger.get("tuple"), "credited-p3-ledger-tuple-missing")
+    p3_images = p3_ledger.get("images")
+    seen_p3_keys: set[str] = set()
+    images_valid = isinstance(p3_images, list) and len(p3_images) == 14
+    if images_valid:
+        for row in p3_images:
+            if not isinstance(row, dict):
+                images_valid = False
+                break
+            key = row.get("key")
+            idx_dig = row.get("indexDigest")
+            amd_dig = row.get("amd64Digest")
+            sbom_sha = row.get("sbomSha256")
+            scan_sha = row.get("vulnScanSha256")
+            if (
+                not isinstance(key, str)
+                or not key.strip()
+                or key in seen_p3_keys
+                or not isinstance(idx_dig, str)
+                or not SHA256_DIGEST_RE.fullmatch(idx_dig)
+                or not isinstance(amd_dig, str)
+                or not SHA256_DIGEST_RE.fullmatch(amd_dig)
+                or not isinstance(sbom_sha, str)
+                or not HEX64_RE.fullmatch(sbom_sha)
+                or not isinstance(scan_sha, str)
+                or not HEX64_RE.fullmatch(scan_sha)
+            ):
+                images_valid = False
+                break
+            seen_p3_keys.add(key)
+    require(
+        type(p3_ledger.get("schemaVersion")) is int
+        and p3_ledger.get("schemaVersion") == 1
+        and p3_ledger.get("story") == "4.28"
+        and p3_ledger.get("stage") == "P3"
+        and p3_tuple.get("rancherEdition") == "Community"
+        and p3_tuple.get("rancherVersion") == "v2.16.0"
+        and p3_tuple.get("k3sVersion") == "v1.36.7+k3s1"
+        and p3_tuple.get("k3sDatastore") == "sqlite-single-node"
+        and p3_tuple.get("backupOperatorChartVersion") == "111.0.0+up12.0.0"
+        and p3_tuple.get("helmVersion") == "v3.22.1"
+        and images_valid,
+        "credited-p3-artifact-ledger-failed",
+    )
+
+    # 6. Offline artifact replay summary (P3/P4 bundle and scan verification)
+    replay = _load_json(evidence_dir / "offline-artifact-replay.json")
+    replay_p6 = replay.get("p6Observations")
+    replay_holds = replay.get("holds")
+    require(
+        replay.get("status") == "retained-subset-checked"
+        and type(replay.get("bundleFilesMatchedSignedManifest")) is int
+        and replay.get("bundleFilesMatchedSignedManifest") == 12
+        and type(replay.get("bundleFilesAlsoMatchedP3")) is int
+        and replay.get("bundleFilesAlsoMatchedP3") == 5
+        and type(replay.get("p3ScanPairsMatchedSignedLedger")) is int
+        and replay.get("p3ScanPairsMatchedSignedLedger") == 14
+        and type(replay.get("p4ScanPairsMatchedReceipt")) is int
+        and replay.get("p4ScanPairsMatchedReceipt") == 5
+        and isinstance(replay_p6, list)
+        and len(replay_p6) == 3
+        and isinstance(replay_holds, list)
+        and "story-4.28-acceptance" in replay_holds,
+        "credited-offline-artifact-replay-failed",
+    )
+
 
 def _verify_stage_outcomes(
     evidence_dir: Path,
@@ -688,6 +773,22 @@ def _verify_stage_outcomes(
 ) -> None:
     # Stage P1: node1 kubelet reservation and shared-root disk-eviction headroom
     p1 = _load_json(evidence_dir / "s428-stage-p1-kubelet-20261206/result.json")
+    p1_dec = signed_decisions["s428-stage-p1-kubelet-20261206"]
+    p1_mut = _require_dict(p1_dec.get("authorizedMutation"), "p1-outcome-failed")
+    p1_min = _require_dict(p1_mut.get("minPreflightHeadroomPct"), "p1-outcome-failed")
+    min_nodefs = p1_min.get("nodefsAvailable")
+    min_inodes = p1_min.get("nodefsInodesFree")
+    require(
+        isinstance(min_nodefs, (int, float))
+        and not isinstance(min_nodefs, bool)
+        and math.isfinite(float(min_nodefs))
+        and 0.0 < float(min_nodefs) <= 100.0
+        and isinstance(min_inodes, (int, float))
+        and not isinstance(min_inodes, bool)
+        and math.isfinite(float(min_inodes))
+        and 0.0 < float(min_inodes) <= 100.0,
+        "p1-outcome-failed",
+    )
     p1_headroom = _require_dict(p1.get("preflightHeadroomPct"), "p1-outcome-failed")
     p1_post = _require_dict(p1.get("postcheck"), "p1-outcome-failed")
     nodefs_avail = p1_headroom.get("nodefsAvailable")
@@ -696,10 +797,12 @@ def _verify_stage_outcomes(
         p1.get("hostName") == "node1"
         and isinstance(nodefs_avail, (int, float))
         and not isinstance(nodefs_avail, bool)
-        and float(nodefs_avail) >= 15.0
+        and math.isfinite(float(nodefs_avail))
+        and float(min_nodefs) <= float(nodefs_avail) <= 100.0
         and isinstance(inodes_free, (int, float))
         and not isinstance(inodes_free, bool)
-        and float(inodes_free) >= 5.0
+        and math.isfinite(float(inodes_free))
+        and float(min_inodes) <= float(inodes_free) <= 100.0
         and p1_post.get("cpuAllocatableAfter") == "25100m"
         and p1_post.get("memoryAllocatableAfter") == "100391007951"
         and p1_post.get("nodeReady") is True
@@ -1048,11 +1151,31 @@ def verify_428_signatures_and_ledgers(
         sig_path = payload_path.with_suffix(".json.sig")
         raw = payload_path.read_bytes()
         data = _require_dict(
-            json.loads(raw.decode("utf-8"), object_pairs_hook=no_duplicates),
+            json.loads(
+                raw.decode("utf-8"),
+                object_pairs_hook=no_duplicates,
+                parse_constant=_reject_json_constant,
+            ),
             f"signed-payload-not-object:{folder}",
         )
         declared_ns = data.get("signatureNamespace") or data.get("namespace")
         require(declared_ns == expected_ns, f"namespace-mismatch:{folder}")
+        require(data.get("story") == "4.28", f"signed-payload-story-mismatch:{folder}")
+        if payload_name == "decision.json":
+            expected_live = folder not in OFFLINE_DECISION_FOLDERS
+            require(
+                data.get("decisionId") == folder
+                and data.get("approver") == "Administrator"
+                and data.get("principal") == DEFAULT_PRINCIPAL
+                and data.get("pinnedKeyFingerprint") == DEFAULT_PINNED_FP
+                and data.get("liveOperationsAuthorized") is expected_live,
+                f"signed-decision-header-mismatch:{folder}",
+            )
+        elif payload_name == "approval.json":
+            require(
+                data.get("attemptId") == f"{folder}-request",
+                f"signed-approval-header-mismatch:{folder}",
+            )
         verify_detached_signature(
             raw,
             sig_path.read_text(encoding="ascii"),

@@ -764,6 +764,53 @@ class SuccessorQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(BindingError, "duplicate-transition-artifact-digest:2"):
             sq.validate_upgrade_plan(bad_cross_step)
 
+        # Reusing committed sourceTuple P3/P4 baseline hashes in restore or upgrade fields is refused
+        bad_restore_p3 = completed_restore()
+        bad_restore_p3["ac10DispositionSha256"] = bad_restore_p3["sourceTuple"]["p3ArtifactLedgerSha256"]
+        with self.assertRaisesRegex(BindingError, "restore-artifact-and-receipt-digests-must-be-distinct"):
+            sq.validate_restore_qualification(bad_restore_p3)
+
+        bad_upgrade_p4 = completed_upgrade()
+        bad_upgrade_p4["stopAndForwardRecoveryProcedureSha256"] = bad_upgrade_p4["sourceTuple"]["p4BundleManifestSha256"]
+        with self.assertRaisesRegex(BindingError, "upgrade-plan-digests-must-be-distinct"):
+            sq.validate_upgrade_plan(bad_upgrade_p4)
+
+        # Cross-transition collision between commandAndToolDigestsSha256 and another step's artifact digest is refused
+        bad_cmd_vs_art = completed_upgrade()
+        s2_cmd = copy.deepcopy(bad_cmd_vs_art["candidateTransitions"][0])
+        s2_cmd["order"] = 2
+        s2_cmd["rancherVersion"] = "v2.16.2"
+        s2_cmd["artifactBundleSha256"] = HEX_1
+        s2_cmd["renderedManifestsSha256"] = HEX_2
+        s2_cmd["realizedImagesLedgerSha256"] = HEX_3
+        s2_cmd["commandAndToolDigestsSha256"] = bad_cmd_vs_art["candidateTransitions"][0]["artifactBundleSha256"]
+        bad_cmd_vs_art["candidateTransitions"].append(s2_cmd)
+        with self.assertRaisesRegex(BindingError, "duplicate-transition-artifact-digest:2"):
+            sq.validate_upgrade_plan(bad_cmd_vs_art)
+
+        bad_art_vs_cmd = completed_upgrade()
+        s2_art = copy.deepcopy(bad_art_vs_cmd["candidateTransitions"][0])
+        s2_art["order"] = 2
+        s2_art["rancherVersion"] = "v2.16.2"
+        s2_art["artifactBundleSha256"] = bad_art_vs_cmd["candidateTransitions"][0]["commandAndToolDigestsSha256"]
+        s2_art["renderedManifestsSha256"] = HEX_2
+        s2_art["realizedImagesLedgerSha256"] = HEX_3
+        s2_art["commandAndToolDigestsSha256"] = HEX_4
+        bad_art_vs_cmd["candidateTransitions"].append(s2_art)
+        with self.assertRaisesRegex(BindingError, "duplicate-transition-artifact-digest:2"):
+            sq.validate_upgrade_plan(bad_art_vs_cmd)
+
+        # Extra unknown gate flags inside releases are refused for both restore and upgrade
+        extra_restore_rel = completed_restore()
+        extra_restore_rel["releases"]["unexpectedGate"] = True
+        with self.assertRaisesRegex(BindingError, "unexpected-releases-keys"):
+            sq.validate_restore_qualification(extra_restore_rel)
+
+        extra_upgrade_rel = completed_upgrade()
+        extra_upgrade_rel["releases"]["unexpectedGate"] = True
+        with self.assertRaisesRegex(BindingError, "unexpected-releases-keys"):
+            sq.validate_upgrade_plan(extra_upgrade_rel)
+
 
 if __name__ == "__main__":
     unittest.main()

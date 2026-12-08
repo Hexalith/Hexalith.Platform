@@ -515,6 +515,7 @@ def validate_disposition(
         p2_launch_sha,
         p2_final_sha,
     })
+    p2_recovery_digests: frozenset[str] = frozenset()
     if p2_disp == "recovered-contemporaneous-signature":
         require(
             isinstance(p2_contemp_dec, str)
@@ -529,6 +530,7 @@ def validate_disposition(
             and p2_sig != p2_contemp_dec,
             "p2-contemporaneous-signature-sha256-required",
         )
+        p2_recovery_digests = frozenset({p2_contemp_dec, p2_sig})
     else:
         require(p2_contemp_dec is None, "p2-unexpected-contemporaneous-decision")
         require(p2_sig is None, "p2-unexpected-contemporaneous-signature")
@@ -573,29 +575,38 @@ def validate_disposition(
         p8_decision_sig_sha,
         p8_result_sha,
     })
+    p8_recovery_digests: frozenset[str] = frozenset()
     if p8_disp == "recovered-signed-amendment":
         require(
             isinstance(p8_amend, str)
             and bool(HEX64_RE.fullmatch(p8_amend))
-            and p8_amend not in p8_noncovering,
+            and p8_amend not in p8_noncovering
+            and p8_amend not in p2_recovery_digests,
             "p8-signed-amendment-sha256-required",
         )
         require(
             isinstance(p8_amend_sig, str)
             and bool(HEX64_RE.fullmatch(p8_amend_sig))
             and p8_amend_sig not in p8_noncovering
+            and p8_amend_sig not in p2_recovery_digests
             and p8_amend_sig != p8_amend,
             "p8-signed-amendment-signature-sha256-required",
         )
+        p8_recovery_digests = frozenset({p8_amend, p8_amend_sig})
     else:
         require(p8_amend is None, "p8-unexpected-signed-amendment")
         require(p8_amend_sig is None, "p8-unexpected-signed-amendment-signature")
 
-    noncovering_ac10 = shared_noncovering | _known_noncovering_ac10_digests(
-        p4_result_path=p4_result_path,
-        procedure_path=procedure_path,
-        reconciliation_path=reconciliation_path,
-        extras=extras,
+    noncovering_ac10 = (
+        shared_noncovering
+        | p2_recovery_digests
+        | p8_recovery_digests
+        | _known_noncovering_ac10_digests(
+            p4_result_path=p4_result_path,
+            procedure_path=procedure_path,
+            reconciliation_path=reconciliation_path,
+            extras=extras,
+        )
     )
 
     # AC10 extra images (5 P4 receipt-only + cluster-api-controller)
@@ -670,13 +681,15 @@ def validate_disposition(
     # Fail-closed gate release invariants
     releases = payload.get("releases")
     require(isinstance(releases, dict), "missing-releases-block")
-    for gate in (
+    expected_gates = {
         "liveOperations",
         "story428Acceptance",
         "restoredManagerReconnection",
         "staging414",
         "g1",
-    ):
+    }
+    require(set(releases.keys()) == expected_gates, "unexpected-releases-keys")
+    for gate in expected_gates:
         require(releases.get(gate) is False, f"disposition-cannot-release:{gate}")
 
     return {
@@ -703,6 +716,7 @@ def verify_signed_disposition(
     p4_result_path: Path = P4_RESULT,
     p8_dir: Path = P8_DIR,
     p8_runner_path: Path = P8_RUNNER,
+    mgmt_capture_result_path: Path = MGMT_CAPTURE_RESULT,
     principal: str = DEFAULT_PRINCIPAL,
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
@@ -725,6 +739,7 @@ def verify_signed_disposition(
         p4_result_path=p4_result_path,
         p8_dir=p8_dir,
         p8_runner_path=p8_runner_path,
+        mgmt_capture_result_path=mgmt_capture_result_path,
         principal=principal,
         pinned_fp=pinned_fp,
     )

@@ -534,6 +534,85 @@ class CloseoutDispositionTests(unittest.TestCase):
         summary = disp.validate_disposition(just_after)
         self.assertEqual(summary["status"], "valid-disposition-schema-and-bindings")
 
+    def test_refuses_cross_stage_recovery_digest_reuse_extra_release_keys_and_forwards_mgmt_capture_path(self) -> None:
+        doc_sha = "1" * 64
+        sig_sha = "2" * 64
+        p8_doc_sha = "3" * 64
+        p8_sig_sha = "4" * 64
+
+        # Reuse of P2 contemporaneous recovery digest in P8 amendment is refused
+        p2_p8_dup = completed_disposition()
+        p2_p8_dup["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
+        p2_p8_dup["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = doc_sha
+        p2_p8_dup["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = sig_sha
+        p2_p8_dup["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p2_p8_dup["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = doc_sha
+        p2_p8_dup["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = p8_sig_sha
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+            disp.validate_disposition(p2_p8_dup)
+
+        # Reuse of P2 or P8 recovery signature/doc digest in AC10 pre-use approval is refused
+        p2_ac10_dup = completed_disposition()
+        p2_ac10_dup["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
+        p2_ac10_dup["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = doc_sha
+        p2_ac10_dup["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = sig_sha
+        p2_ac10_dup["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
+        p2_ac10_dup["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = doc_sha
+        p2_ac10_dup["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "5" * 64
+        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+            disp.validate_disposition(p2_ac10_dup)
+
+        p8_ac10_dup = completed_disposition()
+        p8_ac10_dup["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p8_ac10_dup["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = p8_doc_sha
+        p8_ac10_dup["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = p8_sig_sha
+        p8_ac10_dup["p6WorkloadWebhookDisposition"]["historical"]["preUseApprovalEstablished"] = True
+        p8_ac10_dup["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSha256"] = "6" * 64
+        p8_ac10_dup["p6WorkloadWebhookDisposition"]["historical"]["contemporaneousApprovalSignatureSha256"] = p8_sig_sha
+        with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-signature-sha256"):
+            disp.validate_disposition(p8_ac10_dup)
+
+        # Extra unknown gate flag inside releases is refused
+        extra_rel = completed_disposition()
+        extra_rel["releases"]["unexpectedGate"] = True
+        with self.assertRaisesRegex(BindingError, "unexpected-releases-keys"):
+            disp.validate_disposition(extra_rel)
+
+        # verify_signed_disposition forwards custom mgmt_capture_result_path matching custom reconciliation_path
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            custom_mgmt = td / "mgmt-result.json"
+            mgmt_obj = json.loads(disp.MGMT_CAPTURE_RESULT.read_text(encoding="utf-8"))
+            mgmt_obj["lastRequestUtc"] = "2026-12-07T02:00:00Z"
+            custom_mgmt.write_text(json.dumps(mgmt_obj, indent=2) + "\n", encoding="utf-8")
+
+            custom_rec = td / "reconciliation.json"
+            rec_obj = json.loads(disp.RECONCILIATION.read_text(encoding="utf-8"))
+            rec_obj["managementCaptureResultSha256"] = disp.file_sha256(custom_mgmt)
+            custom_rec.write_text(json.dumps(rec_obj, indent=2) + "\n", encoding="utf-8")
+
+            payload = completed_disposition()
+            payload["reconciliationSha256"] = disp.file_sha256(custom_rec)
+            payload_path, sig_path, fp = ssh_sign_temp(payload, td / "sig", disp.NAMESPACE)
+            payload["pinnedKeyFingerprint"] = fp
+            # Re-sign with pinned fp matching temp key
+            payload_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            sig_path.unlink()
+            subprocess.run(
+                ["ssh-keygen", "-Y", "sign", "-f", str(td / "sig/id_ed25519"), "-n", disp.NAMESPACE, str(payload_path)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            verified = disp.verify_signed_disposition(
+                payload_path,
+                sig_path,
+                reconciliation_path=custom_rec,
+                mgmt_capture_result_path=custom_mgmt,
+                pinned_fp=fp,
+            )
+            self.assertEqual(verified["status"], "verified-signed-disposition")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,8 +24,11 @@ if [[ -e "$OUT_FILE" ]]; then
   exit 0
 fi
 
-mkdir -p "$OUT_DIR"
-chmod 700 "$OUT_DIR"
+umask 077
+if [[ ! -d "$OUT_DIR" ]]; then
+  mkdir -p "$OUT_DIR"
+  chmod 700 "$OUT_DIR"
+fi
 
 # Auto-detect pinned Administrator SSH public key if available in ssh-agent or ~/.ssh/*.pub
 PINNED_FP="SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
@@ -48,7 +51,6 @@ if [[ "$DETECTED_PUBKEY" == "<REPLACE_WITH_ADMIN_SSH_PUBLIC_KEY>" ]]; then
   done
 fi
 
-umask 077
 python3 - "$OUT_FILE" "$DETECTED_PUBKEY" <<'PY'
 import json, os, sys
 
