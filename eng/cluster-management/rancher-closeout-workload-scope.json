@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "state": "unsigned-review-scope",
+  "operation": "native-closeout-get-only",
+  "method": "GET",
+  "native": {
+    "firstNamespaceUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "requests": [
+      {
+        "path": "/api/v1/namespaces/kube-system",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {}
+      },
+      {
+        "path": "/api/v1/namespaces/kube-system",
+        "credential": false,
+        "status": [
+          401,
+          403
+        ],
+        "accept": "application/json",
+        "query": {}
+      },
+      {
+        "path": "/version",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {}
+      },
+      {
+        "path": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings/hexalith-native-admin-jpiquot-20261206",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {},
+        "expectedUid": "63181d14-1d46-45ad-bedf-4c5256b92e42"
+      },
+      {
+        "path": "/api/v1/nodes",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/namespaces",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/persistentvolumeclaims",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/persistentvolumes",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/storage.k8s.io/v1/storageclasses",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/pods",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/apps/v1/deployments",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/apps/v1/statefulsets",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/apps/v1/daemonsets",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/batch/v1/cronjobs",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/batch/v1/jobs",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/networking.k8s.io/v1/networkpolicies",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/projectcalico.org/v3/networkpolicies",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/projectcalico.org/v3/globalnetworkpolicies",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/projectcalico.org/v3/tiers",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/apiextensions.k8s.io/v1/customresourcedefinitions",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/admissionregistration.k8s.io/v1/mutatingwebhookconfigurations",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/admissionregistration.k8s.io/v1/validatingwebhookconfigurations",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/apiregistration.k8s.io/v1/apiservices",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/rbac.authorization.k8s.io/v1/clusterroles",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/rbac.authorization.k8s.io/v1/roles",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/apis/rbac.authorization.k8s.io/v1/rolebindings",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/namespaces/cattle-system/serviceaccounts",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/namespaces/cattle-impersonation-system/serviceaccounts",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {
+          "limit": 100
+        }
+      },
+      {
+        "path": "/api/v1/namespaces/kube-system/configmaps/coredns",
+        "credential": true,
+        "status": [
+          200
+        ],
+        "accept": "application/json",
+        "query": {}
+      }
+    ]
+  },
+  "budget": {
+    "secondsPerRequest": 12,
+    "maxPages": 4,
+    "requests": 105,
+    "responseBytes": 8388608,
+    "totalBytes": 100663296
+  }
+}

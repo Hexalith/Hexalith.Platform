@@ -1,0 +1,27 @@
+{
+  "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c",
+  "attemptId": "s428-auth-outage-closeout-20261208t113128z-request",
+  "authorization": "I approve one bounded AC4 and AC13 qualification attempt in the attached exact scope for the named operator, workstation, direct native APIs, private Rancher endpoint, pinned rancher-mgmt SSH host, and UTC window: sole-Administrator invariant verification, authenticated unentitled staging/workload/executor denial probes (using short-lived in-memory TokenRequest JWTs and read-only SubjectAccessReviews), pre-outage Keycloak reachability check, one temporary rancher-mgmt-only nftables output/forward reject rule to Keycloak port 443 (with guaranteed cleanup), local UI/API/CLI and public/unauthorized denial checks during the outage, one reversible canary ConfigMap create/patch/delete maintenance check directly on node1, rule restoration with verified pod OIDC recovery, and one post-outage Keycloak MFA verification using an in-memory session cookie. Stop on identity, TLS/host-key, scope, budget, or custody failure. No deputy grant, permanent cluster mutation, credential export, or follow-on attempt is authorized.",
+  "ciphertextSha256": "876c3f6815098ccbe66b16f0975c4a6dfce2698c210af5661206e2dd23d54555",
+  "entrypointSha256": "d934f0b5e038944cbfe05bb1e672daf3b08f063aebef2278b0d8d63b00b82b90",
+  "managementIdentityReceiptSha256": "fc2c3c4acab71076c7f6eb017fbe2c408d4db18309a35add58d9a3dc9bd96e63",
+  "mgmtSshHostPinSha256": "8a50c60a2acc5611a5cc962b61c9ae250ae4ada35a3087ff005f2f26a5608194",
+  "namespace": "hexalith-rancher-auth-outage-closeout",
+  "operator": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "procedureSha256": "e43a056e2541f0de4b67ec9101656a66c3c635b8d747cda8eabebe35e39756ef",
+  "rancherCaCrtSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+  "releases": {
+    "g1": false,
+    "restoredManagerReconnection": false,
+    "staging414": false,
+    "story428Acceptance": false
+  },
+  "schemaVersion": 1,
+  "scopeSha256": "5b87d5b63671dd9b7aa544d8dc708076f7e9ad7e1538141938c7cadd1ca510a5",
+  "story": "4.28",
+  "window": {
+    "beginUtc": "2026-12-08T11:31:35.192456+00:00",
+    "endUtc": "2026-12-08T13:31:35.192456+00:00"
+  }
+}

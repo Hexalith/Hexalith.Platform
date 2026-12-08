@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-auth-outage-closeout-20261208t113128z-request",
+  "status": "captured-and-verified",
+  "claimedAtUtc": "2026-12-08T11:31:40.504947+00:00",
+  "completedAtUtc": "2026-12-08T11:33:53.119871+00:00",
+  "verifiedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "standingMutations": 0,
+  "credentialsExported": 0,
+  "bindings": {
+    "approvalSha256": "9480dc0b538c36a0bb3ff13fcb30d05e20df1fdc574ec3d35e053ccf466e554e",
+    "signatureSha256": "54829aa178bb86c748b77c9840095136910cd468202c1b10b0a4370376d5a009",
+    "scopeSha256": "5b87d5b63671dd9b7aa544d8dc708076f7e9ad7e1538141938c7cadd1ca510a5",
+    "encryptedInputSha256": "876c3f6815098ccbe66b16f0975c4a6dfce2698c210af5661206e2dd23d54555",
+    "procedureSha256": "e43a056e2541f0de4b67ec9101656a66c3c635b8d747cda8eabebe35e39756ef",
+    "entrypointSha256": "d934f0b5e038944cbfe05bb1e672daf3b08f063aebef2278b0d8d63b00b82b90",
+    "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c"
+  },
+  "soleAdminInvariant": {
+    "passed": true,
+    "enabledHumanUsers": [
+      "u-bfz73pp7eg"
+    ],
+    "bootstrapLocalAdminEnabled": false,
+    "adminGlobalRoleBindingUsers": [
+      "u-bfz73pp7eg"
+    ],
+    "deputyPresent": false,
+    "restrictedKeycloakOidcVerified": true,
+    "hideLocalAuthProviderTrue": true,
+    "activeUserLocalTokenCount": 0,
+    "rancherPingPositiveControlOk": true
+  },
+  "ac4UnentitledDenials": {
+    "passed": true,
+    "servicePositiveControls": {
+      "rancherPingHttp": 200,
+      "rancherPublicAuthProvidersHttp": 200,
+      "mgmtK3sAdminApiHttp": 200,
+      "workloadAdminApiHttp": 200
+    },
+    "servicePositiveControlsOk": true,
+    "mgmtSarPositiveControlOk": true,
+    "principals": {
+      "staging": {
+        "label": "staging-unentitled-mgmt-default-sa",
+        "rancherHttpProbes": {
+          "global-role-escalation": 401,
+          "cluster-owner-escalation": 401,
+          "production-proxy-access": 403,
+          "production-kubeconfig-issuance": 401,
+          "rancher-token-issuance": 401
+        },
+        "rancherAllDenied401Or403": true,
+        "directK8sForbiddenProbeHttp": 403,
+        "directK8sAuthenticated403Verified": true,
+        "mgmtSarResults": {
+          "create-globalrolebinding": false,
+          "create-clusterroletemplatebinding": false,
+          "create-rancher-token": false,
+          "get-cattle-system-secrets": false,
+          "get-imported-cluster": false
+        },
+        "mgmtSarAllDenied": true,
+        "passed": true
+      },
+      "workload-service": {
+        "label": "workload-service-hexalith-memories-default-sa",
+        "rancherHttpProbes": {
+          "global-role-escalation": 401,
+          "cluster-owner-escalation": 401,
+          "production-proxy-access": 403,
+          "production-kubeconfig-issuance": 401,
+          "rancher-token-issuance": 401
+        },
+        "rancherAllDenied401Or403": true,
+        "directK8sForbiddenProbeHttp": 403,
+        "directK8sAuthenticated403Verified": true,
+        "mgmtSarResults": {
+          "create-globalrolebinding": false,
+          "create-clusterroletemplatebinding": false,
+          "create-rancher-token": false,
+          "get-cattle-system-secrets": false,
+          "get-imported-cluster": false
+        },
+        "mgmtSarAllDenied": true,
+        "passed": true
+      },
+      "executor": {
+        "label": "executor-forgejo-default-sa",
+        "rancherHttpProbes": {
+          "global-role-escalation": 401,
+          "cluster-owner-escalation": 401,
+          "production-proxy-access": 403,
+          "production-kubeconfig-issuance": 401,
+          "rancher-token-issuance": 401
+        },
+        "rancherAllDenied401Or403": true,
+        "directK8sForbiddenProbeHttp": 403,
+        "directK8sAuthenticated403Verified": true,
+        "mgmtSarResults": {
+          "create-globalrolebinding": false,
+          "create-clusterroletemplatebinding": false,
+          "create-rancher-token": false,
+          "get-cattle-system-secrets": false,
+          "get-imported-cluster": false
+        },
+        "mgmtSarAllDenied": true,
+        "passed": true
+      }
+    }
+  },
+  "ac13OutageDrill": {
+    "passed": true,
+    "preOutageKeycloakReachableFromRancherPod": true,
+    "keycloakUnreachableFromRancherPod": true,
+    "localUiSignInRefused": true,
+    "localApiSignInRefused": true,
+    "localCliSignInRefused": true,
+    "unauthenticatedAccessDenied": true,
+    "publicDnsAbsentDuringOutage": true,
+    "directNativeMaintenancePassed": true,
+    "independentNativeMgmtK3sPassed": true,
+    "details": {
+      "method": "temporary-rancher-mgmt-nftables-reject-zero-production-impact",
+      "outageStartedAtUtc": "2026-12-08T11:31:43.324999+00:00",
+      "preOutageKeycloakReachableFromRancherPod": true,
+      "keycloakUnreachableFromRancherPod": true,
+      "publicAuthProviders": [
+        "keycloakoidc"
+      ],
+      "localProviderGetHttp": 404,
+      "localApiLoginPostHttp": 404,
+      "localCliLoginPostHttp": 404,
+      "oidcCliLoginPostHttp": 500,
+      "unauthClustersHttp": 401,
+      "unauthProxyHttp": 403,
+      "publicDnsDuringOutage": {
+        "resolver": "1.1.1.1",
+        "positiveControlRcode": "NOERROR",
+        "positiveControlAnswers": 2,
+        "rancherRcode": "NXDOMAIN",
+        "rancherAnswers": 0
+      },
+      "directNativeNode1Maintenance": {
+        "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+        "createHttp": 201,
+        "readbackHttp": 200,
+        "patchHttp": 200,
+        "patchVerified": true,
+        "deleteHttp": 200,
+        "postDeleteGetHttp": 404
+      },
+      "independentNativeMgmtK3sUidMatched": true,
+      "independentNativeMgmtK3sNodeReady": true,
+      "outageEndedAtUtc": "2026-12-08T11:31:51.274178+00:00"
+    }
+  },
+  "ac13PostOutageRecovery": {
+    "passed": true,
+    "outageBlockRuleRemoved": true,
+    "keycloakReachableAfterRestore": true,
+    "postOutageKeycloakMfaVerified": true,
+    "revokedCredentialsStillDenied": true,
+    "details": {
+      "outageBlockRuleRemoved": true,
+      "keycloakReachableFromRancherPodAfterRestore": true,
+      "postOutageAdminClusterGetHttp": 200,
+      "postOutageClusterState": "active",
+      "postOutageFreshKeycloakTokenObserved": true,
+      "revokedTokenProbeHttp": 401,
+      "remainingUserLocalTokenCount": 0
+    }
+  },
+  "acceptanceGranted": false
+}

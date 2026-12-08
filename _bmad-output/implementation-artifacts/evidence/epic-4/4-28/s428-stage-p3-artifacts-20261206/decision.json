@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p3-artifacts-20261206",
+  "stage": "P3",
+  "mode": "offline-ac10-artifact-and-sbom-qualification",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p3-artifacts",
+  "decidedAtUtc": "2026-12-06T13:02:39Z",
+  "artifactLedgerSha256": "167a3ea1448eb015e0cf5ae1975e033434b19c3a96ad9fb4bcd5deec4f134ba4",
+  "selectedTuple": {
+    "rancherCommunity": "v2.16.0",
+    "k3sAmd64": "v1.36.7+k3s1",
+    "backupOperatorChart": "111.0.0+up12.0.0",
+    "managementHelm": "v3.22.1",
+    "renderedImageCount": 14,
+    "productionAgentCritHighCount": 0
+  },
+  "ac10Dispositions": {
+    "helmPgpSignatureVerified": true,
+    "communityEquivalentProvenanceAccepted": true,
+    "residualRiskAcceptedForExactPinnedDigests": true,
+    "epic9CurrencyTrackingRequired": true,
+    "reopenGateOnAnyDigestOrRenderDrift": true
+  },
+  "liveOperationsAuthorized": false,
+  "holdsReleased": [
+    "story-4.28-artifact-requalification-and-sbom-gate"
+  ],
+  "holdsRetained": [
+    "story-4.28-rancher-installation-and-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

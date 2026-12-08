@@ -1,0 +1,29 @@
+{
+  "dnsTimeoutSeconds": 5,
+  "followRedirects": false,
+  "httpTimeoutSecondsPerRequest": 8,
+  "maxBytesPerResponse": 2097152,
+  "maxTargetDnsQueries": 1,
+  "maxTargetHttpRequests": 3,
+  "method": "GET",
+  "positiveControl": {
+    "host": "example.com",
+    "maxDnsQueries": 1,
+    "maxHttpRequests": 1,
+    "path": "/",
+    "port": 443,
+    "trust": "system-ca-and-hostname"
+  },
+  "resolvedAddressPolicy": "non-loopback-unicast",
+  "sendCredentials": false,
+  "story": "4.28",
+  "targetHost": "rancher.mgmt.hexalith.com",
+  "targetPort": 443,
+  "targetRoutes": [
+    "/v3/clusters",
+    "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system",
+    "/"
+  ],
+  "usePrivateCa": false,
+  "vantage": "private-non-allowlisted"
+}

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P8",
+  "decisionId": "s428-stage-p8-backup-restore-20261206",
+  "completedAtUtc": "2026-12-06T17:22:31Z",
+  "rancherMgmtRemainsAirgapped": true,
+  "s3BucketVerification": {
+    "bucket": "hexalith-rancher-mgmt-backups",
+    "region": "fr-par",
+    "headHttp": 200,
+    "objectLockHttp": 200,
+    "objectLockEnabled": "Enabled"
+  },
+  "rancherAppEncryptedBackup": {
+    "backupDurationSeconds": 5,
+    "s3ImmutableReadback": {
+      "bucket": "hexalith-rancher-mgmt-backups",
+      "key": "rancher-app/20261206T172218Z/s428-enc-20261206t172218z-2bac8646-635b-479a-bb54-b25f5f40effa-2026-12-06T17-22-20Z.tar.gz.enc.aesgcm",
+      "headHttp": 200,
+      "getHttp": 200,
+      "bytes": 1480265,
+      "sha256": "1366af13912a719381ca685028c6f3c0e391362d409951cdbf63c6470fb4bef6",
+      "lockMode": "COMPLIANCE",
+      "retainUntilUtc": "2027-01-05T17:22:25Z",
+      "remainingRetentionDays": 30.0,
+      "readbackMatched": true
+    },
+    "encryptionKeyCustody": "separate-outside-rancher-mgmt-and-outside-git"
+  },
+  "k3sNativeSqliteConfigBackup": {
+    "backupDurationSeconds": 2,
+    "restoreDurationSeconds": 0,
+    "s3ImmutableReadback": {
+      "bucket": "hexalith-rancher-mgmt-backups",
+      "key": "k3s-native/20261206T172218Z/k3s-native-20261206T172218Z.tar.gz.aesgcm",
+      "headHttp": 200,
+      "getHttp": 200,
+      "bytes": 11005467,
+      "sha256": "d75b81bf7d749544ff492026276d294933253c0e655cf3478eccf3d26b6a9eba",
+      "lockMode": "COMPLIANCE",
+      "retainUntilUtc": "2027-01-05T17:22:27Z",
+      "remainingRetentionDays": 30.0,
+      "readbackMatched": true
+    },
+    "restoreIntegrity": {
+      "sqliteIntegrityCheck": "ok",
+      "kineRowCount": 2952,
+      "authConfigRowsPresent": true,
+      "featureRowsPresent": true,
+      "clusterRowsPresent": true,
+      "k3sConfigRestored": true,
+      "k3sTokenRestored": true,
+      "k3sTlsCaRestored": true
+    },
+    "encryptionKeyCustody": "separate-outside-rancher-mgmt-and-outside-git"
+  },
+  "authorityLedgerOffsiteMirror": {
+    "bucket": "hexalith-rancher-mgmt-backups",
+    "key": "authority-ledger/20261206T172218Z/authority-ledger-20261206T172218Z.tar.gz",
+    "headHttp": 200,
+    "getHttp": 200,
+    "bytes": 1351,
+    "sha256": "09b150ceac5d3805029c46f215fb6807944295e33ef15de0c06477ac5ccff3e2",
+    "lockMode": "COMPLIANCE",
+    "retainUntilUtc": "2027-01-05T17:22:28Z",
+    "remainingRetentionDays": 30.0,
+    "readbackMatched": true
+  },
+  "fencedIsolatedRestore": {
+    "isolationMode": "docker-network-none",
+    "elapsedSeconds": 1,
+    "details": {
+      "fencingDenials": {
+        "liveRancherMgmtHttps": "denied:OSError:101",
+        "liveRancherMgmtK3sApi": "denied:OSError:101",
+        "liveNode1KubeApi": "denied:OSError:101",
+        "liveNode1KeycloakHttps": "denied:OSError:101",
+        "publicInternet": "denied:OSError:101"
+      },
+      "restoredBackupCoverage": {
+        "decryptedArchiveBytes": 1480227,
+        "totalRestoredJsonObjects": 710,
+        "independentlyDecryptedAescbcSecrets": 24,
+        "hideLocalAuthProviderTrue": true,
+        "continuousDeliveryFalse": true,
+        "keycloakOidcRestrictedSoleAdmin": true,
+        "bootstrapLocalAdminDisabled": true,
+        "soleAdminGlobalRoleBindingCount": 1,
+        "revivedUserLocalTokenCount": 0,
+        "importedClusterRecordPresent": true,
+        "downstreamBusinessPvcsInRancherBackup": 0
+      }
+    },
+    "authorityLineageReconciliation": {
+      "reconciledOffsiteLineage": {
+        "verified": true,
+        "fencedPendingReconnectionApproval": true,
+        "headSeq": 3,
+        "headEventSha256": "19d25b0bfdaf45becf6e1fcd409220dcd253db15b751cffa4a829475b5002ca4",
+        "signedHeadSha256": "153b6e13b2cacc00c8e764568af07b2a3a636e818d5ce8454e5ba22260161073",
+        "backupCutSeq": 2,
+        "verifiedEventCount": 3,
+        "postCutRevocationsApplied": [
+          "s428-p8-canary-grant"
+        ],
+        "activeGrantIds": [
+          "sole-admin-jpiquot-20261206"
+        ],
+        "revokedGrantIds": [
+          "s428-p8-canary-grant"
+        ],
+        "deputyPresent": false
+      },
+      "negativeFailClosedChecks": {
+        "staleOffsiteHeadDenied": "stale-or-conflicting-offsite-head:expected=0000000000000000000000000000000000000000000000000000000000000000:got=153b6e13b2cacc00c8e764568af07b2a3a636e818d5ce8454e5ba22260161073",
+        "gappedLineageDenied": "sequence-gap:expected=2:got=3"
+      }
+    },
+    "targetKeptFencedZeroReconnection": true
+  },
+  "independentNativeContinuity": {
+    "directNativeApiEndpoint": true,
+    "rancherProxyBypassed": true,
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "nodeReady": true,
+    "boundPvcCount": 28,
+    "authCanIAll": "yes",
+    "veleroBackupStorageLocationPhase": "Available"
+  },
+  "status": "passed"
+}

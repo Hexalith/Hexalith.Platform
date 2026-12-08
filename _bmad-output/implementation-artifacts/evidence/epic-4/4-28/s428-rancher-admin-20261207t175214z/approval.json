@@ -1,0 +1,20 @@
+{
+  "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c",
+  "attemptId": "s428-rancher-admin-20261207t175214z-request",
+  "authorization": "I approve one read-only allowlisted-administrator access attempt on this workstation in the reviewed scope and UTC window: one fresh private browser Keycloak MFA login on the exact Rancher and Keycloak origins with no administrative mutations, followed by exactly three credentialed GETs using the normally issued session cookie (no redirects, no retries, no credential export). Proxy success is not native access proof.",
+  "ciphertextSha256": "044cb4a0fdd094d07f0fdad6b12b6ffbb4a238bf5493b31c7e30133410f0292f",
+  "entrypointSha256": "6f1c1f48291cd3dfbdac6539a33345154c4870586f41f1778427eb8416ddf0b4",
+  "namespace": "hexalith-rancher-admin-access",
+  "operator": "jpiquot@itaneo.com",
+  "p4ResultSha256": "fd107b0c6f106dd8e86965dd3e65ed753606a9ad852cb142adb39355e14b6c7b",
+  "p5ResultSha256": "263698e4f3236ea7798f1b040e5ffda82e8fddcde12125db8a401065abc7c058",
+  "p6ResultSha256": "835d05f7b7be3fdaa259dc648530ad61754443712b7aea20823deb4be1add849",
+  "procedureSha256": "c32230ad1a35f90968121707322b00696de6699ee7afd0fb06d86c654db382f1",
+  "scopeSha256": "2266c43f54475397df908d2a8e93069dbcb1212cf97b30a71494e954963564d2",
+  "story": "4.28",
+  "vantage": "allowlisted-workstation-administrator",
+  "window": {
+    "beginUtc": "2026-12-07T17:52:14.714252+00:00",
+    "endUtc": "2026-12-07T19:52:14.714252+00:00"
+  }
+}

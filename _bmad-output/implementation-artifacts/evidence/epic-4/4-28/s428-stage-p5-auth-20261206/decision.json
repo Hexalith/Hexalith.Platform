@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p5-auth-20261206",
+  "stage": "P5",
+  "mode": "rancher-bootstrap-keycloak-oidc-mfa-and-disable-local-signin",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p5-auth",
+  "decidedAtUtc": "2026-12-06T15:10:30Z",
+  "windowStartUtc": "2026-12-06T15:10:30Z",
+  "windowEndUtc": "2026-12-06T19:10:30Z",
+  "prerequisitesSha256": {
+    "stage_p4_result_json": "fd107b0c6f106dd8e86965dd3e65ed753606a9ad852cb142adb39355e14b6c7b",
+    "stage_p5_runbook_md": "fb8b70cf9ce76c9b9b2986860a2cd26790e32f4fe7a514f83a9c68b1163a76ae",
+    "stage_p5_runner_sh": "e9298d8ff153032ab7a3c458c462465be849626a9a9f83b39bff872c4631ac9c",
+    "node1_nft_keycloak_patch_sh": "7730f085ae5b17e3fc5ac62b0f88811b03e61b72fcb70c23a3e27f16de9210d0"
+  },
+  "target": {
+    "vmName": "rancher-mgmt",
+    "fqdn": "rancher.mgmt.hexalith.com",
+    "rancherVersion": "v2.16.0",
+    "oidcProvider": "keycloakoidc",
+    "keycloakIssuer": "https://auth.tache.ai/realms/tache",
+    "keycloakClientId": "rancher-mgmt",
+    "keycloakMfaFlowOverride": "browser-require-mfa",
+    "accessMode": "restricted",
+    "soleAdminSubjectUuid": "5eec1154-ae14-4041-8c08-3c51df8e5550",
+    "deputyAuthorized": false,
+    "disableLocalSignIn": true,
+    "revokeLocalApiKeys": true,
+    "keycloakUnavailableDrill": "rancher-mgmt-ufw-only-zero-production-impact",
+    "downstreamClusterWorkloadsMutated": false
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p5-rancher-bootstrap-keycloak-oidc-mfa-hide-local-and-drill-only",
+  "holdsReleased": [
+    "story-4.28-rancher-keycloak-oidc-mfa-and-no-local-signin"
+  ],
+  "holdsRetained": [
+    "story-4.28-downstream-cluster-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P4",
+  "decisionId": "s428-stage-p4-install-20261206",
+  "completedAtUtc": "2026-12-06T14:06:10Z",
+  "vmName": "rancher-mgmt",
+  "fqdn": "rancher.mgmt.hexalith.com",
+  "k3sVersion": "v1.36.7+k3s1",
+  "rancherVersion": "v2.16.0",
+  "backupOperatorChart": "111.0.0+up12.0.0",
+  "backupOperatorPullPolicy": "IfNotPresent",
+  "helmVersion": "v3.22.1",
+  "privateCaCrtSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+  "serverTlsCrtSha256": "6765804e4cbff5dd6832893fc1a2e95b137e1fd7c5399558d7acc3020269efd7",
+  "httpsPingWithPrivateCa": "pong",
+  "independentNativeK3sApiVerified": true,
+  "internalSystemImagesVerifiedAndScanned": [
+    {
+      "key": "rancher-webhook",
+      "amd64Digest": "sha256:12a2fd191cbe9f077e8f0a9f582f3f2929f7d648e8a6a56ec7b0cd61e5f5b2a3",
+      "sbomSha256": "7a2504771310949c0bee571ee5b525144305ba41927fe0b84330ba6c8bc7415b",
+      "vulnScanSha256": "f9ec1900617b9da3b965484a81eaf27a8165f9e1b8d5d502adcccf960ebe7952",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "key": "rancher-fleet",
+      "amd64Digest": "sha256:e79808afc915b5cd6a83a436e0a78c51b155bc202cd5cf23460c8b46ff0fe843",
+      "sbomSha256": "3b6a4f702b5df784af47f10b4c1f12ca7e1c637f6064b7227b18485d14a48263",
+      "vulnScanSha256": "c041155304334bb5587db8f03e9fccce319485bbfc5502acc39d446c0f476a9b",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "key": "rancher-fleet-agent",
+      "amd64Digest": "sha256:c1b119219cbdc427f09f52cfb7d2d8503fe2e13dae4f970040b1706a4acc2537",
+      "sbomSha256": "346d562192d925f01dd7ea50f338dc0a054c838bf307d5635f0aeb642adf629e",
+      "vulnScanSha256": "1f41c9bc65aac78fb63e00831838734b80f5497650fde6b28c35990df5f45817",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "key": "rancher-system-upgrade-controller",
+      "amd64Digest": "sha256:b5666f458b20a13c0c0cebfd34b05d24b6be29f5e0780f52738aa03dc835f3df",
+      "sbomSha256": "0baa8ffe3cadfeaf63372d539d6f07e42f6e86cdc619636ac225b7a697cb4c1d",
+      "vulnScanSha256": "980a2136c4b3f06a9a359f8937f4e60054d02575753186cab0b237d718981b6a",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      }
+    },
+    {
+      "key": "rancher-turtles",
+      "amd64Digest": "sha256:24bbd9e500fb86f391989e8e23acadd770120e51cb2af121bf414554d483bb06",
+      "sbomSha256": "33b9ef4f850aa5281de34f68ac9f098c4d043119d1128d973df9eab8a2f44571",
+      "vulnScanSha256": "c80a5a7e0ff81c5374c4bc592a774ff9c56d5a012f800722b2a0cc247419d57c",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      }
+    }
+  ],
+  "downstreamWorkloadClusterUntouched": true,
+  "downstreamBoundPvcCount": 28,
+  "status": "passed"
+}

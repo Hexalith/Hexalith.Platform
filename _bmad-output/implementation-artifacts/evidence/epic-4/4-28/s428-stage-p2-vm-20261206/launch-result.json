@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P2-launch",
+  "decisionId": "s428-stage-p2-vm-20261206",
+  "launchedAtUtc": "2026-12-06T12:03:18Z",
+  "attemptTag": "20261206T120127Z",
+  "hostName": "node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "cidataSeedIsoSha256": "9e40ce83d3807c278899af4dabaa8c10109e94773785c11050a262d84e9a51be",
+  "nodeReady": true,
+  "pressureFree": true,
+  "boundPvcCount": 28,
+  "status": "vm-autoinstall-launched",
+  "pendingVerification": [
+    "autoinstall-first-boot-completion",
+    "private-ssh-key-only-and-password-refusal",
+    "internal-dns-rancher-mgmt-hexalith-com",
+    "unauthorized-and-internet-denial-checks"
+  ]
+}

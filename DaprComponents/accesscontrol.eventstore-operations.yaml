@@ -22,3 +22,11 @@ spec:
           - name: /internal/dead-letters/**
             httpVerb: ['GET', 'POST']
             action: allow
+      - appId: works
+        defaultAction: deny
+        trustDomain: "public"
+        namespace: "default"
+        operations:
+          - name: /internal/dead-letters/subscriber-delivery
+            httpVerb: ['POST']
+            action: allow

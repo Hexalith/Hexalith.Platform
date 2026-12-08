@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P5",
+  "decisionId": "s428-stage-p5-auth-20261206",
+  "completedAtUtc": "2026-12-06T15:53:12Z",
+  "fqdn": "rancher.mgmt.hexalith.com",
+  "rancherVersion": "v2.16.0",
+  "oidcProvider": "keycloakoidc",
+  "keycloakIssuer": "https://auth.tache.ai/realms/tache",
+  "keycloakClientId": "rancher-mgmt",
+  "keycloakMfaFlowOverride": "Browser with 2FA",
+  "localSignInAndRevocation": {
+    "soleAdminRancherUserId": "u-bfz73pp7eg",
+    "canaryLocalTokenBeforeRevokeHttp": 200,
+    "keycloakSoleAdminApiCheck": {
+      "clustersHttp": 200,
+      "usersHttp": 200
+    },
+    "hideLocalAuthProviderFlagEnabled": true,
+    "publicAuthProvidersAfterFlagOnly": [
+      "keycloakoidc"
+    ],
+    "localApiLoginHttpAfterFlagOnly": 404,
+    "bootstrapLocalAdminDisabled": true,
+    "localAuthConfigExplicitlyDisabled": false,
+    "publicAuthProvidersFinal": [
+      "keycloakoidc"
+    ],
+    "localApiLoginFinalHttp": 404,
+    "revokedUserLocalTokenCount": 9,
+    "canaryLocalTokenAfterRevokeHttp": 401,
+    "remainingUserLocalTokenCount": 0,
+    "keycloakTokenRotationRevocation": {
+      "rotatedTokenBeforeRevokeHttp": 200,
+      "rotatedTokenAfterRevokeHttp": 401
+    },
+    "unauthenticatedApiDenials": {
+      "/v3/users": 401,
+      "/v3/clusters": 401,
+      "/v3/tokens": 401
+    },
+    "soleAdminInvariant": {
+      "enabledHumanUserCount": 1,
+      "adminGlobalRoleBindingCount": 1,
+      "soleAdminUserId": "u-bfz73pp7eg",
+      "bootstrapLocalAdminEnabled": false,
+      "keycloakOidcEnabled": true,
+      "accessMode": "restricted",
+      "allowedPrincipalCount": 1,
+      "groupSearchEnabled": false,
+      "deputyPresent": false
+    },
+    "newLocalUserWebhookDenied": true
+  },
+  "keycloakUnavailableDrill": {
+    "method": "temporary-rancher-mgmt-iptables-reject-zero-production-impact",
+    "keycloakUnreachableFromRancherPod": true,
+    "rancherChecksDuringOutage": {
+      "publicAuthProviders": [
+        "keycloakoidc"
+      ],
+      "localLoginHttp": 404,
+      "keycloakOutageLoginHttp": 500,
+      "unauthClustersHttp": 401
+    },
+    "independentNativeNode1Access": {
+      "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+      "nodeReady": true,
+      "kubeApiserverPhase": "Running",
+      "boundPvcCount": 28
+    },
+    "independentNativeMgmtK3sAccess": {
+      "nodeName": "rancher-mgmt",
+      "nodeReady": true,
+      "rancherReadyReplicas": 1
+    },
+    "keycloakReachabilityRestored": true
+  },
+  "downstreamWorkloadClusterUntouched": true,
+  "status": "passed"
+}

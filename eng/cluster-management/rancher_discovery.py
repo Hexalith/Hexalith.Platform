@@ -31,9 +31,12 @@ IDENTITY_PATH = "/api/v1/namespaces/kube-system"
 CLUSTER_UID = "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
 META = "application/json;as=PartialObjectMetadata;g=meta.k8s.io;v=v1"
 AUTHORIZATION = "I approve exactly the attached read-only native discovery within the stated UTC window. No SSH, mutation, allocation, installation or registration is authorized."
+CLOSEOUT_OPERATION = "native-closeout-get-only"
+CLOSEOUT_AUTHORIZATION = "I approve one attempt of exactly the attached read-only workload API closeout GETs within the stated UTC window. No SSH, mutation, credential change, Rancher proxy or follow-on attempt is authorized."
 ORIGIN_FIELDS = {"certificate-authority-data", "server", "tls-server-name"}
 CLIENT_FIELDS = {"client-certificate-data", "client-key-data"}
 HERE = Path(__file__).resolve().parent
+CLOSEOUT_SCOPE = HERE / "rancher-closeout-workload-scope.json"
 sys.path.insert(0, str(HERE.parent / "kubernetes-upgrade"))
 from verify_prerequisites import read_pinned_allowed_signers, verify_ssh_signature_bytes
 
@@ -81,7 +84,8 @@ def liquid(data):
 
 def validate_scope(packet):
     requests = packet["native"]["requests"]
-    require(packet["operation"] == "native-discovery-get-only", "wrong-operation")
+    operation = packet["operation"]
+    require(operation in ("native-discovery-get-only", CLOSEOUT_OPERATION), "wrong-operation")
     require(re.fullmatch(r"s428-native-[a-z0-9-]+", packet["attemptId"]), "invalid-attempt-id")
     require(packet["native"]["firstNamespaceUid"] == CLUSTER_UID, "wrong-bound-cluster-uid")
     require(packet["vantage"] == {"hostname": socket.gethostname(), "uid": os.getuid()}, "wrong-operator-vantage")
@@ -105,7 +109,16 @@ def validate_scope(packet):
     for key, maximum in {"secondsPerRequest": 15, "maxPages": 12, "requests": 200,
                          "responseBytes": 8 * 1024**2, "totalBytes": 96 * 1024**2}.items():
         require(type(budget[key]) is int and 0 < budget[key] <= maximum, "invalid-budget")
-    require(parse_time(packet["window"]["endUtc"]) - parse_time(packet["window"]["beginUtc"]) <= dt.timedelta(hours=2), "window-too-long")
+    closeout = operation == CLOSEOUT_OPERATION
+    if closeout:
+        require(re.fullmatch(r"s428-native-closeout-[a-z0-9-]+", packet["attemptId"]), "wrong-closeout-attempt-id")
+        pinned = {row["path"]: row for row in packet["boundTools"]}
+        require({str(Path(__file__).resolve()), str(CLOSEOUT_SCOPE)} <= pinned.keys(), "closeout-procedure-or-scope-not-bound")
+        scope = json.loads(verify_bound(pinned[str(CLOSEOUT_SCOPE)]))
+        require(scope["operation"] == CLOSEOUT_OPERATION and scope["method"] == "GET"
+                and requests == scope["native"]["requests"] and budget == scope["budget"], "closeout-scope-changed")
+    maximum_window = dt.timedelta(days=2) if closeout else dt.timedelta(hours=2)
+    require(parse_time(packet["window"]["endUtc"]) - parse_time(packet["window"]["beginUtc"]) <= maximum_window, "window-too-long")
     require(parse_time(packet["window"]["endUtc"]) > parse_time(packet["window"]["beginUtc"]), "window-empty")
 
 
@@ -122,7 +135,7 @@ def approve(packet, encrypted, decision, signature, trust):
 def approval_for(packet, encrypted):
     return {"attemptId": packet["attemptId"], "operator": packet["operator"], "window": packet["window"],
             "ciphertextSha256": digest(encrypted), "procedureSha256": packet["procedure"]["sha256"],
-            "authorization": AUTHORIZATION}
+            "authorization": CLOSEOUT_AUTHORIZATION if packet["operation"] == CLOSEOUT_OPERATION else AUTHORIZATION}
 
 
 def ssl_contexts(packet):
@@ -316,6 +329,11 @@ def main(argv=None):
         origin, contexts = ssl_contexts(packet)
         dest = Path(custody["newDestination"])
         check_private(dest.parent, directory=True)
+        repo_root = HERE.parents[1]
+        require(
+            not dest.parent.is_relative_to(repo_root) and not dest.resolve().is_relative_to(repo_root),
+            "destination-must-stay-outside-checkout",
+        )
         require(not dest.exists() and not dest.is_symlink(), "attempt-destination-already-used")
         with tempfile.TemporaryDirectory(prefix="s428-custody-") as directory:
             store(Path(directory) / "synthetic.age", b"4.28 synthetic evidence check", custody)

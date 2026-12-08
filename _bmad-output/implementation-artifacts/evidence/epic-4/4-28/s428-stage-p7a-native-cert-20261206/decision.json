@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p7a-native-cert-20261206",
+  "stage": "P7A",
+  "mode": "issue-and-qualify-named-one-year-native-admin-client-certificate",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p7a-native-cert",
+  "decidedAtUtc": "2026-12-06T16:13:00Z",
+  "windowStartUtc": "2026-12-06T16:13:00Z",
+  "windowEndUtc": "2026-12-06T20:13:00Z",
+  "prerequisitesSha256": {
+    "stage_p6_result_json": "835d05f7b7be3fdaa259dc648530ad61754443712b7aea20823deb4be1add849",
+    "stage_p7a_runbook_md": "7156895d6b2220d5607a7ba9860f07e1ec3ba4037eae3b67c4752103c084aa01",
+    "stage_p7a_runner_sh": "e15928b71535aded5cfb62d36246a9ef2e7401de2842be48002f751179c7577e"
+  },
+  "target": {
+    "downstreamHost": "node1",
+    "downstreamKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "certificateCommonName": "hexalith-admin-jpiquot-20261206",
+    "organizationGroupField": null,
+    "expirationSeconds": 31536000,
+    "dedicatedUnownedClusterRoleBinding": "hexalith-native-admin-jpiquot-20261206",
+    "revocationTestAuthorized": true,
+    "legacyJpiquotCleanupAuthorized": false
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p7a-named-one-year-native-cert-and-crb-revocation-test-only",
+  "holdsReleased": [
+    "story-4.28-named-native-credential-qualification"
+  ],
+  "holdsRetained": [
+    "story-4.28-legacy-jpiquot-exact-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

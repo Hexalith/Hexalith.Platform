@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P6",
+  "decisionId": "s428-stage-p6-import-20261206",
+  "completedAtUtc": "2026-12-06T16:08:01Z",
+  "manifestSha256": "fcc40d9627e0a2d4730f879f38b4aa53aa2bcf5b44aa3f99de12ab03a25fb5af",
+  "rancherImport": {
+    "clusterId": "c-ncwst",
+    "clusterName": "hexalith-node1",
+    "state": "active",
+    "kubernetesVersion": "v1.36.7",
+    "driver": "imported",
+    "provider": "",
+    "rancherApiNodesHttp": 200,
+    "rancherApiNodeCount": 1,
+    "rancherProxyKubeSystemHttp": 200,
+    "rancherProxyKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "clusterRoleTemplateBindings": [
+      {
+        "userId": "u-bfz73pp7eg",
+        "roleTemplateId": "cluster-owner",
+        "groupPrincipalId": null
+      }
+    ],
+    "continuousDeliveryEnabled": false,
+    "fleetGitRepoCount": 0,
+    "fleetHelmOpCount": 0,
+    "fleetBundles": [
+      "fleet-default/fleet-agent-c-ncwst",
+      "fleet-local/fleet-agent-local"
+    ]
+  },
+  "agentVerification": {
+    "image": "docker.io/rancher/rancher-agent:v2.16.0",
+    "imageID": "docker.io/rancher/rancher-agent@sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64",
+    "matchesStageP3Ac10Digest": true,
+    "ready": true
+  },
+  "addedSystemSurface": {
+    "namespaces": [
+      "cattle-impersonation-system",
+      "cattle-system"
+    ],
+    "pods": [
+      {
+        "namespace": "cattle-system",
+        "name": "cattle-cluster-agent-54b9859c7f-zh7rc",
+        "phase": "Failed",
+        "images": [
+          "rancher/rancher-agent:v2.16.0"
+        ],
+        "imageIDs": [
+          "docker.io/rancher/rancher-agent@sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64"
+        ]
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "cattle-cluster-agent-7f49896c89-8dd8t",
+        "phase": "Running",
+        "images": [
+          "rancher/rancher-agent:v2.16.0"
+        ],
+        "imageIDs": [
+          "docker.io/rancher/rancher-agent@sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64"
+        ]
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "helm-operation-sj58c",
+        "phase": "Running",
+        "images": [
+          "rancher/shell:v0.9.1",
+          "rancher/shell:v0.9.1"
+        ],
+        "imageIDs": [
+          "docker.io/rancher/shell@sha256:de7753c4d782269fab13a70c639d78bdcfeae0d8732dac1a4830542d843d2f76",
+          "docker.io/rancher/shell@sha256:de7753c4d782269fab13a70c639d78bdcfeae0d8732dac1a4830542d843d2f76"
+        ]
+      },
+      {
+        "namespace": "cattle-system",
+        "name": "rancher-webhook-64f5f69c77-s5ckg",
+        "phase": "Running",
+        "images": [
+          "rancher/rancher-webhook:v0.12.1"
+        ],
+        "imageIDs": [
+          "docker.io/rancher/rancher-webhook@sha256:260378e718254ce96f2f7cf288bd8a3ccebbaac40836a6be50c0e8f8d264ba02"
+        ]
+      }
+    ],
+    "crds": [
+      "apiservices.management.cattle.io",
+      "apps.catalog.cattle.io",
+      "auditpolicies.auditlog.cattle.io",
+      "authconfigs.management.cattle.io",
+      "beacons.plan.cattle.io",
+      "certificaterotations.operation.cattle.io",
+      "clusterproxyconfigs.management.cattle.io",
+      "clusterregistrationtokens.management.cattle.io",
+      "clusterrepos.catalog.cattle.io",
+      "clusters.management.cattle.io",
+      "encryptionkeyrotations.operation.cattle.io",
+      "etcdsnapshotrestores.operation.cattle.io",
+      "etcdsnapshotsaves.operation.cattle.io",
+      "features.management.cattle.io",
+      "groupmembers.management.cattle.io",
+      "groups.management.cattle.io",
+      "navlinks.ui.cattle.io",
+      "operations.catalog.cattle.io",
+      "plans.upgrade.cattle.io",
+      "podsecurityadmissionconfigurationtemplates.management.cattle.io",
+      "preferences.management.cattle.io",
+      "proxyendpoints.management.cattle.io",
+      "secretrequests.telemetry.cattle.io",
+      "settings.management.cattle.io",
+      "tableconfigurations.ui.cattle.io",
+      "tokens.management.cattle.io",
+      "uiplugins.catalog.cattle.io",
+      "userattributes.management.cattle.io",
+      "users.management.cattle.io"
+    ],
+    "validatingWebhooks": [
+      "rancher.cattle.io"
+    ],
+    "mutatingWebhooks": [
+      "rancher.cattle.io"
+    ]
+  },
+  "downstreamPreservation": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "nodeReady": true,
+    "allocatableCpu": "25100m",
+    "allocatableMemory": "100391007951",
+    "boundPvcCount": 28,
+    "all28PvcsIdentical": true,
+    "all23PreExistingNamespacesIdentical": true,
+    "all18K8sNetworkPoliciesIdentical": true,
+    "all6CalicoNetworkPoliciesIdentical": true
+  },
+  "status": "passed"
+}

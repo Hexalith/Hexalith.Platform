@@ -1,0 +1,212 @@
+{
+  "attemptId": "s428-native-closeout-20261206t212549z",
+  "bindings": {
+    "approvalSha256": "9a2610a9976a0b58f1734659bc017825e5ff2b6dcd3a97dce3c84d95a7541722",
+    "encryptedInputSha256": "109ab8327ec029d8d2027fc103ee8e741fb243e17beb58c8d28b4d696b7f37a7",
+    "nativeReceiptCiphertextSha256": {
+      "native-001.json.age": "a0258fae8ebf626e611f6c73068e0585c284848349221e1cfbbc0d76bdebeb35",
+      "native-002.json.age": "5fb4bf3b7211fcd2a026c50938bec180c9352623b9e0e76dd3216a11967ec1a4",
+      "native-003.json.age": "5cdfd21b4955466c8b6c66dc56cbb1c4abb0fc22be229e7fc2b6652db7fc60e2",
+      "native-004.json.age": "97236975a3aeefa87d4fdd0b22f366c39ceaa6a6f439d2254586c9067cbb4dbd",
+      "native-005.json.age": "4dad6f671b72412772c93075f6d63ab8490e26aa7782fe47481fb854dfc2c7b1",
+      "native-006.json.age": "7ffaae6394fec93b72d69a8ce1d61045bf797ada1e6da470d436c3044dd8f1f8",
+      "native-007.json.age": "2678d9c42b2f0e5aecebf17b28c7234025cb931d786949d29e73ab71f2e38da9",
+      "native-008.json.age": "46c89c83fc1ab75a0848470d9012378d41c3520abde11b37ac0b09bd56e2ced3",
+      "native-009.json.age": "64a6328c19ccd8ca7dea38a3e71b1bed27a396efcd45ae91f62437fbf050a4ec",
+      "native-010.json.age": "7bd9b62380939b055708b99efab7efc22cf1307c78059612b07d12210f8e65c7",
+      "native-011.json.age": "f339d718575773271ff74379cba74186a79c0d2784afa99c858041f83cee2eca",
+      "native-012.json.age": "7ca50269fc15cbdca220f76567e8f186c84df68674e3683dcea5d4b2e0811d1c",
+      "native-013.json.age": "5c796b8283af4ccccb691593dddd782f3ec08b13c6c7f39af888bae01939932d",
+      "native-014.json.age": "b699e7fa795fe354d6ffe0a3d8866a1737aada93beabffeead720ec1ac75ac0f",
+      "native-015.json.age": "114a779e9b378e4f1bd1f2b8fed99117a865498046b7a41a70f29cce63505713",
+      "native-016.json.age": "126a83feea3aff0de050cae8bbcb877399e33c58f588be8db6c088e799f354ed",
+      "native-017.json.age": "7d8f91cae2910af5bbcbf6464076388bac580d399abc694e78a9c3f5200b5e97",
+      "native-018.json.age": "5241de6242dd89433e374ce129ade07f546fcc6fc37a7ccbde9a4b60b70ff797",
+      "native-019.json.age": "9df6e49afe05dc4b2493b8e680883227d47a5b27e99fcc8775f61c5c023546a6",
+      "native-020.json.age": "15fce2a27bbbda1e84fa7ea1877fdca8316c0a222af1f3ba3d0f9e36edc9252b",
+      "native-021.json.age": "4010dbae684230339b9341191dc22acff51d5fea199f57f57a205f2c626d3872",
+      "native-022.json.age": "998dd0fee3753a43872f634fa27a9761e2cca63a3115d66b8fea5c416f195c93",
+      "native-023.json.age": "406bb8140a8fc0df8e579e69fa03e45ec630c95b694ae4818e23654a9c989537",
+      "native-024.json.age": "bd402741bf393b7fb5d8289515d2bea32e3a9cce64c01a2de3d75949f48c3c9a",
+      "native-025.json.age": "c285903ce0b9271d99683a70641ba4dd7948d887bc84672eb4645449318d5407",
+      "native-026.json.age": "b7bfbbeea1d02ff5019fdd222bf1ef7b105856fce7e64743ee3a932c47cd496e",
+      "native-027.json.age": "fdaf7ccd83d7b0bf6e8390724969084011741a5ac281b5beccb52360c956c6c5",
+      "native-028.json.age": "31a40bcc7c3eb1621919c20798881226c6e27ea211c3f8179c47d6db45724c78",
+      "native-029.json.age": "7f2d645408f0e2cef64f7a4d0542c50a1fb05456657c8484b11e17bb797dc618",
+      "native-030.json.age": "16def57a2d0a0ee21179090f85ebfa148795a2dc63b3b36963355cf565373f7b",
+      "native-031.json.age": "6e104a5fb1a738e0a5317a9ba7b418ad9aff6ede4d537ee2a4d3106ffdf3a9a3",
+      "native-032.json.age": "254365860e9e86fdd61ca4fe88d28eb8f1a6a6ba560b1ad09c2a601566cb2214",
+      "native-033.json.age": "f9c997da481d8f1225504394ccb841312391bf90fa07502a765456a90c86454a"
+    },
+    "privateComparisonCiphertextSha256": "b595a5b37de21536e3a195da17a1915970191983fd2bffe63bf3bae30dfbe733",
+    "procedureSha256": "3a5fd22ba0928973bbc1590b0228728d0cd7f717579be9e0553994ff5e04f5b0",
+    "signatureSha256": "e3b0393230222719c9574b95982236feb19f555b4424efa4759255ef2efd4245"
+  },
+  "firstReceiptUtc": "2026-12-06T21:41:00.604556+00:00",
+  "holds": [
+    "post-import-complete-preservation",
+    "management-image-inventory",
+    "private-rancher-and-public-or-unauthorized-access",
+    "application-smoke-and-deployment-authority",
+    "fenced-running-restore",
+    "p2-p8-historical-dispositions",
+    "story-4.28-acceptance",
+    "story-4.14",
+    "g1"
+  ],
+  "lastReceiptUtc": "2026-12-06T21:41:01.999126+00:00",
+  "namespaceAndWorkloadDiff": {
+    "apiServices": {
+      "added": 8,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "calicoGlobalPolicies": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "calicoNetworkPolicies": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "calicoTiers": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "cronJobs": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "customResourceDefinitions": {
+      "added": 29,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "daemonSets": {
+      "added": 0,
+      "changed": 1,
+      "removed": 0,
+      "replaced": 0
+    },
+    "deployments": {
+      "added": 3,
+      "changed": 2,
+      "removed": 0,
+      "replaced": 0
+    },
+    "kubernetesNetworkPolicies": {
+      "added": 1,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "mutatingWebhooks": {
+      "added": 1,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "namespaces": {
+      "added": 3,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "persistentVolumeClaims": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "persistentVolumes": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "statefulSets": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "storageClasses": {
+      "added": 0,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    },
+    "validatingWebhooks": {
+      "added": 1,
+      "changed": 0,
+      "removed": 0,
+      "replaced": 0
+    }
+  },
+  "nativeAccess": {
+    "anonymousHttp": 403,
+    "historicalLegacyClusterAdminBindingAbsent": true,
+    "namedBindingMatchesP7A": true,
+    "namedBindingOnlyDirectReferenceInObservedRbac": true,
+    "readySchedulableWithoutPressure": true,
+    "verifiedClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "version": "v1.36.7"
+  },
+  "p6Additions": {
+    "changedPreExistingPodTemplatesAnnotationOnly": true,
+    "coreDnsApprovedHostEntryFoundOnce": true,
+    "crdAndWebhookAdditionNamesMatchP6": true,
+    "namespaceAdditionsNotExplainedByP6": 1,
+    "namespaceAdditionsRecordedByP6Found": true
+  },
+  "requests": {
+    "collectionContinuations": 3,
+    "mutations": 0,
+    "nativeGets": 33,
+    "sshConnections": 0
+  },
+  "schemaVersion": 1,
+  "status": "captured-with-open-findings",
+  "storage": {
+    "boundClaims": 28,
+    "erasedRunnerStorageAbsent": true,
+    "hop2StorageDigestReproduced": true,
+    "nativeVolumes": 29,
+    "reconstructedHop2Digest": "b7cfe9b7f663fa10d03e51f09313feb1e3015f6bdcaa3079d64eb1f103fe260b"
+  },
+  "story": "4.28",
+  "workloadPodImages": {
+    "distinctRepoDigestRefs": 56,
+    "historicalP6ImageIdsNotObserved": 1,
+    "p3AgentIndexStillObserved": true,
+    "p6WebhookIndexStillObserved": true,
+    "rancherImageIdsNotInP6": 1,
+    "rancherNamespaceDistinctImageIds": 3,
+    "rancherNamespacePods": 2,
+    "slotClasses": {
+      "app": 96,
+      "init": 9
+    },
+    "slotsWithRepoDigest": 105
+  },
+  "workloadReadiness": {
+    "pods": 85,
+    "runningPods": 71,
+    "runningPodsReady": 71,
+    "unreadyControllers": {
+      "daemonSets": 0,
+      "deployments": 0,
+      "statefulSets": 0
+    }
+  }
+}

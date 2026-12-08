@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p4-install-20261206",
+  "stage": "P4",
+  "mode": "bounded-airgap-k3s-rancher-backup-install-on-mgmt-vm",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p4-install",
+  "decidedAtUtc": "2026-12-06T13:54:36Z",
+  "windowStartUtc": "2026-12-06T13:54:36Z",
+  "windowEndUtc": "2026-12-06T17:54:36Z",
+  "prerequisitesSha256": {
+    "stage_p3_artifact_ledger_json": "167a3ea1448eb015e0cf5ae1975e033434b19c3a96ad9fb4bcd5deec4f134ba4",
+    "stage_p3_decision_json": "18f602122de9d891162b422c9b79a56ce6b0ad3bc3f129d0a4d74c9a5218f11c",
+    "stage_p4_bundle_sha256sums": "94409e72c5ffe076c7643508bfe250da58a2ade366112519102f3864edfad9eb",
+    "private_ca_crt": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+    "server_tls_crt": "6765804e4cbff5dd6832893fc1a2e95b137e1fd7c5399558d7acc3020269efd7"
+  },
+  "target": {
+    "vmName": "rancher-mgmt",
+    "fqdn": "rancher.mgmt.hexalith.com",
+    "k3sVersion": "v1.36.7+k3s1",
+    "k3sDatastore": "sqlite-single-node",
+    "rancherVersion": "v2.16.0",
+    "rancherReplicas": 1,
+    "backupOperatorChart": "111.0.0+up12.0.0",
+    "helmVersion": "v3.22.1",
+    "tlsSource": "secret-with-private-ca-no-cert-manager",
+    "downstreamClusterMutated": false
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p4-rancher-mgmt-vm-k3s-rancher-backup-install-only",
+  "holdsReleased": [
+    "story-4.28-rancher-management-install"
+  ],
+  "holdsRetained": [
+    "story-4.28-downstream-cluster-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

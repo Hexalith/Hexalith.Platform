@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-rancher-anonymous-20261207t014019z-request",
+  "status": "captured-and-verified",
+  "scope": "allowlisted-workstation-anonymous-rancher-get-only",
+  "firstRequestUtc": "2026-12-07T01:57:37.002706Z",
+  "lastRequestUtc": "2026-12-07T01:57:37.142952Z",
+  "requests": 3,
+  "mutations": 0,
+  "verifiedPrivateCaAndHostname": true,
+  "encryptedReceiptsReadBackAndVerified": 3,
+  "sentCredentials": false,
+  "redirectsFollowed": false,
+  "dnsTested": false,
+  "authenticatedBrowserTested": false,
+  "independentPublicVantageTested": false,
+  "privateNonAllowlistedVantageTested": false,
+  "outcomes": [
+    {"surface": "private-rancher-clusters-api", "httpStatus": 401, "classification": "anonymous-denied"},
+    {"surface": "imported-workload-proxy", "httpStatus": 403, "classification": "anonymous-denied"},
+    {"surface": "rancher-ui-root", "httpStatus": 200, "classification": "ui-response-only-no-authentication-tested"}
+  ],
+  "bindings": {
+    "approvalSha256": "e66360d257a0d76a871ef6a4330ec5c865f83682c69aa1939153009665af2982",
+    "signatureSha256": "bc19ba17c317bdc1c86fe7f6d84e1bd41ae47c03471ed469064a35ab9370fcf0",
+    "scopeSha256": "c35847214ec93e5fab363437cf9e199c89ada3ac6ba31cc242bb925ff2d29c7e",
+    "encryptedInputSha256": "cee14ac8082c39a0177a8e88001f57c5189a1dcbacd082ae965c68480761720b",
+    "procedureSha256": "54d97ade0180e38783286eaed1d2664e8ab9922f795beea6014754c8e7ca5199",
+    "entrypointSha256": "92823a5dd6a8151d4b0ff90f6807a5d96e2879fb6f8020fa36a6b9b0c44f06d3",
+    "encryptedIntentSha256": "fb79cb3d1bd8ed7a6c3292157a367414bd5e18d990c0892b00385e50f38efa8f",
+    "encryptedGetReceiptManifestSha256": "591bd3e2a8e0752dd607f171acc2f00386f7c237a053f4c87329e4ca1aa08c43",
+    "encryptedResultSha256": "0f8f54324dd2c7e60234e8be6cf15b95c9561a731c6bea1516d98e87b66d0ea2"
+  },
+  "acceptanceGranted": false
+}

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "attemptId": "s428-rancher-admin-20261207t175214z-request",
+  "status": "captured-and-verified",
+  "scope": "allowlisted-workstation-administrator-mfa-and-3-get-only",
+  "vantage": "allowlisted-workstation-administrator",
+  "claimedAtUtc": "2026-12-07T17:52:39.915916+00:00",
+  "browserMfaConfirmedAtUtc": "2026-12-07T17:52:46.615812+00:00",
+  "firstRequestUtc": "2026-12-07T17:53:21.656558+00:00",
+  "lastRequestUtc": "2026-12-07T17:53:21.849064+00:00",
+  "requests": 3,
+  "mutations": 0,
+  "verifiedPrivateCaAndHostname": true,
+  "windowsCurrentUserRootMatchCount": 1,
+  "windowsLocalMachineRootMatchCount": 0,
+  "encryptedReceiptsReadBackAndVerified": 7,
+  "sentSessionCookie": true,
+  "exportedCredentials": false,
+  "redirectsFollowed": false,
+  "proxySuccessIsNotNativeAccessProof": true,
+  "tlsHandshake": {
+    "host": "rancher.mgmt.hexalith.com",
+    "port": 443,
+    "tlsVersion": "TLSv1.3",
+    "peerLeafCertDerSha256": "87bd77356f720f0e07fe957cc55d7a1b035243356cd0574ae25af63ed209369b",
+    "verifiedPrivateCaAndHostname": true
+  },
+  "browserMfa": {
+    "rancherOrigin": "https://rancher.mgmt.hexalith.com",
+    "keycloakIssuer": "https://auth.tache.ai/realms/tache",
+    "keycloakClientId": "rancher-mgmt",
+    "keycloakMfaFlow": "Browser with 2FA",
+    "browserSessionMode": "fresh-private-interactive-mfa-only",
+    "tlsAndPrivateWindow": true,
+    "keycloakMfaCompleted": true,
+    "managedClusterUiObservedNoMutations": true,
+    "observedClusterName": "hexalith-node1",
+    "observedNodeName": "node1",
+    "administrativeMutations": 0
+  },
+  "outcomes": [
+    {
+      "surface": "rancher-cluster",
+      "path": "/v3/clusters/c-ncwst",
+      "httpStatus": 200,
+      "bytes": 9025,
+      "clusterId": "c-ncwst",
+      "clusterName": "hexalith-node1",
+      "state": "active",
+      "driver": "imported",
+      "kubernetesVersion": "v1.36.7"
+    },
+    {
+      "surface": "rancher-cluster-nodes",
+      "path": "/v3/clusters/c-ncwst/nodes",
+      "httpStatus": 200,
+      "bytes": 5416,
+      "nodeCount": 1,
+      "nodeName": "node1",
+      "nodeState": "active"
+    },
+    {
+      "surface": "rancher-workload-proxy-kube-system",
+      "path": "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system",
+      "httpStatus": 200,
+      "bytes": 1797,
+      "namespace": "kube-system",
+      "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+      "proxySuccessIsNotNativeAccessProof": true
+    }
+  ],
+  "bindings": {
+    "approvalSha256": "3d97da58c7d72e76438d75a2295bceb007dca474c131034e41865401afe0ce49",
+    "signatureSha256": "f3a032dd615873b72557e66a91a97416e0b2e38dc2e8c23f06f3368ab7d40560",
+    "scopeSha256": "2266c43f54475397df908d2a8e93069dbcb1212cf97b30a71494e954963564d2",
+    "encryptedInputSha256": "044cb4a0fdd094d07f0fdad6b12b6ffbb4a238bf5493b31c7e30133410f0292f",
+    "procedureSha256": "c32230ad1a35f90968121707322b00696de6699ee7afd0fb06d86c654db382f1",
+    "entrypointSha256": "6f1c1f48291cd3dfbdac6539a33345154c4870586f41f1778427eb8416ddf0b4",
+    "ageSha256": "eb7dd1b518f0a307c99cd97782623c5321da049154b04acd2d98d21aa7bc9b2c",
+    "encryptedIntentSha256": "d24b69fd65fae51e8c971fc7f9d38b43346779506be23080dad854dd441101da",
+    "encryptedTlsHandshakeSha256": "8dc3e8221b81eaee8d5586d2f9ad89a85e5cb99b7269acf4287a399bc302ac6a",
+    "encryptedBrowserMfaSha256": "2c6a72308d881df5216c08264e2221844ec4c34dfbdb23bc12374d02ba56703d",
+    "encryptedGet01Sha256": "5125f4d940aec0feee249c3e09c659cae8729d429f5be6429209f3a361ac5b8c",
+    "encryptedGet02Sha256": "086f4578c94d4ca634cf1e731615d26ffc42f39e428dd6d91be479064ce422a6",
+    "encryptedGet03Sha256": "2dddd954aa582efa28d33cf094ec6901f408422dd983352537066e2230fa3db1",
+    "encryptedResultSha256": "c67c4cecba04503c1f2ce08166ebfc9219cd2516d8e55020e84e7eefb07b535b"
+  },
+  "acceptanceGranted": false
+}

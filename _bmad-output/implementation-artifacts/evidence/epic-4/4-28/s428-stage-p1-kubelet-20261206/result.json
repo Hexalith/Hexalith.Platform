@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P1",
+  "decisionId": "s428-stage-p1-kubelet-20261206",
+  "executedAtUtc": "2026-12-06T11:40:13Z",
+  "attemptTag": "20261206T113950Z",
+  "hostName": "node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "preflightHeadroomPct": {
+    "nodefsAvailable": 85.38,
+    "nodefsInodesFree": 98.61
+  },
+  "kubeletConfigSha256": {
+    "hostBefore": "7f65e73efae2b8959614bf245300e165b0545392a16db5017f683cd0734e4a3d",
+    "hostAfter": "bb15b1501857f50539a10974907f01129cbe63bafa618b9c3f59515a631efe9d",
+    "configMapAfter": "b719ad1d8a212da7e7dde4c0da2ae5f84f317fdfc219b66aebe8eba49ba02959"
+  },
+  "postcheck": {
+    "cpuAllocatableBefore": "31600m",
+    "cpuAllocatableAfter": "25100m",
+    "cpuDeltaMillicores": -6500,
+    "memoryAllocatableBefore": "127653983951",
+    "memoryAllocatableAfter": "100391007951",
+    "memoryDeltaBytes": -27262976000,
+    "nodeReady": true,
+    "pressureFree": true,
+    "boundPvcCount": 28
+  },
+  "status": "passed"
+}

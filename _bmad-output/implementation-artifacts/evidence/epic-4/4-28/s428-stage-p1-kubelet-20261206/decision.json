@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p1-kubelet-20261206",
+  "stage": "P1",
+  "mode": "bounded-live-kubelet-guardrail-update",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p1-kubelet",
+  "decidedAtUtc": "2026-12-06T11:18:54Z",
+  "windowStartUtc": "2026-12-06T11:18:54Z",
+  "windowEndUtc": "2026-12-06T13:18:54Z",
+  "target": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "hostName": "node1",
+    "kubernetesVersion": "v1.36.7",
+    "allowedHostFiles": [
+      "/var/lib/kubelet/config.yaml"
+    ],
+    "allowedClusterObjects": [
+      "ConfigMap/kube-system/kubelet-config"
+    ],
+    "allowedSystemdUnits": [
+      "kubelet.service"
+    ]
+  },
+  "prerequisitesSha256": {
+    "calico_baseline_decision_json": "9f97d6eec50a46f7e04f71cc5258e28135ec764759996aac1ea0e0291021250a",
+    "placement_policy_decision_json": "7c0153559afb74ecc93e11bd5c7919ec91dc03e29d76de08e99980c1bd09ea6c",
+    "placement_decision_md": "fcc7ce27714ab6fc2126dc0c327416cafd54e739490f18a8312c43bcc7108adf",
+    "stage_p1_kubelet_py": "e2da33cc889f4507c995081c015fa4d72f16ba078b9629fa5cd2ea56234ded83"
+  },
+  "authorizedMutation": {
+    "kubeReservedUnchanged": {
+      "cpu": "200m",
+      "memory": "250Mi"
+    },
+    "systemReserved": {
+      "cpu": "6700m",
+      "memory": "26250Mi"
+    },
+    "evictionHard": {
+      "memory.available": "5%",
+      "pid.available": "10%",
+      "nodefs.available": "15%",
+      "nodefs.inodesFree": "5%",
+      "imagefs.available": "15%",
+      "imagefs.inodesFree": "5%"
+    },
+    "evictionSoft": {
+      "memory.available": "10%",
+      "nodefs.available": "20%"
+    },
+    "evictionSoftGracePeriod": {
+      "memory.available": "2m0s",
+      "nodefs.available": "5m0s"
+    },
+    "expectedAllocatableDelta": {
+      "cpuMillicores": -6500,
+      "memoryBytes": -27262976000
+    },
+    "minPreflightHeadroomPct": {
+      "nodefsAvailable": 25.0,
+      "nodefsInodesFree": 15.0
+    },
+    "expectedBoundPvcCount": 28
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p1-node1-kubelet-config-and-configmap-only",
+  "holdsReleased": [
+    "story-4.28-stage-p1-kubelet-reservation-execution"
+  ],
+  "holdsRetained": [
+    "story-4.28-stage-p2-private-bindings-and-guest-allocation",
+    "story-4.28-artifact-requalification-and-sbom-gate",
+    "story-4.28-rancher-installation-and-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

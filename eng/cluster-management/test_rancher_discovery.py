@@ -1,4 +1,6 @@
 import base64
+from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import socket
@@ -30,6 +32,26 @@ def identity(uid=rd.CLUSTER_UID):
 
 
 class RancherDiscoveryTests(unittest.TestCase):
+    def test_two_day_window_requires_the_exact_bound_closeout_profile(self):
+        p = sample(request("/version"))
+        p["window"]["endUtc"] = "2026-12-07T07:00:00+00:00"
+        with self.assertRaisesRegex(ValueError, "window-too-long"):
+            rd.validate_scope(p)
+        scope = json.loads(rd.CLOSEOUT_SCOPE.read_bytes())
+        p.update(operation=scope["operation"], attemptId="s428-native-closeout-test",
+                 native=scope["native"], budget=scope["budget"],
+                 boundTools=[{"path": str(path), "sha256": rd.digest(path.read_bytes())}
+                             for path in (rd.CLOSEOUT_SCOPE, Path(rd.__file__).resolve())])
+        rd.validate_scope(p)
+        for key, value, reason in (
+            ("boundTools", [], "closeout-procedure-or-scope-not-bound"),
+            ("budget", p["budget"] | {"requests": 106}, "closeout-scope-changed"),
+            ("window", p["window"] | {"endUtc": "2026-12-07T07:00:01+00:00"}, "window-too-long"),
+            ("native", p["native"] | {"requests": p["native"]["requests"][:-1]}, "closeout-scope-changed"),
+        ):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                rd.validate_scope(deepcopy(p) | {key: value})
+
     def test_uid_gate_requires_successful_encrypted_readback_before_any_later_request(self):
         for reply, error, capture_error in [
                 (identity("wrong"), "identity-mismatch", None),
@@ -126,6 +148,77 @@ class RancherDiscoveryTests(unittest.TestCase):
             with patch.object(rd.subprocess,"run",side_effect=[good,mismatch]), self.assertRaisesRegex(ValueError,"readback"):
                 rd.store(path,b"secret",c)
             self.assertEqual(path.read_bytes(),cipher)
+
+    def test_main_refuses_destination_inside_git_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            td.chmod(0o700)
+            age_bin = td / "age"
+            age_bin.write_text("#!/bin/sh\nexit 0\n")
+            age_bin.chmod(0o700)
+            trust = td / "allowed"
+            trust.write_text("admin ssh-ed25519 AAAA\n")
+            trust.chmod(0o600)
+            rb_key = td / "rb.key"
+            rb_key.write_text("AGE-SECRET-KEY-1EXAMPLE\n")
+            rb_key.chmod(0o600)
+            custody_file = td / "custody.json"
+            custody_file.write_text(json.dumps({
+                "readbackIdentity": str(rb_key),
+                "recipient": "ssh-ed25519 AAAA",
+                "readbackRecipient": "age1example",
+            }))
+            custody_file.chmod(0o600)
+            proc_file = td / "proc.md"
+            proc_file.write_text("procedure\n")
+            packet = sample(request("/version"))
+            packet["operator"] = rd.ADMINISTRATOR
+            inside_parent = rd.HERE.parents[1] / "eng" / "cluster-management"
+            packet["procedure"] = {"path": str(proc_file), "sha256": rd.digest(proc_file.read_bytes())}
+            packet["signingTrust"] = {"path": str(trust), "sha256": rd.digest(trust.read_bytes())}
+            packet["boundTools"] = []
+            packet["baselines"] = []
+            packet["custody"] = {
+                "age": {"path": str(age_bin), "sha256": rd.digest(age_bin.read_bytes())},
+                "readbackIdentity": str(rb_key),
+                "ownerRecipient": "ssh-ed25519 AAAA",
+                "readbackRecipient": "age1example",
+                "newDestination": str(inside_parent / "should-not-create-inside-git"),
+            }
+            cipher = b"synthetic-cipher"
+            packet_file = td / "packet.age"
+            packet_file.write_bytes(cipher)
+            decision_file = td / "decision.json"
+            decision_file.write_bytes(rd.canon(rd.approval_for(packet, cipher)))
+            with patch.object(rd.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, rd.canon(packet))), \
+                    patch.object(rd, "ssl_contexts", return_value=(None, None)), \
+                    patch.object(rd, "check_private", return_value=None), \
+                    patch.object(rd, "store", return_value=None):
+                rc = rd.main([
+                    "--packet", str(packet_file),
+                    "--decision", str(decision_file),
+                    "--custody", str(custody_file),
+                    "--age", str(age_bin),
+                    "--trust", str(trust),
+                ])
+            self.assertEqual(rc, 1)
+            self.assertFalse((inside_parent / "should-not-create-inside-git").exists())
+
+            # Same inputs with an outside-checkout destination succeed offline
+            packet["custody"]["newDestination"] = str(td / "ok-outside")
+            decision_file.write_bytes(rd.canon(rd.approval_for(packet, cipher)))
+            with patch.object(rd.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, rd.canon(packet))), \
+                    patch.object(rd, "ssl_contexts", return_value=(None, None)), \
+                    patch.object(rd, "check_private", return_value=None), \
+                    patch.object(rd, "store", return_value=None):
+                rc_ok = rd.main([
+                    "--packet", str(packet_file),
+                    "--decision", str(decision_file),
+                    "--custody", str(custody_file),
+                    "--age", str(age_bin),
+                    "--trust", str(trust),
+                ])
+            self.assertEqual(rc_ok, 0)
 
 
 if __name__ == "__main__":

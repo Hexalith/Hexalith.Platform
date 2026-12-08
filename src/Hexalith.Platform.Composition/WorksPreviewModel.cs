@@ -201,6 +201,7 @@ public static class WorksPreviewModel
             .WithEnvironment("Dapr__DeclarativeSubscriptions", "true")
             .WithEnvironment("Works__Projection__UseSdkDelivery", "true")
             .WithEnvironment("Works__Recovery__UseSdkRuntime", "true")
+            .WithEnvironment("EventStore__SubscriberDelivery__DevelopmentOperationsAppId", "eventstore-operations")
             .WithEnvironment("EventStore__Authentication__Authority", string.Empty)
             .WithEnvironment("Works__Query__GatewayWorkloadId", "eventstore")
             .WithEnvironment("Authentication__Workload__Audience", "works")
@@ -269,6 +270,9 @@ public static class WorksPreviewModel
             .WithEnvironment("EventStoreOperations__AdminCallerAppId", "eventstore-admin")
             .WithEnvironment("EventStoreOperations__ReplayAppId", "works")
             .WithEnvironment("EventStoreOperations__ReplayMethodName", "work/events")
+            .WithEnvironment("EventStoreOperations__IsolatedSubscriberRecovery", "true")
+            // The one-MiB event writer payload expands in the Base64 CloudEvent and observation wrapper.
+            .WithEnvironment("EventStoreOperations__MaxBodyBytes", "1572864")
             .WithReference(works)
             .WaitForStart(works)
             .WaitFor(eventStoreResources.StateStore)
@@ -356,7 +360,7 @@ public static class WorksPreviewModel
                 [eventStore.CaptureEventStoreDevelopmentReceiver([.. worksHosts, admin]) with { TechnicalHttp = true },
                     .. worksHosts.Select(host => host.CaptureEventStoreDevelopmentReceiver(eventStore, operations, admin)),
                     admin.CaptureEventStoreDevelopmentReceiver() with { TechnicalHttp = true, ActorStateOwners = [eventStore] },
-                    operations.CaptureEventStoreDevelopmentReceiver(admin)], eventStoreResources.StateStore, developmentProfile.Catalog);
+                    operations.CaptureEventStoreDevelopmentReceiver(admin, works)], eventStoreResources.StateStore, developmentProfile.Catalog);
             builder.Services.AddSingleton<IHostedService>(_ => new WorksRoutingCatalogLifetime(preparedOwner, catalog));
         }
         catch

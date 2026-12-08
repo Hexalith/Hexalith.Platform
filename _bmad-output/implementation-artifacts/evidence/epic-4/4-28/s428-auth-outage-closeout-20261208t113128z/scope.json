@@ -1,0 +1,118 @@
+{
+  "authorization": "I approve one bounded AC4 and AC13 qualification attempt in the attached exact scope for the named operator, workstation, direct native APIs, private Rancher endpoint, pinned rancher-mgmt SSH host, and UTC window: sole-Administrator invariant verification, authenticated unentitled staging/workload/executor denial probes (using short-lived in-memory TokenRequest JWTs and read-only SubjectAccessReviews), pre-outage Keycloak reachability check, one temporary rancher-mgmt-only nftables output/forward reject rule to Keycloak port 443 (with guaranteed cleanup), local UI/API/CLI and public/unauthorized denial checks during the outage, one reversible canary ConfigMap create/patch/delete maintenance check directly on node1, rule restoration with verified pod OIDC recovery, and one post-outage Keycloak MFA verification using an in-memory session cookie. Stop on identity, TLS/host-key, scope, budget, or custody failure. No deputy grant, permanent cluster mutation, credential export, or follow-on attempt is authorized.",
+  "budgets": {
+    "credentialsExported": 0,
+    "httpTimeoutSeconds": 12,
+    "sshTimeoutSeconds": 20,
+    "standingMutations": 0,
+    "tokenRequestTtlSeconds": 600,
+    "windowMaxHours": 2
+  },
+  "expectedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "importedClusterId": "c-ncwst",
+  "keycloakIssuer": "https://auth.tache.ai/realms/tache",
+  "keycloakOutageTargetIp": "192.168.1.30",
+  "mgmtSarChecks": [
+    {
+      "group": "management.cattle.io",
+      "id": "create-globalrolebinding",
+      "namespace": "",
+      "resource": "globalrolebindings",
+      "verb": "create"
+    },
+    {
+      "group": "management.cattle.io",
+      "id": "create-clusterroletemplatebinding",
+      "namespace": "c-ncwst",
+      "resource": "clusterroletemplatebindings",
+      "verb": "create"
+    },
+    {
+      "group": "management.cattle.io",
+      "id": "create-rancher-token",
+      "namespace": "",
+      "resource": "tokens",
+      "verb": "create"
+    },
+    {
+      "group": "",
+      "id": "get-cattle-system-secrets",
+      "namespace": "cattle-system",
+      "resource": "secrets",
+      "verb": "get"
+    },
+    {
+      "group": "management.cattle.io",
+      "id": "get-imported-cluster",
+      "namespace": "",
+      "resource": "clusters",
+      "verb": "get"
+    }
+  ],
+  "namespace": "hexalith-rancher-auth-outage-closeout",
+  "outageMaintenanceCanary": {
+    "name": "s428-ac13-outage-maintenance-canary",
+    "namespace": "default"
+  },
+  "publicDnsResolver": "1.1.1.1",
+  "rancherCaCrtSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+  "rancherForbiddenProbes": [
+    {
+      "id": "global-role-escalation",
+      "method": "POST",
+      "path": "/v3/globalrolebindings"
+    },
+    {
+      "id": "cluster-owner-escalation",
+      "method": "POST",
+      "path": "/v3/clusterroletemplatebindings"
+    },
+    {
+      "id": "production-proxy-access",
+      "method": "GET",
+      "path": "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system"
+    },
+    {
+      "id": "production-kubeconfig-issuance",
+      "method": "POST",
+      "path": "/v3/clusters/c-ncwst?action=generateKubeconfig"
+    },
+    {
+      "id": "rancher-token-issuance",
+      "method": "POST",
+      "path": "/v3/tokens"
+    }
+  ],
+  "rancherOrigin": "https://rancher.mgmt.hexalith.com",
+  "schemaVersion": 1,
+  "soleAdminKeycloakPrincipal": "keycloakoidc_user://5eec1154-ae14-4041-8c08-3c51df8e5550",
+  "soleAdminNativeCn": "hexalith-admin-jpiquot-20261206",
+  "soleAdminRancherUserId": "u-bfz73pp7eg",
+  "story": "4.28",
+  "unentitledPrincipals": [
+    {
+      "category": "staging",
+      "label": "staging-unentitled-mgmt-default-sa",
+      "namespace": "default",
+      "sarUser": "keycloakoidc_user://s428-canary-staging-unentitled",
+      "serviceAccount": "default",
+      "tokenSource": "management"
+    },
+    {
+      "category": "workload-service",
+      "label": "workload-service-hexalith-memories-default-sa",
+      "namespace": "hexalith-memories",
+      "sarUser": "system:serviceaccount:hexalith-memories:default",
+      "serviceAccount": "default",
+      "tokenSource": "workload"
+    },
+    {
+      "category": "executor",
+      "label": "executor-forgejo-default-sa",
+      "namespace": "forgejo",
+      "sarUser": "system:serviceaccount:forgejo:default",
+      "serviceAccount": "default",
+      "tokenSource": "workload"
+    }
+  ]
+}

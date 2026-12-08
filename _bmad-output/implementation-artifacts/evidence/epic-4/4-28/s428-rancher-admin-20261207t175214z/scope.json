@@ -1,0 +1,30 @@
+{
+  "browserSessionMode": "fresh-private-interactive-mfa-only",
+  "connectAddress": "10.250.28.2",
+  "expectedClusterId": "c-ncwst",
+  "expectedClusterName": "hexalith-node1",
+  "expectedNodeName": "node1",
+  "expectedRancherUserId": "u-bfz73pp7eg",
+  "expectedWorkloadKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "exportCredentials": false,
+  "followRedirects": false,
+  "keycloakClientId": "rancher-mgmt",
+  "keycloakIssuer": "https://auth.tache.ai/realms/tache",
+  "keycloakMfaFlow": "Browser with 2FA",
+  "keycloakOrigin": "https://auth.tache.ai",
+  "maxBytesPerResponse": 2097152,
+  "maxRequests": 3,
+  "method": "GET",
+  "origin": "https://rancher.mgmt.hexalith.com",
+  "proxySuccessIsNotNativeAccessProof": true,
+  "requests": [
+    "/v3/clusters/c-ncwst",
+    "/v3/clusters/c-ncwst/nodes",
+    "/k8s/clusters/c-ncwst/api/v1/namespaces/kube-system"
+  ],
+  "sendSessionCookie": true,
+  "story": "4.28",
+  "timeoutSecondsPerRequest": 8,
+  "trust": "pinned-private-ca-and-windows-current-user-root",
+  "vantage": "allowlisted-workstation-administrator"
+}

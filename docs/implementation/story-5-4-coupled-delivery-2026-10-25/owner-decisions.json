@@ -215,7 +215,53 @@
       "restoreProcedureReference": null,
       "authorizedRecoveryTestEvidenceReference": null,
       "nextAction": "Return actual backup lifetime, existing privileged restore subjects/access references, accepted restoration procedure and authorized recovery evidence. No value, policy acceptance or successful restore is inferred from this scope decision.",
-      "everyRecoveryCopyInventoryAndActualDisposalEvidenceReference": null
+      "everyRecoveryCopyInventoryAndActualDisposalEvidenceReference": null,
+      "missingOwnerInputs": {
+        "backupRetentionSeconds": "Actual owner-accepted backup lifetime, reconciled against local dated and latest snapshots and off-node current and noncurrent versions. Neither a lock period nor a lifecycle setting is an observed lifetime.",
+        "privilegedRestoreSubjectsAndScopedCredentialReferences": "Named current privileged restore subjects and sanitized effective access evidence for the exact provider, cluster and seal or recovery-material scopes. Distinguish restore, writer and read-only validator access. Do not return credential values.",
+        "acceptedRestorePolicyReference": "Owner acceptance of the current privileged restore policy, naming the allowed scope, approval boundary and access controls.",
+        "restoreProcedureReference": "Owner-accepted procedure for exact sources and isolated targets, including unseal or key handling, verification and cleanup.",
+        "authorizedRecoveryTestEvidenceReference": "Authorized, signed recovery evidence accepted for Story 5.4, bound to the exact procedure and scope, with observed restore, independent readback, cleanup and evidence validity. The Story 4.0 runs below are not Story 5.4 returns.",
+        "everyRecoveryCopyInventoryAndActualDisposalEvidenceReference": "Complete copy inventory and observed disposal remain unestablished. Ordinary recovery does not supply them or reopen deferred advanced custody."
+      },
+      "retainedOrdinaryRecoveryEvidence": {
+        "classification": "Historical authorized recovery within each run's own scope. No current effective restore access, Story 5.4 policy acceptance, all-copy erasure or non-revival is inferred.",
+        "earlierSignedRecordsPointer": "#/extParties1OwnerEvidenceHandoff/existingBackupEvidenceReferences/verifiedHistoricalSignedRecords",
+        "datedRuns": [
+          {
+            "recoveryId": "20261129t163256z",
+            "effectiveExecutionExpiryUtc": "2026-11-30T16:00:00Z",
+            "platformRepositoryPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-0/20261129t163256z/summary.md",
+            "sha256": "9718294c13eafee4d9218d2bb963dfe8d6dcacc05a0f12586a87b05a9c2229a2"
+          },
+          {
+            "recoveryId": "20261130t174204z",
+            "effectiveExecutionExpiryUtc": "2026-12-01T16:00:00Z",
+            "platformRepositoryPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1740z-hop1/summary.md",
+            "sha256": "107550e9886349f4787103c2b157c614bcdff3ee953530d53f2062ad763401f6"
+          },
+          {
+            "recoveryId": "20261202t082339z",
+            "backupGateExpiresAtUtc": "2026-12-03T08:23:48Z",
+            "result": "Administrator-authorized Story 4.0 isolated recovery of Keycloak, OpenBao and Memories, reused under the signed Story 4.1 Hop 2 gate. Eight signatures verified and 112 validation checks passed. No Story 5.4 authorization is established.",
+            "datedStorageObservation": "Signed policy and passing lifecycle validation record versioning, a 30-day COMPLIANCE lock, a 31-day current-object expiration rule and one-day noncurrent expiration for the application backup prefixes. The local OpenBao latest snapshot has no age-based expiry in the retained job observation. Actual per-copy lifetime remains unestablished.",
+            "platformRepositoryPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md",
+            "sha256": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229",
+            "signedPolicySha256": "07850dcd2f471904850e718b43370a45aa27164ef7a34a0bd222bda401ec2df0",
+            "signedValidationSha256": "0a4557ad5679e5ad52734d4322c714a2c6b7139867d291bb85157f56b7531812",
+            "acceptanceReview": {
+              "reviewedOnUtc": "2026-12-05",
+              "verifiedDetachedSignatures": [
+                "policy/recovery-policy.json",
+                "gate/backup-gate.json",
+                "validation/validation.json"
+              ],
+              "namespace": "hexalith-recovery",
+              "disposition": "Authentic historical Story 4.0 evidence confined to the authorized run. Gate expired. No Story 5.4 owner return or current privileged restore policy, lifetime, or accepted recovery result established."
+            }
+          }
+        ]
+      }
     },
     "maintenancePreservationBaseline": {
       "status": "PendingHistoricalMetadataReconciliation",
@@ -231,7 +277,56 @@
       "furtherSecretWriteCoverageAndDispositionReference": null,
       "memoriesPreservationDispositionReference": null,
       "agentsRegisterPreservationDispositionReference": null,
-      "expiredRecoveryPreservationDecisionReference": null
+      "expiredRecoveryPreservationDecisionReference": null,
+      "missingOwnerInputs": {
+        "acceptedPublicPreservationBaselineReference": "Accepted public preservation baseline and its exact fingerprint. No accepted export exists in this form.",
+        "historicalMetadataProofAndAcceptanceReference": "Authenticated public historical source records, fingerprints and explicit cluster credential/Kubernetes administration owner acceptance. Managed fields and resourceVersion endpoints do not establish that only the legacy-token label changed.",
+        "freshPublicLeaseKeyAndPolicyEvidenceReference": "Fresh public lease, key metadata and effective policy observations from the existing provider owner over an admitted authenticated read channel. The October 29 grant was reversed.",
+        "furtherSecretWriteCoverageAndDispositionReference": "Complete coverage from original resourceVersion 36774577 through the later retirement boundary, including the 37223806 label-refresh observation and any intervening changes, with an explicit disposition of the authenticated differences.",
+        "memoriesPreservationDispositionReference": "Separate authenticated owner disposition of the exact Memories PostgreSQL and TLS preservation scope.",
+        "agentsRegisterPreservationDispositionReference": "Separate authenticated Agents register owner disposition of the exact historical mismatch and controlling register lineage.",
+        "expiredRecoveryPreservationDecisionReference": "Complete and explicitly accepted owner return in the existing preservation-decision schema. An unaccepted draft, retired Secret or expired recovery approval supplies no acceptance and extends no window."
+      },
+      "historicalWriteArchiveDiscovery": {
+        "reviewedOnUtc": "2026-12-05",
+        "status": "NotLocatedInInspectedSources",
+        "reportedSameUidResourceVersions": ["36774577", "37223806", "37671992", "38120141", "53260889"],
+        "scopeLimit": "The sources retain observations and draft checkpoints, not a continuous write history. RV 37671992 is referenced by an unaccepted template, and RV 39487100 by a separate November 2 draft. RV 53260889 is the recorded pre-deletion revision, not a deletion revision or proof of intervening writes.",
+        "retainedDiscoveryReferences": [
+          {
+            "path": "/home/administrator/projects/hexalith/parties/_bmad-output/initiative-parties/tests/ext-parties-1-operational-source-follow-up-2026-10-30/evidence-findings.json",
+            "sha256": "4c1fb75a2ba9c66674fed2c290e06898c0179ecad36d79efcd1f3170afdb1e7f"
+          },
+          {
+            "path": "/home/administrator/projects/hexalith/parties/_bmad-output/initiative-parties/tests/ext-parties-1-write-archive-reference-follow-up-2026-10-31/evidence-findings.json",
+            "sha256": "5ad2f36383ebb077f19689f8a7f77529286372b9430eee0dee9647e1c07d786d"
+          }
+        ],
+        "currentReadOnlyObservation": "The selected kube-apiserver pod has no explicit audit options or audit-named volumes. An October 30 receipt also reports no audit options. Configuration observations cannot rule out a historical or external archive.",
+        "additionalSourcesChecked": "The available retirement and upgrade backup indexes contain point-in-time recovery records but no identified archive covering these writes. Targeted searches of the accessible GitHub issues, Teams messages and Outlook mail for the Secret name returned no archive locator.",
+        "disposition": "Archive availability remains unknown. Preserve the blocker and all acceptance fields. The separate Memories PostgreSQL/TLS and Agents register owner dispositions were not located. No Secret values or backup payloads were read, no restore was run, and the cluster was not changed."
+      },
+      "datedRetirementObservation": {
+        "observedOnUtc": "2026-11-30",
+        "secretReference": "Secret/kubesphere-system/kubesphere-sa-token",
+        "uid": "a97fa037-798b-46b6-9232-76e600480142",
+        "resourceVersionBeforeDeletion": "53260889",
+        "outcome": "native-delete-accepted",
+        "platformRepositoryPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-exec-20261130t140940z/retirement-phase-16-remaining-release-objects.json",
+        "sha256": "50241e51b4a7b69c9688dd75bfc813f14d156d6bf1ca78a0a21fa2132b75e336",
+        "scopeLimit": "Same-UID retirement endpoint only. It establishes neither intervening write history nor Story 5.4 preservation acceptance.",
+        "relatedSignedRetirementAcceptance": {
+          "reviewedOnUtc": "2026-12-05",
+          "story": "4.27",
+          "namespace": "hexalith-retirement",
+          "acceptanceAttemptId": "s427-accept-20261130t1623z",
+          "recordReference": {
+            "path": "/home/administrator/hexalith-management-evidence/retirement/s427-accept-20261130t1623z/result.json",
+            "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+          },
+          "disposition": "Detached signature verified for Story 4.27 retirement acceptance. That decision does not attest to intervening Secret writes, approve the separate Memories or Agents register dispositions, or accept a Story 5.4 baseline."
+        }
+      }
     },
     "currentOperationalProfile": {
       "status": "PendingCurrentEvidenceUnderApprovedRecoveryScope",
@@ -290,7 +385,15 @@
         "path": "/home/administrator/hexalith-secrets-evidence/ext-secrets-1/expired-hmac-recovery-run-20261029-approved/metadata-access-application-20261029-approved/transaction.json",
         "sha256": "71cda00ac9353de5ca3efae78df57304f361d023dcb0fc74b8c2827f50fd9b28"
       },
-      "metadataReadTransportAvailableAfterReversal": false
+      "metadataReadTransportAvailableAfterReversal": false,
+      "missingOwnerInputs": {
+        "currentAcceptedProfileReference": "Owner-accepted current issuer, audience and profile, bound to both hosts, both callers and the four exact current key versions and technical windows.",
+        "freshAuthorizedReadinessEvidenceReference": "Fresh authorized readiness and exact key inventory after admission of a current metadata read channel. Retain the October 29 four-path version and window observations as dated evidence only.",
+        "credentialAndScopeEvidenceReference": "Separate current workload data and metadata credential references with effective grants, lease and expiry, revocation state and exact scope. Do not return credential values.",
+        "rotationAndRevocationEvidenceReference": "Current installed rotation and emergency revocation evidence bound to the actual profile and grants.",
+        "timestampFormatCompatibilityEvidenceReference": "Accepted exact installed timestamps compatible with the qualifier's strict UTC-Z parser. Do not rewrite retained observations to make them admissible.",
+        "ownerMetadataCredentialRecordReference": "Actual intended metadata-only workload credential record with exact Secret name, UID and resourceVersion, public accessor, scoped policy, and authenticated owner/channel and observation provenance. The reversed operator grant and proposed locator are not this credential."
+      }
     },
     "currentIdentityAndApprovers": {
       "status": "PendingOwnerDeliveryCustodyCouplingRetained",

@@ -251,15 +251,20 @@ public sealed class WorksPreviewModelTests : IDisposable
         components.Where(pair => pair.Value.Contains("configstore")).Select(pair => pair.Key).ShouldBe(["eventstore"]);
     }
 
-    /// <summary>Operations waits only for Works to start, not to become healthy, so it stays usable while Works recovery is degraded.</summary>
+    /// <summary>Operations can start while Works recovery is degraded and accepts the encoded event writer budget.</summary>
     [Fact]
-    public void OperationsWaitsOnlyForWorksToStart()
+    public async Task OperationsWaitsOnlyForWorksToStart()
     {
         IDistributedApplicationBuilder builder = Builder("Development");
         WorksPreviewModel.Compose(builder);
         ProjectResource operations = builder.Resources.OfType<ProjectResource>().Single(resource => resource.Name == "eventstore-operations");
         operations.Annotations.OfType<WaitAnnotation>().Where(wait => wait.Resource.Name == "works").ShouldHaveSingleItem()
             .WaitType.ShouldBe(WaitType.WaitUntilStarted);
+        Dictionary<string, object> environment = new(StringComparer.Ordinal);
+        await CaptureModelEnvironmentAsync(builder, operations, environment);
+        environment["EventStoreOperations__IsolatedSubscriberRecovery"].ShouldBe("true");
+        environment["EventStoreOperations__MaxBodyBytes"].ShouldBe("1572864",
+            "The complete Base64 event envelope must fit within the retained body budget.");
     }
 
     /// <summary>The preview composes explicit, finite development/test EventStore rate limits.</summary>

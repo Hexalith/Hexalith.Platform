@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-placement-policy-20261206",
+  "mode": "offline-placement-policy-selection",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-placement-policy",
+  "decidedAtUtc": "2026-12-06T11:10:35Z",
+  "clusterIdentity": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "hostName": "node1"
+  },
+  "prerequisitesSha256": {
+    "calico_baseline_decision_json": "9f97d6eec50a46f7e04f71cc5258e28135ec764759996aac1ea0e0291021250a",
+    "calico_baseline_decision_md": "51b6b5c8454aa2f47ad3aae7ca6df42bcb00315d023110322a9bda1994f74ad5",
+    "placement_assessment_md": "6b8042feab4f271efb7e7824640edecf91c3a527c092abfd8775fbab35a14e06"
+  },
+  "selectedEnvelope": {
+    "placement": {
+      "target": "node1-same-host-kvm-guest",
+      "os": "Ubuntu Server 24.04 LTS amd64",
+      "vcpu": 4,
+      "memoryGiB": 16,
+      "diskGiB": 80,
+      "diskAllocation": "preallocated-on-shared-root-nvme-not-openebs",
+      "highAvailability": false,
+      "sharedFailureDomainAccepted": true
+    },
+    "kubeletGuardrails": {
+      "kubeReserved": {
+        "cpu": "200m",
+        "memory": "250Mi"
+      },
+      "systemReserved": {
+        "cpu": "6700m",
+        "memory": "26250Mi",
+        "breakdown": "200m/250Mi OS + 4500m/18Gi VM/QEMU + 2000m/8Gi rootless Forgejo runner cap"
+      },
+      "evictionHard": {
+        "memory.available": "<5%",
+        "pid.available": "<10%",
+        "nodefs.available": "<15%",
+        "nodefs.inodesFree": "<5%",
+        "imagefs.available": "<15%",
+        "imagefs.inodesFree": "<5%"
+      },
+      "evictionSoft": {
+        "memory.available": "<10% (2m)",
+        "nodefs.available": "<20% (5m)"
+      }
+    },
+    "network": {
+      "libvirtMode": "isolated-routed-bridge",
+      "bridgeName": "virbr-mgmt",
+      "natEnabled": false,
+      "publicIpOrRoute": false,
+      "physicalNicUnmodified": true,
+      "adminReachability": "static-route-via-node1-on-lan-router-or-vpn",
+      "privateAddressBindingLocation": "encrypted-owner-custody-outside-git-before-stage-p2"
+    },
+    "dnsAndTls": {
+      "privateFqdn": "rancher.mgmt.hexalith.com",
+      "dnsScope": "internal-lan-resolver-and-workload-coredns",
+      "tlsMode": "private-ca-supplied-secret-no-cert-manager",
+      "caStrategy": "reuse-existing-internal-private-ca-or-dedicated-offline-root-ca",
+      "serverCertLifetime": "1-year",
+      "owner": "Administrator",
+      "keyCustody": "separate-encrypted-age-custody-outside-git-with-offsite-copy"
+    },
+    "firewall": {
+      "defaultPolicy": "deny",
+      "ingress": {
+        "tcp443": [
+          "admin-lan-or-vpn-cidr",
+          "node1-downstream-workload-agents"
+        ],
+        "tcp22": [
+          "admin-workstation-lan-or-vpn-cidr"
+        ],
+        "tcp6443": [
+          "admin-workstation-lan-or-vpn-cidr"
+        ]
+      },
+      "egress": [
+        "internal-dns-53",
+        "approved-ntp-123",
+        "private-keycloak-oidc-443",
+        "off-node-immutable-backup-443",
+        "approved-artifact-mirrors-for-install-upgrade-windows"
+      ],
+      "privateCidrBindingLocation": "encrypted-owner-custody-outside-git-before-stage-p2"
+    },
+    "costAndBackup": {
+      "hardwareAndLicenceCapexEur": 0,
+      "estimatedIncrementalPowerWatts": "10-30",
+      "estimatedAnnualEnergyKwh": "87.6-262.8",
+      "actualTariffBindingLocation": "encrypted-owner-custody-outside-git-before-stage-p2",
+      "offNodeBackupTarget": "reuse-existing-immutable-s3-object-lock-provider-with-dedicated-bucket-credentials-and-independent-encryption-key",
+      "immutableRetention": "30-days-daily",
+      "actualProviderQuoteBindingLocation": "encrypted-owner-custody-outside-git-before-stage-p2"
+    }
+  },
+  "liveOperationsAuthorized": false,
+  "holdsReleased": [
+    "story-4.28-offline-placement-policy-selection"
+  ],
+  "holdsRetained": [
+    "story-4.28-stage-p1-kubelet-reservation-execution",
+    "story-4.28-stage-p2-private-bindings-and-guest-allocation",
+    "story-4.28-artifact-requalification-and-sbom-gate",
+    "story-4.28-rancher-installation-and-import",
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}

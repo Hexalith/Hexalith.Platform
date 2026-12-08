@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P7A",
+  "decisionId": "s428-stage-p7a-native-cert-20261206",
+  "completedAtUtc": "2026-12-06T16:13:23Z",
+  "certificate": {
+    "subject": "CN=hexalith-admin-jpiquot-20261206",
+    "organizationFieldAbsent": true,
+    "issuer": "CN=kubernetes",
+    "notBeforeUtc": "2026-12-06T16:08:19Z",
+    "notAfterUtc": "2027-12-06T16:08:19Z",
+    "validityDays": 365.0,
+    "serial": "AE3B6F8C205EC476F4794D2F19A404C6",
+    "sha256Fingerprint": "C2:F7:1B:10:69:D8:44:C8:EC:1B:B8:D2:EF:10:4E:6D:42:9D:6E:F3:83:05:1A:19:05:1B:B3:85:7E:43:4C:0A",
+    "caVerified": true
+  },
+  "preGrantZeroPrivilegeProof": {
+    "authCanIAll": "no",
+    "getKubeSystemForbidden": true
+  },
+  "revocationTestProof": {
+    "deletedClusterRoleBinding": "hexalith-native-admin-jpiquot-20261206",
+    "postDeleteAuthCanIAll": "no",
+    "postDeleteGetKubeSystemForbidden": true,
+    "soleAdministrativeGrantProven": true
+  },
+  "finalBindingReadback": {
+    "name": "hexalith-native-admin-jpiquot-20261206",
+    "uid": "63181d14-1d46-45ad-bedf-4c5256b92e42",
+    "resourceVersion": "56019768",
+    "ownerReferences": null,
+    "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "cluster-admin"
+    },
+    "subjects": [
+      {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "User",
+        "name": "hexalith-admin-jpiquot-20261206"
+      }
+    ],
+    "allMatchingClusterRoleBindings": [
+      "hexalith-native-admin-jpiquot-20261206"
+    ]
+  },
+  "directNativeAdministrationProof": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "nodeReady": true,
+    "boundPvcCount": 28,
+    "authCanIAll": "yes",
+    "independentOfRancherProxy": true
+  },
+  "legacyJpiquotObjectsUntouched": true,
+  "status": "passed"
+}

@@ -205,8 +205,8 @@ public sealed partial class PlatformAppModelTests
         }
         var subscriptions = files.Where(file => file.Key.StartsWith("subscription.", StringComparison.Ordinal))
             .Select(file => JsonSerializer.Deserialize<JsonElement>(file.Value)).ToArray();
-        subscriptions.Length.ShouldBe(active == "eventstore" ? 1 : 2);
-        subscriptions.ShouldContain(subscription => subscription.GetProperty("scopes")[0].GetString() == "eventstore" && subscription.GetProperty("spec").GetProperty("topic").GetString() == "*.*.projection-changed" && subscription.GetProperty("spec").GetProperty("routes").GetProperty("default").GetString() == "/projections/changed");
+        subscriptions.Length.ShouldBe(active == "eventstore" ? 0 : 1);
+        subscriptions.ShouldNotContain(subscription => subscription.GetProperty("scopes")[0].GetString() == "eventstore");
         if (active != "eventstore") subscriptions.ShouldContain(subscription => subscription.GetProperty("scopes")[0].GetString() == "memories" && subscription.GetProperty("spec").GetProperty("topic").GetString() == "memories-events" && subscription.GetProperty("spec").GetProperty("routes").GetProperty("default").GetString() == "/events/ingest");
         subscriptions.ShouldAllBe(subscription => selected.Contains(subscription.GetProperty("scopes")[0].GetString()!));
     }

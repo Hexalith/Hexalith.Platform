@@ -1,0 +1,762 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "stage": "P3",
+  "generatedAtUtc": "2026-12-06T12:56:32Z",
+  "tuple": {
+    "rancherEdition": "Community",
+    "rancherVersion": "v2.16.0",
+    "rancherReleaseDate": "2026-11-30T16:19:14Z",
+    "rancherSecurityFixes": [
+      "CVE-2026-104623",
+      "excludes-2.15.2",
+      "avoids-prime-only-2.15.4"
+    ],
+    "rancherSupportedKubernetesRange": "v1.35-v1.37",
+    "k3sVersion": "v1.36.7+k3s1",
+    "k3sReleaseDate": "2026-12-02T20:29:44Z",
+    "k3sDatastore": "sqlite-single-node",
+    "backupOperatorChartVersion": "111.0.0+up12.0.0",
+    "backupOperatorAppVersion": "v12.0.0",
+    "helmVersion": "v3.22.1"
+  },
+  "binariesAndCharts": {
+    "helm_v3_22_1_linux_amd64_tgz": {
+      "url": "https://get.helm.sh/helm-v3.22.1-linux-amd64.tar.gz",
+      "sha256": "896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea",
+      "provenance": "cryptographic-pgp-verified",
+      "pgpKeyFingerprint": "208DD36ED5BB3745A16743A4C7C6FBB5B91C1155",
+      "pgpKeySource": "https://raw.githubusercontent.com/helm/helm/main/KEYS"
+    },
+    "k3s_v1_36_7_k3s1_amd64_binary": {
+      "url": "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/k3s",
+      "sha256": "4fb5ac92de0e3a374e84120d2b4b593aa70e2b48a15a5f75fe5b609bf056122f",
+      "provenance": "equivalent-https-publisher-checksum-no-upstream-sig",
+      "checksumSource": "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/sha256sum-amd64.txt"
+    },
+    "k3s_v1_36_7_k3s1_airgap_images_amd64_tar_zst": {
+      "url": "https://github.com/k3s-io/k3s/releases/download/v1.36.7%2Bk3s1/k3s-airgap-images-amd64.tar.zst",
+      "sha256": "c7b8304be598b57acfe2a992b84e0e51c683ce17f0a609d694405d202689d4a0",
+      "provenance": "equivalent-https-publisher-checksum-no-upstream-sig"
+    },
+    "rancher_2_16_0_chart_tgz": {
+      "url": "https://releases.rancher.com/server-charts/stable/rancher-2.16.0.tgz",
+      "sha256": "d4d2f0cb4e6bdf1a797dfa416a375830594fa31eea04283a764a9a9ce3c849b7",
+      "provenance": "equivalent-https-publisher-index-digest-no-upstream-sig",
+      "renderedManifestSha256": "f061d33089b80ab4a7d2ac35df26df106f5809db4d5fafda5cd416788391af63",
+      "renderedValues": {
+        "hostname": "rancher.mgmt.hexalith.com",
+        "replicas": 1,
+        "ingress.tls.source": "secret",
+        "privateCA": true
+      }
+    },
+    "rancher_backup_crd_111_0_0_up12_0_0": {
+      "ociRef": "oci://registry.suse.com/rancher/catalog/rancher-backup-crd:111.0.0_up12.0.0@sha256:9f5cd70066e159e6c664210688cbd650a729b4540f2685e4edfb865df4b4ab72",
+      "tgzSha256": "7e322440f2a681a7ee99d9027001d01b0e6ca733f21303263e08f279eb8c8f61",
+      "renderedManifestSha256": "c8ac3384ef6e71a195ce2fae835ab695e846da3422f29e41674b056b73f9109f",
+      "provenance": "equivalent-oci-registry-suse-immutable-digest-no-upstream-sig"
+    },
+    "rancher_backup_111_0_0_up12_0_0": {
+      "ociRef": "oci://registry.suse.com/rancher/catalog/rancher-backup:111.0.0_up12.0.0@sha256:f00c508d66548281c0d9336230898077f427f4d0eb383a099e4ab61bf51125f6",
+      "tgzSha256": "fd0dec56c2e73c613db21b55ae7982ea8d3be1a6d60094dd519e461c4df326d4",
+      "renderedManifestSha256": "494853e00c24115590c4bb410c312178c5f0095a96ff4857139364a435e5de9d",
+      "provenance": "equivalent-oci-registry-suse-immutable-digest-no-upstream-sig"
+    },
+    "rancher_v2_16_0_images_digests_linux_txt": {
+      "url": "https://github.com/rancher/rancher/releases/download/v2.16.0/rancher-images-digests-linux.txt",
+      "sha256": "91bbb8e1eb33739cce61ad36bb6792db027fc52ab9a1112d497f774714b4ec55",
+      "crossVerifiedImagesCount": 6,
+      "cosignTagStatus": "absent-on-dockerhub-community"
+    }
+  },
+  "scanner": {
+    "imageDigest": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+    "trivyVersion": "0.77.0",
+    "vulnerabilityDb": {
+      "Version": 2,
+      "NextUpdate": "2026-12-07T07:04:57.280119348Z",
+      "UpdatedAt": "2026-12-06T07:04:57.280119809Z",
+      "DownloadedAt": "2026-12-06T12:53:43.499790091Z"
+    },
+    "sbomFormat": "CycloneDX-JSON",
+    "rawSbomAndScanCustody": "private-outside-git"
+  },
+  "images": [
+    {
+      "key": "rancher-server",
+      "tagRef": "docker.io/rancher/rancher-server:v2.16.0",
+      "indexDigest": "sha256:ae86dc8a452b95e96cf4c9eddac995d81d4a744212b08740074f9622340dd628",
+      "amd64Digest": "sha256:15347f51debf909a03c650854f6d7b953ff0e9d75db872ac6e33e4ef89d3d5e7",
+      "pinnedAmd64Ref": "docker.io/rancher/rancher-server@sha256:15347f51debf909a03c650854f6d7b953ff0e9d75db872ac6e33e4ef89d3d5e7",
+      "sbomComponentCount": 971,
+      "sbomSha256": "8dab766d42a4c31b5f73af1a933b702319a2a1fdb63e6a160edeb5e1b8c78dba",
+      "vulnScanSha256": "49d141849160c2694aeb62a18cc51361464c8aa71f16b73337ed9f330b704c54",
+      "severityCounts": {
+        "CRITICAL": 1,
+        "HIGH": 7,
+        "MEDIUM": 12,
+        "LOW": 4,
+        "UNKNOWN": 3
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2025-71261",
+          "severity": "HIGH",
+          "pkg": "github.com/harvester/harvester",
+          "installed": "v0.0.0-20260909043031-0dbb2db47d2d",
+          "fixed": "1.8.0"
+        },
+        {
+          "id": "CVE-2026-54680",
+          "severity": "CRITICAL",
+          "pkg": "github.com/kube-logging/logging-operator",
+          "installed": "v0.0.0-20250424202944-7e1f9aad6e21",
+          "fixed": "0.0.0-20260608145523-cf437d7f1e05"
+        },
+        {
+          "id": "CVE-2025-31133",
+          "severity": "HIGH",
+          "pkg": "github.com/opencontainers/runc",
+          "installed": "v1.1.14",
+          "fixed": "1.2.8, 1.3.3, 1.4.0-rc.3"
+        },
+        {
+          "id": "CVE-2025-52565",
+          "severity": "HIGH",
+          "pkg": "github.com/opencontainers/runc",
+          "installed": "v1.1.14",
+          "fixed": "1.2.8, 1.3.3, 1.4.0-rc.3"
+        },
+        {
+          "id": "CVE-2025-52881",
+          "severity": "HIGH",
+          "pkg": "github.com/opencontainers/runc",
+          "installed": "v1.1.14",
+          "fixed": "1.2.8, 1.3.3, 1.4.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-78661",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.60.0",
+          "fixed": "0.62.0"
+        },
+        {
+          "id": "CVE-2026-9804",
+          "severity": "HIGH",
+          "pkg": "kubevirt.io/kubevirt",
+          "installed": "v1.8.3",
+          "fixed": ""
+        }
+      ]
+    },
+    {
+      "key": "rancher-assets",
+      "tagRef": "docker.io/rancher/rancher-assets:v2.16-20261126T1714Z",
+      "indexDigest": "sha256:f9921347734bbd46cd118a80f545b2438486767f941d9661d4a6fd49ca4ea750",
+      "amd64Digest": "sha256:cf860889582dbbf33a55650d23ca3e586bc7e18053743e6e007e275e3af6f6d7",
+      "pinnedAmd64Ref": "docker.io/rancher/rancher-assets@sha256:cf860889582dbbf33a55650d23ca3e586bc7e18053743e6e007e275e3af6f6d7",
+      "sbomComponentCount": 22,
+      "sbomSha256": "01968496ba524ecb6c3fa680900edc6b0b3a962ea00dc8c90d070f96e96969de",
+      "vulnScanSha256": "6150089ea8651f6e3793186bed24e8e6ec4ba498d6ff29ca4d9a99167c6556f4",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 1,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 1
+      },
+      "criticalAndHigh": [
+        {
+          "id": "SUSE-SU-2026:24654-1",
+          "severity": "HIGH",
+          "pkg": "libpcre2-8-0",
+          "installed": "10.45-160000.4.1",
+          "fixed": "10.45-160000.5.1"
+        }
+      ]
+    },
+    {
+      "key": "rancher-agent",
+      "tagRef": "docker.io/rancher/rancher-agent:v2.16.0",
+      "indexDigest": "sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64",
+      "amd64Digest": "sha256:7c3a96a0cd3805cfc17940e00145c9cc15910463690f44764c58353e6a987a4f",
+      "pinnedAmd64Ref": "docker.io/rancher/rancher-agent@sha256:7c3a96a0cd3805cfc17940e00145c9cc15910463690f44764c58353e6a987a4f",
+      "sbomComponentCount": 568,
+      "sbomSha256": "8657dc2ad7330eb2b7e5036d528afd5c9e6c9ff72ef94e74d021a27c6cb80e2d",
+      "vulnScanSha256": "4e5c5e734d6bb53e1299951d14c0e14ca8c438d673f702c600dadd0ddd9e8033",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": []
+    },
+    {
+      "key": "rancher-shell",
+      "tagRef": "docker.io/rancher/shell:v0.9.1",
+      "indexDigest": "sha256:de7753c4d782269fab13a70c639d78bdcfeae0d8732dac1a4830542d843d2f76",
+      "amd64Digest": "sha256:9c868fd688664a265401f0e7cf5b2e814db429e042c8d9bffda27e6875574ffa",
+      "pinnedAmd64Ref": "docker.io/rancher/shell@sha256:9c868fd688664a265401f0e7cf5b2e814db429e042c8d9bffda27e6875574ffa",
+      "sbomComponentCount": 936,
+      "sbomSha256": "e4f80d927641444898161519ea1afac178d166faceac46b0b8a38b00995b043f",
+      "vulnScanSha256": "3b72b98470f6504fcc24112f159166622234eb475dd98a8b7b2c1671b5903650",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 3,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 1
+      },
+      "criticalAndHigh": [
+        {
+          "id": "SUSE-SU-2026:24891-1",
+          "severity": "HIGH",
+          "pkg": "libpcre2-8-0",
+          "installed": "10.45-160100.3.1",
+          "fixed": "10.45-160100.4.1"
+        },
+        {
+          "id": "SUSE-SU-2026:24946-1",
+          "severity": "HIGH",
+          "pkg": "libpcre2-8-0",
+          "installed": "10.45-160100.3.1",
+          "fixed": "10.45-160100.4.1"
+        },
+        {
+          "id": "GHSA-8r27-mm5g-38ww",
+          "severity": "HIGH",
+          "pkg": "github.com/blakesmith/ar",
+          "installed": "v0.0.0-20190502131153-809d4375e1fb",
+          "fixed": ""
+        }
+      ]
+    },
+    {
+      "key": "backup-restore-operator",
+      "tagRef": "docker.io/rancher/backup-restore-operator:v12.0.0",
+      "indexDigest": "sha256:7e4d99044d109e28684e830500deca30e2706339e40b5ca8d48d9f10119e354d",
+      "amd64Digest": "sha256:d01cf5cef03ccce1b43de6fdeaeda09e6763477ef3cc368df09ab9d159c088b0",
+      "pinnedAmd64Ref": "docker.io/rancher/backup-restore-operator@sha256:d01cf5cef03ccce1b43de6fdeaeda09e6763477ef3cc368df09ab9d159c088b0",
+      "sbomComponentCount": 110,
+      "sbomSha256": "c011f623946165e19c2293f5f02f26404ef565242a5f7c68fc77a951d63697de",
+      "vulnScanSha256": "c12c60c70ca6d70f3acb878f9f7c2196e130119f3d708445ba74ef570f1cb078",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": []
+    },
+    {
+      "key": "kuberlr-kubectl",
+      "tagRef": "docker.io/rancher/kuberlr-kubectl:v9.0.6",
+      "indexDigest": "sha256:5149feda286f8f3f257f12ee4fbe16431ccc78957654e50e6a0110c5f18c94e3",
+      "amd64Digest": "sha256:62395340445a94eaab54508fe6c3c8e3beeac59e3d28a0f88c9b121117ac21bf",
+      "pinnedAmd64Ref": "docker.io/rancher/kuberlr-kubectl@sha256:62395340445a94eaab54508fe6c3c8e3beeac59e3d28a0f88c9b121117ac21bf",
+      "sbomComponentCount": 414,
+      "sbomSha256": "85d2a5cf450fda6efcab10ace33ba28fe1bd6524926265470d7ce4caf80db02e",
+      "vulnScanSha256": "486e172dbbab6e00173b22ab9a4675bb3499a98f209c4677c7ca615919fb852a",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": [
+        {
+          "id": "SUSE-SU-2026:24891-1",
+          "severity": "HIGH",
+          "pkg": "libpcre2-8-0",
+          "installed": "10.45-160100.3.1",
+          "fixed": "10.45-160100.4.1"
+        },
+        {
+          "id": "SUSE-SU-2026:24946-1",
+          "severity": "HIGH",
+          "pkg": "libpcre2-8-0",
+          "installed": "10.45-160100.3.1",
+          "fixed": "10.45-160100.4.1"
+        }
+      ]
+    },
+    {
+      "key": "k3s-klipper-helm",
+      "tagRef": "docker.io/rancher/klipper-helm:v0.14.0-build20261106",
+      "indexDigest": "sha256:e2289066485f0bd74730401d3fbd91f6918c5e5bd100943aa743b6f39dfc3019",
+      "amd64Digest": "sha256:684e99101287c547f76440d15fb74649f0e4078d925b74e592814403681f628d",
+      "pinnedAmd64Ref": "docker.io/rancher/klipper-helm@sha256:684e99101287c547f76440d15fb74649f0e4078d925b74e592814403681f628d",
+      "sbomComponentCount": 385,
+      "sbomSha256": "9d720cb8dd08ca52d3b25d6a029d5144414e7dbe40939c2b150ee742537a8dce",
+      "vulnScanSha256": "702fa36b9d2f202c6ea1026faf8c50764a75f1c1edf99e53c06848859d1773eb",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 2,
+        "MEDIUM": 3,
+        "LOW": 0,
+        "UNKNOWN": 3
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox-binsh",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        }
+      ]
+    },
+    {
+      "key": "k3s-klipper-lb",
+      "tagRef": "docker.io/rancher/klipper-lb:v0.4.18",
+      "indexDigest": "sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+      "amd64Digest": "sha256:29728ee626d549d03d7c83523d4992a4299fbf7fab13e3879ab4889f8811c169",
+      "pinnedAmd64Ref": "docker.io/rancher/klipper-lb@sha256:29728ee626d549d03d7c83523d4992a4299fbf7fab13e3879ab4889f8811c169",
+      "sbomComponentCount": 23,
+      "sbomSha256": "7db62636affa715e8d01ac7c89d67206d3e326ad21f80221d4e3195111cac0ca",
+      "vulnScanSha256": "451c865948fa211752769efc7d9f0094a087d2391a9a225ed59ec955083ae86a",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 2,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox-binsh",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        }
+      ]
+    },
+    {
+      "key": "k3s-local-path-provisioner",
+      "tagRef": "docker.io/rancher/local-path-provisioner:v0.0.37",
+      "indexDigest": "sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f",
+      "amd64Digest": "sha256:c3f2c60ee2490eb83ac00101d7e239fd8c20a5b8b4038e2dfc36a7e66fe99c08",
+      "pinnedAmd64Ref": "docker.io/rancher/local-path-provisioner@sha256:c3f2c60ee2490eb83ac00101d7e239fd8c20a5b8b4038e2dfc36a7e66fe99c08",
+      "sbomComponentCount": 55,
+      "sbomSha256": "56f34575d50c6745bddd18cf7188f8cba5fc2d69258fc9ff4b4ee65c250aa978",
+      "vulnScanSha256": "b322fd66ab1263fbd6a27df57df781a87dfa622b90b2174a4d1d04a20bf7af59",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 17,
+        "MEDIUM": 15,
+        "LOW": 1,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2026-63209",
+          "severity": "HIGH",
+          "pkg": "github.com/klauspost/compress",
+          "installed": "v1.17.11",
+          "fixed": "1.18.7"
+        },
+        {
+          "id": "CVE-2026-39821",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.56.0",
+          "fixed": "0.57.0"
+        },
+        {
+          "id": "CVE-2026-78661",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.56.0",
+          "fixed": "0.62.0"
+        },
+        {
+          "id": "CVE-2026-78669",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.56.0",
+          "fixed": "0.60.0"
+        },
+        {
+          "id": "CVE-2026-56851",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/text",
+          "installed": "v0.39.0",
+          "fixed": "0.41.0"
+        },
+        {
+          "id": "CVE-2026-111943",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.26.10, 1.27.3"
+        },
+        {
+          "id": "CVE-2026-33818",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-39821",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-46600",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-56853",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-56858",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-56859",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-56860",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-56862",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.25.13, 1.26.6, 1.27.0-rc.3"
+        },
+        {
+          "id": "CVE-2026-78667",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.26.9, 1.27.2"
+        },
+        {
+          "id": "CVE-2026-78669",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.26.9, 1.27.2"
+        },
+        {
+          "id": "CVE-2026-97031",
+          "severity": "HIGH",
+          "pkg": "stdlib",
+          "installed": "v1.26.5",
+          "fixed": "1.26.9, 1.27.2"
+        }
+      ]
+    },
+    {
+      "key": "k3s-coredns",
+      "tagRef": "docker.io/rancher/mirrored-coredns-coredns:1.15.0",
+      "indexDigest": "sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26",
+      "amd64Digest": "sha256:3429e3bbffb1e839470c4a3541d4d78aca84a1394c75a539d0200c58c63196ac",
+      "pinnedAmd64Ref": "docker.io/rancher/mirrored-coredns-coredns@sha256:3429e3bbffb1e839470c4a3541d4d78aca84a1394c75a539d0200c58c63196ac",
+      "sbomComponentCount": 204,
+      "sbomSha256": "8319b69ee145a26aec539c2a77f16f2b7caa03b9857aa5f53b6d54546e076d90",
+      "vulnScanSha256": "f19c54abbc86ebd1c4b88f778d85e5cbb4ede85cded5880added666c978c724b",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 12,
+        "MEDIUM": 9,
+        "LOW": 0,
+        "UNKNOWN": 5
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2023-28452",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.11.0"
+        },
+        {
+          "id": "CVE-2025-47950",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.12.2"
+        },
+        {
+          "id": "CVE-2026-26017",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.2"
+        },
+        {
+          "id": "CVE-2026-26018",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.2"
+        },
+        {
+          "id": "CVE-2026-32934",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.3"
+        },
+        {
+          "id": "CVE-2026-32936",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.3"
+        },
+        {
+          "id": "CVE-2026-33190",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.3"
+        },
+        {
+          "id": "CVE-2026-33489",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.3"
+        },
+        {
+          "id": "CVE-2026-35579",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.3"
+        },
+        {
+          "id": "CVE-2026-82399",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.7"
+        },
+        {
+          "id": "CVE-2026-86003",
+          "severity": "HIGH",
+          "pkg": "github.com/coredns/coredns",
+          "installed": "v0.0.0-20261021021732-a6fde3fe339c",
+          "fixed": "1.14.7"
+        },
+        {
+          "id": "CVE-2026-78661",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.60.0",
+          "fixed": "0.62.0"
+        }
+      ]
+    },
+    {
+      "key": "k3s-busybox",
+      "tagRef": "docker.io/rancher/mirrored-library-busybox:1.38.0",
+      "indexDigest": "sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e",
+      "amd64Digest": "sha256:f97baa533a26513c453a362be331a43eb60214302f449c16571b23cea141dce4",
+      "pinnedAmd64Ref": "docker.io/rancher/mirrored-library-busybox@sha256:f97baa533a26513c453a362be331a43eb60214302f449c16571b23cea141dce4",
+      "sbomComponentCount": 0,
+      "sbomSha256": "d88d4f0c057ccef5c6766815c754b8cf9ca1b14ee99e9c1212e14768d371935b",
+      "vulnScanSha256": "2fb46f8ad0657fc376e19f73594a35b3eaa30006cc8fb737c20f54fc850c31f2",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": []
+    },
+    {
+      "key": "k3s-traefik",
+      "tagRef": "docker.io/rancher/mirrored-library-traefik:3.7.19",
+      "indexDigest": "sha256:aa942a00bce033c909bf1f7e861d93761be4b31a035f10d2410d33e38a8f41cf",
+      "amd64Digest": "sha256:44b61e76a251fe586d17d881fc900452d0a7b4a4b08c97ce6eac86d45b4c8b9d",
+      "pinnedAmd64Ref": "docker.io/rancher/mirrored-library-traefik@sha256:44b61e76a251fe586d17d881fc900452d0a7b4a4b08c97ce6eac86d45b4c8b9d",
+      "sbomComponentCount": 380,
+      "sbomSha256": "7537ff0fa01bf9710db8b05a8081bab3bfa57e506b109ee85551f2a85ffe2dde",
+      "vulnScanSha256": "9fc268b69d784c17e2b33406e3156a41b25e98cf125610c02069992751a459bc",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 7,
+        "MEDIUM": 12,
+        "LOW": 10,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "busybox-binsh",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "severity": "HIGH",
+          "pkg": "libcrypto3",
+          "installed": "3.5.9-r0",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "severity": "HIGH",
+          "pkg": "libcrypto3",
+          "installed": "3.5.9-r0",
+          "fixed": "3.5.9-r2"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "severity": "HIGH",
+          "pkg": "libssl3",
+          "installed": "3.5.9-r0",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "severity": "HIGH",
+          "pkg": "libssl3",
+          "installed": "3.5.9-r0",
+          "fixed": "3.5.9-r2"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "severity": "HIGH",
+          "pkg": "ssl_client",
+          "installed": "1.37.0-r31",
+          "fixed": "1.37.0-r32"
+        }
+      ]
+    },
+    {
+      "key": "k3s-metrics-server",
+      "tagRef": "docker.io/rancher/mirrored-metrics-server:v0.9.1",
+      "indexDigest": "sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b",
+      "amd64Digest": "sha256:4dbfba731a021437b4cab5ba2092569edbd898030c27d10c6ec85e03b63789f6",
+      "pinnedAmd64Ref": "docker.io/rancher/mirrored-metrics-server@sha256:4dbfba731a021437b4cab5ba2092569edbd898030c27d10c6ec85e03b63789f6",
+      "sbomComponentCount": 114,
+      "sbomSha256": "f9695d062187e5ab339fcdabc0a75c042e5f4355a07051a6ed92d352438bcecb",
+      "vulnScanSha256": "edb50163b5042899cbf81aa1881fef914742e5a9c661a69ac26031d08d692c17",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 6,
+        "MEDIUM": 12,
+        "LOW": 3,
+        "UNKNOWN": 1
+      },
+      "criticalAndHigh": [
+        {
+          "id": "CVE-2026-56854",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/crypto",
+          "installed": "v0.54.0",
+          "fixed": "0.55.0"
+        },
+        {
+          "id": "CVE-2026-78661",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.57.0",
+          "fixed": "0.62.0"
+        },
+        {
+          "id": "CVE-2026-78669",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/net",
+          "installed": "v0.57.0",
+          "fixed": "0.60.0"
+        },
+        {
+          "id": "CVE-2026-56851",
+          "severity": "HIGH",
+          "pkg": "golang.org/x/text",
+          "installed": "v0.40.0",
+          "fixed": "0.41.0"
+        },
+        {
+          "id": "CVE-2026-84304",
+          "severity": "HIGH",
+          "pkg": "google.golang.org/grpc",
+          "installed": "v1.82.1",
+          "fixed": "1.83.1"
+        },
+        {
+          "id": "CVE-2026-84445",
+          "severity": "HIGH",
+          "pkg": "google.golang.org/grpc",
+          "installed": "v1.82.1",
+          "fixed": "1.82.2, 1.83.2, 1.84.0-dev.0.20260825144003-d5a41119e0e3, 1.85.0-dev.0.20260825072537-93e31b48545e"
+        }
+      ]
+    },
+    {
+      "key": "k3s-pause",
+      "tagRef": "docker.io/rancher/mirrored-pause:3.10.2",
+      "indexDigest": "sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4",
+      "amd64Digest": "sha256:412c4a7219cb8a299a37337f3d87810c5340095322e15594a1637785adad0f17",
+      "pinnedAmd64Ref": "docker.io/rancher/mirrored-pause@sha256:412c4a7219cb8a299a37337f3d87810c5340095322e15594a1637785adad0f17",
+      "sbomComponentCount": 0,
+      "sbomSha256": "49e2bf0bed8882e7438aa4dd72e1414536240fc733c41ce226d62cb36091bd3e",
+      "vulnScanSha256": "e5d4e2641de96216005483a1e21ba3d574a018b8bd28172e03e6018c0585f1bf",
+      "severityCounts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "criticalAndHigh": []
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "story": "4.28",
+  "decisionId": "s428-stage-p6-import-20261206",
+  "stage": "P6",
+  "mode": "generic-import-existing-node1-workload-cluster",
+  "approver": "Administrator",
+  "principal": "jpiquot@itaneo.com",
+  "pinnedKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+  "signatureNamespace": "hexalith-stage-p6-import",
+  "decidedAtUtc": "2026-12-06T16:05:13Z",
+  "windowStartUtc": "2026-12-06T16:05:13Z",
+  "windowEndUtc": "2026-12-06T20:05:13Z",
+  "prerequisitesSha256": {
+    "stage_p3_artifact_ledger_json": "167a3ea1448eb015e0cf5ae1975e033434b19c3a96ad9fb4bcd5deec4f134ba4",
+    "stage_p5_result_json": "263698e4f3236ea7798f1b040e5ffda82e8fddcde12125db8a401065abc7c058",
+    "stage_p6_import_manifest_yaml": "fcc40d9627e0a2d4730f879f38b4aa53aa2bcf5b44aa3f99de12ab03a25fb5af",
+    "stage_p6_runbook_md": "5d9154e7caf5cb529ac9a124bd6ba04852ae3c8785d98322d895bc39b3337178",
+    "stage_p6_runner_sh": "3a5ae84a50c4470f654d658e07520ee2a3ba99d114fdbc79769fb7adf1e1cfb3"
+  },
+  "target": {
+    "rancherClusterId": "c-ncwst",
+    "rancherClusterName": "hexalith-node1",
+    "downstreamHost": "node1",
+    "downstreamKubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "importMode": "generic-imported-existing-cluster-no-rebuild",
+    "rancherAgentImage": "rancher/rancher-agent:v2.16.0",
+    "rancherAgentApprovedAmd64Digest": "sha256:7c3a96a0cd3805cfc17940e00145c9cc15910463690f44764c58353e6a987a4f",
+    "rancherAgentApprovedIndexDigest": "sha256:c40cf8d08b89b01f716c20ab412c64da45550d846f357ebd68686463a4e24e64",
+    "privateCaSha256": "cb783fcf0eb0ee75ada2e64995b5ef00f34c942b1c07f7b6977f87694ac92cb3",
+    "continuousDeliveryDisabled": true,
+    "fleetAppReconciliationDisabled": true,
+    "optionalStacksAuthorized": false,
+    "corednsStaticHostEntry": "10.250.28.2 rancher.mgmt.hexalith.com"
+  },
+  "liveOperationsAuthorized": true,
+  "authorizedScope": "stage-p6-coredns-static-host-and-generic-import-manifest-apply-only",
+  "holdsReleased": [
+    "story-4.28-downstream-cluster-import"
+  ],
+  "holdsRetained": [
+    "story-4.28-named-native-credential-and-legacy-cleanup",
+    "story-4.28-isolated-management-restore",
+    "story-4.28-completion",
+    "story-4.14-staging-foundation",
+    "g1"
+  ]
+}
