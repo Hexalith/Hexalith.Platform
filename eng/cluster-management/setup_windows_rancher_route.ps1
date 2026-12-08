@@ -27,17 +27,33 @@ $filtered += "$GuestIp`t$Fqdn"
 Set-Content -Path $hostsPath -Value $filtered -Encoding ASCII
 
 if ($CaCertPath) {
-    if (-not (Test-Path -LiteralPath $CaCertPath)) {
+    if (-not (Test-Path -LiteralPath $CaCertPath -PathType Leaf)) {
         throw "Refusing to continue: CA certificate file not found at '$CaCertPath'"
     }
-    $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2((Resolve-Path -LiteralPath $CaCertPath).Path)
+    $resolvedCaPath = (Resolve-Path -LiteralPath $CaCertPath).Path
+    $collection = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+    $collection.Import($resolvedCaPath)
+    if ($collection.Count -ne 1) {
+        throw "Refusing to import CA certificate: expected exactly 1 certificate in '$resolvedCaPath', found $($collection.Count)"
+    }
+    $cert = $collection[0]
     $sha = [System.Security.Cryptography.SHA256]::Create()
-    $actualDerSha256 = ([BitConverter]::ToString($sha.ComputeHash($cert.RawData)) -replace "-", "").ToLowerInvariant()
+    try {
+        $actualDerSha256 = ([BitConverter]::ToString($sha.ComputeHash($cert.RawData)) -replace "-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
     if ($actualDerSha256 -ne $ExpectedCaDerSha256.ToLowerInvariant()) {
         throw "Refusing to import CA certificate: DER SHA-256 mismatch ($actualDerSha256 != $ExpectedCaDerSha256)"
     }
     Write-Host "[2b/3] Importing verified Hexalith Private Root CA into CurrentUser\Root only..."
-    Import-Certificate -FilePath $CaCertPath -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+    $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "CurrentUser")
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    try {
+        $store.Add($cert)
+    } finally {
+        $store.Close()
+    }
 }
 
 Write-Host "[3/3] Testing TCP/22 connectivity to $Fqdn ($GuestIp)..."

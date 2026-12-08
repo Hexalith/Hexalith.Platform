@@ -149,6 +149,77 @@ class RancherDiscoveryTests(unittest.TestCase):
                 rd.store(path,b"secret",c)
             self.assertEqual(path.read_bytes(),cipher)
 
+    def test_main_refuses_destination_inside_git_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = Path(tmp)
+            td.chmod(0o700)
+            age_bin = td / "age"
+            age_bin.write_text("#!/bin/sh\nexit 0\n")
+            age_bin.chmod(0o700)
+            trust = td / "allowed"
+            trust.write_text("admin ssh-ed25519 AAAA\n")
+            trust.chmod(0o600)
+            rb_key = td / "rb.key"
+            rb_key.write_text("AGE-SECRET-KEY-1EXAMPLE\n")
+            rb_key.chmod(0o600)
+            custody_file = td / "custody.json"
+            custody_file.write_text(json.dumps({
+                "readbackIdentity": str(rb_key),
+                "recipient": "ssh-ed25519 AAAA",
+                "readbackRecipient": "age1example",
+            }))
+            custody_file.chmod(0o600)
+            proc_file = td / "proc.md"
+            proc_file.write_text("procedure\n")
+            packet = sample(request("/version"))
+            packet["operator"] = rd.ADMINISTRATOR
+            inside_parent = rd.HERE.parents[1] / "eng" / "cluster-management"
+            packet["procedure"] = {"path": str(proc_file), "sha256": rd.digest(proc_file.read_bytes())}
+            packet["signingTrust"] = {"path": str(trust), "sha256": rd.digest(trust.read_bytes())}
+            packet["boundTools"] = []
+            packet["baselines"] = []
+            packet["custody"] = {
+                "age": {"path": str(age_bin), "sha256": rd.digest(age_bin.read_bytes())},
+                "readbackIdentity": str(rb_key),
+                "ownerRecipient": "ssh-ed25519 AAAA",
+                "readbackRecipient": "age1example",
+                "newDestination": str(inside_parent / "should-not-create-inside-git"),
+            }
+            cipher = b"synthetic-cipher"
+            packet_file = td / "packet.age"
+            packet_file.write_bytes(cipher)
+            decision_file = td / "decision.json"
+            decision_file.write_bytes(rd.canon(rd.approval_for(packet, cipher)))
+            with patch.object(rd.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, rd.canon(packet))), \
+                    patch.object(rd, "ssl_contexts", return_value=(None, None)), \
+                    patch.object(rd, "check_private", return_value=None), \
+                    patch.object(rd, "store", return_value=None):
+                rc = rd.main([
+                    "--packet", str(packet_file),
+                    "--decision", str(decision_file),
+                    "--custody", str(custody_file),
+                    "--age", str(age_bin),
+                    "--trust", str(trust),
+                ])
+            self.assertEqual(rc, 1)
+            self.assertFalse((inside_parent / "should-not-create-inside-git").exists())
+
+            # Same inputs with an outside-checkout destination succeed offline
+            packet["custody"]["newDestination"] = str(td / "ok-outside")
+            decision_file.write_bytes(rd.canon(rd.approval_for(packet, cipher)))
+            with patch.object(rd.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, rd.canon(packet))), \
+                    patch.object(rd, "ssl_contexts", return_value=(None, None)), \
+                    patch.object(rd, "check_private", return_value=None), \
+                    patch.object(rd, "store", return_value=None):
+                rc_ok = rd.main([
+                    "--packet", str(packet_file),
+                    "--decision", str(decision_file),
+                    "--custody", str(custody_file),
+                    "--age", str(age_bin),
+                    "--trust", str(trust),
+                ])
+            self.assertEqual(rc_ok, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

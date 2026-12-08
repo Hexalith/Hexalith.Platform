@@ -486,6 +486,42 @@ class CloseoutDispositionTests(unittest.TestCase):
             with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
                 disp.validate_disposition(ac10_custom, p4_result_path=custom_p4)
 
+        # Out-of-EVIDENCE cross-stage non-covering digests (P2 earlier decision, P8 bound/executed runner) refused everywhere
+        p8_exec_sha = disp.file_sha256(disp.P8_RUNNER)
+        for digest in (disp.P8_DECISION_BOUND_RUNNER_SHA256, p8_exec_sha):
+            p2_bad = copy.deepcopy(base)
+            p2_bad["p2LaunchDiscrepancy"]["disposition"] = "recovered-contemporaneous-signature"
+            p2_bad["p2LaunchDiscrepancy"]["contemporaneousDecisionSha256"] = digest
+            p2_bad["p2LaunchDiscrepancy"]["contemporaneousSignatureSha256"] = "9" * 64
+            with self.assertRaisesRegex(BindingError, "p2-contemporaneous-decision-sha256-required"):
+                disp.validate_disposition(p2_bad)
+
+        p8_bad = copy.deepcopy(base)
+        p8_bad["p8RunnerDiscrepancy"]["disposition"] = "recovered-signed-amendment"
+        p8_bad["p8RunnerDiscrepancy"]["signedAmendmentSha256"] = disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256
+        p8_bad["p8RunnerDiscrepancy"]["signedAmendmentSignatureSha256"] = "9" * 64
+        with self.assertRaisesRegex(BindingError, "p8-signed-amendment-sha256-required"):
+            disp.validate_disposition(p8_bad)
+
+        for digest in (disp.RECONSTRUCTED_EARLIER_P2_DECISION_SHA256, disp.P8_DECISION_BOUND_RUNNER_SHA256, p8_exec_sha):
+            ac10_bad = copy.deepcopy(base)
+            ac10_bad["ac10ExtraImages"][0]["historical"]["preUseApprovalEstablished"] = True
+            ac10_bad["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSha256"] = digest
+            ac10_bad["ac10ExtraImages"][0]["historical"]["contemporaneousApprovalSignatureSha256"] = "9" * 64
+            with self.assertRaisesRegex(BindingError, "ac10-pre-use-approval-requires-contemporaneous-sha256"):
+                disp.validate_disposition(ac10_bad)
+
+        # Duplicate P4 scan key raises BindingError instead of silently overwriting
+        with tempfile.TemporaryDirectory() as td_str:
+            dup_p4 = Path(td_str) / "dup-p4.json"
+            p4_data = json.loads(disp.P4_RESULT.read_text(encoding="utf-8"))
+            p4_data["internalSystemImagesVerifiedAndScanned"][1]["key"] = (
+                p4_data["internalSystemImagesVerifiedAndScanned"][0]["key"]
+            )
+            dup_p4.write_text(json.dumps(p4_data, indent=2) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(BindingError, "duplicate-p4-scan-key"):
+                disp.load_committed_scan_findings(dup_p4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -448,13 +448,15 @@ def validate_restore_qualification(
     require(payload.get("approver") == "Administrator", "unexpected-approver")
     require(payload.get("principal") == principal, "unexpected-principal")
     require(payload.get("pinnedKeyFingerprint") == pinned_fp, "unexpected-pinned-key")
-    require(payload.get("procedureSha256") == file_sha256(procedure_path),
+    proc_sha = file_sha256(procedure_path)
+    runbook_sha = file_sha256(runbook_path)
+    require(payload.get("procedureSha256") == proc_sha,
             "procedure-digest-mismatch")
-    require(payload.get("recoveryRunbookSha256") == file_sha256(runbook_path),
+    require(payload.get("recoveryRunbookSha256") == runbook_sha,
             "recovery-runbook-digest-mismatch")
-    require_hex64(payload.get("ac10DispositionSha256"), "invalid-ac10-disposition-sha256")
-    require_hex64(payload.get("restoreToolsAndCommandDigestsSha256"),
-                  "invalid-restore-tools-digests-sha256")
+    ac10_disp_sha = require_hex64(payload.get("ac10DispositionSha256"), "invalid-ac10-disposition-sha256")
+    tools_sha = require_hex64(payload.get("restoreToolsAndCommandDigestsSha256"),
+                              "invalid-restore-tools-digests-sha256")
 
     expected_baseline = pinned_source_baseline()
     require(payload.get("sourceTuple") == expected_baseline, "source-tuple-mismatch")
@@ -696,6 +698,20 @@ def validate_restore_qualification(
     p5_receipt = require_hex64(p5.get("receiptSha256"), "invalid-phase5-receipt-sha256")
     phase_receipts = (p1_receipt, p2_receipt, nat_receipt, app_receipt, p4_receipt, p5_receipt)
     require(len(set(phase_receipts)) == len(phase_receipts), "phase-receipts-must-be-distinct")
+    all_restore_digests = (
+        proc_sha,
+        runbook_sha,
+        ac10_disp_sha,
+        tools_sha,
+        app_cipher_sha,
+        k3s_cipher_sha,
+        signed_head_sha,
+        *phase_receipts,
+    )
+    require(
+        len(set(all_restore_digests)) == len(all_restore_digests),
+        "restore-artifact-and-receipt-digests-must-be-distinct",
+    )
     require(p5.get("rancherUnreachableDuringNativeCheck") is True,
             "rancher-must-be-unreachable-during-native-check")
     require(p5.get("directWorkloadKubeSystemUid") == WORKLOAD_KUBE_SYSTEM_UID,
@@ -812,11 +828,13 @@ def validate_upgrade_plan(
     require(payload.get("pinnedKeyFingerprint") == pinned_fp, "unexpected-pinned-key")
     decided_at = parse_utc(payload.get("decidedAtUtc"), "invalid-decided-at-utc")
     require(decided_at >= _deployed_baseline_completed_at(), "upgrade-plan-before-deployed-baseline")
-    require(payload.get("procedureSha256") == file_sha256(procedure_path),
+    proc_sha = file_sha256(procedure_path)
+    runbook_sha = file_sha256(runbook_path)
+    require(payload.get("procedureSha256") == proc_sha,
             "procedure-digest-mismatch")
-    require(payload.get("recoveryRunbookSha256") == file_sha256(runbook_path),
+    require(payload.get("recoveryRunbookSha256") == runbook_sha,
             "recovery-runbook-digest-mismatch")
-    require_hex64(
+    stop_proc_sha = require_hex64(
         payload.get("stopAndForwardRecoveryProcedureSha256"),
         "invalid-stop-forward-recovery-procedure-sha256",
     )
@@ -828,6 +846,13 @@ def validate_upgrade_plan(
     app_rec_sha = require_hex64(rec_pts.get("rancherAppBackupSha256"), "invalid-pre-change-app-backup-sha256")
     k3s_rec_sha = require_hex64(rec_pts.get("nativeK3sBackupSha256"), "invalid-pre-change-k3s-backup-sha256")
     require(app_rec_sha != k3s_rec_sha, "pre-change-recovery-points-must-be-distinct")
+    plan_level_digests = (proc_sha, runbook_sha, stop_proc_sha, app_rec_sha, k3s_rec_sha)
+    require(
+        len(set(plan_level_digests)) == len(plan_level_digests),
+        "upgrade-plan-digests-must-be-distinct",
+    )
+    plan_level_digest_set = set(plan_level_digests)
+    seen_transition_artifacts: set[str] = set()
 
     transitions = payload.get("candidateTransitions")
     require(isinstance(transitions, list) and len(transitions) >= 1,
@@ -866,11 +891,17 @@ def validate_upgrade_plan(
         bc_ver = parse_backup_chart_version(
             step.get("backupOperatorChartVersion"), f"invalid-backup-chart-version:{idx}"
         )
-        require(bc_ver >= prev_backup_chart_ver, f"backup-chart-version-downgrade:{idx}")
+        require(
+            bc_ver[:3] >= prev_backup_chart_ver[:3] and bc_ver[3:] >= prev_backup_chart_ver[3:],
+            f"backup-chart-version-downgrade:{idx}",
+        )
         bcrd_ver = parse_backup_chart_version(
             step.get("backupCrdChartVersion"), f"invalid-backup-crd-chart-version:{idx}"
         )
-        require(bcrd_ver >= prev_backup_crd_ver, f"backup-crd-chart-version-downgrade:{idx}")
+        require(
+            bcrd_ver[:3] >= prev_backup_crd_ver[:3] and bcrd_ver[3:] >= prev_backup_crd_ver[3:],
+            f"backup-crd-chart-version-downgrade:{idx}",
+        )
         require(bc_ver == bcrd_ver, f"backup-chart-and-crd-version-mismatch:{idx}")
         helm_ver = parse_helm_version(step.get("helmVersion"), f"invalid-helm-version:{idx}")
         require(helm_ver >= prev_helm_ver, f"helm-version-downgrade:{idx}")
@@ -878,8 +909,8 @@ def validate_upgrade_plan(
             os_ver > prev_os_ver
             or k3s_ver > prev_k3s_ver
             or r_ver_tuple > prev_rancher_ver
-            or bc_ver > prev_backup_chart_ver
-            or bcrd_ver > prev_backup_crd_ver
+            or bc_ver != prev_backup_chart_ver
+            or bcrd_ver != prev_backup_crd_ver
             or helm_ver > prev_helm_ver
         )
         require(advanced, f"transition-must-advance-component:{idx}")
@@ -889,10 +920,22 @@ def validate_upgrade_plan(
         prev_backup_chart_ver = bc_ver
         prev_backup_crd_ver = bcrd_ver
         prev_helm_ver = helm_ver
-        require_hex64(step.get("artifactBundleSha256"), f"artifact-bundle-sha256-required:{idx}")
-        require_hex64(step.get("renderedManifestsSha256"), f"rendered-manifests-sha256-required:{idx}")
-        require_hex64(step.get("realizedImagesLedgerSha256"), f"realized-images-ledger-sha256-required:{idx}")
-        require_hex64(step.get("commandAndToolDigestsSha256"), f"command-tool-digests-sha256-required:{idx}")
+        art_sha = require_hex64(step.get("artifactBundleSha256"), f"artifact-bundle-sha256-required:{idx}")
+        rend_sha = require_hex64(step.get("renderedManifestsSha256"), f"rendered-manifests-sha256-required:{idx}")
+        img_sha = require_hex64(step.get("realizedImagesLedgerSha256"), f"realized-images-ledger-sha256-required:{idx}")
+        cmd_sha = require_hex64(step.get("commandAndToolDigestsSha256"), f"command-tool-digests-sha256-required:{idx}")
+        step_digests = (art_sha, rend_sha, img_sha, cmd_sha)
+        require(
+            len(set(step_digests)) == len(step_digests)
+            and not (set(step_digests) & plan_level_digest_set),
+            f"transition-digests-must-be-distinct:{idx}",
+        )
+        step_unique_artifacts = (art_sha, rend_sha, img_sha)
+        require(
+            not (set(step_unique_artifacts) & seen_transition_artifacts),
+            f"duplicate-transition-artifact-digest:{idx}",
+        )
+        seen_transition_artifacts.update(step_unique_artifacts)
 
         host_ts = parse_utc(step.get("hostingSupportVerifiedAtUtc"), f"hosting-support-time-invalid:{idx}")
         imp_ts = parse_utc(step.get("downstreamImportSupportVerifiedAtUtc"),
