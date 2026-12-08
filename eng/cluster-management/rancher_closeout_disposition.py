@@ -44,6 +44,7 @@ P4_RESULT = P4_DIR / "result.json"
 P6_DIR = EVIDENCE / "s428-stage-p6-import-20261206"
 P8_DIR = EVIDENCE / "s428-stage-p8-backup-restore-20261206"
 P8_RUNNER = HERE / "run_stage_p8_backup_restore.sh"
+MGMT_CAPTURE_RESULT = EVIDENCE / "s428-management-inventory-20261206t234610z/result.json"
 
 NAMESPACE = "hexalith-rancher-closeout-disposition"
 RECONSTRUCTED_EARLIER_P2_DECISION_SHA256 = (
@@ -428,6 +429,7 @@ def validate_disposition(
     p4_result_path: Path = P4_RESULT,
     p8_dir: Path = P8_DIR,
     p8_runner_path: Path = P8_RUNNER,
+    mgmt_capture_result_path: Path = MGMT_CAPTURE_RESULT,
     principal: str = DEFAULT_PRINCIPAL,
     pinned_fp: str = DEFAULT_PINNED_FP,
 ) -> dict[str, Any]:
@@ -447,7 +449,26 @@ def validate_disposition(
     )
     require(isinstance(p8_result_doc, dict), "invalid-p8-result-document")
     p8_completed_at = parse_utc(p8_result_doc.get("completedAtUtc"), "invalid-p8-completed-at-utc")
-    require(decided_at >= p8_completed_at, "decided-at-before-historical-execution")
+    rec_doc = json.loads(
+        reconciliation_path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+    )
+    require(isinstance(rec_doc, dict), "reconciliation-root-not-object")
+    require(
+        file_sha256(mgmt_capture_result_path) == rec_doc.get("managementCaptureResultSha256"),
+        "management-capture-result-digest-mismatch",
+    )
+    mgmt_capture_doc = json.loads(
+        mgmt_capture_result_path.read_text(encoding="utf-8"),
+        object_pairs_hook=no_duplicates,
+    )
+    require(isinstance(mgmt_capture_doc, dict), "invalid-management-capture-document")
+    mgmt_completed_at = parse_utc(
+        mgmt_capture_doc.get("lastRequestUtc"),
+        "invalid-management-capture-timestamp",
+    )
+    min_decided_at = max(p8_completed_at, mgmt_completed_at)
+    require(decided_at >= min_decided_at, "decided-at-before-historical-execution")
 
     procedure_sha = file_sha256(procedure_path)
     require(payload.get("procedureSha256") == procedure_sha,

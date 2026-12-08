@@ -13,7 +13,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "[1/3] Configuring persistent route $Subnet/$Mask via $Gateway..."
-route delete $Subnet 2>$null | Out-Null
+$prevErrorAction = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    route delete $Subnet 2>$null | Out-Null
+} finally {
+    $ErrorActionPreference = $prevErrorAction
+}
 route -p add $Subnet mask $Mask $Gateway
 if ($LASTEXITCODE -ne 0) {
     throw "Failed to add persistent route $Subnet/$Mask via $Gateway"

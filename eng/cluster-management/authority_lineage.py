@@ -145,8 +145,9 @@ def _extract_sshsig_pubkey(sig_text: str) -> tuple[str, str]:
             input=(pub_line + "\n").encode("ascii"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            timeout=30,
         )
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         raise AuthorityLineageError("ssh-keygen-unavailable") from exc
     if proc.returncode != 0:
         raise AuthorityLineageError("invalid-sshsig-pubkey")
