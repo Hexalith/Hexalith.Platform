@@ -8,7 +8,7 @@ Story 4.14 stays **in-progress** and **BLOCKED_NOT_FOR_EXECUTION**.
 Authenticated identity qualification for the four replacement staging
 principals completed on 2026-12-12 under signed Administrator decisions
 `s414-qualification-20261212` and `s414-qualification-readback-20261212`, and
-`identities.qualificationEvidence` is now bound in
+`identities.qualificationEvidence` is bound in
 [successor inputs](inputs.post-428.candidate.json). A subsequent zero-mutation
 read-only cluster inventory (`s414-read-only-inventory-20261212t163825z`)
 confirmed `kubelet` `clusterDNS: ["169.254.25.10"]` backed by `hostNetwork`
@@ -17,14 +17,18 @@ confirmed `kubelet` `clusterDNS: ["169.254.25.10"]` backed by `hostNetwork`
 `4.6.0` (helper `4.6.0`) and binder ServiceAccount principals, confirmed only
 system PriorityClasses exist (`hexalith-production` absent) alongside
 `rancher.cattle.io` `Fail`-policy validating webhooks on `namespaces`,
-`resourcequotas`, and `limitranges`, and measured a real `node1` capacity
-shortfall (`11.810` CPU left vs `16` CPU staging limits; `39` pods left vs `50`
-staging pod quotas; `26` unrequested infra/agent pods). Use the
+`resourcequotas`, and `limitranges`, and measured `11.810` CPU / `39` pods
+remaining on `node1`. Administrator then right-sized staging budgets to **`8`
+CPU limits** (`2`/`4` app + `2`/`4` data) and **`25` pods** (`15` app + `10`
+data) — leaving `+3.810` CPU and `+14` pod headroom and binding
+`capacity.compositionEvidence` — and formally reserved `hexalith-production`
+(`1000`, keeping `priority.productionEvidence` open pending disposable K8s
+`v1.36.7` CEL qualification). Use the
 [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
-[successor inputs](inputs.post-428.candidate.json) for the exact seven
-remaining unresolved evidence fields, replacement target observation, capacity
-decision, and signed Stage 1 packet. The candidate still cannot render any
-manifest, and Stage 1 remains held.
+[successor inputs](inputs.post-428.candidate.json) for the exact six
+remaining unresolved evidence fields, replacement target observation, and
+signed Stage 1 packet. The candidate still cannot render any manifest, and
+Stage 1 remains held.
 
 ## Approved offline design baseline — 2026-11-02
 
@@ -54,10 +58,13 @@ choices are superseded only to the extent recorded by this approved candidate.
 | RBAC inventory | Environment owns Dapr Components, HTTPEndpoints and MCPServers; application package owns its approved Configurations, WorkflowAccessPolicies, Subscriptions and Resiliencies alongside workload/Service/HTTPRoute kinds | Explicit complete namespaced provider-CRD and application-package resource inventories, source evidence and actual effective permissions; provider CRD scope is independently qualified, never inferred from a kind name |
 | Target | No observed server, identity, CA, UID, tool, image or service is adopted | Exact context/API HTTPS origin with a valid DNS host or IP, kube-system UID, CA digest, public credential identity digest, absolute kubectl path/digest/version, attempt ID and fresh observation/expiry; digest-pinned image qualified for non-root `sh`, UTC `date +%s`, `timeout -s KILL`, `httpd -f` and `nc -z -w` |
 
-Application quota requests are **4 CPU / 8Gi**, limits **8 CPU / 16Gi**,
-**30 Pods**, **0 PVCs / 0 storage**. Data has the same CPU/memory budgets,
-**20 Pods**, **12 PVCs / 100Gi**. Container defaults are requests
-**100m / 128Mi**, limits **500m / 512Mi**. PVC bounds are **1Gi–50Gi**.
+Application quota requests are **2 CPU / 8Gi**, limits **4 CPU / 16Gi**,
+**15 Pods**, **0 PVCs / 0 storage** (right-sized on 2026-12-12 from the
+historical Nov 2 `4/8` CPU and `30`-pod proposal to fit post-Rancher `node1`
+headroom). Data has the same CPU/memory budgets (**2 CPU / 8Gi** requests,
+**4 CPU / 16Gi** limits), **10 Pods**, **12 PVCs / 100Gi**. Container defaults
+are requests **100m / 128Mi**, limits **500m / 512Mi**. PVC bounds are
+**1Gi–50Gi**.
 Additional proposed temporary-storage defaults are **64Mi request / 256Mi
 limit per container**, **2Gi request / 8Gi limit per namespace**, and a
 **strictly positive disk emptyDir size up to 256Mi**, with zero/unbounded and

@@ -42,7 +42,7 @@ def complete_inputs(now=None):
         "network.dataServices": [{"name": "synthetic-store", "podLabels": {"synthetic-app": "store"}, "clientPodLabels": {"synthetic-client": "store"}, "tlsPort": 15432, "nativeTlsRequired": True, "providerContractEvidence": ref}, {"name": "synthetic-keys", "podLabels": {"synthetic-app": "keys"}, "clientPodLabels": {"synthetic-client": "keys"}, "tlsPort": 18200, "nativeTlsRequired": True, "providerContractEvidence": ref}],
         "network.additionalFlows": [{"name": "synthetic-replication", "sourceNamespace": candidate.DATA, "destinationNamespace": candidate.DATA, "sourcePodLabels": {"synthetic-app": "store"}, "destinationPodLabels": {"synthetic-app": "store"}, "protocol": "TCP", "port": 15433, "purpose": "Synthetic native TLS replication only"}],
         "rbac.providerResources": [{"apiGroup": "synthetic-provider.invalid", "resources": ["syntheticstores"]}], "rbac.applicationPackageResources": [{"apiGroup": "apps", "resources": ["deployments", "statefulsets"]}, {"apiGroup": "", "resources": ["services", "configmaps", "serviceaccounts"]}, {"apiGroup": "gateway.networking.k8s.io", "resources": ["httproutes"]}],
-        "capacity.allocatableCpu": "16", "capacity.allocatableMemory": "32Gi", "capacity.allocatableEphemeralStorage": "16Gi", "capacity.stagingUsableStorage": "100Gi", "probe.image": "registry.invalid/probe@sha256:" + "d" * 64,
+        "capacity.allocatableCpu": "8", "capacity.allocatableMemory": "32Gi", "capacity.allocatableEphemeralStorage": "16Gi", "capacity.stagingUsableStorage": "100Gi", "probe.image": "registry.invalid/probe@sha256:" + "d" * 64,
     }.items():
         set_path(data, path, value)
     for category in data["network"]["flowReview"]:
@@ -135,8 +135,30 @@ class CandidateTests(unittest.TestCase):
         self.assertIsNone(storage["compatibilityEvidence"])
         self.assertNotIn(inputs["priority"]["productionClassName"], [pc["name"] for pc in inv_receipt["priorityAndAdmission"]["priorityClasses"]])
         self.assertIsNone(inputs["priority"]["productionEvidence"])
-        self.assertIsNone(inputs["capacity"]["compositionEvidence"])
-        checkpoint = datetime(2026, 12, 12, 16, 45, tzinfo=timezone.utc)
+        cap_evidence = inputs["capacity"]["compositionEvidence"]
+        self.assertIsInstance(cap_evidence, dict)
+        cap_receipt_bytes = (candidate.PROJECT / cap_evidence["path"]).read_bytes()
+        self.assertEqual(candidate.digest(cap_receipt_bytes), cap_evidence["sha256"])
+        cap_receipt = json.loads(cap_receipt_bytes)
+        self.assertIs(cap_receipt["clusterMutationsPerformed"], False)
+        self.assertIs(cap_receipt["stage1Released"], False)
+        self.assertIs(cap_receipt["liveAcceptance"], False)
+        self.assertEqual(inputs["capacity"]["allocatableCpu"], "8")
+        self.assertEqual(inputs["quotas"]["application"]["limitsCpu"], "4")
+        self.assertEqual(inputs["quotas"]["data"]["limitsCpu"], "4")
+        self.assertEqual(inputs["quotas"]["application"]["pods"], "15")
+        self.assertEqual(inputs["quotas"]["data"]["pods"], "10")
+        self.assertEqual(cap_receipt["reservationCalculation"]["cpu"]["headroomAfterStagingLimitsCores"], "3.810")
+        self.assertEqual(cap_receipt["reservationCalculation"]["pods"]["headroomAfterStagingQuota"], 14)
+        prio_res_ref = inputs["decisionProvenance"]["capacityAndPriorityDecision20261212"]["productionPriorityReservation"]
+        prio_res_bytes = (candidate.PROJECT / prio_res_ref["path"]).read_bytes()
+        self.assertEqual(candidate.digest(prio_res_bytes), prio_res_ref["sha256"])
+        prio_res = json.loads(prio_res_bytes)
+        self.assertEqual(prio_res["reservedProductionClass"]["name"], inputs["priority"]["productionClassName"])
+        self.assertEqual(prio_res["reservedProductionClass"]["value"], inputs["priority"]["productionValue"])
+        self.assertIs(prio_res["runtimeAdmissionQualified"], False)
+        self.assertIs(prio_res["clusterMutationsPerformed"], False)
+        checkpoint = datetime(2026, 12, 12, 17, 0, tzinfo=timezone.utc)
         with mock.patch.object(candidate, "datetime", wraps=datetime) as clock:
             clock.now.return_value = checkpoint
             stdout = io.StringIO()
@@ -149,7 +171,7 @@ class CandidateTests(unittest.TestCase):
                 "storage.compatibilityEvidence", "storage.encryptionEvidence",
                 "storage.custodyEvidence", "priority.productionEvidence",
                 "network.qualificationEvidence", "network.dns.qualificationEvidence",
-                "capacity.compositionEvidence", "target.observedAt/expiresAt",
+                "target.observedAt/expiresAt",
             ])
             self.assertIn("target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required", assessment["problems"])
             self.assertCountEqual([row["story"] for row in assessment["dependencies"]], ["4.1", "4.2", "4.3", "4.27", "4.28"])
@@ -247,7 +269,7 @@ class CandidateTests(unittest.TestCase):
                 self.assertFalse(candidate.assess(data, now=self.now)["offlineComplete"])
 
     def test_unsafe_storage_identity_or_capacity_relationships_refuse(self):
-        cases = [("storage.basePath", "/synthetic-production/volumes/child"), ("storage.backingDevice", "/dev/synthetic-production"), ("storage.basePath", "/mnt/../production"), ("storage.productionStorageClassName", candidate.CLASS), ("storage.deputy", self.inputs["storage"]["administrator"]), ("storage.binderPrincipal", self.inputs["identities"]["applicationDeploy"]), ("identities.sharedInfrastructure", self.inputs["identities"]["environmentLayer"]), ("capacity.allocatableCpu", "15"), ("capacity.allocatableMemory", "31Gi"), ("capacity.stagingUsableStorage", "99Gi"), ("capacity.allocatableEphemeralStorage", "15Gi"), ("priority.stagingValue", 1001)]
+        cases = [("storage.basePath", "/synthetic-production/volumes/child"), ("storage.backingDevice", "/dev/synthetic-production"), ("storage.basePath", "/mnt/../production"), ("storage.productionStorageClassName", candidate.CLASS), ("storage.deputy", self.inputs["storage"]["administrator"]), ("storage.binderPrincipal", self.inputs["identities"]["applicationDeploy"]), ("identities.sharedInfrastructure", self.inputs["identities"]["environmentLayer"]), ("capacity.allocatableCpu", "7"), ("capacity.allocatableMemory", "31Gi"), ("capacity.stagingUsableStorage", "99Gi"), ("capacity.allocatableEphemeralStorage", "15Gi"), ("priority.stagingValue", 1001)]
         for path, value in cases:
             with self.subTest(path=path, value=value):
                 data = copy.deepcopy(self.inputs)
@@ -695,8 +717,9 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual(policy["spec"], {"podSelector": {"matchLabels": selected}, "policyTypes": [direction.title()], direction: [{"to" if direction == "egress" else "from": [candidate.ns_peer(peer, peer_labels)], "ports": [{"protocol": flow["protocol"], "port": flow["port"]}]}]})
 
     def test_approved_quotas_include_temporary_storage_and_application_storage_zero(self):
-        for scope, namespace, pod_count, claims, storage in (("application", candidate.APP, "30", "0", "0"), ("data", candidate.DATA, "20", "12", "100Gi")):
+        for scope, namespace, pod_count, claims, storage in (("application", candidate.APP, "15", "0", "0"), ("data", candidate.DATA, "10", "12", "100Gi")):
             quota = next(doc for doc in self.all if doc["kind"] == "ResourceQuota" and doc["metadata"]["namespace"] == namespace)["spec"]["hard"]
+            self.assertEqual((quota["requests.cpu"], quota["limits.cpu"]), ("2", "4"))
             self.assertEqual((quota["pods"], quota["persistentvolumeclaims"], quota["requests.storage"]), (pod_count, claims, storage))
             self.assertEqual(quota["requests.ephemeral-storage"], "2Gi")
             self.assertEqual(quota["limits.ephemeral-storage"], "8Gi")

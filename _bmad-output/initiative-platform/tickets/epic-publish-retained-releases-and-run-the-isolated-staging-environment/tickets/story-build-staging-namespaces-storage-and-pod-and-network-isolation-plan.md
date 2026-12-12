@@ -128,6 +128,20 @@ pods left vs `50`-pod staging quotas; `26` unrequested infra/agent pods). Seven
 unresolved evidence fields and the expired target attempt remain, Stage 1 stays
 held, and Story 4.14 remains `in-progress`.
 
+Following the read-only inventory on 2026-12-12, the Administrator approved
+the [capacity and priority decision](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/summary.md)
+with zero cluster mutations: right-sizing staging budgets to `8` CPU limits
+(`2`/`4` app + `2`/`4` data) and `25` pods (`15` app + `10` data) — retaining
+existing memory, ephemeral, storage, and LimitRange budgets and leaving
+`+3.810` CPU and `+14` pod headroom on `node1` — and binding
+[capacity-composition-qualification.json](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json)
+to `capacity.compositionEvidence`, while formally reserving
+`hexalith-production` (`1000`) in
+[production-priority-reservation.json](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/production-priority-reservation.json)
+(`priority.productionEvidence` remains `null` pending disposable K8s `v1.36.7`
+CEL qualification). Six unresolved evidence fields and the expired target
+attempt remain, Stage 1 stays held, and Story 4.14 remains `in-progress`.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

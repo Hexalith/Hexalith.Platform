@@ -1,0 +1,62 @@
+{
+  "administratorAttestation": {
+    "approvedAtDate": "2026-12-12",
+    "approver": "jpiquot@itaneo.com",
+    "capacity": "Administrator",
+    "nativeAdministratorIdentity": "hexalith-admin-jpiquot-20261206",
+    "soleOperator": true,
+    "statement": "Administrator formally reserves the PriorityClass name hexalith-production at value 1000 (preemptionPolicy: PreemptLowerPriority, globalDefault: false) exclusively for future production workloads, strictly distinct from hexalith-staging (-1000, preemptionPolicy: Never) and Kubernetes system classes (system-cluster-critical, system-node-critical). No cluster mutation is authorized by this reservation record."
+  },
+  "clusterMutationsPerformed": false,
+  "decisionId": "s414-production-priority-reservation-20261212",
+  "liveAcceptance": false,
+  "observedClusterPriorityClasses": [
+    {
+      "globalDefault": false,
+      "name": "system-cluster-critical",
+      "preemptionPolicy": "PreemptLowerPriority",
+      "uid": "6e1d5b7a-14c0-4b00-b4d4-83cf7d327260",
+      "value": 2000000000
+    },
+    {
+      "globalDefault": false,
+      "name": "system-node-critical",
+      "preemptionPolicy": "PreemptLowerPriority",
+      "uid": "c6a9a446-6abc-4b10-bd6d-3856f881631f",
+      "value": 2000001000
+    }
+  ],
+  "remainingWorkBeforeBindingPriorityProductionEvidence": [
+    "Qualify rendered staging-pod ValidatingAdmissionPolicy CEL admission and priority defaulting on Kubernetes v1.36.7 in a disposable local lab.",
+    "Verify acceptance of valid staging Pods (priorityClassName: hexalith-staging, value: -1000, preemptionPolicy: Never), including controller-created Pods.",
+    "Verify denial of omitted priorityClassName, globalDefault substitution, hexalith-production (1000), and Kubernetes system PriorityClasses (system-cluster-critical, system-node-critical) inside staging namespaces."
+  ],
+  "reservedProductionClass": {
+    "distinctFromKubernetesSystemClasses": true,
+    "distinctFromStagingClass": true,
+    "globalDefault": false,
+    "name": "hexalith-production",
+    "preemptionPolicy": "PreemptLowerPriority",
+    "presentOnLiveClusterAtObservation": false,
+    "value": 1000
+  },
+  "runtimeAdmissionQualified": false,
+  "schemaVersion": 1,
+  "scope": "Offline Administrator reservation attestation for hexalith-production (1000). Satisfies the production-class reservation prong only; priority.productionEvidence remains null until disposable Kubernetes v1.36.7 CEL admission/defaulting qualification passes.",
+  "sourceEvidence": {
+    "readOnlyClusterInventory": {
+      "observedAtUtc": "2026-12-12T16:38:26Z",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    }
+  },
+  "sourceRevision": "50029d2633f485771587a453245122e2791e0fc8",
+  "stage1Released": false,
+  "stagingClassDesign": {
+    "globalDefault": false,
+    "name": "hexalith-staging",
+    "preemptionPolicy": "Never",
+    "value": -1000
+  },
+  "story": "4.14"
+}

@@ -1,10 +1,13 @@
 {
   "approvalGranted": false,
   "capacity": {
-    "allocatableCpu": "16",
+    "allocatableCpu": "8",
     "allocatableEphemeralStorage": "64Gi",
     "allocatableMemory": "32Gi",
-    "compositionEvidence": null,
+    "compositionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json",
+      "sha256": "f23abbe6da3c1b9dd54fdc774de882fef6d0e95c61f3da0c8d2804ea2338b0ba"
+    },
     "stagingUsableStorage": "110Gi"
   },
   "decisionProvenance": {
@@ -20,7 +23,19 @@
       },
       "scope": "Replace the proposed Administrator username with the retained native certificate CN for the same sole operator. No current identity qualification, off-host custody, or Story 4.14 authority is asserted."
     },
-    "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; capacity and compatibility are unqualified.",
+    "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; compatibility remains unqualified.",
+    "capacityAndPriorityDecision20261212": {
+      "capacityQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json",
+        "sha256": "f23abbe6da3c1b9dd54fdc774de882fef6d0e95c61f3da0c8d2804ea2338b0ba"
+      },
+      "date": "2026-12-12",
+      "productionPriorityReservation": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/production-priority-reservation.json",
+        "sha256": "d6c6f989a7fbe2c298652bdb1813347bdabf12922a1c7f25bdbd05c94fd0cd75"
+      },
+      "scope": "Administrator right-sized staging budgets to 8 CPU limits (2/4 app + 2/4 data) and 25 pods (15 app + 10 data), leaving +3.810 CPU and +14 pod headroom on node1 (binding capacity.compositionEvidence), and formally reserved hexalith-production at value 1000 (keeping priority.productionEvidence null pending disposable Kubernetes v1.36.7 CEL admission/defaulting qualification). Zero cluster mutations; Stage 1 remains held."
+    },
     "date": "2026-11-02",
     "identityQualificationObservation": {
       "date": "2026-12-12",
@@ -201,23 +216,23 @@
   },
   "quotas": {
     "application": {
-      "limitsCpu": "8",
+      "limitsCpu": "4",
       "limitsEphemeralStorage": "8Gi",
       "limitsMemory": "16Gi",
       "persistentVolumeClaims": "0",
-      "pods": "30",
-      "requestsCpu": "4",
+      "pods": "15",
+      "requestsCpu": "2",
       "requestsEphemeralStorage": "2Gi",
       "requestsMemory": "8Gi",
       "requestsStorage": "0"
     },
     "data": {
-      "limitsCpu": "8",
+      "limitsCpu": "4",
       "limitsEphemeralStorage": "8Gi",
       "limitsMemory": "16Gi",
       "persistentVolumeClaims": "12",
-      "pods": "20",
-      "requestsCpu": "4",
+      "pods": "10",
+      "requestsCpu": "2",
       "requestsEphemeralStorage": "2Gi",
       "requestsMemory": "8Gi",
       "requestsStorage": "100Gi"

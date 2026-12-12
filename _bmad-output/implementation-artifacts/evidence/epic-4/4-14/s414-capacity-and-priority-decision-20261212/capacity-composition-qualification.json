@@ -1,0 +1,181 @@
+{
+  "administratorDecision": {
+    "approvedAtDate": "2026-12-12",
+    "approver": "jpiquot@itaneo.com",
+    "capacity": "Administrator",
+    "instruction": "Right-size staging to 8 CPU limits (2/4 app + 2/4 data) and 25 pods (15 app + 10 data), retaining existing memory, ephemeral, storage, and LimitRange budgets with zero cluster mutations.",
+    "nativeAdministratorIdentity": "hexalith-admin-jpiquot-20261206",
+    "soleOperator": true
+  },
+  "approvedStagingBudgets": {
+    "capacity": {
+      "allocatableCpu": "8",
+      "allocatableEphemeralStorage": "64Gi",
+      "allocatableMemory": "32Gi",
+      "stagingUsableStorage": "110Gi"
+    },
+    "limitRange": {
+      "defaultLimitCpu": "500m",
+      "defaultLimitEphemeralStorage": "256Mi",
+      "defaultLimitMemory": "512Mi",
+      "defaultRequestCpu": "100m",
+      "defaultRequestEphemeralStorage": "64Mi",
+      "defaultRequestMemory": "128Mi",
+      "pvcMaxStorage": "50Gi",
+      "pvcMinStorage": "1Gi"
+    },
+    "quotas": {
+      "application": {
+        "limitsCpu": "4",
+        "limitsEphemeralStorage": "8Gi",
+        "limitsMemory": "16Gi",
+        "persistentVolumeClaims": "0",
+        "pods": "15",
+        "requestsCpu": "2",
+        "requestsEphemeralStorage": "2Gi",
+        "requestsMemory": "8Gi",
+        "requestsStorage": "0"
+      },
+      "data": {
+        "limitsCpu": "4",
+        "limitsEphemeralStorage": "8Gi",
+        "limitsMemory": "16Gi",
+        "persistentVolumeClaims": "12",
+        "pods": "10",
+        "requestsCpu": "2",
+        "requestsEphemeralStorage": "2Gi",
+        "requestsMemory": "8Gi",
+        "requestsStorage": "100Gi"
+      }
+    }
+  },
+  "clusterMutationsPerformed": false,
+  "decisionId": "s414-capacity-composition-20261212",
+  "limitsAndNonClaims": [
+    "Offline reservation math against live read-only measurements does not prove live kubelet accounting, cgroup throttling, XFS quota enforcement under load, or eviction behavior.",
+    "Stage 1 remains HELD, approvalGranted remains false, liveAcceptance remains false, and Story 4.14 remains in-progress.",
+    "If existing production workloads grow or new cluster-wide services are added to node1, re-measure capacity before increasing staging quotas."
+  ],
+  "liveAcceptance": false,
+  "measuredBaseline": {
+    "activePodCount": 71,
+    "activeRequestsCpuCores": "13.290",
+    "activeRequestsEphemeralBytes": 0,
+    "activeRequestsMemoryBytes": 22210936832,
+    "activeRequestsMemoryGiB": 20.686,
+    "conservativelyRetainedNamespaces": [
+      "ext-secrets-1-isolated (8 active pods, 1.400 CPU req, 1.625 GiB RAM req)"
+    ],
+    "evictionHard": {
+      "imagefs.available": "15%",
+      "imagefs.inodesFree": "5%",
+      "memory.available": "5%",
+      "nodefs.available": "15%",
+      "nodefs.inodesFree": "5%",
+      "pid.available": "10%"
+    },
+    "evictionSoft": {
+      "memory.available": "10%",
+      "nodefs.available": "20%"
+    },
+    "kubeReserved": {
+      "cpu": "200m",
+      "memory": "250Mi"
+    },
+    "liveMetricsUsageAt20261212T163823Z": {
+      "cpuCores": "1.597",
+      "memoryGiB": 27.372
+    },
+    "nodeAllocatable": {
+      "cpuCores": "25.100",
+      "ephemeralStorageBytes": 834904016776,
+      "ephemeralStorageGiB": 777.565,
+      "memoryBytes": 100391007951,
+      "memoryGiB": 93.496,
+      "pods": 110
+    },
+    "nodeName": "node1",
+    "stagingXfsAvailableGiB": 117.6,
+    "systemReserved": {
+      "cpu": "6700m",
+      "memory": "26250Mi"
+    },
+    "terminatedPodsExcluded": 14,
+    "unrequestedActiveInfraPods": {
+      "byNamespace": {
+        "calico-system": 7,
+        "cattle-fleet-system": 1,
+        "cattle-system": 2,
+        "dapr-system": 15,
+        "tigera-operator": 1
+      },
+      "totalCount": 26
+    }
+  },
+  "reservationCalculation": {
+    "cpu": {
+      "headroomAfterStagingLimitsCores": "3.810",
+      "headroomAfterStagingRequestsCores": "7.810",
+      "nodeAllocatableCores": "25.100",
+      "remainingBeforeStagingCores": "11.810",
+      "stagingLimitsSumCores": "8",
+      "stagingRequestsSumCores": "4",
+      "status": "qualified-within-reserved-headroom"
+    },
+    "ephemeralStorage": {
+      "headroomAfterDeclaredCapacityGiB": 713.565,
+      "headroomAfterStagingLimitsGiB": 761.565,
+      "headroomAbove20PctSoftEvictionAfterDeclaredCapacityGiB": 558.052,
+      "nodeAllocatableGiB": 777.565,
+      "stagingDeclaredCapacityGiB": 64,
+      "stagingLimitsSumGiB": 16,
+      "stagingRequestsSumGiB": 4,
+      "status": "qualified-within-reserved-headroom"
+    },
+    "memory": {
+      "headroomAfterStagingLimitsGiB": 40.811,
+      "headroomAfterStagingRequestsGiB": 56.811,
+      "headroomAbove10PctSoftEvictionAfterStagingLimitsGiB": 31.461,
+      "nodeAllocatableGiB": 93.496,
+      "remainingBeforeStagingGiB": 72.811,
+      "stagingLimitsSumGiB": 32,
+      "stagingRequestsSumGiB": 16,
+      "status": "qualified-within-reserved-headroom"
+    },
+    "pods": {
+      "headroomAfterStagingQuota": 14,
+      "nodeMaxPods": 110,
+      "remainingBeforeStaging": 39,
+      "stagingQuotaSum": 25,
+      "status": "qualified-within-reserved-headroom"
+    },
+    "stagingStorageXfs": {
+      "headroomAboveDataQuotaGiB": 17.6,
+      "headroomAboveUsableDeclarationGiB": 7.6,
+      "observedAvailableGiB": 117.6,
+      "stagingDataQuotaGiB": 100,
+      "stagingUsableStorageGiB": 110,
+      "status": "qualified-within-reserved-headroom"
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "Post-runner-relocation and post-Rancher staging capacity reservation qualification for node1, binding the Administrator-approved right-sized staging CPU limits (8 cores total) and pod quotas (25 pods total) to populate capacity.compositionEvidence.",
+  "sourceEvidence": {
+    "rancherCloseout": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+      "sha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+    },
+    "readOnlyClusterInventory": {
+      "observedAtUtc": "2026-12-12T16:38:26Z",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    },
+    "readOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    }
+  },
+  "sourceRevision": "50029d2633f485771587a453245122e2791e0fc8",
+  "stage1Released": false,
+  "story": "4.14"
+}

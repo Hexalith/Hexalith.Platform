@@ -457,8 +457,8 @@ def validate(inputs, root=PROJECT, now=None):
             problems.append(cap + ": insufficient declared capacity for both namespace limits")
     for path, expected in {"limitRange.defaultRequestCpu": "100m", "limitRange.defaultRequestMemory": "128Mi", "limitRange.defaultLimitCpu": "500m", "limitRange.defaultLimitMemory": "512Mi", "limitRange.pvcMinStorage": "1Gi", "limitRange.pvcMaxStorage": "50Gi"}.items():
         selected(path, expected)
-    for scope, pods, claims, storage in (("application", "30", "0", "0"), ("data", "20", "12", "100Gi")):
-        for key, expected in {"requestsCpu": "4", "requestsMemory": "8Gi", "limitsCpu": "8", "limitsMemory": "16Gi", "pods": pods, "persistentVolumeClaims": claims, "requestsStorage": storage}.items():
+    for scope, pods, claims, storage in (("application", "15", "0", "0"), ("data", "10", "12", "100Gi")):
+        for key, expected in {"requestsCpu": "2", "requestsMemory": "8Gi", "limitsCpu": "4", "limitsMemory": "16Gi", "pods": pods, "persistentVolumeClaims": claims, "requestsStorage": storage}.items():
             selected(f"quotas.{scope}.{key}", expected)
     if "capacity.stagingUsableStorage" in values and "quotas.data.requestsStorage" in values and values["capacity.stagingUsableStorage"] < values["quotas.data.requestsStorage"]:
         problems.append("capacity.stagingUsableStorage: must cover data storage quota with independent reserve qualification")
