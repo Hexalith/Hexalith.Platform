@@ -1,9 +1,9 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12 replan from the December 8–9 evidence. Stage 1 remains held.**
+**December 12 read-only review complete. Stage 1 remains held.**
 All five story predecessors have been accepted. The next Administrator
-decision concerns the disposition of the four issued staging certificates and
-the scope of a read-only Calico access review. Stage 1 is still the first
+decision concerns the disposition of the previously issued credentials and
+whether to authorize replacement credentials for authenticated qualification. Stage 1 is still the first
 foundation apply packet and covers only four `access-bootstrap` RBAC objects.
 This handoff is unsigned.
 
@@ -164,8 +164,9 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Decide credential disposition and Calico review scope.** The four issued
-   certificates never reached authorized custody. Follow the
+1. **Decide prior credential disposition and replacement scope.** The
+   December 12 read-only review completed. Authenticated qualification needs
+   usable staging credentials. Follow the
    [next Administrator decision](#next-administrator-decision).
 2. **Qualify reboot and off-host recovery behavior.** The encrypted volume
    already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
@@ -214,6 +215,18 @@ manifest bytes or plan digest to sign.
   certificate files were absent. This establishes unavailability at that
   readback. The cause of CSR disappearance, certificate revocation status
   and effective staging access remain open.
+- **December 12, 10:46 UTC.** The [read-only review][review] matched the native
+  target and Administrator, and all four external key files matched the public
+  digests bound to the original requests. The four named CSRs still returned
+  `NotFound` and the four certificate files were still absent. The key check
+  establishes current local possession. Continuous custody, other copies and
+  historical use remain unverified. Administrator controls passed on both
+  Calico paths. For the four recorded usernames and groups, all 128
+  authorization reviews returned denials without evaluation errors. These
+  checks covered the aggregated API's `calico-system` tier permissions and
+  the direct CRD permissions for the reviewed namespaced and global resources.
+  Both global-policy lists were empty. Authenticated staging readbacks remain
+  pending.
 
 | Native username | Reviewed role boundary |
 | --- | --- |
@@ -222,37 +235,24 @@ manifest bytes or plan digest to sign.
 | `hexalith-staging-app` | Unbound throughout Story 4.14. |
 | `hexalith-staging-observer` | Separate read-only verification. Stage 1 covers only its reviewed cluster grant. Namespaced grants are a later stage. |
 
-### Scope for review
+### Scope for the replacement decision
 
-The Administrator can keep the hold in place or authorize one bounded,
-read-only evidence review. Record the disposition of each prior certificate
-fingerprint and associated key, the named custodian and any unresolved exposure
-before deciding whether to reuse or replace key material in a later request.
-Bind any live review to the current native target and Administrator, an exact
-scope, an expiry and a sanitized evidence return. Keep certificates, keys and
-kubeconfig material in external custody.
+Record the disposition of the four prior certificate fingerprints and keys
+with the named custodian. Decide whether to authorize one bounded issuance
+attempt for authenticated staging qualification. The review found no excess
+access in the checked authorization scope. A shared Calico change can be
+considered if the remaining checks show excess effective access. Such a change
+requires its own decision, including operator reconciliation, dependent
+controllers, matching isolated proof and preservation of policy enforcement.
 
-The review should establish what can still be evidenced about the prior
-issuance and the effective Calico authorization boundary. Require healthy
-Administrator controls, checks of the aggregated `projectcalico.org/v3` and
-direct `crd.projectcalico.org/v1` paths for namespaced and global policies,
-and a finding for each of the four staging principals. Distinguish
-Administrator authorization-review results from authenticated staging
-readbacks. Record unsupported controls or unavailable credentials as
-inconclusive. Stop with the hold in place on unexpected access, missing
-controls, target drift or expiry. The proposed review permits only readback
-and authorization-only checks. It excludes CSR creation, approval and cleanup,
-policy writes, RBAC changes and deployment.
-
-If readback is inconclusive, bring the missing proof back for a separate
-decision. Any proposed change to the shared Calico grant needs its own
-Administrator decision, including operator reconciliation, dependent
-controllers, matching isolated proof and preservation of existing policy
-enforcement. Any replacement issuance needs a fresh signed, single-attempt
-decision after reviewing the prior credential disposition and Calico findings.
-Bind exact requests, custody, actor and target, validity, a finite UTC window
-and stop conditions. Qualify actual native credentials and effective grants
-before populating `identities.qualificationEvidence`.
+If replacement is approved, use a fresh signed decision for the exact
+requests, named custody, native target and actor, validity, finite UTC window
+and stop conditions. Use fresh keys and a validity period appropriate for the
+qualification window. Resolve how older certificates could be affected by
+future grants before approving a username. Qualify the actual native
+credentials and their effective permitted and denied access on both Calico
+paths before populating `identities.qualificationEvidence`. Stop on missing
+controls or unexpected access. Keep the application identity unbound.
 
 Stage 1 stays held while that field or any other candidate gate is open. Its
 later decision still requires the complete render and fresh target, recovery
@@ -266,3 +266,4 @@ subsequent staging work wait on their own gates.
 [dependency]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-dependency-20261209t053640z/observation.json
 [partial-review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054134z/observation.json
 [latest]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054200z/observation.json
+[review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-administrator-read-only-review-20261212t104628z/observation.json
