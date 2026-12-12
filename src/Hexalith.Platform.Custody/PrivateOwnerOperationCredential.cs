@@ -11,7 +11,7 @@ namespace Hexalith.Platform.Custody;
 /// <param name="AuthorityReference">Independent private grant source.</param>
 /// <param name="BindingRevision">Current grant revision.</param>
 /// <param name="Scope">Exact immutable owner operation and keyed request fingerprint.</param>
-/// <param name="IssuedAt">UTC delivery issue time.</param>
+/// <param name="IssuedAt">Delivery issue instant, issued in UTC; verified and signed as an instant whatever offset expresses it.</param>
 /// <param name="ExclusiveExpiry">Exclusive delivery deadline; no expiry grace.</param>
 /// <param name="DeliveryNonce">Fresh independent delivery nonce.</param>
 /// <param name="SigningKeyVersion">Exact tenant HMAC verifier version.</param>

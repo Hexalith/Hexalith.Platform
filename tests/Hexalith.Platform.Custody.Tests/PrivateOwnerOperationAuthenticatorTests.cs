@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using NSubstitute;
 using Shouldly;
 
@@ -323,6 +324,108 @@ public sealed class PrivateOwnerOperationAuthenticatorTests
         var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
         var credential = (await authenticator.IssueAsync(caller, scope, TestContext.Current.CancellationToken))!; credential.ShouldNotBeNull();
         (await authenticator.AuthorizeAsync(caller, scope, credential, TestContext.Current.CancellationToken)).ShouldBeTrue(); snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>Grant bounds are instants: an offset-equivalent non-UTC representation of a current grant still issues and authorizes.</summary>
+    [Theory]
+    [InlineData(120)]
+    [InlineData(-300)]
+    [InlineData(330)]
+    public async Task GrantBoundsWithEquivalentOffsetIssueAndAuthorize(int offsetMinutes)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        TimeSpan offset = TimeSpan.FromMinutes(offsetMinutes); var utc = Grant(clock);
+        var grant = utc with { NotBefore = utc.NotBefore.ToOffset(offset), ValidUntil = utc.ValidUntil.ToOffset(offset) };
+        grant.NotBefore.Offset.ShouldBe(offset); grant.ValidUntil.Offset.ShouldBe(offset);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(grant);
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>Grant bounds that exclude the current instant deny before key resolution whatever offset expresses them.</summary>
+    [Theory]
+    [InlineData("expired", 120)]
+    [InlineData("expired", -300)]
+    [InlineData("not-yet-valid", 120)]
+    [InlineData("not-yet-valid", -300)]
+    public async Task GrantOutsideCurrentInstantIsRefusedWhateverOffset(string vector, int offsetMinutes)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        TimeSpan offset = TimeSpan.FromMinutes(offsetMinutes);
+        var grant = vector == "expired"
+            ? Grant(clock) with { NotBefore = clock.Now.AddDays(-2).ToOffset(offset), ValidUntil = clock.Now.ToOffset(offset) }
+            : Grant(clock) with { NotBefore = clock.Now.AddTicks(1).ToOffset(offset), ValidUntil = clock.Now.AddDays(1).ToOffset(offset) };
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(grant);
+        (await new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants).IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldBeNull();
+        keys.Calls.ShouldBe(0);
+    }
+
+    /// <summary>The canonical tag covers instants, not their representation: re-expressing a credential with equivalent offsets still authorizes.</summary>
+    [Theory]
+    [InlineData(120, 120)]
+    [InlineData(-420, -420)]
+    [InlineData(330, -180)]
+    public async Task CredentialReExpressedWithEquivalentOffsetStillAuthorizes(int issuedOffsetMinutes, int expiryOffsetMinutes)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        var shifted = credential with { IssuedAt = credential.IssuedAt.ToOffset(TimeSpan.FromMinutes(issuedOffsetMinutes)), ExclusiveExpiry = credential.ExclusiveExpiry.ToOffset(TimeSpan.FromMinutes(expiryOffsetMinutes)) };
+        shifted.IssuedAt.Offset.ShouldNotBe(TimeSpan.Zero); shifted.ExclusiveExpiry.Offset.ShouldNotBe(TimeSpan.Zero);
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), shifted, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>An offset-shifted credential keeps its exact instant window: refused at its exclusive expiry and before its issue instant minus clock skew.</summary>
+    [Theory]
+    [InlineData("expiry")]
+    [InlineData("not-yet-valid")]
+    public async Task CredentialReExpressedWithOffsetIsRefusedOutsideItsInstantWindow(string vector)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        TimeSpan offset = TimeSpan.FromHours(2);
+        var shifted = credential with { IssuedAt = credential.IssuedAt.ToOffset(offset), ExclusiveExpiry = credential.ExclusiveExpiry.ToOffset(offset) };
+        DateTimeOffset edge = vector == "expiry" ? credential.ExclusiveExpiry : credential.IssuedAt - profiles.Profile!.ClockSkew;
+        clock.Now = vector == "expiry" ? edge.AddTicks(-1) : edge;
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), shifted, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        clock.Now = vector == "expiry" ? edge : edge.AddTicks(-1);
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), shifted, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>A clock reporting the current instant with a non-zero offset still issues a credential whose instants are expressed in UTC.</summary>
+    [Fact]
+    public async Task OffsetClockIssuesUtcCredential()
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        DateTimeOffset instant = clock.Now; clock.Now = instant.ToOffset(TimeSpan.FromHours(3));
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        credential.IssuedAt.Offset.ShouldBe(TimeSpan.Zero); credential.ExclusiveExpiry.Offset.ShouldBe(TimeSpan.Zero); credential.IssuedAt.ShouldBe(instant);
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>UTC credentials keep the exact pre-existing canonical bytes and tag: instants are signed as UTC round-trip text.</summary>
+    [Fact]
+    public async Task UtcCredentialTagMatchesGoldenCanonicalBytes()
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var credential = (await new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants).IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        var scope = Scope();
+        string scopeHex = Convert.ToHexString(PlatformCanonicalBytes.Components([scope.TenantId, scope.ResourceId, scope.Method, scope.Contract, scope.PayloadFingerprint, scope.DigestKeyVersion, scope.AuthenticatedTargetTenantId]));
+        byte[] canonical = PlatformCanonicalBytes.Components(["PrivateOwnerOperation.candidate.v1", "fixture-r1", "fixture-issuer", "fixture-audience", "machine-issuer", "dedicated-machine",
+            "private-verifier", "private-owner", "independent-enrollment/acl", "4", scopeHex, "2026-10-06T12:00:00.0000000+00:00", "2026-10-06T12:05:00.0000000+00:00", credential.DeliveryNonce, "key-v1"]);
+        byte[] expected = HMACSHA256.HashData(Enumerable.Repeat((byte)11, 32).ToArray(), canonical);
+        credential.Tag.ShouldBe(Convert.ToHexStringLower(expected));
     }
 
 }

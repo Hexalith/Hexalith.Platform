@@ -505,6 +505,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Accept offset-equivalent UTC instants on private-owner grants and credentials.
   evidence: BH14. Those checks require Offset == TimeSpan.Zero and reject an equivalent non-zero offset. Separate authenticator work.
+  status: done 2026-12-12
+  resolution: PrivateOwnerOperationAuthenticator now compares grant and credential bounds as instants (offset guards removed), signs credential times as UTC round-trip text so UTC tags stay byte-identical, and issues UTC credentials; covered by 14 new PrivateOwnerOperationAuthenticatorTests cases (offset acceptance, offset-independent expiry/not-yet-valid refusal, UTC golden tag) passing in dotnet test of Hexalith.Platform.Custody.Tests.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Keep a near-max observation time from aborting the rest of a security-spool drain.

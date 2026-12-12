@@ -35,7 +35,7 @@ public sealed class PrivateOwnerOperationAuthenticator(IPlatformHmacKeyProvider 
             var grant = await AwaitAsync(() => grants.ResolveCurrentAsync(issuer, subject, client, expected, CancellationToken.None), start, token).ConfigureAwait(false);
             if (!ValidGrant(grant, issuer, subject, client, audience, expected, clock.GetUtcNow())) { return null; }
             byte[] scopeValidation = ScopeBytes(expected); CryptographicOperations.ZeroMemory(scopeValidation);
-            DateTimeOffset now = clock.GetUtcNow(); bool issue = input is null;
+            DateTimeOffset now = clock.GetUtcNow().ToUniversalTime(); bool issue = input is null;
             if (!issue && (input!.ProfileVersion != profile.Version || input.Issuer != profile.Issuer || input.Audience != profile.Audience
                 || input.MachineIssuer != issuer || input.MachineSubject != subject || input.MachineClient != client || input.MachineAudience != audience
                 || input.AuthorityReference != grant!.AuthorityReference || input.BindingRevision != grant.BindingRevision || input.Scope != expected
@@ -74,7 +74,7 @@ public sealed class PrivateOwnerOperationAuthenticator(IPlatformHmacKeyProvider 
     private static bool ValidGrant(PrivateOwnerOperationGrant? grant, string issuer, string subject, string client, string audience, PrivateOwnerOperationScope expected, DateTimeOffset now)
         => grant is not null && grant.IsDedicatedServiceAccount && grant.MachineIssuer == issuer && grant.MachineSubject == subject && grant.MachineClient == client
             && grant.MachineAudience == audience && grant.Scope == expected && ValidText(grant.AuthorityReference) && grant.BindingRevision > 0
-            && grant.NotBefore.Offset == TimeSpan.Zero && grant.ValidUntil.Offset == TimeSpan.Zero && grant.NotBefore <= now && now < grant.ValidUntil;
+            && grant.NotBefore <= now && now < grant.ValidUntil;
     private static string? One(ClaimsIdentity caller, string name)
     {
         string? value = null;
@@ -106,7 +106,7 @@ public sealed class PrivateOwnerOperationAuthenticator(IPlatformHmacKeyProvider 
         => ValidScope(c.Scope) && new[] { c.ProfileVersion, c.Issuer, c.Audience, c.MachineIssuer, c.MachineSubject, c.MachineClient,
             c.MachineAudience, c.AuthorityReference, c.SigningKeyVersion }.All(ValidText);
     private static bool ValidTime(PrivateOwnerOperationCredential credential, PlatformSigningProfile profile, DateTimeOffset now)
-        => credential.IssuedAt.Offset == TimeSpan.Zero && credential.ExclusiveExpiry.Offset == TimeSpan.Zero && credential.IssuedAt < credential.ExclusiveExpiry
+        => credential.IssuedAt < credential.ExclusiveExpiry
             && credential.ExclusiveExpiry - credential.IssuedAt <= profile.MaximumLifetime && credential.IssuedAt <= now + profile.ClockSkew && now < credential.ExclusiveExpiry;
     private static byte[] ScopeBytes(PrivateOwnerOperationScope scope)
     {
@@ -118,7 +118,7 @@ public sealed class PrivateOwnerOperationAuthenticator(IPlatformHmacKeyProvider 
         byte[] scope = ScopeBytes(c.Scope);
         try { return PlatformCanonicalBytes.Components(["PrivateOwnerOperation.candidate.v1", c.ProfileVersion, c.Issuer, c.Audience, c.MachineIssuer, c.MachineSubject, c.MachineClient,
             c.MachineAudience, c.AuthorityReference, c.BindingRevision.ToString(CultureInfo.InvariantCulture), Convert.ToHexString(scope),
-            c.IssuedAt.ToString("O", CultureInfo.InvariantCulture), c.ExclusiveExpiry.ToString("O", CultureInfo.InvariantCulture), c.DeliveryNonce, c.SigningKeyVersion]); }
+            c.IssuedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture), c.ExclusiveExpiry.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture), c.DeliveryNonce, c.SigningKeyVersion]); }
         finally { CryptographicOperations.ZeroMemory(scope); }
     }
     private async Task<PlatformHmacKeySnapshot?> ResolveAsync(PlatformHmacScope scope, string? version, long start, CancellationToken token)
