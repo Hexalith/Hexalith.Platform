@@ -95,7 +95,29 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(storage["backingDevice"], receipt["backingChainVerification"]["imageParentFilesystem"]["source"])
         self.assertEqual(storage["basePath"], receipt["staging"]["mountpoint"])
         self.assertIsNone(storage["encryptionEvidence"])
-        checkpoint = datetime(2026, 12, 8, 16, tzinfo=timezone.utc)
+        identities = inputs["identities"]
+        id_evidence = identities["qualificationEvidence"]
+        self.assertIsInstance(id_evidence, dict)
+        id_receipt_bytes = (candidate.PROJECT / id_evidence["path"]).read_bytes()
+        self.assertEqual(candidate.digest(id_receipt_bytes), id_evidence["sha256"])
+        id_receipt = json.loads(id_receipt_bytes)
+        self.assertEqual(id_receipt["administratorIdentityVerified"]["username"], identities["administrator"])
+        self.assertCountEqual(
+            [row["username"] for row in id_receipt["issuedIdentities"]],
+            [identities["sharedInfrastructure"], identities["environmentLayer"], identities["applicationDeploy"], identities["observer"]],
+        )
+        self.assertIs(id_receipt["clusterMutationsPerformed"], False)
+        self.assertIs(id_receipt["policyMutationRequestsSent"], False)
+        self.assertIs(id_receipt["stage1Released"], False)
+        self.assertIs(id_receipt["applicationRoleRemainsUnbound"], True)
+        for result_row in id_receipt["authenticatedQualificationResults"]:
+            self.assertEqual(result_row["summary"]["tierCalicoSystemAllowed"], 0)
+            self.assertEqual(result_row["summary"]["tierDefaultAllowed"], 0)
+            self.assertEqual(result_row["summary"]["crdAllowed"], 0)
+            self.assertEqual(result_row["summary"]["coreAllowed"], 0)
+            self.assertIs(result_row["summary"]["anyEvaluationError"], False)
+            self.assertTrue(all(ep["httpStatus"] != 200 for ep in result_row["authenticatedGetReadbacks"]))
+        checkpoint = datetime(2026, 12, 12, 16, 30, tzinfo=timezone.utc)
         with mock.patch.object(candidate, "datetime", wraps=datetime) as clock:
             clock.now.return_value = checkpoint
             stdout = io.StringIO()
@@ -106,7 +128,7 @@ class CandidateTests(unittest.TestCase):
             assessment = json.loads(stdout.getvalue())
             self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
                 "storage.compatibilityEvidence", "storage.encryptionEvidence",
-                "storage.custodyEvidence", "priority.productionEvidence", "identities.qualificationEvidence",
+                "storage.custodyEvidence", "priority.productionEvidence",
                 "network.qualificationEvidence", "network.dns.qualificationEvidence", "network.dns.peers",
                 "capacity.compositionEvidence", "target.observedAt/expiresAt",
             ])

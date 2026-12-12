@@ -1,16 +1,20 @@
 # Staging foundation continuation
 
-## Current checkpoint — 2026-12-08
+## Current checkpoint — 2026-12-12
 
 All five prerequisites (4.1, 4.2, 4.3, 4.27 and 4.28) are accepted.
 The verified `s428-closeout-20261208` decision releases Story 4.28 only.
 Story 4.14 stays **in-progress** and **BLOCKED_NOT_FOR_EXECUTION**.
+Authenticated identity qualification for the four replacement staging
+principals completed on 2026-12-12 under signed Administrator decisions
+`s414-qualification-20261212` and `s414-qualification-readback-20261212`, and
+`identities.qualificationEvidence` is now bound in
+[successor inputs](inputs.post-428.candidate.json).
 Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
-and [successor inputs](inputs.post-428.candidate.json) for the exact nine
-unresolved fields, replacement target observation, and signed Stage 1 packet.
-The authorized read-only `node1` inventory identified the staging backing
-device. The candidate still cannot render any manifest. No server dry-run,
-Kubernetes API contact or mutation was performed for this refresh.
+and [successor inputs](inputs.post-428.candidate.json) for the exact eight
+remaining unresolved fields, replacement target observation, and signed Stage 1
+packet. The candidate still cannot render any manifest, and Stage 1 remains
+held.
 
 ## Approved offline design baseline — 2026-11-02
 

@@ -117,7 +117,8 @@
       "publicKeySpkiDerSha256": "e0b51c8a2ccbcbc8df8da3726acc898ca770e3f78ef8fa7978310a207e62bef0",
       "proposedCustodian": "jpiquot@itaneo.com",
       "roleBoundary": "Keep fenced until separately authorized admission verification",
-      "issuedCertificateFile": "hexalith-staging-shared-20261212.crt.pem"
+      "issuedCertificateFile": "hexalith-staging-shared-20261212.crt.pem",
+      "preflightStatus": "NotFound"
     },
     {
       "role": "environmentLayer",
@@ -132,7 +133,8 @@
       "publicKeySpkiDerSha256": "fc1f3bd7d7beec2910d73c10e6bd13421f33890b317da9340a4728a4d558a29e",
       "proposedCustodian": "jpiquot@itaneo.com",
       "roleBoundary": "No binding until separately authorized environment-layer grant",
-      "issuedCertificateFile": "hexalith-staging-env-20261212.crt.pem"
+      "issuedCertificateFile": "hexalith-staging-env-20261212.crt.pem",
+      "preflightStatus": "NotFound"
     },
     {
       "role": "applicationDeploy",
@@ -147,7 +149,8 @@
       "publicKeySpkiDerSha256": "901112edcdbb7d5d4b0965a10f71288b3829f3e5842b36b8565c4014ba67322a",
       "proposedCustodian": "jpiquot@itaneo.com",
       "roleBoundary": "Leave unbound throughout Story 4.14",
-      "issuedCertificateFile": "hexalith-staging-app-20261212.crt.pem"
+      "issuedCertificateFile": "hexalith-staging-app-20261212.crt.pem",
+      "preflightStatus": "NotFound"
     },
     {
       "role": "observer",
@@ -162,17 +165,88 @@
       "publicKeySpkiDerSha256": "3641c5ec6834b353da23684774b18507c47cc7937a8a398a26f2da365c7e108a",
       "proposedCustodian": "jpiquot@itaneo.com",
       "roleBoundary": "No grant until separately authorized; independent foundation observer scope unchanged",
-      "issuedCertificateFile": "hexalith-staging-observer-20261212.crt.pem"
+      "issuedCertificateFile": "hexalith-staging-observer-20261212.crt.pem",
+      "preflightStatus": "NotFound"
     }
   ],
-  "freshReadOnlyPreflight": null,
+  "freshReadOnlyPreflight": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/preflight.json",
+    "sha256": "894f714fa46de95d81dd5079d9bfcd4ec42b56e59b7be5e356b720d989df22c6",
+    "startedAtUtc": "2026-12-12T16:02:42Z",
+    "observedAtUtc": "2026-12-12T16:03:28Z",
+    "status": "passed",
+    "sourceRevision": "74d117a23aaf7bf7cbe0e45c84fc86022c4670a1",
+    "handoff": {
+      "path": "eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md",
+      "sha256": "7755a34d34edd08f8409d6d769b302a48b57dc9ed642c840863438fc93cd7aa9"
+    },
+    "verifiedNativeTarget": {
+      "context": "hexalith-admin-jpiquot-20261206@node1",
+      "nativeKubeconfigPath": "~/.config/hexalith/node1-native-admin-20261206.kubeconfig",
+      "server": "https://192.168.1.30:6443",
+      "serverVersion": "v1.36.7",
+      "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+      "caPemSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+      "tlsIpSan": "192.168.1.30",
+      "tlsVersion": "TLSv1.3",
+      "serverCertificateDerSha256": "2b7a651bcccf94e1129a983e4c3b23ee1896db018dd9526d8cfe17e6a773cc9b"
+    },
+    "verifiedAdministratorActor": {
+      "username": "hexalith-admin-jpiquot-20261206",
+      "groups": [
+        "system:authenticated"
+      ],
+      "clientCertificateDerSha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+      "liveCredentialId": "X509SHA256=c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a"
+    },
+    "verifiedKubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+      "version": "v1.36.1"
+    },
+    "stagingNamespacePreflight": {
+      "hexalith-staging": "NotFound",
+      "hexalith-staging-data": "NotFound"
+    },
+    "allNewCsrsAbsent": true,
+    "allNewRequestsVerifiedLocally": true,
+    "allPriorCsrsAbsent": true,
+    "directBindingsForNewUsernamesCount": 0,
+    "directBindingsForRetiredUsernamesCount": 0,
+    "calicoPins": {
+      "passthroughBinding": {
+        "uid": "429b7700-c885-4847-84c5-ac25e5a99344",
+        "resourceVersion": "54313608"
+      },
+      "passthroughRole": {
+        "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+        "resourceVersion": "54313605"
+      },
+      "aggregateAPIService": {
+        "uid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+        "resourceVersion": "54398790"
+      }
+    },
+    "calicoAdminControlsPassed": true,
+    "preGrantAuthorizationSummary": {
+      "subjectsChecked": 4,
+      "calicoChecksTotal": 128,
+      "calicoAllowedCount": 0,
+      "calicoEvaluationErrorCount": 0,
+      "coreChecksTotal": 56,
+      "coreAllowedCount": 0,
+      "coreEvaluationErrorCount": 0
+    },
+    "clusterMutationsPerformed": false
+  },
   "windowStartUtc": null,
   "windowEndUtc": null,
+  "windowEndExclusive": true,
   "proposedExecutionWindowMinutes": 45,
   "signoffRequirements": [
     "Confirm the custodian and disposition of the original fingerprints and retained keys.",
-    "Bind a fresh read-only preflight covering the CA-verified native target, kube-system UID, exact Administrator credential and client tool, request digests, absent exact new CSR names, and effective pre-grant access for the exact new subjects.",
-    "Set the actual finite UTC window and verify a detached Administrator signature over the completed decision before any write."
+    "Fresh read-only preflight bound in freshReadOnlyPreflight (preflight.json, observed 2026-12-12T16:03:28Z); re-verify target, actor, tool, request digests, and absent CSR names immediately before any write.",
+    "Set the actual finite UTC window (windowStartUtc and windowEndUtc), finalize authorization.json, and verify a detached Administrator OpenSSH signature over the exact decision bytes before any write."
   ],
   "proposedScopeInOrder": [
     "Reconfirm target, actor, window, request hashes and absent CSR names immediately before beginning.",

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "decisionId": "s414-qualification-20261212",
+  "observedAtUtc": "2026-12-12T16:20:57Z",
+  "outcome": "stopped-on-certificate-validity-window-mismatch",
+  "stopReason": "issued certificate NotAfter-NotBefore was 14700 seconds (Kubernetes csrsigning 300s NotBefore backdate plus 14400s requested expirationSeconds) instead of exact 14400 seconds required by authorization.json; zero certificates written to custody and zero authenticated staging requests sent",
+  "explanation": "Kubernetes csrsigning sets NotBefore to issuanceTime minus 300 seconds (5-minute clock-skew backdate) and NotAfter to issuanceTime plus spec.expirationSeconds (14400 seconds) when expirationSeconds is below the cluster signing cap, yielding NotAfter - NotBefore = 14700 seconds (4h05m). Because authorization.json required exact 14400 seconds from NotBefore to NotAfter, execution stopped fail-closed before SelfSubjectReview, certificate custody write, or authenticated Calico readbacks.",
+  "certificatesWrittenToCustody": false,
+  "authenticatedStagingRequestsSent": false,
+  "stage1Released": false,
+  "identityQualificationCompleted": false,
+  "postCheckTargetAndActor": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "administratorUsername": "hexalith-admin-jpiquot-20261206",
+    "administratorCredentialId": "X509SHA256=c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a"
+  },
+  "csrs": [
+    {
+      "role": "sharedInfrastructure",
+      "name": "hexalith-staging-shared-20261212-q-b14222c93679",
+      "username": "hexalith-staging-shared-20261212",
+      "uid": "837c1b28-e860-4bd5-9d40-dd435e61f1c1",
+      "resourceVersion": "58717438",
+      "creationTimestamp": "2026-12-12T16:20:11Z",
+      "expirationSecondsSpec": 14400,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-12T16:20:14Z",
+          "lastUpdateTime": "2026-12-12T16:20:14Z",
+          "message": "Approved under signed decision s414-qualification-20261212",
+          "reason": "Story414QualificationDecision",
+          "status": "True",
+          "type": "Approved"
+        }
+      ],
+      "issuedCertificatePresentInCsr": true,
+      "custodyCertificateFilePresent": false,
+      "certificate": {
+        "caVerified": true,
+        "issuer": "CN=kubernetes",
+        "subject": "CN=hexalith-staging-shared-20261212",
+        "subjectExactMatch": true,
+        "spkiDerSha256MatchesRequest": true,
+        "clientAuthEkuPresent": true,
+        "notBeforeUtc": "2026-12-12T16:15:14Z",
+        "notAfterUtc": "2026-12-12T20:20:14Z",
+        "notAfterMinusNotBeforeSeconds": 14700,
+        "certificateDerSha256": "5aeab2eadc089342083ae11f0506af644c910a288fd1cb6a9c687484d01cd442",
+        "certificatePemSha256": "8bd5b59adf8935be306cc335765e27b9b407df6672617dbdd5d2e081f932cd12"
+      }
+    },
+    {
+      "role": "environmentLayer",
+      "name": "hexalith-staging-env-20261212-q-bc5805a3f4dd",
+      "username": "hexalith-staging-env-20261212",
+      "uid": "04e5c435-2a8b-4d08-bb74-581c8fa70c96",
+      "resourceVersion": "58717442",
+      "creationTimestamp": "2026-12-12T16:20:11Z",
+      "expirationSecondsSpec": 14400,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-12T16:20:15Z",
+          "lastUpdateTime": "2026-12-12T16:20:15Z",
+          "message": "Approved under signed decision s414-qualification-20261212",
+          "reason": "Story414QualificationDecision",
+          "status": "True",
+          "type": "Approved"
+        }
+      ],
+      "issuedCertificatePresentInCsr": true,
+      "custodyCertificateFilePresent": false,
+      "certificate": {
+        "caVerified": true,
+        "issuer": "CN=kubernetes",
+        "subject": "CN=hexalith-staging-env-20261212",
+        "subjectExactMatch": true,
+        "spkiDerSha256MatchesRequest": true,
+        "clientAuthEkuPresent": true,
+        "notBeforeUtc": "2026-12-12T16:15:15Z",
+        "notAfterUtc": "2026-12-12T20:20:15Z",
+        "notAfterMinusNotBeforeSeconds": 14700,
+        "certificateDerSha256": "e1222c10928c6a73c0c3a24ddab5251dbe0d6921dec886c790dea2822047fd4e",
+        "certificatePemSha256": "2ead1857400ebcf2d0012bb2f5c86f7e738f75f94137f5f96a596d8c21463532"
+      }
+    },
+    {
+      "role": "applicationDeploy",
+      "name": "hexalith-staging-app-20261212-q-825ed814fd7d",
+      "username": "hexalith-staging-app-20261212",
+      "uid": "b37d946d-387f-447a-a7db-f9d1e511a64b",
+      "resourceVersion": "58717444",
+      "creationTimestamp": "2026-12-12T16:20:12Z",
+      "expirationSecondsSpec": 14400,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-12T16:20:15Z",
+          "lastUpdateTime": "2026-12-12T16:20:15Z",
+          "message": "Approved under signed decision s414-qualification-20261212",
+          "reason": "Story414QualificationDecision",
+          "status": "True",
+          "type": "Approved"
+        }
+      ],
+      "issuedCertificatePresentInCsr": true,
+      "custodyCertificateFilePresent": false,
+      "certificate": {
+        "caVerified": true,
+        "issuer": "CN=kubernetes",
+        "subject": "CN=hexalith-staging-app-20261212",
+        "subjectExactMatch": true,
+        "spkiDerSha256MatchesRequest": true,
+        "clientAuthEkuPresent": true,
+        "notBeforeUtc": "2026-12-12T16:15:15Z",
+        "notAfterUtc": "2026-12-12T20:20:15Z",
+        "notAfterMinusNotBeforeSeconds": 14700,
+        "certificateDerSha256": "c24adbb114e15e4f56c759795b690f0bed346e282d0e5b93471405579ce730c4",
+        "certificatePemSha256": "f92191ac7d3abc1634f20281e55d9b24a9d7f004495d3ffa06e11dbd4fa0a2f3"
+      }
+    },
+    {
+      "role": "observer",
+      "name": "hexalith-staging-observer-20261212-q-11136e31ccc5",
+      "username": "hexalith-staging-observer-20261212",
+      "uid": "d2a1d376-b3d3-45ee-a893-5c7fdcc9065c",
+      "resourceVersion": "58717457",
+      "creationTimestamp": "2026-12-12T16:20:13Z",
+      "expirationSecondsSpec": 14400,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-12T16:20:16Z",
+          "lastUpdateTime": "2026-12-12T16:20:16Z",
+          "message": "Approved under signed decision s414-qualification-20261212",
+          "reason": "Story414QualificationDecision",
+          "status": "True",
+          "type": "Approved"
+        }
+      ],
+      "issuedCertificatePresentInCsr": true,
+      "custodyCertificateFilePresent": false,
+      "certificate": {
+        "caVerified": true,
+        "issuer": "CN=kubernetes",
+        "subject": "CN=hexalith-staging-observer-20261212",
+        "subjectExactMatch": true,
+        "spkiDerSha256MatchesRequest": true,
+        "clientAuthEkuPresent": true,
+        "notBeforeUtc": "2026-12-12T16:15:16Z",
+        "notAfterUtc": "2026-12-12T20:20:16Z",
+        "notAfterMinusNotBeforeSeconds": 14700,
+        "certificateDerSha256": "7dcf85f06a7ea228e45edfbe749f0268ac7823cfb208243a09fb4275285dfd78",
+        "certificatePemSha256": "515fba017b1b150575de1754499a08c8ef1ae37cdcea73fb5f82fb781b60700a"
+      }
+    }
+  ]
+}

@@ -95,6 +95,22 @@ assessment, rendering and planning with no manifest directory. The nine
 missing fields and expired target attempt remain. No host or cluster operation
 ran and the live story remains `in-progress`.
 
+On 2026-12-12, under signed Administrator decisions
+`s414-qualification-20261212` and `s414-qualification-readback-20261212`, the
+four short-lived (4-hour) replacement native client certificates
+(`hexalith-staging-{shared,env,app,observer}-20261212`) passed preflight,
+issuance, mTLS `SelfSubjectReview`, restricted custody storage, and read-only
+authenticated Calico and core qualification (`72/76` HTTP `403`, `4/76` HTTP
+`404` on a non-existent GlobalNetworkPolicy, zero `200 OK`, `248/248` denied
+tier/CRD/core `SelfSubjectAccessReview`s, fresh Administrator Calico positive
+controls, application identity unbound, zero mutations). The Administrator
+accepted the
+[qualification observation](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json)
+to populate `identities.qualificationEvidence` in
+[successor inputs](../../../../../eng/staging-foundation/inputs.post-428.candidate.json).
+Eight missing fields and the expired target attempt remain, Stage 1 remains
+held, and Story 4.14 stays `in-progress`.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

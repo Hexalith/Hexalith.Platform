@@ -22,6 +22,20 @@
     },
     "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; capacity and compatibility are unqualified.",
     "date": "2026-11-02",
+    "identityQualificationObservation": {
+      "date": "2026-12-12",
+      "issuanceDecision": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/authorization.json",
+        "sha256": "f570fbd846f2439e8067887dacac2222dce9e2e23cce109f2ddaa5fb221e35fb"
+      },
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+      "readbackDecision": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/authorization.json",
+        "sha256": "7c534f36cc6650a289af32fd6f2e2fc40011e037ac418a258c2223a01a92425b"
+      },
+      "scope": "Signed short-lived (4-hour) native client certificate issuance and read-only authenticated qualification accepted by Administrator on 2026-12-12. Verified all five role principals, public fingerprints, system:authenticated effective groups, zero direct RBAC bindings, fresh Administrator Calico controls, 72/76 authenticated HTTP 403 GET denials plus 4/76 HTTP 404 NotFound on a non-existent GlobalNetworkPolicy (zero HTTP 200 responses), and 248/248 denied tier/CRD/core SelfSubjectAccessReviews (with outer calico-tiered-policy-passthrough recorded). Qualification certificates expire 2026-12-12T20:20:14Z..16Z; Stage 1, operational credentials, and live acceptance remain withheld.",
+      "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+    },
     "instruction": "apply recommended",
     "node1ReadOnlyBootGuardObservation": {
       "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json",
@@ -86,7 +100,10 @@
     "applicationDeploy": "hexalith-staging-app-20261212",
     "environmentLayer": "hexalith-staging-env-20261212",
     "observer": "hexalith-staging-observer-20261212",
-    "qualificationEvidence": null,
+    "qualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+      "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+    },
     "sharedInfrastructure": "hexalith-staging-shared-20261212"
   },
   "kind": "staging-foundation-offline-candidate-v1",

@@ -1,11 +1,14 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12 replacement requests prepared. Stage 1 remains held.**
-All five story predecessors have been accepted. The four replacement requests
-are ready in external custody. The Administrator decision is awaiting fresh
-preflight, confirmed custody and signature. Stage 1 is still the first
-foundation apply packet and covers only four `access-bootstrap` RBAC objects.
-This handoff is unsigned.
+**December 12 authenticated identity qualification completed. Stage 1 remains held.**
+All five story predecessors have been accepted. The four short-lived replacement
+native client certificates were issued under signed Administrator decision
+`s414-qualification-20261212`, verified and stored in external custody, and
+used for read-only authenticated Calico and core qualification under signed
+Administrator decision `s414-qualification-readback-20261212`.
+`identities.qualificationEvidence` is now bound in the successor candidate.
+Stage 1 is still the first foundation apply packet and covers only four
+`access-bootstrap` RBAC objects. This handoff is unsigned.
 
 ## What changed
 
@@ -65,13 +68,14 @@ change to `node1` and no live qualification was granted.
 
 ## Exact inputs still missing
 
-The successor assessment reports **9 unresolved fields and one expired target
-attempt**. Keep the approved choices below as proposals or dated observations
-until the relevant evidence is available. Every evidence input is a sanitized
-repository-relative regular file and its SHA-256 (`{path, sha256}`), without
-secrets, private keys or kubeconfig material. File/hash validation is not
-authentication. Bind the real evidence, outcomes, target and versions in the
-Administrator record.
+The successor assessment now reports **8 unresolved fields and one expired
+target attempt** (`identities.qualificationEvidence` is bound from the
+[authenticated qualification observation][qual-obs]). Keep the approved
+choices below as proposals or dated observations until the relevant evidence is
+available. Every evidence input is a sanitized repository-relative regular file
+and its SHA-256 (`{path, sha256}`), without secrets, private keys or kubeconfig
+material. File/hash validation is not authentication. Bind the real evidence,
+outcomes, target and versions in the Administrator record.
 
 | Missing fields | What would resolve them |
 | --- | --- |
@@ -79,7 +83,6 @@ Administrator record.
 | `storage.compatibilityEvidence` | The candidate's zero-grace spelling is corrected and its annotation is verified offline. Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
 | `storage.custodyEvidence` | Qualify the proposed dedicated off-host recovery principal and its separate authentication. Bind the device, off-host store, protected key/policy ID, retention and audit settings, exact backup version, expected integrity baseline and fenced restore result. Show that routine Administrator, node and deploy credentials cannot recover or alter the material, key, policy, retention or audit trail. Use a pre-apply rehearsal with the original node and ordinary Administrator credential unavailable, then retain a separate authenticated recovery receipt for the actual staging volume after apply. Rancher and Story 4.0 recovery receipts do not substitute. |
 | `priority.productionEvidence` | Attest the distinct `hexalith-production` reservation at `1000` and qualify priority admission/defaulting for staging `-1000` with preemption `Never`, including controller-created Pods and omission, default and system-priority denials. Do not substitute a Kubernetes system class. |
-| `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. Reconfirm the reconciled native Administrator against the intended cluster and current credential. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Resolve the issued credentials' disposition and qualify effective Calico access for the separate shared, environment, future application and observer identities. The future application role remains unbound. See the [credential decision](#next-administrator-decision). |
 | `network.qualificationEvidence` | Qualify Calico on the matching datapath for restricted staging workloads. The five-phase check needs healthy unchanged peers, positive controls before, between and after independent ingress and egress denials, exact policy and Pod identities, separately approved policy writers and active measurement, and read-only observer readback. Obtain pre-apply rehearsal evidence without claiming actual staging proof. Confirm cluster image pull/mirror, clock, non-root scratch and deadlines during runtime verification. The pinned BusyBox image already passed the local command check. |
 | `network.dns.peers`, `network.dns.qualificationEvidence` | Confirm the actual resolver address and packet path from restricted Pods. `169.254.25.10` is a dated observation. Determine whether NodeLocal/host networking or translation is involved, select an exact namespace+Pod selector or per-resolver `/32` or `/128` peer as applicable, and qualify TCP and UDP 53 through default deny. Neither a historic CoreDNS selector nor a guessed host CIDR proves the actual path. |
 | `capacity.compositionEvidence` | Provide post-runner-relocation, post-Rancher placement/allocatable measurements and a reservation calculation after production and system allocations and eviction headroom. Qualify the selected `16` CPU, `32Gi` memory, `64Gi` ephemeral and `110Gi` usable storage. The pre-relocation inventory and advertised node allocatable do not establish reserved staging headroom. |
@@ -164,10 +167,7 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Review and sign the replacement issuance decision.** Confirm original
-   credential disposition, collect the fresh preflight and set the UTC window
-   before signing. See the [replacement decision draft][replacement].
-2. **Qualify reboot and off-host recovery behavior.** The encrypted volume
+1. **Qualify reboot and off-host recovery behavior.** The encrypted volume
    already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
    to create or open it now. Identify any existing reopen procedure. Use
    the isolated rehearsal to scope a staging-only host guard and verified
@@ -175,13 +175,19 @@ reconnection and G1 are not gates for this limited milestone.
    The lab did not qualify real boot-time unlock, the host's mount ordering
    or the off-host recovery arrangement. Scope host changes, reboot testing
    and the off-host recovery rehearsal separately.
-3. **Recalculate staging capacity on the current stack.** The closeout
+2. **Recalculate staging capacity on the current stack.** The closeout
    records 25.1 allocatable CPU after the Rancher reservation. Even removing
    the old runner's 0.61 CPU request from the December 2 baseline of 13.9
    leaves only 11.81 CPU before any further headroom, if other demand is
    unchanged. That is a reason to measure, not a current shortfall finding.
    Keep the selected 16 CPU and `capacity.compositionEvidence` unchanged
    until current placement and reservations are measured.
+3. **Collect the remaining non-identity qualifications (`storage.compatibilityEvidence`,
+   `priority.productionEvidence`, `network.dns.peers`, `network.dns.qualificationEvidence`,
+   and `network.qualificationEvidence`).** Note that the four December 12
+   qualification certificates expire at `2026-12-12T20:20:14Z..16Z`; issue fresh
+   bounded operational credentials under a separate decision if Stage 1 runs
+   after expiry.
 
 Collect the short-lived Kubernetes target receipt last, after the remaining
 qualifications and rehearsals. Render offline and bring back the exact,
@@ -226,13 +232,34 @@ manifest bytes or plan digest to sign.
   the direct CRD permissions for the reviewed namespaced and global resources.
   Both global-policy lists were empty. Authenticated staging readbacks remain
   pending.
-- **December 12, replacement preparation.** Four new P-256 keys and exact
-  client CSRs were prepared in the restricted external custody directory, and
-  each request signature, subject and public key was verified locally. The
-  candidate points to the four new usernames. The earlier keys remain in
-  restricted external custody pending the named custodian's disposition.
-  Their certificate fingerprints and observed custody state are recorded in
-  the [replacement decision draft][replacement].
+- **December 12, signed issuance and authenticated qualification (16:02–16:25 UTC).**
+  The fresh read-only [qualification preflight][qual-preflight] matched the
+  native target, Administrator credential, `kubectl` binary, absent new and
+  retired CSR names, zero direct RBAC bindings, unchanged Calico pins, and 184
+  pre-grant authorization denials. Under the signed [replacement issuance decision][qual-auth]
+  (after Administrator confirmation of prior credential disposition), all four
+  exact 4-hour CSRs were created and approved once, then execution stopped
+  fail-closed at certificate readback because Kubernetes `csrsigning` backdates
+  `NotBefore` by 300 seconds (`NotAfter - NotBefore = 14700s`, expiring at
+  `2026-12-12T20:20:14Z..16Z`) whereas the decision required exact `14400s`
+  ([readback at stop][qual-stop]). Under the zero-cluster-write signed
+  [readback and qualification decision][qual-rb-auth], all four already-issued
+  certificates passed CA, subject, SPKI, EKU, and direct mTLS `SelfSubjectReview`
+  checks (`system:authenticated` only, zero direct bindings), were stored in
+  restricted custody (`0600`), and completed authenticated read-only checks with
+  fresh Administrator Calico positive controls ([qualification observation][qual-obs]).
+  Across all four issued identities, **72/76** authenticated HTTP `GET` checks
+  returned `403 Forbidden`, **4/76** returned `404 NotFound` on the non-existent
+  `GlobalNetworkPolicy` `calico-system.s414-access-review` (when zero global
+  policies exist; `LIST` and existing-object `GET` returned `403 Forbidden`, and
+  zero `200 OK` responses occurred), and **248/248** authenticated
+  `SelfSubjectAccessReview` checks on `calico-system` tier, `default` tier,
+  `crd.projectcalico.org`, and core/foundation resources returned `allowed: false`
+  with zero evaluation errors. Outer `calico-tiered-policy-passthrough` RBAC
+  (`12/12` per identity on raw `projectcalico.org/v3` routes to `calico-apiserver`)
+  is recorded alongside the denied tier enforcement. The Administrator accepted
+  this evidence to populate `identities.qualificationEvidence`; the application
+  identity remains unbound and Stage 1 remains held.
 
 | Previous username | Candidate username | Reviewed role boundary |
 | --- | --- | --- |
@@ -241,25 +268,21 @@ manifest bytes or plan digest to sign.
 | `hexalith-staging-app` | `hexalith-staging-app-20261212` | Unbound throughout Story 4.14. |
 | `hexalith-staging-observer` | `hexalith-staging-observer-20261212` | Separate read-only verification. Stage 1 covers only its reviewed cluster grant. Namespaced grants are a later stage. |
 
-### Scope for the replacement decision
+### Status after authenticated identity qualification
 
-The [replacement decision draft][replacement] binds the request bytes by
-SHA-256 and proposes four-hour client certificates for a single
-qualification session. The proposed execution window is 45 minutes. The
-Administrator must confirm original credential disposition, name the
-custodian, bind the fresh native preflight and set actual UTC timestamps
-before signing. The draft's authorization flag is false.
+`identities.qualificationEvidence` is now bound in
+[inputs.post-428.candidate.json](inputs.post-428.candidate.json) to the
+[authenticated qualification observation][qual-obs]. The four issued
+qualification certificates are short-lived (`2026-12-12T20:20:14Z..16Z`) and
+grant no Kubernetes roles; keep `hexalith-staging-app-20261212` unbound and
+obtain fresh bounded operational credentials under a separate decision if Stage
+1 runs after expiry. Any shared Calico change still requires its own approved
+scope and preservation proof.
 
-Use the signed scope to verify each actual native identity and its permitted
-and denied access on both Calico paths. Keep the application identity unbound.
-Stop on missing controls or unexpected access. Authenticated evidence is
-required before populating `identities.qualificationEvidence`. Any shared
-Calico change requires its own approved scope and preservation proof.
-
-Stage 1 stays held while that field or any other candidate gate is open. Its
-later decision still requires the complete render and fresh target, recovery
-and observer evidence specified above. The limited provider milestone and
-subsequent staging work wait on their own gates.
+Stage 1 stays held while the remaining 8 candidate fields and fresh target
+receipt are open. Its later decision still requires the complete render and
+fresh target, recovery and observer evidence specified above. The limited
+provider milestone and subsequent staging work wait on their own gates.
 
 [decision]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json
 [issuance]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/issuance-receipt.jsonl
@@ -270,3 +293,8 @@ subsequent staging work wait on their own gates.
 [latest]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054200z/observation.json
 [review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-administrator-read-only-review-20261212t104628z/observation.json
 [replacement]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/authorization.draft.json
+[qual-preflight]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/preflight.json
+[qual-auth]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/authorization.json
+[qual-stop]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/readback-at-stop.json
+[qual-rb-auth]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/authorization.json
+[qual-obs]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json

@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "decisionId": "s414-qualification-20261212",
+  "scope": "One attempt to issue and verify only the four listed short-lived (4-hour) native Kubernetes staging client certificates and run scoped read-only authenticated identity and Calico access qualification with Administrator controls. This decision grants no Kubernetes permissions and does not release Stage 1.",
+  "windowStartUtc": "2026-12-12T16:08:15Z",
+  "windowEndUtc": "2026-12-12T16:53:15Z",
+  "windowEndExclusive": true,
+  "stage1Released": false,
+  "identityQualificationCompleted": false,
+  "authorization": "I authorize only the operations and effects explicitly listed below, within this UTC window and only after offline verification of my detached signature over these exact bytes.",
+  "administratorSignatory": {
+    "capacity": "Administrator",
+    "principal": "jpiquot@itaneo.com",
+    "signatureType": "detached OpenSSH signature",
+    "signatureNamespace": "hexalith-s414-staging-client-csr-issuance",
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/allowed-signers",
+      "sha256": "69f74c27339b951b880d44271fea65282e554b557ed0579cec12d54f43e36810"
+    }
+  },
+  "operator": {
+    "capacity": "Issuance and qualification operator",
+    "principal": "jpiquot@itaneo.com",
+    "samePersonAsAdministratorSignatory": true,
+    "nativeKubernetesIdentity": {
+      "username": "hexalith-admin-jpiquot-20261206",
+      "groups": [
+        "system:authenticated"
+      ],
+      "clientCertificateDerSha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+      "liveCredentialId": "X509SHA256=c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a"
+    }
+  },
+  "priorCredentialDisposition": {
+    "confirmedByAdministrator": true,
+    "confirmedAtUtc": "2026-12-12T16:08:15Z",
+    "confirmedCustodian": "jpiquot@itaneo.com",
+    "summary": "Retire all four December 8 usernames from proposed foundation bindings and preserve their retained private keys in restricted external custody pending separate custodian disposition. Certificate copies and historical use remain unattested.",
+    "priorCredentials": [
+      {
+        "username": "hexalith-staging-shared",
+        "recordedCustodian": "jpiquot@itaneo.com",
+        "certificateDerSha256": "68d2e9603f21a0ff16a4e17ac235a00381ab4013f9f425d1b3fea78f6ba94609",
+        "certificateExpiresAtUtc": "2027-12-08T20:21:46Z",
+        "authorizedCertificateFilePresentAtPriorReadback": false,
+        "retainedKeyMatchedOriginalRequestAtPriorReadback": true,
+        "dispositionForThisBatch": "Retire this username from proposed foundation bindings. Preserve the existing key in restricted external custody pending custodian disposition. Certificate copies and historical use are unresolved.",
+        "custodianConfirmedByAdministrator": true,
+        "dispositionConfirmedByAdministrator": true
+      },
+      {
+        "username": "hexalith-staging-env",
+        "recordedCustodian": "jpiquot@itaneo.com",
+        "certificateDerSha256": "bf5876211c5c2fb24401f4925593742bd8c26fbc327081a14028c95a7d6cfc65",
+        "certificateExpiresAtUtc": "2027-12-08T20:21:46Z",
+        "authorizedCertificateFilePresentAtPriorReadback": false,
+        "retainedKeyMatchedOriginalRequestAtPriorReadback": true,
+        "dispositionForThisBatch": "Retire this username from proposed foundation bindings. Preserve the existing key in restricted external custody pending custodian disposition. Certificate copies and historical use are unresolved.",
+        "custodianConfirmedByAdministrator": true,
+        "dispositionConfirmedByAdministrator": true
+      },
+      {
+        "username": "hexalith-staging-app",
+        "recordedCustodian": "jpiquot@itaneo.com",
+        "certificateDerSha256": "c3d079f5b330c0395679695091c1994a9e5074dd9a746f32e0e1a0925fefb79d",
+        "certificateExpiresAtUtc": "2027-12-08T20:21:46Z",
+        "authorizedCertificateFilePresentAtPriorReadback": false,
+        "retainedKeyMatchedOriginalRequestAtPriorReadback": true,
+        "dispositionForThisBatch": "Retire this username from proposed foundation bindings. Preserve the existing key in restricted external custody pending custodian disposition. Certificate copies and historical use are unresolved.",
+        "custodianConfirmedByAdministrator": true,
+        "dispositionConfirmedByAdministrator": true
+      },
+      {
+        "username": "hexalith-staging-observer",
+        "recordedCustodian": "jpiquot@itaneo.com",
+        "certificateDerSha256": "4cf18f19216133318a2dc3bd7c555510d5018a084871b8c266ad64e63e39bcfc",
+        "certificateExpiresAtUtc": "2027-12-08T20:21:46Z",
+        "authorizedCertificateFilePresentAtPriorReadback": false,
+        "retainedKeyMatchedOriginalRequestAtPriorReadback": true,
+        "dispositionForThisBatch": "Retire this username from proposed foundation bindings. Preserve the existing key in restricted external custody pending custodian disposition. Certificate copies and historical use are unresolved.",
+        "custodianConfirmedByAdministrator": true,
+        "dispositionConfirmedByAdministrator": true
+      }
+    ]
+  },
+  "target": {
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "nativeKubeconfigPath": "~/.config/hexalith/node1-native-admin-20261206.kubeconfig",
+    "server": "https://192.168.1.30:6443",
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "caPemSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "tlsIpSan": "192.168.1.30",
+    "tlsVersion": "TLSv1.3",
+    "serverCertificateDerSha256": "2b7a651bcccf94e1129a983e4c3b23ee1896db018dd9526d8cfe17e6a773cc9b",
+    "serverVersion": "v1.36.7"
+  },
+  "kubectl": {
+    "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+    "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+    "version": "v1.36.1"
+  },
+  "reviewedInputs": {
+    "sourceRevision": "74d117a23aaf7bf7cbe0e45c84fc86022c4670a1",
+    "handoff": {
+      "path": "eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md",
+      "archivedPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/reviewed-handoff.md",
+      "sha256": "7755a34d34edd08f8409d6d769b302a48b57dc9ed642c840863438fc93cd7aa9"
+    },
+    "candidateInputs": {
+      "path": "eng/staging-foundation/inputs.post-428.candidate.json",
+      "sha256": "add33c8540814f2df93aab2a47ac763c5d0bb4a3a2ecde98fde163680b356791"
+    },
+    "priorIssuanceDecision": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json",
+      "sha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb"
+    },
+    "priorReadOnlyReview": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-administrator-read-only-review-20261212t104628z/observation.json",
+      "sha256": "e17c49b8cb7d2e217cd85a5dcc92b8b20af34c6c3a7fe74056e6100b73caaf63"
+    },
+    "preflight": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/preflight.json",
+      "sha256": "894f714fa46de95d81dd5079d9bfcd4ec42b56e59b7be5e356b720d989df22c6",
+      "startedAtUtc": "2026-12-12T16:02:42Z",
+      "observedAtUtc": "2026-12-12T16:03:28Z"
+    },
+    "administratorCredentialPrecedent": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json",
+      "sha256": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3",
+      "signedCloseoutPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+      "signedCloseoutSha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+    }
+  },
+  "expectedInheritedRbacBaseline": {
+    "directBindingsForNewUsernamesCount": 0,
+    "directBindingsForRetiredUsernamesCount": 0,
+    "systemAuthenticatedClusterRoleBindings": [
+      "calico-tiered-policy-passthrough",
+      "system:basic-user",
+      "system:discovery",
+      "system:public-info-viewer"
+    ],
+    "calicoPins": {
+      "passthroughBinding": {
+        "uid": "429b7700-c885-4847-84c5-ac25e5a99344",
+        "resourceVersion": "54313608"
+      },
+      "passthroughRole": {
+        "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+        "resourceVersion": "54313605"
+      },
+      "aggregateAPIService": {
+        "uid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+        "resourceVersion": "54398790"
+      }
+    }
+  },
+  "certificateProfile": {
+    "apiVersion": "certificates.k8s.io/v1",
+    "kind": "CertificateSigningRequest",
+    "signerName": "kubernetes.io/kube-apiserver-client",
+    "usages": [
+      "client auth"
+    ],
+    "expirationSeconds": 14400,
+    "certificateValiditySeconds": 14400,
+    "issuer": "CN=kubernetes",
+    "issuerTrustCaPemSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "subject": "Exactly CN=<listed username>; no Organization or other subject attributes",
+    "key": "Distinct already-prepared P-256 key for each CSR in ~/.config/hexalith-staging-foundation/s414-qualification-20261212/. No new key generation or rotation.",
+    "expectedEffectiveGroups": [
+      "system:authenticated"
+    ],
+    "custodyDirectory": "~/.config/hexalith-staging-foundation/s414-qualification-20261212/",
+    "directoryMode": "0700",
+    "fileMode": "0600"
+  },
+  "requests": [
+    {
+      "role": "sharedInfrastructure",
+      "previousUsername": "hexalith-staging-shared",
+      "name": "hexalith-staging-shared-20261212-q-b14222c93679",
+      "username": "hexalith-staging-shared-20261212",
+      "requestJsonFile": "hexalith-staging-shared-20261212.kubernetes-csr.json",
+      "requestJsonSizeBytes": 850,
+      "requestJsonSha256": "e56fdf86c24dc32a98be1c67681c056a8c0291282a315f2db504f64449381ad6",
+      "requestPemFile": "hexalith-staging-shared-20261212.csr.pem",
+      "requestPemSha256": "b14222c936790a6a11c2405b30023584904454dc02c7f0820617a6c9b9bd7614",
+      "publicKeySpkiDerSha256": "e0b51c8a2ccbcbc8df8da3726acc898ca770e3f78ef8fa7978310a207e62bef0",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "Keep fenced until separately authorized admission verification",
+      "preflightStatus": "NotFound",
+      "issuedCertificateFile": "hexalith-staging-shared-20261212.crt.pem"
+    },
+    {
+      "role": "environmentLayer",
+      "previousUsername": "hexalith-staging-env",
+      "name": "hexalith-staging-env-20261212-q-bc5805a3f4dd",
+      "username": "hexalith-staging-env-20261212",
+      "requestJsonFile": "hexalith-staging-env-20261212.kubernetes-csr.json",
+      "requestJsonSizeBytes": 843,
+      "requestJsonSha256": "4995657f24b4d6b53d46425b778a3a76096a79defb6fc1d9b29bb56118f285fd",
+      "requestPemFile": "hexalith-staging-env-20261212.csr.pem",
+      "requestPemSha256": "bc5805a3f4dd53cdc9542e4d2546c336f05e6ecc6789d0e2820456bbae26d942",
+      "publicKeySpkiDerSha256": "fc1f3bd7d7beec2910d73c10e6bd13421f33890b317da9340a4728a4d558a29e",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "No binding until separately authorized environment-layer grant",
+      "preflightStatus": "NotFound",
+      "issuedCertificateFile": "hexalith-staging-env-20261212.crt.pem"
+    },
+    {
+      "role": "applicationDeploy",
+      "previousUsername": "hexalith-staging-app",
+      "name": "hexalith-staging-app-20261212-q-825ed814fd7d",
+      "username": "hexalith-staging-app-20261212",
+      "requestJsonFile": "hexalith-staging-app-20261212.kubernetes-csr.json",
+      "requestJsonSizeBytes": 843,
+      "requestJsonSha256": "d1cc4c3568c1cb77fd6f0632a65e703233534642dee82f295c7b61664335a771",
+      "requestPemFile": "hexalith-staging-app-20261212.csr.pem",
+      "requestPemSha256": "825ed814fd7d240e9c2a9951843b5e6daedf2f66214591fee46b71f67d9cc2fb",
+      "publicKeySpkiDerSha256": "901112edcdbb7d5d4b0965a10f71288b3829f3e5842b36b8565c4014ba67322a",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "Leave unbound throughout Story 4.14",
+      "preflightStatus": "NotFound",
+      "issuedCertificateFile": "hexalith-staging-app-20261212.crt.pem"
+    },
+    {
+      "role": "observer",
+      "previousUsername": "hexalith-staging-observer",
+      "name": "hexalith-staging-observer-20261212-q-11136e31ccc5",
+      "username": "hexalith-staging-observer-20261212",
+      "requestJsonFile": "hexalith-staging-observer-20261212.kubernetes-csr.json",
+      "requestJsonSizeBytes": 860,
+      "requestJsonSha256": "0596c4bc606b5a78e227e6b246ca6fd92b8e1966d80c462729d9eb23f7b1751d",
+      "requestPemFile": "hexalith-staging-observer-20261212.csr.pem",
+      "requestPemSha256": "11136e31ccc539a0014ca8f7134fc7c4932fdd36a6d8dde36ab603438ad6b041",
+      "publicKeySpkiDerSha256": "3641c5ec6834b353da23684774b18507c47cc7937a8a398a26f2da365c7e108a",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "No grant until separately authorized; independent foundation observer scope unchanged",
+      "preflightStatus": "NotFound",
+      "issuedCertificateFile": "hexalith-staging-observer-20261212.crt.pem"
+    }
+  ],
+  "authorizedOperationsInOrder": [
+    "Verify the detached OpenSSH signature (authorization.json.sig), pinned signing key, and exact decision digest inputs offline. Confirm the current UTC time falls within [windowStartUtc, windowEndUtc) before any cluster operation.",
+    "Immediately before the first write, repeat the native TLS target, kube-system UID, Kubernetes client tool, Administrator identity and live credential fingerprint, absence of the four exact new CSR names, absence of the four retired CSR names, local request digest checks, and absence of direct RBAC bindings for the four new usernames. Use the named context and dedicated native kubeconfig only. No Rancher proxy, impersonation, alternate credential, or insecure TLS.",
+    "Create each listed CSR once from its exact request JSON bytes with the verified native Administrator. Use create only. Record each returned UID. Confirm name, UID, submitting username, request bytes, signer, usages, and expirationSeconds (14400) by readback before approval. Stop if any named CSR already exists, or if any conflicting prior identity or issuance is reported.",
+    "Add exactly one Approved condition via the approval subresource to each of those same four newly created CSR objects using the verified native Administrator. Match the captured UID and current resourceVersion and verify unchanged spec, expected submitter, and absence of preexisting approval, denial, or issued certificate. No other CSR changes.",
+    "Read back only those four CSR results. For each, validate its Approved state, UID, and issued certificate against the pinned native CA, exact CN-only subject, public key digest, client-auth usage, and exact 14400 seconds from NotBefore to NotAfter. Verify the certificate is currently valid and verify the actual authenticated native username, effective groups (['system:authenticated']), and public certificate fingerprint with a SelfSubjectReview using that certificate, with no impersonation. Re-read RBAC bindings for the four exact identities and system:authenticated and verify zero direct bindings and exact match to expectedInheritedRbacBaseline.",
+    "Store only the verified public issued certificates under the four named *.crt.pem files in restricted external custody (~/.config/hexalith-staging-foundation/s414-qualification-20261212/, mode 0600, no overwrite). Use each issued credential (with no impersonation and no write or mutation requests) to execute scoped authenticated read-only checks on both Calico paths (projectcalico.org/v3 and crd.projectcalico.org/v1) alongside fresh Administrator positive controls, plus read-only authorization reviews for write verbs and core foundation resources. Keep hexalith-staging-app-20261212 unbound.",
+    "Recheck the target UID and Administrator credential ID. Retain sanitized receipts (issuance-receipt.jsonl and authenticated qualification observation) with CSR names, UIDs, approval and certificate readback outcomes, issuer, validity, public certificate fingerprints, effective groups, inherited-grant observations, and authenticated readback/SAR outcomes, alongside the exact decision and detached signature. No private keys or kubeconfig content in receipts."
+  ],
+  "stopConditions": [
+    "Stop immediately on scope, signature, UTC window, target, tool, identity, request, custody, UID, approval, readback, or certificate mismatch, conflicting prior identity, unexpected group or RBAC binding drift outside expectedInheritedRbacBaseline, missing Administrator positive controls, unexpected effective Calico or core access, or any partial failure. Check window and prerequisites before every write and stop before expiry.",
+    "Do not retry a write with an uncertain result, broaden authority, substitute an identity, accept an unexpected certificate lifetime, clean up a CSR, send any Calico or Kubernetes policy mutation request, or continue to Stage 1. Record the safe stopping point and obtain a new decision for any follow-on operation."
+  ],
+  "notAuthorized": [
+    "Any create or approval other than the four listed CSR requests; any other signer, usage, or validity; CSR deletion, denial, or cleanup.",
+    "Any RBAC, Calico policy, or group change, including copying the Administrator grant, mutating calico-tiered-policy-passthrough, or applying Stage 1 access-bootstrap.",
+    "Any namespace, workload, Secret, storage, network, policy, host, or provider change; credential or private key disclosure; changes to kubeconfig or private key custody; reuse of retired December 8 keys or usernames.",
+    "Marking Story 4.14 done, releasing any foundation stage or application deploy authority, or populating identities.qualificationEvidence without verifying complete passing authenticated evidence."
+  ]
+}
