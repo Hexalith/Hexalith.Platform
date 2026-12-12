@@ -1,9 +1,9 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12 read-only review complete. Stage 1 remains held.**
-All five story predecessors have been accepted. The next Administrator
-decision concerns the disposition of the previously issued credentials and
-whether to authorize replacement credentials for authenticated qualification. Stage 1 is still the first
+**December 12 replacement requests prepared. Stage 1 remains held.**
+All five story predecessors have been accepted. The four replacement requests
+are ready in external custody. The Administrator decision is awaiting fresh
+preflight, confirmed custody and signature. Stage 1 is still the first
 foundation apply packet and covers only four `access-bootstrap` RBAC objects.
 This handoff is unsigned.
 
@@ -93,8 +93,8 @@ rule. If collecting facts needs host changes, credential setup, a fenced
 rehearsal or active probes, enumerate and authorize that work separately. The
 Stage 1 signature must not be used retrospectively for its prerequisites.
 
-The four proposed non-Administrator usernames are `hexalith-staging-shared`,
-`hexalith-staging-env`, `hexalith-staging-app` and `hexalith-staging-observer`.
+The four candidate non-Administrator usernames are listed in the
+[credential decision](#next-administrator-decision).
 The observed LocalPV and binder names are
 `system:serviceaccount:kube-system:localpv-provisioner` and
 `system:serviceaccount:kube-system:persistent-volume-binder`. Confirm them on
@@ -164,10 +164,9 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Decide prior credential disposition and replacement scope.** The
-   December 12 read-only review completed. Authenticated qualification needs
-   usable staging credentials. Follow the
-   [next Administrator decision](#next-administrator-decision).
+1. **Review and sign the replacement issuance decision.** Confirm original
+   credential disposition, collect the fresh preflight and set the UTC window
+   before signing. See the [replacement decision draft][replacement].
 2. **Qualify reboot and off-host recovery behavior.** The encrypted volume
    already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
    to create or open it now. Identify any existing reopen procedure. Use
@@ -227,32 +226,35 @@ manifest bytes or plan digest to sign.
   the direct CRD permissions for the reviewed namespaced and global resources.
   Both global-policy lists were empty. Authenticated staging readbacks remain
   pending.
+- **December 12, replacement preparation.** Four new P-256 keys and exact
+  client CSRs were prepared in the restricted external custody directory, and
+  each request signature, subject and public key was verified locally. The
+  candidate points to the four new usernames. The earlier keys remain in
+  restricted external custody pending the named custodian's disposition.
+  Their certificate fingerprints and observed custody state are recorded in
+  the [replacement decision draft][replacement].
 
-| Native username | Reviewed role boundary |
-| --- | --- |
-| `hexalith-staging-shared` | Shared-infrastructure grant only through Stage 1. Keep fenced until separately authorized admission verification. |
-| `hexalith-staging-env` | Environment-layer binding after shared foundation creation. |
-| `hexalith-staging-app` | Unbound throughout Story 4.14. |
-| `hexalith-staging-observer` | Separate read-only verification. Stage 1 covers only its reviewed cluster grant. Namespaced grants are a later stage. |
+| Previous username | Candidate username | Reviewed role boundary |
+| --- | --- | --- |
+| `hexalith-staging-shared` | `hexalith-staging-shared-20261212` | Shared-infrastructure grant only through Stage 1. Keep fenced until separately authorized admission verification. |
+| `hexalith-staging-env` | `hexalith-staging-env-20261212` | Environment-layer binding after shared foundation creation. |
+| `hexalith-staging-app` | `hexalith-staging-app-20261212` | Unbound throughout Story 4.14. |
+| `hexalith-staging-observer` | `hexalith-staging-observer-20261212` | Separate read-only verification. Stage 1 covers only its reviewed cluster grant. Namespaced grants are a later stage. |
 
 ### Scope for the replacement decision
 
-Record the disposition of the four prior certificate fingerprints and keys
-with the named custodian. Decide whether to authorize one bounded issuance
-attempt for authenticated staging qualification. The review found no excess
-access in the checked authorization scope. A shared Calico change can be
-considered if the remaining checks show excess effective access. Such a change
-requires its own decision, including operator reconciliation, dependent
-controllers, matching isolated proof and preservation of policy enforcement.
+The [replacement decision draft][replacement] binds the request bytes by
+SHA-256 and proposes four-hour client certificates for a single
+qualification session. The proposed execution window is 45 minutes. The
+Administrator must confirm original credential disposition, name the
+custodian, bind the fresh native preflight and set actual UTC timestamps
+before signing. The draft's authorization flag is false.
 
-If replacement is approved, use a fresh signed decision for the exact
-requests, named custody, native target and actor, validity, finite UTC window
-and stop conditions. Use fresh keys and a validity period appropriate for the
-qualification window. Resolve how older certificates could be affected by
-future grants before approving a username. Qualify the actual native
-credentials and their effective permitted and denied access on both Calico
-paths before populating `identities.qualificationEvidence`. Stop on missing
-controls or unexpected access. Keep the application identity unbound.
+Use the signed scope to verify each actual native identity and its permitted
+and denied access on both Calico paths. Keep the application identity unbound.
+Stop on missing controls or unexpected access. Authenticated evidence is
+required before populating `identities.qualificationEvidence`. Any shared
+Calico change requires its own approved scope and preservation proof.
 
 Stage 1 stays held while that field or any other candidate gate is open. Its
 later decision still requires the complete render and fresh target, recovery
@@ -267,3 +269,4 @@ subsequent staging work wait on their own gates.
 [partial-review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054134z/observation.json
 [latest]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054200z/observation.json
 [review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-administrator-read-only-review-20261212t104628z/observation.json
+[replacement]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/authorization.draft.json

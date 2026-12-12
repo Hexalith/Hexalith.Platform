@@ -83,11 +83,11 @@
   },
   "identities": {
     "administrator": "hexalith-admin-jpiquot-20261206",
-    "applicationDeploy": "hexalith-staging-app",
-    "environmentLayer": "hexalith-staging-env",
-    "observer": "hexalith-staging-observer",
+    "applicationDeploy": "hexalith-staging-app-20261212",
+    "environmentLayer": "hexalith-staging-env-20261212",
+    "observer": "hexalith-staging-observer-20261212",
     "qualificationEvidence": null,
-    "sharedInfrastructure": "hexalith-staging-shared"
+    "sharedInfrastructure": "hexalith-staging-shared-20261212"
   },
   "kind": "staging-foundation-offline-candidate-v1",
   "limitRange": {
