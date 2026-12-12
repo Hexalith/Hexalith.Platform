@@ -111,6 +111,23 @@ to populate `identities.qualificationEvidence` in
 Eight missing fields and the expired target attempt remain, Stage 1 remains
 held, and Story 4.14 stays `in-progress`.
 
+Also on 2026-12-12 (`16:38 UTC`), a zero-mutation
+[read-only cluster inventory](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/summary.md)
+([receipt](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json))
+verified `node1` (`v1.36.7`) capacity, DNS datapath, PriorityClasses/webhooks,
+and OpenEBS/binder identities (`38` GET/SelfSubjectReview calls, `0` mutations,
+`0` Secrets queried, both staging namespaces `NotFound`). The inventory bound
+`network.dns.peers` to `[{"ipBlock": {"cidr": "169.254.25.10/32"}}]` (confirming
+`kubelet` `clusterDNS` served by `hostNetwork` `nodelocaldns:1.26.4` on Calico
+`Iptables` + `kube-proxy` `ipvs`), confirmed the OpenEBS `4.6.0` (helper
+`4.6.0`) and `persistent-volume-binder` ServiceAccount principals, confirmed
+`hexalith-production` is absent and `rancher.cattle.io` `Fail`-policy webhooks
+intercept `namespaces`/`resourcequotas`/`limitranges`, and measured a real
+`node1` capacity shortfall (`11.810` CPU left vs `16` CPU staging limits; `39`
+pods left vs `50`-pod staging quotas; `26` unrequested infra/agent pods). Seven
+unresolved evidence fields and the expired target attempt remain, Stage 1 stays
+held, and Story 4.14 remains `in-progress`.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

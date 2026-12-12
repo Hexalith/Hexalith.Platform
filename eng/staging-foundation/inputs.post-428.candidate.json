@@ -42,6 +42,12 @@
       "scope": "Read-only observation of the running mount and standard boot configuration. No persistent mount configuration or explicit kubelet dependency was observed, and no role certificates were found in the documented directory. This is not a reboot, LocalPV fencing, or credential issuance proof.",
       "sha256": "6f07bb4292ed8b831cc78ade5e8b374e9be91fa763352086b1802eeb6c36703b"
     },
+    "node1ReadOnlyInventoryObservation": {
+      "date": "2026-12-12",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "scope": "Zero-mutation read-only cluster inventory on node1 (v1.36.7). Confirmed kubelet clusterDNS 169.254.25.10 served by hostNetwork nodelocaldns (1.26.4) on Calico Iptables + kube-proxy ipvs (resolving network.dns.peers to 169.254.25.10/32 while keeping DNS runtime qualification open); confirmed OpenEBS LocalPV 4.6.0 (helper 4.6.0) and binder ServiceAccount principals and zero path overlap with /var/openebs/local; confirmed only system PriorityClasses exist (hexalith-production absent), ValidatingAdmissionPolicy v1 is empty, and rancher.cattle.io Fail-policy webhooks intercept namespaces/resourcequotas/limitranges; measured 25.100 allocatable CPU / 110 maxPods with 71 active pods requesting 13.290 CPU, leaving 11.810 CPU (-4.190 vs 16 CPU staging limits) and 39 pods (-11 vs 50 staging pod quotas) plus 26 unrequested infra pods. Stage 1 remains held.",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    },
     "node1ReadOnlyStorageObservation": {
       "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
       "scope": "Observed the staging LUKS2 image on the node1 OS partition, separate from the production OpenEBS backing partition, and verified the current XFS mount and active project quotas. Mount persistence, fail-closed reboot behavior, off-host custody, and live foundation acceptance remain unqualified.",
@@ -155,7 +161,13 @@
       }
     ],
     "dns": {
-      "peers": null,
+      "peers": [
+        {
+          "ipBlock": {
+            "cidr": "169.254.25.10/32"
+          }
+        }
+      ],
       "qualificationEvidence": null,
       "resolverAddresses": [
         "169.254.25.10"

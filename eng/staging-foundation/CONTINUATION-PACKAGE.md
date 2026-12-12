@@ -9,12 +9,22 @@ Authenticated identity qualification for the four replacement staging
 principals completed on 2026-12-12 under signed Administrator decisions
 `s414-qualification-20261212` and `s414-qualification-readback-20261212`, and
 `identities.qualificationEvidence` is now bound in
-[successor inputs](inputs.post-428.candidate.json).
-Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
-and [successor inputs](inputs.post-428.candidate.json) for the exact eight
-remaining unresolved fields, replacement target observation, and signed Stage 1
-packet. The candidate still cannot render any manifest, and Stage 1 remains
-held.
+[successor inputs](inputs.post-428.candidate.json). A subsequent zero-mutation
+read-only cluster inventory (`s414-read-only-inventory-20261212t163825z`)
+confirmed `kubelet` `clusterDNS: ["169.254.25.10"]` backed by `hostNetwork`
+`nodelocaldns` (`1.26.4`) on Calico `Iptables` + `kube-proxy` `ipvs` (binding
+`network.dns.peers` to `169.254.25.10/32`), confirmed the OpenEBS LocalPV
+`4.6.0` (helper `4.6.0`) and binder ServiceAccount principals, confirmed only
+system PriorityClasses exist (`hexalith-production` absent) alongside
+`rancher.cattle.io` `Fail`-policy validating webhooks on `namespaces`,
+`resourcequotas`, and `limitranges`, and measured a real `node1` capacity
+shortfall (`11.810` CPU left vs `16` CPU staging limits; `39` pods left vs `50`
+staging pod quotas; `26` unrequested infra/agent pods). Use the
+[post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
+[successor inputs](inputs.post-428.candidate.json) for the exact seven
+remaining unresolved evidence fields, replacement target observation, capacity
+decision, and signed Stage 1 packet. The candidate still cannot render any
+manifest, and Stage 1 remains held.
 
 ## Approved offline design baseline — 2026-11-02
 

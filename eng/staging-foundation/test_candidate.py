@@ -117,7 +117,26 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(result_row["summary"]["coreAllowed"], 0)
             self.assertIs(result_row["summary"]["anyEvaluationError"], False)
             self.assertTrue(all(ep["httpStatus"] != 200 for ep in result_row["authenticatedGetReadbacks"]))
-        checkpoint = datetime(2026, 12, 12, 16, 30, tzinfo=timezone.utc)
+        inventory = inputs["decisionProvenance"]["node1ReadOnlyInventoryObservation"]
+        inv_receipt_bytes = (candidate.PROJECT / inventory["path"]).read_bytes()
+        self.assertEqual(candidate.digest(inv_receipt_bytes), inventory["sha256"])
+        inv_receipt = json.loads(inv_receipt_bytes)
+        self.assertIs(inv_receipt["clusterMutationsPerformed"], False)
+        self.assertIs(inv_receipt["secretsQueried"], False)
+        self.assertIs(inv_receipt["stage1Released"], False)
+        self.assertIs(inv_receipt["liveAcceptance"], False)
+        self.assertEqual(inv_receipt["stagingNamespacePreflight"], {candidate.APP: "NotFound", candidate.DATA: "NotFound"})
+        self.assertEqual(inv_receipt["capacity"]["kubeletConfigz"]["node1"]["clusterDNS"], inputs["network"]["dns"]["resolverAddresses"])
+        self.assertEqual(inputs["network"]["dns"]["peers"], [{"ipBlock": {"cidr": "169.254.25.10/32"}}])
+        self.assertIsNone(inputs["network"]["dns"]["qualificationEvidence"])
+        sa_checks = inv_receipt["storageAndControllers"]["serviceAccountChecks"]
+        self.assertIs(sa_checks[storage["provisionerPrincipal"]]["present"], True)
+        self.assertIs(sa_checks[storage["binderPrincipal"]]["present"], True)
+        self.assertIsNone(storage["compatibilityEvidence"])
+        self.assertNotIn(inputs["priority"]["productionClassName"], [pc["name"] for pc in inv_receipt["priorityAndAdmission"]["priorityClasses"]])
+        self.assertIsNone(inputs["priority"]["productionEvidence"])
+        self.assertIsNone(inputs["capacity"]["compositionEvidence"])
+        checkpoint = datetime(2026, 12, 12, 16, 45, tzinfo=timezone.utc)
         with mock.patch.object(candidate, "datetime", wraps=datetime) as clock:
             clock.now.return_value = checkpoint
             stdout = io.StringIO()
@@ -129,7 +148,7 @@ class CandidateTests(unittest.TestCase):
             self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
                 "storage.compatibilityEvidence", "storage.encryptionEvidence",
                 "storage.custodyEvidence", "priority.productionEvidence",
-                "network.qualificationEvidence", "network.dns.qualificationEvidence", "network.dns.peers",
+                "network.qualificationEvidence", "network.dns.qualificationEvidence",
                 "capacity.compositionEvidence", "target.observedAt/expiresAt",
             ])
             self.assertIn("target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required", assessment["problems"])
