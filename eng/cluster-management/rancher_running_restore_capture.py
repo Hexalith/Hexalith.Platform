@@ -44,7 +44,9 @@ import time
 from typing import Any
 import xml.etree.ElementTree as ET
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+def _load_aesgcm():
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return AESGCM
 
 from authority_lineage import (
     AuthorityLineageError,
@@ -850,7 +852,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         # Apply outer AES-256-GCM envelope & upload to Scaleway S3 COMPLIANCE Object Lock
         rb_outer_key = bytes.fromhex((p8_custody_dir / "rancher-outer-aes256.key").read_text(encoding="utf-8").strip())
         rb_nonce = os.urandom(12)
-        rb_ct = AESGCM(rb_outer_key).encrypt(rb_nonce, rb_raw_bytes, b"hexalith-s428-rancher-app-v1")
+        rb_ct = _load_aesgcm()(rb_outer_key).encrypt(rb_nonce, rb_raw_bytes, b"hexalith-s428-rancher-app-v1")
         rb_enc_path = work_tmp / f"{backup_filename}.aesgcm"
         rb_enc_path.write_bytes(b"HXS428RB01" + rb_nonce + rb_ct)
         os.chmod(rb_enc_path, 0o600)
@@ -864,7 +866,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         # Independent decrypt of Scaleway S3 readback outside the fence
         rb_rb_raw = rb_readback_enc.read_bytes()
         require(rb_rb_raw[:10] == b"HXS428RB01", "rancher-readback-magic-mismatch")
-        rb_decrypted_bytes = AESGCM(rb_outer_key).decrypt(rb_rb_raw[10:22], rb_rb_raw[22:], b"hexalith-s428-rancher-app-v1")
+        rb_decrypted_bytes = _load_aesgcm()(rb_outer_key).decrypt(rb_rb_raw[10:22], rb_rb_raw[22:], b"hexalith-s428-rancher-app-v1")
         app_backup_transfer_dir = work_tmp / "transfer-rancher-app"
         app_backup_transfer_dir.mkdir(mode=0o700)
         (app_backup_transfer_dir / backup_filename).write_bytes(rb_decrypted_bytes)
@@ -902,7 +904,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         require(len(k3s_raw_tar_bytes) > 50000, "k3s-backup-stream-too-small")
         k3s_key = bytes.fromhex((p8_custody_dir / "k3s-backup-aes256.key").read_text(encoding="utf-8").strip())
         k3s_nonce = os.urandom(12)
-        k3s_ct = AESGCM(k3s_key).encrypt(k3s_nonce, k3s_raw_tar_bytes, b"hexalith-s428-k3s-native-v1")
+        k3s_ct = _load_aesgcm()(k3s_key).encrypt(k3s_nonce, k3s_raw_tar_bytes, b"hexalith-s428-k3s-native-v1")
         k3s_enc_path = work_tmp / f"k3s-native-{ts_s3}.tar.gz.aesgcm"
         k3s_enc_path.write_bytes(b"HXS428K3S1" + k3s_nonce + k3s_ct)
         os.chmod(k3s_enc_path, 0o600)
@@ -915,7 +917,7 @@ def execute(ns: argparse.Namespace) -> dict[str, Any]:
         # Independent decrypt & SQLite integrity check outside the fence
         k3s_rb_raw = k3s_readback_enc.read_bytes()
         require(k3s_rb_raw[:10] == b"HXS428K3S1", "k3s-readback-magic-mismatch")
-        k3s_pt = AESGCM(k3s_key).decrypt(k3s_rb_raw[10:22], k3s_rb_raw[22:], b"hexalith-s428-k3s-native-v1")
+        k3s_pt = _load_aesgcm()(k3s_key).decrypt(k3s_rb_raw[10:22], k3s_rb_raw[22:], b"hexalith-s428-k3s-native-v1")
         nat_backup_transfer_dir = work_tmp / "transfer-k3s-native"
         nat_backup_transfer_dir.mkdir(mode=0o700)
         with tarfile.open(fileobj=io.BytesIO(k3s_pt), mode="r:gz") as tf:

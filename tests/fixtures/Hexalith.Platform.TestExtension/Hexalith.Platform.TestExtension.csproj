@@ -15,6 +15,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(UseHexalithProjectReferences)' != 'true'">
     <PackageReference Include="Hexalith.EventStore.DomainService" />
+    <!-- Keep transitive cryptography patched in Release audits without changing the public nuspec dependency closure. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <None Include="hexalith.module-manifest.v2.json" Pack="true" PackagePath="build/hexalith.module-manifest.v2.json" />
