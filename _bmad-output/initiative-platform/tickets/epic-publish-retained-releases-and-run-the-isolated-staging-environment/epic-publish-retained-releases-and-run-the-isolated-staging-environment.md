@@ -88,3 +88,4 @@ Retained release publication and receipts pass. Staging isolation, required foun
 ## Notes
 
 - Sequencing: The composed host, catalog and local realm are prerequisites for staging consumers, not completion of all Epic 3 work. Keep the early independent safety and logistics track independent.
+- Decision: 2026-12-12. Reconcile 4.28 Rancher to done from the signed December 8 closeout. Keep 4.14 staging foundation in progress with Stage 1 held. The December 8–9 evidence replaces the first-issuance handoff with a decision on credential disposition and the scope of a read-only Calico access review. Keep the existing story order and acceptance criteria. [Staging sequence](staging-sequence.md)

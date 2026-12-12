@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "attemptId": "s414-issuance-20261208t201910z",
+  "scope": "Read-only credential issuance preflight only. Not a Stage 1 target receipt or issuance authorization.",
+  "status": "passed",
+  "startedAtUtc": "2026-12-08T20:19:09Z",
+  "observedAtUtc": "2026-12-08T20:19:10Z",
+  "handoff": {
+    "path": "eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md",
+    "sha256": "ccffef29c0e314be618910563682ec60bc8402409703ec77242ea41583891a98"
+  },
+  "priorAdministratorEvidence": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json",
+    "sha256": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3",
+    "signedCloseoutPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+    "signedCloseoutSha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+  },
+  "administratorSigningTrust": {
+    "principal": "jpiquot@itaneo.com",
+    "sshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk"
+  },
+  "target": {
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "nativeKubeconfigPath": "~/.config/hexalith/node1-native-admin-20261206.kubeconfig",
+    "server": "https://192.168.1.30:6443",
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "caPemSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "tlsIpSan": "192.168.1.30",
+    "tlsVersion": "TLSv1.3",
+    "serverCertificateDerSha256": "2b7a651bcccf94e1129a983e4c3b23ee1896db018dd9526d8cfe17e6a773cc9b",
+    "serverVersion": "v1.36.7"
+  },
+  "actor": {
+    "username": "hexalith-admin-jpiquot-20261206",
+    "groups": [
+      "system:authenticated"
+    ],
+    "clientCertificateDerSha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+    "liveCredentialId": "X509SHA256=c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a"
+  },
+  "kubectl": {
+    "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+    "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+    "version": "v1.36.1"
+  },
+  "requestCustodyDirectory": "~/.config/hexalith-staging-foundation/",
+  "requests": [
+    {
+      "name": "hexalith-staging-shared-s414-63ab493ed43d",
+      "username": "hexalith-staging-shared",
+      "requestJsonFile": "hexalith-staging-shared.kubernetes-csr.json",
+      "requestJsonSizeBytes": 831,
+      "requestJsonSha256": "bf9da87c23329c1dfa467ce3181e4dde1eae4b3f7a52cb07d53cfae598f94f00",
+      "requestPemFile": "hexalith-staging-shared.csr.pem",
+      "requestPemSha256": "63ab493ed43d12355ad0861317f5f1ded5173cc347a9e5934551000cc8f8c312",
+      "publicKeySpkiDerSha256": "7bde7ab70ce1f6960fe45964da73e0bffebb5d0b400cfceb7f55bd10e6b25c2e",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "Keep fenced until separately authorized admission verification",
+      "preflightStatus": "NotFound"
+    },
+    {
+      "name": "hexalith-staging-env-s414-d46ca2134f67",
+      "username": "hexalith-staging-env",
+      "requestJsonFile": "hexalith-staging-env.kubernetes-csr.json",
+      "requestJsonSizeBytes": 824,
+      "requestJsonSha256": "3cd085338a99b7bf53bcf78208238159f318c7bc566672c1414d503a460706a2",
+      "requestPemFile": "hexalith-staging-env.csr.pem",
+      "requestPemSha256": "d46ca2134f67ad0c18d33490a57ea7518364a6342a82c3849485283ecef6c90f",
+      "publicKeySpkiDerSha256": "9f17908802aaa0b355f8e4b63d551eaed9f218623f6958c1b8c9f77ed7ee1203",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "No binding until separately authorized environment-layer grant",
+      "preflightStatus": "NotFound"
+    },
+    {
+      "name": "hexalith-staging-app-s414-7939037fecf9",
+      "username": "hexalith-staging-app",
+      "requestJsonFile": "hexalith-staging-app.kubernetes-csr.json",
+      "requestJsonSizeBytes": 824,
+      "requestJsonSha256": "506d890bb405c3b845e0b8cd441d9b2ce27e2f63f208d3e8c85ba6b546b84796",
+      "requestPemFile": "hexalith-staging-app.csr.pem",
+      "requestPemSha256": "7939037fecf927cb2fa3de60cae87fbd1859a377bb746a16f1bb52bad3b4a635",
+      "publicKeySpkiDerSha256": "3da2a19e202cd1db647ea699a765fb31f5319b622e1751a896fad8c8d399edcf",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "Leave unbound throughout Story 4.14",
+      "preflightStatus": "NotFound"
+    },
+    {
+      "name": "hexalith-staging-observer-s414-9be2494a32ab",
+      "username": "hexalith-staging-observer",
+      "requestJsonFile": "hexalith-staging-observer.kubernetes-csr.json",
+      "requestJsonSizeBytes": 841,
+      "requestJsonSha256": "90016db60d689d94ab0521bd3a9726b571b0113672127fbea78fbfc3df5bbe8f",
+      "requestPemFile": "hexalith-staging-observer.csr.pem",
+      "requestPemSha256": "9be2494a32ab863b2423247e4b92f75be0d7c8db37a659590c65359c907a10d8",
+      "publicKeySpkiDerSha256": "2e3a0c6ad09a543ed52160dd37a9fa0fe29d1f6c88ebdb1988ed05f8cc3a6311",
+      "custodian": "jpiquot@itaneo.com",
+      "roleBoundary": "No grant until separately authorized; independent foundation observer scope unchanged",
+      "preflightStatus": "NotFound"
+    }
+  ],
+  "clusterMutationsPerformed": false,
+  "priorExpiredAttempt": {
+    "decisionId": "s414-issuance-20261208t181203z",
+    "decisionSha256": "6e2104d27045b9862f6dc5a2f51e7957264dc3e6cf39eb5cab9a61009659f208",
+    "windowEndUtc": "2026-12-08T18:57:47Z",
+    "issuanceJournalPresent": false
+  }
+}

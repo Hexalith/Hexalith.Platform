@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "scope": "Calico scoped live read denials and authorization-only write review",
+  "startedAtUtc": "2026-12-09T05:41:33Z",
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "priorDecisionId": "s414-issuance-20261208t201910z",
+  "priorDecisionSha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb",
+  "priorReadbackSha256": "e10bef9194229d915ee887d55da9249889381add4b08ee09fcdfc362e37df901",
+  "calicoDependencyReceiptSha256": "0649e8f199717849d1e269b1c5b2b096689b51251ac4ee8828b57b53bcb79d8d",
+  "clusterMutationsPerformed": false,
+  "policyMutationRequestsSent": false,
+  "certificatesRetainedToCustody": false,
+  "stage1Released": false,
+  "storyCompleted": false,
+  "positiveControls": [
+    {
+      "at": "before",
+      "checks": [
+        {
+          "group": "projectcalico.org",
+          "resource": "networkpolicies",
+          "listStatus": 200,
+          "positiveListCount": 5,
+          "getStatus": 200,
+          "getAndListFoundExpectedUid": true
+        },
+        {
+          "group": "crd.projectcalico.org",
+          "resource": "networkpolicies",
+          "listStatus": 200,
+          "positiveListCount": 5,
+          "getStatus": 200,
+          "getAndListFoundExpectedUid": true
+        },
+        {
+          "group": "projectcalico.org",
+          "resource": "globalnetworkpolicies",
+          "listStatus": 200,
+          "positiveListCount": 0,
+          "getNotRun": "No GlobalNetworkPolicy exists on either API path"
+        },
+        {
+          "group": "crd.projectcalico.org",
+          "resource": "globalnetworkpolicies",
+          "listStatus": 200,
+          "positiveListCount": 0,
+          "getNotRun": "No GlobalNetworkPolicy exists on either API path"
+        }
+      ],
+      "authorizationReviews": [
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tiers",
+            "verb": "get",
+            "name": "calico-system"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "networkpolicies",
+            "verb": "create",
+            "namespace": "calico-system"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.networkpolicies",
+            "verb": "create",
+            "namespace": "calico-system",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "networkpolicies",
+            "verb": "update",
+            "namespace": "calico-system",
+            "name": "calico-system.apiserver-access"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.networkpolicies",
+            "verb": "update",
+            "namespace": "calico-system",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "networkpolicies",
+            "verb": "patch",
+            "namespace": "calico-system",
+            "name": "calico-system.apiserver-access"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.networkpolicies",
+            "verb": "patch",
+            "namespace": "calico-system",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "networkpolicies",
+            "verb": "delete",
+            "namespace": "calico-system",
+            "name": "calico-system.apiserver-access"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.networkpolicies",
+            "verb": "delete",
+            "namespace": "calico-system",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "networkpolicies",
+            "verb": "deletecollection",
+            "namespace": "calico-system"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.networkpolicies",
+            "verb": "deletecollection",
+            "namespace": "calico-system",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tiers",
+            "verb": "get",
+            "name": "calico-system"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "globalnetworkpolicies",
+            "verb": "create"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.globalnetworkpolicies",
+            "verb": "create",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "globalnetworkpolicies",
+            "verb": "update",
+            "name": "calico-system.s414-access-review"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.globalnetworkpolicies",
+            "verb": "update",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "globalnetworkpolicies",
+            "verb": "patch",
+            "name": "calico-system.s414-access-review"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.globalnetworkpolicies",
+            "verb": "patch",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "globalnetworkpolicies",
+            "verb": "delete",
+            "name": "calico-system.s414-access-review"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.globalnetworkpolicies",
+            "verb": "delete",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "crd.projectcalico.org",
+            "version": "v1",
+            "resource": "globalnetworkpolicies",
+            "verb": "deletecollection"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        },
+        {
+          "attributes": {
+            "group": "projectcalico.org",
+            "version": "v3",
+            "resource": "tier.globalnetworkpolicies",
+            "verb": "deletecollection",
+            "name": "calico-system.*"
+          },
+          "allowed": true,
+          "expectedAllowed": true
+        }
+      ]
+    }
+  ],
+  "stagingIdentities": [],
+  "initialCalicoPins": {
+    "apiServiceUid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+    "aggregateDeploymentUid": "bf124385-7679-4b10-ac81-879a9145031d",
+    "passthroughRoleUid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+    "passthroughBindingUid": "429b7700-c885-4847-84c5-ac25e5a99344"
+  },
+  "installedTiers": [
+    "adminnetworkpolicy",
+    "baselineadminnetworkpolicy",
+    "calico-system",
+    "default",
+    "kube-admin",
+    "kube-baseline"
+  ],
+  "controlPolicies": [
+    {
+      "resource": "networkpolicies",
+      "namespace": "calico-system",
+      "name": "calico-system.apiserver-access",
+      "tier": "calico-system",
+      "uidsByAPIGroup": {
+        "projectcalico.org": "02a00c3c-5899-45f6-8031-2cbf99ec80b6",
+        "crd.projectcalico.org": "4005303c-1a99-456f-808c-34fd9937016d"
+      },
+      "existingPolicy": true
+    },
+    {
+      "resource": "globalnetworkpolicies",
+      "namespace": "",
+      "name": null,
+      "tier": "calico-system",
+      "authorizationReviewName": "calico-system.s414-access-review",
+      "existingPolicy": false
+    }
+  ],
+  "outcome": "stopped",
+  "stoppedPhase": "staging identity: hexalith-staging-shared",
+  "reason": "unexpected HTTP status 404",
+  "observedAtUtc": "2026-12-09T05:41:34Z"
+}

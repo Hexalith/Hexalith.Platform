@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "scope": "Calico scoped live read denials and authorization-only write review",
+  "startedAtUtc": "2026-12-09T05:41:58Z",
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "priorDecisionId": "s414-issuance-20261208t201910z",
+  "priorDecisionSha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb",
+  "priorReadbackSha256": "e10bef9194229d915ee887d55da9249889381add4b08ee09fcdfc362e37df901",
+  "calicoDependencyReceiptSha256": "0649e8f199717849d1e269b1c5b2b096689b51251ac4ee8828b57b53bcb79d8d",
+  "clusterMutationsPerformed": false,
+  "policyMutationRequestsSent": false,
+  "certificatesRetainedToCustody": false,
+  "stage1Released": false,
+  "storyCompleted": false,
+  "positiveControls": [],
+  "stagingIdentities": [],
+  "initialCalicoPins": {
+    "apiServiceUid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+    "aggregateDeploymentUid": "bf124385-7679-4b10-ac81-879a9145031d",
+    "passthroughRoleUid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+    "passthroughBindingUid": "429b7700-c885-4847-84c5-ac25e5a99344"
+  },
+  "outcome": "blocked-confirmed-csr-unavailability",
+  "csrReadback": [
+    {
+      "name": "hexalith-staging-shared-s414-63ab493ed43d",
+      "priorUid": "714cca5b-d7fd-41f6-84b4-51db31a977c2",
+      "httpStatus": 404,
+      "issuerResponse": "NotFound",
+      "authorizedCustodyFilePresent": false
+    },
+    {
+      "name": "hexalith-staging-env-s414-d46ca2134f67",
+      "priorUid": "0fd711fd-36aa-4f5c-9619-787724ffb900",
+      "httpStatus": 404,
+      "issuerResponse": "NotFound",
+      "authorizedCustodyFilePresent": false
+    },
+    {
+      "name": "hexalith-staging-app-s414-7939037fecf9",
+      "priorUid": "6964a549-1169-400b-a5bc-fc73514458a4",
+      "httpStatus": 404,
+      "issuerResponse": "NotFound",
+      "authorizedCustodyFilePresent": false
+    },
+    {
+      "name": "hexalith-staging-observer-s414-9be2494a32ab",
+      "priorUid": "7f1c3412-0808-495d-9ab0-7e94cda67567",
+      "httpStatus": 404,
+      "issuerResponse": "NotFound",
+      "authorizedCustodyFilePresent": false
+    }
+  ],
+  "previousAccessAttempt": "s414-calico-access-20261209t054134z",
+  "observedAtUtc": "2026-12-09T05:42:00Z"
+}

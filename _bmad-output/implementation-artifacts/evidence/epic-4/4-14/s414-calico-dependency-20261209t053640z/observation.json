@@ -1,0 +1,722 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "scope": "Read-only Calico authorization-path and dependency metadata",
+  "startedAtUtc": "2026-12-09T05:36:39Z",
+  "observedAtUtc": "2026-12-09T05:36:40Z",
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "previousReadbackSha256": "e10bef9194229d915ee887d55da9249889381add4b08ee09fcdfc362e37df901",
+  "passthroughBinding": {
+    "name": "calico-tiered-policy-passthrough",
+    "namespace": null,
+    "uid": "429b7700-c885-4847-84c5-ac25e5a99344",
+    "resourceVersion": "54313608",
+    "fieldManagers": [
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "calico-tiered-policy-passthrough"
+    },
+    "subjects": [
+      {
+        "kind": "Group",
+        "name": "system:authenticated"
+      }
+    ]
+  },
+  "passthroughRole": {
+    "name": "calico-tiered-policy-passthrough",
+    "namespace": null,
+    "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+    "resourceVersion": "54313605",
+    "fieldManagers": [
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "rules": [
+      {
+        "verbs": [
+          "get",
+          "list",
+          "watch",
+          "create",
+          "update",
+          "patch",
+          "delete",
+          "deletecollection"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "networkpolicies",
+          "globalnetworkpolicies"
+        ]
+      }
+    ]
+  },
+  "aggregateAPIService": {
+    "name": "v3.projectcalico.org",
+    "namespace": null,
+    "uid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+    "resourceVersion": "54398790",
+    "fieldManagers": [
+      "kube-apiserver",
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "available": true,
+    "tlsVerificationConfigured": true,
+    "group": "projectcalico.org",
+    "version": "v3",
+    "service": {
+      "namespace": "calico-system",
+      "name": "calico-api",
+      "port": 443
+    }
+  },
+  "aggregateService": {
+    "name": "calico-api",
+    "namespace": "calico-system",
+    "uid": "4ce674de-2659-4f2f-8f46-64438499b481",
+    "resourceVersion": "54313632",
+    "fieldManagers": [
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "selector": {
+      "apiserver": "true"
+    }
+  },
+  "aggregateDeployment": {
+    "name": "calico-apiserver",
+    "namespace": "calico-system",
+    "uid": "bf124385-7679-4b10-ac81-879a9145031d",
+    "resourceVersion": "54399164",
+    "fieldManagers": [
+      "kube-controller-manager",
+      "kubectl-patch",
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "kind": "Deployment",
+    "serviceAccountName": "calico-apiserver",
+    "images": [
+      {
+        "name": "calico-apiserver",
+        "image": "docker.io/calico/apiserver@sha256:0d84946410fb6a1f6faa1b685be82023742d2d54349cd064d2f905124524742b"
+      }
+    ],
+    "ready": 2
+  },
+  "delegateBinding": {
+    "name": "calico-apiserver-delegate-auth",
+    "namespace": null,
+    "uid": "a1ea4ed4-85e9-4a7f-9bfa-c137bfa1a67a",
+    "resourceVersion": "54313594",
+    "fieldManagers": [
+      "operator"
+    ],
+    "owners": [
+      {
+        "kind": "APIServer",
+        "name": "default",
+        "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+      }
+    ],
+    "roleRef": {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "ClusterRole",
+      "name": "system:auth-delegator"
+    },
+    "subjects": [
+      {
+        "kind": "ServiceAccount",
+        "name": "calico-apiserver",
+        "namespace": "calico-system"
+      }
+    ]
+  },
+  "delegateAuthorizationReviewRules": [
+    {
+      "verbs": [
+        "create"
+      ],
+      "apiGroups": [
+        "authorization.k8s.io"
+      ],
+      "resources": [
+        "subjectaccessreviews"
+      ]
+    }
+  ],
+  "policyCRDs": {
+    "networkpolicies.projectcalico.org": null,
+    "networkpolicies.crd.projectcalico.org": {
+      "name": "networkpolicies.crd.projectcalico.org",
+      "namespace": null,
+      "uid": "d09cf384-61d5-44cc-8786-5066cc85c17b",
+      "resourceVersion": "54313326",
+      "fieldManagers": [
+        "helm",
+        "kube-apiserver",
+        "kubectl",
+        "operator"
+      ],
+      "owners": [],
+      "servedVersions": [
+        "v1"
+      ]
+    },
+    "globalnetworkpolicies.projectcalico.org": null,
+    "globalnetworkpolicies.crd.projectcalico.org": {
+      "name": "globalnetworkpolicies.crd.projectcalico.org",
+      "namespace": null,
+      "uid": "602ea19c-5a55-4a19-9d04-2150d0d5bfc3",
+      "resourceVersion": "54313309",
+      "fieldManagers": [
+        "helm",
+        "kube-apiserver",
+        "kubectl",
+        "operator"
+      ],
+      "owners": [],
+      "servedVersions": [
+        "v1"
+      ]
+    }
+  },
+  "operator": {
+    "workload": {
+      "name": "tigera-operator",
+      "namespace": "tigera-operator",
+      "uid": "fa8bd053-3aa7-4b02-8bea-bcc05c2c8b2f",
+      "resourceVersion": "54398619",
+      "fieldManagers": [
+        "helm",
+        "kube-controller-manager",
+        "kubectl-patch"
+      ],
+      "owners": [],
+      "kind": "Deployment",
+      "serviceAccountName": "tigera-operator",
+      "images": [
+        {
+          "name": "tigera-operator",
+          "image": "quay.io/tigera/operator@sha256:db77b1299670e4978451c175fdcfb8f1aa3059a6ec1d2f3e139f463bc0de0474"
+        }
+      ],
+      "ready": 1
+    },
+    "binding": {
+      "name": "tigera-operator",
+      "namespace": null,
+      "uid": "bbb5b617-1c7f-490a-9c58-bc0fa8602d68",
+      "resourceVersion": "506",
+      "fieldManagers": [
+        "helm"
+      ],
+      "owners": [],
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "tigera-operator"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "tigera-operator",
+          "namespace": "tigera-operator"
+        }
+      ]
+    },
+    "selectedPolicyRules": [
+      {
+        "verbs": [
+          "get",
+          "list",
+          "watch",
+          "create",
+          "update",
+          "patch",
+          "delete"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "networkpolicies",
+          "globalnetworkpolicies",
+          "networksets"
+        ]
+      },
+      {
+        "verbs": [
+          "list",
+          "watch",
+          "get",
+          "create",
+          "update",
+          "delete"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "tier.networkpolicies",
+          "tier.globalnetworkpolicies"
+        ],
+        "resourceNames": [
+          "calico-system.*"
+        ]
+      },
+      {
+        "verbs": [
+          "list",
+          "watch",
+          "get"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "tier.networkpolicies",
+          "tier.globalnetworkpolicies"
+        ]
+      },
+      {
+        "verbs": [
+          "get",
+          "delete",
+          "update"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "tiers"
+        ],
+        "resourceNames": [
+          "calico-system"
+        ]
+      },
+      {
+        "verbs": [
+          "get",
+          "create",
+          "list",
+          "watch"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "tiers"
+        ]
+      }
+    ]
+  },
+  "relatedCalicoWorkloads": {
+    "calico-node": {
+      "workload": {
+        "name": "calico-node",
+        "namespace": "calico-system",
+        "uid": "d07c4be0-ba5d-408c-8628-7b9ec39b8a22",
+        "resourceVersion": "54397131",
+        "fieldManagers": [
+          "kube-controller-manager",
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "kind": "DaemonSet",
+        "serviceAccountName": "calico-node",
+        "images": [
+          {
+            "name": "calico-node",
+            "image": "docker.io/calico/node@sha256:3487797085dbb163652640249d5e9e8d1fe85f3d87e53e839586741684a21da0"
+          }
+        ],
+        "ready": 1
+      },
+      "namedBinding": {
+        "name": "calico-node",
+        "namespace": null,
+        "uid": "abdd0f51-4f52-41d5-a9af-6da3442a41f6",
+        "resourceVersion": "54313655",
+        "fieldManagers": [
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "calico-node"
+        },
+        "subjects": [
+          {
+            "kind": "ServiceAccount",
+            "name": "calico-node",
+            "namespace": "calico-system"
+          }
+        ]
+      },
+      "selectedPolicyRules": [
+        {
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "bgpconfigurations",
+            "bgpfilters",
+            "bgpfilters",
+            "bgppeers",
+            "blockaffinities",
+            "clusterinformations",
+            "felixconfigurations",
+            "globalnetworkpolicies",
+            "globalnetworksets",
+            "hostendpoints",
+            "ipamblocks",
+            "ippools",
+            "ipreservations",
+            "networkpolicies",
+            "networksets",
+            "stagedglobalnetworkpolicies",
+            "stagedkubernetesnetworkpolicies",
+            "stagednetworkpolicies",
+            "tiers"
+          ]
+        },
+        {
+          "verbs": [
+            "create"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "tiers"
+          ]
+        }
+      ]
+    },
+    "calico-typha": {
+      "workload": {
+        "name": "calico-typha",
+        "namespace": "calico-system",
+        "uid": "f6d52d06-42ec-453f-88b7-c98ab53ca7e3",
+        "resourceVersion": "54398536",
+        "fieldManagers": [
+          "kube-controller-manager",
+          "kubectl-patch",
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "kind": "Deployment",
+        "serviceAccountName": "calico-typha",
+        "images": [
+          {
+            "name": "calico-typha",
+            "image": "docker.io/calico/typha@sha256:fd28a050bd9a3a597c2c510326b45e8c062de36b5ac911fa53e7d750df75170e"
+          }
+        ],
+        "ready": 1
+      },
+      "namedBinding": {
+        "name": "calico-typha",
+        "namespace": null,
+        "uid": "4672af2b-481f-4eeb-ab5b-7888edac4b94",
+        "resourceVersion": "54313631",
+        "fieldManagers": [
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "calico-typha"
+        },
+        "subjects": [
+          {
+            "kind": "ServiceAccount",
+            "name": "calico-typha",
+            "namespace": "calico-system"
+          }
+        ]
+      },
+      "selectedPolicyRules": [
+        {
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "bgpconfigurations",
+            "bgppeers",
+            "bgpfilters",
+            "blockaffinities",
+            "caliconodestatuses",
+            "clusterinformations",
+            "felixconfigurations",
+            "globalnetworkpolicies",
+            "stagedglobalnetworkpolicies",
+            "networkpolicies",
+            "stagedkubernetesnetworkpolicies",
+            "stagednetworkpolicies",
+            "globalnetworksets",
+            "hostendpoints",
+            "ipamblocks",
+            "ippools",
+            "ipreservations",
+            "networksets",
+            "tiers"
+          ]
+        },
+        {
+          "verbs": [
+            "create"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "tiers"
+          ]
+        }
+      ]
+    },
+    "calico-kube-controllers": {
+      "workload": {
+        "name": "calico-kube-controllers",
+        "namespace": "calico-system",
+        "uid": "7a0f1a11-5179-48e6-9008-6d585c63c50b",
+        "resourceVersion": "54399433",
+        "fieldManagers": [
+          "kube-controller-manager",
+          "kubectl-patch",
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "kind": "Deployment",
+        "serviceAccountName": "calico-kube-controllers",
+        "images": [
+          {
+            "name": "calico-kube-controllers",
+            "image": "docker.io/calico/kube-controllers@sha256:6f95752c620858ae76c48f0a078788b7481fe3ab5a8be5140836621beb9d8b06"
+          }
+        ],
+        "ready": 1
+      },
+      "namedBinding": {
+        "name": "calico-kube-controllers",
+        "namespace": null,
+        "uid": "984e4dde-83eb-443f-9c52-a5d2b79d4246",
+        "resourceVersion": "54313694",
+        "fieldManagers": [
+          "operator"
+        ],
+        "owners": [
+          {
+            "kind": "Installation",
+            "name": "default",
+            "uid": "aaeaed22-c115-4d18-a22e-fb5b570c8d2c"
+          }
+        ],
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "calico-kube-controllers"
+        },
+        "subjects": [
+          {
+            "kind": "ServiceAccount",
+            "name": "calico-kube-controllers",
+            "namespace": "calico-system"
+          }
+        ]
+      },
+      "selectedPolicyRules": [
+        {
+          "verbs": [
+            "create",
+            "update",
+            "patch",
+            "get",
+            "list",
+            "watch"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "tiers"
+          ]
+        },
+        {
+          "verbs": [
+            "get",
+            "list",
+            "watch",
+            "create",
+            "update",
+            "delete"
+          ],
+          "apiGroups": [
+            "projectcalico.org",
+            "crd.projectcalico.org"
+          ],
+          "resources": [
+            "networkpolicies",
+            "globalnetworkpolicies",
+            "stagednetworkpolicies",
+            "stagedglobalnetworkpolicies"
+          ]
+        }
+      ]
+    }
+  },
+  "kubernetesGarbageCollector": {
+    "tierGetterBinding": {
+      "name": "calico-tier-getter",
+      "namespace": null,
+      "uid": "577cd022-1524-4b59-9bfb-5bff36b57a46",
+      "resourceVersion": "54313591",
+      "fieldManagers": [
+        "operator"
+      ],
+      "owners": [
+        {
+          "kind": "APIServer",
+          "name": "default",
+          "uid": "e2848891-d2d6-4615-9a93-5012fed9924c"
+        }
+      ],
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "calico-tier-getter"
+      },
+      "subjects": [
+        {
+          "kind": "User",
+          "name": "system:kube-controller-manager"
+        }
+      ]
+    },
+    "tierGetterRules": [
+      {
+        "verbs": [
+          "get"
+        ],
+        "apiGroups": [
+          "projectcalico.org"
+        ],
+        "resources": [
+          "tiers"
+        ]
+      }
+    ],
+    "controllerRoleRules": [
+      {
+        "verbs": [
+          "delete",
+          "get",
+          "list",
+          "patch",
+          "update",
+          "watch"
+        ],
+        "apiGroups": [
+          "*"
+        ],
+        "resources": [
+          "*"
+        ]
+      }
+    ]
+  },
+  "clusterMutationsPerformed": false,
+  "stagingCredentialRequestsMade": false,
+  "effectivePolicyAccessTested": false,
+  "runtimeConsumerExhaustivenessProven": false,
+  "stage1Released": false,
+  "storyCompleted": false
+}

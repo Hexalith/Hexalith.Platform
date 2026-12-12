@@ -3,7 +3,7 @@ title: 'Story 4.28 Administrator approval packet'
 type: feature
 ticket: 28
 created: '2026-12-04'
-status: built
+status: done
 baseline_revision: '732814dfb4468b0ccd4b9e45fcb9cd14612a301e'
 route: full
 route_source: auto

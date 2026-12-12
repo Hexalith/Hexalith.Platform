@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "scope": "Separate read-only CSR and inherited RBAC diagnostic",
+  "outcome": "existing-issuance-confirmed-rbac-mismatch-reproduced",
+  "startedAtUtc": "2026-12-08T20:31:31Z",
+  "observedAtUtc": "2026-12-08T20:31:33Z",
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "administratorCredentialId": "X509SHA256=c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+  "priorDecisionId": "s414-issuance-20261208t201910z",
+  "priorDecisionSha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb",
+  "priorIssuanceReceiptSha256": "e9037240fd11554fa6afc5f5a8ae9ea2bb2b81b2a73289bedb80eda504a46d44",
+  "existingCsrs": [
+    {
+      "name": "hexalith-staging-shared-s414-63ab493ed43d",
+      "uid": "714cca5b-d7fd-41f6-84b4-51db31a977c2",
+      "resourceVersion": "56997472",
+      "approved": true,
+      "username": "hexalith-staging-shared",
+      "effectiveGroupsFromPriorSelfSubjectReview": [
+        "system:authenticated"
+      ],
+      "issuer": "CN=kubernetes",
+      "subject": "CN=hexalith-staging-shared",
+      "notBeforeUtc": "2026-12-08T20:21:46Z",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "validitySeconds": 31536000,
+      "certificateDerSha256": "68d2e9603f21a0ff16a4e17ac235a00381ab4013f9f425d1b3fea78f6ba94609"
+    },
+    {
+      "name": "hexalith-staging-env-s414-d46ca2134f67",
+      "uid": "0fd711fd-36aa-4f5c-9619-787724ffb900",
+      "resourceVersion": "56997474",
+      "approved": true,
+      "username": "hexalith-staging-env",
+      "effectiveGroupsFromPriorSelfSubjectReview": [
+        "system:authenticated"
+      ],
+      "issuer": "CN=kubernetes",
+      "subject": "CN=hexalith-staging-env",
+      "notBeforeUtc": "2026-12-08T20:21:46Z",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "validitySeconds": 31536000,
+      "certificateDerSha256": "bf5876211c5c2fb24401f4925593742bd8c26fbc327081a14028c95a7d6cfc65"
+    },
+    {
+      "name": "hexalith-staging-app-s414-7939037fecf9",
+      "uid": "6964a549-1169-400b-a5bc-fc73514458a4",
+      "resourceVersion": "56997477",
+      "approved": true,
+      "username": "hexalith-staging-app",
+      "effectiveGroupsFromPriorSelfSubjectReview": [
+        "system:authenticated"
+      ],
+      "issuer": "CN=kubernetes",
+      "subject": "CN=hexalith-staging-app",
+      "notBeforeUtc": "2026-12-08T20:21:46Z",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "validitySeconds": 31536000,
+      "certificateDerSha256": "c3d079f5b330c0395679695091c1994a9e5074dd9a746f32e0e1a0925fefb79d"
+    },
+    {
+      "name": "hexalith-staging-observer-s414-9be2494a32ab",
+      "uid": "7f1c3412-0808-495d-9ab0-7e94cda67567",
+      "resourceVersion": "56997479",
+      "approved": true,
+      "username": "hexalith-staging-observer",
+      "effectiveGroupsFromPriorSelfSubjectReview": [
+        "system:authenticated"
+      ],
+      "issuer": "CN=kubernetes",
+      "subject": "CN=hexalith-staging-observer",
+      "notBeforeUtc": "2026-12-08T20:21:46Z",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "validitySeconds": 31536000,
+      "certificateDerSha256": "4cf18f19216133318a2dc3bd7c555510d5018a084871b8c266ad64e63e39bcfc"
+    }
+  ],
+  "rbacListResourceVersions": {
+    "clusterrolebindings": {
+      "resourceVersion": "56998965"
+    },
+    "rolebindings": {
+      "resourceVersion": "56998965"
+    }
+  },
+  "matchingBindings": [
+    {
+      "kind": "ClusterRoleBinding",
+      "name": "calico-tiered-policy-passthrough",
+      "namespace": null,
+      "uid": "429b7700-c885-4847-84c5-ac25e5a99344",
+      "resourceVersion": "54313608",
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "calico-tiered-policy-passthrough"
+      },
+      "matchedSubjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated"
+        }
+      ],
+      "matchedIdentityScope": "all four staging usernames",
+      "referencedRole": {
+        "kind": "ClusterRole",
+        "name": "calico-tiered-policy-passthrough",
+        "namespace": null,
+        "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+        "resourceVersion": "54313605",
+        "rules": [
+          {
+            "verbs": [
+              "get",
+              "list",
+              "watch",
+              "create",
+              "update",
+              "patch",
+              "delete",
+              "deletecollection"
+            ],
+            "apiGroups": [
+              "projectcalico.org"
+            ],
+            "resources": [
+              "networkpolicies",
+              "globalnetworkpolicies"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "ClusterRoleBinding",
+      "name": "system:basic-user",
+      "namespace": null,
+      "uid": "49ef0e17-85c6-42d7-a8ec-848b017561e2",
+      "resourceVersion": "142",
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "system:basic-user"
+      },
+      "matchedSubjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated"
+        }
+      ]
+    },
+    {
+      "kind": "ClusterRoleBinding",
+      "name": "system:discovery",
+      "namespace": null,
+      "uid": "1dcea982-b013-40fd-ae3e-5b731e19070c",
+      "resourceVersion": "141",
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "system:discovery"
+      },
+      "matchedSubjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated"
+        }
+      ]
+    },
+    {
+      "kind": "ClusterRoleBinding",
+      "name": "system:public-info-viewer",
+      "namespace": null,
+      "uid": "8aa46554-d6fa-43ca-877a-7587fe2dd7d3",
+      "resourceVersion": "143",
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "system:public-info-viewer"
+      },
+      "matchedSubjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated"
+        }
+      ]
+    }
+  ],
+  "unexpectedBindings": [
+    {
+      "kind": "ClusterRoleBinding",
+      "name": "calico-tiered-policy-passthrough",
+      "namespace": null,
+      "uid": "429b7700-c885-4847-84c5-ac25e5a99344",
+      "resourceVersion": "54313608",
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "calico-tiered-policy-passthrough"
+      },
+      "matchedSubjects": [
+        {
+          "kind": "Group",
+          "name": "system:authenticated"
+        }
+      ],
+      "matchedIdentityScope": "all four staging usernames",
+      "referencedRole": {
+        "kind": "ClusterRole",
+        "name": "calico-tiered-policy-passthrough",
+        "namespace": null,
+        "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+        "resourceVersion": "54313605",
+        "rules": [
+          {
+            "verbs": [
+              "get",
+              "list",
+              "watch",
+              "create",
+              "update",
+              "patch",
+              "delete",
+              "deletecollection"
+            ],
+            "apiGroups": [
+              "projectcalico.org"
+            ],
+            "resources": [
+              "networkpolicies",
+              "globalnetworkpolicies"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clusterMutationsPerformed": false,
+  "certificatesSavedToCustody": false,
+  "storyCompleted": false,
+  "stage1Released": false
+}

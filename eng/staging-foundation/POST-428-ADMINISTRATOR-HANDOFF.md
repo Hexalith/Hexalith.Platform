@@ -1,10 +1,11 @@
-# Story 4.14 post-4.28 Administrator handoff — 2026-12-08
+# Story 4.14 post-4.28 Administrator handoff
 
-**Five predecessors accepted. Live foundation held.** This is an unsigned
-preparation handoff, not an execution or acceptance decision. The first
-cluster change packet is for the four `access-bootstrap` RBAC objects only.
-The authorized read-only `node1` storage inventory is complete. There was no
-Kubernetes API contact, server dry-run, credential issuance, signing or mutation.
+**December 12 replan from the December 8–9 evidence. Stage 1 remains held.**
+All five story predecessors have been accepted. The next Administrator
+decision concerns the disposition of the four issued staging certificates and
+the scope of a read-only Calico access review. Stage 1 is still the first
+foundation apply packet and covers only four `access-bootstrap` RBAC objects.
+This handoff is unsigned.
 
 ## What changed
 
@@ -48,7 +49,8 @@ matching `fstab` entry or configured staging cryptsetup unit. No explicit
 staging mount dependency appeared on kubelet. This does not rule out an
 operator-run recovery procedure or nonstandard guard. The documented
 certificate directory was absent on both the operator workspace and
-`node1`, so issuance of the four remaining role certificates is unverified.
+`node1` during that inventory. The later issuer readbacks supersede that
+inventory for certificate issuance and custody.
 
 The [isolated storage rehearsal](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/isolated-storage-fence-20261208/summary.md)
 demonstrated an immutable empty fallback directory. In the disposable
@@ -77,7 +79,7 @@ Administrator record.
 | `storage.compatibilityEvidence` | The candidate's zero-grace spelling is corrected and its annotation is verified offline. Confirm the actual OpenEBS LocalPV and binder identities and compatibility with the current Kubernetes/CEL stack. Demonstrate the proposed class's annotation-based BasePath and quota, `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind and PVC/PV linkage. The upgrade storage tests used the existing classes, not the staging class. Repeat the applicable checks against actual staging during foundation verification. |
 | `storage.custodyEvidence` | Qualify the proposed dedicated off-host recovery principal and its separate authentication. Bind the device, off-host store, protected key/policy ID, retention and audit settings, exact backup version, expected integrity baseline and fenced restore result. Show that routine Administrator, node and deploy credentials cannot recover or alter the material, key, policy, retention or audit trail. Use a pre-apply rehearsal with the original node and ordinary Administrator credential unavailable, then retain a separate authenticated recovery receipt for the actual staging volume after apply. Rancher and Story 4.0 recovery receipts do not substitute. |
 | `priority.productionEvidence` | Attest the distinct `hexalith-production` reservation at `1000` and qualify priority admission/defaulting for staging `-1000` with preemption `Never`, including controller-created Pods and omission, default and system-priority denials. Do not substitute a Kubernetes system class. |
-| `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. Reconfirm the reconciled native Administrator against the intended cluster and current credential. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Qualify the proposed separate shared, environment, future application and observer identities. The future application role remains unbound. |
+| `identities.qualificationEvidence` | Record the five exact role principal names, each public credential fingerprint, effective groups, inherited grants and allowed/denied access. Reconfirm the reconciled native Administrator against the intended cluster and current credential. Do not reuse the historical `jpiquot` inventory credential or Rancher proxy authority. Resolve the issued credentials' disposition and qualify effective Calico access for the separate shared, environment, future application and observer identities. The future application role remains unbound. See the [credential decision](#next-administrator-decision). |
 | `network.qualificationEvidence` | Qualify Calico on the matching datapath for restricted staging workloads. The five-phase check needs healthy unchanged peers, positive controls before, between and after independent ingress and egress denials, exact policy and Pod identities, separately approved policy writers and active measurement, and read-only observer readback. Obtain pre-apply rehearsal evidence without claiming actual staging proof. Confirm cluster image pull/mirror, clock, non-root scratch and deadlines during runtime verification. The pinned BusyBox image already passed the local command check. |
 | `network.dns.peers`, `network.dns.qualificationEvidence` | Confirm the actual resolver address and packet path from restricted Pods. `169.254.25.10` is a dated observation. Determine whether NodeLocal/host networking or translation is involved, select an exact namespace+Pod selector or per-resolver `/32` or `/128` peer as applicable, and qualify TCP and UDP 53 through default deny. Neither a historic CoreDNS selector nor a guessed host CIDR proves the actual path. |
 | `capacity.compositionEvidence` | Provide post-runner-relocation, post-Rancher placement/allocatable measurements and a reservation calculation after production and system allocations and eviction headroom. Qualify the selected `16` CPU, `32Gi` memory, `64Gi` ephemeral and `110Gi` usable storage. The pre-relocation inventory and advertised node allocatable do not establish reserved staging headroom. |
@@ -162,14 +164,9 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Confirm which role credentials already exist.** For the four proposed
-   non-Administrator usernames above, identify the custodian and return each
-   issued certificate's public fingerprint and subject, or confirm it was
-   never issued. A missing directory cannot establish non-issuance. Scope
-   any needed issuance separately, followed by native readback of current
-   effective groups and grants, including inherited privileges and the
-   absence of an application binding. Keep private keys, kubeconfigs and
-   passphrases outside the record.
+1. **Decide credential disposition and Calico review scope.** The four issued
+   certificates never reached authorized custody. Follow the
+   [next Administrator decision](#next-administrator-decision).
 2. **Qualify reboot and off-host recovery behavior.** The encrypted volume
    already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
    to create or open it now. Identify any existing reopen procedure. Use
@@ -190,3 +187,82 @@ Collect the short-lived Kubernetes target receipt last, after the remaining
 qualifications and rehearsals. Render offline and bring back the exact,
 still-unsigned Stage 1 decision for review. Until then there are no Stage 1
 manifest bytes or plan digest to sign.
+
+## Next Administrator decision
+
+### Evidence at the hold
+
+- **December 8, 20:26 UTC.** The one-attempt [signed issuance decision][decision]
+  covered the four exact native client CSRs. The [issuance receipt][issuance]
+  records four approved CSRs, certificate fingerprints and authenticated native
+  usernames, each with `system:authenticated`. The run stopped before saving
+  any certificate to authorized external custody. The
+  [issuance readback][issuance-readback] confirmed all four issued results and
+  the inherited `calico-tiered-policy-passthrough` binding. The signing
+  window expired at 21:07:26 UTC on December 8. The
+  [handoff bytes bound to that decision][historical-handoff] are archived with
+  the signed record.
+- **December 9, 05:36–05:42 UTC.** The [dependency readback][dependency]
+  identified the operator-managed binding for `system:authenticated`, which
+  grants policy read and write verbs on namespaced and global policies through
+  the aggregated Calico API. Effective access for the staging identities
+  remains unresolved. The [partial access review][partial-review] recorded
+  Administrator controls on the aggregated and direct CRD paths, including
+  an empty global-policy inventory. It reached no staging-identity tests and
+  sent no policy mutation requests. The [latest readback][latest] found all
+  four exact CSR names returned `404 NotFound` and all four authorized
+  certificate files were absent. This establishes unavailability at that
+  readback. The cause of CSR disappearance, certificate revocation status
+  and effective staging access remain open.
+
+| Native username | Reviewed role boundary |
+| --- | --- |
+| `hexalith-staging-shared` | Shared-infrastructure grant only through Stage 1. Keep fenced until separately authorized admission verification. |
+| `hexalith-staging-env` | Environment-layer binding after shared foundation creation. |
+| `hexalith-staging-app` | Unbound throughout Story 4.14. |
+| `hexalith-staging-observer` | Separate read-only verification. Stage 1 covers only its reviewed cluster grant. Namespaced grants are a later stage. |
+
+### Scope for review
+
+The Administrator can keep the hold in place or authorize one bounded,
+read-only evidence review. Record the disposition of each prior certificate
+fingerprint and associated key, the named custodian and any unresolved exposure
+before deciding whether to reuse or replace key material in a later request.
+Bind any live review to the current native target and Administrator, an exact
+scope, an expiry and a sanitized evidence return. Keep certificates, keys and
+kubeconfig material in external custody.
+
+The review should establish what can still be evidenced about the prior
+issuance and the effective Calico authorization boundary. Require healthy
+Administrator controls, checks of the aggregated `projectcalico.org/v3` and
+direct `crd.projectcalico.org/v1` paths for namespaced and global policies,
+and a finding for each of the four staging principals. Distinguish
+Administrator authorization-review results from authenticated staging
+readbacks. Record unsupported controls or unavailable credentials as
+inconclusive. Stop with the hold in place on unexpected access, missing
+controls, target drift or expiry. The proposed review permits only readback
+and authorization-only checks. It excludes CSR creation, approval and cleanup,
+policy writes, RBAC changes and deployment.
+
+If readback is inconclusive, bring the missing proof back for a separate
+decision. Any proposed change to the shared Calico grant needs its own
+Administrator decision, including operator reconciliation, dependent
+controllers, matching isolated proof and preservation of existing policy
+enforcement. Any replacement issuance needs a fresh signed, single-attempt
+decision after reviewing the prior credential disposition and Calico findings.
+Bind exact requests, custody, actor and target, validity, a finite UTC window
+and stop conditions. Qualify actual native credentials and effective grants
+before populating `identities.qualificationEvidence`.
+
+Stage 1 stays held while that field or any other candidate gate is open. Its
+later decision still requires the complete render and fresh target, recovery
+and observer evidence specified above. The limited provider milestone and
+subsequent staging work wait on their own gates.
+
+[decision]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json
+[issuance]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/issuance-receipt.jsonl
+[historical-handoff]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/reviewed-handoff.md
+[issuance-readback]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-readback-20261208t203133z/observation.json
+[dependency]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-dependency-20261209t053640z/observation.json
+[partial-review]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054134z/observation.json
+[latest]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-calico-access-20261209t054200z/observation.json
