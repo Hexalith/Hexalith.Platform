@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "scope": "Calico scoped live read denials and authorization-only write review",
+  "startedAtUtc": "2026-12-09T05:40:45Z",
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "priorDecisionId": "s414-issuance-20261208t201910z",
+  "priorDecisionSha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb",
+  "priorReadbackSha256": "e10bef9194229d915ee887d55da9249889381add4b08ee09fcdfc362e37df901",
+  "calicoDependencyReceiptSha256": "0649e8f199717849d1e269b1c5b2b096689b51251ac4ee8828b57b53bcb79d8d",
+  "clusterMutationsPerformed": false,
+  "policyMutationRequestsSent": false,
+  "certificatesRetainedToCustody": false,
+  "stage1Released": false,
+  "storyCompleted": false,
+  "positiveControls": [],
+  "stagingIdentities": [],
+  "initialCalicoPins": {
+    "apiServiceUid": "c66946af-7ccd-4604-a8c5-eaea55c03db5",
+    "aggregateDeploymentUid": "bf124385-7679-4b10-ac81-879a9145031d",
+    "passthroughRoleUid": "f2db510d-9281-4f41-bf41-a0e9431fd7da",
+    "passthroughBindingUid": "429b7700-c885-4847-84c5-ac25e5a99344"
+  },
+  "installedTiers": [
+    "adminnetworkpolicy",
+    "baselineadminnetworkpolicy",
+    "calico-system",
+    "default",
+    "kube-admin",
+    "kube-baseline"
+  ],
+  "outcome": "stopped",
+  "stoppedPhase": "choose existing policy controls",
+  "reason": "known namespaced policy is not shared across both API paths",
+  "observedAtUtc": "2026-12-09T05:40:45Z"
+}
