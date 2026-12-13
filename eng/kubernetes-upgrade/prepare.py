@@ -60,9 +60,12 @@ OPERATIONAL_FILES = (
     "external-etcd-isolated-restore.json",
     "node-recovery-bundle.json",
     "api-addon-compatibility.json",
-    "dynamic-storage-proof.json",
+)
+STORAGE_PHASES = ("before-hop", "after-hop-before-uncordon")
+SHARED_LEGACY_EVIDENCE_FILES = (
     "pre-upgrade-health.json",
     "post-upgrade-health.json",
+    "dynamic-storage-proof.json",
 )
 COMPATIBILITY_COMPONENTS = (
     "Calico/CNI", "CoreDNS", "kube-proxy", "OpenEBS/CSI/storage",
@@ -104,6 +107,18 @@ def sha256(path):
 
 def archive_member_name(path):
     return "project/" + Path(path).as_posix()
+
+
+def hop_evidence_paths(hop):
+    suffix = f"{hop['from']}-to-{hop['to']}"
+    return {
+        "gate": f"hop-gate-{suffix}.json",
+        "outcome": f"minor-hop-{suffix}.json",
+        "preUpgradeHealth": f"pre-upgrade-health-{suffix}.json",
+        "postUpgradeHealth": f"post-upgrade-health-{suffix}.json",
+        "preHopStorage": f"dynamic-storage-proof-{suffix}-before-hop.json",
+        "postHopStorage": f"dynamic-storage-proof-{suffix}-after-hop-before-uncordon.json",
+    }
 
 
 def read_source_bytes(path, *, owner_only=False):
@@ -390,6 +405,173 @@ def _verify_lineage_archive_bindings(target_lineage, procedure_lineage, members)
         )
 
 
+def _verify_per_hop_evidence_bindings(attempt_id, intended_hops, file_bytes, gates):
+    """Audit that every hop binds distinct per-hop health and per-phase storage files."""
+    for legacy in SHARED_LEGACY_EVIDENCE_FILES:
+        if legacy in file_bytes:
+            raise ValueError(f"Legacy shared evidence filename is forbidden: {legacy}")
+
+    expected_outcomes = {}
+    expected_pre_health = {}
+    expected_post_health = {}
+    expected_storage = {}
+    seen_paths = set()
+    hop_paths_map = {}
+
+    for hop in intended_hops:
+        from_minor = hop.get("from")
+        to_minor = hop.get("to")
+        if (
+            not isinstance(from_minor, str)
+            or not isinstance(to_minor, str)
+            or re.fullmatch(r"[0-9]+\.[0-9]+", from_minor) is None
+            or re.fullmatch(r"[0-9]+\.[0-9]+", to_minor) is None
+            or from_minor == to_minor
+        ):
+            raise ValueError("Invalid hop minor pair in attempt.json intendedMinorHops")
+        if "candidateTargetPatch" in hop:
+            if not isinstance(hop["candidateTargetPatch"], str) or not hop["candidateTargetPatch"]:
+                raise ValueError("Invalid candidateTargetPatch in attempt.json intendedMinorHops")
+        elif not isinstance(hop.get("targetPatch"), str) or not hop["targetPatch"]:
+            raise ValueError("Invalid targetPatch in attempt.json intendedMinorHops")
+
+        paths = hop_evidence_paths(hop)
+        suffix = f"{from_minor}-to-{to_minor}"
+        hop_paths_map[suffix] = paths
+        for key, filename in paths.items():
+            if filename in SHARED_LEGACY_EVIDENCE_FILES:
+                raise ValueError(f"Per-hop path {key} must not use legacy shared filename: {filename}")
+            if filename in seen_paths:
+                raise ValueError(f"Duplicate per-hop evidence path across hops or phases: {filename}")
+            seen_paths.add(filename)
+
+        expected_outcomes[paths["outcome"]] = (hop, paths)
+        expected_pre_health[paths["preUpgradeHealth"]] = (hop, paths)
+        expected_post_health[paths["postUpgradeHealth"]] = (hop, paths)
+        expected_storage[paths["preHopStorage"]] = (hop, "before-hop")
+        expected_storage[paths["postHopStorage"]] = (hop, "after-hop-before-uncordon")
+
+    for prefix, label, expected_set in (
+        ("minor-hop", "minor-hop", set(expected_outcomes)),
+        ("pre-upgrade-health", "pre-upgrade-health", set(expected_pre_health)),
+        ("post-upgrade-health", "post-upgrade-health", set(expected_post_health)),
+        ("dynamic-storage-proof", "dynamic-storage-proof", set(expected_storage)),
+    ):
+        observed = {name for name in file_bytes if name.startswith(prefix) and name.endswith(".json")}
+        if observed != expected_set:
+            raise ValueError(f"{label} file set disagrees with attempt.json intendedMinorHops")
+
+    for hop in intended_hops:
+        paths = hop_evidence_paths(hop)
+        from_minor = hop["from"]
+        to_minor = hop["to"]
+        expected_target_fields = unapproved_target_fields(hop)
+
+        gate_name = paths["gate"]
+        gate = gates[gate_name]
+        if gate.get("fromMinor") != from_minor or gate.get("toMinor") != to_minor:
+            raise ValueError(f"{gate_name} fromMinor/toMinor disagrees with attempt.json")
+        pre_health_binding = gate.get("preUpgradeHealth")
+        if not isinstance(pre_health_binding, dict) or pre_health_binding.get("record") != paths["preUpgradeHealth"]:
+            raise ValueError(f"{gate_name} preUpgradeHealth must bind {paths['preUpgradeHealth']}")
+        pre_storage_binding = gate.get("preHopStorage")
+        if (
+            not isinstance(pre_storage_binding, dict)
+            or pre_storage_binding.get("record") != paths["preHopStorage"]
+            or pre_storage_binding.get("fromMinor") != from_minor
+            or pre_storage_binding.get("toMinor") != to_minor
+            or pre_storage_binding.get("phase") != "before-hop"
+        ):
+            raise ValueError(f"{gate_name} preHopStorage must bind {paths['preHopStorage']} (before-hop)")
+
+        outcome_name = paths["outcome"]
+        outcome = _strict_json_object(file_bytes[outcome_name])
+        if outcome.get("attemptId") != attempt_id:
+            raise ValueError(f"{outcome_name} attemptId disagrees with attempt.json")
+        if outcome.get("fromMinor") != from_minor or outcome.get("toMinor") != to_minor:
+            raise ValueError(f"{outcome_name} fromMinor/toMinor disagrees with attempt.json")
+        if outcome.get("approvedGateRecord") != gate_name:
+            raise ValueError(f"{outcome_name} approvedGateRecord must bind {gate_name}")
+        postflight = outcome.get("postflightEvidenceHashes")
+        expected_postflight_keys = {paths["postUpgradeHealth"], paths["postHopStorage"]}
+        if not isinstance(postflight, dict) or set(postflight) != expected_postflight_keys:
+            raise ValueError(
+                f"{outcome_name} postflightEvidenceHashes must bind {sorted(expected_postflight_keys)}"
+            )
+        post_storage_binding = outcome.get("postHopStorage")
+        if (
+            not isinstance(post_storage_binding, dict)
+            or post_storage_binding.get("record") != paths["postHopStorage"]
+            or post_storage_binding.get("fromMinor") != from_minor
+            or post_storage_binding.get("toMinor") != to_minor
+            or post_storage_binding.get("phase") != "after-hop-before-uncordon"
+        ):
+            raise ValueError(
+                f"{outcome_name} postHopStorage must bind {paths['postHopStorage']} (after-hop-before-uncordon)"
+            )
+
+        for record_key, expected_phase in (
+            ("preUpgradeHealth", "pre-upgrade"),
+            ("postUpgradeHealth", "post-upgrade"),
+        ):
+            record_name = paths[record_key]
+            record = _strict_json_object(file_bytes[record_name])
+            if record.get("attemptId") != attempt_id:
+                raise ValueError(f"{record_name} attemptId disagrees with attempt.json")
+            if record.get("fromMinor") != from_minor or record.get("toMinor") != to_minor:
+                raise ValueError(f"{record_name} fromMinor/toMinor disagrees with filename")
+            if record.get("phase") != expected_phase:
+                raise ValueError(f"{record_name} phase must be {expected_phase}")
+            req = record.get("collectionRequirements")
+            if not isinstance(req, dict) or req.get("phase") != expected_phase:
+                raise ValueError(f"{record_name} collectionRequirements phase disagrees with filename")
+            per_hop = req.get("perHopEvidence")
+            if not isinstance(per_hop, list) or len(per_hop) != 1 or not isinstance(per_hop[0], dict):
+                raise ValueError(f"{record_name} collectionRequirements perHopEvidence must scope only this hop")
+            entry = per_hop[0]
+            if entry.get("fromMinor") != from_minor or entry.get("toMinor") != to_minor:
+                raise ValueError(f"{record_name} collectionRequirements hop disagrees with filename")
+            for field, expected_value in expected_target_fields.items():
+                if entry.get(field) != expected_value:
+                    raise ValueError(f"{record_name} collectionRequirements {field} disagrees with attempt.json")
+
+        for record_key, expected_phase in (
+            ("preHopStorage", "before-hop"),
+            ("postHopStorage", "after-hop-before-uncordon"),
+        ):
+            record_name = paths[record_key]
+            record = _strict_json_object(file_bytes[record_name])
+            if record.get("attemptId") != attempt_id:
+                raise ValueError(f"{record_name} attemptId disagrees with attempt.json")
+            if record.get("fromMinor") != from_minor or record.get("toMinor") != to_minor:
+                raise ValueError(f"{record_name} fromMinor/toMinor disagrees with filename")
+            if record.get("phase") != expected_phase:
+                raise ValueError(f"{record_name} phase must be {expected_phase}")
+            req = record.get("collectionRequirements")
+            if not isinstance(req, dict) or req.get("phase") != expected_phase:
+                raise ValueError(f"{record_name} collectionRequirements phase disagrees with filename")
+            per_hop = req.get("perHopEvidence")
+            if not isinstance(per_hop, list) or len(per_hop) != 1 or not isinstance(per_hop[0], dict):
+                raise ValueError(f"{record_name} collectionRequirements perHopEvidence must scope only this hop")
+            entry = per_hop[0]
+            if entry.get("fromMinor") != from_minor or entry.get("toMinor") != to_minor:
+                raise ValueError(f"{record_name} collectionRequirements hop disagrees with filename")
+            for field, expected_value in expected_target_fields.items():
+                if entry.get(field) != expected_value:
+                    raise ValueError(f"{record_name} collectionRequirements {field} disagrees with attempt.json")
+            phases = entry.get("phases")
+            if (
+                not isinstance(phases, dict)
+                or set(phases) != {expected_phase}
+                or not isinstance(phases[expected_phase], dict)
+            ):
+                raise ValueError(
+                    f"{record_name} collectionRequirements phases must scope only {expected_phase}"
+                )
+
+    return hop_paths_map
+
+
 def verify_source_archive(directory):
     """Read-only audit check for an immutable preparation source archive and its bindings."""
     directory = Path(directory)
@@ -480,9 +662,10 @@ def verify_source_archive(directory):
                 raise ValueError(f"Invalid selectionField in attempt.json intendedMinorHops for {gate_name}")
             expected_target_lineage["selectionField"] = hop["selectionField"]
         expected_gates[gate_name] = expected_target_lineage
-    observed_gates = {name for name in file_bytes if name.startswith("hop-gate-") and name.endswith(".json")}
+    observed_gates = {name for name in file_bytes if name.startswith("hop-gate") and name.endswith(".json")}
     if observed_gates != set(expected_gates):
         raise ValueError("hop-gate file set disagrees with attempt.json intendedMinorHops")
+    parsed_gates = {}
     for gate_name, expected_target_lineage in sorted(expected_gates.items()):
         gate = _strict_json_object(file_bytes[gate_name])
         if gate.get("attemptId") != attempt_id:
@@ -500,6 +683,11 @@ def verify_source_archive(directory):
             raise ValueError(f"{gate_name} targetLineage disagrees with attempt.json")
         if gate.get("procedureLineage") != attempt.get("procedureLineage"):
             raise ValueError(f"{gate_name} procedureLineage disagrees with attempt.json")
+        parsed_gates[gate_name] = gate
+
+    per_hop_evidence_paths = _verify_per_hop_evidence_bindings(
+        attempt_id, intended_hops, file_bytes, parsed_gates,
+    )
 
     try:
         sums_lines = file_bytes["SHA256SUMS"].decode("utf-8").splitlines()
@@ -529,6 +717,7 @@ def verify_source_archive(directory):
         "sourceArchiveSha256": archive_sha256,
         "memberCount": len(members),
         "verifiedFiles": sorted(sums),
+        "perHopEvidencePaths": per_hop_evidence_paths,
     }
 
 
@@ -538,7 +727,7 @@ def unapproved_target_fields(hop):
     return {"datedSelectedTargetPatch": hop["targetPatch"]}
 
 
-def collection_requirements(name, hops):
+def collection_requirements(name, hops, *, phase=None):
     """Make missing collection scope reviewable without inventing observations."""
     per_hop = [{"fromMinor": hop["from"], "toMinor": hop["to"],
                 **unapproved_target_fields(hop), "acceptedTargetPatch": None,
@@ -603,8 +792,9 @@ def collection_requirements(name, hops):
                 ], "componentResults": {component: {"installedVersion": None, "qualifiedOwner": None,
                     "primarySourceEvidenceSha256": None, "targetRuntimeEvidenceSha256": None,
                     "verificationResult": "not-run"} for component in COMPATIBILITY_COMPONENTS}}
-    if name in ("pre-upgrade-health.json", "post-upgrade-health.json"):
-        return {**common, "workloads": {workload: {**requirements,
+    if name in ("pre-upgrade-health", "post-upgrade-health"):
+        health_phase = name.removesuffix("-health")
+        return {**common, "phase": health_phase, "workloads": {workload: {**requirements,
                     "ownerApprovedExpectationSha256": None, "resourceUidAndPvcBindingCensusSha256": None,
                     "versionsAndImageDigestsSha256": None, "nativeHealthEvidenceSha256": None,
                     "authenticatedSmokeEvidenceSha256": None, "verificationResult": "not-run"}
@@ -613,12 +803,13 @@ def collection_requirements(name, hops):
                 "preOutageBaselineSha256": None,
                 "requiredChecks": ["compare concrete resource/PVC identities, readiness and data health before/after",
                     "record every workload outcome and approved recovery outcome if needed; retain no credentials or payloads"]}
-    if name == "dynamic-storage-proof.json":
-        return {**common, "perHopEvidence": [
+    if name == "dynamic-storage-proof":
+        if phase not in STORAGE_PHASES:
+            raise ValueError(f"Unsupported storage proof phase: {phase!r}")
+        return {**common, "phase": phase, "perHopEvidence": [
                     {**entry, "requiredDynamicStorageClassesFromFreshCensus": None,
                      "phases": {phase: {"evidenceSha256": None, "capturedAt": None,
-                                         "verificationResult": "not-run", "providerCleanupEstablished": False}
-                                for phase in ("before-hop", "after-hop-before-uncordon")}}
+                                         "verificationResult": "not-run", "providerCleanupEstablished": False}}}
                     for entry in per_hop],
                 "requiredDynamicStorageClassesFromFreshCensus": None,
                 "requiredChecks": ["scheduler-managed disposable PVC/pod for every required dynamic StorageClass",
@@ -631,11 +822,11 @@ def collection_requirements(name, hops):
 
 def transition_requirements(hop):
     """Reserve independent transition evidence after each hop's signed gate."""
-    suffix = f"{hop['from']}-to-{hop['to']}"
+    paths = hop_evidence_paths(hop)
     return {
         "fromMinor": hop["from"], "toMinor": hop["to"],
         **unapproved_target_fields(hop), "acceptedTargetPatch": None,
-        "approvedGateRecord": f"hop-gate-{suffix}.json", "approvedGateSha256": None,
+        "approvedGateRecord": paths["gate"], "approvedGateSha256": None,
         "approvedSuccessorProcedureSha256": None, "accountableStopRecoveryDecisionSha256": None,
         "verificationResult": "not-run", "terminalSuccessEstablished": False,
         "quiesce": {"state": "not-started", "startedAt": None, "finishedAt": None,
@@ -868,7 +1059,7 @@ def prepare(
                 "collectionRequirements": collection_requirements(name, hops),
             })
         for index, hop in enumerate(hops):
-            suffix = f"{hop['from']}-to-{hop['to']}"
+            hop_paths = hop_evidence_paths(hop)
             previous = hops[index - 1] if index else None
             prerequisites = {check["condition"]: check["result"] for check in checks}
             target_fields = {"exactTargetPatch": hop.get("targetPatch")}
@@ -883,11 +1074,33 @@ def prepare(
                 prerequisites["accepted-first-hop-outcome"] = "not-accepted"
                 prerequisites["new-recovery-preflight-and-approval-after-first-hop"] = "not-run"
                 hop_previous = {
-                    "outcomeRecord": f"minor-hop-{previous['from']}-to-{previous['to']}.json",
+                    "outcomeRecord": hop_evidence_paths(previous)["outcome"],
                     "acceptedOutcomeSha256": None, "acceptance": "not-validated",
                     "actualResultingComponentVersions": None,
                 }
-            write_record(staging, f"hop-gate-{suffix}.json", {
+            for record_key, req_name, health_phase in (
+                ("preUpgradeHealth", "pre-upgrade-health", "pre-upgrade"),
+                ("postUpgradeHealth", "post-upgrade-health", "post-upgrade"),
+            ):
+                write_record(staging, hop_paths[record_key], {
+                    **base, "fromMinor": hop["from"], "toMinor": hop["to"], "phase": health_phase,
+                    "verificationResult": "not-run", "status": "pending-live-execution",
+                    "reason": "Operational evidence is unavailable during local-only preparation",
+                    "collectionRequirements": collection_requirements(req_name, [hop]),
+                })
+            for record_key, storage_phase in (
+                ("preHopStorage", "before-hop"),
+                ("postHopStorage", "after-hop-before-uncordon"),
+            ):
+                write_record(staging, hop_paths[record_key], {
+                    **base, "fromMinor": hop["from"], "toMinor": hop["to"], "phase": storage_phase,
+                    "verificationResult": "not-run", "status": "pending-live-execution",
+                    "reason": "Operational evidence is unavailable during local-only preparation",
+                    "collectionRequirements": collection_requirements(
+                        "dynamic-storage-proof", [hop], phase=storage_phase,
+                    ),
+                })
+            write_record(staging, hop_paths["gate"], {
                 **base, "gateState": "closed", "verificationResult": "blocked",
                 "fromMinor": hop["from"], "toMinor": hop["to"], **target_fields,
                 "liveSourceVersion": None, "targetLineage": hop_target_lineage,
@@ -896,24 +1109,27 @@ def prepare(
                 "sourceArchiveMembers": source_archive_members,
                 "prerequisites": prerequisites,
                 "refreshRequirements": list(prerequisites), "freshPrerequisiteRecordHashes": None,
-                "preUpgradeHealth": {"record": "pre-upgrade-health.json", "sha256": None,
+                "preUpgradeHealth": {"record": hop_paths["preUpgradeHealth"], "sha256": None,
                                      "verificationResult": "not-run"},
-                "preHopStorage": {"record": "dynamic-storage-proof.json", "fromMinor": hop["from"],
+                "preHopStorage": {"record": hop_paths["preHopStorage"], "fromMinor": hop["from"],
                                   "toMinor": hop["to"], "phase": "before-hop", "evidenceSha256": None,
                                   "verificationResult": "not-run"},
                 "previousHop": hop_previous,
                 "approval": approval, "signature": "not-created",
             })
-            write_record(staging, f"minor-hop-{suffix}.json", {
+            write_record(staging, hop_paths["outcome"], {
                 **base, "verificationResult": "not-run", "fromMinor": hop["from"], "toMinor": hop["to"],
                 **target_fields, "commands": [], "resultingComponentVersions": None,
-                "approvedGateRecord": f"hop-gate-{suffix}.json", "approvedGateSha256": None,
+                "approvedGateRecord": hop_paths["gate"], "approvedGateSha256": None,
                 "approvedSuccessorMaintenanceSha256": None,
                 "maintenanceTransition": {"record": "maintenance-transition.json", "fromMinor": hop["from"],
                                           "toMinor": hop["to"], "recordSha256": None, "entrySha256": None,
                                           "verificationResult": "not-run", "terminalSuccessEstablished": False},
-                "postflightEvidenceHashes": {"post-upgrade-health.json": None, "dynamic-storage-proof.json": None},
-                "postHopStorage": {"record": "dynamic-storage-proof.json", "fromMinor": hop["from"],
+                "postflightEvidenceHashes": {
+                    hop_paths["postUpgradeHealth"]: None,
+                    hop_paths["postHopStorage"]: None,
+                },
+                "postHopStorage": {"record": hop_paths["postHopStorage"], "fromMinor": hop["from"],
                                    "toMinor": hop["to"], "phase": "after-hop-before-uncordon",
                                    "evidenceSha256": None, "verificationResult": "not-run"},
                 "preUncordonRequirements": {

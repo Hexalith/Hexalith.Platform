@@ -87,8 +87,19 @@ class PreparationTests(unittest.TestCase):
                 self.assertIsNone(hop["freshPrerequisiteRecordHashes"])
                 self.assertEqual(hop["prerequisites"]["fresh-authenticated-protected-workload-health"], "not-run")
                 self.assertIn("fresh-authenticated-protected-workload-health", hop["refreshRequirements"])
-                self.assertEqual(hop["preUpgradeHealth"], {"record": "pre-upgrade-health.json", "sha256": None,
+                self.assertEqual(hop["preUpgradeHealth"], {"record": f"pre-upgrade-health-{suffix}.json", "sha256": None,
                                                          "verificationResult": "not-run"})
+                self.assertEqual(
+                    hop["preHopStorage"],
+                    {
+                        "record": f"dynamic-storage-proof-{suffix}-before-hop.json",
+                        "fromMinor": hop["fromMinor"],
+                        "toMinor": hop["toMinor"],
+                        "phase": "before-hop",
+                        "evidenceSha256": None,
+                        "verificationResult": "not-run",
+                    },
+                )
                 lineage = hop["procedureLineage"]
                 self.assertEqual(lineage["historicalMaintenance"]["sha256"], before[str(prepare.MAINTENANCE)])
                 self.assertEqual(lineage["retirementProcedure"]["sha256"], before[str(prepare.RETIREMENT_PROCEDURE)])
@@ -104,8 +115,24 @@ class PreparationTests(unittest.TestCase):
                 self.assertEqual(outcome["approvedGateRecord"], f"hop-gate-{suffix}.json")
                 self.assertIsNone(outcome["approvedGateSha256"])
                 self.assertIsNone(outcome["approvedSuccessorMaintenanceSha256"])
-                self.assertEqual(outcome["postflightEvidenceHashes"],
-                                 {"post-upgrade-health.json": None, "dynamic-storage-proof.json": None})
+                self.assertEqual(
+                    outcome["postflightEvidenceHashes"],
+                    {
+                        f"post-upgrade-health-{suffix}.json": None,
+                        f"dynamic-storage-proof-{suffix}-after-hop-before-uncordon.json": None,
+                    },
+                )
+                self.assertEqual(
+                    outcome["postHopStorage"],
+                    {
+                        "record": f"dynamic-storage-proof-{suffix}-after-hop-before-uncordon.json",
+                        "fromMinor": outcome["fromMinor"],
+                        "toMinor": outcome["toMinor"],
+                        "phase": "after-hop-before-uncordon",
+                        "evidenceSha256": None,
+                        "verificationResult": "not-run",
+                    },
+                )
                 postflight = outcome["preUncordonRequirements"]
                 self.assertTrue(postflight["instructionsOnly"])
                 self.assertFalse(postflight["uncordonAuthorized"])
@@ -371,15 +398,52 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(set(compatibility["componentResults"]),
                          {"Calico/CNI", "CoreDNS", "kube-proxy", "OpenEBS/CSI/storage",
                           "CloudNativePG", "Dapr", "Traefik", "cert-manager"})
-        for phase in ("pre", "post"):
-            health = json.loads((directory / f"{phase}-upgrade-health.json").read_text())["collectionRequirements"]
-            self.assertEqual(set(health["workloads"]), {"keycloak", "openbao", "memories", "forgejo", "forgejo-runner"})
-            self.assertIsNone(health["additionalWorkloadsFromFreshOutageCensus"])
-            self.assertTrue(all(item["verificationResult"] == "not-run" and
-                                item["ownerApprovedExpectationSha256"] is None
-                                for item in health["workloads"].values()))
-        storage = json.loads((directory / "dynamic-storage-proof.json").read_text())["collectionRequirements"]
-        self.assertIsNone(storage["requiredDynamicStorageClassesFromFreshCensus"])
+        for legacy in prepare.SHARED_LEGACY_EVIDENCE_FILES:
+            self.assertFalse((directory / legacy).exists())
+        for from_minor, to_minor in (("1.34", "1.35"), ("1.35", "1.36")):
+            suffix = f"{from_minor}-to-{to_minor}"
+            for phase_prefix, health_phase in (("pre", "pre-upgrade"), ("post", "post-upgrade")):
+                record_name = f"{phase_prefix}-upgrade-health-{suffix}.json"
+                with self.subTest(record=record_name):
+                    record = json.loads((directory / record_name).read_text())
+                    self.assertEqual((record["fromMinor"], record["toMinor"]), (from_minor, to_minor))
+                    self.assertEqual(record["phase"], health_phase)
+                    self.assertEqual(record["verificationResult"], "not-run")
+                    self.assertFalse(record["mutationAuthorized"])
+                    health = record["collectionRequirements"]
+                    self.assertTrue(health["instructionsOnly"])
+                    self.assertTrue(health["freshEvidenceRequiredForEveryHop"])
+                    self.assertEqual(health["phase"], health_phase)
+                    self.assertEqual(
+                        [(item["fromMinor"], item["toMinor"]) for item in health["perHopEvidence"]],
+                        [(from_minor, to_minor)],
+                    )
+                    self.assertIsNone(health["perHopEvidence"][0]["acceptedTargetPatch"])
+                    self.assertIsNone(health["perHopEvidence"][0]["evidenceSha256"])
+                    self.assertEqual(health["perHopEvidence"][0]["verificationResult"], "not-run")
+                    self.assertEqual(set(health["workloads"]), {"keycloak", "openbao", "memories", "forgejo", "forgejo-runner"})
+                    self.assertIsNone(health["additionalWorkloadsFromFreshOutageCensus"])
+                    self.assertTrue(all(item["verificationResult"] == "not-run" and
+                                        item["ownerApprovedExpectationSha256"] is None
+                                        for item in health["workloads"].values()))
+            for storage_phase in prepare.STORAGE_PHASES:
+                record_name = f"dynamic-storage-proof-{suffix}-{storage_phase}.json"
+                with self.subTest(record=record_name):
+                    record = json.loads((directory / record_name).read_text())
+                    self.assertEqual((record["fromMinor"], record["toMinor"]), (from_minor, to_minor))
+                    self.assertEqual(record["phase"], storage_phase)
+                    self.assertEqual(record["verificationResult"], "not-run")
+                    self.assertFalse(record["mutationAuthorized"])
+                    storage = record["collectionRequirements"]
+                    self.assertTrue(storage["instructionsOnly"])
+                    self.assertTrue(storage["freshEvidenceRequiredForEveryHop"])
+                    self.assertEqual(storage["phase"], storage_phase)
+                    self.assertEqual(
+                        [(item["fromMinor"], item["toMinor"]) for item in storage["perHopEvidence"]],
+                        [(from_minor, to_minor)],
+                    )
+                    self.assertEqual(set(storage["perHopEvidence"][0]["phases"]), {storage_phase})
+                    self.assertIsNone(storage["requiredDynamicStorageClassesFromFreshCensus"])
         transition = json.loads((directory / "maintenance-transition.json").read_text())
         self.assertTrue(all(entry["quiesce"]["state"] == "not-started"
                             for entry in transition["perHopTransitions"]))
@@ -424,27 +488,50 @@ class PreparationTests(unittest.TestCase):
 
     def test_storage_requires_distinct_before_and_after_proofs_for_each_hop(self):
         directory = self.run_preparation()
-        storage = json.loads((directory / "dynamic-storage-proof.json").read_text())["collectionRequirements"]
-        for entry in storage["perHopEvidence"]:
-            suffix = f"{entry['fromMinor']}-to-{entry['toMinor']}"
-            self.assertIsNone(entry["requiredDynamicStorageClassesFromFreshCensus"])
-            self.assertEqual(set(entry["phases"]), {"before-hop", "after-hop-before-uncordon"})
-            for file, key, phase in ((f"hop-gate-{suffix}.json", "preHopStorage", "before-hop"),
-                                     (f"minor-hop-{suffix}.json", "postHopStorage", "after-hop-before-uncordon")):
+        for legacy in prepare.SHARED_LEGACY_EVIDENCE_FILES:
+            self.assertFalse((directory / legacy).exists())
+        seen_storage_records = []
+        loaded_storage = {}
+        for from_minor, to_minor in (("1.34", "1.35"), ("1.35", "1.36")):
+            suffix = f"{from_minor}-to-{to_minor}"
+            for file, key, phase in (
+                (f"hop-gate-{suffix}.json", "preHopStorage", "before-hop"),
+                (f"minor-hop-{suffix}.json", "postHopStorage", "after-hop-before-uncordon"),
+            ):
+                expected_record = f"dynamic-storage-proof-{suffix}-{phase}.json"
+                seen_storage_records.append(expected_record)
+                storage_doc = json.loads((directory / expected_record).read_text())
+                loaded_storage[(suffix, phase)] = storage_doc
+                self.assertEqual((storage_doc["fromMinor"], storage_doc["toMinor"]), (from_minor, to_minor))
+                self.assertEqual(storage_doc["phase"], phase)
+                storage = storage_doc["collectionRequirements"]
+                self.assertEqual(storage["phase"], phase)
+                self.assertEqual(len(storage["perHopEvidence"]), 1)
+                entry = storage["perHopEvidence"][0]
+                self.assertEqual((entry["fromMinor"], entry["toMinor"]), (from_minor, to_minor))
+                self.assertIsNone(entry["requiredDynamicStorageClassesFromFreshCensus"])
+                self.assertEqual(set(entry["phases"]), {phase})
                 binding = json.loads((directory / file).read_text())[key]
-                self.assertEqual((binding["fromMinor"], binding["toMinor"]),
-                                 (entry["fromMinor"], entry["toMinor"]))
+                self.assertEqual((binding["fromMinor"], binding["toMinor"]), (from_minor, to_minor))
                 self.assertEqual(binding["phase"], phase)
-                self.assertEqual(binding["record"], "dynamic-storage-proof.json")
+                self.assertEqual(binding["record"], expected_record)
                 self.assertIsNone(binding["evidenceSha256"])
                 self.assertEqual(binding["verificationResult"], "not-run")
                 self.assertIsNone(entry["phases"][phase]["capturedAt"])
                 self.assertIsNone(entry["phases"][phase]["evidenceSha256"])
                 self.assertFalse(entry["phases"][phase]["providerCleanupEstablished"])
-        storage["perHopEvidence"][0]["phases"]["before-hop"]["verificationResult"] = "pass"
-        self.assertEqual(storage["perHopEvidence"][0]["phases"]["after-hop-before-uncordon"]["verificationResult"], "not-run")
-        storage["perHopEvidence"][0]["phases"]["after-hop-before-uncordon"]["verificationResult"] = "pass"
-        self.assertEqual(storage["perHopEvidence"][1]["phases"]["before-hop"]["verificationResult"], "not-run")
+        self.assertEqual(len(seen_storage_records), 4)
+        self.assertEqual(len(set(seen_storage_records)), 4)
+        loaded_storage[("1.34-to-1.35", "before-hop")]["collectionRequirements"]["perHopEvidence"][0]["phases"]["before-hop"]["verificationResult"] = "pass"
+        self.assertEqual(
+            loaded_storage[("1.34-to-1.35", "after-hop-before-uncordon")]["collectionRequirements"]["perHopEvidence"][0]["phases"]["after-hop-before-uncordon"]["verificationResult"],
+            "not-run",
+        )
+        loaded_storage[("1.34-to-1.35", "after-hop-before-uncordon")]["collectionRequirements"]["perHopEvidence"][0]["phases"]["after-hop-before-uncordon"]["verificationResult"] = "pass"
+        self.assertEqual(
+            loaded_storage[("1.35-to-1.36", "before-hop")]["collectionRequirements"]["perHopEvidence"][0]["phases"]["before-hop"]["verificationResult"],
+            "not-run",
+        )
 
     def test_malformed_and_expired_inputs_do_not_expose_values(self):
         bundle = self.root / "bundle"
@@ -1217,6 +1304,405 @@ class PreparationTests(unittest.TestCase):
                     write_json(directory / name, record)
                 self._rewrite_attempt_checksums(directory)
                 with self.assertRaisesRegex(ValueError, "Invalid source key in sourceArchiveMembers"):
+                    prepare.verify_source_archive(directory)
+
+    def _prepare_hop2_attempt(self, attempt_id):
+        procedure = self.project / prepare.HOP_2_PROCEDURE
+        procedure.write_text("candidate Hop 2 procedure\n", encoding="utf-8")
+        verifier_source = self.project / prepare.HOP_1_CLOSEOUT_VERIFIER
+        verifier_source.write_text("# closeout verifier\n", encoding="utf-8")
+        outcome_record = "minor-hop-1.34-to-1.35.json"
+        health_record = "post-upgrade-health.json"
+        verified_closeout = {
+            "passed": True,
+            "records": {outcome_record: {"sha256": "a" * 64}, health_record: {"sha256": "b" * 64}},
+            "acceptedOutcome": {
+                "recordedAt": "2026-11-30T19:12:17Z",
+                "targetVersion": "v1.35.11",
+                "versions": {"kubelet": "v1.35.11"},
+            },
+        }
+        with patch.object(prepare, "verify_hop1_closeout", return_value=verified_closeout):
+            return prepare.prepare(
+                self.project, self.evidence, attempt_id, "test operator",
+                hop1_closeout=self.root / "hop-1",
+                procedure_trust=self.root / "allowed_signers",
+                candidate_target="v1.36.7",
+            )
+
+    def test_per_hop_evidence_paths_are_distinct_and_cover_standard_and_hop2_modes(self):
+        # S1: Standard two-hop mode
+        standard_dir = prepare.prepare(self.project, self.evidence, "per-hop-standard", "test operator")
+        expected_standard_per_hop = {
+            "pre-upgrade-health-1.34-to-1.35.json",
+            "post-upgrade-health-1.34-to-1.35.json",
+            "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+            "dynamic-storage-proof-1.34-to-1.35-after-hop-before-uncordon.json",
+            "pre-upgrade-health-1.35-to-1.36.json",
+            "post-upgrade-health-1.35-to-1.36.json",
+            "dynamic-storage-proof-1.35-to-1.36-before-hop.json",
+            "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+        }
+        standard_files = {path.name for path in standard_dir.iterdir()}
+        self.assertTrue(expected_standard_per_hop.issubset(standard_files))
+        for legacy in prepare.SHARED_LEGACY_EVIDENCE_FILES:
+            self.assertNotIn(legacy, standard_files)
+        for name in expected_standard_per_hop:
+            path = standard_dir / name
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            self.assertFalse(doc["signed"])
+            self.assertFalse(doc["mutationAuthorized"])
+        all_bound_paths = []
+        for suffix in ("1.34-to-1.35", "1.35-to-1.36"):
+            gate = json.loads((standard_dir / f"hop-gate-{suffix}.json").read_text(encoding="utf-8"))
+            outcome = json.loads((standard_dir / f"minor-hop-{suffix}.json").read_text(encoding="utf-8"))
+            self.assertEqual(gate["gateState"], "closed")
+            self.assertFalse(gate["signed"])
+            self.assertFalse(gate["mutationAuthorized"])
+            all_bound_paths.extend((
+                gate["preUpgradeHealth"]["record"],
+                gate["preHopStorage"]["record"],
+                outcome["postHopStorage"]["record"],
+                *sorted(outcome["postflightEvidenceHashes"]),
+            ))
+        # postHopStorage appears once in postHopStorage.record and once in postflightEvidenceHashes per hop.
+        self.assertEqual(set(all_bound_paths), expected_standard_per_hop)
+        standard_audit = prepare.verify_source_archive(standard_dir)
+        self.assertEqual(set(standard_audit["perHopEvidencePaths"]), {"1.34-to-1.35", "1.35-to-1.36"})
+        self.assertTrue(expected_standard_per_hop.issubset(set(standard_audit["verifiedFiles"])))
+
+        # S2: Hop 2-only mode
+        hop2_dir = self._prepare_hop2_attempt("per-hop-hop2-only")
+        hop2_files = {path.name for path in hop2_dir.iterdir()}
+        expected_hop2_per_hop = {
+            "pre-upgrade-health-1.35-to-1.36.json",
+            "post-upgrade-health-1.35-to-1.36.json",
+            "dynamic-storage-proof-1.35-to-1.36-before-hop.json",
+            "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+        }
+        self.assertTrue(expected_hop2_per_hop.issubset(hop2_files))
+        for legacy in prepare.SHARED_LEGACY_EVIDENCE_FILES:
+            self.assertNotIn(legacy, hop2_files)
+        for name in hop2_files:
+            self.assertNotIn("1.34-to-1.35", name)
+        gate = json.loads((hop2_dir / "hop-gate-1.35-to-1.36.json").read_text(encoding="utf-8"))
+        outcome = json.loads((hop2_dir / "minor-hop-1.35-to-1.36.json").read_text(encoding="utf-8"))
+        self.assertEqual(gate["previousHop"]["outcomeRecord"], "minor-hop-1.34-to-1.35.json")
+        self.assertEqual(gate["previousHop"]["healthRecord"], "post-upgrade-health.json")
+        self.assertEqual(gate["preUpgradeHealth"]["record"], "pre-upgrade-health-1.35-to-1.36.json")
+        self.assertEqual(gate["preHopStorage"]["record"], "dynamic-storage-proof-1.35-to-1.36-before-hop.json")
+        self.assertEqual(
+            outcome["postflightEvidenceHashes"],
+            {
+                "post-upgrade-health-1.35-to-1.36.json": None,
+                "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json": None,
+            },
+        )
+        self.assertEqual(
+            outcome["postHopStorage"]["record"],
+            "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+        )
+        hop2_audit = prepare.verify_source_archive(hop2_dir)
+        self.assertEqual(set(hop2_audit["perHopEvidencePaths"]), {"1.35-to-1.36"})
+        self.assertTrue(expected_hop2_per_hop.issubset(set(hop2_audit["verifiedFiles"])))
+
+        # Invalid storage phase fails closed
+        with self.assertRaisesRegex(ValueError, "Unsupported storage proof phase"):
+            prepare.collection_requirements(
+                "dynamic-storage-proof",
+                [{"from": "1.34", "to": "1.35", "targetPatch": "v1.35.9"}],
+                phase="during-hop",
+            )
+
+    def test_verify_source_archive_rejects_legacy_shared_and_misbound_per_hop_evidence(self):
+        def write_json(path, record):
+            path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            os.chmod(path, 0o600)
+
+        def fresh_standard(name):
+            return prepare.prepare(self.project, self.evidence, name, "test operator")
+
+        # S3: Legacy shared filenames refused even when re-checksummed in SHA256SUMS
+        for idx, legacy in enumerate(prepare.SHARED_LEGACY_EVIDENCE_FILES):
+            with self.subTest(s3_standard_legacy=legacy):
+                directory = fresh_standard(f"s3-std-{idx}")
+                write_json(directory / legacy, {"attemptId": f"s3-std-{idx}"})
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "Legacy shared evidence filename is forbidden"):
+                    prepare.verify_source_archive(directory)
+            with self.subTest(s3_hop2_legacy=legacy):
+                directory = self._prepare_hop2_attempt(f"s3-hop2-{idx}")
+                write_json(directory / legacy, {"attemptId": f"s3-hop2-{idx}"})
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "Legacy shared evidence filename is forbidden"):
+                    prepare.verify_source_archive(directory)
+
+        # S4: Wrong-hop, cross-phase, legacy, or unphased bindings refused even when re-checksummed
+        s4_cases = (
+            (
+                "gate-prehealth-other-hop",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preUpgradeHealth"].update(record="pre-upgrade-health-1.35-to-1.36.json"),
+                "preUpgradeHealth must bind",
+            ),
+            (
+                "gate-prehealth-legacy",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preUpgradeHealth"].update(record="pre-upgrade-health.json"),
+                "preUpgradeHealth must bind",
+            ),
+            (
+                "gate-prestorage-other-hop",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preHopStorage"].update(record="dynamic-storage-proof-1.35-to-1.36-before-hop.json"),
+                "preHopStorage must bind",
+            ),
+            (
+                "gate-prestorage-cross-phase",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preHopStorage"].update(
+                    record="dynamic-storage-proof-1.34-to-1.35-after-hop-before-uncordon.json",
+                ),
+                "preHopStorage must bind",
+            ),
+            (
+                "gate-prestorage-unphased",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preHopStorage"].update(record="dynamic-storage-proof-1.34-to-1.35.json"),
+                "preHopStorage must bind",
+            ),
+            (
+                "gate-prestorage-legacy",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preHopStorage"].update(record="dynamic-storage-proof.json"),
+                "preHopStorage must bind",
+            ),
+            (
+                "gate-prestorage-phase-drift",
+                "hop-gate-1.34-to-1.35.json",
+                lambda doc: doc["preHopStorage"].update(phase="after-hop-before-uncordon"),
+                "preHopStorage must bind",
+            ),
+            (
+                "outcome-postflight-other-hop",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc.update(postflightEvidenceHashes={
+                    "post-upgrade-health-1.35-to-1.36.json": None,
+                    "dynamic-storage-proof-1.34-to-1.35-after-hop-before-uncordon.json": None,
+                }),
+                "postflightEvidenceHashes must bind",
+            ),
+            (
+                "outcome-postflight-before-hop-storage",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc.update(postflightEvidenceHashes={
+                    "post-upgrade-health-1.34-to-1.35.json": None,
+                    "dynamic-storage-proof-1.34-to-1.35-before-hop.json": None,
+                }),
+                "postflightEvidenceHashes must bind",
+            ),
+            (
+                "outcome-postflight-legacy",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc.update(postflightEvidenceHashes={
+                    "post-upgrade-health.json": None,
+                    "dynamic-storage-proof.json": None,
+                }),
+                "postflightEvidenceHashes must bind",
+            ),
+            (
+                "outcome-postflight-unphased-storage",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc.update(postflightEvidenceHashes={
+                    "post-upgrade-health-1.34-to-1.35.json": None,
+                    "dynamic-storage-proof-1.34-to-1.35.json": None,
+                }),
+                "postflightEvidenceHashes must bind",
+            ),
+            (
+                "outcome-poststorage-other-hop",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc["postHopStorage"].update(
+                    record="dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+                ),
+                "postHopStorage must bind",
+            ),
+            (
+                "outcome-poststorage-cross-phase",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc["postHopStorage"].update(
+                    record="dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+                ),
+                "postHopStorage must bind",
+            ),
+            (
+                "outcome-poststorage-unphased",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc["postHopStorage"].update(record="dynamic-storage-proof-1.34-to-1.35.json"),
+                "postHopStorage must bind",
+            ),
+            (
+                "outcome-poststorage-legacy",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc["postHopStorage"].update(record="dynamic-storage-proof.json"),
+                "postHopStorage must bind",
+            ),
+            (
+                "outcome-poststorage-phase-drift",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc["postHopStorage"].update(phase="before-hop"),
+                "postHopStorage must bind",
+            ),
+            (
+                "outcome-approved-gate-other-hop",
+                "minor-hop-1.35-to-1.36.json",
+                lambda doc: doc.update(approvedGateRecord="hop-gate-1.34-to-1.35.json"),
+                "approvedGateRecord must bind",
+            ),
+        )
+        for idx, (label, target_file, mutate, pattern) in enumerate(s4_cases):
+            with self.subTest(s4=label):
+                directory = fresh_standard(f"s4-{idx}")
+                path = directory / target_file
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                mutate(doc)
+                write_json(path, doc)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    prepare.verify_source_archive(directory)
+
+        # S5a: Missing per-hop file refused even when re-checksummed
+        for idx, missing_file in enumerate((
+            "minor-hop-1.35-to-1.36.json",
+            "pre-upgrade-health-1.34-to-1.35.json",
+            "post-upgrade-health-1.35-to-1.36.json",
+            "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+            "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+        )):
+            with self.subTest(s5_missing=missing_file):
+                directory = fresh_standard(f"s5-miss-{idx}")
+                (directory / missing_file).unlink()
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "file set disagrees"):
+                    prepare.verify_source_archive(directory)
+
+        # S5b: Stray 1.34-to-1.35 file in Hop 2-only attempt or extra unphased storage file refused
+        for idx, stray_file in enumerate((
+            "minor-hop-1.34-to-1.35.json",
+            "pre-upgrade-health-1.34-to-1.35.json",
+            "post-upgrade-health-1.34-to-1.35.json",
+            "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+            "dynamic-storage-proof-1.35-to-1.36.json",
+        )):
+            with self.subTest(s5_hop2_stray=stray_file):
+                directory = self._prepare_hop2_attempt(f"s5-stray-{idx}")
+                write_json(directory / stray_file, {"attemptId": f"s5-stray-{idx}"})
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "file set disagrees"):
+                    prepare.verify_source_archive(directory)
+
+        # S5c: Per-hop record metadata/scope drift refused even when re-checksummed
+        s5_scope_cases = (
+            (
+                "health-attempt-id-drift",
+                "pre-upgrade-health-1.34-to-1.35.json",
+                lambda doc: doc.update(attemptId="other-attempt"),
+                "attemptId disagrees",
+            ),
+            (
+                "health-from-minor-drift",
+                "pre-upgrade-health-1.34-to-1.35.json",
+                lambda doc: doc.update(fromMinor="1.35", toMinor="1.36"),
+                "fromMinor/toMinor disagrees",
+            ),
+            (
+                "health-phase-swapped",
+                "post-upgrade-health-1.34-to-1.35.json",
+                lambda doc: doc.update(phase="pre-upgrade"),
+                "phase must be post-upgrade",
+            ),
+            (
+                "health-req-phase-swapped",
+                "pre-upgrade-health-1.35-to-1.36.json",
+                lambda doc: doc["collectionRequirements"].update(phase="post-upgrade"),
+                "collectionRequirements phase disagrees",
+            ),
+            (
+                "health-req-wrong-hop",
+                "post-upgrade-health-1.35-to-1.36.json",
+                lambda doc: doc["collectionRequirements"]["perHopEvidence"][0].update(
+                    fromMinor="1.34", toMinor="1.35",
+                ),
+                "collectionRequirements hop disagrees",
+            ),
+            (
+                "health-req-multiple-hops",
+                "pre-upgrade-health-1.34-to-1.35.json",
+                lambda doc: doc["collectionRequirements"]["perHopEvidence"].append(
+                    dict(doc["collectionRequirements"]["perHopEvidence"][0]),
+                ),
+                "perHopEvidence must scope only this hop",
+            ),
+            (
+                "health-req-target-drift",
+                "pre-upgrade-health-1.34-to-1.35.json",
+                lambda doc: doc["collectionRequirements"]["perHopEvidence"][0].update(
+                    datedSelectedTargetPatch="v1.36.5",
+                ),
+                "datedSelectedTargetPatch disagrees",
+            ),
+            (
+                "storage-attempt-id-drift",
+                "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+                lambda doc: doc.update(attemptId="other-attempt"),
+                "attemptId disagrees",
+            ),
+            (
+                "storage-hop-drift",
+                "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+                lambda doc: doc.update(fromMinor="1.34", toMinor="1.35"),
+                "fromMinor/toMinor disagrees",
+            ),
+            (
+                "storage-phase-swapped",
+                "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+                lambda doc: doc.update(phase="after-hop-before-uncordon"),
+                "phase must be before-hop",
+            ),
+            (
+                "storage-req-phase-swapped",
+                "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+                lambda doc: doc["collectionRequirements"].update(phase="before-hop"),
+                "collectionRequirements phase disagrees",
+            ),
+            (
+                "storage-req-both-phases",
+                "dynamic-storage-proof-1.34-to-1.35-before-hop.json",
+                lambda doc: doc["collectionRequirements"]["perHopEvidence"][0]["phases"].update({
+                    "after-hop-before-uncordon": {
+                        "evidenceSha256": None, "capturedAt": None,
+                        "verificationResult": "not-run", "providerCleanupEstablished": False,
+                    },
+                }),
+                "collectionRequirements phases must scope only before-hop",
+            ),
+            (
+                "outcome-attempt-id-drift",
+                "minor-hop-1.34-to-1.35.json",
+                lambda doc: doc.update(attemptId="other-attempt"),
+                "attemptId disagrees",
+            ),
+        )
+        for idx, (label, target_file, mutate, pattern) in enumerate(s5_scope_cases):
+            with self.subTest(s5_scope=label):
+                directory = fresh_standard(f"s5-scope-{idx}")
+                path = directory / target_file
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                mutate(doc)
+                write_json(path, doc)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, pattern):
                     prepare.verify_source_archive(directory)
 
 

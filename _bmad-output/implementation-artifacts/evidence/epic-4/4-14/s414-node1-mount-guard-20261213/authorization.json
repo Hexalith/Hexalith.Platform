@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "decisionId": "s414-node1-mount-guard-20261213",
+  "status": "authorized-signed",
+  "authorizationGranted": true,
+  "stage1Released": false,
+  "liveAcceptance": false,
+  "scope": "Install the staging-only fail-closed LocalPV mount guard and systemd boot-fence unit on node1, verify zero-downtime immutable fencing beneath /var/lib/hexalith-staging-localpv, and execute one bounded verify-fence-reopen cycle with interactive LUKS2 unlock and pre/post readback of /var/openebs/local. Zero edits to /etc/fstab, /etc/crypttab, kubelet.service, or /var/openebs/local; zero Kubernetes API contact.",
+  "windowStartUtc": "2026-12-13T13:56:08Z",
+  "windowEndUtc": "2026-12-13T15:56:08Z",
+  "targetHost": {
+    "hostname": "node1",
+    "sshHost": "192.168.1.30",
+    "sshUser": "jpiquot",
+    "sshHostKeyEd25519Fingerprint": "SHA256:cC09u9n08cO/+GKfx4TL6xMuFHQUiQXm3UFaF3TWFGw"
+  },
+  "administratorSignatory": {
+    "capacity": "Administrator",
+    "principal": "jpiquot@itaneo.com",
+    "signatureType": "detached OpenSSH signature",
+    "signatureNamespace": "hexalith-s414-node1-mount-guard",
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/allowed-signers",
+      "sha256": "23ca7105419769f290a9863fb5e36c5663326d6a0b137c3144ad1cbc2e639caf"
+    }
+  },
+  "allowedOperations": [
+    "install-guard",
+    "verify-fence-reopen"
+  ],
+  "pinnedIdentities": {
+    "rootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+    "productionPath": "/var/openebs/local",
+    "productionUuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+    "imageDir": "/var/lib/hexalith-staging-storage",
+    "imagePath": "/var/lib/hexalith-staging-storage/staging-localpv.luks",
+    "imageBytes": 128849018880,
+    "targetPath": "/var/lib/hexalith-staging-localpv",
+    "mapperName": "hexalith-staging-localpv",
+    "luksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+    "xfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+  },
+  "artifacts": {
+    "mountGuardScript": {
+      "path": "eng/staging-foundation/staging_mount_guard.sh",
+      "sha256": "36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942",
+      "installPath": "/usr/local/sbin/hexalith-staging-mount-guard",
+      "installMode": "0755"
+    },
+    "systemdUnit": {
+      "path": "eng/staging-foundation/hexalith-staging-mount-fence.service",
+      "sha256": "e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a",
+      "installPath": "/etc/systemd/system/hexalith-staging-mount-fence.service",
+      "installMode": "0644"
+    }
+  },
+  "prerequisiteEvidence": {
+    "node1ReadOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    },
+    "node1ReadOnlyBootGuardObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json",
+      "sha256": "6f07bb4292ed8b831cc78ade5e8b374e9be91fa763352086b1802eeb6c36703b"
+    },
+    "disposableMountGuardLabQualification": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/mount-guard-lab-qualification.json",
+      "sha256": "bd2d54ee0577d01015802362d9c782e4c0308e0f6845b71f5f33ca43b403ca31"
+    }
+  },
+  "invariantsAndSafetyGuards": {
+    "editsFstab": false,
+    "editsCrypttab": false,
+    "editsKubeletService": false,
+    "mutatesProductionStorage": false,
+    "kubernetesApiContact": false,
+    "interactivePassphraseOnly": true,
+    "preAndPostReadbackRequired": [
+      "/var/openebs/local mount source, fstype, and UUID 05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+      "/var/lib/hexalith-staging-localpv mount source, XFS UUID 6b6997d2-fd66-46d5-a82d-8d7a6761cfdf, and xfs_quota accounting/enforcement ON",
+      "systemctl is-enabled hexalith-staging-mount-fence.service"
+    ]
+  }
+}

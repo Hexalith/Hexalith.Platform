@@ -1,0 +1,52 @@
+36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942  /tmp/s414-mount-guard-exec/staging_mount_guard.sh
+e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a  /tmp/s414-mount-guard-exec/hexalith-staging-mount-fence.service
+23ca7105419769f290a9863fb5e36c5663326d6a0b137c3144ad1cbc2e639caf  /tmp/s414-mount-guard-exec/auth/allowed-signers
+7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b  /tmp/s414-mount-guard-exec/auth/authorization.json
+a94898c5db9c721aa21a59f96a26a2d1e7d42a2e3326eb846803c07cf9be6235  /tmp/s414-mount-guard-exec/auth/authorization.json.sig
+{
+  "expectedHostname": "node1",
+  "expectedRootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+  "hostMutationPerformed": false,
+  "hostname": "node1",
+  "hostnameMatches": true,
+  "kind": "staging-mount-guard-status-v1",
+  "labMode": false,
+  "production": {
+    "expectedUuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+    "fstype": "ext4",
+    "path": "/var/openebs/local",
+    "source": "/dev/nvme1n1p1[/baremetal-openebs]",
+    "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+    "uuidMatches": true
+  },
+  "readOnly": true,
+  "rootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+  "staging": {
+    "expectedLuksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+    "expectedXfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf",
+    "fstype": "xfs",
+    "luksUuid": null,
+    "mapper": "/dev/mapper/hexalith-staging-localpv",
+    "mapperPresent": true,
+    "mounted": true,
+    "options": [
+      "rw",
+      "relatime",
+      "inode64",
+      "logbufs=8",
+      "logbsize=32k",
+      "prjquota"
+    ],
+    "source": "/dev/mapper/hexalith-staging-localpv",
+    "target": "/var/lib/hexalith-staging-localpv",
+    "uncoveredTargetImmutable": null,
+    "xfsProjectQuotaAccounting": true,
+    "xfsProjectQuotaEnforcement": true,
+    "xfsUuid": null
+  },
+  "systemdUnit": {
+    "active": "inactive",
+    "enabled": "not-found",
+    "name": "hexalith-staging-mount-fence.service"
+  }
+}

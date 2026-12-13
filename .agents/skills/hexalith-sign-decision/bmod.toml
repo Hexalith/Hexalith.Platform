@@ -1,0 +1,18 @@
+# Both tables in one file: this folder is the hexalith-sign-decision module and its one skill.
+
+[bmod]
+code = "hexalith-sign-decision"
+version = "1.0.0"
+update_source = "github:Hexalith/Hexalith.Platform/.agents/skills/hexalith-sign-decision"
+required_skills = [{ skill = "bmad", version = "7.2.1", source = "github:bmad-code-org/BMAD-METHOD/skills/core-tools" }]
+pre_install_message = ""
+post_install_message = ""
+
+# Empty on purpose: the record is in this file, so the module's one skill is this folder.
+[skill]
+
+# Compact Turn-1 help metadata read by bmad knowledge.py --digest.
+[skill.help]
+phase = "anytime"
+when = "Preparing unsigned Administrator decision JSON, emitting single-line ssh-keygen signing commands, refreshing expired signing windows, or verifying detached OpenSSH decision signatures."
+not_when = "Git commit/tag signing or ordinary non-decision shell commands."

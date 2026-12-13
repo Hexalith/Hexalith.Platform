@@ -1,0 +1,13 @@
+[module]
+role = "Prepares unsigned Administrator authorization.json files, emits paste-safe single-line ssh-keygen signing commands, and verifies detached OpenSSH decision signatures."
+not_for = "Git commit or tag signing, authoring decision drafts from scratch, or running authorized operational executors."
+rules = [
+  "Never paste multiline shell functions or heredocs for signing; always present the exact single-line ssh-keygen -Y sign command emitted by scripts/sign_decision.py.",
+  "Always run scripts/sign_decision.py verify before handing off to a fail-closed executor.",
+]
+
+[[routes]]
+kind = "intent"
+when = "User wants to sign an Administrator authorization.draft.json, refresh an expired signing window, or verify a detached OpenSSH decision signature."
+recommend = "hexalith-sign-decision"
+why = "Deterministically validates pinned digests, resolves the matching local SSH key fingerprint, prints one paste-safe ssh-keygen line per decision, and verifies the .sig against allowed-signers."

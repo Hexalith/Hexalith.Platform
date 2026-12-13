@@ -167,18 +167,37 @@ current support, security, Rancher import compatibility and execution identities
 remain unvalidated and must be refreshed at each hop.
 
 `attempt.json` now records both selected hops and target/procedure hashes. Each
-hop has its own `hop-gate-<from>-to-<to>.json` and
-`minor-hop-<from>-to-<to>.json`, an exact dated target, closed gate, source hashes
-and fresh-prerequisite requirements. Live source and actual resulting/final
-versions remain unknown. The second gate additionally requires the accepted
-first-hop outcome and newly collected recovery, preflight and approval after
-that outcome. These pending records never approve an automatic chained upgrade.
+hop has its own `hop-gate-<from>-to-<to>.json`,
+`minor-hop-<from>-to-<to>.json`, `pre-upgrade-health-<from>-to-<to>.json`,
+`post-upgrade-health-<from>-to-<to>.json`,
+`dynamic-storage-proof-<from>-to-<to>-before-hop.json`, and
+`dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`, an exact
+dated target, closed gate, source hashes and fresh-prerequisite requirements.
+Live source and actual resulting/final versions remain unknown. The second gate
+additionally requires the accepted first-hop outcome and newly collected
+recovery, preflight and approval after that outcome. These pending records
+never approve an automatic chained upgrade.
 
 The compatibility, pre/post workload-health and storage records include explicit
-`collectionRequirements` for both hops. They name the minimum component matrix,
-concrete protected workloads, authenticated owner expectations, complete API/schema/
-runtime coverage and provider cleanup. Additional installed controllers, admission
-webhooks, workloads and dynamic StorageClasses still require a fresh complete census.
+`collectionRequirements` scoped per hop (and per storage phase). Newly prepared
+attempts emit only distinct hop-scoped health and hop/phase-scoped storage
+filenames—never shared unsuffixed `pre-upgrade-health.json`,
+`post-upgrade-health.json`, or `dynamic-storage-proof.json`—so second-hop or
+post-hop evidence cannot overwrite retained first-hop or pre-hop evidence. Each
+`hop-gate-<from>-to-<to>.json` binds its own
+`pre-upgrade-health-<from>-to-<to>.json` and
+`dynamic-storage-proof-<from>-to-<to>-before-hop.json`; each
+`minor-hop-<from>-to-<to>.json` binds its own
+`post-upgrade-health-<from>-to-<to>.json` and
+`dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`.
+`verify_source_archive(directory)` enforces these distinct per-hop bindings and
+rejects shared legacy filenames in newly prepared attempts. Historical signed
+closeouts retain their original committed filenames (including
+`post-upgrade-health.json`). These records name the minimum component matrix,
+concrete protected workloads, authenticated owner expectations, complete
+API/schema/runtime coverage and provider cleanup. Additional installed
+controllers, admission webhooks, workloads and dynamic StorageClasses still
+require a fresh complete census.
 Every per-hop accepted target and evidence hash starts null; selected dated patches
 and collection instructions establish no live result. The transition record also
 names terminal quiesce/cordon/drain and accountable stop/recovery evidence, leaving
@@ -190,11 +209,14 @@ and entry acceptance hashes null. Record ordered terminal quiesce/workflow,
 cordon observation and drain evidence after the corresponding signed-open gate
 and before that hop's control-plane upgrade. An already paused workload still
 needs fresh approved paused-state evidence for the next hop.
-Storage collection likewise separates `before-hop` and
-`after-hop-before-uncordon` evidence for each hop. The gate references the
-before-hop proof; the hop outcome references its own after-hop proof. All
-timestamps, accepted hashes and live class censuses remain unknown, and provider
-cleanup remains unestablished. A prior hop or phase cannot supply these proofs.
+Storage collection likewise separates `before-hop`
+(`dynamic-storage-proof-<from>-to-<to>-before-hop.json`) and
+`after-hop-before-uncordon`
+(`dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`)
+evidence for each hop. The gate references the before-hop proof; the hop outcome
+references its own after-hop proof. All timestamps, accepted hashes and live
+class censuses remain unknown, and provider cleanup remains unestablished. A
+prior hop or phase cannot supply these proofs.
 The preflight and recovery instructions require fresh per-hop identities, matching
 snapshot/configuration bindings, independent immutable readback, isolated comparison
 and signed cleanup. Each hop's pre-uncordon requirements remain `not-run` with
@@ -243,9 +265,11 @@ Live node inspection found manually installed binaries and no dpkg Kubernetes/co
 | `external-etcd-isolated-restore.json` | Distinct target/member identity, verified isolation from the source, successful restore/member health, source revision/key-count/hash/canary agreement, cleanup absence evidence and signature. |
 | `node-recovery-bundle.json` | Encrypted off-node bundle covering kubeadm config, static manifests, PKI/certificates/keys, kubelet configuration and package/repository state. Record owner/mode-preserving per-file checksums, independent read-back digest, custody/access-control evidence and the tested node recovery procedure. Private contents never enter Git. |
 | `api-addon-compatibility.json` | Live and desired API versions plus removed/deprecated-API scans; installed CRDs, admission webhooks and operators. Per-hop result for Calico/CNI, CoreDNS, kube-proxy, OpenEBS/CSI/storage, CloudNativePG, Dapr, Traefik, cert-manager and every other discovered add-on, with vendor-source evidence and no unresolved blocker. |
-| `dynamic-storage-proof.json` | Every required dynamic StorageClass: unique disposable PVC/pod, provision completion, non-secret write/read comparison, deletion/cleanup and provider-volume absence. Record class/provisioner, PVC/PV UID and provider handle, timestamps and exits. Do not bind or replace a workload PVC. |
-| `pre-upgrade-health.json` | Fresh readiness, data-service/native health, smoke checks, workload image versions/digests, PVC state and workload-owner expectation for every protected workload below. |
-| `hop-gate-<from>-to-<to>.json` | New Administrator signature, attempt ID, exact source/target patch and hashes of all fresh prerequisite records. Revalidate proof expiry, etcd restore, node bundle, compatibility, storage probe, health, accountable owners and outage approval before every hop. |
+| `dynamic-storage-proof-<from>-to-<to>-before-hop.json` / `dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json` | Distinct per-hop before-hop and cordoned after-hop storage proofs for every required dynamic StorageClass: unique disposable PVC/pod, provision completion, non-secret write/read comparison, deletion/cleanup and provider-volume absence. Record class/provisioner, PVC/PV UID and provider handle, timestamps and exits. Do not bind or replace a workload PVC or reuse proofs across hops or phases. |
+| `pre-upgrade-health-<from>-to-<to>.json` | Distinct per-hop fresh readiness, data-service/native health, smoke checks, workload image versions/digests, PVC state and workload-owner expectation for every protected workload below. |
+| `hop-gate-<from>-to-<to>.json` | New Administrator signature, attempt ID, exact source/target patch and hashes of all fresh prerequisite records, binding this hop's `pre-upgrade-health-<from>-to-<to>.json` and `dynamic-storage-proof-<from>-to-<to>-before-hop.json`. Revalidate proof expiry, etcd restore, node bundle, compatibility, storage probe, health, accountable owners and outage approval before every hop. |
+
+Newly prepared attempts always emit per-hop reserved filenames (`pre-upgrade-health-<from>-to-<to>.json`, `post-upgrade-health-<from>-to-<to>.json`, `dynamic-storage-proof-<from>-to-<to>-before-hop.json`, and `dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`) and never emit shared unsuffixed legacy filenames; historical signed closeouts retain their original committed filenames (including `post-upgrade-health.json`).
 
 Do not include Secret values, kubeconfigs, certificates, key material, tokens, database rows or OpenBao values in the sanitized evidence. Raw workload specs/logs and etcd snapshots may contain credentials or tenant data; keep them in the approved encrypted store and commit projections/digests only.
 
@@ -259,8 +283,8 @@ The storage probe is a cluster mutation even though disposable; execute it only 
 2. Quiesce Keycloak, OpenBao, Memories and Forgejo through their approved owner procedures, including runner jobs and every tracked workflow. Record every workflow terminal and a successful quiesce in this hop's `maintenance-transition.json` entry, binding its own gate and approved procedure. The approved Memories backup playbook alone does not approve the other workloads' upgrade quiescence.
 3. Cordon `node1` and observe `spec.unschedulable=true`. Drain to exit 0 with only named, approved static-pod/DaemonSet/local-data exceptions. A control-plane mirror pod or DaemonSet exception never excuses an untracked application. Do not automatically use force, bypass disruption budgets or delete local data. Record the exact command, exit and exceptions. Do not start kubeadm apply while quiesce, cordon or drain is pending, failed or ambiguous.
 4. Follow the selected target minor's Kubernetes instructions: upgrade the control plane first, then kubelet/kubectl packages and restart only the required components. Capture exact command/tool versions, exit codes and resulting component versions in `minor-hop-<from>-to-<to>.json`. Preserve sanitized diagnostics on any failure; the recovery owner follows the approved control-plane/etcd/workload recovery procedure.
-5. Before uncordoning, require API readiness, `node1` Ready, CNI/DNS/add-on/operator health, cleared API scan, healthy external etcd, valid skew and the fresh functional storage probe including cleanup. Any unhealthy protected workload also stops the next hop. If another hop is selected, repeat planning and the whole signed gate without skipping a minor; account for the still-paused workload state through its approved procedure.
-6. Restore service through the owner procedures and verify the complete baseline workload set. Record pre/post comparisons and smoke/restore outcomes in `post-upgrade-health.json`. Do not replace a PVC or attempt kubeadm downgrade.
+5. Before uncordoning, require API readiness, `node1` Ready, CNI/DNS/add-on/operator health, cleared API scan, healthy external etcd, valid skew and the fresh functional storage probe including cleanup recorded in `dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`. Any unhealthy protected workload also stops the next hop. If another hop is selected, repeat planning and the whole signed gate without skipping a minor; account for the still-paused workload state through its approved procedure.
+6. Restore service through the owner procedures and verify the complete baseline workload set. Record pre/post comparisons and smoke/restore outcomes in `post-upgrade-health-<from>-to-<to>.json` (historical signed closeouts retain their original committed `post-upgrade-health.json` filename). Do not replace a PVC or attempt kubeadm downgrade.
 7. Record actual server/node/kubeadm/kubelet/kubectl/runtime and workload versions, all hop records, workload/restore outcomes and remaining incidents in `upgrade-result.json`. The Administrator signs the result and sanitized summary. Only supported actual versions and every successful workload outcome permit completion.
 
 ## Protected workloads to compare before and after

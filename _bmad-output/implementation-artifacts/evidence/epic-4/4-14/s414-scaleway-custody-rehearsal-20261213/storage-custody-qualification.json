@@ -1,0 +1,337 @@
+{
+  "approvalGranted": false,
+  "auditTrailCapture": {
+    "eventCount": 7,
+    "events": [
+      {
+        "id": "01a26fb1-f5f0-7343-b629-818fe938ea66",
+        "methodName": "CreateExportJob",
+        "productName": "audit-trail",
+        "recordedAt": "2026-12-13T13:57:43.534741353Z",
+        "statusCode": 403
+      },
+      {
+        "id": "01a26fb1-95d8-739b-a78e-59701fe434a0",
+        "methodName": "UnprotectKey",
+        "productName": "key-manager",
+        "recordedAt": "2026-12-13T13:57:18.935579400Z",
+        "statusCode": 403
+      },
+      {
+        "id": "01a26fb1-9592-7a0c-864b-33dea868b5e0",
+        "methodName": "DeleteKey",
+        "productName": "key-manager",
+        "recordedAt": "2026-12-13T13:57:18.865917507Z",
+        "statusCode": 403
+      },
+      {
+        "id": "01a26fb1-93d1-765e-9e3d-4a3afc1d1ca5",
+        "methodName": "CreateKey",
+        "productName": "key-manager",
+        "recordedAt": "2026-12-13T13:57:18.416775209Z",
+        "statusCode": 200
+      },
+      {
+        "id": "01a26fb1-931f-7e80-a3ea-d007a0625dae",
+        "methodName": "CreateAPIKey",
+        "productName": "iam",
+        "recordedAt": "2026-12-13T13:57:18.239460737Z",
+        "statusCode": 200
+      },
+      {
+        "id": "01a26fb1-92b2-798f-83eb-5da6bfa6ea42",
+        "methodName": "CreatePolicy",
+        "productName": "iam",
+        "recordedAt": "2026-12-13T13:57:18.129720539Z",
+        "statusCode": 200
+      },
+      {
+        "id": "01a26fb1-9237-762c-ae98-51c2986c4fe2",
+        "methodName": "CreateApplication",
+        "productName": "iam",
+        "recordedAt": "2026-12-13T13:57:18.005657857Z",
+        "statusCode": 200
+      }
+    ],
+    "httpStatus": 200
+  },
+  "authorizationJsonSha256": "e863d5aca8f30fcf01d6772588724e58ddf7a06090c96e65c51f553d8e9c8b0d",
+  "authorizationSigSha256": "c2d75824079c6b7d81e01a94d022d3c9f3b6928aba657bd10ea743776ccd44a3",
+  "completedAtUtc": "2026-12-13T13:59:21Z",
+  "custodyDirectoryBoundary": {
+    "credentialsFileModeOctal": "0600",
+    "directoryModeOctal": "0700",
+    "kubeconfigOrNode1MaterialPresent": false,
+    "onlyCredentialsEnvPresent": true
+  },
+  "decisionId": "s414-scaleway-custody-rehearsal-20261213",
+  "executionNotes": [
+    "Initial execute-authorized run provisioned all Scaleway resources cleanly and uploaded the 30-day COMPLIANCE rehearsal object, then stopped fail-closed on recovery-audit-trail-write returning HTTP 400 (missing s3.region field). Follow-up zero-mutation verification confirmed HTTP 403 permissions_denied with s3.region=fr-par, verified exact-VersionId COMPLIANCE Object Lock readback, completed fenced restore, verified all 24 live HTTP 403 denials across recovery-self and non-recovery credentials plus all 7 non-recovery IAM rules, and captured all live Scaleway Audit Trail events."
+  ],
+  "kind": "story-4.14-storage-custody-qualification-v1",
+  "kubernetesContacted": false,
+  "liveAcceptance": false,
+  "liveClusterFenced": true,
+  "negativeDenials": {
+    "allDeniedWith403": true,
+    "checks": [
+      {
+        "check": "recovery-self-delete",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-retention-shorten",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-policy-put",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-policy-delete",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-kms-delete",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-kms-unprotect",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-audit-trail-read",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "recovery-audit-trail-write",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-writer-get-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-writer-put-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-writer-delete-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-writer-kms-decrypt",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-validator-get-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-validator-put-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-validator-delete-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-recovery-validator-kms-decrypt",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-staging-writer-get-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-staging-writer-put-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-staging-writer-delete-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-staging-writer-kms-decrypt",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-reader-get-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-reader-put-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-reader-delete-staging-storage",
+        "denied": true,
+        "httpStatus": 403
+      },
+      {
+        "check": "hexalith-attempt-store-reader-kms-decrypt",
+        "denied": true,
+        "httpStatus": 403
+      }
+    ],
+    "total": 24
+  },
+  "node1Contacted": false,
+  "nonRecoveryIamAudit": [
+    {
+      "applicationId": "9a7cff8d-cffc-4554-93fe-01ed8e0d0d04",
+      "applicationName": "hexalith-recovery-writer",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageBucketsRead",
+        "ObjectStorageObjectsRead",
+        "ObjectStorageObjectsWrite"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "406da2fa-5d02-4a49-bcbc-de0218c6460d",
+      "applicationName": "hexalith-recovery-validator",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageReadOnly"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "4a02d719-515d-46a4-8328-c10894d338b8",
+      "applicationName": "hexalith-velero",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageBucketsRead",
+        "ObjectStorageObjectsDelete",
+        "ObjectStorageObjectsRead",
+        "ObjectStorageObjectsWrite"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "4241c30b-903b-4df0-ae57-45f509c48439",
+      "applicationName": "hexalith-rancher",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageBucketsRead",
+        "ObjectStorageObjectsRead",
+        "ObjectStorageObjectsWrite"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "e12a245d-56d3-4588-9b87-c9418ee9cf93",
+      "applicationName": "hexalith-attempt-store-staging-writer",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageBucketsRead",
+        "ObjectStorageObjectsRead",
+        "ObjectStorageObjectsWrite"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "73572ce2-5911-4e67-b2be-0b2673b296d1",
+      "applicationName": "hexalith-attempt-store-reader",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageReadOnly"
+      ],
+      "policyCount": 1
+    },
+    {
+      "applicationId": "d1235f4d-f1dd-40d7-9a8e-031b68c49420",
+      "applicationName": "hexalith-velero-qualification-runner",
+      "explicitlyDeniedOnStagingStorageBucketPolicy": true,
+      "hasKeyManagerPermission": false,
+      "permissionSetNames": [
+        "ObjectStorageBucketsRead",
+        "ObjectStorageObjectsDelete",
+        "ObjectStorageObjectsRead",
+        "ObjectStorageObjectsWrite"
+      ],
+      "policyCount": 1
+    }
+  ],
+  "originalNodeAndRoutineAdminUnavailableDuringRestore": true,
+  "rehearsalObject": {
+    "backupVersion": "v1-live-rehearsal-20261213t135718z",
+    "envelopeSha256": "423d818fb21a63f09b68db3035e4d609d2c0e318545d48525cd96e7512332aa4",
+    "expectedIntegrityBaselineSha256": "329c6c7bb87b4e68d69ed8aff5ff42d4551611a7e608a928d2ed6a2a38ed0723",
+    "fencedRestorePlaintextSha256": "329c6c7bb87b4e68d69ed8aff5ff42d4551611a7e608a928d2ed6a2a38ed0723",
+    "integrityBaselineMatched": true,
+    "lockMode": "COMPLIANCE",
+    "objectKey": "staging-storage/live-rehearsal-20261213t135718z/staging-custody-rehearsal-envelope.json",
+    "observedRecoveryDurationMs": 188.09,
+    "remainingRetentionDays": 30.0,
+    "retainUntilUtc": "2027-01-12T14:02:18Z",
+    "versionId": "1797170238606085"
+  },
+  "scalewayResources": {
+    "applicationId": "9c560151-4bf0-470c-b4f9-434cb3aa74b8",
+    "bucket": "hexalith-recovery-points",
+    "bucketPolicyCanonicalSha256": "d79296b2129eb4d6350fe2a5c1135296e69b8504af844e86d36d7e60a8c0d231",
+    "deniedBucketPolicyPrincipalsCount": 8,
+    "iamPermissions": [
+      "ObjectStorageBucketsRead",
+      "ObjectStorageObjectsRead",
+      "ObjectStorageObjectsWrite",
+      "KeyManagerReadOnly",
+      "KeyManagerKeyEncrypt",
+      "KeyManagerKeyDecrypt"
+    ],
+    "iamPolicyId": "f7417704-a5df-4f9c-aa94-29a298adc963",
+    "kmsKeyId": "ce63ac21-dac4-42d4-9dd7-7bcaefb2bc5a",
+    "kmsKeyName": "hexalith-staging-recovery-kek",
+    "kmsKeyProtected": true,
+    "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+    "projectId": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+    "projectName": "hexalith-recovery",
+    "recoveryAuthority": "scaleway:iam:app/hexalith-staging-recovery",
+    "region": "fr-par",
+    "stagingPrefix": "staging-storage/",
+    "story40StatementsPreservedVerbatim": [
+      "OwnerAdministration",
+      "BackupWriterNoDelete",
+      "IndependentValidatorReadOnly"
+    ]
+  },
+  "sourceVolumeBinding": {
+    "backingDevice": "/dev/nvme0n1p2",
+    "basePath": "/var/lib/hexalith-staging-localpv",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "luksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+    "xfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+  },
+  "stage1Released": false
+}
