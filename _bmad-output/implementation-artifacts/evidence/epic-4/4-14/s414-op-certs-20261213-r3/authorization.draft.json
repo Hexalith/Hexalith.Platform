@@ -1,0 +1,114 @@
+{
+  "actor": "hexalith-admin-jpiquot-20261206",
+  "administratorSignatory": {
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r3/allowed-signers",
+      "sha256": "3f5910565b3f099c73b699c033ad9474c9afc966ed5217c5bd48cc2b120f9807"
+    },
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "principal": "jpiquot@itaneo.com",
+    "signatureNamespace": "hexalith-s414-staging-op-csr-issuance"
+  },
+  "applicationDeploymentAuthority": "withheld",
+  "applicationPrincipal": "hexalith-staging-app-20261212",
+  "applicationPrincipalBound": false,
+  "applicationPrincipalIssued": false,
+  "approvalGranted": false,
+  "artifacts": {
+    "executor": {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    },
+    "inputs": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r3/inputs.stage1-rendered.json",
+      "sha256": "923b7629c28d5cb537131edf94beea8327b7bb3816995fe4f972b12897f6a112"
+    }
+  },
+  "authorizationGranted": false,
+  "certificateContract": {
+    "expectedNotAfterMinusNotBeforeSeconds": 14700,
+    "expirationSeconds": 14400,
+    "signerName": "kubernetes.io/kube-apiserver-client",
+    "usages": [
+      "client auth"
+    ]
+  },
+  "custodyDirectory": "/home/administrator/.config/hexalith-staging-foundation/s414-op-certs-20261213",
+  "decisionId": "s414-op-certs-20261213",
+  "liveAcceptance": false,
+  "observerCustodyDirectory": "/home/administrator/.config/hexalith-staging-foundation/s414-op-certs-20261213-observer",
+  "operations": {
+    "approval": [
+      "replace",
+      "--raw",
+      "/apis/certificates.k8s.io/v1/certificatesigningrequests/{csrName}/approval",
+      "-f",
+      "-"
+    ],
+    "approvalPreconditions": [
+      "UID",
+      "resourceVersion"
+    ],
+    "create": [
+      "create",
+      "-f",
+      "-",
+      "-o",
+      "json"
+    ],
+    "delete": false
+  },
+  "prerequisiteEvidence": {
+    "targetObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r3/target-observation.json",
+      "sha256": "f4d6a3c7b4c654dc330324a67a9ce0fc2e69a96e9fe54371e6f291207563a71d"
+    }
+  },
+  "requests": {
+    "env": {
+      "csrName": "s414-op-env-20261213",
+      "csrPemSha256": "9fbcb2905c5bad0da2db0f76f38883edc7be943245c5623ed61c626cfd8b0fe3",
+      "principal": "hexalith-staging-env-20261212",
+      "publicKeySpkiDerSha256": "1f9a6078a16488538e91a5ec66457d1a253e163536b8e7c5c7999e2faeaf9ec6",
+      "requestJsonSha256": "877a724e5f635157b08177b8a2f41de6519ca3fe0bd79f0b239d31a831f3ef7d"
+    },
+    "observer": {
+      "csrName": "s414-op-observer-20261213",
+      "csrPemSha256": "7f83b5ca21fbe1b949a5e5ee6bba21934ba5ba322f0767284b0121b6fe3a1a94",
+      "principal": "hexalith-staging-observer-20261212",
+      "publicKeySpkiDerSha256": "8944b55d786f555c3453793cb158dcbd40b10e1cdde8a67487ddc41849dad044",
+      "requestJsonSha256": "0236c3ed16f987917262eb115a6f06accce8c9b4faf51f2585edaf45f50bc855"
+    },
+    "shared": {
+      "csrName": "s414-op-shared-20261213",
+      "csrPemSha256": "1952973b2f9ccfb78ea9b9eed8e2fb477f6775db4810074983c9ce0c65992692",
+      "principal": "hexalith-staging-shared-20261212",
+      "publicKeySpkiDerSha256": "d83be189033aec2c9b9ff843535d697b797cca58200b664ad1dec42cc6e13444",
+      "requestJsonSha256": "6d20b10020de84868db60f4ab799538baca7d8b96fa1e047e5b3124d8ffaaab9"
+    }
+  },
+  "sourceRevision": "40f38c005fbd45699d4056afb9b2fc8b19e894bb",
+  "status": "unsigned-draft",
+  "story": "4.14",
+  "targetBinding": {
+    "attemptId": "s414-7bc8e993a26d432fad0cbbd0c77864a4",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+    "expiresAt": "2026-12-13T16:41:45Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r3/target-observation.json",
+      "sha256": "f4d6a3c7b4c654dc330324a67a9ce0fc2e69a96e9fe54371e6f291207563a71d"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-13T16:26:45Z",
+    "server": "https://192.168.1.30:6443"
+  },
+  "windowEndUtc": null,
+  "windowStartUtc": null
+}

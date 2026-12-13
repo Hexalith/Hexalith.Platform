@@ -1,6 +1,6 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 13 checkpoint. Stage 1 is held and Story 4.14 is `in-progress`. The offline plan and both Administrator drafts are ready for review.**
+**December 13 checkpoint. Operational certificates were issued and verified. Stage 1 is held and Story 4.14 is `in-progress`.**
 All five story predecessors have been accepted. The four short-lived replacement
 native client certificates were issued under signed Administrator decision
 `s414-qualification-20261212`, verified and stored in external custody, and
@@ -41,7 +41,7 @@ were live-qualified and bound in [successor inputs](inputs.post-428.candidate.js
 
 ## Stage 1 and operational certificate drafts
 
-The refreshed December 13 [target observation][stage-target] matched the API server,
+The December 13 r2 [target observation][stage-target] matched the API server,
 serving certificate and IP SAN, CA, native Administrator identity, and
 `kube-system` UID before and after the inventory. All 16 staging collision
 checks and 14 Gateway API CRD lookups returned `NotFound`. Both storage
@@ -92,13 +92,26 @@ with directory mode `0700` and file mode `0600`. The refreshed draft reused
 all three unissued requests and their existing keys. The application principal
 remains unbound and excluded from issuance. Signing preparation dry-runs
 verified the pinned key, 3 operational-certificate artifacts and 16 Stage 1
-artifacts. Both drafts remain unsigned.
+artifacts. Both r2 drafts are retained as unsigned historical records.
 
-Before operational issuance, use the [operational certificate runbook][op-runbook]
-and a current target and CSR collision check. Before Stage 1, use the
+The [signed operational decision](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r3/authorization.json)
+authorized issuance after a fresh target and CSR collision check. The
+[issuance readback](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r3/issuance-readback.json)
+verified native authentication for the shared, environment and observer
+principals at `2026-12-13T16:30:17Z`. The earliest certificate expires at
+`2026-12-13T20:30:15Z`. The application principal remains unissued and unbound.
+The observer credential is in separate restricted custody.
+
+Offline verification confirmed the r3 signature against the pinned
+Administrator key and checked the issuance artifact hashes at the recorded
+readback time. The [r3 target observation][stage-target-r3] supported issuance,
+predates that readback, and expires at `2026-12-13T16:41:45Z`. A Stage 1
+target observation must be collected after issuance and bind the readback.
+
+Before Stage 1, use the
 [Stage 1 runbook][stage-runbook] to bind a signed public recovery attestation,
 the independent operational observer's issuance readback, and a fresh target
-and collision observation. The Stage 1 draft has `currentRecoveryPoint: null`
+and collision observation. The r2 Stage 1 draft has `currentRecoveryPoint: null`
 and `operationalObserver: null`. Use
 `observe-target --operational-issuance <issuance-readback.json>` when collecting
 the replacement observation after issuance. The readback binds the exact
@@ -584,5 +597,6 @@ limited provider milestone and subsequent staging work wait on their own gates.
 [op-draft]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r2/authorization.draft.json
 [op-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r2/SIGNING-AND-RUNBOOK.md
 [stage-target-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213/target-observation.json
+[stage-target-r3]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r3/target-observation.json
 [stage-draft-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213/authorization.draft.json
 [op-draft-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213/authorization.draft.json

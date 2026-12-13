@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "procedureStory": "4.1",
+  "decisionId": "s414-stage1-recovery-20261213",
+  "status": "unsigned-review-draft",
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "liveAcceptance": false,
+  "scope": "Approve one fresh encrypted external-etcd recovery point for the Story 4.14 access-bootstrap gate, one independent readback of its exact immutable off-node version, and one fenced restore rehearsal under the Story 4.1 external-etcd procedure. Authority is limited to the operations and boundaries in this decision.",
+  "procedureScope": "Use the external-etcd capture, encrypted publication, independent readback, isolated comparison and cleanup portions of the Story 4.1 runbook. The source and restore definitions in this decision apply to this attempt.",
+  "windowStartUtc": null,
+  "windowEndUtc": null,
+  "maximumWindowSeconds": 7200,
+  "operator": "Administrator or the operator named in the reviewed private execution bindings",
+  "incidentAndRecoveryOwner": "Administrator",
+  "source": {
+    "node": "node1",
+    "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "etcdEndpoint": "https://192.168.1.30:2379",
+    "expectedEtcdVersion": "3.6.5",
+    "expectedEtcdClusterId": "5441947248925166366",
+    "expectedEtcdMemberId": "3140057840123254396",
+    "ownerOnlyCaptureDirectory": "/run/hexalith-s414-stage1-recovery-20261213",
+    "approvedCanaryKeys": [
+      "/registry/namespaces/default",
+      "/registry/namespaces/kube-system",
+      "/registry/services/specs/default/kubernetes"
+    ]
+  },
+  "restoreTarget": {
+    "containerName": "s414-stage1-etcd-restore-20261213",
+    "memberNameAndInitialClusterToken": "s414-stage1-etcd-restore-20261213",
+    "inputFile": "/input/snapshot.db",
+    "dataDirectory": "/restore/etcd",
+    "clientUrl": "http://127.0.0.1:2379",
+    "peerUrl": "http://127.0.0.1:2380",
+    "networkMode": "none"
+  },
+  "executionBindings": {
+    "sha256": "44929bc179c02dbc30a0266cabd034649cd491802068b52077599c3e9e35f4ce",
+    "requiredBeforeSigning": [
+      "Review the owner-only execution packet and bind its exact SHA-256 here before issuing authorization.json. The draft supplies scope for review. The live slot and private packet still require Administrator approval.",
+      "Bind the named operator and independent validator, reviewed execution steps and tool hashes, pinned SSH host and native TLS trust, existing source client identity, current etcd tool digests and source configuration inventory scope. Use existing scoped access.",
+      "Bind the existing Story 4.1 custody destination and a single new object key, pinned encryption recipient, distinct writer and read-only validator identities, and their effective permissions for that object. The rehearsal requires existing permissions. Any grant or policy change needs separate approval.",
+      "Bind the separate off-node restore host and container engine, digest-pinned image and tools, bounded stdin adapter and capacity. Confirm the attempt directory, destination key and named target are unused before capture."
+    ]
+  },
+  "allowedOperations": [
+    "Verify the detached authorization, reviewed hashes and active UTC window. Use pinned authenticated host access and direct etcd TLS reads to verify the single matching healthy source member and no alarms. Record the scoped source configuration digest. Establish the Story 4.1 snapshot revision boundary without pausing workloads or changing source state. The Stage 1 Kubernetes target observation stays held.",
+    "Create the named root-only 0700 temporary capture directory on verified tmpfs. Take a single native etcdctl snapshot and verify its integrity and status using the matching etcdutl. At snapshot revision R, measure count, canonical visible-state SHA-256, native hashkv and the three approved canary digests at that same revision. Keep any keyspace comparison within the bounded protected process and emit only counts and digests. A compacted or unavailable R stops this attempt.",
+    "Encrypt the verified snapshot to the pinned recovery recipient before off-node transfer. Publish one create-only ciphertext object to the bound Story 4.1 destination with versioning and COMPLIANCE Object Lock retained through at least capture plus 30 days. Record the exact version, ciphertext length and SHA-256. Remove only the run-owned source scratch and verify its absence.",
+    "Using the distinct read-only validator identity, fetch exactly the writer-recorded VersionId and independently verify byte length, ciphertext SHA-256, encryption and COMPLIANCE retention. Use only this validator copy as restore input. Decrypt in protected memory or isolated tmpfs and reverify the plaintext snapshot SHA-256 and integrity status.",
+    "After verified readback, create and inspect only the named fenced target on the off-node restore host. Use a read-only container root, private tmpfs, private PID and IPC namespaces, no published ports, host devices or mounts, no-new-privileges and all capabilities dropped. Prove the source endpoint is unreachable from the target with a bounded probe. Restore into the named target directory with hash verification enabled and the original revision preserved. Use only loopback listeners. Verify one healthy target member and distinct actual cluster and member IDs. Require exact agreement at R for key count, visible-state SHA-256, native hashkv and the canary digests.",
+    "Stop and remove only the run-owned restore container by recorded ID and remove only the run-owned plaintext and scratch. Verify target, mount and scratch absence and retain the immutable ciphertext. Record ordered UTC events and preserve authenticated originals, restricted logs and cleanup evidence in owner-only custody."
+  ],
+  "outsideScope": [
+    "Kubernetes target or collision refresh, server dry-run, RBAC apply, certificate issuance and all Stage 1 or later changes",
+    "Production restore or cutover, external-etcd writes or membership changes, workload quiesce or restart, and Kubernetes, host configuration, service, network or storage changes",
+    "New credentials, IAM or bucket policy changes, retention changes, overwrites, cloud delete operations, node-bundle capture and Story 4.0 workload recovery"
+  ],
+  "stopConditions": [
+    "Stop on unavailable or mismatched private bindings, signature or window failure, identity or tool drift, source health or alarm failure, collision, snapshot or digest mismatch, custody or validator failure, expired revision, lost fencing, unexpected access, restore mismatch or unverifiable cleanup.",
+    "On stop, preserve restricted diagnostics and immutable ciphertext. Limit cleanup to run-owned scratch and the recorded fenced target. Escalate to the Administrator for disposition. Any retry, scope change or production recovery requires a separate decision."
+  ],
+  "evidenceAndRelease": {
+    "originalRecordNames": [
+      "external-etcd-recovery-point.json",
+      "external-etcd-isolated-restore.json"
+    ],
+    "originalRecordSignatureNamespace": "hexalith-upgrade",
+    "publicAttestationKind": "s414-stage1-current-recovery-point-v1",
+    "publicAttestationScope": "access-bootstrap",
+    "publicAttestationSignatureNamespace": "hexalith-s414-stage1-recovery-point",
+    "requirements": [
+      "Retain the original signed records in restricted custody. The restore record must bind the exact recovery-point record SHA-256 and use the exact independently read ciphertext version.",
+      "After verifying both original signatures, exact bindings and results, prepare the sanitized public JSON from the handoff contract. Keep storage locators, raw output, credentials and recovery material in restricted custody. The Administrator signs the exact attestation bytes with the pinned key.",
+      "The eventual Stage 1 window must end by the earliest attestation or original-record expiry and within 24 hours of snapshot capture. Refresh the Kubernetes target only after verifying the signed recovery attestation. Stage 1 release still requires its separate signed decision."
+    ]
+  },
+  "administratorSignatory": {
+    "principal": "jpiquot@itaneo.com",
+    "signatureNamespace": "hexalith-s414-stage1-recovery-capture",
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/reviewed/allowed-signers",
+      "sha256": "0c574869931078dbfa85d78cb3d23494375e534ef27475ee5b9df415a6d0550f"
+    }
+  },
+  "artifacts": {
+    "story41Runbook": {
+      "path": "eng/kubernetes-upgrade/README.md",
+      "sha256": "d8f5fd33e91392260b12dd3133c776042125fc4fb208b6750fa32f3ae63a1380"
+    },
+    "story41ExternalEtcdProcedure": {
+      "path": "eng/kubernetes-upgrade/GUARDED-RECOVERY-PREPARATION.md",
+      "sha256": "3caef5a501038d4777d69d0ef4e7e4c87c50ee39bc32cf68a983ae8478913e5c"
+    },
+    "story414AdministratorHandoff": {
+      "path": "eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md",
+      "sha256": "736df10487b951f71f412db072ff9b8280c2ff9d23ef425b0ea0145c90cbf896"
+    },
+    "stage1RecoveryVerifier": {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    }
+  },
+  "prerequisiteEvidence": {
+    "historicalStory41Closeout": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md",
+      "sha256": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229"
+    },
+    "historicalStory41CloseoutSignature": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md.sig",
+      "sha256": "9f595e0ddda106c7ec4f04782f0baf05d80e454439dbb8a9874f3e981b73b7ed"
+    },
+    "approvedScopeDraft": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/authorization.draft.json",
+      "sha256": "e09db1d04364d49dc04fea4e5928bf79f5687c9e4b4d09b79446fd2338b4f454"
+    }
+  }
+}
