@@ -511,6 +511,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Keep a near-max observation time from aborting the rest of a security-spool drain.
   evidence: EH02. ObservedAt plus the recovery horizon can throw, and the drain catch then returns without later records. Spool work.
+  status: done 2026-12-12
+  resolution: ReplicatedSecurityObservationSpool now gates automatic append and aged recovery on overflow-free elapsed time (now - ObservedAt < H) via WithinRecoveryHorizon, so a near-max ObservedAt no longer throws and ends the drain; covered by new ReplicatedSecurityObservationSpoolTests.NearMaxObservationTimeDoesNotAbortRemainingDrain (fails on the old source) with the full Hexalith.Platform.Custody.Tests suite passing (854/854).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject a security-spool observation whose observed time is in the future.

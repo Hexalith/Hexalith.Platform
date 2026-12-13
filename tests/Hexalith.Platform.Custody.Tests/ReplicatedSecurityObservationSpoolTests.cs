@@ -992,6 +992,20 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         f.PhysicalAppends.ShouldBe(0); f.Read()!.Records.Single().Receipt.ShouldBe(f.Recorded[intent.ObservationId]);
         (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
     }
+    /// <summary>A persisted near-max observation time cannot overflow the horizon check and abort the drain before later source streams; aged recovery still refuses it.</summary>
+    [Fact]
+    public async Task NearMaxObservationTimeDoesNotAbortRemainingDrain()
+    {
+        var f = new SecuritySpoolFixture { RecoveryPermission = true };
+        static SecurityObservationRecord Pending(string id, DateTimeOffset observedAt, long sequence) => new(SecuritySpoolFixture.Intent(id), observedAt,
+            observedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), sequence, null);
+        var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, 2,
+            [Pending("near-max", DateTimeOffset.MaxValue.AddHours(-1), 1), Pending("ordinary", f.Clock.Now, 2)]);
+        f.Persisted = JsonSerializer.SerializeToUtf8Bytes(state); f.Anchor = state.Revision; f.AnchorDigest = ReplicatedSecurityObservationSpool.StateDigest(state);
+        (await f.Spool.RecoverOriginalAsync(state.Records[0].Intent, TestContext.Current.CancellationToken)).ShouldBeNull(); f.RecoveryRequests.ShouldBe(0);
+        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(2); f.PhysicalAppends.ShouldBe(2);
+        f.Read()!.Records.Select(record => record.Receipt).ShouldBe(state.Records.Select(SecuritySpoolFixture.Receipt));
+    }
     /// <summary>Exact current lookup is read-only, rejects changed intent, and releases nothing after private authority withdrawal.</summary>
     [Fact]
     public async Task ExactLookupDoesNotMutateAndRequiresCurrentPrivateAuthority()

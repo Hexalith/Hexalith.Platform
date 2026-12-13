@@ -165,7 +165,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
                 if (!await StillCurrentAsync(target, "Drain", record.Intent, budget).ConfigureAwait(false)) { return acknowledged; }
                 var found = await budget.ReadAsync(() => recorder.LookupAsync(record, CancellationToken.None)).ConfigureAwait(false);
                 if (found.State == SecurityEventRecorderLookupState.NotRecorded && found.Receipt is null
-                    && clock.GetUtcNow() < record.ObservedAt + PlatformAcceptedEnvelopeTiming.RecoveryHorizon)
+                    && WithinRecoveryHorizon(record.ObservedAt))
                 {
                     try { await budget.ReadAsync(async () => { await recorder.AppendAsync(record, CancellationToken.None).ConfigureAwait(false); return true; }).ConfigureAwait(false); }
                     catch (Exception) { cancellationToken.ThrowIfCancellationRequested(); }
@@ -212,7 +212,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
             // Ordinary lookup cannot elevate an unanchored stage before separate exact-original mutation admission.
             var (state, _) = await ReadAsync(target, budget).ConfigureAwait(false);
             var retained = state?.Records.SingleOrDefault(record => record.Intent.ObservationId == intent.ObservationId);
-            if (retained?.Intent != intent || clock.GetUtcNow() < retained.ObservedAt + PlatformAcceptedEnvelopeTiming.RecoveryHorizon
+            if (retained?.Intent != intent || WithinRecoveryHorizon(retained.ObservedAt)
                 || state!.Records.Any(record => record.Receipt is null && record.Sequence < retained.Sequence && SourceStream(record) == SourceStream(retained))) { return null; }
             var original = retained with { Receipt = null };
             var found = await budget.ReadAsync(() => recorder.LookupAsync(original, CancellationToken.None)).ConfigureAwait(false);
@@ -254,6 +254,9 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
         }
         catch (Exception) { cancellationToken.ThrowIfCancellationRequested(); return null; }
     }
+    // Elapsed-time form of `now < observedAt + H`: identical wherever that sum exists, but a persisted near-max ObservedAt cannot overflow
+    // and abort the rest of a drain. Any two DateTimeOffset values differ by less than TimeSpan.MaxValue, so the subtraction never throws.
+    private bool WithinRecoveryHorizon(DateTimeOffset observedAt) => clock.GetUtcNow() - observedAt < PlatformAcceptedEnvelopeTiming.RecoveryHorizon;
     private bool ValidRecoveryGrant(SecurityObservationRecoveryGrant? grant, ReplicatedSecuritySpoolTarget target, SecurityObservationRecord original)
         => grant is not null && grant.Target == target && grant.Original == original && grant.Original.Receipt is null
             && OriginalProof(original, grant.OriginalProof) && !string.IsNullOrWhiteSpace(grant.RecoveryAuthorityRevision) && grant.RecoveryAuthorityRevision.Length <= 256
