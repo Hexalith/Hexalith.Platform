@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import os
+import shutil
 import socket
 import subprocess
 from pathlib import Path
@@ -356,11 +357,15 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
     def run_until_live_lanes(self, runtime_bytes, isolated_hash=None, finish=False, final_error=None,
                             observed_runtime_envs=None, profile='ci', observed_model_envs=None, runtime_sdk_root=None,
-                            command_effect=None, monotonic_clock=None):
+                            command_effect=None, monotonic_clock=None, prepare_only=False,
+                            platform_source_binding=None, producers=None, omit_consumer_files=(),
+                            snapshot_verify_result=None, snapshot_verify_error=None,
+                            observed_canonical_calls=None, observed_snapshot_calls=None):
         """Drive the real gate sequence through toolchain qualification and optionally final acceptance."""
         works = self.directory()
+        omitted = set(omit_consumer_files)
         for _, _, _, consumer in ROWS.values():
-            if not consumer.startswith('P/'):
+            if not consumer.startswith('P/') and consumer not in omitted:
                 (works / consumer).parent.mkdir(parents=True, exist_ok=True)
                 (works / consumer).write_text('// consumer')
         project = works / "src/Hexalith.Works/Hexalith.Works.csproj"
@@ -378,9 +383,23 @@ class WorksEvidenceGateTests(unittest.TestCase):
         pins = {'daprCli': '1.18.2', 'daprRuntime': '1.18.7', 'linuxAmd64DaprdSha256': qualified,
                 'catalog': str(platform / verify_works_host.CATALOG), 'catalogSha256': DIGEST}
         args = type('Args', (), {'works_root': works, 'runtime_sdk_root': runtime_sdk_root, 'artifacts_path': artifacts,
-                                'prepare_only': False, 'profile': profile})()
+                                'prepare_only': prepare_only, 'profile': profile,
+                                'platform_source_binding': platform_source_binding})()
         snapshot = {'root': str(works), 'commit': 'c', 'sourceFiles': {'src/Hexalith.Works/Hexalith.Works.csproj': DIGEST}, 'inventorySha256': 'i'}
-        producers = {package: {'version': VERSION} for _, package, _, _ in ROWS.values()} | {'Hexalith.EventStore.Client': {'version': VERSION}}
+        if producers is None:
+            producers = {package: {'version': VERSION} for _, package, _, _ in ROWS.values()} | {'Hexalith.EventStore.Client': {'version': VERSION}}
+
+        def canonical_stub(root, *, execution_root=None):
+            if observed_canonical_calls is not None:
+                observed_canonical_calls.append((Path(root), execution_root))
+            return snapshot | {'root': str(root)}
+
+        def snapshot_verify_stub(manifest, target_platform):
+            if observed_snapshot_calls is not None:
+                observed_snapshot_calls.append((manifest, target_platform))
+            if snapshot_verify_error is not None:
+                raise snapshot_verify_error
+            return snapshot_verify_result
 
         def command(arguments, **kwargs):
             if monotonic_clock is not None:
@@ -433,7 +452,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
                 patch('verify_works_host.fixture_sources', return_value={}), \
-                patch('verify_works_host.canonical_source_snapshot', return_value=snapshot), \
+                patch('verify_works_host.canonical_source_snapshot', side_effect=canonical_stub), \
                 patch('verify_works_host.linked_fixture_snapshot', return_value={}), \
                 patch('verify_works_host.sha256', return_value=DIGEST), \
                 patch('verify_works_host.require_passed_tests', return_value={'total': 1, 'passed': 1, 'skipped': 0}), \
@@ -447,6 +466,9 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 patch('works_toolchain.subprocess.check_output', return_value='CLI version: 1.18.2\nRuntime version: 1.18.7'), \
                 patch.dict(os.environ, {'WORKS_PLATFORM_DAPRD': str(runtime)}), \
                 patch('verify_works_host.run_owned', side_effect=command):
+            if platform_source_binding is not None:
+                final_checks.enter_context(
+                    patch('verify_works_host.works_host_snapshot.verify', side_effect=snapshot_verify_stub))
             if monotonic_clock is not None:
                 final_checks.enter_context(patch('verify_works_host.time.monotonic', side_effect=lambda: monotonic_clock[0]))
             final_checks.enter_context(patch('verify_works_host.file_host_sdk_identity', return_value=producers))
@@ -458,14 +480,26 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 final_checks.enter_context(patch('verify_works_host.' + target, return_value=value))
             closure = final_checks.enter_context(patch('verify_works_host.require_unchanged_inputs', side_effect=final_error))
             outcomes = final_checks.enter_context(patch('verify_works_host.bind_persisted_outcomes', return_value={'complete': True}))
-            self.assertEqual(verify_works_host.run_verification(args), 0 if finish and final_error is None else 1)
-            if finish:
+            try:
+                exit_code = verify_works_host.run_verification(args)
+            finally:
+                ledger_path = artifacts / 'ledger.json'
+                if ledger_path.is_file():
+                    platform_tests_artifacts = json.loads(ledger_path.read_text()).get('platformTestsArtifacts')
+                    if platform_tests_artifacts:
+                        self.addCleanup(shutil.rmtree, platform_tests_artifacts, ignore_errors=True)
+            expected_exit = 0 if (finish or prepare_only) and final_error is None and snapshot_verify_error is None else 1
+            self.assertEqual(exit_code, expected_exit)
+            if finish and snapshot_verify_error is None:
                 closure.assert_called_once()
-                self.assertEqual(closure.call_args.args[1:4], (works, platform, None))
+                self.assertEqual(closure.call_args.args[1:4], (works, platform, platform_source_binding))
                 if final_error is None:
                     outcomes.assert_called_once()
                 else:
                     outcomes.assert_not_called()
+            elif prepare_only:
+                closure.assert_not_called()
+                outcomes.assert_not_called()
         return json.loads((artifacts / 'ledger.json').read_text()), artifacts, qualified
 
     def test_malformed_first_binary_record_refuses_before_telemetry_or_any_topology_start(self):
@@ -1932,6 +1966,344 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 ledger = json.loads((artifacts / 'ledger.json').read_text())
                 self.assertEqual(ledger['failure'], expected)
                 self.assertEqual(ledger['status'], 'incomplete')
+
+    def test_run_verification_refuses_non_empty_artifacts_directory_without_overwriting_evidence(self):
+        works = self.directory()
+        artifacts = self.directory() / 'existing-evidence'
+        artifacts.mkdir()
+        sentinel = artifacts / 'sentinel.txt'
+        sentinel.write_text('preserved-prior-evidence')
+        args = type('Args', (), {'works_root': works, 'runtime_sdk_root': None, 'artifacts_path': artifacts,
+                                'prepare_only': False, 'profile': 'ci'})()
+        with patch('verify_works_host.selected_sdk_version', side_effect=AssertionError('must refuse before selection')), \
+                patch('verify_works_host.run_owned', side_effect=AssertionError('must refuse before commands')), \
+                self.assertRaisesRegex(
+                    ValueError, r'^Artifacts directory must be empty; existing evidence cannot be reused or overwritten$'
+                ):
+            verify_works_host.run_verification(args)
+        self.assertEqual(sentinel.read_text(), 'preserved-prior-evidence')
+        self.assertFalse((artifacts / 'ledger.json').exists())
+        self.assertEqual(list(artifacts.iterdir()), [sentinel])
+
+    def test_run_verification_records_consumer_and_host_pin_failures_in_the_ledger(self):
+        cases = (
+            ('consumer_pins', 'verify_works_host.require_consumer_pins', 'Works consumer pin differs from selected SDK 3.125.1'),
+            ('host_pins', 'verify_works_host.require_host_package_pins', 'File host apphost.cs package pin differs from selected SDK 3.125.1'),
+        )
+        for label, target, message in cases:
+            works = self.directory()
+            artifacts = self.directory() / 'evidence'
+            args = type('Args', (), {'works_root': works, 'runtime_sdk_root': None, 'artifacts_path': artifacts,
+                                    'prepare_only': False, 'profile': 'ci'})()
+            with self.subTest(case=label), \
+                    patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
+                    patch('verify_works_host.sha256', return_value=DIGEST), \
+                    patch('verify_works_host.require_consumer_pins', return_value={}), \
+                    patch('verify_works_host.require_host_package_pins', return_value={}), \
+                    patch(target, side_effect=ValueError(message)), \
+                    patch('verify_works_host.run_owned', side_effect=AssertionError('no command expected')):
+                self.assertEqual(verify_works_host.run_verification(args), 1)
+                ledger = json.loads((artifacts / 'ledger.json').read_text())
+                self.assertEqual(ledger['status'], 'incomplete')
+                self.assertEqual(ledger['failure'], message)
+                self.assertEqual(ledger['commands'], [])
+                self.assertNotIn('selectedSdk', ledger)
+
+    def test_run_verification_refuses_rows_with_absent_published_producer_or_consumer(self):
+        incomplete_producers = (
+            {package: {'version': VERSION} for _, package, _, _ in ROWS.values() if package != 'Hexalith.EventStore.ServiceDefaults'}
+            | {'Hexalith.EventStore.Client': {'version': VERSION}}
+        )
+        ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', producers=incomplete_producers)
+        self.assertEqual(ledger['status'], 'incomplete')
+        self.assertEqual(ledger['failure'], 'A row has an absent published producer or consumer: ' + ROWS['R10'][0])
+        self.assertEqual(verify_works_host.target_commands(ledger['commands']), [])
+
+        ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', omit_consumer_files=(ROWS['R5'][3],))
+        self.assertEqual(ledger['status'], 'incomplete')
+        self.assertEqual(ledger['failure'], 'A row has an absent published producer or consumer: ' + ROWS['R5'][0])
+        self.assertIsNone(ledger['rows']['R5']['consumerSha256'])
+        self.assertEqual(verify_works_host.target_commands(ledger['commands']), [])
+
+    def test_run_verification_verifies_and_forwards_platform_source_binding(self):
+        platform = Path(verify_works_host.__file__).resolve().parents[1]
+        manifest = self.directory() / 'platform-snapshot.json'
+        manifest.write_text('{}')
+        origin_root = self.directory() / 'platform-origin'
+        verified = {'manifestSha256': DIGEST, 'originRoot': str(origin_root), 'originCommit': 'b' * 40}
+
+        canonical_calls = []
+        snapshot_calls = []
+        ledger, _, _ = self.run_until_live_lanes(
+            b'qualified runtime', finish=True, platform_source_binding=manifest,
+            snapshot_verify_result=verified, observed_canonical_calls=canonical_calls,
+            observed_snapshot_calls=snapshot_calls)
+        self.assertEqual(ledger['status'], 'passed-disposable-synthetic-parity-and-rollback')
+        self.assertEqual(ledger['platformSourceSnapshot'], verified)
+        self.assertEqual(ledger['canonicalSources']['Platform']['root'], str(origin_root))
+        self.assertEqual(snapshot_calls, [(manifest, platform)])
+        self.assertIn((origin_root, platform), canonical_calls)
+
+        invalid_calls = []
+        ledger, _, _ = self.run_until_live_lanes(
+            b'qualified runtime', finish=False, platform_source_binding=manifest,
+            snapshot_verify_error=ValueError('Platform snapshot manifest does not match execution export'),
+            observed_snapshot_calls=invalid_calls)
+        self.assertEqual(ledger['status'], 'incomplete')
+        self.assertEqual(ledger['failure'], 'Platform snapshot manifest does not match execution export')
+        self.assertEqual(ledger['commands'], [])
+        self.assertNotIn('platformSourceSnapshot', ledger)
+        self.assertEqual(invalid_calls, [(manifest, platform)])
+
+    def test_run_verification_prepare_only_exits_zero_without_running_live_lanes(self):
+        ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', prepare_only=True)
+        self.assertEqual(ledger['status'], 'preparation-passed; parity-incomplete')
+        self.assertFalse(ledger['rollback']['complete'])
+        self.assertNotIn('failure', ledger)
+        self.assertEqual(verify_works_host.target_commands(ledger['commands']), [])
+        command_names = [entry['name'] for entry in ledger['commands']]
+        self.assertNotIn('selected-runtime-binaries', command_names)
+        self.assertNotIn('platform-telemetry', command_names)
+        self.assertNotIn('qualifiedToolchain', ledger)
+        self.assertNotIn('isolatedRuntime', ledger)
+        self.assertIn('proofRuntimeManifest', ledger)
+        self.assertIn('qualifiedWorksRuntime', ledger)
+        self.assertIn('runtimeArtifacts', ledger)
+
+    def test_run_verification_records_called_process_error_in_the_ledger(self):
+        def raise_called_process_error(name, arguments, kwargs):
+            if name == 'platform-telemetry':
+                kwargs['stdout'].write('telemetry stderr output')
+                raise subprocess.CalledProcessError(23, arguments)
+
+        ledger, artifacts, _ = self.run_until_live_lanes(b'qualified runtime', command_effect=raise_called_process_error)
+        self.assertEqual(ledger['status'], 'incomplete')
+        self.assertFalse(ledger['rollback']['complete'])
+        self.assertTrue(ledger['failure'].startswith('CalledProcessError: '))
+        self.assertIn('returned non-zero exit status 23', ledger['failure'])
+        failed = ledger['commands'][-1]
+        self.assertEqual(failed['name'], 'platform-telemetry')
+        self.assertEqual(failed['failure'], ledger['failure'])
+        self.assertIn('elapsedSeconds', failed)
+        self.assertIn('sha256', failed)
+        self.assertEqual((artifacts / failed['log']).read_text(), 'telemetry stderr output')
+
+    def run_with_real_input_closure(self, mid_run_tamper=None):
+        """Drive run_verification end to end with real sha256 and unpatched require_unchanged_inputs."""
+        workspace = self.directory()
+        platform = workspace / 'platform'
+        works = workspace / 'works'
+        runtime_sdk = works / 'references/Hexalith.EventStore'
+        artifacts = workspace / 'evidence'
+        runtime_bin = workspace / 'daprd'
+        runtime_bin.write_bytes(b'qualified runtime')
+        runtime_bin.chmod(0o755)
+
+        def write(path, content):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+
+        # Platform tree
+        write(platform / 'apphost.cs', '// file host')
+        write(
+            platform / verify_works_host.CATALOG,
+            '<Project><PropertyGroup><HexalithAspireHostingDaprVersion>1.0.0</HexalithAspireHostingDaprVersion></PropertyGroup></Project>',
+        )
+        write(platform / 'DaprComponents/accesscontrol.yaml', 'apiVersion: dapr.io/v1alpha1\n')
+        write(platform / 'config/works-production-profile.schema.json', '{}')
+        write(platform / 'src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj', '<Project />')
+        write(platform / 'src/Hexalith.Platform.Composition/WorksPreviewModel.cs', '// preview model')
+        write(platform / 'src/Hexalith.Platform.Composition/WorksProductionProfile.cs', '// production profile')
+        fake_verifier = platform / 'eng/verify_works_host.py'
+        write(fake_verifier, '# verifier')
+        for helper in verify_works_host.VERIFIER_HELPERS:
+            write(platform / 'eng' / helper, '# ' + helper)
+
+        # Works tree
+        for _, _, _, consumer in ROWS.values():
+            if not consumer.startswith('P/'):
+                write(works / consumer, '// consumer')
+        write(works / 'src/Hexalith.Works/Hexalith.Works.csproj', '<Project />')
+        for name in ('Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props'):
+            write(works / name, '<Project />')
+        write(
+            works / 'tests/Hexalith.Works.IntegrationTests/Hexalith.Works.IntegrationTests.csproj',
+            '<Project><ItemGroup><Compile Include="$(HexalithPartiesRoot)/src/Authority.cs" /></ItemGroup></Project>',
+        )
+        write(works / 'tests/Hexalith.Works.IntegrationTests/Fixture.cs', '// fixture')
+        write(works / verify_works_host.PROOF_TARGETS, '<Project />')
+        write(works / 'tests/Hexalith.Works.Testing/Hexalith.Works.Testing.csproj', '<Project />')
+        write(works / 'tests/Hexalith.Works.Testing/Builder.cs', '// builder')
+        write(works / 'xunit.runner.json', '{"failSkips":true}')
+        write(works / 'references/Hexalith.Parties/src/Authority.cs', '// authority')
+        write(works / 'references/Hexalith.Platform/src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj', '<Project />')
+        write(works / 'references/Hexalith.Platform/src/Hexalith.Platform.Identity/Identity.cs', '// identity')
+
+        # Embedded EventStore SDK checkout under Works
+        write(runtime_sdk / 'src/Domain/Domain.cs', '// sdk domain')
+        write(runtime_sdk / 'src/Domain/Domain.csproj', '<Project />')
+        for name in verify_works_host.BUILD_FILES:
+            write(runtime_sdk / name, '<Project />')
+        write(runtime_sdk / verify_works_host.REALM_MANIFEST, '{"schema":"hexalith.module-manifest.v2"}')
+        write(runtime_sdk / 'references/Hexalith.Builds/Props/Directory.Packages.props', '<Project />')
+        write(runtime_sdk / 'references/Hexalith.Builds/Props/Hexalith.Build.props', '<Project />')
+
+        def fake_check_output(command, **kwargs):
+            if command == ['dapr', '--version']:
+                return 'CLI version: 1.18.2\nRuntime version: 1.18.7'
+            self.assertEqual(command[:2], ['git', '-C'])
+            owner = Path(command[2])
+            arguments = command[3:]
+            if arguments == ['rev-parse', '--show-toplevel']:
+                return str(owner) + '\n'
+            if arguments == ['rev-parse', 'HEAD']:
+                return 'a' * 40 + '\n'
+            self.assertEqual(arguments, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+            return '\0'.join(
+                path.relative_to(owner).as_posix() for path in sorted(owner.rglob('*')) if path.is_file()
+            ).encode() + b'\0'
+
+        def fake_retained_prepare(bundle, works_root, output):
+            output = Path(output)
+            write(output / 'Program.cs', '// retained source')
+            (output / 'references').mkdir()
+            return {
+                'root': str(output),
+                'sourceFiles': {'Program.cs': sha256(output / 'Program.cs')},
+                'dependencyLinks': {},
+            }
+
+        producers = {package: {'version': VERSION} for _, package, _, _ in ROWS.values()} | {'Hexalith.EventStore.Client': {'version': VERSION}}
+
+        def fake_file_host_sdk_identity(host_output, version):
+            host_dir = verify_works_host.file_host_directory(host_output)
+            return {
+                'Hexalith.EventStore.Aspire': {
+                    'version': version,
+                    'consumerAssemblySha256': sha256(host_dir / 'Hexalith.EventStore.Aspire.dll'),
+                }
+            }
+
+        def command(arguments, **kwargs):
+            name = Path(kwargs['stdout'].name).stem
+            if name == 'platform-file-host-release':
+                output = artifacts / 'host/bin/release'
+                output.mkdir(parents=True)
+                for filename in (
+                    'apphost.dll', 'Hexalith.Platform.Composition.dll',
+                    'Hexalith.Platform.Works.Runtime.dll', 'Hexalith.EventStore.Aspire.dll',
+                ):
+                    (output / filename).write_bytes(b'deterministic-platform-runtime')
+            elif name == 'works-consumer-release':
+                output = artifacts / 'consumer/bin/Hexalith.Works.IntegrationTests/release'
+                output.mkdir(parents=True)
+                for suffix in ('', '.dll', '.deps.json', '.runtimeconfig.json'):
+                    (output / ('Hexalith.Works.IntegrationTests' + suffix)).write_text('qualified consumer output')
+                (output / 'Hexalith.Platform.Works.Runtime.dll').write_bytes(b'deterministic-platform-runtime')
+                (output / 'Hexalith.Platform.Identity.dll').write_bytes(b'identity-assembly')
+            elif name.startswith('runtime-release-prebuild-'):
+                project = next(Path(arg) for arg in arguments if str(arg).endswith('.csproj'))
+                output = artifacts / 'runtime/bin' / project.stem / 'release'
+                output.mkdir(parents=True)
+                (output / (project.stem + '.dll')).write_bytes(('prebuilt-' + project.stem).encode())
+            elif name in ('selected-runtime-binaries', 'retained-host-preflight'):
+                path = Path(kwargs['env']['WORKS_SDK_PROOF_EVIDENCE_PATH'])
+                path.write_text(json.dumps({'phase': name, 'state': {'files': 1}}) + '\n')
+            if mid_run_tamper is not None:
+                mid_run_tamper(name, artifacts, works, platform)
+            return subprocess.CompletedProcess(arguments, 0)
+
+        qualified_daprd = hashlib.sha256(b'qualified runtime').hexdigest()
+        pins = {
+            'daprCli': '1.18.2', 'daprRuntime': '1.18.7', 'linuxAmd64DaprdSha256': qualified_daprd,
+            'catalog': str(platform / verify_works_host.CATALOG),
+            'catalogSha256': sha256(platform / verify_works_host.CATALOG),
+        }
+        args = type('Args', (), {'works_root': works, 'runtime_sdk_root': None, 'artifacts_path': artifacts,
+                                'prepare_only': False, 'profile': 'ci'})()
+        clean_env = {k: v for k, v in os.environ.items() if k not in ('HexalithBuildsRoot', 'HexalithEventStoreRoot')}
+        clean_env['WORKS_PLATFORM_DAPRD'] = str(runtime_bin)
+
+        patches = (
+            patch.object(verify_works_host, '__file__', str(fake_verifier)),
+            patch('verify_works_host.subprocess.check_output', side_effect=fake_check_output),
+            patch('verify_works_host.selected_sdk_version', return_value=VERSION),
+            patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}),
+            patch('verify_works_host.require_consumer_pins', return_value={}),
+            patch('verify_works_host.require_host_package_pins', return_value={}),
+            patch('verify_works_host.require_passed_tests', return_value={'total': 1, 'passed': 1, 'skipped': 0}),
+            patch('verify_works_host.published_producers', return_value=producers),
+            patch('verify_works_host.file_host_sdk_identity', side_effect=fake_file_host_sdk_identity),
+            patch('verify_works_host.require_published_runtime_source', return_value={}),
+            patch('verify_works_host.retained_works_host.prepare', side_effect=fake_retained_prepare),
+            patch('verify_works_host.host_ephemeral_port_range', return_value=(32768, 60999)),
+            patch('verify_works_host.host_reserved_port_ranges', return_value=((20000, 20999),)),
+            patch('verify_works_host.select_control_plane_ports', return_value={'sentry': 41001, 'placement': 41002, 'scheduler': 41003}),
+            patch('works_toolchain.load', return_value=pins),
+            patch('verify_works_host.verify_host_records', return_value=[]),
+            patch('verify_works_host.platform_composition_literals', return_value={}),
+            patch('verify_works_host.isolated_daprd.verify', return_value={}),
+            patch.dict(os.environ, clean_env, clear=True),
+            patch('verify_works_host.run_owned', side_effect=command),
+        )
+        with ExitStack() as stack:
+            for item in patches:
+                stack.enter_context(item)
+            outcomes = stack.enter_context(
+                patch('verify_works_host.bind_persisted_outcomes', return_value={'complete': True})
+            )
+            exit_code = verify_works_host.run_verification(args)
+
+        return exit_code, json.loads((artifacts / 'ledger.json').read_text()), artifacts, outcomes
+
+    def test_run_verification_end_to_end_real_require_unchanged_inputs_rejects_mid_run_tamper(self):
+        # Positive control: unpatched require_unchanged_inputs passes when nothing mutates mid-run.
+        exit_code, ledger, _, outcomes = self.run_with_real_input_closure()
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(ledger['status'], 'passed-disposable-synthetic-parity-and-rollback')
+        self.assertEqual(ledger['rollback'], {'complete': True})
+        outcomes.assert_called_once()
+
+        def mutate_runtime_artifact(name, artifacts, works, platform):
+            if name == 'platform-recovery':
+                (artifacts / 'runtime/bin/Hexalith.EventStore/release/Hexalith.EventStore.dll').write_bytes(b'tampered-eventstore')
+
+        def mutate_qualified_works_dll(name, artifacts, works, platform):
+            if name == 'platform-ha':
+                (artifacts / 'runtime/bin/Hexalith.Works/release/Hexalith.Works.dll').write_bytes(b'tampered-works')
+
+        def mutate_qualified_works_manifest(name, artifacts, works, platform):
+            if name == 'platform-projection':
+                manifest = artifacts / 'qualified-works-runtime.json'
+                manifest.chmod(0o600)
+                manifest.write_text('{}')
+
+        cases = (
+            (
+                'runtime_artifact',
+                mutate_runtime_artifact,
+                lambda artifacts: 'A qualified runtime artifact membership or bytes changed during execution',
+            ),
+            (
+                'qualified_works_dll',
+                mutate_qualified_works_dll,
+                lambda artifacts: 'The independently qualified Works runtime or source changed: '
+                + str((artifacts / 'runtime/bin/Hexalith.Works/release/Hexalith.Works.dll').resolve()),
+            ),
+            (
+                'qualified_works_manifest',
+                mutate_qualified_works_manifest,
+                lambda artifacts: 'The independently frozen Works runtime manifest changed',
+            ),
+        )
+        for label, tamper, expected_failure in cases:
+            with self.subTest(tamper=label):
+                exit_code, ledger, artifacts, outcomes = self.run_with_real_input_closure(mid_run_tamper=tamper)
+                self.assertEqual(exit_code, 1)
+                self.assertEqual(ledger['status'], 'incomplete')
+                self.assertEqual(ledger['failure'], expected_failure(artifacts))
+                self.assertFalse(ledger['rollback']['complete'])
+                outcomes.assert_not_called()
 
 
 if __name__ == '__main__':

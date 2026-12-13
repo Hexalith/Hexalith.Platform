@@ -1002,6 +1002,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 
 - `PlatformRetentionProfile.ObserveAsync` evidence logic is untested (Linux/Docker bound).
 - `eng/verify_works_host.py` `run_verification` tamper checks are untested.
+  status: done 2026-12-13
+  resolution: Added deterministic offline unit and end-to-end tamper/precondition tests in `eng/test_works_verifier_inputs.py` (`test_qualified_works_runtime_manifest_runtime_source_and_symlinks_are_rechecked`, `test_create_qualified_runtime_manifest_refuses_symlinks_missing_entry_and_source_mismatch`, `test_create_proof_runtime_manifest_refuses_symlinked_targets_and_incomplete_consumer`, `test_proof_runtime_manifest_and_managed_runtime_inventory_are_rechecked`) and `eng/test_verify_works_host.py` (`test_run_verification_refuses_non_empty_artifacts_directory_without_overwriting_evidence`, `test_run_verification_records_consumer_and_host_pin_failures_in_the_ledger`, `test_run_verification_refuses_rows_with_absent_published_producer_or_consumer`, `test_run_verification_verifies_and_forwards_platform_source_binding`, `test_run_verification_prepare_only_exits_zero_without_running_live_lanes`, `test_run_verification_records_called_process_error_in_the_ledger`, `test_run_verification_end_to_end_real_require_unchanged_inputs_rejects_mid_run_tamper`).
 - Platform has no tests for the `CompositionDeclarationClosure` delegation (unverified medium).
 - Only `memories` waits for `telemetryPostgres` (unverified).
 
