@@ -1,0 +1,49 @@
+{
+  "expectedHostname": "node1",
+  "expectedRootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+  "hostMutationPerformed": false,
+  "hostname": "node1",
+  "hostnameMatches": true,
+  "kind": "staging-mount-guard-status-v1",
+  "labMode": false,
+  "production": {
+    "expectedUuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+    "fstype": "ext4",
+    "path": "/var/openebs/local",
+    "source": "/dev/nvme1n1p1[/baremetal-openebs]",
+    "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+    "uuidMatches": true
+  },
+  "readOnly": true,
+  "rootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+  "staging": {
+    "expectedLuksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+    "expectedXfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf",
+    "fstype": "xfs",
+    "luksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+    "mapper": "/dev/mapper/hexalith-staging-localpv",
+    "mapperPresent": true,
+    "mounted": true,
+    "options": [
+      "rw",
+      "nosuid",
+      "nodev",
+      "relatime",
+      "inode64",
+      "logbufs=8",
+      "logbsize=32k",
+      "prjquota"
+    ],
+    "source": "/dev/mapper/hexalith-staging-localpv",
+    "target": "/var/lib/hexalith-staging-localpv",
+    "uncoveredTargetImmutable": null,
+    "xfsProjectQuotaAccounting": true,
+    "xfsProjectQuotaEnforcement": true,
+    "xfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+  },
+  "systemdUnit": {
+    "active": "inactive",
+    "enabled": "enabled",
+    "name": "hexalith-staging-mount-fence.service"
+  }
+}

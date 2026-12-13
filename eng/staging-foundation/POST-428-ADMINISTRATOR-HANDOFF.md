@@ -1,6 +1,6 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12 authenticated identity qualification, read-only cluster inventory, Administrator capacity/priority decisions, and all four disposable local Kubernetes `v1.36.7` lab qualifications completed. Stage 1 remains held.**
+**December 12–13 qualifications complete across all evidence fields (`identities`, `capacity`, `storage`, `priority`, `network`, `storage.encryptionEvidence`, and `storage.custodyEvidence`). Only a fresh `target` observation receipt remains before offline render/plan. Stage 1 remains held.**
 All five story predecessors have been accepted. The four short-lived replacement
 native client certificates were issued under signed Administrator decision
 `s414-qualification-20261212`, verified and stored in external custody, and
@@ -11,15 +11,38 @@ Administrator decision `s414-qualification-readback-20261212`.
 with `+3.810` CPU / `+14` pod headroom on `node1`), and all four pre-apply
 disposable Kubernetes `v1.36.7` lab receipts (`storage.compatibilityEvidence`,
 `priority.productionEvidence`, `network.dns.qualificationEvidence`, and
-`network.qualificationEvidence`) are now bound in the successor candidate, with
+`network.qualificationEvidence`) are bound in the successor candidate, with
 two real Kubernetes `v1.36.7` defects fixed along the way (`staging-owned-objects`
 `globalDefault` `omitempty` CEL guard in `candidate.py`, and omitted `apiVersion`
 on Kubernetes `Endpoints`/`EndpointSlice` Pod `targetRef` in `candidate_probe.py`).
-Only **2 unresolved evidence fields** (`storage.encryptionEvidence` and
-`storage.custodyEvidence`) plus a fresh **`target`** receipt remain before the
-complete candidate can render. Stage 1 is still the first foundation apply
-packet and covers only four `access-bootstrap` RBAC objects. This handoff is
-unsigned.
+On December 13, under signed Administrator decisions `s414-node1-mount-guard-20261213`
+and `s414-scaleway-custody-rehearsal-20261213`, both remaining evidence fields
+were live-qualified and bound in [successor inputs](inputs.post-428.candidate.json):
+- **`storage.encryptionEvidence`** ([receipt](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json)):
+  installed `/usr/local/sbin/hexalith-staging-mount-guard` and enabled staging-only
+  `hexalith-staging-mount-fence.service` (`Before=kubelet.service`) on `node1`
+  with zero downtime, then verified live unmount/close → `boot-fence` empty +
+  `chattr +i` → `EPERM` write denial → interactive UUID-pinned LUKS2
+  (`41335311-f6f7-40a8-b904-4897a4b51142`) + XFS `prjquota`
+  (`6b6997d2-fd66-46d5-a82d-8d7a6761cfdf`) reopen (`Accounting/Enforcement ON`,
+  `nosuid,nodev`) with `/var/openebs/local` untouched and zero edits to `fstab`,
+  `crypttab`, or `kubelet.service`.
+- **`storage.custodyEvidence`** ([receipt](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json)):
+  provisioned `scaleway:iam:app/hexalith-staging-recovery` (`9c560151-4bf0-470c-b4f9-434cb3aa74b8`)
+  with least-privilege IAM policy in `hexalith-recovery`, protected KMS key
+  `hexalith-staging-recovery-kek` (`protected=true`), additive bucket policy on
+  `hexalith-recovery-points` preserving Story 4.0 verbatim while explicitly
+  denying all 7 non-recovery IAM apps plus `user_id:97a06b64-82d5-47bc-8642-06f84b86db99`
+  on `staging-storage/*`, restricted external custody (`~/.config/hexalith-staging-recovery/`,
+  `0700`/`0600`), 30-day `COMPLIANCE` Object Lock rehearsal + exact `VersionId`
+  readback + fenced local restore (`188.09 ms`, `integrityBaselineMatched=true`,
+  zero `node1`/Kubernetes contact), `24/24` live HTTP `403` negative denials,
+  `7/7` non-recovery IAM rule audits, and `7` live Scaleway Audit Trail events.
+
+Only a fresh **`target`** observation receipt (observed within 15 minutes of
+render/plan) remains before the complete candidate can render offline. Stage 1
+is still the first foundation apply packet and covers only four
+`access-bootstrap` RBAC objects. This handoff is unsigned.
 
 ## What changed
 

@@ -94,7 +94,22 @@ class CandidateTests(unittest.TestCase):
         receipt = json.loads(receipt_bytes)
         self.assertEqual(storage["backingDevice"], receipt["backingChainVerification"]["imageParentFilesystem"]["source"])
         self.assertEqual(storage["basePath"], receipt["staging"]["mountpoint"])
-        self.assertIsNone(storage["encryptionEvidence"])
+        enc_evidence = storage["encryptionEvidence"]
+        self.assertIsInstance(enc_evidence, dict)
+        enc_bytes = (candidate.PROJECT / enc_evidence["path"]).read_bytes()
+        self.assertEqual(candidate.digest(enc_bytes), enc_evidence["sha256"])
+        enc_doc = json.loads(enc_bytes)
+        self.assertIs(enc_doc["approvalGranted"], False)
+        self.assertIs(enc_doc["liveAcceptance"], False)
+        self.assertIs(enc_doc["stage1Released"], False)
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["installGuardZeroDowntimePassed"], True)
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["bootFenceUncoveredDirEmptyAndImmutable"], True)
+        self.assertEqual(enc_doc["node1"]["liveOperationsVerified"]["fenceWriteProbeDeniedErrno"], "EPERM")
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["interactiveUuidPinnedReopenPassed"], True)
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["productionOpenEbsUnchanged"], True)
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["xfsProjectQuotaAccountingOn"], True)
+        self.assertIs(enc_doc["node1"]["liveOperationsVerified"]["xfsProjectQuotaEnforcementOn"], True)
+        self.assertEqual(enc_doc["node1"]["installedArtifacts"]["systemdUnit"]["enabledState"], "enabled")
         identities = inputs["identities"]
         id_evidence = identities["qualificationEvidence"]
         self.assertIsInstance(id_evidence, dict)
@@ -174,7 +189,24 @@ class CandidateTests(unittest.TestCase):
         self.assertIs(cni_qual["fivePhaseProbeRehearsal"]["evaluatorResult"]["liveAcceptance"], False)
         self.assertIs(cni_qual["fivePhaseProbeRehearsal"]["cleanupProposalPassed"], True)
         self.assertTrue(all(cni_qual["serviceFlowQualification"].values()))
-        self.assertIsNone(storage["custodyEvidence"])
+        custody_evidence = storage["custodyEvidence"]
+        self.assertIsInstance(custody_evidence, dict)
+        custody_bytes = (candidate.PROJECT / custody_evidence["path"]).read_bytes()
+        self.assertEqual(candidate.digest(custody_bytes), custody_evidence["sha256"])
+        custody_doc = json.loads(custody_bytes)
+        self.assertIs(custody_doc["approvalGranted"], False)
+        self.assertIs(custody_doc["liveAcceptance"], False)
+        self.assertIs(custody_doc["stage1Released"], False)
+        self.assertIs(custody_doc["kubernetesContacted"], False)
+        self.assertIs(custody_doc["node1Contacted"], False)
+        self.assertIs(custody_doc["liveClusterFenced"], True)
+        self.assertIs(custody_doc["scalewayResources"]["kmsKeyProtected"], True)
+        self.assertEqual(custody_doc["rehearsalObject"]["lockMode"], "COMPLIANCE")
+        self.assertIs(custody_doc["rehearsalObject"]["integrityBaselineMatched"], True)
+        self.assertIs(custody_doc["negativeDenials"]["allDeniedWith403"], True)
+        self.assertGreaterEqual(custody_doc["negativeDenials"]["total"], 20)
+        self.assertEqual(custody_doc["auditTrailCapture"]["httpStatus"], 200)
+        self.assertGreaterEqual(custody_doc["auditTrailCapture"]["eventCount"], 7)
         cap_evidence = inputs["capacity"]["compositionEvidence"]
         self.assertIsInstance(cap_evidence, dict)
         cap_receipt_bytes = (candidate.PROJECT / cap_evidence["path"]).read_bytes()
@@ -208,8 +240,6 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(stderr.getvalue(), "")
             assessment = json.loads(stdout.getvalue())
             self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
-                "storage.encryptionEvidence",
-                "storage.custodyEvidence",
                 "target.observedAt/expiresAt",
             ])
             self.assertIn("target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required", assessment["problems"])

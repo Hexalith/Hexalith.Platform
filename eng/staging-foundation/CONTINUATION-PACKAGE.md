@@ -31,37 +31,51 @@ qualified and bound `storage.compatibilityEvidence`,
 and omitted `apiVersion` on Kubernetes `Endpoints`/`EndpointSlice` Pod
 `targetRef` in `candidate_probe.py`).
 
-On 2026-12-13, both remaining unresolved evidence tracks were prepared and
-locally qualified with zero mutations to `node1`, production storage,
-Kubernetes, or Scaleway:
-- **`storage.encryptionEvidence` preparation:** Added
-  [staging_mount_guard.sh](staging_mount_guard.sh),
+On 2026-12-13, both remaining evidence tracks were prepared, locally qualified,
+and then live-qualified under signed Administrator OpenSSH decisions
+`s414-node1-mount-guard-20261213` and `s414-scaleway-custody-rehearsal-20261213`
+(both bound in [successor inputs](inputs.post-428.candidate.json); Stage 1
+remains **HELD** and Story 4.14 stays **`in-progress`**):
+- **`storage.encryptionEvidence` (bound):**
+  Added [staging_mount_guard.sh](staging_mount_guard.sh),
   [hexalith-staging-mount-fence.service](hexalith-staging-mount-fence.service),
-  and [test_staging_mount_guard.py](test_staging_mount_guard.py); qualified
-  zero-downtime `install-guard`, simulated reboot `boot-fence` (`chattr +i` +
-  `EPERM`), UUID/non-empty negative refusals, and UUID-pinned `open` /
-  `verify-fence-reopen` inside a private `unshare -m` sandbox
+  and [test_staging_mount_guard.py](test_staging_mount_guard.py); qualified in a
+  private `unshare -m` sandbox
   ([mount-guard-lab-qualification.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/mount-guard-lab-qualification.json));
-  and staged the unsigned Administrator decision draft
-  (`s414-node1-mount-guard-20261213/`).
-- **`storage.custodyEvidence` preparation:** Added
-  [staging_custody_rehearsal.py](staging_custody_rehearsal.py) and
+  then under signed `s414-node1-mount-guard-20261213` installed
+  `/usr/local/sbin/hexalith-staging-mount-guard` and enabled staging-only
+  `hexalith-staging-mount-fence.service` (`Before=kubelet.service`) on `node1`
+  with zero downtime, and completed live `verify-fence-reopen` (`boot-fence`
+  empty + `chattr +i`, `EPERM` write denial, interactive UUID-pinned LUKS2 + XFS
+  `prjquota` reopen with `Accounting/Enforcement ON`, `/var/openebs/local`
+  unchanged, zero edits to `fstab`/`crypttab`/`kubelet.service`,
+  [storage-encryption-qualification.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json)).
+- **`storage.custodyEvidence` (bound):**
+  Added [staging_custody_rehearsal.py](staging_custody_rehearsal.py) and
   [test_staging_custody_rehearsal.py](test_staging_custody_rehearsal.py);
-  captured zero-mutation read-only Scaleway preflight
-  ([preflight-scaleway.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/preflight-scaleway.json)),
-  qualified the offline loopback KMS + 30-day `COMPLIANCE` Object Lock +
-  53-check negative denial + fenced restore rehearsal
-  ([custody-local-rehearsal.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/custody-local-rehearsal.json)),
-  and staged the unsigned Administrator decision draft and additive bucket
-  policy (`s414-scaleway-custody-rehearsal-20261213/`).
+  captured read-only Scaleway preflight
+  ([preflight-scaleway.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/preflight-scaleway.json))
+  and offline loopback rehearsal
+  ([custody-local-rehearsal.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/custody-local-rehearsal.json));
+  then under signed `s414-scaleway-custody-rehearsal-20261213` provisioned
+  `scaleway:iam:app/hexalith-staging-recovery`, least-privilege IAM policy,
+  protected KMS key (`protected=true`), additive `hexalith-recovery-points`
+  bucket policy preserving Story 4.0 verbatim while denying all 7 non-recovery
+  apps + `user_id:97a06b64-82d5-47bc-8642-06f84b86db99` on `staging-storage/*`,
+  restricted external custody (`~/.config/hexalith-staging-recovery/`,
+  `0700`/`0600`), 30-day `COMPLIANCE` Object Lock + exact `VersionId` readback +
+  fenced local restore (`188.09 ms`, `integrityBaselineMatched=true`), `24/24`
+  live HTTP `403` denials, `7/7` non-recovery IAM rule audits, and `7` live
+  Scaleway Audit Trail events
+  ([storage-custody-qualification.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json)).
 
 Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
-[successor inputs](inputs.post-428.candidate.json) for the exact signing paths
-for the two remaining unresolved evidence fields (`storage.encryptionEvidence`,
-`storage.custodyEvidence`), replacement target observation, and signed Stage 1
-packet. `candidate.py`, `candidate_probe.py`, `preflight.py`, `cni_probe.py`,
-`render.py`, and all six Story 4.15 source pins remain unchanged; the candidate
-still cannot render any manifest, and Stage 1 remains held.
+[successor inputs](inputs.post-428.candidate.json) for the remaining fresh
+`target` observation receipt (collected last within 15 minutes of render/plan)
+and the signed Stage 1 packet. `candidate.py`, `candidate_probe.py`,
+`preflight.py`, `cni_probe.py`, `render.py`, and all six Story 4.15 source pins
+remain unchanged; the candidate still cannot render any manifest while `target`
+is expired, and Stage 1 remains held.
 
 ## Approved offline design baseline — 2026-11-02
 

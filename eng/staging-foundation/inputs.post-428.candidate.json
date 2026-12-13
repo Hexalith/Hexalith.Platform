@@ -97,7 +97,27 @@
       }
     },
     "scope": "Additive offline definitions only; no operational authorization",
-    "source": "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md"
+    "source": "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md",
+    "storageCustodyQualification20261213": {
+      "authorization": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/authorization.json",
+        "sha256": "e863d5aca8f30fcf01d6772588724e58ddf7a06090c96e65c51f553d8e9c8b0d"
+      },
+      "date": "2026-12-13",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json",
+      "scope": "Signed Administrator decision s414-scaleway-custody-rehearsal-20261213 provisioned scaleway:iam:app/hexalith-staging-recovery (9c560151-4bf0-470c-b4f9-434cb3aa74b8) with least-privilege IAM policy in hexalith-recovery, protected KMS key hexalith-staging-recovery-kek (protected=true), additive bucket policy on hexalith-recovery-points preserving Story 4.0 verbatim while explicitly denying all 7 non-recovery IAM apps plus user_id:97a06b64-82d5-47bc-8642-06f84b86db99 on staging-storage/*, restricted external custody (~/.config/hexalith-staging-recovery/, 0700/0600), 30-day COMPLIANCE Object Lock rehearsal with exact VersionId readback and fenced local restore (188.09 ms, integrityBaselineMatched=true), 24/24 live HTTP 403 negative denials, 7/7 non-recovery IAM rule audits, and 7 captured live Scaleway Audit Trail events. Zero Kubernetes or node1 contact; Stage 1 remains held.",
+      "sha256": "1a291d9aaa1a8bd6175861cc82a04dfcfcf63da1f8820e8aa66f54f7d4bf5449"
+    },
+    "storageEncryptionQualification20261213": {
+      "authorization": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+        "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+      },
+      "date": "2026-12-13",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json",
+      "scope": "Signed Administrator decision s414-node1-mount-guard-20261213 installed /usr/local/sbin/hexalith-staging-mount-guard and enabled staging-only hexalith-staging-mount-fence.service (Before=kubelet.service) on node1 with zero downtime, then verified live unmount/close -> boot-fence empty + chattr +i -> EPERM write denial -> interactive UUID-pinned LUKS2 (41335311-f6f7-40a8-b904-4897a4b51142) + XFS prjquota (6b6997d2-fd66-46d5-a82d-8d7a6761cfdf) reopen with Accounting/Enforcement ON and /var/openebs/local unchanged. Zero edits to fstab, crypttab, kubelet.service, or production storage; Stage 1 remains held.",
+      "sha256": "b0d421174a531377bcc7af77ce92e2ee09bcccee5fc5a3dcadc140af7c15fe26"
+    }
   },
   "dependencies": {
     "4.1": {
@@ -307,9 +327,15 @@
       "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json",
       "sha256": "f6d5706b0ec53ed7edf7cd0a7ecd035d00fac8a3d8a15b9e3e8269d2c2cb4af3"
     },
-    "custodyEvidence": null,
+    "custodyEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json",
+      "sha256": "1a291d9aaa1a8bd6175861cc82a04dfcfcf63da1f8820e8aa66f54f7d4bf5449"
+    },
     "custodyMode": "sole-operator-off-host",
-    "encryptionEvidence": null,
+    "encryptionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json",
+      "sha256": "b0d421174a531377bcc7af77ce92e2ee09bcccee5fc5a3dcadc140af7c15fe26"
+    },
     "filesystem": "xfs",
     "mountOptions": [
       "prjquota"

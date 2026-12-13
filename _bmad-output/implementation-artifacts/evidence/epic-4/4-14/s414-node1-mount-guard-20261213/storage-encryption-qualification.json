@@ -1,0 +1,143 @@
+{
+  "approvalGranted": false,
+  "authorization": {
+    "allowedSignersPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/allowed-signers",
+    "allowedSignersSha256": "23ca7105419769f290a9863fb5e36c5663326d6a0b137c3144ad1cbc2e639caf",
+    "authorizationJsonPath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+    "authorizationJsonSha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b",
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "principal": "jpiquot@itaneo.com",
+    "signatureNamespace": "hexalith-s414-node1-mount-guard",
+    "signaturePath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json.sig",
+    "signatureSha256": "a94898c5db9c721aa21a59f96a26a2d1e7d42a2e3326eb846803c07cf9be6235",
+    "windowEndUtc": "2026-12-13T15:56:08Z",
+    "windowStartUtc": "2026-12-13T13:56:08Z"
+  },
+  "chainedPrerequisiteEvidence": {
+    "disposableMountGuardLabQualification": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/mount-guard-lab-qualification.json",
+      "sha256": "bd2d54ee0577d01015802362d9c782e4c0308e0f6845b71f5f33ca43b403ca31"
+    },
+    "node1ReadOnlyBootGuardObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json",
+      "sha256": "6f07bb4292ed8b831cc78ade5e8b374e9be91fa763352086b1802eeb6c36703b"
+    },
+    "node1ReadOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    }
+  },
+  "completedAtUtc": "2026-12-13T14:48:00Z",
+  "decisionId": "s414-node1-mount-guard-20261213",
+  "kind": "story-4.14-storage-encryption-qualification-v1",
+  "liveAcceptance": false,
+  "node1": {
+    "hostname": "node1",
+    "installedArtifacts": {
+      "mountGuardScript": {
+        "hostPath": "/usr/local/sbin/hexalith-staging-mount-guard",
+        "matchedRepoSha256": true,
+        "repoPath": "eng/staging-foundation/staging_mount_guard.sh",
+        "sha256": "36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942"
+      },
+      "systemdUnit": {
+        "enabledState": "enabled",
+        "hostPath": "/etc/systemd/system/hexalith-staging-mount-fence.service",
+        "matchedRepoSha256": true,
+        "repoPath": "eng/staging-foundation/hexalith-staging-mount-fence.service",
+        "sha256": "e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a"
+      }
+    },
+    "invariantsPreserved": {
+      "crypttabEdited": false,
+      "fstabEdited": false,
+      "kubeletServiceEdited": false,
+      "kubernetesApiContacted": false,
+      "passphrasePassedOnCli": false,
+      "productionStorageMutated": false
+    },
+    "liveOperationsVerified": {
+      "bootFenceUncoveredDirEmptyAndImmutable": true,
+      "fenceWriteProbeDeniedErrno": "EPERM",
+      "installGuardZeroDowntimePassed": true,
+      "interactiveUuidPinnedReopenPassed": true,
+      "luksUuidVerified": "41335311-f6f7-40a8-b904-4897a4b51142",
+      "productionOpenEbsUnchanged": true,
+      "productionReadback": {
+        "expectedUuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+        "fstype": "ext4",
+        "path": "/var/openebs/local",
+        "source": "/dev/nvme1n1p1[/baremetal-openebs]",
+        "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+        "uuidMatches": true
+      },
+      "stagingTempDirCleanedUp": true,
+      "xfsMountOptions": [
+        "rw",
+        "nosuid",
+        "nodev",
+        "relatime",
+        "inode64",
+        "logbufs=8",
+        "logbsize=32k",
+        "prjquota"
+      ],
+      "xfsProjectQuotaAccountingOn": true,
+      "xfsProjectQuotaEnforcementOn": true,
+      "xfsUuidVerified": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+    },
+    "sshHost": "192.168.1.30",
+    "sshHostKeyEd25519Fingerprint": "SHA256:cC09u9n08cO/+GKfx4TL6xMuFHQUiQXm3UFaF3TWFGw",
+    "statusAfter": {
+      "expectedHostname": "node1",
+      "expectedRootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+      "hostMutationPerformed": false,
+      "hostname": "node1",
+      "hostnameMatches": true,
+      "kind": "staging-mount-guard-status-v1",
+      "labMode": false,
+      "production": {
+        "expectedUuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+        "fstype": "ext4",
+        "path": "/var/openebs/local",
+        "source": "/dev/nvme1n1p1[/baremetal-openebs]",
+        "uuid": "05c40d42-3ca5-4b99-ae62-f8e06aaf0e84",
+        "uuidMatches": true
+      },
+      "readOnly": true,
+      "rootUuid": "6db75537-eccf-4048-abe8-a414616435ea",
+      "staging": {
+        "expectedLuksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+        "expectedXfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf",
+        "fstype": "xfs",
+        "luksUuid": "41335311-f6f7-40a8-b904-4897a4b51142",
+        "mapper": "/dev/mapper/hexalith-staging-localpv",
+        "mapperPresent": true,
+        "mounted": true,
+        "options": [
+          "rw",
+          "nosuid",
+          "nodev",
+          "relatime",
+          "inode64",
+          "logbufs=8",
+          "logbsize=32k",
+          "prjquota"
+        ],
+        "source": "/dev/mapper/hexalith-staging-localpv",
+        "target": "/var/lib/hexalith-staging-localpv",
+        "uncoveredTargetImmutable": null,
+        "xfsProjectQuotaAccounting": true,
+        "xfsProjectQuotaEnforcement": true,
+        "xfsUuid": "6b6997d2-fd66-46d5-a82d-8d7a6761cfdf"
+      },
+      "systemdUnit": {
+        "active": "inactive",
+        "enabled": "enabled",
+        "name": "hexalith-staging-mount-fence.service"
+      }
+    }
+  },
+  "parentStoryStatus": "in-progress",
+  "stage1Released": false
+}
