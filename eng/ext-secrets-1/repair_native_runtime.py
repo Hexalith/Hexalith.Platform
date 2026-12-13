@@ -1,31 +1,182 @@
 #!/usr/bin/env python3
 """Repair only this installation's scoped components/ACLs/images; never initialize its enrolled registry."""
 import base64
+import errno
 import json
+import os
+from pathlib import Path
+import stat
 import sys
 import time
 from datetime import datetime, timezone
 
 from deploy_native_registry import eventstore_component_environment
 from install_isolated_registry import Installer, NS, canonical, kube, kjson, sha
-from native_journal import durable_write
+from native_journal import durable_write, journal_lock
 from preload_isolated_image import preload
 from registry_redis import components, native_acl, INTERNAL_REPLAY_ACL
 
+WORKLOAD_NAMES = ('eventstore', 'tenants', 'inventory')
+WRITER_NAMES = ('eventstore', 'tenants')
+JOURNAL_NAME = 'native-runtime-repair.json'
+LOCK_NAME = 'native-runtime-repair.lock'
+MAX_JOURNAL_BYTES = 1024 * 1024
+VALID_PHASES = (
+    'Prepared',
+    'ScopedComponentsAndAclWritten',
+    'ImagesAndAuthenticationUpdated',
+    'ReadyForReadOnlyVerification',
+)
+WRITER_KEYS = frozenset({'name', 'uid', 'replicas'})
+ALLOWED_JOURNAL_KEYS = frozenset({
+    'writers',
+    'phase',
+    'nativeInitializationRepeated',
+    'contractOperations',
+    'aclSha256',
+    'componentReferences',
+    'nativeAclDryRun',
+    'observedAt',
+    'eventstoreImage',
+    'inventoryImage',
+    'independentWorkloadCredentialReference',
+})
+
+
+def _validate_replicas(name, value):
+    if type(value) is not int or value < 0:
+        raise RuntimeError('native-runtime-repair-invalid-replicas:' + name)
+    return value
+
+
+def _validate_writers(writers, expected_uids):
+    if not isinstance(writers, list):
+        raise RuntimeError('native-runtime-repair-journal-invalid-writers')
+    by_name = {}
+    for entry in writers:
+        if not isinstance(entry, dict) or set(entry.keys()) != WRITER_KEYS:
+            raise RuntimeError('native-runtime-repair-journal-invalid-writer-entry')
+        name = entry['name']
+        if not isinstance(name, str) or name not in WRITER_NAMES:
+            raise RuntimeError('native-runtime-repair-journal-unexpected-writer')
+        if name in by_name:
+            raise RuntimeError('native-runtime-repair-journal-duplicate-writer:' + name)
+        uid = entry['uid']
+        if not isinstance(uid, str) or not uid or uid != expected_uids[name]:
+            raise RuntimeError('native-runtime-repair-journal-writer-uid-mismatch:' + name)
+        replicas = _validate_replicas(name, entry['replicas'])
+        by_name[name] = {'name': name, 'uid': uid, 'replicas': replicas}
+    missing = [name for name in WRITER_NAMES if name not in by_name]
+    if missing:
+        raise RuntimeError('native-runtime-repair-journal-missing-writers:' + ','.join(missing))
+    return [by_name[name] for name in WRITER_NAMES]
+
+
+def _read_regular_journal_bytes(path):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise RuntimeError('native-runtime-repair-journal-symlink-refused') from None
+        raise RuntimeError('native-runtime-repair-journal-unreadable') from None
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise RuntimeError('native-runtime-repair-journal-not-regular-file')
+        if info.st_size > MAX_JOURNAL_BYTES:
+            raise RuntimeError('native-runtime-repair-journal-too-large')
+        chunks = []
+        total = 0
+        while True:
+            chunk = os.read(fd, min(65536, MAX_JOURNAL_BYTES + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_JOURNAL_BYTES:
+                raise RuntimeError('native-runtime-repair-journal-too-large')
+            chunks.append(chunk)
+        return b''.join(chunks)
+    finally:
+        os.close(fd)
+
+
+def load_existing_journal(path, expected_uids):
+    raw = _read_regular_journal_bytes(path)
+    if raw is None:
+        return None
+    try:
+        journal = json.loads(raw.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise RuntimeError('native-runtime-repair-journal-corrupt') from None
+    if not isinstance(journal, dict):
+        raise RuntimeError('native-runtime-repair-journal-invalid-schema')
+    if set(journal.keys()) - ALLOWED_JOURNAL_KEYS:
+        raise RuntimeError('native-runtime-repair-journal-unexpected-fields')
+    phase = journal.get('phase')
+    if not isinstance(phase, str) or phase not in VALID_PHASES:
+        raise RuntimeError('native-runtime-repair-journal-invalid-phase')
+    if journal.get('nativeInitializationRepeated') is not False:
+        raise RuntimeError('native-runtime-repair-journal-invalid-schema')
+    operations = journal.get('contractOperations')
+    if type(operations) is not int or operations != 0:
+        raise RuntimeError('native-runtime-repair-journal-invalid-schema')
+    preserved = dict(journal)
+    preserved['writers'] = _validate_writers(journal.get('writers'), expected_uids)
+    return preserved
+
 
 def repair(installer, eventstore_image, inventory_image):
-    before = json.loads((installer.evidence / 'installation-references.json').read_text())['installedResources']
-    for name in ['eventstore', 'tenants', 'inventory']:
+    evidence = Path(installer.evidence)
+    lock_path = evidence / LOCK_NAME
+    if lock_path.is_symlink():
+        raise RuntimeError('native-runtime-repair-lock-symlink-refused')
+    with journal_lock(lock_path):
+        return _repair_locked(installer, evidence, eventstore_image, inventory_image)
+
+
+def _repair_locked(installer, evidence, eventstore_image, inventory_image):
+    before = json.loads((evidence / 'installation-references.json').read_text())['installedResources']
+    expected_uids = {}
+    for name in WORKLOAD_NAMES:
+        uid = before['Deployment/' + NS + '/' + name]['uid']
+        if not isinstance(uid, str) or not uid:
+            raise RuntimeError('native-runtime-repair-invalid-reference-uid:' + name)
+        if name in WRITER_NAMES:
+            expected_uids[name] = uid
+    path = evidence / JOURNAL_NAME
+    journal = load_existing_journal(path, expected_uids)
+    deployments = {}
+    for name in WORKLOAD_NAMES:
         value = kjson('get', 'deployment', name, '-n', NS)
         if value['metadata']['uid'] != before['Deployment/' + NS + '/' + name]['uid']:
             raise RuntimeError('new-workload-uid-changed:' + name)
+        deployments[name] = value
+    fresh_writers = None
+    if journal is None:
+        fresh_writers = []
+        for name in WRITER_NAMES:
+            spec = deployments[name].get('spec')
+            replicas = spec.get('replicas') if isinstance(spec, dict) else None
+            fresh_writers.append({
+                'name': name,
+                'uid': deployments[name]['metadata']['uid'],
+                'replicas': _validate_replicas(name, replicas),
+            })
     preload(installer, eventstore_image)
     preload(installer, inventory_image)
-    writers = [{'name': name, 'uid': kjson('get', 'deployment', name, '-n', NS)['metadata']['uid'],
-                'replicas': kjson('get', 'deployment', name, '-n', NS)['spec']['replicas']} for name in ['eventstore', 'tenants']]
-    journal = {'writers': writers, 'phase': 'Prepared', 'nativeInitializationRepeated': False, 'contractOperations': 0}
-    path = installer.evidence / 'native-runtime-repair.json'
-    durable_write(path, journal)
+    if journal is None:
+        writers = [dict(item) for item in fresh_writers]
+        journal = {
+            'writers': [dict(item) for item in fresh_writers],
+            'phase': 'Prepared',
+            'nativeInitializationRepeated': False,
+            'contractOperations': 0,
+        }
+        durable_write(path, journal, create_only=True)
+    else:
+        writers = [dict(item) for item in journal['writers']]
     try:
         for item in writers:
             kube('scale', 'deployment', item['name'], '-n', NS, '--replicas=0')
@@ -89,10 +240,17 @@ def repair(installer, eventstore_image, inventory_image):
         journal['phase'] = 'ImagesAndAuthenticationUpdated'
         durable_write(path, journal)
     finally:
+        restore_error = None
         for item in writers:
-            current = kjson('get', 'deployment', item['name'], '-n', NS)
-            if current['metadata']['uid'] == item['uid']:
-                kube('scale', 'deployment', item['name'], '-n', NS, '--replicas=' + str(item['replicas']))
+            try:
+                current = kjson('get', 'deployment', item['name'], '-n', NS)
+                if current['metadata']['uid'] == item['uid']:
+                    kube('scale', 'deployment', item['name'], '-n', NS, '--replicas=' + str(item['replicas']))
+            except Exception as error:
+                if restore_error is None:
+                    restore_error = error
+        if restore_error is not None:
+            raise restore_error
     for app in ['eventstore', 'tenants', 'inventory']:
         kube('rollout', 'status', 'deployment/' + app, '-n', NS, '--timeout=120s', timeout=125)
     journal.update(phase='ReadyForReadOnlyVerification', observedAt=datetime.now(timezone.utc).isoformat(),

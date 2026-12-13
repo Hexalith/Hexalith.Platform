@@ -1130,6 +1130,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-provider-inventory-installation.md`
   summary: Preexisting repair_native_runtime.py can overwrite recorded nonzero writer replica counts on restart after scale-down. Preserve/reuse its original journal before any future repair invocation; the tool is not invoked in this continuation.
   evidence: Operational continuation review OE4. This source is unchanged from the previously reviewed registry/inventory installation.
+  status: done 2026-12-13
+  resolution: Serialized `repair_native_runtime.py` under `journal_lock` (`native-runtime-repair.lock`, refusing symlinks), added fail-closed `load_existing_journal` using `O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC` with regular-file/size/UTF-8/JSON/schema/writer-set/UID/non-negative-int-replica validation, preserved and reused existing journal writer counts across restarts after full or partial scale-down, switched first-run journal creation to `durable_write(..., create_only=True)`, and hardened `finally:` restore to attempt all preserved writers; added 12 offline unit test methods in `eng/ext-secrets-1/test_repair_native_runtime.py`.
 
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
