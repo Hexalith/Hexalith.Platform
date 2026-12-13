@@ -54,9 +54,9 @@ internal sealed class PlatformPartiesPackageFixture : IDisposable
         }
     }
 
-    internal static async Task<PlatformPartiesPackageFixture> CreateAsync(string profile = "lifecycle-package")
+    internal static async Task<PlatformPartiesPackageFixture> CreateAsync(string profile = "attached-lifecycle-package")
     {
-        if (profile != PlatformCurrentOwnerProof.Profile)
+        if (!PlatformCurrentOwnerProof.IsIntegrationProfile(profile))
         {
             // These local histories prove parent scope only. They are never a Platform release checkout.
             var proof = new PlatformPartiesProofFixture(platformOwned: true, profile: profile);
@@ -68,7 +68,7 @@ internal sealed class PlatformPartiesPackageFixture : IDisposable
     /// <summary>Builds an ordinary or private plan from the actual candidate and its authenticated catalog.</summary>
     internal static async Task<PlatformPartiesPackageFixture> CreateFromCandidateAsync(string profile)
     {
-        bool current = profile == PlatformCurrentOwnerProof.Profile;
+        bool current = PlatformCurrentOwnerProof.IsIntegrationProfile(profile);
         SelectedSdkVersion.ShouldBe(PlatformTestPins.CatalogVersion("EventStore"), "The loaded SDK bodies must equal their lock-verified package members.");
         string root = PlatformTestRepository.Root;
         string active = Path.Combine(root, "references", "Hexalith.Parties");

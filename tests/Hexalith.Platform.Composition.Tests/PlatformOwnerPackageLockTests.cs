@@ -150,7 +150,8 @@ public sealed class PlatformOwnerPackageLockTests
     /// <summary>Published Parties bodies are locked outside the integration profile; run-built Parties bodies of that profile are not.</summary>
     /// <param name="profile">The selected Parties package profile.</param>
     [Theory]
-    [InlineData("lifecycle-package")]
+    [InlineData("attached-lifecycle-package")]
+    [InlineData(PlatformCurrentOwnerProof.LifecycleProfile)]
     [InlineData(PlatformCurrentOwnerProof.Profile)]
     public async Task PublishedPartiesBodiesAreLockedOnlyOutsideTheIntegrationProfileAsync(string profile)
     {
@@ -161,7 +162,7 @@ public sealed class PlatformOwnerPackageLockTests
             PlatformRoot = plan.SourceMapping!.PlatformIdentity!.PlatformPath, Mapping = plan.SourceMapping, ActiveModule = "parties",
             DeclarationPaths = plan.PlatformDeclarationPaths, RunPlan = plan, EventStoreSeedProject = fixture.Seed,
         };
-        bool integration = profile == PlatformCurrentOwnerProof.Profile;
+        bool integration = PlatformCurrentOwnerProof.IsIntegrationProfile(profile);
         PlatformCurrentOwnerProof.SelectsIntegration(options).ShouldBe(integration);
         OwnerPackageLock owners = PlatformPackageCatalogQualification.RequireLockedPackages(options);
         IReadOnlyList<OwnerPackageIdentity> identities = PlatformPackageCatalogQualification.VerifyPackageBytes(options, owners);

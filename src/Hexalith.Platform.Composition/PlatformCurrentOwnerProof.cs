@@ -15,7 +15,9 @@ using Hexalith.Platform.CatalogArtifacts;
 internal sealed class PlatformCurrentOwnerProof
 {
     internal const string Profile = "platform-package";
+    internal const string LifecycleProfile = "lifecycle-package";
     internal PlatformPartiesRunProof Parent { get; }
+    internal string SelectedProfileName { get; }
     private readonly IReadOnlyDictionary<string, string> _files;
     private readonly string _receipt;
     private readonly string _seal;
@@ -27,6 +29,7 @@ internal sealed class PlatformCurrentOwnerProof
         string? preparedOutput = null, IReadOnlyDictionary<string, string>? preparedPackages = null)
     {
         Parent = PlatformPartiesRunProof.Create(options, key);
+        SelectedProfileName = SelectedProfile(options) ?? Profile;
         source.RequireUnchanged(ActiveRoot(options), source.Revision, options.RunPlan!.StartupDeadlineUtc);
         _source = source;
         Directory = directory;
@@ -40,7 +43,7 @@ internal sealed class PlatformCurrentOwnerProof
         _key = Convert.FromBase64String(key);
         _receipt = JsonSerializer.Serialize(new
         {
-            profile = Profile, revision = source.Revision, options.Mapping.ContentHash,
+            profile = SelectedProfileName, revision = source.Revision, options.Mapping.ContentHash,
             options.RunPlan!.RunId, options.RunPlan.AttemptId, options.RunPlan.EnvironmentId,
             platform = options.Mapping.PlatformIdentity, configuration = "Release", targetFramework = PreparationTargetFramework,
             options.RunPlan.PlatformDeclarationHash, options.RunPlan.SelectedTests, sdkVersion = SdkVersion, bodies, files,
@@ -54,9 +57,17 @@ internal sealed class PlatformCurrentOwnerProof
 
     /// <summary>Gets the owner package lock admitted for this run's catalog selection.</summary>
     internal OwnerPackageLock OwnerPackages { get; }
+    /// <summary>Identifies whether a Parties package profile uses the current active owner build.</summary>
+    internal static bool IsIntegrationProfile(string? profile)
+        => profile is Profile or LifecycleProfile;
+
+    /// <summary>Returns the selected Parties current-owner integration profile name, if any.</summary>
+    internal static string? SelectedProfile(PlatformCompositionOptions options)
+        => options.RunPlan?.SelectedTests.FirstOrDefault(test => test is { ModuleId: "parties", Mode: "package" } && IsIntegrationProfile(test.Name))?.Name;
+
     /// <summary>Identifies the active owner integration entry within the authenticated package selection.</summary>
     internal static bool SelectsIntegration(PlatformCompositionOptions options)
-        => options.RunPlan?.SelectedTests.Any(test => test is { ModuleId: "parties", Mode: "package", Name: Profile }) == true;
+        => SelectedProfile(options) is not null;
 
     /// <summary>The authenticated loaded Builds generation fixes this private preparation target.</summary>
     internal static string PreparationTargetFramework => typeof(CompositionEngine).Assembly

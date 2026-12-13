@@ -42,7 +42,7 @@ internal static class PlatformCurrentOwnerObservation
         if (!proof.Matches(options)) throw new InvalidDataException("Current owner inputs changed before observation publication.");
         await File.WriteAllBytesAsync(Path.Combine(catalogDirectory, "current-owner-observation.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
-            profile = PlatformCurrentOwnerProof.Profile, plan.RunId, plan.AttemptId, plan.EnvironmentId,
+            profile = proof.SelectedProfileName, plan.RunId, plan.AttemptId, plan.EnvironmentId,
             revision = proof.SourceRevision,
             mappingHash = options.Mapping.ContentHash, configuration = "Release", qualificationCredit = false,
             platform = options.Mapping.PlatformIdentity, sdkVersion = proof.SdkVersion,

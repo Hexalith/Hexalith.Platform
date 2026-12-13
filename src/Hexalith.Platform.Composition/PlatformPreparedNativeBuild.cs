@@ -48,7 +48,7 @@ internal static class PlatformPreparedNativeBuild
 
     /// <summary>Uses the integration closure whenever a batch includes the current owner profile.</summary>
     internal static string Profile(PlatformCompositionOptions options)
-        => PlatformCurrentOwnerProof.SelectsIntegration(options) ? PlatformCurrentOwnerProof.Profile : options.RunPlan!.SelectedTest!.Name;
+        => PlatformCurrentOwnerProof.SelectedProfile(options) ?? options.RunPlan!.SelectedTest!.Name;
 
     /// <summary>Verifies a measured composition component in the owner-private inventory.</summary>
     internal static string Entry(PlatformCompositionOptions options, string dependency)

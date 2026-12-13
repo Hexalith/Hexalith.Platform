@@ -67,7 +67,7 @@ internal static class PlatformRoutingCatalogMetadata
             throw new InvalidOperationException("Public catalog metadata contains an unexpected field inventory.");
         }
 
-        expected = catalog.Operations!.Where(operation => operation.Ingress == "public").ToArray();
+        expected = catalog.Operations!.Where(operation => operation.Ingress == "public" && operation.Eligibility != "UI-only").ToArray();
         actual = body.GetProperty("operations").EnumerateArray().ToArray();
         if (catalog.SchemaVersion != 3 || catalog.Profile != "Development" || expected.Length == 0
             || body.GetProperty("schemaVersion").GetInt32() != catalog.SchemaVersion

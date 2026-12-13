@@ -188,14 +188,21 @@ public sealed class PlatformOperatorTaskRelayTests
 
     [Theory]
     [InlineData("refused")]
+    [InlineData("other-conflict")]
     [InlineData("already-bootstrapped")]
+    [InlineData("already-bootstrapped-conflict")]
     public async Task BootstrapOutcomeGatesTheCreationAsync(string outcome)
     {
         await using OperatorRelayUpstream upstream = OperatorRelayUpstream.Start();
         upstream.Respond = request =>
         {
-            if (request.Path == OperatorRelayUpstream.BoundPath && OperatorRelayUpstream.CommandType(request) == BootstrapGlobalAdmin.CommandType && outcome == "refused")
-                return (403, "{\"status\":403}");
+            if (request.Path == OperatorRelayUpstream.BoundPath && OperatorRelayUpstream.CommandType(request) == BootstrapGlobalAdmin.CommandType)
+            {
+                if (outcome == "refused") return (403, "{\"status\":403}");
+                if (outcome == "other-conflict") return (409, JsonSerializer.Serialize(new { rejectionType = "Hexalith.Tenants.Contracts.Events.Rejections.OtherRejection" }));
+                if (outcome == "already-bootstrapped-conflict")
+                    return (409, JsonSerializer.Serialize(new { rejectionType = "Hexalith.Tenants.Contracts.Events.Rejections.GlobalAdminAlreadyBootstrappedRejection" }));
+            }
             if (request.Method == "GET" && request.Headers["x-hexalith-scope"] == "platform:global-administrators")
             {
                 string id = request.Path[OperatorRelayUpstream.StatusPrefix.Length..];
@@ -214,9 +221,9 @@ public sealed class PlatformOperatorTaskRelayTests
             {
                 using HttpClient owner = TaskClient(relay, Credential(task));
                 using HttpResponseMessage response = await owner.PostAsync("api/v1/commands", TaskCommand("01JBRELAYTESTMESSAGE00004A", plan.TenantNamespace), TestContext.Current.CancellationToken);
-                if (outcome == "refused")
+                if (outcome is "refused" or "other-conflict")
                 {
-                    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+                    response.StatusCode.ShouldBe(outcome == "refused" ? HttpStatusCode.Forbidden : HttpStatusCode.Conflict);
                     upstream.Requests.ShouldHaveSingleItem();
                 }
                 else

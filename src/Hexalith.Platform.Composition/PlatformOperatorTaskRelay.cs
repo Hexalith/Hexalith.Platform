@@ -322,6 +322,35 @@ internal sealed class PlatformOperatorTaskRelay(CompositionRunPlan plan, Composi
             element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 
+    private static bool IsAlreadyBootstrappedConflict(byte[] body)
+    {
+        if (body.Length == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
+            string? rejection = null;
+            if (root.TryGetProperty("rejectionType", out JsonElement rejectionType) && rejectionType.ValueKind == JsonValueKind.String)
+            {
+                rejection = rejectionType.GetString();
+            }
+            else if (root.TryGetProperty("rejectionEventType", out JsonElement rejectionEventType) && rejectionEventType.ValueKind == JsonValueKind.String)
+            {
+                rejection = rejectionEventType.GetString();
+            }
+
+            return rejection?.Split(',', 2)[0].EndsWith(".GlobalAdminAlreadyBootstrappedRejection", StringComparison.Ordinal) == true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     private async Task<(string? Subject, PlatformOperatorRelayResponse? Refusal)> EnsureOperatorAsync(CancellationToken cancellationToken)
     {
         if (Volatile.Read(ref _operatorSubject) is { } known) return (known, null);
@@ -335,6 +364,13 @@ internal sealed class PlatformOperatorTaskRelay(CompositionRunPlan plan, Composi
             var command = new SubmitCommandRequest(messageId, binding.Bootstrap.Scope, binding.Bootstrap.Domain, TenantIdentity.GlobalAdministratorsAggregateId,
                 binding.Bootstrap.CommandType, JsonSerializer.SerializeToElement(new BootstrapGlobalAdmin(subject), EventStorePayloadSerialization.Options), CorrelationId: messageId);
             PlatformOperatorRelayResponse accepted = await SubmitBoundAsync(command, subject, token, cancellationToken).ConfigureAwait(false);
+            if (accepted.Status == (int)HttpStatusCode.Conflict && IsAlreadyBootstrappedConflict(accepted.Body))
+            {
+                // EventStore 6.0+ returns GlobalAdminAlreadyBootstrappedRejection synchronously as HTTP 409 Conflict.
+                Volatile.Write(ref _operatorSubject, subject);
+                return (subject, null);
+            }
+
             if (accepted.Status != (int)HttpStatusCode.Accepted)
             {
                 await Console.Error.WriteLineAsync($"g4: operator relay bootstrap was refused (HTTP {accepted.Status}) for operator '{credentials.OperatorName}'.").ConfigureAwait(false);

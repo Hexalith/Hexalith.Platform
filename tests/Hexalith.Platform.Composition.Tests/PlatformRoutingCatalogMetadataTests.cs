@@ -32,6 +32,7 @@ public sealed class PlatformRoutingCatalogMetadataTests
     [InlineData("extra-key-field")]
     [InlineData("extra-operation-field")]
     [InlineData("internal-operation")]
+    [InlineData("public-ui-only-operation")]
     [InlineData("unauthorized")]
     [InlineData("oversized")]
     public async Task ObservedMetadataMustMatchTheCanonicalPublicGeneration(string scenario)
@@ -76,11 +77,13 @@ public sealed class PlatformRoutingCatalogMetadataTests
         RouteOperationContract[] operations =
         [
             new("public-route", "v1", "public", "agent-eligible", request, result, new string('b', 64)),
+            new("public-ui-only-route", "v1", "public", "UI-only", request, result, new string('e', 64)),
             new("internal-route", "v1", "internal", "UI-only", request, result, new string('c', 64)),
         ];
         RouteContractDeclaration[] declarations =
         [
             new("public-route", "query", "fixture", "FixtureQuery", null, "v1", null, "workload", "query:read", null, []),
+            new("public-ui-only-route", "query", "fixture", "FixtureUiOnlyQuery", null, "v1", null, "workload", "query:read", null, []),
             new("internal-route", "command", "fixture", "FixtureCommand", null, "v1", 1, "workload", "command:submit", null, []),
         ];
         return new RouteCatalogEnvelope(3, 7, "Development", true, declarations, [], [], new string('d', 64), new string('e', 64), operations);
@@ -133,6 +136,12 @@ public sealed class PlatformRoutingCatalogMetadataTests
         if (scenario == "internal-operation") metadata["operations"]!.AsArray().Add(new JsonObject
         {
             ["routeId"] = "internal-route", ["requestSchema"] = JsonNode.Parse(request.GetRawText()), ["resultSchema"] = JsonNode.Parse(result.GetRawText()),
+        });
+        if (scenario == "public-ui-only-operation") metadata["operations"]!.AsArray().Add(new JsonObject
+        {
+            ["routeId"] = "public-ui-only-route", ["contractVersion"] = "v1", ["eligibility"] = "UI-only", ["digest"] = new string('e', 64),
+            ["requestSchema"] = JsonNode.Parse(request.GetRawText()), ["resultSchema"] = JsonNode.Parse(result.GetRawText()),
+            ["kind"] = "query", ["domain"] = "fixture", ["messageType"] = "FixtureUiOnlyQuery",
         });
     }
 
