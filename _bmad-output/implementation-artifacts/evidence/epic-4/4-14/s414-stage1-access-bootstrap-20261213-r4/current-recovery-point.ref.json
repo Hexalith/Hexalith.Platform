@@ -1,0 +1,10 @@
+{
+  "attestation": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/current-recovery-point.json",
+    "sha256": "bde1adb7f713f2ab6f378604e9c06ec9ca2900ea52d4f5058d12e5a6f5749ba3"
+  },
+  "signature": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/current-recovery-point.json.sig",
+    "sha256": "3d4e36deb77c626439698d9c0239b7bccb73a417fc3120b77adf5a6ad5406168"
+  }
+}

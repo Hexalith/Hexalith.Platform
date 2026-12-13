@@ -1,6 +1,7 @@
 ---
 ticket: 14
 status: "in-progress"
+offline_build_status: "built"
 type: "feature"
 risk: "medium"
 v6_key: "4-14-build-staging-namespaces-storage-and-pod-and-network-isolati"
@@ -260,6 +261,35 @@ The [r3 target observation](../../../../implementation-artifacts/evidence/epic-4
 
 The post-issuance offline verification passed all 146 foundation tests and 48 staging-secrets tests. The preserved candidate assessment still returned exit 2.
 
+**December 13 r4 checkpoint. Stage 1 remains HELD.** The
+[signed recovery attestation](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/current-recovery-point.json)
+and [r4 issuance readback](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r4/issuance-readback.json)
+passed offline verification. The [r3 refresh refusal](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/target-refresh-refusal.json)
+reported all three CSRs absent. Their disappearance does not prove revocation.
+The [19:29:30Z observation](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r4/target-observation.json)
+matches the new CSR UIDs and public keys for the same three usernames. Its
+`19:44:30Z` deadline precedes the last r3 expiry at `20:30:16Z`.
+Review found that the pinned collector queried an incorrect resource path
+for all four admission policies. Only 12 of the 16 lookups support absence.
+The inventory cannot clear Stage 1. Before any new attempt, correct and
+review the collector, verify the resource path and repeat the observation.
+
+The [r4 Administrator handoff](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/README.md)
+records the overlap, exact digests and next decision requirements. Five manifests
+and the [blocked plan](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/plan.json)
+reproduced byte for byte with `planSha256`
+`9309a31814ca07f8274344d155d9dfaf29d7817079353fdb014132325c563a36`.
+The [unsigned draft](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/authorization.draft.json)
+binds the r4 observer and retains `currentRecoveryPoint: null`. The unmodified
+validator checked the [recovery references](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/current-recovery-point.ref.json)
+on an in-memory copy. The signed recovery decision pins the earlier handoff
+and executor, so both files remain unchanged. No cluster contact, signing or
+execution occurred in this offline continuation. Story 4.14 stays `in-progress`
+with application authority withheld.
+
+- [x] Reproduce the r4 offline packet, verify the signed public evidence and record the collision and credential holds.
+- [x] Test the retained inputs, signatures, overlap and refusal paths without cluster access.
+
 **Continuation Code Map (2026-12-13 — Stage 1 & operational-cert prep):**
 - `eng/staging-foundation/candidate.py:36-47,130-131,185-228,695-800` — read-only reuse via CLI/import (`TARGET_FIELDS`, `FILES`, `OFF_HOST_DESIGN`, `assess`, `render`, `plan`); do NOT modify.
 - `eng/staging-foundation/test_candidate.py:87-270,515-530` — asserts `inputs.post-428.candidate.json` remains blocked on expired `target`, preserves 6 `SOURCE_PINS`, and forbids process/network imports in `candidate.py`; keep `inputs.post-428.candidate.json` untouched.
@@ -272,7 +302,20 @@ The post-issuance offline verification passed all 146 foundation tests and 48 st
 - `python3 -B -m unittest discover -s eng/staging-foundation -v` — all foundation tests (including `test_staging_stage1_prep.py` and `test_candidate.py` blocked-checkpoint assertions) pass with zero skips/failures.
 - `python3 -B -m unittest discover -s eng/staging-secrets -v` — all 48 secrets tests and 6 Story 4.15 source pins pass unchanged.
 - `python3 -B eng/staging-foundation/candidate.py assess --inputs eng/staging-foundation/inputs.post-428.candidate.json` — exits 2 (offline blocked checkpoint preserved).
-- `uv run .agents/skills/hexalith-sign-decision/scripts/sign_decision.py prepare --dry-run _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213 _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213` — exits 0 with `ok: true` and all pinned digests verified.
+- `run-with-temp uv run .agents/skills/hexalith-sign-decision/scripts/sign_decision.py prepare --dry-run --window-hours 0.1 _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4 _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r4` — passed the structural check for 16 Stage 1 and 3 operational issuance references. Keep `--dry-run` for both retained directories. This check grants no authority and does not check target freshness.
+
+The superseded r1 dry-run for `s414-op-certs-20261213` and
+`s414-stage1-access-bootstrap-20261213` now refuses the reviewed executor
+change. The original packets pin `staging_stage1_prep.py` at
+`ba78a529c7e020fd42910c3b30ab3e1cf886e90f1e9c83f9f62add0b36e28d2c`.
+The reviewed executor is `0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8`.
+Both r1 drafts remain unchanged.
+
+The r4 check passed 149 foundation tests and 48 staging-secrets tests.
+The preserved checkpoint refused assessment, rendering and planning with
+exit 2 for the expired target and created no manifest directory.
+The separate Timesheets regression suite passed 52 tests and skipped 24
+chart tests because the qualified Helm binary was unavailable.
 
 ## Code Map
 
@@ -400,6 +443,26 @@ Stage 1 preparation quick review, 2026-12-13.
 | Collision and authorization deadline | high | patch | Server-side apply could update a resource created after the absence check. Fixed process timeouts could outlast the remaining window. |
 | Signed issuance operation scope | high | patch | The executor checked the CSR and principal inventory without enforcing the signed operation description. |
 | Signing window guidance | medium | patch | The signer defaults to two hours. The decision must fit within the observation window, so the runbook needs an explicit short window and a refresh when too little time remains. |
+
+December 13 r4 offline review. The handoff and regression tests can be
+corrected in this cut. The signed recovery and issuance decisions bind
+the earlier executor, the custody decision binds its rehearsal script,
+and the retained plan binds its candidate sources. The
+[follow-up ledger](../../../deferred-work.md) records the source corrections
+for a successor. Do not execute this packet.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| r4 policy inventory | high | patch | The collector at `staging_stage1_prep.py:70` forms `validatingadmissionpolicys`. A missing route and a missing object both yield the recorded `NotFound`, so the handoff withdraws all four policy claims. |
+| Prior certificate overlap | high | patch | `validate_stage1` checks the current issuance alone. The tests and handoff now distinguish successful offline validation from evidence that the earlier certificates cannot use the same grants. |
+| Stage-specific identities | high | patch | The plan's `principalEvidence` points to December 12 qualification identities. The r4 readback records new fingerprints, so the handoff requires current operational bindings before use. |
+| Signed issuance artifacts | medium | patch | `issuance_receipt` checks signature, target and requests but omits the two signed artifact digests. Replay both authorizations with `verify_authorization` at their readback times. |
+| Incomplete permission responses | high | defer | The pinned observer defaults a missing `allowed` to false. An empty status can count as a denial in `permission_readback`. |
+| Observer timing | medium | defer | The executor checks time before writing, but the independent receipt omits the observation time. Decision and plan hashes alone cannot establish when it was collected. |
+| Audit export request | medium | defer | The signed rehearsal script omits the region in the export request. The custody receipt records HTTP 400 followed by a separate corrected check. |
+| Retention threshold | high | defer | The revised rehearsal requests 30 days plus five minutes but accepts a readback of 29 days and 12 hours. The signed decision specifies 30 days. |
+| Audit correlation | medium | defer | The rehearsal accepts a successful HTTP response even with an empty or unrelated event list. A future receipt needs events attributable to that exercise. |
+| Probe chronology | medium | defer | The accepted fixture measures phases 50 to 30 seconds before evaluation but observes the target only five seconds before evaluation. The evaluator bounds the phases by creation and cleanup alone. |
 
 
 ## Verification

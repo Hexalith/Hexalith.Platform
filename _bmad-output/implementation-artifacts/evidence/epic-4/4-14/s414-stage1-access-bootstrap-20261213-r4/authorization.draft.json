@@ -1,0 +1,427 @@
+{
+  "actor": "hexalith-admin-jpiquot-20261206",
+  "administratorSignatory": {
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/allowed-signers",
+      "sha256": "b63e6727a9d5007296ab397952319322fa37cb52e91aaa1f5000bab32facc10f"
+    },
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "principal": "jpiquot@itaneo.com",
+    "signatureNamespace": "hexalith-s414-stage1-access-bootstrap"
+  },
+  "applicationDeploymentAuthority": "withheld",
+  "applicationPrincipal": "hexalith-staging-app-20261212",
+  "applicationPrincipalBound": false,
+  "approvalGranted": false,
+  "artifacts": {
+    "00-access-cluster.yaml": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/rendered-manifests/00-access-cluster.yaml",
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    "10-admission.yaml": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/rendered-manifests/10-admission.yaml",
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    "20-shared-infrastructure.yaml": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/rendered-manifests/20-shared-infrastructure.yaml",
+      "sha256": "84f2a488bc8b2e548bac14c8e83a57bb2bf26763257a05fd4656001e8a452395"
+    },
+    "25-access-namespaced.yaml": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/rendered-manifests/25-access-namespaced.yaml",
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    "30-environment-layer.yaml": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/rendered-manifests/30-environment-layer.yaml",
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    },
+    "assessment": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/assessment.json",
+      "sha256": "90e40454ba0146980c53d37f2afb6fc930544eacc25515e417fea5aad8819774"
+    },
+    "custodyDesign": {
+      "path": "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+      "sha256": "a477e8bec762f832cd672ad7eba7f772ea71df6e7f00c92d231a00b4869c549f"
+    },
+    "executor": {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    },
+    "inputs": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r4/inputs.stage1-rendered.json",
+      "sha256": "888f9ac6b706ca25c18ecefb067b8a26ccf4ab057b43e48ae3071e3a24628c57"
+    },
+    "plan": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/plan.json",
+      "sha256": "0a669c39cca5acd135387e0e687608b196cff0c89c8eae099f889668b6b3243b"
+    }
+  },
+  "authorizationGranted": false,
+  "currentRecoveryPoint": null,
+  "decisionId": "s414-stage1-access-bootstrap-20261213",
+  "forwardRecovery": {
+    "authorizedMutations": [],
+    "scope": "Only affected Stage 1 bindings may be withdrawn under a separate decision with UID and resourceVersion preconditions and permission-loss readback.",
+    "separateDecisionRequired": true
+  },
+  "independentReadback": {
+    "credentialCustody": "separate from the mutation job",
+    "evidence": "stage1-readback.json",
+    "principal": "hexalith-staging-observer-20261212",
+    "source": {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    }
+  },
+  "liveAcceptance": false,
+  "operationalObserver": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r4/issuance-readback.json",
+    "sha256": "0cbbb247d7ebb68770927f0796d0524365f86c2f877dfb5d0829980a91d1feeb"
+  },
+  "operations": {
+    "createExactBytes": [
+      "create",
+      "--validate=strict",
+      "--field-manager=s414-stage1-access-bootstrap",
+      "-f",
+      "-"
+    ],
+    "serverDryRun": [
+      "create",
+      "--validate=strict",
+      "--field-manager=s414-stage1-access-bootstrap",
+      "-f",
+      "-",
+      "--dry-run=server"
+    ],
+    "submission": "one exact manifest document per request in file order"
+  },
+  "planSha256": "9309a31814ca07f8274344d155d9dfaf29d7817079353fdb014132325c563a36",
+  "prerequisiteEvidence": {
+    "predecessor-4.1": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md",
+      "sha256": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229"
+    },
+    "predecessor-4.2": {
+      "path": "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md",
+      "sha256": "72196a60b03b79664b63b86ae496905ee4ecce7d3dd378629d364ed182ab4c5c"
+    },
+    "predecessor-4.27": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json",
+      "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+    },
+    "predecessor-4.28": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+      "sha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+    },
+    "predecessor-4.3": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-3/20261202t1735z-relocation/summary.md",
+      "sha256": "d6899df851718bcebd265841913b2536f2130905d38c449b3a7554607eb05444"
+    },
+    "targetObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r4/target-observation.json",
+      "sha256": "43b4e1519a60a2f92e41145804a02d877e5002868bc1abcd19318089ced3f651"
+    }
+  },
+  "sourceRevision": "c6bee55ad3be9a8f55b364bffe8f074c919f8b7e",
+  "stage1Objects": [
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "hexalith-platform",
+          "hexalith.com/environment": "staging",
+          "hexalith.com/layer": "shared-infrastructure"
+        },
+        "name": "staging-shared-deploy"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resourceNames": [
+            "hexalith-staging",
+            "hexalith-staging-data"
+          ],
+          "resources": [
+            "namespaces"
+          ],
+          "verbs": [
+            "get",
+            "update",
+            "patch"
+          ]
+        },
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "namespaces"
+          ],
+          "verbs": [
+            "create"
+          ]
+        },
+        {
+          "apiGroups": [
+            "storage.k8s.io"
+          ],
+          "resourceNames": [
+            "hexalith-staging"
+          ],
+          "resources": [
+            "storageclasses"
+          ],
+          "verbs": [
+            "get",
+            "update",
+            "patch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "storage.k8s.io"
+          ],
+          "resources": [
+            "storageclasses"
+          ],
+          "verbs": [
+            "create"
+          ]
+        },
+        {
+          "apiGroups": [
+            "scheduling.k8s.io"
+          ],
+          "resourceNames": [
+            "hexalith-staging"
+          ],
+          "resources": [
+            "priorityclasses"
+          ],
+          "verbs": [
+            "get",
+            "update",
+            "patch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "scheduling.k8s.io"
+          ],
+          "resources": [
+            "priorityclasses"
+          ],
+          "verbs": [
+            "create"
+          ]
+        },
+        {
+          "apiGroups": [
+            "admissionregistration.k8s.io"
+          ],
+          "resourceNames": [
+            "staging-pvc",
+            "staging-pv",
+            "staging-pod",
+            "staging-owned-objects"
+          ],
+          "resources": [
+            "validatingadmissionpolicies",
+            "validatingadmissionpolicybindings"
+          ],
+          "verbs": [
+            "get",
+            "update",
+            "patch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "admissionregistration.k8s.io"
+          ],
+          "resources": [
+            "validatingadmissionpolicies",
+            "validatingadmissionpolicybindings"
+          ],
+          "verbs": [
+            "create"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "hexalith-platform",
+          "hexalith.com/environment": "staging",
+          "hexalith.com/layer": "shared-infrastructure"
+        },
+        "name": "staging-shared-deploy"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "staging-shared-deploy"
+      },
+      "subjects": [
+        {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "User",
+          "name": "hexalith-staging-shared-20261212"
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "hexalith-platform",
+          "hexalith.com/environment": "staging",
+          "hexalith.com/layer": "shared-infrastructure"
+        },
+        "name": "staging-verification-observer"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "namespaces",
+            "persistentvolumes"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "storage.k8s.io"
+          ],
+          "resources": [
+            "storageclasses"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "scheduling.k8s.io"
+          ],
+          "resources": [
+            "priorityclasses"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "admissionregistration.k8s.io"
+          ],
+          "resources": [
+            "validatingadmissionpolicies",
+            "validatingadmissionpolicybindings"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "rbac.authorization.k8s.io"
+          ],
+          "resources": [
+            "clusterroles",
+            "clusterrolebindings"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "authorization.k8s.io"
+          ],
+          "resources": [
+            "subjectaccessreviews"
+          ],
+          "verbs": [
+            "create"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "hexalith-platform",
+          "hexalith.com/environment": "staging",
+          "hexalith.com/layer": "shared-infrastructure"
+        },
+        "name": "staging-verification-observer"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "staging-verification-observer"
+      },
+      "subjects": [
+        {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "User",
+          "name": "hexalith-staging-observer-20261212"
+        }
+      ]
+    }
+  ],
+  "stageId": "access-bootstrap",
+  "status": "unsigned-draft",
+  "stopConditions": [
+    "Target, serving certificate, actor/tool, freshness or inventory drift",
+    "Object collision",
+    "Recovery or observer evidence missing",
+    "Dry-run, apply or independent readback failure"
+  ],
+  "story": "4.14",
+  "targetBinding": {
+    "attemptId": "s414-f443cfe04ecf43a78c3781b37381e841",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+    "expiresAt": "2026-12-13T19:44:30Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r4/target-observation.json",
+      "sha256": "43b4e1519a60a2f92e41145804a02d877e5002868bc1abcd19318089ced3f651"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-13T19:29:30Z",
+    "server": "https://192.168.1.30:6443"
+  },
+  "windowEndUtc": null,
+  "windowStartUtc": null
+}

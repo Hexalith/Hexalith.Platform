@@ -1,0 +1,66 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "applicationPrincipalBound": false,
+  "applicationPrincipalIssued": false,
+  "approvalGranted": false,
+  "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+  "certificates": {
+    "env": {
+      "credentialPublicIdentitySha256": "fa9978dfddc12f41c8dfc1ac6bb4e11d14ed71e0946192b026314921dbb7e1f6",
+      "csrName": "s414-op-env-20261213",
+      "csrPemSha256": "04c390c0b797347951590c33c22fe1a6e7c0fe277e77eb887d1a6fb29cc2a8dc",
+      "csrUid": "eb1ce450-8011-48a6-a1e0-feaf2065c812",
+      "groups": [
+        "system:authenticated"
+      ],
+      "notAfterUtc": "2026-12-13T23:29:15Z",
+      "notBeforeUtc": "2026-12-13T19:24:15Z",
+      "publicKeySpkiDerSha256": "109b32216147c91ac86c2f2a4192ecefd0d0d14796623c453a83990fb7130bc5",
+      "requestJsonSha256": "7f183b828a2148d356d6a01fc1f374c2d12bf0cfc0fc1e7aa8198adf518b55df",
+      "username": "hexalith-staging-env-20261212"
+    },
+    "observer": {
+      "credentialPublicIdentitySha256": "94b17f89a8ad66f84dd5a344d1dac07499e7a7558c9ab0668d48cd783b93c494",
+      "csrName": "s414-op-observer-20261213",
+      "csrPemSha256": "5d021b7957b6fb01fdc0607a240421721cfd414bd827d1e5816e85ee7c91b642",
+      "csrUid": "6d7a7c48-b7e4-4c8c-af00-ed787b56ad8b",
+      "groups": [
+        "system:authenticated"
+      ],
+      "notAfterUtc": "2026-12-13T23:29:15Z",
+      "notBeforeUtc": "2026-12-13T19:24:15Z",
+      "publicKeySpkiDerSha256": "8004be57190c5fe936db24a6fcffcc7435a4e4656dfa1260dc0e5dcb8d35be1e",
+      "requestJsonSha256": "967a210645be80155258a41cd55503b389332353be08d38f5a2b36daf7852bcf",
+      "username": "hexalith-staging-observer-20261212"
+    },
+    "shared": {
+      "credentialPublicIdentitySha256": "5014fe27541ecd93b7f1b0265a0f93bc172a0c387bb8df925cb8aa35a4bc4158",
+      "csrName": "s414-op-shared-20261213",
+      "csrPemSha256": "b14277cf3177b44876aaf6c5bdc7315ac48a3651470843cc2acc2d0bc9545e44",
+      "csrUid": "5df80e18-c259-42f2-ad97-800dba6b54c1",
+      "groups": [
+        "system:authenticated"
+      ],
+      "notAfterUtc": "2026-12-13T23:29:14Z",
+      "notBeforeUtc": "2026-12-13T19:24:14Z",
+      "publicKeySpkiDerSha256": "1f6317395d31d75fd317d2d1bcfa1260dcf948433c7ca8101d0e1d238d67de6b",
+      "requestJsonSha256": "598b386d256103ca46f86e3f3090a94b8cfe9fc173163bdee27faac62173a9cf",
+      "username": "hexalith-staging-shared-20261212"
+    }
+  },
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "decisionId": "s414-op-certs-20261213",
+  "kind": "s414-operational-certificates-issued-v1",
+  "liveAcceptance": false,
+  "observedAtUtc": "2026-12-13T19:29:16Z",
+  "signedDecision": {
+    "authorization": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r4/authorization.json",
+      "sha256": "52dc99d20cb6e205cbdd5736b51f3f37fd97c8f501dd375d63ac69c8bc0b0e6c"
+    },
+    "signature": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r4/authorization.json.sig",
+      "sha256": "9bd6cef5fe631dddf0ac3cfe6dd3078493aee482ef6d418e021e831f700c151a"
+    }
+  }
+}

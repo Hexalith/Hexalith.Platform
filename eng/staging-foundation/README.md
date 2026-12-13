@@ -2,10 +2,17 @@
 
 Status: `BLOCKED_NOT_FOR_EXECUTION`. Story 4.14 stays in-progress and
 `approvalGranted=false`. All five story predecessors are accepted after
-`s428-closeout-20261208`. The [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
-and [successor inputs](inputs.post-428.candidate.json) record the current evidence
-and the exact remaining blockers. The first live packet is limited to cluster
-RBAC and still lacks approved manifest bytes and a signed execution window.
+`s428-closeout-20261208`. The [December 13 r4 handoff](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r4/README.md)
+records the signed recovery attestation, overlapping operational certificates
+and unsigned four-object cluster RBAC proposal. Only 12 of 16 lookups support
+absence. The four ValidatingAdmissionPolicy absence claims are withdrawn.
+The pinned collector queries `validatingadmissionpolicys`. Before refreshing,
+correct and verify `validatingadmissionpolicies` in a separately reviewed
+successor. Stage 1 remains held. Any apply requires fresh evidence for all 16
+names, verified credential disposition and a separate signed decision. The
+[post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) retains
+the recovery contract. The [successor inputs](inputs.post-428.candidate.json)
+preserve the expired target checkpoint.
 The [October approval package](APPROVAL-PACKAGE.md) and
 [gate assessment](gates.assessed.json) are historical.
 
@@ -71,7 +78,7 @@ python3 -B -m unittest discover -s eng/staging-foundation -v
 python3 -B -m unittest discover -s eng/staging-secrets -v
 ```
 
-The first two exit 2 on current missing facts; render creates no directory.
+The first two exit 2 on the expired checkpoint target. Render creates no directory.
 Only complete, freshly bound inputs render five deterministic layer files into
 a new directory. Plan rejects missing/extra/altered/symlink files and remains
 blocked even for complete synthetic inputs. It authenticates no local evidence.

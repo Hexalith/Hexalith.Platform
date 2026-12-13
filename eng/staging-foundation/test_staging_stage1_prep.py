@@ -468,5 +468,92 @@ class StageOnePreparationTests(unittest.TestCase):
         return module
 
 
+class RetainedStageOneTests(unittest.TestCase):
+    """Replay the December 13 public evidence at its recorded time, without a native client."""
+
+    evidence = prep.ROOT / "_bmad-output/implementation-artifacts/evidence/epic-4/4-14"
+    packet = evidence / "s414-stage1-access-bootstrap-20261213-r4"
+    recovery = evidence / "s414-stage1-recovery-20261213"
+
+    def setUp(self):
+        self.enterContext(mock.patch.object(prep, "NativeClient", side_effect=AssertionError("offline only")))
+        self.draft = prep.object_json((self.packet / "authorization.draft.json").read_bytes())
+        self.target = self.draft["targetBinding"]
+        self.observed = prep.parse_utc(self.target["observedAt"])
+        self.expires = prep.parse_utc(self.target["expiresAt"])
+        self.observation = prep.object_json(prep.verified_ref(self.target["identityEvidence"])[1])
+        self.enterContext(mock.patch.object(prep, "utcnow", return_value=self.observed))
+
+    def test_retained_plan_reproduces_only_within_the_observation_window(self):
+        inputs_path, raw = prep.verified_ref(self.draft["artifacts"]["inputs"])
+        _, inputs = prep.approved_inputs(inputs_path, now=self.observed)
+        self.assertEqual(inputs["target"], self.target)
+        self.assertEqual(self.draft["sourceRevision"], self.observation["sourceRevision"])
+        plan = candidate.build_plan(inputs, raw, self.packet / "rendered-manifests", now=self.observed)
+        self.assertEqual(candidate.encoded(plan), (self.packet / "plan.json").read_bytes())
+        self.assertEqual(self.draft["planSha256"], plan["planSha256"])
+        self.assertTrue(plan["assessment"]["offlineComplete"])
+        self.assertFalse(plan["executable"])
+        for item in (self.draft, plan, plan["assessment"]):
+            self.assertIs(item["approvalGranted"], False)
+            self.assertIs(item["liveAcceptance"], False)
+        self.assertEqual(self.draft["status"], "unsigned-draft")
+        self.assertIs(self.draft["authorizationGranted"], False)
+        self.assertIsNone(self.draft["currentRecoveryPoint"])
+        self.assertEqual(self.draft["operationalObserver"], self.observation["operationalIssuance"])
+        with self.assertRaises(candidate.ERROR):
+            prep.approved_inputs(inputs_path, now=self.expires)
+
+    def test_signed_recovery_covers_the_target_but_expires_independently(self):
+        reference = prep.object_json((self.packet / "current-recovery-point.ref.json").read_bytes())
+        refused = prep.object_json((self.recovery / "target-refresh-refusal.json").read_bytes())
+        self.assertEqual(reference, refused["currentRecoveryPoint"])
+        # Exercise the exact offline checks on an in-memory copy. Leave the draft unsigned.
+        artifacts = {key: prep.verified_ref(value) for key, value in self.draft["artifacts"].items()}
+        inputs = prep.object_json(artifacts["inputs"][1])
+        with mock.patch.object(candidate, "datetime", wraps=candidate.datetime) as clock:
+            clock.now.return_value = self.observed
+            with self.assertRaisesRegex(prep.Refusal, "currentRecoveryPoint requires"):
+                prep.validate_stage1(self.draft, inputs, artifacts, self.expires, prep.ROOT)
+            preview = {**self.draft, "currentRecoveryPoint": reference}
+            manifest, certs = prep.validate_stage1(preview, inputs, artifacts, self.expires, prep.ROOT)
+            self.assertEqual(prep.stage1_documents(manifest), self.draft["stage1Objects"])
+            self.assertEqual(set(certs), {"shared", "env", "observer"})
+            with self.assertRaisesRegex(prep.Refusal, "operational issuance binding"):
+                prep.validate_stage1({**preview, "operationalObserver": refused["operationalIssuance"]},
+                                     inputs, artifacts, self.expires, prep.ROOT)
+        proof = prep.object_json(prep.verified_ref(reference["attestation"])[1])
+        past_expiry = prep.parse_utc(proof["expiresAtUtc"]) + timedelta(seconds=1)
+        with self.assertRaisesRegex(prep.Refusal, "timing"):
+            prep.verify_recovery(reference, past_expiry, prep.ROOT, now=self.observed)
+
+    def test_reissued_names_require_new_csr_identities_and_their_own_signed_decision(self):
+        refused = prep.object_json((self.recovery / "target-refresh-refusal.json").read_bytes())
+        self.assertIs(refused["targetObservationAccepted"], False)
+        self.assertIs(refused["stage1Released"], False)
+        def verified_issuance(reference):
+            path, raw = prep.verified_ref(reference)
+            receipt = prep.object_json(raw)
+            when = prep.parse_utc(receipt["observedAtUtc"])
+            *_, bindings = prep.verify_authorization(path.parent, prep.OP_CERTS, now=when)
+            self.assertEqual(bindings, receipt["signedDecision"])
+            return prep.issuance_receipt(reference, self.expires, prep.ROOT)
+
+        previous = verified_issuance(refused["operationalIssuance"])
+        current = verified_issuance(self.draft["operationalObserver"])
+        for role in prep.ROLES:
+            self.assertLessEqual(prep.parse_utc(previous[role]["notBeforeUtc"]), self.observed)
+            self.assertGreater(prep.parse_utc(previous[role]["notAfterUtc"]), self.expires)
+            self.assertEqual(previous[role]["username"], current[role]["username"])
+            self.assertEqual(previous[role]["csrName"], current[role]["csrName"])
+            self.assertNotEqual(previous[role]["csrUid"], current[role]["csrUid"])
+            self.assertNotEqual(previous[role]["publicKeySpkiDerSha256"], current[role]["publicKeySpkiDerSha256"])
+        inventory = self.observation["csrInventory"]
+        prep.verify_issued_csrs(inventory, current, self.observed)
+        for stale_inventory in ([], inventory):
+            with self.assertRaisesRegex(prep.Refusal, "differs from issuance"):
+                prep.verify_issued_csrs(stale_inventory, previous, self.observed)
+
+
 if __name__ == "__main__":
     unittest.main()

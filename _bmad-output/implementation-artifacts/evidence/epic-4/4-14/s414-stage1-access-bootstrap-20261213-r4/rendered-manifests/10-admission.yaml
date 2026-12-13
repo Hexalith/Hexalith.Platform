@@ -1,0 +1,332 @@
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pvc"
+  },
+  "spec": {
+    "failurePolicy": "Fail",
+    "matchConditions": [
+      {
+        "expression": "request.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"]",
+        "name": "scope"
+      }
+    ],
+    "matchConstraints": {
+      "resourceRules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "persistentvolumeclaims"
+          ]
+        }
+      ]
+    },
+    "validations": [
+      {
+        "expression": "request.namespace == \"hexalith-staging-data\"",
+        "message": "Application namespace cannot hold PVCs"
+      },
+      {
+        "expression": "has(object.spec.storageClassName) && object.spec.storageClassName == \"hexalith-staging\"",
+        "message": "Explicit staging StorageClass required; omitted/default/other classes denied"
+      },
+      {
+        "expression": "!has(object.spec.selector) && !has(object.spec.dataSource) && !has(object.spec.dataSourceRef)",
+        "message": "Static selectors and volume population/cloning sources are not authorized"
+      },
+      {
+        "expression": "request.operation == 'CREATE' ? (!has(object.spec.volumeName) || object.spec.volumeName == '') : ((has(oldObject.spec.volumeName) && oldObject.spec.volumeName != '') ? (has(object.spec.volumeName) && object.spec.volumeName == oldObject.spec.volumeName) : ((!has(object.spec.volumeName) || object.spec.volumeName == '') || request.userInfo.username == \"system:serviceaccount:kube-system:persistent-volume-binder\"))",
+        "message": "User prebinding denied; only the qualified binding controller may set volumeName, and bound identity cannot change"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicyBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pvc"
+  },
+  "spec": {
+    "policyName": "staging-pvc",
+    "validationActions": [
+      "Deny"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pv"
+  },
+  "spec": {
+    "failurePolicy": "Fail",
+    "matchConditions": [
+      {
+        "expression": "(has(object.spec.storageClassName) && object.spec.storageClassName == \"hexalith-staging\") || (has(object.spec.claimRef) && object.spec.claimRef.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"]) || (oldObject != null && has(oldObject.spec.storageClassName) && oldObject.spec.storageClassName == \"hexalith-staging\") || (oldObject != null && has(oldObject.spec.claimRef) && oldObject.spec.claimRef.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"])",
+        "name": "scope"
+      }
+    ],
+    "matchConstraints": {
+      "resourceRules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "persistentvolumes"
+          ]
+        }
+      ]
+    },
+    "validations": [
+      {
+        "expression": "object.spec.storageClassName == \"hexalith-staging\" && has(object.spec.claimRef) && object.spec.claimRef.namespace == \"hexalith-staging-data\" && has(object.spec.claimRef.uid) && object.spec.claimRef.uid != ''",
+        "message": "Staging PV must be provisioned for an identified staging-data claim"
+      },
+      {
+        "expression": "has(object.spec.local) && object.spec.local.path.startsWith(\"/var/lib/hexalith-staging-localpv/\") && !object.spec.local.path.contains('/../') && !object.spec.local.path.endsWith('/..') && object.spec.persistentVolumeReclaimPolicy == 'Retain'",
+        "message": "Only retained local volumes beneath the qualified staging filesystem are allowed"
+      },
+      {
+        "expression": "request.operation == 'CREATE' ? request.userInfo.username == \"system:serviceaccount:kube-system:localpv-provisioner\" : request.userInfo.username in [\"system:serviceaccount:kube-system:localpv-provisioner\", \"system:serviceaccount:kube-system:persistent-volume-binder\"]",
+        "message": "Only qualified provisioning/binding controllers may create or update staging PVs"
+      },
+      {
+        "expression": "oldObject == null || (object.spec.storageClassName == oldObject.spec.storageClassName && object.spec.local == oldObject.spec.local && (!has(oldObject.spec.claimRef) || (object.spec.claimRef.namespace == oldObject.spec.claimRef.namespace && object.spec.claimRef.name == oldObject.spec.claimRef.name && object.spec.claimRef.uid == oldObject.spec.claimRef.uid)))",
+        "message": "Existing staging volume identity and claim ownership cannot be moved; controller binding metadata may be added"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicyBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pv"
+  },
+  "spec": {
+    "policyName": "staging-pv",
+    "validationActions": [
+      "Deny"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pod"
+  },
+  "spec": {
+    "failurePolicy": "Fail",
+    "matchConditions": [
+      {
+        "expression": "request.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"]",
+        "name": "scope"
+      }
+    ],
+    "matchConstraints": {
+      "resourceRules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "apiVersions": [
+            "v1"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE"
+          ],
+          "resources": [
+            "pods",
+            "pods/ephemeralcontainers"
+          ]
+        }
+      ]
+    },
+    "validations": [
+      {
+        "expression": "has(object.spec.priorityClassName) && object.spec.priorityClassName == \"hexalith-staging\" && has(object.spec.priority) && object.spec.priority == -1000 && has(object.spec.preemptionPolicy) && object.spec.preemptionPolicy == 'Never'",
+        "message": "Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+      },
+      {
+        "expression": "!has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))",
+        "message": "Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicyBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-pod"
+  },
+  "spec": {
+    "policyName": "staging-pod",
+    "validationActions": [
+      "Deny"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-owned-objects"
+  },
+  "spec": {
+    "failurePolicy": "Fail",
+    "matchConditions": [
+      {
+        "expression": "(request.resource.resource == 'namespaces' && request.name in [\"hexalith-staging\", \"hexalith-staging-data\"]) || ((request.resource.resource in ['storageclasses', 'priorityclasses'] && request.name == \"hexalith-staging\") || (request.resource.resource in ['clusterroles', 'clusterrolebindings'] && request.name in ['staging-shared-deploy', 'staging-verification-observer'])) || (request.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"] && (request.resource.resource in [\"limitranges\", \"networkpolicies\", \"resourcequotas\", \"rolebindings\", \"roles\"] || (request.resource.resource == 'configmaps' && (request.name in [\"data-service-tls-contract\"] || ((object != null && has(object.metadata.labels) && 'hexalith.com/layer' in object.metadata.labels && object.metadata.labels['hexalith.com/layer'] == 'environment') || (oldObject != null && has(oldObject.metadata.labels) && 'hexalith.com/layer' in oldObject.metadata.labels && oldObject.metadata.labels['hexalith.com/layer'] == 'environment')))))) || (request.userInfo.username == \"hexalith-staging-shared-20261212\" && request.resource.resource in ['namespaces', 'storageclasses', 'priorityclasses'])",
+        "name": "scope"
+      }
+    ],
+    "matchConstraints": {
+      "resourceRules": [
+        {
+          "apiGroups": [
+            "",
+            "storage.k8s.io",
+            "scheduling.k8s.io",
+            "rbac.authorization.k8s.io",
+            "networking.k8s.io"
+          ],
+          "apiVersions": [
+            "*"
+          ],
+          "operations": [
+            "CREATE",
+            "UPDATE",
+            "DELETE"
+          ],
+          "resources": [
+            "namespaces",
+            "storageclasses",
+            "priorityclasses",
+            "clusterroles",
+            "clusterrolebindings",
+            "configmaps",
+            "limitranges",
+            "networkpolicies",
+            "resourcequotas",
+            "rolebindings",
+            "roles"
+          ]
+        }
+      ]
+    },
+    "validations": [
+      {
+        "expression": "request.operation != 'DELETE'",
+        "message": "Foundation objects require reviewed forward convergence; deletion is blocked"
+      },
+      {
+        "expression": "request.userInfo.username != \"hexalith-staging-shared-20261212\" || (request.resource.resource == 'namespaces' && request.name in [\"hexalith-staging\", \"hexalith-staging-data\"]) || ((request.resource.resource in ['storageclasses', 'priorityclasses'] && request.name == \"hexalith-staging\") || (request.resource.resource in ['clusterroles', 'clusterrolebindings'] && request.name in ['staging-shared-deploy', 'staging-verification-observer']))",
+        "message": "Shared create permission is confined to the exact staging resource identities"
+      },
+      {
+        "expression": "((request.resource.resource == 'namespaces' && request.name in [\"hexalith-staging\", \"hexalith-staging-data\"]) || ((request.resource.resource in ['storageclasses', 'priorityclasses'] && request.name == \"hexalith-staging\") || (request.resource.resource in ['clusterroles', 'clusterrolebindings'] && request.name in ['staging-shared-deploy', 'staging-verification-observer'])) || (request.namespace in [\"hexalith-staging\", \"hexalith-staging-data\"] && request.resource.resource in ['roles', 'rolebindings'])) ? request.userInfo.username in [\"hexalith-admin-jpiquot-20261206\", \"hexalith-staging-shared-20261212\"] : request.userInfo.username == \"hexalith-staging-env-20261212\"",
+        "message": "AR-32 owner identity required for protected environment objects"
+      },
+      {
+        "expression": "!(request.resource.resource == 'namespaces' && request.name in [\"hexalith-staging\", \"hexalith-staging-data\"]) || (has(object.metadata.labels) && object.metadata.labels['hexalith.com/environment'] == 'staging' && object.metadata.labels['pod-security.kubernetes.io/enforce'] == 'restricted' && object.metadata.labels['pod-security.kubernetes.io/audit'] == 'restricted' && object.metadata.labels['pod-security.kubernetes.io/warn'] == 'restricted' && object.metadata.labels['pod-security.kubernetes.io/enforce-version'] == 'latest' && object.metadata.labels['pod-security.kubernetes.io/audit-version'] == 'latest' && object.metadata.labels['pod-security.kubernetes.io/warn-version'] == 'latest')",
+        "message": "Staging namespace Pod Security and environment identity cannot be weakened"
+      },
+      {
+        "expression": "request.resource.resource != 'priorityclasses' || (object.value == -1000 && object.preemptionPolicy == 'Never' && (!has(object.globalDefault) || object.globalDefault == false))",
+        "message": "Staging priority is fixed below planned production priority"
+      },
+      {
+        "expression": "request.resource.resource != 'storageclasses' || (object.provisioner == 'openebs.io/local' && object.reclaimPolicy == 'Retain' && object.volumeBindingMode == 'WaitForFirstConsumer' && (!has(object.metadata.annotations) || !('storageclass.kubernetes.io/is-default-class' in object.metadata.annotations) || object.metadata.annotations['storageclass.kubernetes.io/is-default-class'] != 'true'))",
+        "message": "Staging class must remain retained, delayed-binding and non-default"
+      },
+      {
+        "expression": "request.resource.resource != 'storageclasses' || (has(object.metadata.annotations) && object.metadata.annotations['cas.openebs.io/config'] == \"[{\\\"name\\\": \\\"StorageType\\\", \\\"value\\\": \\\"hostpath\\\"}, {\\\"name\\\": \\\"BasePath\\\", \\\"value\\\": \\\"/var/lib/hexalith-staging-localpv\\\"}, {\\\"data\\\": {\\\"hardLimitGrace\\\": \\\"0%\\\", \\\"softLimitGrace\\\": \\\"0%\\\"}, \\\"enabled\\\": \\\"true\\\", \\\"name\\\": \\\"XFSQuota\\\"}]\" && (!('storageclass.beta.kubernetes.io/is-default-class' in object.metadata.annotations) || object.metadata.annotations['storageclass.beta.kubernetes.io/is-default-class'] != 'true') && (!has(object.parameters) || object.parameters.size() == 0) && (!has(object.allowVolumeExpansion) || object.allowVolumeExpansion == false))",
+        "message": "StorageClass BasePath/project-quota annotations must retain the exact qualified staging filesystem configuration"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "admissionregistration.k8s.io/v1",
+  "kind": "ValidatingAdmissionPolicyBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-owned-objects"
+  },
+  "spec": {
+    "policyName": "staging-owned-objects",
+    "validationActions": [
+      "Deny"
+    ]
+  }
+}

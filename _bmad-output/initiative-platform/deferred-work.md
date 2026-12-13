@@ -3457,3 +3457,43 @@ triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr releas
 - source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-deploy-rancher-and-register-the-existing-cluster-plan.md`
   summary: Require any successor management-identity capture script to reject `request-dir` paths inside the Git checkout and verify `timestamp() <= end` after `wire_get()` returns (do not edit historical `eng/cluster-management/rancher_management_identity.py` in-place).
   evidence: Historical `eng/cluster-management/rancher_management_identity.py` (SHA-256 `b45ce79035a2…` pinned as `procedureSha256` in committed `s428-management-identity-20261206t230524z/result.json:9`) relies on owner-only mode `0700` without rejecting `request-dir` inside `REPO_ROOT` (`main()`, lines 180–188) and omits a post-`wire_get()` `native.timestamp() <= end` window check (`execute()`, lines 160–169). Deferred rather than edited in-place to preserve historical receipt `procedureSha256` provenance.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Correct and verify the admission policy resource path in a reviewed successor to the Stage 1 collector before any new observation or submission.
+  evidence: `eng/staging-foundation/staging_stage1_prep.py:70` produces `validatingadmissionpolicys` instead of `validatingadmissionpolicies`. Both inventory passes accept route-level NotFound as absence. Check all four policy paths and distinguish an unavailable resource from an absent named object.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Require expiry or independently verified fencing of earlier certificates for the same usernames in a successor Stage 1 validator.
+  evidence: The signed r3 and r4 issuances overlap until December 13 at 20:30:16 UTC. `validate_stage1` checks only current CSR identities and cannot enforce the handoff's earlier-credential hold.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Bind each stage to its current operational identity in a new foundation plan while retaining the original qualification record separately.
+  evidence: `eng/staging-foundation/candidate.py:744` copies the December 12 qualification observation into every `principalEvidence` field. The three r4 operational fingerprints differ and cannot meet the plan's stated comparison.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Recheck the signed issuance artifact digests when a successor Stage 1 verifier consumes an operational receipt.
+  evidence: `issuance_receipt` verifies the signed decision and target but `validate_op_scope` only checks the artifact names. The r4 replay tests verify both input and executor hashes separately.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Require explicit boolean permission results in the next independent Stage 1 observer.
+  evidence: `eng/staging-foundation/staging_stage1_prep.py:1024` defaults a missing `allowed` field to false. Require an explicit result with no evaluation error before recording a denial.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Record the observation time and authenticated evidence of independent verification within the signed Stage 1 window.
+  evidence: `eng/staging-foundation/staging_stage1_prep.py:1063` checks the deadline before writing, but the observer receipt omits the observation time and independent attestation needed to establish when verification occurred.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Include the storage region when preparing the Audit Trail export request for any successor custody rehearsal.
+  evidence: `eng/staging-foundation/staging_custody_rehearsal.py:2266` omits `s3.region`. The December 13 custody qualification records HTTP 400 and a separate corrected verification before crediting the denial.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Verify at least the signed 30 days of Object Lock retention from upload time in any successor custody rehearsal.
+  evidence: `eng/staging-foundation/staging_custody_rehearsal.py:2222` permits a retention deadline 29 days and 12 hours from readback despite the decision's 30-day requirement.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Require audit events tied to the rehearsal window, actor and resource before accepting a successor custody audit receipt.
+  evidence: `eng/staging-foundation/staging_custody_rehearsal.py:2336` accepts HTTP 200 without requiring an event for the exercise. An empty organization-wide result can be recorded as success.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
+  summary: Reject probe phase timestamps that predate their target observation when revising the candidate probe.
+  evidence: `eng/staging-foundation/candidate_probe.py:221` checks target freshness and phase order separately. The positive test fixture observes the target after all five phase measurements and still returns offline consistency.

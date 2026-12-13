@@ -1,0 +1,42 @@
+{
+  "kind": "s414-stage1-target-refresh-refusal-v1",
+  "observedAtUtc": "2026-12-13T19:09:14Z",
+  "sourceClusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "targetObservationAccepted": false,
+  "reason": "approved operational CSR inventory differs from issuance readback",
+  "operationalIssuance": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r3/issuance-readback.json",
+    "sha256": "b14eb79b3facb79589407ec311fcc7ddcbcd1c87324569a3a6b2bf80f343935c"
+  },
+  "currentRecoveryPoint": {
+    "attestation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/current-recovery-point.json",
+      "sha256": "bde1adb7f713f2ab6f378604e9c06ec9ca2900ea52d4f5058d12e5a6f5749ba3"
+    },
+    "signature": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-recovery-20261213/current-recovery-point.json.sig",
+      "sha256": "3d4e36deb77c626439698d9c0239b7bccb73a417fc3120b77adf5a6ad5406168"
+    }
+  },
+  "expectedOperationalCsrs": {
+    "shared": {
+      "name": "s414-op-shared-20261213",
+      "readback": "NotFound",
+      "certificateNotAfterUtc": "2026-12-13T20:30:15Z"
+    },
+    "env": {
+      "name": "s414-op-env-20261213",
+      "readback": "NotFound",
+      "certificateNotAfterUtc": "2026-12-13T20:30:16Z"
+    },
+    "observer": {
+      "name": "s414-op-observer-20261213",
+      "readback": "NotFound",
+      "certificateNotAfterUtc": "2026-12-13T20:30:16Z"
+    }
+  },
+  "otherStagingCsrs": [],
+  "stage1Released": false,
+  "clusterMutationPerformed": false,
+  "secretsQueried": false
+}
