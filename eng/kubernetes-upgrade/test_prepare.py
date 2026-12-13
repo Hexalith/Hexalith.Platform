@@ -1705,6 +1705,23 @@ class PreparationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, pattern):
                     prepare.verify_source_archive(directory)
 
+        # S5d: Deleting exactTargetPatch (expected None) in Hop 2-only health/storage records is refused
+        for idx, target_file in enumerate((
+            "pre-upgrade-health-1.35-to-1.36.json",
+            "post-upgrade-health-1.35-to-1.36.json",
+            "dynamic-storage-proof-1.35-to-1.36-before-hop.json",
+            "dynamic-storage-proof-1.35-to-1.36-after-hop-before-uncordon.json",
+        )):
+            with self.subTest(s5_hop2_missing_exact_target_patch=target_file):
+                directory = self._prepare_hop2_attempt(f"s5-hop2-missing-etp-{idx}")
+                path = directory / target_file
+                doc = json.loads(path.read_text(encoding="utf-8"))
+                doc["collectionRequirements"]["perHopEvidence"][0].pop("exactTargetPatch")
+                write_json(path, doc)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "exactTargetPatch disagrees"):
+                    prepare.verify_source_archive(directory)
+
 
 if __name__ == "__main__":
     unittest.main()

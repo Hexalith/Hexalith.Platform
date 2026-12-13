@@ -532,7 +532,7 @@ def _verify_per_hop_evidence_bindings(attempt_id, intended_hops, file_bytes, gat
             if entry.get("fromMinor") != from_minor or entry.get("toMinor") != to_minor:
                 raise ValueError(f"{record_name} collectionRequirements hop disagrees with filename")
             for field, expected_value in expected_target_fields.items():
-                if entry.get(field) != expected_value:
+                if field not in entry or entry[field] != expected_value:
                     raise ValueError(f"{record_name} collectionRequirements {field} disagrees with attempt.json")
 
         for record_key, expected_phase in (
@@ -557,7 +557,7 @@ def _verify_per_hop_evidence_bindings(attempt_id, intended_hops, file_bytes, gat
             if entry.get("fromMinor") != from_minor or entry.get("toMinor") != to_minor:
                 raise ValueError(f"{record_name} collectionRequirements hop disagrees with filename")
             for field, expected_value in expected_target_fields.items():
-                if entry.get(field) != expected_value:
+                if field not in entry or entry[field] != expected_value:
                     raise ValueError(f"{record_name} collectionRequirements {field} disagrees with attempt.json")
             phases = entry.get("phases")
             if (
