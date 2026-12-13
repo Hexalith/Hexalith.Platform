@@ -1064,6 +1064,122 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         f.Authority.ReceivedCalls().ShouldBeEmpty(); f.Client.ReceivedCalls().ShouldBeEmpty();
         f.Persisted.ShouldBeNull(); f.PendingBytes.ShouldBeNull(); f.Anchor.ShouldBe(0);
     }
+    /// <summary>Spool qualification ValidUntil is exclusive: one tick before observes, while at or after ValidUntil refuses empty, new, duplicate, lookup, drain, recovery, and readiness operations without contacting authorization or state storage.</summary>
+    [Theory]
+    [InlineData("at-expiry")]
+    [InlineData("one-tick-after")]
+    [InlineData("after-expiry")]
+    public async Task ObservationStopsAtAndAfterQualificationValidUntil(string vector)
+    {
+        DateTimeOffset ExpiredAt(ReplicatedSecuritySpoolTarget target) => vector switch
+        {
+            "at-expiry" => target.ValidUntil,
+            "one-tick-after" => target.ValidUntil.AddTicks(1),
+            _ => target.ValidUntil.AddMinutes(5),
+        };
+
+        var empty = new SecuritySpoolFixture();
+        empty.Clock.Now = ExpiredAt(empty.Target);
+        empty.Authority.ClearReceivedCalls();
+        empty.Client.ClearReceivedCalls();
+        (await empty.Spool.ObserveAsync(SecuritySpoolFixture.Intent("expired-empty"), TestContext.Current.CancellationToken)).ShouldBeNull();
+        await empty.Authority.Received(1).GetCurrentAsync(Arg.Any<CancellationToken>());
+        await empty.Authority.DidNotReceive().AuthorizeAsync(Arg.Any<ReplicatedSecuritySpoolTarget>(), Arg.Any<string>(), Arg.Any<SecurityObservationIntent?>(), Arg.Any<CancellationToken>());
+        empty.Client.ReceivedCalls().ShouldBeEmpty();
+        empty.Persisted.ShouldBeNull();
+        empty.PendingBytes.ShouldBeNull();
+        empty.Anchor.ShouldBe(0);
+
+        var f = new SecuritySpoolFixture { RecoveryPermission = true };
+        f.Clock.Now = f.Target.ValidUntil.AddTicks(-1);
+        var existingIntent = SecuritySpoolFixture.Intent("before-expiry") with { RetainedServerReceiptKey = "receipt-before-expiry" };
+        var observed = await f.Spool.ObserveAsync(existingIntent, TestContext.Current.CancellationToken);
+        observed.ShouldNotBeNull();
+        observed.ObservedAt.ShouldBe(f.Target.ValidUntil.AddTicks(-1));
+        f.Anchor.ShouldBe(1);
+        byte[] before = f.Persisted!.ToArray();
+
+        f.Clock.Now = ExpiredAt(f.Target);
+        f.Authority.ClearReceivedCalls();
+        f.Client.ClearReceivedCalls();
+        f.Recorder.ClearReceivedCalls();
+
+        (await f.Spool.ObserveAsync(SecuritySpoolFixture.Intent("new-after-expiry"), TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await f.Spool.ObserveAsync(existingIntent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await f.Spool.LookupAsync(existingIntent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await f.Spool.LookupOriginalAsync(new("receipt-before-expiry", existingIntent.ReasonCode, existingIntent.UntrustedFieldsHmac, existingIntent.DigestKeyVersion), TestContext.Current.CancellationToken)).IsAvailable.ShouldBeFalse();
+        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await f.Spool.RecoverOriginalAsync(existingIntent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+
+        await f.Authority.Received(7).GetCurrentAsync(Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().AuthorizeAsync(Arg.Any<ReplicatedSecuritySpoolTarget>(), Arg.Any<string>(), Arg.Any<SecurityObservationIntent?>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().AuthorizeOriginalLookupAsync(Arg.Any<ReplicatedSecuritySpoolTarget>(), Arg.Any<SecurityObservationOriginalLookup>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().AuthorizeAgedOriginalRecoveryAsync(Arg.Any<ReplicatedSecuritySpoolTarget>(), Arg.Any<SecurityObservationRecord>(), Arg.Any<SecurityEventRecorderLookup>(), Arg.Any<CancellationToken>());
+        f.Client.ReceivedCalls().ShouldBeEmpty();
+        f.Recorder.ReceivedCalls().ShouldBeEmpty();
+        f.Persisted.ShouldBe(before);
+        f.PendingBytes.ShouldBeNull();
+        f.Anchor.ShouldBe(1);
+        f.PhysicalAppends.ShouldBe(0);
+        f.RecoveryRequests.ShouldBe(0);
+    }
+    /// <summary>When qualification ValidUntil expires mid-operation during ObserveAsync, the spool refuses without staging, persisting, or advancing the anchor.</summary>
+    [Theory]
+    [InlineData("during-authorize")]
+    [InlineData("during-read")]
+    [InlineData("before-write")]
+    public async Task QualificationExpiringMidObservationRefusesWithoutPersisting(string stage)
+    {
+        var f = new SecuritySpoolFixture();
+        f.Clock.Now = f.Target.ValidUntil.AddTicks(-1);
+        var intent = SecuritySpoolFixture.Intent("mid-flight-" + stage);
+        if (stage == "during-authorize")
+        {
+            f.Authority.AuthorizeAsync(f.Target, "Observe", intent, Arg.Any<CancellationToken>()).Returns(_ =>
+            {
+                f.Clock.Now = f.Target.ValidUntil;
+                return true;
+            });
+        }
+        else if (stage == "during-read")
+        {
+            f.Authority.ValidateStateAsync(f.Target, Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            {
+                f.Clock.Now = f.Target.ValidUntil;
+                return call.Arg<long>() == f.Anchor && call.Arg<string>() == f.AnchorDigest;
+            });
+        }
+        else
+        {
+            int pendingReads = 0;
+            f.Client.GetStateAndETagAsync<AnchoredStateTransition>(f.Target.ComponentName, Arg.Any<string>(), Arg.Any<Dapr.Client.ConsistencyMode?>(),
+                Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>()).Returns(_ =>
+            {
+                if (++pendingReads == 2) { f.Clock.Now = f.Target.ValidUntil; }
+                return (f.PendingBytes is null ? null! : JsonSerializer.Deserialize<AnchoredStateTransition>(f.PendingBytes)!,
+                    f.PendingEtag.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            });
+        }
+
+        (await f.Spool.ObserveAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        f.Clock.Now.ShouldBe(f.Target.ValidUntil);
+        if (stage == "during-authorize")
+        {
+            f.Client.ReceivedCalls().ShouldBeEmpty();
+        }
+        else if (stage == "during-read")
+        {
+            await f.Client.Received(1).GetStateAndETagAsync<AnchoredStateTransition>(f.Target.ComponentName, Arg.Any<string>(), Arg.Any<Dapr.Client.ConsistencyMode?>(),
+                Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+            await f.Authority.Received(1).ValidateStateAsync(f.Target, Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        }
+        await f.Authority.DidNotReceive().AdmitTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().RecordTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+        f.Persisted.ShouldBeNull();
+        f.PendingBytes.ShouldBeNull();
+        f.Anchor.ShouldBe(0);
+    }
     private static SecuritySpoolSnapshot PersistPending(SecuritySpoolFixture f, params (string Id, DateTimeOffset ObservedAt)[] records)
     {
         var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, records.Length, records.Select((record, index) => new SecurityObservationRecord(
