@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Composition;
 
+using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -42,6 +43,12 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     public static string RuntimeVersion => "1.18.1";
     /// <summary>Gets or sets the allocated lifecycle sidecar port, never a caller-supplied endpoint.</summary>
     internal int DaprHttpPort { get; set; }
+    /// <summary>Gets or sets the root directory of procfs, defaulting to Linux <c>/proc</c>.</summary>
+    internal string ProcRoot { get; set; } = "/proc";
+    /// <summary>Gets or sets the bounded subprocess runner, defaulting to <see cref="CompositionProcess.RunAsync(ProcessStartInfo, TimeSpan, CancellationToken)"/>.</summary>
+    internal Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>> ProcessRunner { get; set; } = CompositionProcess.RunAsync;
+    /// <summary>Gets or sets the OCI runtime artifact verifier, defaulting to <see cref="CompositionRuntimeArtifactVerifier.Verify"/>.</summary>
+    internal Func<string, string, string, string, bool> RuntimeArtifactVerifier { get; set; } = CompositionRuntimeArtifactVerifier.Verify;
 
     /// <summary>Selects only the declared source-mode experiment from a Platform-owned run.</summary>
     public static PlatformRetentionProfile? Select(CompositionRunPlan plan, string platformRoot)
@@ -192,12 +199,12 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
                 if (int.TryParse(pid, out int process) && process > 0 && OperatingSystem.IsLinux())
                 {
                     string entry = name == "memories" ? "Hexalith.Memories.Server.dll" : name == "memories-access-telemetry-clock" ? "Hexalith.Memories.AccessTelemetry.Clock.dll" : "Hexalith.Memories.AccessTelemetry.dll";
-                    int[] applications = ProcessTree(process).Where(pid => File.ReadLines("/proc/" + pid + "/maps").Any(line => line.EndsWith("/" + entry, StringComparison.Ordinal))).ToArray();
+                    int[] applications = ProcessTree(process).Where(pid => File.ReadLines(ProcPath(pid, "maps")).Any(line => line.EndsWith("/" + entry, StringComparison.Ordinal))).ToArray();
                     if (applications.Length != 1) continue;
                     process = applications[0];
-                    string[] actualEnvironment = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes("/proc/" + process + "/environ")).Split('\0');
+                    string[] actualEnvironment = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(ProcPath(process, "environ"))).Split('\0');
                     if (actualEnvironment.Contains("retentionSeconds=3600") && actualEnvironment.Contains("AccessTelemetryLifecycle__Retention=01:00:00") && actualEnvironment.Contains("AccessTelemetryLifecycle__ComponentProfileHash=" + ProfileHash)) retention[name] = 3600;
-                    foreach (string line in File.ReadLines("/proc/" + process + "/maps"))
+                    foreach (string line in File.ReadLines(ProcPath(process, "maps")))
                     {
                         string[] fields = line.Split(' ', 6, StringSplitOptions.RemoveEmptyEntries);
                         if (fields.Length != 6) continue;
@@ -206,7 +213,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
                         if (!path.StartsWith(candidate + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !Path.GetFileName(path).StartsWith("Hexalith.Memories", StringComparison.Ordinal) || !path.EndsWith(".dll", StringComparison.Ordinal)) continue;
                         string identity = name + "/" + Path.GetRelativePath(candidate, path);
                         if (loaded.ContainsKey(identity)) continue;
-                        string digest = PlatformMappedArtifact.Hash(process, path, line);
+                        string digest = PlatformMappedArtifact.Hash(process, path, line, ProcRoot);
                         loaded[identity] = digest;
                     }
                 }
@@ -218,7 +225,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
                 {
                     foreach (int child in ProcessTree(cliPid))
                     {
-                        string executable = "/proc/" + child + "/exe";
+                        string executable = ProcPath(child, "exe");
                         string? target = new FileInfo(executable).LinkTarget;
                         if (target != Path.Combine(_plan.DaprHome, ".dapr", "bin", "daprd")) continue;
                         using FileStream runningRuntime = File.OpenRead(executable);
@@ -232,7 +239,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(accessPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         string? backend = null;
         string? containerId = null;
-        CompositionProcessResult inspection = await CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("docker", ["inspect", "hexalith-retention-" + _plan.RunId], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+        CompositionProcessResult inspection = await ProcessRunner(CompositionProcess.CreateStartInfo("docker", ["inspect", "hexalith-retention-" + _plan.RunId], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
         if (inspection.ExitCode == 0 && !inspection.TimedOut)
         {
             using JsonDocument document = JsonDocument.Parse(inspection.Output);
@@ -243,18 +250,18 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
                 containerId = container.GetProperty("Id").GetString();
                 string imageId = container.GetProperty("Image").GetString()!;
                 if (!System.Text.RegularExpressions.Regex.IsMatch(imageId, "^sha256:[a-f0-9]{64}$")) throw new InvalidDataException("The loaded PostgreSQL image identity is unavailable.");
-                CompositionProcessResult imageResult = await CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("docker", ["image", "inspect", imageId], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+                CompositionProcessResult imageResult = await ProcessRunner(CompositionProcess.CreateStartInfo("docker", ["image", "inspect", imageId], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
                 if (imageResult.ExitCode != 0 || imageResult.TimedOut) throw new InvalidDataException("The loaded PostgreSQL image cannot be inspected locally.");
                 using JsonDocument actualImage = JsonDocument.Parse(imageResult.Output);
                 string actualImageId = BoundBackendImage(container, actualImage.RootElement[0]) ?? throw new InvalidDataException("The loaded PostgreSQL image does not bind the approved digest.");
-                CompositionProcessResult sql = await CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("docker", ["exec", "--env", "PGSSLMODE=verify-full", "--env", "PGSSLROOTCERT=/run/retention/ca.pem", "--env", "PGPASSFILE=/run/retention/pgpass", containerId!, "psql", "-h", "127.0.0.1", "-U", "telemetry_observer", "-d", "telemetry", "-w", "-XAt", "-c", "SELECT current_setting('server_version_num'),ssl,version,current_user,current_setting('default_transaction_read_only') FROM pg_stat_ssl WHERE pid=pg_backend_pid()"], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+                CompositionProcessResult sql = await ProcessRunner(CompositionProcess.CreateStartInfo("docker", ["exec", "--env", "PGSSLMODE=verify-full", "--env", "PGSSLROOTCERT=/run/retention/ca.pem", "--env", "PGPASSFILE=/run/retention/pgpass", containerId!, "psql", "-h", "127.0.0.1", "-U", "telemetry_observer", "-d", "telemetry", "-w", "-XAt", "-c", "SELECT current_setting('server_version_num'),ssl,version,current_user,current_setting('default_transaction_read_only') FROM pg_stat_ssl WHERE pid=pg_backend_pid()"], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
                 if (sql.ExitCode == 0 && !sql.TimedOut && sql.Output.Trim() is "180006|t|TLSv1.3|telemetry_observer|on" or "180006|t|TLSv1.2|telemetry_observer|on") backend = PostgresImage + "/" + sql.Output.Trim() + "/" + actualImageId;
             }
         }
         string runtime = Path.Combine(_plan.DaprHome, ".dapr", "bin", OperatingSystem.IsWindows() ? "daprd.exe" : "daprd");
         string[] runtimeHashes = loadedRuntimes.Select(value => value.Split('/')[1]).Distinct(StringComparer.Ordinal).ToArray();
         string? runtimeHash = loadedRuntimes.Count == _servers.Count && runtimeHashes.Length == 1 ? runtimeHashes[0] : null;
-        bool runtimeVerified = runtimeHash is not null && File.Exists(runtime) && runtimeHash == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(runtime))) && CompositionRuntimeArtifactVerifier.Verify(Path.Combine(_plan.DaprHome, ".dapr", "runtime-image.oci.tar"), DaprImage.Split("@sha256:")[1], "edbe3fc30d7efc90869411666fd03b70bb89eafed382bb37ff9a6de2fcab914b", runtime);
+        bool runtimeVerified = runtimeHash is not null && File.Exists(runtime) && runtimeHash == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(runtime))) && RuntimeArtifactVerifier(Path.Combine(_plan.DaprHome, ".dapr", "runtime-image.oci.tar"), DaprImage.Split("@sha256:")[1], "edbe3fc30d7efc90869411666fd03b70bb89eafed382bb37ff9a6de2fcab914b", runtime);
         return new CompositionTestObservation
         {
             RunId = _plan.RunId, ModuleId = "memories", ProfileHash = ProfileHash, ProfileJson = CanonicalJson,
@@ -279,9 +286,12 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
         return image.GetProperty("RepoDigests").EnumerateArray().Any(value => value.GetString() is { } digest && (digest == repositoryDigest || digest == repositoryDigest["docker.io/".Length..] || digest == repositoryDigest["docker.io/library/".Length..])) ? id : null;
     }
 
+    private string ProcPath(int pid, params string[] segments)
+        => Path.Combine([ProcRoot, pid.ToString(System.Globalization.CultureInfo.InvariantCulture), .. segments]);
+
     // Aspire may report the dotnet-run or Dapr CLI owner. Inspect only its bounded
     // descendants, then require the corresponding mapped entry or daprd inode.
-    private static IEnumerable<int> ProcessTree(int owner)
+    private IEnumerable<int> ProcessTree(int owner)
     {
         Queue<int> pending = new();
         HashSet<int> seen = [];
@@ -291,7 +301,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
             int process = pending.Dequeue();
             if (!seen.Add(process)) continue;
             yield return process;
-            string children = "/proc/" + process + "/task/" + process + "/children";
+            string children = ProcPath(process, "task", process.ToString(System.Globalization.CultureInfo.InvariantCulture), "children");
             if (!File.Exists(children)) continue;
             foreach (string child in File.ReadAllText(children).Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 if (int.TryParse(child, out int pid) && pid > 0) pending.Enqueue(pid);

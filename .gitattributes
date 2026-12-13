@@ -250,3 +250,7 @@ _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-p
 _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/epic-publish-retained-releases-and-run-the-isolated-staging-environment.md -text
 _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/tickets.toml -text
 _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/*-plan.md -text
+
+# Recognize existing CRLF on retention observation sources while checking actual whitespace.
+src/Hexalith.Platform.Composition/PlatformRetentionProfile.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+src/Hexalith.Platform.Composition/PlatformMappedArtifact.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

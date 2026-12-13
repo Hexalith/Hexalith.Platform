@@ -7,7 +7,7 @@ using System.Security.Cryptography;
 /// <summary>Correlates an ordinary held file descriptor to the actual running process mapping without map_files privileges.</summary>
 internal static class PlatformMappedArtifact
 {
-    internal static string Hash(int process, string path, string mapping)
+    internal static string Hash(int process, string path, string mapping, string procRoot = "/proc")
     {
         string[] fields = mapping.Split(' ', 6, StringSplitOptions.RemoveEmptyEntries);
         if (!OperatingSystem.IsLinux() || fields.Length != 6 || fields[5] != path || Path.GetFullPath(path) != path || path.EndsWith(" (deleted)", StringComparison.Ordinal))
@@ -23,7 +23,7 @@ internal static class PlatformMappedArtifact
         Status after = Inspect(held);
         if (before.Inode != after.Inode || before.Size != after.Size || before.Modified != after.Modified || before.ModifiedNanos != after.ModifiedNanos
             || before.Changed != after.Changed || before.ChangedNanos != after.ChangedNanos
-            || !File.ReadLines("/proc/" + process + "/maps").Contains(mapping, StringComparer.Ordinal))
+            || !File.ReadLines(Path.Combine(procRoot, process.ToString(CultureInfo.InvariantCulture), "maps")).Contains(mapping, StringComparer.Ordinal))
             throw new InvalidDataException("The loaded artifact changed during observation.");
         return hash;
     }
