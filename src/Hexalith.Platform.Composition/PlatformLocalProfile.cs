@@ -17,11 +17,14 @@ public static class PlatformLocalProfile
         return environment;
     }
 
-    internal static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server, Dictionary<string, string> secretValues)
+    internal static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server, Dictionary<string, string> secretValues, IReadOnlyDictionary<string, string>? runnerConfiguration = null)
     {
         string id = PlatformDeclarationSet.Id(module.Declaration);
         string directory = options.ComponentsDirectory ?? Path.Combine(options.PlatformRoot, "DaprComponents", "reference");
         Dictionary<string, string> defaults = ReadDefaults(options.PlatformRoot);
+        runnerConfiguration ??= options.RunnerSigningKey is { } signingKey
+            ? PlatformAppModel.RunnerConfiguration(signingKey, options.UseGeneratedRealm, [id + "/" + server])
+            : null;
         Dictionary<string, string> environment = new(StringComparer.Ordinal);
         string? clockSources = null;
         string? clockTokens = null;
@@ -39,7 +42,9 @@ public static class PlatformLocalProfile
                     or "EventStore:Authentication:TokenEndpoint" or "EventStore:Authentication:ClientId"
                     or "EventStore:Authentication:ClientSecret"))
                 continue;
-            if (!options.Configuration.TryGetValue(scoped, out string? value) && !defaults.TryGetValue(scoped, out value)) throw new InvalidDataException($"{module.Source}: {scoped}: runtime.extensions.configurationInputs: binding is unavailable.");
+            if (!options.Configuration.TryGetValue(scoped, out string? value)
+                && (runnerConfiguration is null || !runnerConfiguration.TryGetValue(scoped, out value))
+                && !defaults.TryGetValue(scoped, out value)) throw new InvalidDataException($"{module.Source}: {scoped}: runtime.extensions.configurationInputs: binding is unavailable.");
             string source = input.GetProperty("source").GetString()!;
             if (source == "secret" && string.IsNullOrEmpty(value))
             {

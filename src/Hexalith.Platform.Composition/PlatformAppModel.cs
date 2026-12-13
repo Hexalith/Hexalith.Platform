@@ -127,7 +127,8 @@ public static class PlatformAppModel
         bool developmentRun = builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode;
         bool projectsPackage = plan.PreparedNativeBuild is not null && PlatformPreparedNativeBuild.SelectsProjects(plan);
         bool useGeneratedRealm = complete || (!timesheets && developmentRun && (projectsPackage || SelectsProjectsNativeRealm(plan, developmentRun)));
-        Dictionary<string, string> configuration = RunnerConfiguration(signingKey, useGeneratedRealm);
+        if (!useGeneratedRealm) ArgumentException.ThrowIfNullOrWhiteSpace(signingKey);
+        Dictionary<string, string> configuration = new(StringComparer.Ordinal);
         if (plan.PlatformActiveModule == PlatformFixturePackageQualification.Module && mapping.Mode == WorkspaceMode.Package)
             configuration[PlatformFixturePackageQualification.MarkerKey] = PlatformFixturePackageQualification.Marker;
 
@@ -137,7 +138,7 @@ public static class PlatformAppModel
             QualificationOwners = plan.QualificationOwners ?? [], QualificationOwnerProof = ownerProof,
             ActiveModule = plan.PlatformActiveModule, EventStoreSeedProject = seedProject, Configuration = configuration, RunPlan = plan,
             TimesheetsEnabled = timesheets, RetentionProfile = PlatformRetentionProfile.Select(plan, root),
-            CompleteRunner = complete, UseGeneratedRealm = useGeneratedRealm,
+            RunnerSigningKey = useGeneratedRealm ? null : signingKey, CompleteRunner = complete, UseGeneratedRealm = useGeneratedRealm,
         };
         if (mapping.Mode == WorkspaceMode.Package && plan.PlatformActiveModule == "parties")
         {
@@ -252,20 +253,30 @@ public static class PlatformAppModel
         && plan.SelectedTests.Count == 1
         && plan.SelectedTests[0] == selected;
 
-    /// <summary>Creates the runner-scoped input bindings that are kept in memory.</summary>
-    internal static Dictionary<string, string> RunnerConfiguration(string signingKey, bool complete)
+    /// <summary>Creates the runner-scoped input bindings that are kept in memory for the selected servers.</summary>
+    internal static Dictionary<string, string> RunnerConfiguration(string signingKey, bool useGeneratedRealm, IEnumerable<string> servers)
     {
+        ArgumentNullException.ThrowIfNull(servers);
         Dictionary<string, string> configuration = new(StringComparer.Ordinal);
-        if (!complete)
+        if (useGeneratedRealm)
         {
-            foreach (string server in new[] { "conversations/domain", "conversations/api", "parties/domain", "eventstore/gateway", "tenants/domain", "tenants/api", "memories/server", "memories/domain", "memories/clock", "memories/telemetry" })
-            {
-                configuration[server + "/Authentication:JwtBearer:SigningKey"] = signingKey;
-                configuration[server + "/Authentication:JwtBearer:Issuer"] = CompositionEnvironment.TokenIssuer;
-                configuration[server + "/Authentication:JwtBearer:Audience"] = CompositionEnvironment.TokenAudience;
-                configuration[server + "/Authentication:JwtBearer:ValidAudiences"] = JsonSerializer.Serialize(new[] { CompositionEnvironment.TokenAudience });
-            }
-            foreach (string server in new[] { "tenants/domain", "tenants/api" })
+            foreach (string server in servers)
+                if (string.IsNullOrWhiteSpace(server))
+                    throw new ArgumentException("Server identity cannot be null or whitespace.", nameof(servers));
+            return configuration;
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(signingKey);
+        string validAudiences = JsonSerializer.Serialize(new[] { CompositionEnvironment.TokenAudience });
+        foreach (string server in servers)
+        {
+            if (string.IsNullOrWhiteSpace(server))
+                throw new ArgumentException("Server identity cannot be null or whitespace.", nameof(servers));
+            configuration[server + "/Authentication:JwtBearer:SigningKey"] = signingKey;
+            configuration[server + "/Authentication:JwtBearer:Issuer"] = CompositionEnvironment.TokenIssuer;
+            configuration[server + "/Authentication:JwtBearer:Audience"] = CompositionEnvironment.TokenAudience;
+            configuration[server + "/Authentication:JwtBearer:ValidAudiences"] = validAudiences;
+            if (server is "tenants/domain" or "tenants/api")
             {
                 configuration[server + "/EventStore:Authentication:SigningKey"] = signingKey;
                 configuration[server + "/EventStore:Authentication:Issuer"] = CompositionEnvironment.TokenIssuer;

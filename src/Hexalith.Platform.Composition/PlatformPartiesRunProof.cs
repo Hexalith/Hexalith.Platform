@@ -1,6 +1,7 @@
 namespace Hexalith.Platform.Composition;
 
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
@@ -174,6 +175,17 @@ internal sealed class PlatformPartiesRunProof
         return Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
     }
 
-    private static string Digest(PlatformCompositionOptions options) => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(options)));
+    private static string Digest(PlatformCompositionOptions options)
+    {
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(options));
+        hash.AppendData([0, (byte)(options.UseGeneratedRealm ? 1 : 0)]);
+        if (options.RunnerSigningKey is { } key)
+        {
+            hash.AppendData([1]);
+            hash.AppendData(Encoding.UTF8.GetBytes(key));
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
     private static InvalidDataException Refusal() => new("The declared package profile requires its trusted parent plan/key handoff and unchanged owner source/test inputs.");
 }

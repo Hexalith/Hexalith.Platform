@@ -2,6 +2,7 @@ namespace Hexalith.Platform.Composition;
 
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.Builds.Tooling.Runtime;
@@ -138,8 +139,18 @@ internal sealed class PlatformFixturePackageQualification
     internal static InvalidDataException Refusal([System.Runtime.CompilerServices.CallerMemberName] string stage = "admission")
         => new($"{Module}: eventstore-extension-fixture-refused ({stage}). The signed fixture requires its authenticated package, named catalog view, composed host, and released workload cohort.");
 
-    private static string ConfigurationHash(PlatformCompositionOptions options)
-        => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(options.Configuration.OrderBy(pair => pair.Key, StringComparer.Ordinal))));
+    internal static string ConfigurationHash(PlatformCompositionOptions options)
+    {
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(options.Configuration.OrderBy(pair => pair.Key, StringComparer.Ordinal)));
+        hash.AppendData([0, (byte)(options.UseGeneratedRealm ? 1 : 0)]);
+        if (options.RunnerSigningKey is { } key)
+        {
+            hash.AppendData([1]);
+            hash.AppendData(Encoding.UTF8.GetBytes(key));
+        }
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
 
     internal static IReadOnlyList<string> HostSources(PlatformCompositionOptions options)
     {

@@ -51,6 +51,9 @@ public sealed record PlatformCompositionOptions
     /// <summary>Gets a runner-owned run plan, when launched through Builds.</summary>
     public Hexalith.Builds.Tooling.Runtime.CompositionRunPlan? RunPlan { get; init; }
     internal PlatformFixturePackageQualification? FixturePackageProof { get; init; }
+    /// <summary>Gets the nonserialized runner signing key used to derive selected-server JWT bindings in memory.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string? RunnerSigningKey { get; init; }
     internal bool UseGeneratedRealm { get; init; }
     internal bool CompleteRunner { get; init; }
     /// <summary>Gets the selected local PostgreSQL retention profile; null preserves the default Redis composition.</summary>

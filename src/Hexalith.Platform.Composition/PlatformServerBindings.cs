@@ -71,6 +71,9 @@ public static class PlatformServerBindings
         List<PlatformServerBinding> result = [];
         Dictionary<string, string> secretValues = new(StringComparer.Ordinal);
         PlatformApplicationGraph graph = PlatformApplicationGraph.Resolve(declarations, dapr);
+        IReadOnlyDictionary<string, string>? runnerConfiguration = options.RunnerSigningKey is { } signingKey
+            ? PlatformAppModel.RunnerConfiguration(signingKey, options.UseGeneratedRealm, graph.Workloads.Select(workload => workload.Identity))
+            : null;
         foreach (PlatformWorkload workload in graph.Workloads)
         {
             PlatformModuleDeclaration module = workload.Module;
@@ -142,7 +145,7 @@ public static class PlatformServerBindings
                 host = new PlatformEventStoreHostBinding(project, extensions);
                 project = composed;
             }
-            Dictionary<string, string> environment = PlatformLocalProfile.Bind(options, module, serverId, secretValues);
+            Dictionary<string, string> environment = PlatformLocalProfile.Bind(options, module, serverId, secretValues, runnerConfiguration);
             foreach (var pair in dapr.Environment(id, serverId)) environment[pair.Key] = pair.Value;
             // The Folders worker advertises its two inbound routes and dead letters in /dapr/subscribe.
             if (identity != "folders/workers") environment["Dapr__DeclarativeSubscriptions"] = "true";

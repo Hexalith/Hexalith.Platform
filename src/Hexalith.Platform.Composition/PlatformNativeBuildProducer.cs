@@ -27,7 +27,7 @@ internal static class PlatformNativeBuildProducer
             PlatformCompositionOptions options = new()
             {
                 PlatformRoot = platform.PlatformPath, Mapping = mapping, RunPlan = plan, DeclarationPaths = plan.PlatformDeclarationPaths,
-                ActiveModule = plan.PlatformActiveModule, Configuration = PlatformAppModel.RunnerConfiguration(signingKey, complete: projects), EventStoreSeedProject = seed,
+                ActiveModule = plan.PlatformActiveModule, RunnerSigningKey = projects ? null : signingKey, EventStoreSeedProject = seed,
             };
             if (!projects) options = options with { PartiesRunProof = PlatformPartiesRunProof.Create(options, signingKey) };
             _ = PlatformPackageCatalogQualification.RequireLockedPackages(options);
