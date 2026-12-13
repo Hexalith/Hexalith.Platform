@@ -740,6 +740,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Publish retirement preparation attempts atomically after every record and checksum is complete.
   evidence: The concurrent Story 4.27 preparer creates the final immutable attempt directory before writing its archive and records; attempt.json records preparationComplete=true before later writes and checksum verification. A write failure leaves a partial attempt and blocks retry under the same ID. This is separate retirement-preparation work.
+  status: superseded (2026-12-13)
+  resolution: `eng/cluster-management/prepare_retirement.py:393-417` already stages into a private staging directory, writes and verifies `preparationComplete=False`, atomically replaces `attempt.json` (`preparationComplete=True`) and `SHA256SUMS` via `os.replace`, verifies the complete packet, reserves the destination directory, and publishes atomically via `os.rename(staging, destination)` (covered by `eng/cluster-management/test_prepare_retirement.py`, 31/31 passing).
 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Retain distinct preflight, postflight and storage evidence paths for each Kubernetes upgrade hop.
@@ -750,12 +752,16 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Refuse retirement metadata audits when a nested directory cannot be enumerated.
   evidence: The concurrent eng/cluster-management/prepare_retirement.py uses os.walk without onerror, which silently ignores inaccessible nested subtrees; the resulting audit can omit metadata while the attempt reports preparationComplete=true. This belongs to the separate retirement-preparation workflow.
+  status: superseded (2026-12-13)
+  resolution: `eng/cluster-management/prepare_retirement.py:193` already passes `onerror=traversal_error` to `os.walk(root, followlinks=False, onerror=traversal_error)`.
 
 ## Deferred from: code review of spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md (2026-10-14)
 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Non-tenants sidecars receive a null Dapr config in local (non-run) mode.
   evidence: PlatformAppModel.cs:269 sets `Config = ... : options.RunPlan?.DaprConfigPath`. Unverified medium; settle by checking whether Memories/Timesheets need access control without a run plan.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Composition/PlatformAppModel.cs` now unconditionally renders local discovery configuration when `options.RunPlan is null` and binds `Config = Path.Combine(rendered, "accesscontrol." + server.AppId + ".yaml")` for every sidecar in both local and run modes.
 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Run signing-key configuration iterates a literal six-server list.
@@ -766,20 +772,26 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Timesheets composition lives in the Platform model beyond story 1.6's scope; carried SDK 13.6.0 drift and `latest` Memories images re-confirmed.
   evidence: Delivered by separate Timesheets specs; R5-E6 and the `latest` image deferral already in the ledger.
+  status: superseded (2026-12-13)
+  resolution: Duplicate observational note; SDK 13.6.0 drift was superseded at L704, Memories `latest` image pinning is already tracked as blocked at L689, and opt-in Development Timesheets composition is intentional.
 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Enable package-mode composition when owners release v2 declarations.
   evidence: `ReleaseSnapshotHashes` is empty by design, so package mode refuses today. When the first owner ships a v2 declaration release, populate the Platform release snapshot hashes and add a positive package-mode test.
+  status: superseded (2026-12-13)
+  resolution: `CompositionDeclarationOptions.DefaultReleaseSnapshotHashes` is already populated for released v2 declarations and positive package-mode composition tests are covered in `PlatformAppModelReviewTests`, `PlatformCompleteEnvironmentTests`, and `PlatformQualificationPackageFixture`.
 
 ## Deferred from: Story 1.7 parent diff audit (2026-10-15)
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Qualify concrete EventStore projection notification delivery for the selected local pubsub provider.
   evidence: EventStore's established subscriber pattern is `*.*.projection-changed` at `/projections/changed`; publishers produce concrete tenant/projection topics. Pinned components-contrib Redis v1.18.2 Subscribe passes req.Topic to XGroupCreateMkStream and XReadGroup rather than expanding wildcards (https://github.com/dapr/components-contrib/blob/v1.18.2/pubsub/redis/redis.go#L127). Story 1.7 preserves the exact owner binding and local Direct transport default, and does not claim wildcard fan-out. The live fixture publishes a concrete topic (204) and observes no callback within two seconds; evidence is retained under evidence/story-1-7/audit/security/projection-observation.json. Resolve the owner/provider topic contract in follow-up messaging work without inventing a provider exception here.
+  triage: skipped 2026-12-13 (blocked). Requires an owner/provider wildcard topic contract decision between external Hexalith.EventStore (`*.*.projection-changed`) and the Redis Dapr pubsub provider.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Verify whether declared application health plus authenticated outbound sidecar health needs an additional safe invocation-readiness check.
   evidence: Independent finding B6 is medium if true but unverified: all applications are checked before the new outbound probe, and no reachable wrong-channel or name-discovery failure was demonstrated. A controlled healthy-app/broken-permitted-invocation fixture would settle the claim; preserve explicit ACL policy without inventing startup grants.
+  triage: skipped 2026-12-13 (blocked). Outbound sidecar readiness probing lives in external Hexalith.Builds (`RunReadiness`) and requires a live controlled broken-invocation fixture and cross-repo ACL/readiness policy decision.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Add catalog-version preflight for the file entry when it uses ambient global Dapr tools.
@@ -790,6 +802,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Pin prepared Dapr environments to declarative subscriptions and assert the scheduler lock bind mount.
   evidence: Story 1.7 composition sets `Dapr__DeclarativeSubscriptions` and passes a scheduler data directory. The prepared-environment tests do not read that flag, and the scheduler tests do not assert a `/var/lock` bind mount of `scheduler-data`. This secrets delivery did not edit those files.
+  status: superseded (2026-12-13)
+  resolution: `tests/Hexalith.Platform.Composition.Tests/PlatformAppModelTests.cs:229-231,278` and `PlatformAppModelReviewTests.cs:568,597-599` already assert both `Dapr__DeclarativeSubscriptions == "true"` and the `/var/lock` bind mount pointing to `scheduler-data`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Reject empty or wildcard invocation verbs, unsupported dead-letter strategies, and ambiguous topic matches in local Dapr binding render.
@@ -800,6 +814,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Keep local Dapr fixture cleanup from aborting when a sidecar exits before SIGTERM.
   evidence: `eng/test-local-dapr-security.py` calls `os.killpg` after `poll()` without catching `ProcessLookupError`. The fixture predates this secrets delivery.
+  status: superseded (2026-12-13)
+  resolution: `eng/test-local-dapr-security.py:209-218` already catches `ProcessLookupError` around both `SIGTERM` and `SIGKILL` `os.killpg` calls.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Keep the offline recovery verifier from hashing unlisted private-key names and from waiting forever on a live parser child.
@@ -810,182 +826,247 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 ## Deferred from: code review of spec-1-7-ratify-local-dapr-conventions-and-bind-component-names (2026-10-15)
 
 - Run-plan placement/scheduler ports ignored; fixed mTLS control-plane ports (`51005`, `51006`, Sentry `50001`) collide across concurrent runs. Already disclosed as out of scope.
+  status: superseded (2026-12-13)
+  resolution: `PlatformAppModel.cs` now uses `options.RunPlan?.Ports.Placement ?? localPorts.Placement`, `options.RunPlan?.Ports.Scheduler ?? localPorts.Scheduler`, and `localPorts.PlacementHealth` for Sentry instead of fixed colliding control-plane ports.
 - (unverified medium) Declarative-only subscription mode: owners with attribute-only subscriptions and no explicit binding lose delivery, and projection wildcard `*.*.projection-changed` delivery on Redis is unproven. Settle by diffing owner `[Topic]` attributes against rendered subscriptions plus a live wildcard assertion.
+  triage: skipped 2026-12-13 (blocked). Duplicate/extension of L776; requires external owner `[Topic]` contract resolution and live Redis wildcard verification.
 - (unverified medium) Deleted reference ACL grants for `eventstore-admin`, `sample-blazor-ui`, `sample-api`; confirm no selected topology still loads those callers.
+  status: superseded (2026-12-13)
+  resolution: Confirmed `sample-blazor-ui` and `sample-api` are absent from `src/` and `DaprComponents/`, and `eventstore-admin` is loaded only by `WorksPreviewModel` using dedicated `DaprComponents/accesscontrol.eventstore-admin.yaml` and `accesscontrol.yaml` rather than `DaprComponents/reference/`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Pinned Dapr ACL concrete path rules also match descendant paths; exact-path isolation needs an owner/provider decision.
   evidence: Dapr v1.18.2 pkg/config/acl_trie.go Search returns node.Data before consuming descendants; endpoint authentication remains required. This provider behavior predates the story and existed under the earlier permissive policies.
+  triage: skipped 2026-12-13 (blocked). Upstream Dapr v1.18.2 `acl_trie.go` matching behavior requiring an external owner/provider policy decision.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 signing must require explicit absence before effect-sign after a parsed query.
   evidence: R2-B8/R2-E1: DaprSigningProviderAdapter.ResolveAsync falls through from non-Signed parsed proof to effect-sign; independent commit 26628896b4fc7b70337c22b4ee34a4b6b0edc6d8 predates resumed Story 1.7 work.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprCapabilityAdapters.cs:116` already requires explicit `SecretsProof.Absent(current.Proof, body, configuration.CapabilitySignerReference, "query-sign", ...)` before proceeding to `effect-sign`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 revocation authentication must bind the complete requested envelope.
   evidence: R2-B9: DaprRevocationAuthenticatorAdapter accepts only subset echoes then constructs authorization for the full requested envelope; independent EXT-SECRETS-1 commit, not caused by Story 1.7.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprCapabilityAdapters.cs:57-64` already sends the full envelope fields including `revocationRevision` and `trustProfileRevision` and verifies complete request binding via `SecretsProof.Authorized(proof, body, ...)`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 compromise receipts must bind revocation and trust-profile revisions.
   evidence: R2-B10: DaprCompromiseRegistrarAdapter omits both revisions from requests and receipt checks; independent EXT-SECRETS-1 commit.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprCapabilityAdapters.cs:322-323,339-340` already includes `revocationRevision` and `trustProfileRevision` in requests and verifies both with `SecretsProof.SameInteger` on receipts.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 invocation responses need a small bound before buffering.
   evidence: R2-E2: DaprSecretsInvoker default buffered SendAsync precedes SecretsProof size validation, allowing excessive memory allocation up to framework buffering limits; independent adapter work.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/SecretsDapr.cs:61-66` already uses `HttpCompletionOption.ResponseHeadersRead`, checks `ContentLength > maximumBytes`, and reads via `ReadBoundedAsync`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Recovery inventory must refuse id_ecdsa and .p12 private-material names before reading bytes.
   evidence: R2-E5: eng/recovery-preparation/verify_packet.py secret_path does not recognize these names, while inventory hashes every admitted regular file; independent recovery work present on activation.
+  status: superseded (2026-12-13)
+  resolution: Duplicate of L796; resolved in commit `2f3131d2` (`verify_packet.secret_path` refuses `.p12`, `.pfx`, `id_ecdsa*`, and `id_dsa*` before reading bytes).
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Verify whether recovery static preflight can block indefinitely while reaping a killed parser (medium, unverified).
   evidence: R2-E6: run_view calls child.wait without a timeout after SIGKILL. A fixed-parser/process fixture remaining unreapable after termination would settle reachability; independent recovery work.
+  status: superseded (2026-12-13)
+  resolution: Duplicate of L796; resolved in commit `2f3131d2` (`static_transport_preflight.run_view` bounds post-`SIGKILL` `child.wait` with `REAP_TIMEOUT_SECONDS = 2` and converts `TimeoutExpired` into a sanitized `Refusal`).
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 compromise receipts must accept valid durable key blocks with no affected batches.
   evidence: R3-B4: the adapter rejects affectedBatchIds=[] although EventStore's actual revocation owner persists it and the custody subscriber accepts it, preventing completion and guard mirroring. Independent adapter commit 26628896b4fc7b70337c22b4ee34a4b6b0edc6d8 predates this resumed story.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprCapabilityAdapters.cs:333-341` already accepts empty `affectedBatchIds` arrays (`batches is not null` with distinct check, no `Length > 0` rejection).
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 transition admission and recovery must bind independently retained prospective bytes.
   evidence: R3-B5: DaprInventoryAuthorityAdapter.TransitionBody drops AnchoredStateTransition.TargetBytes although the authority contract requires exact byte retention/verification; different byte arrays generate the same request. Independent EXT-SECRETS-1 code, unchanged by this story.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprInventoryAuthorityAdapter.cs:110-118` already validates `transition.TargetBytes` SHA-256 against `TargetDigest` and sends `body["targetBytes"] = Convert.ToBase64String(transition.TargetBytes)`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 final decision authority checks must bind the actual approver cohort, issuance time and exact published profile.
   evidence: R3-B6: VerifyAuthorityBoundaryAsync omits those manifest/profile fields despite its coherent current authority contract; earlier separate reads cannot supply the missing final check. Independent EXT-SECRETS-1 code.
+  status: superseded (2026-12-13)
+  resolution: `src/Hexalith.Platform.Secrets.Runtime/DaprDecisionAuthorityAdapter.cs:71-82` already serializes the full `profile` and `canonicalManifest` (containing approver cohort and issuance time) into `query-decision-boundary`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 inventory and decision authorization must require an affirmative fresh outcome in addition to echoed identity fields.
   evidence: R3-B7: Echoes/EchoAsync return true after field equality without checking a denial/revocation status or current validity. Matching request echoes with a rejected authority state therefore authorize calls. Independent EXT-SECRETS-1 code.
+  status: superseded (2026-12-13)
+  resolution: `DaprInventoryAuthorityAdapter.EchoAsync` and `DaprDecisionAuthorityAdapter.EchoAsync` already verify affirmative fresh status via `SecretsProof.Authorized(proof, body, _session.Clock.GetUtcNow())` and reject `"absent"`.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: EXT-SECRETS-1 replay, compromise and transition mutations must require explicit request-bound absence rather than an empty proof.
   evidence: R3-B8: CapabilityIdentity.Absent accepts proof.Count == 0 and its callers proceed to effects. Empty JSON establishes neither an outcome nor the request identity. Independent EXT-SECRETS-1 code.
+  status: superseded (2026-12-13)
+  resolution: `SecretsProof.Absent` (`src/Hexalith.Platform.Secrets.Runtime/SecretsProof.cs:75-76`) already requires explicit `proofType == "absence"`, `status == "absent"`, `authorityReference`, `queryMethod`, and request-bound echoes across replay, compromise, signing, and transition adapters.
 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Investigate intermittent signed source startup failures before claiming reliable cold startup.
   evidence: The resumed 2026-10-16 run retained HXR025 failures at eventstore Waiting/FailedToStart and tenants-api Finished; a control-plane snapshot also showed an unhealthy Sentry health check despite initialization logs. All six sequential owner builds passed, followed eventually by passing technical (44.488 s) and six-server (119.514 s) signed smokes without a startup code change. No single cause is established; a controlled cold/warm reproduction with retained resource health and bounded build exceptions would settle it. See evidence/story-1-7/resumed-20261016T074246Z/verification.md.
+  triage: skipped 2026-12-13 (blocked). Requires live cold/warm signed Builds source smoke investigation with Docker + Dapr runtime.
 
 ## Deferred from: code review of spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md (2026-10-16)
 
 - Real Dapr ACL matching is verified only by gated live tests (`HEXALITH_PLATFORM_BUILDS_LIVE_SMOKE=1`); no default-run check. Needs Docker + Dapr runtime in a documented release gate.
+  triage: skipped 2026-12-13 (blocked). Requires Docker + Dapr runtime in a documented release gate.
 - Live fixture never asserts `callbackObserved`; declarative mode drops all programmatic `[Topic]` endpoints. Unverified medium; settle by asserting a non-wildcard projection callback.
+  triage: skipped 2026-12-13 (blocked). Requires live Docker + Dapr fixture run and external EventStore topic contract decision.
 - Live evidence bypasses Platform-composed Aspire sidecars (direct `daprd` + stubs). Unverified medium; settle with a signed Builds source smoke that asserts invocation and delivery.
+  triage: skipped 2026-12-13 (blocked). Requires a live signed Builds source smoke run with Docker + Dapr runtime.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-exact-target-runtime-qualification.md`
   summary: Verify the independently installed caller authenticator accepts the exact serialized Dapr qualification request and current isolated scope.
   evidence: Unverified medium concern from R2-B4; the source exposes HttpContext authentication but no installed owner implementation or returned credentials/identity mechanism exists. Only an independent owner enrollment and serialized transport proof can settle it. Live remains blocked; the user requested the source candidate and provisioning blockers.
+  triage: skipped 2026-12-13 (blocked). Requires independent external owner caller authenticator enrollment and live serialized transport proof.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Per-resource and invocation probes still fail at fixed 90-second and 45-second caps while the effective startup deadline can be longer.
   evidence: `RunReadiness` cancels each resource probe at 90 seconds and each invocation probe at 45 seconds. Those caps predate story 1.8, which replaced the engine and AppHost five-minute bounds. A resource that becomes ready after the probe cap but inside a declared override still fails.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Attaching startup-task output readers after the process starts may collapse a fast exit into HXR020.
   evidence: Unverified medium. `BeginOutputReadLine` and `BeginErrorReadLine` sit outside the start try, but the existing `exit 1` task test still names the task. A process that exits before those readers attach would settle whether `InvalidOperationException` escapes `RunAsync`.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionStartupTasks`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The offline owner-evidence plans say a tool status of none grants permission to execute.
   evidence: PLAN.md, PLAN-v2.md, and PLAN-v3.md line 142. Those files predate this provisioning run. The closed operational gate in the same plans contradicts that sentence.
+  triage: skipped 2026-12-13 (blocked). Referenced offline owner-evidence handoff files (`PLAN.md`, `PLAN-v2.md`, `PLAN-v3.md`) are external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The owner-evidence handoff still asks for trust-root-establishment.json after the clarification said not to manufacture it.
   evidence: README.md, REVIEW.md, DOCUMENT-CHECKS.json, and PLAN-v3.md do not link OWNER-TRUST-CLARIFICATION-20261016t130702z.md. Pre-existing handoff text.
+  triage: skipped 2026-12-13 (blocked). Referenced offline owner-evidence handoff files (`PLAN-v3.md`, `DOCUMENT-CHECKS.json`, `OWNER-TRUST-CLARIFICATION-20261016t130702z.md`) are external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The sole-owner clarification does not forbid the named producer from also being the independent reviewer.
   evidence: OWNER-TRUST-CLARIFICATION-20261016t130702z.md names Jérôme Piquot as proposed producer and leaves the reviewer unidentified. Pre-existing clarification.
+  triage: skipped 2026-12-13 (blocked). Referenced `OWNER-TRUST-CLARIFICATION-20261016t130702z.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The sole-owner clarification cites historical signatures and public-material classes without identifiers or a file map.
   evidence: OWNER-TRUST-CLARIFICATION-20261016t130702z.md gives no path, fingerprint, or record id for the eight recovery signatures and does not map its four classes onto the plan's PEM and trust-root names. Pre-existing clarification.
+  triage: skipped 2026-12-13 (blocked). Referenced `OWNER-TRUST-CLARIFICATION-20261016t130702z.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The clarification review calls an agent path an independent reviewer and records no digest.
   evidence: REVIEW-OWNER-CLARIFICATION-20261016t130702z.md names `/root/plan_edge_review` and stores no content digest. It also says the review establishes no owner authority. Pre-existing review note.
+  triage: skipped 2026-12-13 (blocked). Referenced `REVIEW-OWNER-CLARIFICATION-20261016t130702z.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The owner-evidence plan does not separate authorization allow from HTTP 404 for selectors 20–23.
   evidence: PLAN-v3.md requires all 23 rights decisions to pass and separately requires typed 404 responses for selectors 20–23, without saying both results are required. Pre-existing plan.
+  triage: skipped 2026-12-13 (blocked). Referenced `PLAN-v3.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: PLAN-v3's path-correction paragraph leaves the pronoun They without a clear subject.
   evidence: PLAN-v3.md line 571. The ENOENT sentence and REVIEW.md's rg exit 2 refer to the same missing file. Pre-existing wording.
+  triage: skipped 2026-12-13 (blocked). Referenced `PLAN-v3.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: Owner-evidence role codes R, M, V, and H have no producer or reviewer in the role table.
   evidence: PLAN-v3.md uses those codes on the v4 blocker crosswalk. The common role table defines T, S, C, G, L, Q, P, A, and X only. Pre-existing plan.
+  triage: skipped 2026-12-13 (blocked). Referenced `PLAN-v3.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The proposed owner-evidence implementation checks omit format, lifecycle, and request-budget limits already stated elsewhere.
   evidence: PLAN-v3.md items I1, I3, and I5, and dependency steps 7–10, do not restate those limits while later measurement remains described. Pre-existing plan.
+  triage: skipped 2026-12-13 (blocked). Referenced `PLAN-v3.md` is external and absent from this repository.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-runtime-provisioning.md`
   summary: The owner-evidence preservation ledger and HTTP acceptance list omit the current HEAD delta and the named sanitizer and library inventory.
   evidence: PLAN-v3.md records HEAD b5e1caea in prose and tells P to include later commits, but the ledger table has no row for that delta. HTTP acceptance names sanitizer shapes and a nine-library inventory without listing them. Pre-existing plan.
+  triage: skipped 2026-12-13 (blocked). Referenced `PLAN-v3.md` is external and absent from this repository.
 
 ## Deferred from: code review of spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics (2026-10-16)
 
 - Startup task killed at the deadline may be reported as a task failure rather than a timeout (maybe-false, medium if true). Settle by running a task past a short deadline and reading the HXR021 text. CompositionStartupTasks.cs:160-165.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionStartupTasks.cs`).
 - Startup task executable is resolved against the root manifest's repository root for every module (maybe-false). Settle by declaring a relative-path task in a dependency module. CompositionStartupTasks.Select.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionStartupTasks.cs`).
 - Diagnostics directories (`state/diagnostics/<runId>`, `before-run/<guid>`) are created on every run and never pruned; needs a retention rule. CompositionEngine.StartAppHost.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionEngine.cs`).
 - No test for debug-mode Package-to-Source coercion (ModuleCommandExecutionService.cs:85,968); reachable only via programmatic compositionOptions.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`ModuleCommandExecutionService.cs`).
 - Debug attach to the app process rather than the `dotnet run` launcher: build in Debug and launch the output directly (RunTopology.cs:189). Separate story; decision 2C of the story 1.8 review.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunTopology.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Selected startup-task termination can exceed its selected-test stopping budget.
   evidence: R2-B4: the shared Kill helper can wait 10 seconds independently of the selected execution stopping timestamp; coordinate this with the selected-test lifecycle work.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (startup-task / selected-test lifecycle).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Selected-observation failure reports healthy services as unready and can suppress its real cause.
   evidence: R2-B6: RunReadiness passes accumulated healthy resources instead of CurrentUnready in the concurrent selected-observation failure branch.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Completed selected-test evidence accepts empty or unhealthy readiness observations.
   evidence: R2-B7: IsSelectedTestRun checks counts/reports/cleanup but does not require nonempty all-healthy resource observations.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`IsSelectedTestRun`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Selected report cleanup can throw and leave raw report material in retained workspaces.
   evidence: R2-B8: unchecked File.Delete calls in finally can replace the intended refusal on IO/permission failure.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (selected-test report cleanup).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: OCI runtime verification omits opaque-directory whiteout semantics.
   evidence: R2-B10: an upper root .wh..wh..opq does not clear a prior daprd hash, unlike .wh.daprd.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionRuntimeArtifactVerifier`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Concurrent selected-test assertions currently block module test compilation.
   evidence: R2-VO1: final solution build reports CS0841/CS0165 in ModuleTestSelectionTests before selectedRun/options are initialized; further analyzer errors are in SelectedObservationTests.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`ModuleTestSelectionTests` / `SelectedObservationTests`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Functional observation object keys can retain exact handoff credentials.
   evidence: R2-VO2 (high): exact APP/DAPR credential comparison applies only to JSON string values. An inert reflection repro accepted a credential key and returned its raw bytes; script /tmp/story18-review-19m2i10g/observation-key-repro.ps1.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (selected-test observation credential sanitizer).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Isolate the existing CLI version-metadata test's intermediate/reference outputs.
   evidence: `references/Hexalith.Builds/test/Hexalith.Builds.Module.Tests/Workspace/PlatformIdentityTests.cs:201` builds the real CLI project with `Version=9.9.9` and a temporary `OutputPath`, while updating its shared default `obj/Debug/net10.0/ref` assembly. After a full module suite, a subsequent `BuildProjectReferences=false` test-only rebuild compiled against CLI 9.9.9 while retaining the normal runtime DLL, producing 199 missing-assembly failures plus two consequent FIFO timeouts in `/tmp/story18-revision-final-tests.xml`. A normal complete solution build restores consistency; keep that build before verification and after the suite until the fixture also isolates intermediate outputs. Deferred as a pre-existing test-isolation issue; no source/pin change was made for it in Story 1.8.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`PlatformIdentityTests.cs`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Include nested build inputs in Works SDK producer qualification.
   evidence: R3-B3: adding src/Directory.Build.props to an inert selected SDK tree leaves runtime_source_snapshot's sourceFiles and inventory hash unchanged, although it changes compilation inputs. This is concurrent Works qualification work.
+  status: superseded (2026-12-13)
+  resolution: `eng/verify_works_producer.py:29-36` (`producer_source_files`) already walks `(root / "src").rglob("*")` and hashes every non-`bin`/non-`obj` regular file under `src/`, including nested `src/Directory.Build.props`.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Resolve authoritative selected-test declarations before applying a provisional execution timeout.
   evidence: R3-B4: ModuleCommandExecutionService restricts ModuleTestExecutionBudget from the working-tree manifest before resolving its recorded direct-reference revision; Restrict only reduces the budget, so a stale short timeout cannot be restored after refresh.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`ModuleCommandExecutionService`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Bound selected terminal metadata reads and require regular files.
   evidence: R3-B6: CompositionEngine.CopySelectedMetadata uses synchronous File.ReadAllBytes on child-visible metadata paths; a FIFO can block terminal recording beyond the selected stopping budget.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionEngine.CopySelectedMetadata`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Reject special files and bound selected gate reads during renewal and closure.
   evidence: R3-B7: CompositionSelectedTestGate.Write rejects links and files above 4096 bytes but not FIFOs, then calls synchronous File.ReadAllBytes under _sync; cancellation and disposal can wait indefinitely.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionSelectedTestGate.Write`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Exercise selected-test observations at the real AppHost readiness boundary.
   evidence: R3-V1: the pre-verified review found no test registering ICompositionTestObservationProvider. Real RunReadiness tests therefore miss incomplete/foreign observation refusal and accepted serialization; selected command tests bypass the boundary with fixture readiness.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness` tests).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Verify the v2 Dapr app-channel invocation boundary during Platform readiness.
   evidence: R4-B2: the preserved baseline already probes /v1.0/healthz/outbound and direct module health separately. That does not exercise an authenticated app-channel invocation, so an incorrect app-channel credential can survive readiness. The protocol predates Story 1.8.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness` readiness protocol).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Cover digest-only PostgreSQL requested image references in retention backend binding tests.
@@ -996,17 +1077,26 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 ## Deferred from: code review of spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md (2026-10-17, chunk 1a)
 
 - Debug rewrites only `mapping.Mode`; a package-origin mapping passed programmatically may fail in `Closure.Load` (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionDeclarationClosure.Load` / `ModuleCommandExecutionService`).
 - Startup deadline is enforced between steps only; probes use their own timeouts (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness` / `CompositionEngine`).
 - Startup task stdout/stderr discarded; failure reason lost (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`CompositionStartupTasks`).
 - Dependency-module startup tasks resolve against the root manifest repository root (unverified).
+  triage: skipped 2026-12-13 (blocked). Duplicate of earlier `CompositionStartupTasks.Select` item; owned by external Hexalith.Builds repository.
 - Preserved diagnostics have no retention or cleanup policy.
+  triage: skipped 2026-12-13 (blocked). Duplicate of earlier `CompositionEngine.StartAppHost` diagnostics retention item; owned by external Hexalith.Builds repository.
 - Source-mode builds always use Debug; compare with baseline 5636b7f for plain `run` (unverified).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunTopology` / `ModuleCommandExecutionService`).
 
 ## Deferred from: code review of spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md (2026-10-17, chunk 1b)
 
 - Control loop is sequential; stop/start-eventstore waits during a refresh poll (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (interactive run control loop).
 - Refresh waits to the deadline for health-check-less non-sidecar runnable resources (unverified).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`RunReadiness`).
 - Infrastructure refresh test uses a Redis double, not Platform registrations (Platform test project blocked).
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (Builds refresh test suite).
 
 ## Deferred from: code review of spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md (2026-10-17, group 2)
 
@@ -1071,6 +1161,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Exercise the retention provider actual process and loaded-image observation sequence.
   evidence: R5-V2 pre-verified regression gap: no test calls PlatformRetentionProfile.ObserveAsync; helper/model tests cannot detect a provider fallback that bypasses BoundBackendImage rejection. Add successful/mismatched observation integration in the Linux/Docker retention lane.
+  status: superseded (2026-12-13)
+  resolution: Duplicate of L1001; resolved in commit `2d0bfcce` (`PlatformRetentionObservationTests` exercises `PlatformRetentionProfile.ObserveAsync` directly across 31 tests including `BoundBackendImage` fail-closed rejection and actual Linux procfs/statx observation; live Docker/OCI lane remains separate qualification).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-runtime-delivery.md`
   summary: PostgreSQL readiness loads its CA with a synchronous read that the 5-second token cannot cancel, and an unreadable path can throw instead of returning Unhealthy.
