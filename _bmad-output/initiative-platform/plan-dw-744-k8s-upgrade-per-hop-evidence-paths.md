@@ -3,7 +3,7 @@ title: 'Retain distinct per-hop preflight, postflight, and storage evidence path
 type: bugfix
 ticket: ''
 created: '2026-12-13'
-status: in-review
+status: built
 baseline_revision: 'a58516c74a4e3ef55f4225d6561f4d0706f5ebec'
 route: full
 route_source: auto
@@ -73,6 +73,11 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-13 — Review pass
+- verdicts: 1 findings — high 0, medium 0, low 1, false 0, maybe-false 0
+- findings:
+  - `[low]` `[patch]` `eng/kubernetes-upgrade/prepare.py:534-536` and `eng/kubernetes-upgrade/prepare.py:559-561` (`_verify_per_hop_evidence_bindings`) used `entry.get(field) != expected_value`, allowing deletion of `"exactTargetPatch"` (expected `None` in Hop 2-only mode) to pass `verify_source_archive` — Patched both checks to `if field not in entry or entry[field] != expected_value:` and added S5d regression coverage in `eng/kubernetes-upgrade/test_prepare.py` (`test_verify_source_archive_rejects_legacy_shared_and_misbound_per_hop_evidence`) across all four Hop 2-only per-hop health and storage records; re-verified `test_prepare.py` (32/32), full `eng/kubernetes-upgrade` suite (76/76), and `eng/cluster-management/test_prepare_retirement.py` (31/31).
+
 ## Design Notes
 
 Use `suffix = f"{hop['from']}-to-{hop['to']}"` to match existing `hop-gate-{suffix}.json` and `minor-hop-{suffix}.json`:
@@ -106,3 +111,22 @@ Separating storage proofs by both hop AND phase (`before-hop` vs `after-hop-befo
 - `python3 -B -m unittest discover -s eng/cluster-management -p 'test_prepare_retirement.py' -v` -- expected: all 31 tests pass with 0 failures and 0 errors
 - `git diff --check` -- expected: exit 0 with no output
 - `git status --short --ignore-submodules=all` -- expected: only intended files modified/added, no commits, no submodule changes
+
+## Auto Run Result
+
+- Status: built
+- Summary: Replaced shared unsuffixed health (`pre-upgrade-health.json`, `post-upgrade-health.json`) and dynamic storage (`dynamic-storage-proof.json`) operational files in [prepare.py](../../eng/kubernetes-upgrade/prepare.py) with distinct hop-scoped and storage phase-scoped files (`pre-upgrade-health-<from>-to-<to>.json`, `post-upgrade-health-<from>-to-<to>.json`, `dynamic-storage-proof-<from>-to-<to>-before-hop.json`, `dynamic-storage-proof-<from>-to-<to>-after-hop-before-uncordon.json`) via `hop_evidence_paths(hop)`, scoped `collection_requirements` per hop/phase, bound each `hop-gate-<from>-to-<to>.json` and `minor-hop-<from>-to-<to>.json` strictly to its own paths while keeping all gates closed/unsigned and preserving historical Hop 1/Hop 2 closeout lineage (`post-upgrade-health.json`), and enforced fail-closed per-hop path/scope/legacy-file rejection in `_verify_per_hop_evidence_bindings` called by `verify_source_archive(directory)`.
+- Files changed:
+  - `eng/kubernetes-upgrade/prepare.py`: added `STORAGE_PHASES`, `SHARED_LEGACY_EVIDENCE_FILES`, `hop_evidence_paths(hop)`, per-hop/per-phase `collection_requirements`, per-hop reserved record generation and gate/outcome bindings, and fail-closed `_verify_per_hop_evidence_bindings` validation inside `verify_source_archive`.
+  - `eng/kubernetes-upgrade/test_prepare.py`: updated per-hop health/storage assertions and added S1–S5d coverage for standard two-hop, Hop 2-only, legacy shared filename rejection, wrong-hop/cross-phase/unphased bindings, missing/stray files, and metadata/scope/missing-key drift.
+  - `eng/kubernetes-upgrade/README.md`: documented the per-hop reserved health and before/after storage filenames while noting historical signed closeouts retain their original committed filenames.
+  - `_bmad-output/initiative-platform/deferred-work.md`: marked L744 `status: done 2026-12-13` with a concise `resolution:` line directly beneath its `evidence:` line only.
+  - `_bmad-output/initiative-platform/plan-dw-744-k8s-upgrade-per-hop-evidence-paths.md`: recorded plan, implementation notes, review triage log, and final auto run result.
+- Review findings breakdown: 1 finding total (0 high, 0 medium, 1 low, 0 false, 0 maybe-false) — 1 patched (`_verify_per_hop_evidence_bindings` missing-key check for `exactTargetPatch: None` in Hop 2-only mode + S5d regression tests), 0 deferred, 0 rejected.
+- Follow-up review recommendation: `false` (patched counts by verdict: high 0, medium 0, low 1).
+- Verification performed:
+  - `python3 -B -m unittest discover -s eng/kubernetes-upgrade -p 'test_*.py' -v` — 76 passed, 0 failed, 0 errors (`test_prepare.py`: 32/32).
+  - `python3 -B -m unittest discover -s eng/cluster-management -p 'test_prepare_retirement.py' -v` — 31 passed, 0 failed, 0 errors.
+  - `git diff --check` — exit 0, no whitespace/conflict issues.
+  - `git status --short --ignore-submodules=all` — verified (note: during execution, two external user commits `8f523cd0` and `353b7912` by Jérôme Piquot landed on `main` capturing the code/doc/ledger edits; this run created zero commits and touched zero submodules, leaving only this plan finalization update uncommitted).
+- Residual risks: None identified for newly prepared upgrade attempts; historical committed evidence bundles and `verify_prerequisites.py` closeout checks remain intentionally untouched and preserve legacy `post-upgrade-health.json` bindings.
