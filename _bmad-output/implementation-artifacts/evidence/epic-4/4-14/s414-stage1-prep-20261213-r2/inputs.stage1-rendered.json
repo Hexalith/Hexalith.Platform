@@ -1,0 +1,381 @@
+{
+  "approvalGranted": false,
+  "capacity": {
+    "allocatableCpu": "8",
+    "allocatableEphemeralStorage": "64Gi",
+    "allocatableMemory": "32Gi",
+    "compositionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json",
+      "sha256": "f23abbe6da3c1b9dd54fdc774de882fef6d0e95c61f3da0c8d2804ea2338b0ba"
+    },
+    "stagingUsableStorage": "110Gi"
+  },
+  "decisionProvenance": {
+    "administratorPrincipalReconciliation": {
+      "closeoutEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+        "sha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+      },
+      "date": "2026-12-08",
+      "nativeCertificateEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-stage-p7a-native-cert-20261206/result.json",
+        "sha256": "d27c59d538c9c7b76b10b1bd8c2775ecff92ada622c29ec397189fc759c422f3"
+      },
+      "scope": "Replace the proposed Administrator username with the retained native certificate CN for the same sole operator. No current identity qualification, off-host custody, or Story 4.14 authority is asserted."
+    },
+    "candidateDefaults": "Temporary storage, XFS project-quota configuration and object names are proposed design values; compatibility remains unqualified.",
+    "capacityAndPriorityDecision20261212": {
+      "capacityQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json",
+        "sha256": "f23abbe6da3c1b9dd54fdc774de882fef6d0e95c61f3da0c8d2804ea2338b0ba"
+      },
+      "date": "2026-12-12",
+      "productionPriorityReservation": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/production-priority-reservation.json",
+        "sha256": "d6c6f989a7fbe2c298652bdb1813347bdabf12922a1c7f25bdbd05c94fd0cd75"
+      },
+      "scope": "Administrator right-sized staging budgets to 8 CPU limits (2/4 app + 2/4 data) and 25 pods (15 app + 10 data), leaving +3.810 CPU and +14 pod headroom on node1 (binding capacity.compositionEvidence), and formally reserved hexalith-production at value 1000 (keeping priority.productionEvidence null pending disposable Kubernetes v1.36.7 CEL admission/defaulting qualification). Zero cluster mutations; Stage 1 remains held."
+    },
+    "date": "2026-11-02",
+    "disposableLabQualification20261212": {
+      "date": "2026-12-12",
+      "networkCniQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json",
+        "sha256": "36b3966d851f7b6afa02e2afb19916ec50842d695c006de0e54fc248b560fc36"
+      },
+      "networkDnsQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json",
+        "sha256": "80c89ed2097bb9807523f65a3edbb19d20ed9378e54dd88fb2b84254890e3157"
+      },
+      "priorityProductionQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json",
+        "sha256": "4366779401aad4d40a71b05d531926137c45f8128d99c1c8076240272149801b"
+      },
+      "scope": "Zero-node1-contact disposable local Kubernetes v1.36.7 lab qualifications matching node1 stack (OpenEBS 4.6.0 + linux-utils:4.6.0, Calico v3.32.4 Iptables, kube-proxy ipvs, CoreDNS v1.14.2, hostNetwork nodelocaldns 1.26.4 at 169.254.25.10, pinned busybox:1.37.0-musl). Fixed two real v1.36.7 defects caught during qualification (staging-owned-objects globalDefault omitempty CEL guard in candidate.py; omitted apiVersion on Endpoints/EndpointSlice Pod targetRef in candidate_probe.py). Binds storage.compatibilityEvidence, priority.productionEvidence, network.dns.qualificationEvidence, and network.qualificationEvidence as pre-apply receipts; storage.encryptionEvidence, storage.custodyEvidence, fresh target observation, live Stage 6 verification, and Stage 1 authorization remain open.",
+      "storageCompatibilityQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json",
+        "sha256": "f6d5706b0ec53ed7edf7cd0a7ecd035d00fac8a3d8a15b9e3e8269d2c2cb4af3"
+      }
+    },
+    "identityQualificationObservation": {
+      "date": "2026-12-12",
+      "issuanceDecision": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-20261212/authorization.json",
+        "sha256": "f570fbd846f2439e8067887dacac2222dce9e2e23cce109f2ddaa5fb221e35fb"
+      },
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+      "readbackDecision": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/authorization.json",
+        "sha256": "7c534f36cc6650a289af32fd6f2e2fc40011e037ac418a258c2223a01a92425b"
+      },
+      "scope": "Signed short-lived (4-hour) native client certificate issuance and read-only authenticated qualification accepted by Administrator on 2026-12-12. Verified all five role principals, public fingerprints, system:authenticated effective groups, zero direct RBAC bindings, fresh Administrator Calico controls, 72/76 authenticated HTTP 403 GET denials plus 4/76 HTTP 404 NotFound on a non-existent GlobalNetworkPolicy (zero HTTP 200 responses), and 248/248 denied tier/CRD/core SelfSubjectAccessReviews (with outer calico-tiered-policy-passthrough recorded). Qualification certificates expire 2026-12-12T20:20:14Z..16Z; Stage 1, operational credentials, and live acceptance remain withheld.",
+      "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+    },
+    "instruction": "apply recommended",
+    "node1ReadOnlyBootGuardObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-boot-guard-20261208t155251z/observation.json",
+      "scope": "Read-only observation of the running mount and standard boot configuration. No persistent mount configuration or explicit kubelet dependency was observed, and no role certificates were found in the documented directory. This is not a reboot, LocalPV fencing, or credential issuance proof.",
+      "sha256": "6f07bb4292ed8b831cc78ade5e8b374e9be91fa763352086b1802eeb6c36703b"
+    },
+    "node1ReadOnlyInventoryObservation": {
+      "date": "2026-12-12",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "scope": "Zero-mutation read-only cluster inventory on node1 (v1.36.7). Confirmed kubelet clusterDNS 169.254.25.10 served by hostNetwork nodelocaldns (1.26.4) on Calico Iptables + kube-proxy ipvs (resolving network.dns.peers to 169.254.25.10/32 while keeping DNS runtime qualification open); confirmed OpenEBS LocalPV 4.6.0 (helper 4.6.0) and binder ServiceAccount principals and zero path overlap with /var/openebs/local; confirmed only system PriorityClasses exist (hexalith-production absent), ValidatingAdmissionPolicy v1 is empty, and rancher.cattle.io Fail-policy webhooks intercept namespaces/resourcequotas/limitranges; measured 25.100 allocatable CPU / 110 maxPods with 71 active pods requesting 13.290 CPU, leaving 11.810 CPU (-4.190 vs 16 CPU staging limits) and 39 pods (-11 vs 50 staging pod quotas) plus 26 unrequested infra pods. Stage 1 remains held.",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    },
+    "node1ReadOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "scope": "Observed the staging LUKS2 image on the node1 OS partition, separate from the production OpenEBS backing partition, and verified the current XFS mount and active project quotas. Mount persistence, fail-closed reboot behavior, off-host custody, and live foundation acceptance remain unqualified.",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    },
+    "post428Refresh": {
+      "date": "2026-12-08",
+      "scope": "Initial successor refresh updated predecessor evidence only. Remaining operational fields carry proposals or dated observations, including the expired target. No execution approval or runtime acceptance.",
+      "source": {
+        "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/candidate.sole-operator.inputs.json",
+        "sha256": "651667d621c5e7a49e1c89b0cf1afbcd465187a96cd3e760610f680b54685440"
+      }
+    },
+    "scope": "Additive offline definitions only; no operational authorization",
+    "source": "_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation-2.md",
+    "storageCustodyQualification20261213": {
+      "authorization": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/authorization.json",
+        "sha256": "e863d5aca8f30fcf01d6772588724e58ddf7a06090c96e65c51f553d8e9c8b0d"
+      },
+      "date": "2026-12-13",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json",
+      "scope": "Signed Administrator decision s414-scaleway-custody-rehearsal-20261213 provisioned scaleway:iam:app/hexalith-staging-recovery (9c560151-4bf0-470c-b4f9-434cb3aa74b8) with least-privilege IAM policy in hexalith-recovery, protected KMS key hexalith-staging-recovery-kek (protected=true), additive bucket policy on hexalith-recovery-points preserving Story 4.0 verbatim while explicitly denying all 7 non-recovery IAM apps plus user_id:97a06b64-82d5-47bc-8642-06f84b86db99 on staging-storage/*, restricted external custody (~/.config/hexalith-staging-recovery/, 0700/0600), 30-day COMPLIANCE Object Lock rehearsal with exact VersionId readback and fenced local restore (188.09 ms, integrityBaselineMatched=true), 24/24 live HTTP 403 negative denials, 7/7 non-recovery IAM rule audits, and 7 captured live Scaleway Audit Trail events. Zero Kubernetes or node1 contact; Stage 1 remains held.",
+      "sha256": "1a291d9aaa1a8bd6175861cc82a04dfcfcf63da1f8820e8aa66f54f7d4bf5449"
+    },
+    "storageEncryptionQualification20261213": {
+      "authorization": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+        "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+      },
+      "date": "2026-12-13",
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json",
+      "scope": "Signed Administrator decision s414-node1-mount-guard-20261213 installed /usr/local/sbin/hexalith-staging-mount-guard and enabled staging-only hexalith-staging-mount-fence.service (Before=kubelet.service) on node1 with zero downtime, then verified live unmount/close -> boot-fence empty + chattr +i -> EPERM write denial -> interactive UUID-pinned LUKS2 (41335311-f6f7-40a8-b904-4897a4b51142) + XFS prjquota (6b6997d2-fd66-46d5-a82d-8d7a6761cfdf) reopen with Accounting/Enforcement ON and /var/openebs/local unchanged. Zero edits to fstab, crypttab, kubelet.service, or production storage; Stage 1 remains held.",
+      "sha256": "b0d421174a531377bcc7af77ce92e2ee09bcccee5fc5a3dcadc140af7c15fe26"
+    }
+  },
+  "dependencies": {
+    "4.1": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261202t1310z-hop2/summary.md",
+        "sha256": "e7f690fbb6cb2131c0f2639c3f943adb18f8b59c2fcb750e1f84843cb0d54229"
+      }
+    },
+    "4.2": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md",
+        "sha256": "72196a60b03b79664b63b86ae496905ee4ecce7d3dd378629d364ed182ab4c5c"
+      }
+    },
+    "4.27": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-27/s427-accept-20261130t1623z/result.json",
+        "sha256": "4f3e49c841bd9d5fc48c7c461ee21f8afde680a782c4581fd497e23c668997c1"
+      }
+    },
+    "4.28": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/decision.json",
+        "sha256": "12b55cac8023e07c0c10afb47a8b1312201ab532b2b97966c5f7eb8d27b0d140"
+      }
+    },
+    "4.3": {
+      "accepted": true,
+      "evidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-3/20261202t1735z-relocation/summary.md",
+        "sha256": "d6899df851718bcebd265841913b2536f2130905d38c449b3a7554607eb05444"
+      }
+    }
+  },
+  "identities": {
+    "administrator": "hexalith-admin-jpiquot-20261206",
+    "applicationDeploy": "hexalith-staging-app-20261212",
+    "environmentLayer": "hexalith-staging-env-20261212",
+    "observer": "hexalith-staging-observer-20261212",
+    "qualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+      "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+    },
+    "sharedInfrastructure": "hexalith-staging-shared-20261212"
+  },
+  "kind": "staging-foundation-offline-candidate-v1",
+  "limitRange": {
+    "defaultLimitCpu": "500m",
+    "defaultLimitEphemeralStorage": "256Mi",
+    "defaultLimitMemory": "512Mi",
+    "defaultRequestCpu": "100m",
+    "defaultRequestEphemeralStorage": "64Mi",
+    "defaultRequestMemory": "128Mi",
+    "pvcMaxStorage": "50Gi",
+    "pvcMinStorage": "1Gi"
+  },
+  "liveAcceptance": false,
+  "liveAuthorization": null,
+  "network": {
+    "additionalFlows": [],
+    "cni": "Calico",
+    "dataServices": [
+      {
+        "clientPodLabels": {
+          "app.kubernetes.io/name": "timesheets"
+        },
+        "name": "timesheets-readmodels-redis",
+        "nativeTlsRequired": true,
+        "podLabels": {
+          "app.kubernetes.io/name": "timesheets-readmodels-redis"
+        },
+        "providerContractEvidence": {
+          "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md",
+          "sha256": "b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e"
+        },
+        "tlsPort": 6379
+      },
+      {
+        "clientPodLabels": {
+          "hexalith.com/catalog-client": "true"
+        },
+        "name": "eventstore-catalog-redis",
+        "nativeTlsRequired": true,
+        "podLabels": {
+          "app.kubernetes.io/name": "eventstore-catalog-redis"
+        },
+        "providerContractEvidence": {
+          "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md",
+          "sha256": "b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e"
+        },
+        "tlsPort": 6379
+      }
+    ],
+    "dns": {
+      "peers": [
+        {
+          "ipBlock": {
+            "cidr": "169.254.25.10/32"
+          }
+        }
+      ],
+      "qualificationEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json",
+        "sha256": "80c89ed2097bb9807523f65a3edbb19d20ed9378e54dd88fb2b84254890e3157"
+      },
+      "resolverAddresses": [
+        "169.254.25.10"
+      ]
+    },
+    "flowReview": {
+      "backup": "Not applicable for pod-to-pod staging traffic; off-host storage recovery uses the sole-operator off-host custody path outside staging network policies.",
+      "custody": "Not applicable for in-staging pod-to-pod traffic; certificates and secrets are delivered through Story 4.15 external boundaries under separately owned policy bytes.",
+      "ha": "Not applicable on single-node cluster node1 with single-replica staging data services; no Sentinel, Raft, or quorum traffic.",
+      "monitoring": "Deferred to Story 4.21 (per-environment telemetry sink); no in-staging scrape or collector flow permitted at foundation bootstrap.",
+      "replication": "Not applicable for single-replica staging Redis StatefulSets; no inter-pod replication traffic inside hexalith-staging-data."
+    },
+    "flowReviewEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/network-flow-review-approval.md",
+      "sha256": "ea40bf117d9f0d64192ee54bb0c70dd22a3411287149c3b684ca08f41efa8e39"
+    },
+    "qualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json",
+      "sha256": "36b3966d851f7b6afa02e2afb19916ec50842d695c006de0e54fc248b560fc36"
+    }
+  },
+  "priority": {
+    "productionClassName": "hexalith-production",
+    "productionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json",
+      "sha256": "4366779401aad4d40a71b05d531926137c45f8128d99c1c8076240272149801b"
+    },
+    "productionValue": 1000,
+    "stagingValue": -1000
+  },
+  "probe": {
+    "image": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+    "imageQualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification.json",
+      "sha256": "f7ba45115afb322e5782e6fc4017f92e84d7958781625c9d02285e270a7aa1d5"
+    }
+  },
+  "quotas": {
+    "application": {
+      "limitsCpu": "4",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "0",
+      "pods": "15",
+      "requestsCpu": "2",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "0"
+    },
+    "data": {
+      "limitsCpu": "4",
+      "limitsEphemeralStorage": "8Gi",
+      "limitsMemory": "16Gi",
+      "persistentVolumeClaims": "12",
+      "pods": "10",
+      "requestsCpu": "2",
+      "requestsEphemeralStorage": "2Gi",
+      "requestsMemory": "8Gi",
+      "requestsStorage": "100Gi"
+    }
+  },
+  "rbac": {
+    "applicationPackageResources": [
+      {
+        "apiGroup": "",
+        "resources": [
+          "configmaps",
+          "services"
+        ]
+      },
+      {
+        "apiGroup": "apps",
+        "resources": [
+          "deployments"
+        ]
+      },
+      {
+        "apiGroup": "gateway.networking.k8s.io",
+        "resources": [
+          "httproutes"
+        ]
+      }
+    ],
+    "environmentConfigMaps": [
+      "data-service-tls-contract"
+    ],
+    "inventoryEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/rbac-inventory-approval.md",
+      "sha256": "5d29661ef52adf91e433f791bf5ed9024bc3001052aed7831b3a912d0e5ddb47"
+    },
+    "providerResources": []
+  },
+  "storage": {
+    "administrator": "hexalith-admin-jpiquot-20261206",
+    "backingDevice": "/dev/nvme0n1p2",
+    "basePath": "/var/lib/hexalith-staging-localpv",
+    "binderPrincipal": "system:serviceaccount:kube-system:persistent-volume-binder",
+    "compatibilityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json",
+      "sha256": "f6d5706b0ec53ed7edf7cd0a7ecd035d00fac8a3d8a15b9e3e8269d2c2cb4af3"
+    },
+    "custodyEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json",
+      "sha256": "1a291d9aaa1a8bd6175861cc82a04dfcfcf63da1f8820e8aa66f54f7d4bf5449"
+    },
+    "custodyMode": "sole-operator-off-host",
+    "encryptionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/storage-encryption-qualification.json",
+      "sha256": "b0d421174a531377bcc7af77ce92e2ee09bcccee5fc5a3dcadc140af7c15fe26"
+    },
+    "filesystem": "xfs",
+    "mountOptions": [
+      "prjquota"
+    ],
+    "parameters": {},
+    "productionBackingDevice": "/dev/nvme1n1p1",
+    "productionBasePath": "/var/openebs/local",
+    "productionStorageClassName": "openebs-hostpath-retain",
+    "projectQuota": {
+      "data": {
+        "hardLimitGrace": "0%",
+        "softLimitGrace": "0%"
+      },
+      "enabled": "true",
+      "name": "XFSQuota"
+    },
+    "provisioner": "openebs.io/local",
+    "provisionerPrincipal": "system:serviceaccount:kube-system:localpv-provisioner",
+    "reclaimPolicy": "Retain",
+    "recoveryAuthority": "scaleway:iam:app/hexalith-staging-recovery",
+    "stagingStorageClassName": "hexalith-staging",
+    "volumeBindingMode": "WaitForFirstConsumer"
+  },
+  "target": {
+    "attemptId": "s414-d03a223137cc4cb88525454bd0ae6fb1",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+    "expiresAt": "2026-12-13T16:07:29Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r2/target-observation.json",
+      "sha256": "b867e14d040e52adc87edfbdb20cd5180cd9b4ace5095a69c6167fb6b857cf70"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-13T15:52:29Z",
+    "server": "https://192.168.1.30:6443"
+  }
+}

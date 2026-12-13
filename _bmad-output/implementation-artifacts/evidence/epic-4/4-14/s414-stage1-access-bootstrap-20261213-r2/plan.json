@@ -1,0 +1,453 @@
+{
+  "approvalGranted": false,
+  "assessment": {
+    "applicationDeploymentAuthority": "withheld",
+    "approvalGranted": false,
+    "dependencies": [
+      {
+        "acceptedForLiveApply": false,
+        "claimedAccepted": true,
+        "problems": [],
+        "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+        "sourceBytesValid": true,
+        "story": "4.1"
+      },
+      {
+        "acceptedForLiveApply": false,
+        "claimedAccepted": true,
+        "problems": [],
+        "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+        "sourceBytesValid": true,
+        "story": "4.2"
+      },
+      {
+        "acceptedForLiveApply": false,
+        "claimedAccepted": true,
+        "problems": [],
+        "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+        "sourceBytesValid": true,
+        "story": "4.3"
+      },
+      {
+        "acceptedForLiveApply": false,
+        "claimedAccepted": true,
+        "problems": [],
+        "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+        "sourceBytesValid": true,
+        "story": "4.27"
+      },
+      {
+        "acceptedForLiveApply": false,
+        "claimedAccepted": true,
+        "problems": [],
+        "reason": "Independent entitled acceptance and current scope must be verified outside this offline tool",
+        "sourceBytesValid": true,
+        "story": "4.28"
+      }
+    ],
+    "evidenceAuthenticated": false,
+    "kind": "staging-foundation-offline-assessment-v1",
+    "liveAcceptance": false,
+    "namespaceCreationQualified": false,
+    "offlineComplete": true,
+    "parentStoryStatus": "in-progress",
+    "problems": [],
+    "status": "BLOCKED_NOT_FOR_EXECUTION"
+  },
+  "executable": false,
+  "inputBytes": 22714,
+  "inputSha256": "a5331d13e9b4b1cdd11e28317c47ac5e0fef11b07036aa22e98861ea03d8a09f",
+  "kind": "staging-foundation-blocked-plan-v1",
+  "liveAcceptance": false,
+  "manifests": [
+    {
+      "bytes": 5089,
+      "path": "00-access-cluster.yaml",
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    {
+      "bytes": 15449,
+      "path": "10-admission.yaml",
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    {
+      "bytes": 3059,
+      "path": "20-shared-infrastructure.yaml",
+      "sha256": "84f2a488bc8b2e548bac14c8e83a57bb2bf26763257a05fd4656001e8a452395"
+    },
+    {
+      "bytes": 10450,
+      "path": "25-access-namespaced.yaml",
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    {
+      "bytes": 11486,
+      "path": "30-environment-layer.yaml",
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    }
+  ],
+  "namespaceCreationQualified": false,
+  "orderedIdentities": [
+    {
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "stage": "access-bootstrap"
+    },
+    {
+      "identity": "hexalith-staging-shared-20261212",
+      "stage": "admission"
+    },
+    {
+      "identity": "hexalith-staging-shared-20261212",
+      "stage": "shared-infrastructure"
+    },
+    {
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "stage": "namespace-access-bootstrap"
+    },
+    {
+      "identity": "hexalith-staging-env-20261212",
+      "stage": "environment-layer"
+    },
+    {
+      "identity": "hexalith-staging-observer-20261212",
+      "stage": "foundation-verification"
+    },
+    {
+      "identity": "hexalith-staging-env-20261212",
+      "stage": "bounded-provider-bootstrap"
+    },
+    {
+      "identity": "hexalith-staging-observer-20261212",
+      "stage": "final-provider-acceptance"
+    }
+  ],
+  "parentStoryStatus": "in-progress",
+  "planSha256": "5a5e58bd548058a6ada9497d56e7d2fe86b1e0317293d99853a1c5cc0fb2fdc3",
+  "recovery": "Forward convergence with reviewed exact bytes; immutable storage/priority changes require new names. No namespace/PVC/PV deletion, credential/data rewind or Helm rollback.",
+  "sources": {
+    "authenticated": false,
+    "custodyDesign": [
+      {
+        "path": "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+        "sha256": "a477e8bec762f832cd672ad7eba7f772ea71df6e7f00c92d231a00b4869c549f"
+      },
+      {
+        "path": "_bmad-output/implementation-artifacts/spec-staging-foundation-sole-operator.md",
+        "sha256": "758c546e31f920c3d1adaf24a236d8dcbfc73266f915439287148bb8670e3be8"
+      }
+    ],
+    "foundationPins": [
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-APPROVAL-PACKAGE.md",
+        "lineEnd": 179,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/APPROVAL-PACKAGE.md",
+        "pointer": null,
+        "sha256": "4ffff30842efb4f7bd86000e9f0643abc9c2c8563abda130672d9da979ee4eba"
+      },
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-inputs.resolved.json",
+        "lineEnd": 105,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/inputs.resolved.json",
+        "pointer": null,
+        "sha256": "a9fea6fd88ea6fbeffa8a5b2ee3f67856ec9ef57e6200abdbf550c9c60f03a00"
+      },
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-MISSING-INPUTS.md",
+        "lineEnd": 57,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/MISSING-INPUTS.md",
+        "pointer": null,
+        "sha256": "00db84e7976015c52fbd574236a02c0e6a6f67eee24b9ba7943e3a14c3ca6267"
+      },
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-DEPENDENCY-DIRECTION.md",
+        "lineEnd": 21,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/DEPENDENCY-DIRECTION.md",
+        "pointer": null,
+        "sha256": "bbde8ac2e5593c7d9a06ee019e2e68e1d3f36c228d35fa9287b606ae02092f8a"
+      },
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-render.py",
+        "lineEnd": 366,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/render.py",
+        "pointer": null,
+        "sha256": "b614c1364b80c238c6ae8042e37832cd5555131e69038c424fd1cf1c3e61abdc"
+      },
+      {
+        "claim": "Unchanged prerequisite/source; not live operational authorization.",
+        "id": "foundation-apply-plan.json",
+        "lineEnd": 272,
+        "lineStart": 1,
+        "path": "eng/staging-foundation/apply-plan.json",
+        "pointer": null,
+        "sha256": "475411c7096fc807a5b2b33a531c2d11501965e34db3914ac47c8423f2c91351"
+      }
+    ],
+    "implementation": [
+      {
+        "path": "eng/staging-foundation/candidate.py",
+        "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+      },
+      {
+        "path": "eng/staging-foundation/candidate_probe.py",
+        "sha256": "6cdf25b4930246384091590f7607430a76afd059c1aa099ef432608d17cd04f6"
+      },
+      {
+        "path": "eng/staging-foundation/preflight.py",
+        "sha256": "da6ab2beff11b29f0ff591bf4a083063033afea08d8036b6c6d1048ed6d8ef63"
+      },
+      {
+        "path": "eng/staging-foundation/cni_probe.py",
+        "sha256": "1a7bc5ba3ebcccc362cad929a8429ed9d44c15d3c4aacb66c41b1a5339dff584"
+      }
+    ],
+    "sourceReceipts": [
+      {
+        "path": "eng/staging-secrets/source-evidence.json",
+        "sha256": "667ffa10b37726639600eb2eb6a1764f03779f628b4bdf764dd40117551c2dbd"
+      },
+      {
+        "path": "eng/staging-foundation/gates.assessed.json",
+        "sha256": "1f66168d2ff9ef64254181dfde7690c202e62f7536de170483683fd64df10398"
+      },
+      {
+        "path": "eng/staging-foundation/unblocking.assessed.json",
+        "sha256": "23ecd6fa79f48d890c71505f8989fadea8dbc5e451dd6221eb7a517fb21019c1"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "access-bootstrap",
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "manifest": "00-access-cluster.yaml",
+      "order": 1,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "proposedOperations": [
+        {
+          "executable": false,
+          "manifest": "00-access-cluster.yaml",
+          "operation": "server-dry-run"
+        },
+        {
+          "executable": false,
+          "manifest": "00-access-cluster.yaml",
+          "operation": "apply-exact-reviewed-bytes"
+        }
+      ],
+      "scope": "Install cluster grants only; namespace Roles/bindings wait until shared namespaces exist",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "admission",
+      "identity": "hexalith-staging-shared-20261212",
+      "manifest": "10-admission.yaml",
+      "order": 2,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "proposedOperations": [
+        {
+          "executable": false,
+          "manifest": "10-admission.yaml",
+          "operation": "server-dry-run"
+        },
+        {
+          "executable": false,
+          "manifest": "10-admission.yaml",
+          "operation": "apply-exact-reviewed-bytes"
+        }
+      ],
+      "requires": "access-bootstrap cluster grants",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "shared-infrastructure",
+      "identity": "hexalith-staging-shared-20261212",
+      "manifest": "20-shared-infrastructure.yaml",
+      "order": 3,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "proposedOperations": [
+        {
+          "executable": false,
+          "manifest": "20-shared-infrastructure.yaml",
+          "operation": "server-dry-run"
+        },
+        {
+          "executable": false,
+          "manifest": "20-shared-infrastructure.yaml",
+          "operation": "apply-exact-reviewed-bytes"
+        }
+      ],
+      "requires": "all five dependencies independently accepted; admission qualified and exact namespace creation approval",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "namespace-access-bootstrap",
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "manifest": "25-access-namespaced.yaml",
+      "order": 4,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "proposedOperations": [
+        {
+          "executable": false,
+          "manifest": "25-access-namespaced.yaml",
+          "operation": "server-dry-run"
+        },
+        {
+          "executable": false,
+          "manifest": "25-access-namespaced.yaml",
+          "operation": "apply-exact-reviewed-bytes"
+        }
+      ],
+      "requires": "shared-infrastructure",
+      "scope": "Install deferred namespace Roles/bindings only",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "environment-layer",
+      "identity": "hexalith-staging-env-20261212",
+      "manifest": "30-environment-layer.yaml",
+      "order": 5,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "proposedOperations": [
+        {
+          "executable": false,
+          "manifest": "30-environment-layer.yaml",
+          "operation": "server-dry-run"
+        },
+        {
+          "executable": false,
+          "manifest": "30-environment-layer.yaml",
+          "operation": "apply-exact-reviewed-bytes"
+        }
+      ],
+      "requires": "namespace-access-bootstrap; namespace existence before server dry-run",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "foundation-verification",
+      "identity": "hexalith-staging-observer-20261212",
+      "order": 6,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "requires": "positive/negative admission, RBAC, quotas, storage binding, encryption/custody, DNS and CNI proof; no provider/application acceptance yet",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "bounded-provider-bootstrap",
+      "identity": "hexalith-staging-env-20261212",
+      "order": 7,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "requires": "separate exact provider bytes, digests, service accounts, TLS credentials, deadline and operational authorization; never supplied by fixture",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    },
+    {
+      "acceptanceIdentity": "hexalith-admin-jpiquot-20261206",
+      "additionalAcceptanceEvidence": [
+        "Authenticated read-only verifier observations outside the apply job",
+        "Target-bound fenced restore and ordinary-credential denial receipts for the exact staging storage"
+      ],
+      "applicationDeploymentAuthority": "withheld",
+      "executable": false,
+      "id": "final-provider-acceptance",
+      "identity": "hexalith-staging-observer-20261212",
+      "order": 8,
+      "principalEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-qualification-readback-20261212/qualification-observation.json",
+        "sha256": "324b10360babe492028c75ad5960623e376583a71a67c3bc55bdcb2a2dd2af6f"
+      },
+      "requires": "actual provider native TLS identity/handshakes, plaintext/cross-environment denial, controls and independently accepted live foundation evidence",
+      "targetIdentityCheck": "Immediately before/after: match API server, CA/SAN, kube-system UID, tool digest/version and attempt expiry to targetBinding. Match the actual username, groups and public credential identity for each stage principal to its approved entry in principalEvidence. Stop on drift."
+    }
+  ],
+  "storageCustody": {
+    "mode": "sole-operator-off-host",
+    "preApplyQualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json",
+      "sha256": "1a291d9aaa1a8bd6175861cc82a04dfcfcf63da1f8820e8aa66f54f7d4bf5449"
+    },
+    "recoveryAuthority": "scaleway:iam:app/hexalith-staging-recovery"
+  },
+  "targetBinding": {
+    "attemptId": "s414-d03a223137cc4cb88525454bd0ae6fb1",
+    "caSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+    "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "context": "hexalith-admin-jpiquot-20261206@node1",
+    "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+    "expiresAt": "2026-12-13T16:07:29Z",
+    "identityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r2/target-observation.json",
+      "sha256": "b867e14d040e52adc87edfbdb20cd5180cd9b4ace5095a69c6167fb6b857cf70"
+    },
+    "kubectl": {
+      "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+      "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+      "version": "v1.36.1"
+    },
+    "observedAt": "2026-12-13T15:52:29Z",
+    "server": "https://192.168.1.30:6443"
+  },
+  "verification": {
+    "applicationBindingExists": false,
+    "deny": [
+      "application data namespace: every write verb on pods/deployments/statefulsets/jobs/cronjobs/PVCs/services/serviceaccounts/configmaps/secrets",
+      "application Secret get/list/watch; deploy/observer identities bind/escalate/impersonate/groups/token requests",
+      "application environment objects in either namespace, shared objects, any RBAC or admission edit",
+      "shared environment workload/data access; environment shared infrastructure/RBAC changes",
+      "deploy/observer identities namespace/PVC/PV deletion; mismatched/default/static/cloned storage and direct inline volumes",
+      "missing/other/system/default priority; privilege/host namespace requests; unbounded temporary storage"
+    ],
+    "observer": "hexalith-staging-observer-20261212",
+    "permissionCheckMethod": "Observer submits SubjectAccessReview queries for exact deploy users and qualified group context; it is never granted impersonation",
+    "positive": [
+      "Administrator exact grant bootstrap without issuing credentials",
+      "shared namespace/SC/priority/admission apply",
+      "environment quotas/limits/netpol and bounded data-provider resources",
+      "observer SubjectAccessReview queries and read-only object inspection; no Secret reads or deploy authority",
+      "provisioner PV creation and binder PVC update using qualified actual controller usernames"
+    ],
+    "runtimeQualification": false
+  }
+}

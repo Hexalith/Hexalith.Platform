@@ -69,13 +69,22 @@ remains **HELD** and Story 4.14 stays **`in-progress`**):
   Scaleway Audit Trail events
   ([storage-custody-qualification.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/storage-custody-qualification.json)).
 
-Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
-[successor inputs](inputs.post-428.candidate.json) for the remaining fresh
-`target` observation receipt (collected last within 15 minutes of render/plan)
-and the signed Stage 1 packet. `candidate.py`, `candidate_probe.py`,
-`preflight.py`, `cni_probe.py`, `render.py`, and all six Story 4.15 source pins
-remain unchanged; the candidate still cannot render any manifest while `target`
-is expired, and Stage 1 remains held.
+The [Stage 1 preparation tool](staging_stage1_prep.py) collects a fresh native
+target and collision observation before offline assessment, render and plan. It
+replaces only the `target` block in a separate input file, with a 15-minute
+expiry. The preserved [successor inputs](inputs.post-428.candidate.json) still
+refuse assessment on the expired attempt. See the [post-4.28 Administrator
+handoff](POST-428-ADMINISTRATOR-HANDOFF.md) for the preparation artifacts and
+exact pre-signing requirements.
+
+Stage 1 remains **HELD**. Its unsigned decision is limited to the four cluster
+RBAC objects in `00-access-cluster.yaml`. It requires a current scoped recovery
+point, a fresh target and collision receipt, and an independently custodied
+operational observer credential before signing or any server operation. The
+separate operational-certificate draft covers the shared, environment, and
+observer principals only. Application authority remains withheld. The five
+foundation manifest files and their plan represent an offline assessment with
+`approvalGranted=false`, `liveAcceptance=false`, and `executable=false`.
 
 ## Approved offline design baseline — 2026-11-02
 

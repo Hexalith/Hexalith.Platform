@@ -1,6 +1,6 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12–13 qualifications complete across all evidence fields (`identities`, `capacity`, `storage`, `priority`, `network`, `storage.encryptionEvidence`, and `storage.custodyEvidence`). Only a fresh `target` observation receipt remains before offline render/plan. Stage 1 remains held.**
+**December 13 checkpoint. Stage 1 is held and Story 4.14 is `in-progress`. The offline plan and both Administrator drafts are ready for review.**
 All five story predecessors have been accepted. The four short-lived replacement
 native client certificates were issued under signed Administrator decision
 `s414-qualification-20261212`, verified and stored in external custody, and
@@ -39,10 +39,118 @@ were live-qualified and bound in [successor inputs](inputs.post-428.candidate.js
   zero `node1`/Kubernetes contact), `24/24` live HTTP `403` negative denials,
   `7/7` non-recovery IAM rule audits, and `7` live Scaleway Audit Trail events.
 
-Only a fresh **`target`** observation receipt (observed within 15 minutes of
-render/plan) remains before the complete candidate can render offline. Stage 1
-is still the first foundation apply packet and covers only four
-`access-bootstrap` RBAC objects. This handoff is unsigned.
+## Stage 1 and operational certificate drafts
+
+The refreshed December 13 [target observation][stage-target] matched the API server,
+serving certificate and IP SAN, CA, native Administrator identity, and
+`kube-system` UID before and after the inventory. All 16 staging collision
+checks and 14 Gateway API CRD lookups returned `NotFound`. Both storage
+controller UIDs, three Calico pins and three built-in inherited ClusterRole
+rule sets matched. The five predecessor sources matched their retained hashes.
+The 15-minute observation was recorded at `2026-12-13T15:52:29Z` and expires at
+`2026-12-13T16:07:29Z`. The collection made zero cluster mutations and queried
+zero Secrets. The initial [target receipt][stage-target-r1] and unsigned
+[Stage 1][stage-draft-r1] and [issuance][op-draft-r1] drafts are historical.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| [Target observation][stage-target] | `b867e14d040e52adc87edfbdb20cd5180cd9b4ace5095a69c6167fb6b857cf70` |
+| [Separate render inputs][stage-inputs] | `a5331d13e9b4b1cdd11e28317c47ac5e0fef11b07036aa22e98861ea03d8a09f` |
+| [Plan file][stage-plan] | `8f82dda1d7f9ea1444594793a8aaf5bef2eba4a0f483bc25f804b8201a2b2fcb` |
+| [Stage 1 unsigned draft][stage-draft] | `688bdadcd5af44daad4d98a0089bb5a22ec3500e9f1ab098ceb075567fbe9776` |
+| [Operational certificates unsigned draft][op-draft] | `e77838eb13b43e9830080ca72c1856fca511e7d407c391b2b6b2d68eee180d3e` |
+
+The [assessment][stage-assessment] reports `offlineComplete: true` and
+`applicationDeploymentAuthority: withheld`. The [plan][stage-plan] records
+`planSha256` `5a5e58bd548058a6ada9497d56e7d2fe86b1e0317293d99853a1c5cc0fb2fdc3`
+and the final [custody design](CONTINUATION-PACKAGE.md) SHA-256
+`a477e8bec762f832cd672ad7eba7f772ea71df6e7f00c92d231a00b4869c549f`.
+`approvalGranted`, `liveAcceptance`, and `executable` remain false. The
+preserved [successor inputs](inputs.post-428.candidate.json) still refuse
+assessment on the expired attempt with exit 2. Both drafts bind the Git base
+revision from the observation. Artifact digests identify the exact reviewed
+working-tree bytes, including files outside `HEAD`. No commit is required to
+prepare or review a draft.
+
+| Rendered manifest | SHA-256 |
+| --- | --- |
+| [`00-access-cluster.yaml`][stage-scope] | `df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac` |
+| `10-admission.yaml` | `e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10` |
+| `20-shared-infrastructure.yaml` | `84f2a488bc8b2e548bac14c8e83a57bb2bf26763257a05fd4656001e8a452395` |
+| `25-access-namespaced.yaml` | `4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00` |
+| `30-environment-layer.yaml` | `4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c` |
+
+| Operational CSR | CSR PEM SHA-256 | Create JSON SHA-256 |
+| --- | --- | --- |
+| `s414-op-shared-20261213` | `1952973b2f9ccfb78ea9b9eed8e2fb477f6775db4810074983c9ce0c65992692` | `6d20b10020de84868db60f4ab799538baca7d8b96fa1e047e5b3124d8ffaaab9` |
+| `s414-op-env-20261213` | `9fbcb2905c5bad0da2db0f76f38883edc7be943245c5623ed61c626cfd8b0fe3` | `877a724e5f635157b08177b8a2f41de6519ca3fe0bd79f0b239d31a831f3ef7d` |
+| `s414-op-observer-20261213` | `7f83b5ca21fbe1b949a5e5ee6bba21934ba5ba322f0767284b0121b6fe3a1a94` | `0236c3ed16f987917262eb115a6f06accce8c9b4faf51f2585edaf45f50bc855` |
+
+The three CN-only P-256 keys, CSR PEMs and create JSON files are in external
+custody under `~/.config/hexalith-staging-foundation/s414-op-certs-20261213/`
+with directory mode `0700` and file mode `0600`. The refreshed draft reused
+all three unissued requests and their existing keys. The application principal
+remains unbound and excluded from issuance. Signing preparation dry-runs
+verified the pinned key, 3 operational-certificate artifacts and 16 Stage 1
+artifacts. Both drafts remain unsigned.
+
+Before operational issuance, use the [operational certificate runbook][op-runbook]
+and a current target and CSR collision check. Before Stage 1, use the
+[Stage 1 runbook][stage-runbook] to bind a signed public recovery attestation,
+the independent operational observer's issuance readback, and a fresh target
+and collision observation. The Stage 1 draft has `currentRecoveryPoint: null`
+and `operationalObserver: null`. Use
+`observe-target --operational-issuance <issuance-readback.json>` when collecting
+the replacement observation after issuance. The readback binds the exact
+operational authorization and detached signature. The observer checks that
+authorization was active when the readback was collected, verifies the three
+live CSR UIDs and certificate fingerprints against the signed requests, and
+refuses any active application CSR. Refresh the target and regenerate the
+unsigned packets before signing if fewer than six minutes remain.
+
+Only `00-access-cluster.yaml` is in scope for the separate Stage 1 decision.
+The server dry-run and each create use the same exact document bytes, with
+request and subprocess timeouts bounded by the signed window. A collision
+fails its create and stops subsequent requests. The mutation job uses public
+issuance data. The independent job supplies its separately held observer
+kubeconfig by explicit path and verifies the signed target and TLS leaf/SAN
+before reporting RBAC readback. Later phases and revocations remain held.
+
+### Public recovery attestation for Stage 1
+
+Supply `currentRecoveryPoint` with `attestation` and `signature` repository
+references, each containing `path` and `sha256`. The Administrator signs the
+exact sanitized JSON using the pinned key in OpenSSH namespace
+`hexalith-s414-stage1-recovery-point` after verifying the original Story 4.1
+recovery records. Keep originals, storage locators and secret material in
+restricted custody.
+
+- Top level requires `kind: s414-stage1-current-recovery-point-v1`,
+  `scope: access-bootstrap`, `clusterUid`, `recoveryPointId`, `verifiedAtUtc`
+  and `expiresAtUtc`.
+- `externalEtcdRecoveryPoint` requires the original `evidenceSha256`,
+  `kind: external-etcd-recovery-point`, `sourceClusterUid`, `capturedAt`,
+  `independentReadbackAt`, `expiresAt`, positive integer `revision` and
+  `keyCount`, and SHA-256 values for `keyHash`, `canarySha256`,
+  `snapshotSha256`, `configurationSha256`, `ciphertextSha256` and
+  `independentReadbackSha256`. Use the same ciphertext digest and exact
+  `immutableOffNodeVersion` and `independentReadbackVersion`. Record
+  `objectLockMode: COMPLIANCE`, `retainUntil` at least 30 days after capture,
+  `sourceEtcdClusterId`, `sourceMemberId`, `verificationResult: pass`, and
+  true `snapshotIntegrityVerified`, `independentReadbackVerified` and
+  `encrypted` flags.
+- `fencedRestore` requires the original `evidenceSha256` and matching
+  `recoveryPointSha256`, `kind: external-etcd-isolated-restore`, the same
+  `sourceClusterUid`, `revision`, `keyCount`, `keyHash` and `canarySha256`,
+  and `startedAt`, `finishedAt`, `capturedAt` and `expiresAt`. Record
+  `verificationResult: pass` and true `isolated`, `sourceFenced`,
+  `memberHealthy`, `cleanupVerified`, `sourceAndTargetVisibleStateEqual` and
+  `nativeHashkvEqual` flags. Use `targetIdentityKind: external-etcd-cluster-id`
+  and `targetClusterUid` and `targetMemberId` distinct from the source IDs.
+- The point capture, independent readback, restore start, restore finish,
+  restore capture and Administrator verification occur in that order. The
+  execution window must fit within every expiry and within 24 hours of the
+  point capture.
 
 ## What changed
 
@@ -218,7 +326,7 @@ fixing two real Kubernetes `v1.36.7` compatibility defects:
   `cleanup_proposal` attributing all `31` real objects (`19` controller objects),
   and `4/4` staging Redis service-flow checks passing.
 
-## Exact inputs still missing
+## Historical unresolved inputs before the December 12–13 qualifications
 
 The successor assessment now reports **2 unresolved evidence fields and one
 expired target attempt** (`identities.qualificationEvidence`,
@@ -273,7 +381,7 @@ Use it to assemble a new exact, signed Story 4.14 decision, with these bindings.
 2. **Exact bytes and operations.** Bind the source revision, exact input
    SHA-256/size, `planSha256`, generated manifest hashes/sizes and applicable
    evidence and procedure hashes. Authorize only the exact stage argv/effects:
-   strict API-server dry-run and exact-byte apply of `00-access-cluster.yaml`
+   strict API-server dry-run and create-only submission of `00-access-cluster.yaml`
    under the approved native Administrator credential, after matching the
    immediate preflight. It contains only the ClusterRole and ClusterRoleBinding
    for each of `staging-shared-deploy` and `staging-verification-observer`. Pin
@@ -315,7 +423,7 @@ observer and restore receipts. Application deploy authority remains withheld
 throughout and takes its own decision. Full 4.15/4.16 acceptance, restored Rancher
 reconnection and G1 are not gates for this limited milestone.
 
-## Next operator handoff
+## Historical operator handoff before the December 13 storage decisions
 
 1. **Sign and execute the `node1` staging mount-guard decision (`storage.encryptionEvidence`):**
    - Tooling & unit: [staging_mount_guard.sh](staging_mount_guard.sh) (`sha256: 36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942`) and [hexalith-staging-mount-fence.service](hexalith-staging-mount-fence.service) (`sha256: e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a`).
@@ -429,11 +537,8 @@ obtain fresh bounded operational credentials under a separate decision if Stage
 1 runs after expiry. Any shared Calico change still requires its own approved
 scope and preservation proof.
 
-Stage 1 stays held while the remaining 2 evidence fields (`storage.encryptionEvidence`,
-`storage.custodyEvidence`) and fresh target receipt are open. Its later decision
-still requires the complete render and fresh target, recovery and observer
-evidence specified above. The limited provider milestone and subsequent staging
-work wait on their own gates.
+The December 13 checkpoint supersedes this identity-qualification cut. The
+limited provider milestone and subsequent staging work wait on their own gates.
 
 [decision]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json
 [issuance]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/issuance-receipt.jsonl
@@ -469,3 +574,15 @@ work wait on their own gates.
 [scw-signers]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/allowed-signers
 [scw-bpol]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/proposed-bucket-policy.json
 [scw-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/SIGNING-AND-RUNBOOK.md
+[stage-target]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r2/target-observation.json
+[stage-inputs]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213-r2/inputs.stage1-rendered.json
+[stage-assessment]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r2/assessment.json
+[stage-plan]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r2/plan.json
+[stage-draft]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r2/authorization.draft.json
+[stage-scope]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r2/rendered-manifests/00-access-cluster.yaml
+[stage-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213-r2/SIGNING-AND-RUNBOOK.md
+[op-draft]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r2/authorization.draft.json
+[op-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213-r2/SIGNING-AND-RUNBOOK.md
+[stage-target-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-prep-20261213/target-observation.json
+[stage-draft-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-access-bootstrap-20261213/authorization.draft.json
+[op-draft-r1]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-op-certs-20261213/authorization.draft.json

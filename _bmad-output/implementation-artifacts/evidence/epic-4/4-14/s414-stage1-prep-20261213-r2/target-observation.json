@@ -1,0 +1,166 @@
+{
+  "after": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "selfSubjectReview": {
+      "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+      "groups": [
+        "system:authenticated"
+      ],
+      "username": "hexalith-admin-jpiquot-20261206"
+    },
+    "tls": {
+      "ipSans": [
+        "10.233.0.1",
+        "192.168.1.30",
+        "192.168.1.31",
+        "127.0.0.1",
+        "::1"
+      ],
+      "serverCertificateDerSha256": "2b7a651bcccf94e1129a983e4c3b23ee1896db018dd9526d8cfe17e6a773cc9b",
+      "tlsVersion": "TLSv1.3"
+    }
+  },
+  "applicationDeploymentAuthority": "withheld",
+  "approvalGranted": false,
+  "attemptId": "s414-d03a223137cc4cb88525454bd0ae6fb1",
+  "before": {
+    "kubeSystemUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+    "selfSubjectReview": {
+      "credentialPublicIdentitySha256": "c2f71b1069d844c8ec1bb8d2ef104e6d429d6ef383051a19051bb3857e434c0a",
+      "groups": [
+        "system:authenticated"
+      ],
+      "username": "hexalith-admin-jpiquot-20261206"
+    },
+    "tls": {
+      "ipSans": [
+        "10.233.0.1",
+        "192.168.1.30",
+        "192.168.1.31",
+        "127.0.0.1",
+        "::1"
+      ],
+      "serverCertificateDerSha256": "2b7a651bcccf94e1129a983e4c3b23ee1896db018dd9526d8cfe17e6a773cc9b",
+      "tlsVersion": "TLSv1.3"
+    }
+  },
+  "builtinClusterRoleRulesSha256": {
+    "system:basic-user": "159937c008201d73e0823e10c10b6e30c2da5e2526df0fbeb8faf3b7a1d87bc0",
+    "system:discovery": "e3f9f73cdd203ab57fa7663dd81171e7efd89afb6dabc5466d450507044c971c",
+    "system:public-info-viewer": "12b03dd985ec326dc7d80577db2917424fcf72ba37fb06c2f6613d0439960a14"
+  },
+  "caPemSha256": "6d694314b130ce94db7648c3c677f94ca5c9be7137c0cc8f7e8dbc69c50f9379",
+  "calicoPins": {
+    "aggregateAPIService": {
+      "resourceVersion": "54398790",
+      "uid": "c66946af-7ccd-4604-a8c5-eaea55c03db5"
+    },
+    "passthroughBinding": {
+      "resourceVersion": "54313608",
+      "uid": "429b7700-c885-4847-84c5-ac25e5a99344"
+    },
+    "passthroughRole": {
+      "resourceVersion": "54313605",
+      "uid": "f2db510d-9281-4f41-bf41-a0e9431fd7da"
+    }
+  },
+  "clusterMutationPerformed": false,
+  "collisions": {
+    "ClusterRole/staging-shared-deploy": "NotFound",
+    "ClusterRole/staging-verification-observer": "NotFound",
+    "ClusterRoleBinding/staging-shared-deploy": "NotFound",
+    "ClusterRoleBinding/staging-verification-observer": "NotFound",
+    "Namespace/hexalith-staging": "NotFound",
+    "Namespace/hexalith-staging-data": "NotFound",
+    "PriorityClass/hexalith-staging": "NotFound",
+    "StorageClass/hexalith-staging": "NotFound",
+    "ValidatingAdmissionPolicy/staging-owned-objects": "NotFound",
+    "ValidatingAdmissionPolicy/staging-pod": "NotFound",
+    "ValidatingAdmissionPolicy/staging-pv": "NotFound",
+    "ValidatingAdmissionPolicy/staging-pvc": "NotFound",
+    "ValidatingAdmissionPolicyBinding/staging-owned-objects": "NotFound",
+    "ValidatingAdmissionPolicyBinding/staging-pod": "NotFound",
+    "ValidatingAdmissionPolicyBinding/staging-pv": "NotFound",
+    "ValidatingAdmissionPolicyBinding/staging-pvc": "NotFound"
+  },
+  "context": "hexalith-admin-jpiquot-20261206@node1",
+  "csrInventory": [],
+  "gatewayApiCrds": {
+    "backendtlspolicies.gateway.networking.k8s.io": "NotFound",
+    "backendtrafficpolicies.gateway.networking.k8s.io": "NotFound",
+    "gatewayclasses.gateway.networking.k8s.io": "NotFound",
+    "gatewaylistenersets.gateway.networking.k8s.io": "NotFound",
+    "gateways.gateway.networking.k8s.io": "NotFound",
+    "grpcroutes.gateway.networking.k8s.io": "NotFound",
+    "httproutes.gateway.networking.k8s.io": "NotFound",
+    "listenersets.gateway.networking.k8s.io": "NotFound",
+    "referencegrants.gateway.networking.k8s.io": "NotFound",
+    "tcproutes.gateway.networking.k8s.io": "NotFound",
+    "tlsroutes.gateway.networking.k8s.io": "NotFound",
+    "udproutes.gateway.networking.k8s.io": "NotFound",
+    "xbackendtrafficpolicies.gateway.networking.k8s.io": "NotFound",
+    "xlistenersets.gateway.networking.k8s.io": "NotFound"
+  },
+  "kind": "s414-stage1-target-observation-v1",
+  "kubectl": {
+    "path": "/mnt/wsl/docker-desktop/cli-tools/usr/local/bin/kubectl",
+    "sha256": "1fffc7210fc3a95ca66a3cfb01b57eb198bafc025e043151c73d44adb778e047",
+    "version": "v1.36.1"
+  },
+  "liveAcceptance": false,
+  "observedAtUtc": "2026-12-13T15:52:29Z",
+  "rbacInventory": {
+    "authenticatedGroup": [
+      {
+        "name": "calico-tiered-policy-passthrough",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "calico-tiered-policy-passthrough"
+        }
+      },
+      {
+        "name": "system:basic-user",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "system:basic-user"
+        }
+      },
+      {
+        "name": "system:discovery",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "system:discovery"
+        }
+      },
+      {
+        "name": "system:public-info-viewer",
+        "roleRef": {
+          "apiGroup": "rbac.authorization.k8s.io",
+          "kind": "ClusterRole",
+          "name": "system:public-info-viewer"
+        }
+      }
+    ],
+    "direct": []
+  },
+  "secretsQueried": false,
+  "server": "https://192.168.1.30:6443",
+  "serverVersion": "v1.36.7",
+  "sourceRevision": "4b7d13c06d3b8f2487cb4f89c30c1b7cab4d7a29",
+  "startedAtUtc": "2026-12-13T15:52:27Z",
+  "storageControllerServiceAccounts": {
+    "localpv-provisioner": {
+      "name": "localpv-provisioner",
+      "resourceVersion": "54379107",
+      "uid": "84fde424-f9f0-4903-bc7f-fcb9bb22a506"
+    },
+    "persistent-volume-binder": {
+      "name": "persistent-volume-binder",
+      "resourceVersion": "230",
+      "uid": "6f745133-bbd4-485a-9e52-6ad397194987"
+    }
+  }
+}

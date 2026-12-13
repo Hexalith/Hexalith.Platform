@@ -1,0 +1,273 @@
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "ClusterRole",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-shared-deploy"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resourceNames": [
+        "hexalith-staging",
+        "hexalith-staging-data"
+      ],
+      "resources": [
+        "namespaces"
+      ],
+      "verbs": [
+        "get",
+        "update",
+        "patch"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "namespaces"
+      ],
+      "verbs": [
+        "create"
+      ]
+    },
+    {
+      "apiGroups": [
+        "storage.k8s.io"
+      ],
+      "resourceNames": [
+        "hexalith-staging"
+      ],
+      "resources": [
+        "storageclasses"
+      ],
+      "verbs": [
+        "get",
+        "update",
+        "patch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "storage.k8s.io"
+      ],
+      "resources": [
+        "storageclasses"
+      ],
+      "verbs": [
+        "create"
+      ]
+    },
+    {
+      "apiGroups": [
+        "scheduling.k8s.io"
+      ],
+      "resourceNames": [
+        "hexalith-staging"
+      ],
+      "resources": [
+        "priorityclasses"
+      ],
+      "verbs": [
+        "get",
+        "update",
+        "patch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "scheduling.k8s.io"
+      ],
+      "resources": [
+        "priorityclasses"
+      ],
+      "verbs": [
+        "create"
+      ]
+    },
+    {
+      "apiGroups": [
+        "admissionregistration.k8s.io"
+      ],
+      "resourceNames": [
+        "staging-pvc",
+        "staging-pv",
+        "staging-pod",
+        "staging-owned-objects"
+      ],
+      "resources": [
+        "validatingadmissionpolicies",
+        "validatingadmissionpolicybindings"
+      ],
+      "verbs": [
+        "get",
+        "update",
+        "patch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "admissionregistration.k8s.io"
+      ],
+      "resources": [
+        "validatingadmissionpolicies",
+        "validatingadmissionpolicybindings"
+      ],
+      "verbs": [
+        "create"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "ClusterRoleBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-shared-deploy"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "staging-shared-deploy"
+  },
+  "subjects": [
+    {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "hexalith-staging-shared-20261212"
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "ClusterRole",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-verification-observer"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "namespaces",
+        "persistentvolumes"
+      ],
+      "verbs": [
+        "get",
+        "list",
+        "watch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "storage.k8s.io"
+      ],
+      "resources": [
+        "storageclasses"
+      ],
+      "verbs": [
+        "get",
+        "list",
+        "watch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "scheduling.k8s.io"
+      ],
+      "resources": [
+        "priorityclasses"
+      ],
+      "verbs": [
+        "get",
+        "list",
+        "watch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "admissionregistration.k8s.io"
+      ],
+      "resources": [
+        "validatingadmissionpolicies",
+        "validatingadmissionpolicybindings"
+      ],
+      "verbs": [
+        "get",
+        "list",
+        "watch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "rbac.authorization.k8s.io"
+      ],
+      "resources": [
+        "clusterroles",
+        "clusterrolebindings"
+      ],
+      "verbs": [
+        "get",
+        "list",
+        "watch"
+      ]
+    },
+    {
+      "apiGroups": [
+        "authorization.k8s.io"
+      ],
+      "resources": [
+        "subjectaccessreviews"
+      ],
+      "verbs": [
+        "create"
+      ]
+    }
+  ]
+}
+---
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "ClusterRoleBinding",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "shared-infrastructure"
+    },
+    "name": "staging-verification-observer"
+  },
+  "roleRef": {
+    "apiGroup": "rbac.authorization.k8s.io",
+    "kind": "ClusterRole",
+    "name": "staging-verification-observer"
+  },
+  "subjects": [
+    {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "User",
+      "name": "hexalith-staging-observer-20261212"
+    }
+  ]
+}

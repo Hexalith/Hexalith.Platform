@@ -1,0 +1,473 @@
+---
+{
+  "apiVersion": "v1",
+  "kind": "ResourceQuota",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "staging-quota",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "hard": {
+      "limits.cpu": "4",
+      "limits.ephemeral-storage": "8Gi",
+      "limits.memory": "16Gi",
+      "openebs-hostpath-retain.storageclass.storage.k8s.io/persistentvolumeclaims": "0",
+      "openebs-hostpath-retain.storageclass.storage.k8s.io/requests.storage": "0",
+      "persistentvolumeclaims": "0",
+      "pods": "15",
+      "requests.cpu": "2",
+      "requests.ephemeral-storage": "2Gi",
+      "requests.memory": "8Gi",
+      "requests.storage": "0"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "LimitRange",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "staging-limits",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "limits": [
+      {
+        "default": {
+          "cpu": "500m",
+          "ephemeral-storage": "256Mi",
+          "memory": "512Mi"
+        },
+        "defaultRequest": {
+          "cpu": "100m",
+          "ephemeral-storage": "64Mi",
+          "memory": "128Mi"
+        },
+        "type": "Container"
+      },
+      {
+        "max": {
+          "storage": "50Gi"
+        },
+        "min": {
+          "storage": "1Gi"
+        },
+        "type": "PersistentVolumeClaim"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "default-deny-all",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "podSelector": {},
+    "policyTypes": [
+      "Ingress",
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-qualified-dns",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "egress": [
+      {
+        "ports": [
+          {
+            "port": 53,
+            "protocol": "UDP"
+          },
+          {
+            "port": 53,
+            "protocol": "TCP"
+          }
+        ],
+        "to": [
+          {
+            "ipBlock": {
+              "cidr": "169.254.25.10/32"
+            }
+          }
+        ]
+      }
+    ],
+    "podSelector": {},
+    "policyTypes": [
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ResourceQuota",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "staging-quota",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "hard": {
+      "limits.cpu": "4",
+      "limits.ephemeral-storage": "8Gi",
+      "limits.memory": "16Gi",
+      "openebs-hostpath-retain.storageclass.storage.k8s.io/persistentvolumeclaims": "0",
+      "openebs-hostpath-retain.storageclass.storage.k8s.io/requests.storage": "0",
+      "persistentvolumeclaims": "12",
+      "pods": "10",
+      "requests.cpu": "2",
+      "requests.ephemeral-storage": "2Gi",
+      "requests.memory": "8Gi",
+      "requests.storage": "100Gi"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "LimitRange",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "staging-limits",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "limits": [
+      {
+        "default": {
+          "cpu": "500m",
+          "ephemeral-storage": "256Mi",
+          "memory": "512Mi"
+        },
+        "defaultRequest": {
+          "cpu": "100m",
+          "ephemeral-storage": "64Mi",
+          "memory": "128Mi"
+        },
+        "type": "Container"
+      },
+      {
+        "max": {
+          "storage": "50Gi"
+        },
+        "min": {
+          "storage": "1Gi"
+        },
+        "type": "PersistentVolumeClaim"
+      }
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "default-deny-all",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "podSelector": {},
+    "policyTypes": [
+      "Ingress",
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-qualified-dns",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "egress": [
+      {
+        "ports": [
+          {
+            "port": 53,
+            "protocol": "UDP"
+          },
+          {
+            "port": 53,
+            "protocol": "TCP"
+          }
+        ],
+        "to": [
+          {
+            "ipBlock": {
+              "cidr": "169.254.25.10/32"
+            }
+          }
+        ]
+      }
+    ],
+    "podSelector": {},
+    "policyTypes": [
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-eventstore-catalog-redis-egress",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "egress": [
+      {
+        "ports": [
+          {
+            "port": 6379,
+            "protocol": "TCP"
+          }
+        ],
+        "to": [
+          {
+            "namespaceSelector": {
+              "matchLabels": {
+                "kubernetes.io/metadata.name": "hexalith-staging-data"
+              }
+            },
+            "podSelector": {
+              "matchLabels": {
+                "app.kubernetes.io/name": "eventstore-catalog-redis"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "podSelector": {
+      "matchLabels": {
+        "hexalith.com/catalog-client": "true"
+      }
+    },
+    "policyTypes": [
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-eventstore-catalog-redis-ingress",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "ingress": [
+      {
+        "from": [
+          {
+            "namespaceSelector": {
+              "matchLabels": {
+                "kubernetes.io/metadata.name": "hexalith-staging"
+              }
+            },
+            "podSelector": {
+              "matchLabels": {
+                "hexalith.com/catalog-client": "true"
+              }
+            }
+          }
+        ],
+        "ports": [
+          {
+            "port": 6379,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    ],
+    "podSelector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "eventstore-catalog-redis"
+      }
+    },
+    "policyTypes": [
+      "Ingress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-timesheets-readmodels-redis-egress",
+    "namespace": "hexalith-staging"
+  },
+  "spec": {
+    "egress": [
+      {
+        "ports": [
+          {
+            "port": 6379,
+            "protocol": "TCP"
+          }
+        ],
+        "to": [
+          {
+            "namespaceSelector": {
+              "matchLabels": {
+                "kubernetes.io/metadata.name": "hexalith-staging-data"
+              }
+            },
+            "podSelector": {
+              "matchLabels": {
+                "app.kubernetes.io/name": "timesheets-readmodels-redis"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "podSelector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "timesheets"
+      }
+    },
+    "policyTypes": [
+      "Egress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "networking.k8s.io/v1",
+  "kind": "NetworkPolicy",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "allow-timesheets-readmodels-redis-ingress",
+    "namespace": "hexalith-staging-data"
+  },
+  "spec": {
+    "ingress": [
+      {
+        "from": [
+          {
+            "namespaceSelector": {
+              "matchLabels": {
+                "kubernetes.io/metadata.name": "hexalith-staging"
+              }
+            },
+            "podSelector": {
+              "matchLabels": {
+                "app.kubernetes.io/name": "timesheets"
+              }
+            }
+          }
+        ],
+        "ports": [
+          {
+            "port": 6379,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    ],
+    "podSelector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "timesheets-readmodels-redis"
+      }
+    },
+    "policyTypes": [
+      "Ingress"
+    ]
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "data": {
+    "nativeTlsRequired": "true",
+    "qualification": "Provider-native TLS handshakes, certificate identity and plaintext denial are separately required; policy ports are not TLS proof.",
+    "services": "[{\"clientPodLabels\": {\"app.kubernetes.io/name\": \"timesheets\"}, \"name\": \"timesheets-readmodels-redis\", \"nativeTlsRequired\": true, \"podLabels\": {\"app.kubernetes.io/name\": \"timesheets-readmodels-redis\"}, \"providerContractEvidence\": {\"path\": \"_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md\", \"sha256\": \"b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e\"}, \"tlsPort\": 6379}, {\"clientPodLabels\": {\"hexalith.com/catalog-client\": \"true\"}, \"name\": \"eventstore-catalog-redis\", \"nativeTlsRequired\": true, \"podLabels\": {\"app.kubernetes.io/name\": \"eventstore-catalog-redis\"}, \"providerContractEvidence\": {\"path\": \"_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/staging-redis-tls-provider-contract.md\", \"sha256\": \"b3ae9ac13662de996b5a0b84ade00925d4a85d2aa8b4939e216b5ca2e47bef0e\"}, \"tlsPort\": 6379}]"
+  },
+  "kind": "ConfigMap",
+  "metadata": {
+    "labels": {
+      "app.kubernetes.io/managed-by": "hexalith-platform",
+      "hexalith.com/environment": "staging",
+      "hexalith.com/layer": "environment"
+    },
+    "name": "data-service-tls-contract",
+    "namespace": "hexalith-staging-data"
+  }
+}
