@@ -258,7 +258,7 @@ public sealed class EventStoreExtensionCompositionTests
         string feed = Path.Combine(work, "feed");
         Directory.CreateDirectory(producer);
         Directory.CreateDirectory(consumer);
-        File.WriteAllText(Path.Combine(work, "Directory.Build.props"), "<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>");
+        File.WriteAllText(Path.Combine(work, "Directory.Build.props"), "<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup></Project>");
         File.WriteAllText(Path.Combine(work, "Directory.Packages.props"), "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>");
         string packageProject = Path.Combine(producer, Package + ".csproj");
         File.WriteAllText(packageProject, $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><PackageId>{Package}</PackageId><Version>{selectedVersion}</Version></PropertyGroup></Project>");
