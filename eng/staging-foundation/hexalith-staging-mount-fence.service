@@ -1,0 +1,17 @@
+[Unit]
+Description=Hexalith staging LocalPV boot-fence guard (staging-only, fail-closed)
+DefaultDependencies=no
+After=local-fs.target
+Before=kubelet.service
+ConditionPathIsDirectory=/var/lib/hexalith-staging-localpv
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/hexalith-staging-mount-guard boot-fence
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=30
+
+[Install]
+WantedBy=multi-user.target

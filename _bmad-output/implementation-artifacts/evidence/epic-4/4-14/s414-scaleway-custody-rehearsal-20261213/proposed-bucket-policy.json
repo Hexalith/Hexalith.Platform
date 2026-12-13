@@ -1,0 +1,118 @@
+{
+  "Id": "hexalith-recovery-points-story-4-0",
+  "Statement": [
+    {
+      "Action": "s3:*",
+      "Effect": "Allow",
+      "Principal": {
+        "SCW": "user_id:31877e57-5937-4688-b018-a741852bf03f"
+      },
+      "Resource": [
+        "hexalith-recovery-points",
+        "hexalith-recovery-points/*"
+      ],
+      "Sid": "OwnerAdministration"
+    },
+    {
+      "Action": [
+        "s3:AbortMultipartUpload",
+        "s3:GetBucketLocation",
+        "s3:GetObject",
+        "s3:ListBucket",
+        "s3:ListBucketMultipartUploads",
+        "s3:ListMultipartUploadParts",
+        "s3:PutObject"
+      ],
+      "Effect": "Allow",
+      "Principal": {
+        "SCW": "application_id:9a7cff8d-cffc-4554-93fe-01ed8e0d0d04"
+      },
+      "Resource": [
+        "hexalith-recovery-points",
+        "hexalith-recovery-points/*"
+      ],
+      "Sid": "BackupWriterNoDelete"
+    },
+    {
+      "Action": [
+        "s3:GetBucketAcl",
+        "s3:GetBucketLocation",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetObject",
+        "s3:GetObjectAcl",
+        "s3:GetObjectLegalHold",
+        "s3:GetObjectRetention",
+        "s3:GetObjectTagging",
+        "s3:GetObjectVersion",
+        "s3:GetObjectVersionTagging",
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+      ],
+      "Effect": "Allow",
+      "Principal": {
+        "SCW": [
+          "application_id:406da2fa-5d02-4a49-bcbc-de0218c6460d",
+          "user_id:97a06b64-82d5-47bc-8642-06f84b86db99"
+        ]
+      },
+      "Resource": [
+        "hexalith-recovery-points",
+        "hexalith-recovery-points/*"
+      ],
+      "Sid": "IndependentValidatorReadOnly"
+    },
+    {
+      "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions",
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectRetention",
+        "s3:GetObjectLegalHold",
+        "s3:PutObject",
+        "s3:PutObjectRetention",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+      ],
+      "Effect": "Allow",
+      "Principal": {
+        "SCW": "application_id:<STAGING_RECOVERY_APP_ID>"
+      },
+      "Resource": [
+        "hexalith-recovery-points",
+        "hexalith-recovery-points/staging-storage/*"
+      ],
+      "Sid": "StagingRecoveryAuthorityReadWriteNoDelete"
+    },
+    {
+      "Action": [
+        "s3:*"
+      ],
+      "Effect": "Deny",
+      "Principal": {
+        "SCW": [
+          "application_id:406da2fa-5d02-4a49-bcbc-de0218c6460d",
+          "application_id:4241c30b-903b-4df0-ae57-45f509c48439",
+          "application_id:4a02d719-515d-46a4-8328-c10894d338b8",
+          "application_id:73572ce2-5911-4e67-b2be-0b2673b296d1",
+          "application_id:9a7cff8d-cffc-4554-93fe-01ed8e0d0d04",
+          "application_id:d1235f4d-f1dd-40d7-9a8e-031b68c49420",
+          "application_id:e12a245d-56d3-4588-9b87-c9418ee9cf93",
+          "user_id:97a06b64-82d5-47bc-8642-06f84b86db99"
+        ]
+      },
+      "Resource": [
+        "hexalith-recovery-points/staging-storage/*"
+      ],
+      "Sid": "DenyNonRecoveryAppsStagingStorage"
+    }
+  ],
+  "Version": "2023-04-17"
+}

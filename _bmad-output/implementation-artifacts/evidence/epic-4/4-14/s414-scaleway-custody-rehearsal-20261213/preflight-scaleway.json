@@ -1,0 +1,345 @@
+{
+  "approvalGranted": false,
+  "cloudMutationPerformed": false,
+  "kind": "story-4.14-scaleway-custody-preflight-readonly-v1",
+  "kubernetesContacted": false,
+  "liveAcceptance": false,
+  "node1Contacted": false,
+  "observedAtUtc": "2026-12-13T11:47:59Z",
+  "readOnly": true,
+  "scaleway": {
+    "auditTrail": {
+      "eventsHttpStatus": 200,
+      "productsCount": 27,
+      "productsHttpStatus": 200,
+      "recentEventsAvailable": false,
+      "recentEventsSample": [],
+      "region": "fr-par"
+    },
+    "iam": {
+      "allSevenNonRecoveryAppsFound": true,
+      "applicationCount": 8,
+      "applications": [
+        {
+          "createdAt": "2026-11-23T17:26:05.926705Z",
+          "description": "Story 4.7 reader",
+          "editable": true,
+          "id": "73572ce2-5911-4e67-b2be-0b2673b296d1",
+          "name": "hexalith-attempt-store-reader",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-11-23T17:26:05.484869Z",
+          "description": "Story 4.7 staging-writer",
+          "editable": true,
+          "id": "e12a245d-56d3-4588-9b87-c9418ee9cf93",
+          "name": "hexalith-attempt-store-staging-writer",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-12-06T16:44:29.314544Z",
+          "description": "Hexalith Rancher server",
+          "editable": true,
+          "id": "4241c30b-903b-4df0-ae57-45f509c48439",
+          "name": "hexalith-rancher",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-09-29T11:42:33.165496Z",
+          "description": "Story 4.0 independent read-only validator for hexalith-recovery-points",
+          "editable": true,
+          "id": "406da2fa-5d02-4a49-bcbc-de0218c6460d",
+          "name": "hexalith-recovery-validator",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-09-29T11:42:32.952250Z",
+          "description": "Story 4.0 backup writer for hexalith-recovery-points (bucket policy only; no delete)",
+          "editable": true,
+          "id": "9a7cff8d-cffc-4554-93fe-01ed8e0d0d04",
+          "name": "hexalith-recovery-writer",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-09-29T12:14:39.245282Z",
+          "description": "Velero server and node-agent for hexalith-velero-backups (replaces a personal admin key)",
+          "editable": true,
+          "id": "4a02d719-515d-46a4-8328-c10894d338b8",
+          "name": "hexalith-velero",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-11-30T20:27:55.307750Z",
+          "description": "Run isolated Story 4.1 Velero backup and restore fixtures.",
+          "editable": true,
+          "id": "d1235f4d-f1dd-40d7-9a8e-031b68c49420",
+          "name": "hexalith-velero-qualification-runner",
+          "nbApiKeys": 1
+        },
+        {
+          "createdAt": "2026-04-01T09:08:19.858064Z",
+          "description": "This application was automatically created by Scaleway. You can't delete it. Used by the Serverless Containers product.",
+          "editable": false,
+          "id": "3fc520e4-e9c8-4f05-97d0-d87bf2d23a7c",
+          "name": "serverless-namespace-fr-par-6315e07b-438f-440a-81b3-eba2e0ddbd24",
+          "nbApiKeys": 0
+        }
+      ],
+      "nonRecoveryApplicationIds": {
+        "hexalith-attempt-store-reader": "73572ce2-5911-4e67-b2be-0b2673b296d1",
+        "hexalith-attempt-store-staging-writer": "e12a245d-56d3-4588-9b87-c9418ee9cf93",
+        "hexalith-rancher": "4241c30b-903b-4df0-ae57-45f509c48439",
+        "hexalith-recovery-validator": "406da2fa-5d02-4a49-bcbc-de0218c6460d",
+        "hexalith-recovery-writer": "9a7cff8d-cffc-4554-93fe-01ed8e0d0d04",
+        "hexalith-velero": "4a02d719-515d-46a4-8328-c10894d338b8",
+        "hexalith-velero-qualification-runner": "d1235f4d-f1dd-40d7-9a8e-031b68c49420"
+      },
+      "policies": [
+        {
+          "applicationId": null,
+          "createdAt": "2025-11-20T13:54:09.638833Z",
+          "editable": true,
+          "groupId": "30712f67-ce7c-4726-80e2-dd77b43d9597",
+          "id": "57803895-718f-4c44-86a1-bf59834a260e",
+          "name": "Administrators",
+          "nbRules": 2,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": null,
+          "createdAt": "2025-11-20T13:54:09.638833Z",
+          "editable": true,
+          "groupId": "8ade91f8-d632-48ab-8a01-4e5265efbc60",
+          "id": "0d81f6c2-720c-4909-ae5c-b3a9231e4bf1",
+          "name": "Billing Administrators",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": null,
+          "createdAt": "2025-11-20T13:54:09.638833Z",
+          "editable": true,
+          "groupId": "30bf4d9d-14ef-447f-b41f-3dd263873913",
+          "id": "20cf4792-7c85-4dd9-84f2-500f57fdba44",
+          "name": "Editors",
+          "nbRules": 2,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "73572ce2-5911-4e67-b2be-0b2673b296d1",
+          "createdAt": "2026-11-23T17:26:06.058307Z",
+          "editable": true,
+          "groupId": null,
+          "id": "4bc9a96e-ca90-4ffa-9327-794f8eea3fe3",
+          "name": "hexalith-attempt-store-reader",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "e12a245d-56d3-4588-9b87-c9418ee9cf93",
+          "createdAt": "2026-11-23T17:26:05.650750Z",
+          "editable": true,
+          "groupId": null,
+          "id": "942f07da-d52d-4615-9af6-24a315ffec93",
+          "name": "hexalith-attempt-store-staging-writer",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "4241c30b-903b-4df0-ae57-45f509c48439",
+          "createdAt": "2026-12-06T17:16:03.419029Z",
+          "editable": true,
+          "groupId": null,
+          "id": "7e287510-2502-4f36-a5cf-46d9f0db8d55",
+          "name": "hexalith-rancher-mgmt-backups",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "406da2fa-5d02-4a49-bcbc-de0218c6460d",
+          "createdAt": "2026-09-29T11:45:06.277665Z",
+          "editable": true,
+          "groupId": null,
+          "id": "99328167-0409-43f8-90c1-76876ab73960",
+          "name": "hexalith-recovery-validator",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": null,
+          "createdAt": "2026-09-30T06:16:05.944823Z",
+          "editable": true,
+          "groupId": null,
+          "id": "469116c5-6c03-47a9-8845-e5797c60de7d",
+          "name": "hexalith-recovery-validator-pduong",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": "97a06b64-82d5-47bc-8642-06f84b86db99"
+        },
+        {
+          "applicationId": "9a7cff8d-cffc-4554-93fe-01ed8e0d0d04",
+          "createdAt": "2026-09-29T11:45:06.038703Z",
+          "editable": true,
+          "groupId": null,
+          "id": "b64476cd-5d66-4891-b33f-2375a432d028",
+          "name": "hexalith-recovery-writer",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "4a02d719-515d-46a4-8328-c10894d338b8",
+          "createdAt": "2026-09-29T12:14:39.313941Z",
+          "editable": true,
+          "groupId": null,
+          "id": "82df79cb-ccc9-4ef5-abd3-30816131dd53",
+          "name": "hexalith-velero",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "d1235f4d-f1dd-40d7-9a8e-031b68c49420",
+          "createdAt": "2026-11-30T20:29:02.473461Z",
+          "editable": true,
+          "groupId": null,
+          "id": "15949626-ad17-4e5e-b24a-4996e1e3f78a",
+          "name": "hexalith-velero-qualification-runner",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        },
+        {
+          "applicationId": "3fc520e4-e9c8-4f05-97d0-d87bf2d23a7c",
+          "createdAt": "2026-04-01T09:08:19.898927Z",
+          "editable": false,
+          "groupId": null,
+          "id": "480202c2-b0af-4c58-8305-bc7bb4bd9b84",
+          "name": "serverless-namespace-fr-par-6315e07b-438f-440a-81b3-eba2e0ddbd24",
+          "nbRules": 1,
+          "noPrincipal": null,
+          "userId": null
+        }
+      ],
+      "policyCount": 12,
+      "stagingRecoveryAppId": null,
+      "stagingRecoveryAppPresent": false
+    },
+    "kms": {
+      "httpStatus": 200,
+      "keyCount": 0,
+      "keys": [],
+      "region": "fr-par",
+      "stagingRecoveryKeyPresent": false
+    },
+    "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+    "project": {
+      "createdAt": "2026-09-29T11:44:55.732977Z",
+      "id": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+      "name": "hexalith-recovery"
+    },
+    "region": "fr-par",
+    "s3": {
+      "bucket": "hexalith-recovery-points",
+      "bucketPolicy": {
+        "Id": "hexalith-recovery-points-story-4-0",
+        "Statement": [
+          {
+            "Action": "s3:*",
+            "Effect": "Allow",
+            "Principal": {
+              "SCW": "user_id:31877e57-5937-4688-b018-a741852bf03f"
+            },
+            "Resource": [
+              "hexalith-recovery-points",
+              "hexalith-recovery-points/*"
+            ],
+            "Sid": "OwnerAdministration"
+          },
+          {
+            "Action": [
+              "s3:AbortMultipartUpload",
+              "s3:GetBucketLocation",
+              "s3:GetObject",
+              "s3:ListBucket",
+              "s3:ListBucketMultipartUploads",
+              "s3:ListMultipartUploadParts",
+              "s3:PutObject"
+            ],
+            "Effect": "Allow",
+            "Principal": {
+              "SCW": "application_id:9a7cff8d-cffc-4554-93fe-01ed8e0d0d04"
+            },
+            "Resource": [
+              "hexalith-recovery-points",
+              "hexalith-recovery-points/*"
+            ],
+            "Sid": "BackupWriterNoDelete"
+          },
+          {
+            "Action": [
+              "s3:GetBucketAcl",
+              "s3:GetBucketLocation",
+              "s3:GetBucketObjectLockConfiguration",
+              "s3:GetBucketTagging",
+              "s3:GetBucketVersioning",
+              "s3:GetEncryptionConfiguration",
+              "s3:GetLifecycleConfiguration",
+              "s3:GetObject",
+              "s3:GetObjectAcl",
+              "s3:GetObjectLegalHold",
+              "s3:GetObjectRetention",
+              "s3:GetObjectTagging",
+              "s3:GetObjectVersion",
+              "s3:GetObjectVersionTagging",
+              "s3:ListBucket",
+              "s3:ListBucketVersions"
+            ],
+            "Effect": "Allow",
+            "Principal": {
+              "SCW": [
+                "application_id:406da2fa-5d02-4a49-bcbc-de0218c6460d",
+                "user_id:97a06b64-82d5-47bc-8642-06f84b86db99"
+              ]
+            },
+            "Resource": [
+              "hexalith-recovery-points",
+              "hexalith-recovery-points/*"
+            ],
+            "Sid": "IndependentValidatorReadOnly"
+          }
+        ],
+        "Version": "2023-04-17"
+      },
+      "bucketPolicyHttpStatus": 200,
+      "bucketPolicySha256": "7f650dc576ba74c94f4c1a22a433a950b8777af03f5bc2b72593eed490ba2b2f",
+      "bucketPolicyStatementSids": [
+        "OwnerAdministration",
+        "BackupWriterNoDelete",
+        "IndependentValidatorReadOnly"
+      ],
+      "endpoint": "https://s3.fr-par.scw.cloud",
+      "headHttpStatus": 200,
+      "objectLock": {
+        "defaultDays": 30,
+        "defaultMode": "COMPLIANCE",
+        "enabled": "Enabled",
+        "httpStatus": 200
+      },
+      "stagingPrefix": "staging-storage/",
+      "stagingPrefixEmpty": true,
+      "stagingPrefixKeys": [],
+      "stagingPrefixListHttpStatus": 200,
+      "versioningHttpStatus": 200,
+      "versioningStatus": "Enabled"
+    }
+  },
+  "stage1Released": false
+}

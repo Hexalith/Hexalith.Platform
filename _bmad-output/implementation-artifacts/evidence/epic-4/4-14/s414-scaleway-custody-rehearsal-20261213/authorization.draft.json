@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "story": "4.14",
+  "decisionId": "s414-scaleway-custody-rehearsal-20261213",
+  "status": "draft-awaiting-administrator-signature",
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "liveAcceptance": false,
+  "scope": "Provision dedicated Scaleway IAM application hexalith-staging-recovery with least-privilege IAM policy scoped exclusively to project hexalith-recovery (no delete, no IAM/AuditTrail write), create protected KMS key hexalith-staging-recovery-kek in fr-par (unprotected=false / protected=true), apply the additive bucket policy on hexalith-recovery-points preserving all Story 4.0 statements verbatim while scoping staging-storage/* to hexalith-staging-recovery and denying all seven non-recovery Scaleway IAM apps, store the recovery API key exclusively in restricted ~/.config/hexalith-staging-recovery/ (0700/0600), and execute the live 30-day COMPLIANCE Object Lock + KMS envelope encryption + negative denial matrix + fenced local restore + Audit Trail capture rehearsal. Zero Kubernetes or node1 contact.",
+  "windowStartUtc": null,
+  "windowEndUtc": null,
+  "administratorSignatory": {
+    "capacity": "Administrator",
+    "principal": "jpiquot@itaneo.com",
+    "signatureType": "detached OpenSSH signature",
+    "signatureNamespace": "hexalith-s414-scaleway-custody-rehearsal",
+    "pinnedSshKeyFingerprint": "SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk",
+    "allowedSigners": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/allowed-signers",
+      "sha256": "f500a4b2740335232a75efec299b4b32fe95c5a95f9a5e2af827a82d7a4357b6"
+    }
+  },
+  "scalewayTarget": {
+    "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+    "projectId": "bed84924-0e48-4275-8b7c-5d9a1f57a8dd",
+    "projectName": "hexalith-recovery",
+    "region": "fr-par",
+    "bucket": "hexalith-recovery-points",
+    "s3Endpoint": "https://s3.fr-par.scw.cloud",
+    "stagingPrefix": "staging-storage/",
+    "recoveryAuthority": "scaleway:iam:app/hexalith-staging-recovery",
+    "iamPolicyName": "hexalith-staging-recovery-policy",
+    "iamPermissions": [
+      "ObjectStorageBucketsRead",
+      "ObjectStorageObjectsRead",
+      "ObjectStorageObjectsWrite",
+      "KeyManagerReadOnly",
+      "KeyManagerKeyEncrypt",
+      "KeyManagerKeyDecrypt"
+    ],
+    "kmsKeyName": "hexalith-staging-recovery-kek",
+    "kmsKeyUsage": "symmetric_encryption:aes_256_gcm",
+    "kmsKeyProtected": true,
+    "objectLockMode": "COMPLIANCE",
+    "objectLockRetentionDays": 30,
+    "custodyDirectory": "~/.config/hexalith-staging-recovery/"
+  },
+  "artifacts": {
+    "custodyRehearsalScript": {
+      "path": "eng/staging-foundation/staging_custody_rehearsal.py",
+      "sha256": "ac507f0151a47fbad830bded0c108de883fa1366827db60fa6e263c2f5552276"
+    },
+    "proposedBucketPolicy": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/proposed-bucket-policy.json",
+      "sha256": "7b712a286b9011a135f652bebd6073bcb358160a3c7632dee699d77e529f7a26"
+    }
+  },
+  "prerequisiteEvidence": {
+    "scalewayReadOnlyPreflight": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/preflight-scaleway.json",
+      "sha256": "f32166f891328a46c8db0675bc875e54bd69f16c5956ca73f872f4d620206f4b"
+    },
+    "localLoopbackCustodyRehearsal": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/custody-local-rehearsal.json",
+      "sha256": "981e1e7dc98deb07c7ca0af70af9d2bb4939b9fba044847189db2a6b08d577cb"
+    }
+  },
+  "invariantsAndSafetyGuards": {
+    "preservesStory40BucketPolicyVerbatim": [
+      "OwnerAdministration",
+      "BackupWriterNoDelete",
+      "IndependentValidatorReadOnly"
+    ],
+    "deniesNonRecoveryAppsOnStagingStorage": [
+      "hexalith-recovery-writer",
+      "hexalith-recovery-validator",
+      "hexalith-velero",
+      "hexalith-rancher",
+      "hexalith-attempt-store-staging-writer",
+      "hexalith-attempt-store-reader",
+      "hexalith-velero-qualification-runner",
+      "user_id:97a06b64-82d5-47bc-8642-06f84b86db99"
+    ],
+    "kubernetesApiContact": false,
+    "node1Contact": false,
+    "zeroSecretLeakEnforcement": true
+  }
+}

@@ -1,6 +1,6 @@
 # Staging foundation continuation
 
-## Current checkpoint — 2026-12-12
+## Current checkpoint — 2026-12-13
 
 All five prerequisites (4.1, 4.2, 4.3, 4.27 and 4.28) are accepted.
 The verified `s428-closeout-20261208` decision releases Story 4.28 only.
@@ -29,13 +29,39 @@ qualified and bound `storage.compatibilityEvidence`,
 `network.qualificationEvidence` as pre-apply receipts (catching and fixing the
 `staging-owned-objects` `globalDefault` `omitempty` CEL bug in `candidate.py`
 and omitted `apiVersion` on Kubernetes `Endpoints`/`EndpointSlice` Pod
-`targetRef` in `candidate_probe.py`). Use the
-[post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
-[successor inputs](inputs.post-428.candidate.json) for the exact two
-remaining unresolved evidence fields (`storage.encryptionEvidence`,
-`storage.custodyEvidence`), replacement target observation, and
-signed Stage 1 packet. The candidate still cannot render any manifest, and
-Stage 1 remains held.
+`targetRef` in `candidate_probe.py`).
+
+On 2026-12-13, both remaining unresolved evidence tracks were prepared and
+locally qualified with zero mutations to `node1`, production storage,
+Kubernetes, or Scaleway:
+- **`storage.encryptionEvidence` preparation:** Added
+  [staging_mount_guard.sh](staging_mount_guard.sh),
+  [hexalith-staging-mount-fence.service](hexalith-staging-mount-fence.service),
+  and [test_staging_mount_guard.py](test_staging_mount_guard.py); qualified
+  zero-downtime `install-guard`, simulated reboot `boot-fence` (`chattr +i` +
+  `EPERM`), UUID/non-empty negative refusals, and UUID-pinned `open` /
+  `verify-fence-reopen` inside a private `unshare -m` sandbox
+  ([mount-guard-lab-qualification.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/mount-guard-lab-qualification.json));
+  and staged the unsigned Administrator decision draft
+  (`s414-node1-mount-guard-20261213/`).
+- **`storage.custodyEvidence` preparation:** Added
+  [staging_custody_rehearsal.py](staging_custody_rehearsal.py) and
+  [test_staging_custody_rehearsal.py](test_staging_custody_rehearsal.py);
+  captured zero-mutation read-only Scaleway preflight
+  ([preflight-scaleway.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/preflight-scaleway.json)),
+  qualified the offline loopback KMS + 30-day `COMPLIANCE` Object Lock +
+  53-check negative denial + fenced restore rehearsal
+  ([custody-local-rehearsal.json](../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/custody-local-rehearsal.json)),
+  and staged the unsigned Administrator decision draft and additive bucket
+  policy (`s414-scaleway-custody-rehearsal-20261213/`).
+
+Use the [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
+[successor inputs](inputs.post-428.candidate.json) for the exact signing paths
+for the two remaining unresolved evidence fields (`storage.encryptionEvidence`,
+`storage.custodyEvidence`), replacement target observation, and signed Stage 1
+packet. `candidate.py`, `candidate_probe.py`, `preflight.py`, `cni_probe.py`,
+`render.py`, and all six Story 4.15 source pins remain unchanged; the candidate
+still cannot render any manifest, and Stage 1 remains held.
 
 ## Approved offline design baseline — 2026-11-02
 

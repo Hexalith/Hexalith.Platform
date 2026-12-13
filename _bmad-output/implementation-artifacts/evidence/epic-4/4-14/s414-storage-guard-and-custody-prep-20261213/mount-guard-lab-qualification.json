@@ -1,0 +1,79 @@
+{
+  "approvalGranted": false,
+  "artifactsTested": {
+    "mountGuardScript": {
+      "path": "eng/staging-foundation/staging_mount_guard.sh",
+      "sha256": "36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942"
+    },
+    "systemdUnit": {
+      "path": "eng/staging-foundation/hexalith-staging-mount-fence.service",
+      "sha256": "e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a"
+    }
+  },
+  "completedAtUtc": "2026-12-13T12:06:29Z",
+  "disposableLocalMountNamespaceOnly": true,
+  "environment": {
+    "isolation": "unshare -m --propagation private",
+    "kernelRelease": "6.6.87.2-microsoft-standard-WSL2"
+  },
+  "hostMutationPerformed": false,
+  "kind": "story-4.14-mount-guard-disposable-lab-qualification-v1",
+  "liveAcceptance": false,
+  "liveClusterContacted": false,
+  "node1Contacted": false,
+  "phaseA_zeroDowntimeInstallGuard": {
+    "fixtureMatched": true,
+    "fixtureSha256After": "69b82bea5e070c26960e122896a98e029b132e00fcecdf4cc509fc58b400d8ed",
+    "fixtureSha256Before": "69b82bea5e070c26960e122896a98e029b132e00fcecdf4cc509fc58b400d8ed",
+    "output": "install-guard: zero-downtime fence verified on /tmp/hx414-s414-mount-guard-lab-Xjkn0r/staging-localpv; production /tmp/hx414-s414-mount-guard-lab-Xjkn0r/prod-openebs unchanged",
+    "passed": true,
+    "productionMountUnaffectedAndWritable": true,
+    "stagingRemainedContinuouslyMounted": true
+  },
+  "phaseB_simulatedRebootAndBootFence": {
+    "immutableAttrPresentAfterBootFence": true,
+    "immutableAttrPresentImmediatelyAfterUmount": true,
+    "output": "boot-fence: uncovered staging mountpoint empty and immutable (+i): /tmp/hx414-s414-mount-guard-lab-Xjkn0r/staging-localpv",
+    "passed": true,
+    "productionMountUnaffectedAndWritable": true,
+    "uncoveredDirectoryRemainedEmpty": true,
+    "uncoveredWriteDeniedErrno": "EPERM"
+  },
+  "phaseC_negativeRefusals": {
+    "allRefused": true,
+    "nonEmptyUncoveredDirBootFence": {
+      "exitCode": 1,
+      "message": "Refused: uncovered mountpoint directory is not empty: /tmp/hx414-s414-mount-guard-lab-Xjkn0r/nonempty-target (found: /tmp/hx414-s414-mount-guard-lab-Xjkn0r/nonempty-target/leaked.txt)",
+      "refused": true
+    },
+    "nonEmptyUncoveredDirOpen": {
+      "exitCode": 1,
+      "message": "Refused: uncovered mountpoint directory is not empty: /tmp/hx414-s414-mount-guard-lab-Xjkn0r/nonempty-target (found: /tmp/hx414-s414-mount-guard-lab-Xjkn0r/nonempty-target/leaked.txt)",
+      "refused": true
+    },
+    "wrongLuksUuid": {
+      "exitCode": 1,
+      "mapperRemainedAbsent": true,
+      "message": "Refused: LUKS UUID mismatch (observed 'bd913a80-cbe7-4a0e-bc45-9866822babb6', expected '00000000-0000-4000-8000-000000000001')",
+      "refused": true
+    },
+    "wrongXfsUuid": {
+      "exitCode": 1,
+      "mapperClosedOnMismatch": true,
+      "message": "Refused: unlocked mapper filesystem mismatch (type='xfs', uuid='63726a2d-1911-43f5-a468-64b5f897a0fe', expected xfs/'00000000-0000-4000-8000-000000000002')",
+      "refused": true
+    }
+  },
+  "phaseD_uuidPinnedReopenAndVerifyFenceReopen": {
+    "fixturePreserved": true,
+    "fixtureSha256AfterOpen": "69b82bea5e070c26960e122896a98e029b132e00fcecdf4cc509fc58b400d8ed",
+    "fixtureSha256AfterVerifyFenceReopen": "69b82bea5e070c26960e122896a98e029b132e00fcecdf4cc509fc58b400d8ed",
+    "openOutput": "open: verified LUKS2 (bd913a80-cbe7-4a0e-bc45-9866822babb6) + XFS prjquota (63726a2d-1911-43f5-a468-64b5f897a0fe) mounted at /tmp/hx414-s414-mount-guard-lab-Xjkn0r/staging-localpv",
+    "passed": true,
+    "productionMountIntact": true,
+    "verifyFenceReopenOutput": "boot-fence: uncovered staging mountpoint empty and immutable (+i): /tmp/hx414-s414-mount-guard-lab-Xjkn0r/staging-localpv\nfence-probe: denied with EPERM\nopen: verified LUKS2 (bd913a80-cbe7-4a0e-bc45-9866822babb6) + XFS prjquota (63726a2d-1911-43f5-a468-64b5f897a0fe) mounted at /tmp/hx414-s414-mount-guard-lab-Xjkn0r/staging-localpv\nverify-fence-reopen: fence denial and UUID-pinned reopen succeeded; production /tmp/hx414-s414-mount-guard-lab-Xjkn0r/prod-openebs unchanged",
+    "xfsProjectQuotaAccountingOn": true,
+    "xfsProjectQuotaEnforcementOn": true
+  },
+  "stage1Released": false
+}

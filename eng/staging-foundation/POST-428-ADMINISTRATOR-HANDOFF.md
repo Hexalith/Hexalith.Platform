@@ -294,14 +294,16 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Qualify reboot and off-host recovery behavior (`storage.encryptionEvidence` and `storage.custodyEvidence`).**
-   The encrypted volume already exists and is mounted. Do not run the
-   [host script](provision-node1-ssd.sh) to create or open it now. Identify any
-   existing reopen procedure. Use the isolated rehearsal to scope a staging-only
-   host guard and verified reopen, with no change to the production class or its
-   backing disk. Scope host changes, reboot testing, and the Scaleway off-host
-   recovery rehearsal (`scaleway:iam:app/hexalith-staging-recovery`) separately.
-2. **Verify live Stage 3/5 webhook compatibility and repeat lab proofs on `node1` during Stage 6.**
+1. **Sign and execute the `node1` staging mount-guard decision (`storage.encryptionEvidence`):**
+   - Tooling & unit: [staging_mount_guard.sh](staging_mount_guard.sh) (`sha256: 36f8d7fdcce9fa6fb6c56dcdc8a6ef13f5864a2e6b86a3ad4ccbd59dc8ce7942`) and [hexalith-staging-mount-fence.service](hexalith-staging-mount-fence.service) (`sha256: e80897c3eecab6d87091ce41086bb3fab1f23fab93236a76525635801339227a`).
+   - Local mount-namespace qualification: [mount-guard-lab-qualification.json][mg-lab] (`unshare -m --propagation private`, zero `node1` contact) proved zero-downtime `install-guard` via private bind-mount while encrypted XFS stayed mounted, simulated reboot + `boot-fence` enforcing `chattr +i` + `EPERM` write denial with separate synthetic production mount unaffected, negative refusals for wrong LUKS UUID / wrong XFS UUID / non-empty uncovered directory, and UUID-pinned `open` + `verify-fence-reopen` preserving fixture data with XFS `prjquota` accounting and enforcement ON.
+   - Unsigned Administrator decision draft & runbook: [authorization.draft.json][mg-draft], [allowed-signers][mg-signers], and [SIGNING-AND-RUNBOOK.md][mg-runbook] (namespace `hexalith-s414-node1-mount-guard`). Never run [provision-node1-ssd.sh](provision-node1-ssd.sh) on the already-provisioned volume; never edit `/etc/fstab`, `/etc/crypttab`, `kubelet.service`, or `/var/openebs/local`.
+2. **Sign and execute the Scaleway off-host recovery custody decision (`storage.custodyEvidence`):**
+   - Tooling: [staging_custody_rehearsal.py](staging_custody_rehearsal.py) (`sha256: ac507f0151a47fbad830bded0c108de883fa1366827db60fa6e263c2f5552276`).
+   - Zero-mutation read-only Scaleway preflight: [preflight-scaleway.json][scw-pre] confirmed org `473492ff-94c0-44dc-bc87-4f0bb3a463b7`, project `hexalith-recovery` (`bed84924-0e48-4275-8b7c-5d9a1f57a8dd`), absent `hexalith-staging-recovery`, all 7 non-recovery IAM apps pinned by UUID, `0` KMS keys in `fr-par`, `hexalith-recovery-points` versioning `Enabled` + `COMPLIANCE` 30-day Object Lock + exact Story 4.0 policy + empty `staging-storage/`, and reachable Audit Trail API (`HTTP 200`, `27` products).
+   - Local loopback qualification: [custody-local-rehearsal.json][cust-lab] proved AES-256-GCM + KMS-wrapped DEK with bound AAD, 30-day `COMPLIANCE` Object Lock + exact `VersionId` readback, `53/53` HTTP `403` negative denials across routine K8s Admin / `node1` / deploy / observer / all 7 non-recovery Scaleway IAM apps + non-owner validator user `user_id:97a06b64-82d5-47bc-8642-06f84b86db99` / self-delete / retention-shorten / policy-tamper / KMS-delete / Audit-Trail-tamper, ciphertext & AAD tamper refusals, and fenced restore (`liveClusterFenced: true`).
+   - Unsigned Administrator decision draft & runbook: [authorization.draft.json][scw-draft], [allowed-signers][scw-signers], [proposed-bucket-policy.json][scw-bpol], and [SIGNING-AND-RUNBOOK.md][scw-runbook] (namespace `hexalith-s414-scaleway-custody-rehearsal`).
+3. **Verify live Stage 3/5 webhook compatibility and repeat lab proofs on `node1` during Stage 6.**
    The four disposable local Kubernetes `v1.36.7` lab qualifications are complete
    ([summary][lab-summary]). When advancing to live stages, run live server
    dry-runs against `rancher.cattle.io` `Fail`-policy webhooks on Stages 3/5,
@@ -311,10 +313,13 @@ reconnection and G1 are not gates for this limited milestone.
    expire at `2026-12-12T20:20:14Z..16Z`; issue fresh bounded operational
    credentials under a separate decision if Stage 1 runs after expiry.
 
-Collect the short-lived Kubernetes target receipt last, after `storage.encryptionEvidence`
-and `storage.custodyEvidence` are bound. Render offline and bring back the exact,
-still-unsigned Stage 1 decision for review. Until then there are no Stage 1
-manifest bytes or plan digest to sign.
+Both `storage.encryptionEvidence` and `storage.custodyEvidence` remain `null` in
+[inputs.post-428.candidate.json](inputs.post-428.candidate.json) until the
+Administrator signs and executes both decisions above and binds the resulting
+live receipts. Collect the short-lived Kubernetes target receipt last, after
+both receipts are bound. Render offline and bring back the exact, still-unsigned
+Stage 1 decision for review. Until then there are no Stage 1 manifest bytes or
+plan digest to sign.
 
 ## Next Administrator decision
 
@@ -431,3 +436,13 @@ work wait on their own gates.
 [lab-prio]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json
 [lab-dns]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json
 [lab-cni]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json
+[mg-lab]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/mount-guard-lab-qualification.json
+[cust-lab]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-storage-guard-and-custody-prep-20261213/custody-local-rehearsal.json
+[mg-draft]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.draft.json
+[mg-signers]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/allowed-signers
+[mg-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/SIGNING-AND-RUNBOOK.md
+[scw-pre]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/preflight-scaleway.json
+[scw-draft]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/authorization.draft.json
+[scw-signers]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/allowed-signers
+[scw-bpol]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/proposed-bucket-policy.json
+[scw-runbook]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-scaleway-custody-rehearsal-20261213/SIGNING-AND-RUNBOOK.md
