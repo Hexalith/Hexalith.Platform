@@ -22,11 +22,18 @@ remaining on `node1`. Administrator then right-sized staging budgets to **`8`
 CPU limits** (`2`/`4` app + `2`/`4` data) and **`25` pods** (`15` app + `10`
 data) — leaving `+3.810` CPU and `+14` pod headroom and binding
 `capacity.compositionEvidence` — and formally reserved `hexalith-production`
-(`1000`, keeping `priority.productionEvidence` open pending disposable K8s
-`v1.36.7` CEL qualification). Use the
+(`1000`). Four zero-`node1`-contact disposable local Kubernetes `v1.36.7` lab
+qualifications (`s414-disposable-lab-qualification-20261212`) subsequently
+qualified and bound `storage.compatibilityEvidence`,
+`priority.productionEvidence`, `network.dns.qualificationEvidence`, and
+`network.qualificationEvidence` as pre-apply receipts (catching and fixing the
+`staging-owned-objects` `globalDefault` `omitempty` CEL bug in `candidate.py`
+and omitted `apiVersion` on Kubernetes `Endpoints`/`EndpointSlice` Pod
+`targetRef` in `candidate_probe.py`). Use the
 [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) and
-[successor inputs](inputs.post-428.candidate.json) for the exact six
-remaining unresolved evidence fields, replacement target observation, and
+[successor inputs](inputs.post-428.candidate.json) for the exact two
+remaining unresolved evidence fields (`storage.encryptionEvidence`,
+`storage.custodyEvidence`), replacement target observation, and
 signed Stage 1 packet. The candidate still cannot render any manifest, and
 Stage 1 remains held.
 

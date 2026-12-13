@@ -1,19 +1,25 @@
 # Story 4.14 post-4.28 Administrator handoff
 
-**December 12 authenticated identity qualification, read-only cluster inventory, and Administrator capacity/priority decisions completed. Stage 1 remains held.**
+**December 12 authenticated identity qualification, read-only cluster inventory, Administrator capacity/priority decisions, and all four disposable local Kubernetes `v1.36.7` lab qualifications completed. Stage 1 remains held.**
 All five story predecessors have been accepted. The four short-lived replacement
 native client certificates were issued under signed Administrator decision
 `s414-qualification-20261212`, verified and stored in external custody, and
 used for read-only authenticated Calico and core qualification under signed
 Administrator decision `s414-qualification-readback-20261212`.
 `identities.qualificationEvidence`, `network.dns.peers` (`169.254.25.10/32`),
-and `capacity.compositionEvidence` (right-sized to `8` CPU limits and `25` pods
-with `+3.810` CPU / `+14` pod headroom on `node1`) are now bound in the
-successor candidate, and `hexalith-production` (`1000`) is formally reserved by
-Administrator attestation (`priority.productionEvidence` remains open pending
-disposable K8s `v1.36.7` CEL admission qualification). Stage 1 is still the
-first foundation apply packet and covers only four `access-bootstrap` RBAC
-objects. This handoff is unsigned.
+`capacity.compositionEvidence` (right-sized to `8` CPU limits and `25` pods
+with `+3.810` CPU / `+14` pod headroom on `node1`), and all four pre-apply
+disposable Kubernetes `v1.36.7` lab receipts (`storage.compatibilityEvidence`,
+`priority.productionEvidence`, `network.dns.qualificationEvidence`, and
+`network.qualificationEvidence`) are now bound in the successor candidate, with
+two real Kubernetes `v1.36.7` defects fixed along the way (`staging-owned-objects`
+`globalDefault` `omitempty` CEL guard in `candidate.py`, and omitted `apiVersion`
+on Kubernetes `Endpoints`/`EndpointSlice` Pod `targetRef` in `candidate_probe.py`).
+Only **2 unresolved evidence fields** (`storage.encryptionEvidence` and
+`storage.custodyEvidence`) plus a fresh **`target`** receipt remain before the
+complete candidate can render. Stage 1 is still the first foundation apply
+packet and covers only four `access-bootstrap` RBAC objects. This handoff is
+unsigned.
 
 ## What changed
 
@@ -130,20 +136,73 @@ resolved the measured shortfall with zero cluster mutations:
   **`+14` pod slots**, and **`+7.6 GiB` staging XFS** above `110Gi`.
   [capacity-composition-qualification.json][cap-qual] is now bound in
   [successor inputs](inputs.post-428.candidate.json).
-- **Production PriorityClass reserved (`priority.productionEvidence` stays open):**
+- **Production PriorityClass reserved and CEL-qualified (`priority.productionEvidence` bound):**
   Administrator formally reserved `hexalith-production` (`value: 1000`,
   `preemptionPolicy: PreemptLowerPriority`, `globalDefault: false`) distinct
   from `hexalith-staging` (`-1000`, `Never`) and Kubernetes system classes
-  ([production-priority-reservation.json][prio-res]). `priority.productionEvidence`
-  remains `null` until disposable Kubernetes `v1.36.7` CEL admission and
-  defaulting qualification passes.
+  ([production-priority-reservation.json][prio-res]), and the subsequent
+  disposable Kubernetes `v1.36.7` lab qualified the rendered `staging-pod` and
+  `staging-owned-objects` CEL policies ([priority qualification][lab-prio]).
+
+The December 12 [disposable local Kubernetes `v1.36.7` lab qualifications][lab-summary]
+ran on isolated internal no-egress Docker networks with zero `node1` or live
+cluster contact (matching `v1.36.7`, `kube-proxy` `ipvs`, OpenEBS `4.6.0` +
+helper `linux-utils:4.6.0`, Calico `v3.32.4` `Iptables`, CoreDNS `v1.14.2`,
+`hostNetwork` `nodelocaldns:1.26.4` at `169.254.25.10`, and pinned
+`busybox:1.37.0-musl`) and bound four pre-apply receipts while catching and
+fixing two real Kubernetes `v1.36.7` compatibility defects:
+- **`storage.compatibilityEvidence` bound ([receipt][lab-storage]):** Caught and
+  fixed a real Stage 3 CEL bug in `staging-owned-objects` (`object.globalDefault == false`
+  threw `no such key: globalDefault` under Go `omitempty`; fixed to
+  `(!has(object.globalDefault) || object.globalDefault == false)`). All 5 AR-32
+  stages then passed server dry-run and apply under their exact principals;
+  genuine `kube-system/localpv-provisioner` (`4.6.0` + `linux-utils:4.6.0`) and
+  `persistent-volume-binder` provisioned and bound `hexalith-staging` on
+  LUKS2-backed XFS `prjquota` with `local.pv.quota.success` (`0%` grace),
+  `Retain`, claim UID linkage, zero controller admission denials, unaffected
+  control PVC on `openebs-hostpath-retain`, `18/18` storage bypass denials, and
+  least-privilege observer `SubjectAccessReview` (`--validate=false`) + `6/6`
+  readbacks with Secrets denied.
+- **`priority.productionEvidence` bound ([receipt][lab-prio]):** Chained with
+  [production-priority-reservation.json][prio-res]; direct, Deployment, and
+  StatefulSet Pods defaulted to `-1000`/`Never` + LimitRange budgets;
+  ephemeral-container patch passed; `13/13` denials passed (omitted priority
+  with and without `globalDefault: true`, `hexalith-production`,
+  `system-cluster-critical`, `system-node-critical`, controller-created bad
+  Deployment, unbounded/`0`/`257Mi`/`Memory` `emptyDir`, inline `csi` via CEL
+  whitelist, `hostPath`/privileged via PSA). A live `CREATE pods` mutating
+  webhook test proved `staging-pod` executes after `dapr-sidecar-injector` and
+  rejects injected unbounded `emptyDir` while admitting bounded `16Mi`
+  `emptyDir` (so Stories 4.16/4.22 must bound any Dapr-injected `emptyDir` to
+  `<= 256Mi`).
+- **`network.dns.qualificationEvidence` bound ([receipt][lab-dns]):** Confirmed
+  Calico Felix keeps `-A INPUT -j cali-INPUT` at position 1 ahead of
+  `nodelocaldns`'s `INPUT ACCEPT` rules (even with `8` `raw` `NOTRACK` and `4`
+  `filter` rules active). Under `default-deny-all` alone, `100%` of UDP/TCP 53,
+  port `9254`, and direct CoreDNS probes were blocked in both namespaces (`0`
+  bypass). After `allow-qualified-dns` (`169.254.25.10/32`), UDP 53 and full
+  `108`-byte DNS-over-TCP wire queries (`10.233.0.1`) succeeded in both
+  namespaces while `169.254.25.10:9254` and direct CoreDNS queries stayed
+  blocked.
+- **`network.qualificationEvidence` bound ([receipt][lab-cni]):** Caught and
+  fixed a real Kubernetes `v1.36.7` controller mismatch in `candidate_probe.py`
+  (`Endpoints`/`EndpointSlice` Pod `targetRef` omits `apiVersion`; accepted
+  omitted/empty `apiVersion` while still refusing mismatches and requiring exact
+  `Event` `apiVersion` and creation-time Pod UIDs). All 5 `candidate_probe.py`
+  phases passed with stable policy UIDs, healthy unchanged peers, read-only
+  observer readbacks (`exec`/`delete` denied), `candidate_probe.evaluate`
+  returning `offlineConsistent: true` (`liveAcceptance: false`),
+  `cleanup_proposal` attributing all `31` real objects (`19` controller objects),
+  and `4/4` staging Redis service-flow checks passing.
 
 ## Exact inputs still missing
 
-The successor assessment now reports **6 unresolved evidence fields and one
+The successor assessment now reports **2 unresolved evidence fields and one
 expired target attempt** (`identities.qualificationEvidence`,
-`network.dns.peers`, and `capacity.compositionEvidence` are now bound from the
-December 12 receipts). Keep the approved
+`network.dns.peers`, `capacity.compositionEvidence`,
+`storage.compatibilityEvidence`, `priority.productionEvidence`,
+`network.dns.qualificationEvidence`, and `network.qualificationEvidence` are
+now bound from the December 12 receipts). Keep the approved
 choices below as proposals or dated observations until the relevant evidence is
 available. Every evidence input is a sanitized repository-relative regular file
 and its SHA-256 (`{path, sha256}`), without secrets, private keys or kubeconfig
@@ -153,11 +212,7 @@ outcomes, target and versions in the Administrator record.
 | Missing fields | What would resolve them |
 | --- | --- |
 | `storage.encryptionEvidence` | Qualify persistent mount identity and fail-closed behavior if the mount is absent. The read-only receipt already proves the current LUKS2 mapper, XFS `prjquota` accounting/enforcement and distinct production backing. It does not show how the correct encrypted filesystem is restored after reboot or how LocalPV is fenced until then. Scope any proof that requires interruption or host changes separately. |
-| `storage.compatibilityEvidence` | The candidate's zero-grace spelling is corrected, its annotation is verified offline, and the December 12 live inventory confirmed `system:serviceaccount:kube-system:localpv-provisioner` (`provisioner-localpv:4.6.0`, helper `linux-utils:4.6.0`), `system:serviceaccount:kube-system:persistent-volume-binder` (`kube-controller-manager:v1.36.7`), `ValidatingAdmissionPolicy` v1 availability, and `openebs-hostpath-retain` as cluster default. Still required: disposable K8s `v1.36.7` + OpenEBS `4.6.0` (helper `4.6.0`) runtime qualification demonstrating the rendered CEL policies (`staging-pvc`, `staging-pv`) alongside annotation-based BasePath + `XFSQuota` (`0%`), `WaitForFirstConsumer` + `Retain`, genuine controller-only provision/bind, and PVC/PV linkage; repeat against actual staging during foundation verification. |
 | `storage.custodyEvidence` | Qualify the proposed dedicated off-host recovery principal and its separate authentication. Bind the device, off-host store, protected key/policy ID, retention and audit settings, exact backup version, expected integrity baseline and fenced restore result. Show that routine Administrator, node and deploy credentials cannot recover or alter the material, key, policy, retention or audit trail. Use a pre-apply rehearsal with the original node and ordinary Administrator credential unavailable, then retain a separate authenticated recovery receipt for the actual staging volume after apply. Rancher and Story 4.0 recovery receipts do not substitute. |
-| `priority.productionEvidence` | The December 12 [production priority reservation][prio-res] formally reserves `hexalith-production` (`1000`, `PreemptLowerPriority`, `globalDefault: false`) distinct from Kubernetes system classes. Still required: disposable K8s `v1.36.7` runtime qualification of the rendered `staging-pod` CEL admission policy for staging `-1000` with preemption `Never` (including controller-created Pods, omission/default/production/system-priority denials, and interaction with `dapr-sidecar-injector`). |
-| `network.qualificationEvidence` | Qualify Calico (`linuxDataplane: Iptables`, `kube-proxy` `ipvs`) on the matching datapath for restricted staging workloads. The five-phase check needs healthy unchanged peers, positive controls before, between and after independent ingress and egress denials, exact policy and Pod identities, separately approved policy writers and active measurement, and read-only observer readback. Obtain pre-apply rehearsal evidence without claiming actual staging proof. Confirm cluster image pull/mirror, clock, non-root scratch and deadlines during runtime verification. The pinned BusyBox image already passed the local command check. |
-| `network.dns.qualificationEvidence` | The December 12 live inventory confirmed `kubelet` `clusterDNS: ["169.254.25.10"]` served by `hostNetwork` `nodelocaldns` (`1.26.4`) forwarding `force_tcp` to `coredns` (`10.233.0.3`), binding `network.dns.peers` to `[{"ipBlock": {"cidr": "169.254.25.10/32"}}]`. Empirically qualify TCP and UDP 53 resolution through Calico `Iptables` + `ipvs` + `nodelocaldns` default-deny (including confirming no `nodelocaldns` iptables bypass undermines default-deny). |
 | `target` replacement | Collect a new TLS-verified read-only receipt as the final preflight. Cross-check the historical workload API `https://192.168.1.30:6443` and `kube-system` UID `b5860674-1d1e-4a3b-b413-e1bb3b9a4557`, but obtain the actual context, SAN/CA hash, public inventory credential fingerprint, absolute kubectl path/hash/version, collision and ownership observations, new attempt ID and UTC observation/expiry. Observe within 15 minutes of render/plan and use an expiry no more than one hour after observation. This supersedes the December 2 attempt that expired at `08:09:52Z`. The inventory credential is distinct from the approved stage-specific identity binding. |
 
 Carry forward the owner-approved RBAC inventory, the two Redis native-TLS flow
@@ -239,27 +294,25 @@ reconnection and G1 are not gates for this limited milestone.
 
 ## Next operator handoff
 
-1. **Qualify reboot and off-host recovery behavior.** The encrypted volume
-   already exists and is mounted. Do not run the [host script](provision-node1-ssd.sh)
-   to create or open it now. Identify any existing reopen procedure. Use
-   the isolated rehearsal to scope a staging-only host guard and verified
-   reopen, with no change to the production class or its backing disk.
-   The lab did not qualify real boot-time unlock, the host's mount ordering
-   or the off-host recovery arrangement. Scope host changes, reboot testing
-   and the off-host recovery rehearsal separately.
-2. **Run disposable local lab rehearsals for the four non-host qualifications
-   (`storage.compatibilityEvidence`, `priority.productionEvidence`,
-   `network.dns.qualificationEvidence`, and `network.qualificationEvidence`).**
-   Match the observed `node1` stack: Kubernetes `v1.36.7`, OpenEBS LocalPV
-   `4.6.0` with helper `linux-utils:4.6.0`, Calico `v3.32.4` (`Iptables`),
-   `kube-proxy` `ipvs`, and `nodelocaldns:1.26.4` (`169.254.25.10`). Verify
-   `rancher.cattle.io` `Fail`-policy webhook compatibility before Stage 3/5.
-   Note that the four December 12 qualification certificates expire at
-   `2026-12-12T20:20:14Z..16Z`; issue fresh bounded operational credentials under
-   a separate decision if Stage 1 runs after expiry.
+1. **Qualify reboot and off-host recovery behavior (`storage.encryptionEvidence` and `storage.custodyEvidence`).**
+   The encrypted volume already exists and is mounted. Do not run the
+   [host script](provision-node1-ssd.sh) to create or open it now. Identify any
+   existing reopen procedure. Use the isolated rehearsal to scope a staging-only
+   host guard and verified reopen, with no change to the production class or its
+   backing disk. Scope host changes, reboot testing, and the Scaleway off-host
+   recovery rehearsal (`scaleway:iam:app/hexalith-staging-recovery`) separately.
+2. **Verify live Stage 3/5 webhook compatibility and repeat lab proofs on `node1` during Stage 6.**
+   The four disposable local Kubernetes `v1.36.7` lab qualifications are complete
+   ([summary][lab-summary]). When advancing to live stages, run live server
+   dry-runs against `rancher.cattle.io` `Fail`-policy webhooks on Stages 3/5,
+   confirm `-A INPUT -j cali-INPUT` precedes `nodelocaldns` `INPUT ACCEPT` rules
+   on `node1`, and repeat storage, priority, DNS, and CNI checks on live staging
+   during Stage 6. Note that the four December 12 qualification certificates
+   expire at `2026-12-12T20:20:14Z..16Z`; issue fresh bounded operational
+   credentials under a separate decision if Stage 1 runs after expiry.
 
-Collect the short-lived Kubernetes target receipt last, after the remaining
-qualifications and rehearsals. Render offline and bring back the exact,
+Collect the short-lived Kubernetes target receipt last, after `storage.encryptionEvidence`
+and `storage.custodyEvidence` are bound. Render offline and bring back the exact,
 still-unsigned Stage 1 decision for review. Until then there are no Stage 1
 manifest bytes or plan digest to sign.
 
@@ -348,10 +401,11 @@ obtain fresh bounded operational credentials under a separate decision if Stage
 1 runs after expiry. Any shared Calico change still requires its own approved
 scope and preservation proof.
 
-Stage 1 stays held while the remaining 6 evidence fields and fresh target
-receipt are open. Its later decision still requires the complete render and
-fresh target, recovery and observer evidence specified above. The limited
-provider milestone and subsequent staging work wait on their own gates.
+Stage 1 stays held while the remaining 2 evidence fields (`storage.encryptionEvidence`,
+`storage.custodyEvidence`) and fresh target receipt are open. Its later decision
+still requires the complete render and fresh target, recovery and observer
+evidence specified above. The limited provider milestone and subsequent staging
+work wait on their own gates.
 
 [decision]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json
 [issuance]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/issuance-receipt.jsonl
@@ -372,3 +426,8 @@ provider milestone and subsequent staging work wait on their own gates.
 [cap-qual]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/capacity-composition-qualification.json
 [prio-res]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/production-priority-reservation.json
 [cap-prio-summary]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/summary.md
+[lab-summary]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/summary.md
+[lab-storage]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json
+[lab-prio]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json
+[lab-dns]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json
+[lab-cni]: ../../_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json

@@ -128,13 +128,53 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(inv_receipt["stagingNamespacePreflight"], {candidate.APP: "NotFound", candidate.DATA: "NotFound"})
         self.assertEqual(inv_receipt["capacity"]["kubeletConfigz"]["node1"]["clusterDNS"], inputs["network"]["dns"]["resolverAddresses"])
         self.assertEqual(inputs["network"]["dns"]["peers"], [{"ipBlock": {"cidr": "169.254.25.10/32"}}])
-        self.assertIsNone(inputs["network"]["dns"]["qualificationEvidence"])
         sa_checks = inv_receipt["storageAndControllers"]["serviceAccountChecks"]
         self.assertIs(sa_checks[storage["provisionerPrincipal"]]["present"], True)
         self.assertIs(sa_checks[storage["binderPrincipal"]]["present"], True)
-        self.assertIsNone(storage["compatibilityEvidence"])
         self.assertNotIn(inputs["priority"]["productionClassName"], [pc["name"] for pc in inv_receipt["priorityAndAdmission"]["priorityClasses"]])
-        self.assertIsNone(inputs["priority"]["productionEvidence"])
+        for label, ref_obj in (
+            ("storage.compatibilityEvidence", storage["compatibilityEvidence"]),
+            ("priority.productionEvidence", inputs["priority"]["productionEvidence"]),
+            ("network.dns.qualificationEvidence", inputs["network"]["dns"]["qualificationEvidence"]),
+            ("network.qualificationEvidence", inputs["network"]["qualificationEvidence"]),
+        ):
+            with self.subTest(evidence=label):
+                self.assertIsInstance(ref_obj, dict)
+                ev_bytes = (candidate.PROJECT / ref_obj["path"]).read_bytes()
+                self.assertEqual(candidate.digest(ev_bytes), ref_obj["sha256"])
+                ev_doc = json.loads(ev_bytes)
+                self.assertIs(ev_doc["disposableLocalLabOnly"], True)
+                self.assertIs(ev_doc["liveClusterContacted"], False)
+                self.assertIs(ev_doc["clusterMutationsPerformed"], False)
+                self.assertIs(ev_doc["stage1Released"], False)
+                self.assertIs(ev_doc["approvalGranted"], False)
+                self.assertIs(ev_doc["liveAcceptance"], False)
+                self.assertEqual(ev_doc["environment"]["kubernetesVersion"], "v1.36.7")
+        storage_compat = json.loads((candidate.PROJECT / storage["compatibilityEvidence"]["path"]).read_bytes())
+        self.assertIs(storage_compat["positiveStorageBinding"]["openebsXfsQuotaSuccessLogged"], True)
+        self.assertEqual(storage_compat["positiveStorageBinding"]["controllerManagerAdmissionDenials"], 0)
+        self.assertEqual(storage_compat["positiveStorageBinding"]["provisionerAdmissionDenials"], 0)
+        self.assertIs(storage_compat["positiveStorageBinding"]["pvcUidMatchesPvClaimRefUid"], True)
+        self.assertEqual(len(storage_compat["negativeBypassMatrix"]), 18)
+        self.assertTrue(all(row["denied"] and row["expectedSubstringMatched"] for row in storage_compat["negativeBypassMatrix"]))
+        prio_qual = json.loads((candidate.PROJECT / inputs["priority"]["productionEvidence"]["path"]).read_bytes())
+        self.assertEqual(prio_qual["positivePriorityAndControllerAdmission"]["directPodResolvedPriority"], -1000)
+        self.assertEqual(prio_qual["positivePriorityAndControllerAdmission"]["directPodResolvedPreemptionPolicy"], "Never")
+        self.assertIs(prio_qual["mutatingWebhookOrderingCheck"]["unboundedInjectedEmptyDirDenied"], True)
+        self.assertIs(prio_qual["mutatingWebhookOrderingCheck"]["boundedInjectedEmptyDirAdmitted"], True)
+        dns_qual = json.loads((candidate.PROJECT / inputs["network"]["dns"]["qualificationEvidence"]["path"]).read_bytes())
+        self.assertIs(dns_qual["nodelocaldnsDefaultDenyBypassDetected"], False)
+        self.assertIs(dns_qual["datapathVerification"]["caliInputPrecedesNodeLocalInput"], True)
+        self.assertIs(dns_qual["afterAllowQualifiedDns"]["app"]["udpResolvedKubernetesSvc"], True)
+        self.assertIs(dns_qual["afterAllowQualifiedDns"]["app"]["tcpDnsQueryAnswered"], True)
+        self.assertIs(dns_qual["afterAllowQualifiedDns"]["data"]["udpResolvedKubernetesSvc"], True)
+        self.assertIs(dns_qual["afterAllowQualifiedDns"]["data"]["tcpDnsQueryAnswered"], True)
+        cni_qual = json.loads((candidate.PROJECT / inputs["network"]["qualificationEvidence"]["path"]).read_bytes())
+        self.assertIs(cni_qual["fivePhaseProbeRehearsal"]["evaluatorResult"]["offlineConsistent"], True)
+        self.assertIs(cni_qual["fivePhaseProbeRehearsal"]["evaluatorResult"]["liveAcceptance"], False)
+        self.assertIs(cni_qual["fivePhaseProbeRehearsal"]["cleanupProposalPassed"], True)
+        self.assertTrue(all(cni_qual["serviceFlowQualification"].values()))
+        self.assertIsNone(storage["custodyEvidence"])
         cap_evidence = inputs["capacity"]["compositionEvidence"]
         self.assertIsInstance(cap_evidence, dict)
         cap_receipt_bytes = (candidate.PROJECT / cap_evidence["path"]).read_bytes()
@@ -168,9 +208,8 @@ class CandidateTests(unittest.TestCase):
             self.assertEqual(stderr.getvalue(), "")
             assessment = json.loads(stdout.getvalue())
             self.assertCountEqual([problem.split(":", 1)[0] for problem in assessment["problems"]], [
-                "storage.compatibilityEvidence", "storage.encryptionEvidence",
-                "storage.custodyEvidence", "priority.productionEvidence",
-                "network.qualificationEvidence", "network.dns.qualificationEvidence",
+                "storage.encryptionEvidence",
+                "storage.custodyEvidence",
                 "target.observedAt/expiresAt",
             ])
             self.assertIn("target.observedAt/expiresAt: stale/expired target attempt; fresh authorized observations required", assessment["problems"])
@@ -630,6 +669,7 @@ class DefinitionTests(unittest.TestCase):
         protected = self.policies["staging-owned-objects"]["spec"]
         scope = protected["matchConditions"][0]["expression"]
         self.assertIn("request.name", scope)  # Exact identities survive removed labels.
+        self.assertIn("(!has(object.globalDefault) || object.globalDefault == false)", self.expressions("staging-owned-objects"))
         for res in candidate.PROTECTED | {"namespaces", "priorityclasses", "storageclasses"}:
             self.assertIn(res, scope)
         self.assertIn(self.inputs["identities"]["sharedInfrastructure"], scope)

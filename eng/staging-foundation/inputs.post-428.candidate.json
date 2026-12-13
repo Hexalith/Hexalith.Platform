@@ -37,6 +37,26 @@
       "scope": "Administrator right-sized staging budgets to 8 CPU limits (2/4 app + 2/4 data) and 25 pods (15 app + 10 data), leaving +3.810 CPU and +14 pod headroom on node1 (binding capacity.compositionEvidence), and formally reserved hexalith-production at value 1000 (keeping priority.productionEvidence null pending disposable Kubernetes v1.36.7 CEL admission/defaulting qualification). Zero cluster mutations; Stage 1 remains held."
     },
     "date": "2026-11-02",
+    "disposableLabQualification20261212": {
+      "date": "2026-12-12",
+      "networkCniQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json",
+        "sha256": "36b3966d851f7b6afa02e2afb19916ec50842d695c006de0e54fc248b560fc36"
+      },
+      "networkDnsQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json",
+        "sha256": "80c89ed2097bb9807523f65a3edbb19d20ed9378e54dd88fb2b84254890e3157"
+      },
+      "priorityProductionQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json",
+        "sha256": "4366779401aad4d40a71b05d531926137c45f8128d99c1c8076240272149801b"
+      },
+      "scope": "Zero-node1-contact disposable local Kubernetes v1.36.7 lab qualifications matching node1 stack (OpenEBS 4.6.0 + linux-utils:4.6.0, Calico v3.32.4 Iptables, kube-proxy ipvs, CoreDNS v1.14.2, hostNetwork nodelocaldns 1.26.4 at 169.254.25.10, pinned busybox:1.37.0-musl). Fixed two real v1.36.7 defects caught during qualification (staging-owned-objects globalDefault omitempty CEL guard in candidate.py; omitted apiVersion on Endpoints/EndpointSlice Pod targetRef in candidate_probe.py). Binds storage.compatibilityEvidence, priority.productionEvidence, network.dns.qualificationEvidence, and network.qualificationEvidence as pre-apply receipts; storage.encryptionEvidence, storage.custodyEvidence, fresh target observation, live Stage 6 verification, and Stage 1 authorization remain open.",
+      "storageCompatibilityQualification": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json",
+        "sha256": "f6d5706b0ec53ed7edf7cd0a7ecd035d00fac8a3d8a15b9e3e8269d2c2cb4af3"
+      }
+    },
     "identityQualificationObservation": {
       "date": "2026-12-12",
       "issuanceDecision": {
@@ -183,7 +203,10 @@
           }
         }
       ],
-      "qualificationEvidence": null,
+      "qualificationEvidence": {
+        "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json",
+        "sha256": "80c89ed2097bb9807523f65a3edbb19d20ed9378e54dd88fb2b84254890e3157"
+      },
       "resolverAddresses": [
         "169.254.25.10"
       ]
@@ -199,11 +222,17 @@
       "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/owner-decisions/network-flow-review-approval.md",
       "sha256": "ea40bf117d9f0d64192ee54bb0c70dd22a3411287149c3b684ca08f41efa8e39"
     },
-    "qualificationEvidence": null
+    "qualificationEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json",
+      "sha256": "36b3966d851f7b6afa02e2afb19916ec50842d695c006de0e54fc248b560fc36"
+    }
   },
   "priority": {
     "productionClassName": "hexalith-production",
-    "productionEvidence": null,
+    "productionEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json",
+      "sha256": "4366779401aad4d40a71b05d531926137c45f8128d99c1c8076240272149801b"
+    },
     "productionValue": 1000,
     "stagingValue": -1000
   },
@@ -274,7 +303,10 @@
     "backingDevice": "/dev/nvme0n1p2",
     "basePath": "/var/lib/hexalith-staging-localpv",
     "binderPrincipal": "system:serviceaccount:kube-system:persistent-volume-binder",
-    "compatibilityEvidence": null,
+    "compatibilityEvidence": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json",
+      "sha256": "f6d5706b0ec53ed7edf7cd0a7ecd035d00fac8a3d8a15b9e3e8269d2c2cb4af3"
+    },
     "custodyEvidence": null,
     "custodyMode": "sole-operator-off-host",
     "encryptionEvidence": null,

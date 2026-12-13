@@ -339,6 +339,29 @@ class ProbeTests(unittest.TestCase):
         self.assertFalse(result["namespaceContentsQualified"])
         self.assertFalse(result["liveAcceptance"])
 
+    def test_endpoint_controller_omitted_targetref_apiversion_is_accepted_but_mismatch_refuses(self):
+        inventory = self.controller_inventory()
+        # Real Kubernetes endpoint/endpointslice controllers omit apiVersion on Pod targetRef.
+        for obj in inventory:
+            if obj["kind"] == "Endpoints":
+                obj["subsets"][0]["addresses"][0]["targetRef"].pop("apiVersion")
+            elif obj["kind"] == "EndpointSlice":
+                obj["endpoints"][0]["targetRef"].pop("apiVersion")
+        result = self.cleanup(inventory)
+        self.assertEqual(len(result["controllerObjects"]), 6)
+        self.assertFalse(result["cleanupQualified"])
+        # Wrong apiVersion on Endpoints/EndpointSlice targetRef or omitted apiVersion on Event still refuses.
+        for mode in ("endpoints-wrong-api", "slice-wrong-api", "event-missing-api"):
+            bad = copy.deepcopy(inventory)
+            if mode == "endpoints-wrong-api":
+                next(o for o in bad if o["kind"] == "Endpoints")["subsets"][0]["addresses"][0]["targetRef"]["apiVersion"] = "apps/v1"
+            elif mode == "slice-wrong-api":
+                next(o for o in bad if o["kind"] == "EndpointSlice")["endpoints"][0]["targetRef"]["apiVersion"] = "apps/v1"
+            else:
+                next(o for o in bad if o["kind"] == "Event")["involvedObject"].pop("apiVersion")
+            with self.assertRaises(cni_probe.ProbeInputError, msg=mode):
+                self.cleanup(bad)
+
     def test_controller_inventory_refuses_foreign_namespace_uid_and_unattributed_content(self):
         for mode in ("wrong-namespace", "bad-uid", "reused-uid", "foreign-default", "foreign-ca", "wrong-service-owner", "wrong-pod-reference", "foreign-event", "self-event", "future-creation", "extra-configmap"):
             inventory = self.controller_inventory()

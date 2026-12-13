@@ -142,6 +142,29 @@ to `capacity.compositionEvidence`, while formally reserving
 CEL qualification). Six unresolved evidence fields and the expired target
 attempt remain, Stage 1 stays held, and Story 4.14 remains `in-progress`.
 
+Later on 2026-12-12, zero-`node1`-contact disposable local Kubernetes `v1.36.7`
+lab qualifications ([summary](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/summary.md))
+ran on isolated internal no-egress Docker networks matching the observed `node1`
+stack (`v1.36.7`, `kube-proxy` `ipvs`, OpenEBS `4.6.0` + `linux-utils:4.6.0`,
+Calico `v3.32.4` `Iptables`, CoreDNS `v1.14.2`, `hostNetwork`
+`nodelocaldns:1.26.4` at `169.254.25.10`, pinned `busybox:1.37.0-musl`). The
+labs caught and fixed two real Kubernetes `v1.36.7` defects before live use:
+`staging-owned-objects` now guards `globalDefault` with
+`(!has(object.globalDefault) || object.globalDefault == false)` for Go
+`omitempty` serialization, and `candidate_probe.py` accepts omitted `apiVersion`
+on Kubernetes `Endpoints`/`EndpointSlice` Pod `targetRef` while still rejecting
+mismatches and requiring exact `Event` `apiVersion`. All four pre-apply
+qualification receipts
+([storage](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/storage-compatibility-qualification.json),
+[priority](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/priority-production-qualification.json),
+[DNS](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-dns-qualification.json),
+[CNI](../../../../implementation-artifacts/evidence/epic-4/4-14/s414-disposable-lab-qualification-20261212/network-cni-qualification.json))
+passed with zero failures and are bound into
+[successor inputs](../../../../../eng/staging-foundation/inputs.post-428.candidate.json).
+Two unresolved evidence fields (`storage.encryptionEvidence`,
+`storage.custodyEvidence`) and the expired target attempt remain, Stage 1 stays
+held, and Story 4.14 remains `in-progress`.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.

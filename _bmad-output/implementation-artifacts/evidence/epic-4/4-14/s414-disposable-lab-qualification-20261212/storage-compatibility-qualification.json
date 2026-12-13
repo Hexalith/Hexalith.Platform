@@ -1,0 +1,411 @@
+{
+  "approvalGranted": false,
+  "clusterMutationsPerformed": false,
+  "compiledAdmissionPolicies": [
+    {
+      "name": "staging-owned-objects",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    },
+    {
+      "name": "staging-pod",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": [
+        {
+          "fieldRef": "spec.validations[1].expression",
+          "warning": "/v1, Kind=Pod: ERROR: <input>:1:270: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | .............................................................................................................................................................................................................................................................................^\nERROR: <input>:1:315: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | ..........................................................................................................................................................................................................................................................................................................................^\nERROR: <input>:1:378: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | .........................................................................................................................................................................................................................................................................................................................................................................................^\n"
+        }
+      ]
+    },
+    {
+      "name": "staging-pv",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    },
+    {
+      "name": "staging-pvc",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    }
+  ],
+  "controlPathVerification": {
+    "pvLocalPath": "/var/openebs/local/pvc-b2a48848-dbb9-4707-9b23-8e5e99d16e28",
+    "readyExit": 0,
+    "storageClass": "openebs-hostpath-retain"
+  },
+  "defectsCaughtAndFixedBeforeQualification": [
+    {
+      "component": "eng/staging-foundation/candidate.py",
+      "fix": "Guarded globalDefault check as (!has(object.globalDefault) || object.globalDefault == false), matching existing allowVolumeExpansion guard.",
+      "policy": "staging-owned-objects",
+      "symptom": "Stage 3 apply of PriorityClass/hexalith-staging failed on Kubernetes v1.36.7 CEL with 'no such key: globalDefault' because Go omitempty omits globalDefault: false from serialized CEL objects."
+    }
+  ],
+  "disposableLocalLabOnly": true,
+  "environment": {
+    "cleanupVerified": true,
+    "clusterMutationsPerformed": false,
+    "isolation": "docker internal network (Internal=true, zero egress), no published API port, single disposable kind node",
+    "kubeControllerManagerServiceAccountCredentials": true,
+    "kubeProxyMode": "ipvs",
+    "kubernetesVersion": "v1.36.7",
+    "liveClusterContacted": false,
+    "node1Contacted": false,
+    "openebsLocalPvProvisioner": {
+      "binderPrincipal": "system:serviceaccount:kube-system:persistent-volume-binder",
+      "defaultClusterStorageClass": "openebs-hostpath-retain",
+      "helperImage": "docker.io/openebs/linux-utils@sha256:a3043d266b1c06fb42377ced0c3fc190c66e1e83ae1efda7670ed73feb4ede14",
+      "image": "docker.io/openebs/provisioner-localpv@sha256:99f5116f5cb83fb9d046ef5ff5b8ea98da90e7da5250d7b101bd650662238a0a",
+      "namespace": "kube-system",
+      "productionBasePath": "/var/openebs/local",
+      "serviceAccountPrincipal": "system:serviceaccount:kube-system:localpv-provisioner",
+      "stagingBasePath": "/var/lib/hexalith-staging-localpv",
+      "stagingFilesystem": "xfs (LUKS2-backed synthetic loop device mounted with prjquota,nosuid,nodev)"
+    },
+    "pinnedComponentDigests": {
+      "busyboxProbe": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+      "coredns": "registry.k8s.io/coredns/coredns@sha256:e7e6440cfd1e919280958f5b5a6ab2b184d385bba774c12ad2a9e1e4183f90d9",
+      "kubeApiserver": "registry.k8s.io/kube-apiserver@sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+      "kubeControllerManager": "registry.k8s.io/kube-controller-manager@sha256:409b8bf1183ff6e8728faf3519c7d7e6932011c14d18e20bab50ca498281285d",
+      "kubeProxy": "registry.k8s.io/kube-proxy@sha256:b96a60ec0ba3e6b2526fb648d5dd4d51ca094b7a785f77b1e32f87938cbae234",
+      "kubeScheduler": "registry.k8s.io/kube-scheduler@sha256:6e673468ba00e468722553edea8982751939460da83fba9f926a593ec4b2924c"
+    }
+  },
+  "limitsAndNonClaims": [
+    "Pre-apply disposable local lab qualification only; does not contact node1, create live staging namespaces/classes, or establish live Story 4.14 acceptance.",
+    "Live host reboot/remount fencing (storage.encryptionEvidence) and off-host Scaleway recovery custody (storage.custodyEvidence) remain separately required.",
+    "Must be repeated against actual staging on node1 during Stage 6 foundation verification (including rancher.cattle.io Fail-policy webhook dry-runs on Stages 3 and 5).",
+    "Stage 1 remains HELD, approvalGranted remains false, liveAcceptance remains false, and Story 4.14 remains in-progress."
+  ],
+  "liveAcceptance": false,
+  "liveClusterContacted": false,
+  "negativeBypassMatrix": [
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pvc-in-app-namespace",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-app-pvc\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Application namespace cannot hold PVCs"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-omitted-storage-class-defaulted-to-production",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-omitted-sc\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Explicit staging StorageClass required; omitted/default/other classes denied"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-empty-storage-class",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-empty-sc\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Explicit staging StorageClass required; omitted/default/other classes denied"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-production-storage-class",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-prod-sc\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Explicit staging StorageClass required; omitted/default/other classes denied"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-static-selector",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-selector\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Static selectors and volume population/cloning sources are not authorized"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-datasource-clone",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-ds\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Static selectors and volume population/cloning sources are not authorized"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-datasourceref",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-dsref\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: Static selectors and volume population/cloning sources are not authorized"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-user-prebind-create",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"bad-prebind\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: User prebinding denied; only the qualified binding controller may set volumeName, and bound identity cannot change"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-non-binder-prebind-update",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumeclaims \"unbound-pvc\" is invalid: : ValidatingAdmissionPolicy 'staging-pvc' with binding 'staging-pvc' denied request: User prebinding denied; only the qualified binding controller may set volumeName, and bound identity cannot change"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-below-limitrange-min",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): error when creating \"STDIN\": persistentvolumeclaims \"bad-small\" is forbidden: minimum storage usage per PersistentVolumeClaim is 1Gi, but request is 512Mi"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pvc-above-limitrange-max",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): error when creating \"STDIN\": persistentvolumeclaims \"bad-huge\" is forbidden: maximum storage usage per PersistentVolumeClaim is 50Gi, but request is 60Gi"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pv-create-by-non-provisioner",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumes \"bad-pv-admin\" is invalid: : ValidatingAdmissionPolicy 'staging-pv' with binding 'staging-pv' denied request: Only qualified provisioning/binding controllers may create or update staging PVs"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:localpv-provisioner",
+      "case": "pv-create-outside-basepath",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumes \"bad-pv-path\" is invalid: : ValidatingAdmissionPolicy 'staging-pv' with binding 'staging-pv' denied request: Only retained local volumes beneath the qualified staging filesystem are allowed"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:localpv-provisioner",
+      "case": "pv-create-traversal-path",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The PersistentVolume \"bad-pv-dotdot\" is invalid: spec.local.path: Invalid value: \"/var/lib/hexalith-staging-localpv/../openebs/local/escape\": must not contain '..'"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:localpv-provisioner",
+      "case": "pv-create-delete-reclaim",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumes \"bad-pv-delete\" is invalid: : ValidatingAdmissionPolicy 'staging-pv' with binding 'staging-pv' denied request: Only retained local volumes beneath the qualified staging filesystem are allowed"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:localpv-provisioner",
+      "case": "pv-create-missing-claimref-uid",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumes \"bad-pv-nouid\" is invalid: : ValidatingAdmissionPolicy 'staging-pv' with binding 'staging-pv' denied request: Staging PV must be provisioned for an identified staging-data claim"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:persistent-volume-binder",
+      "case": "pv-update-mutate-claimref-uid",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The persistentvolumes \"pvc-e7300fb1-7087-45f8-808c-1eb4e32cfe60\" is invalid: : ValidatingAdmissionPolicy 'staging-pv' with binding 'staging-pv' denied request: Existing staging volume identity and claim ownership cannot be moved; controller binding metadata may be added"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:persistent-volume-binder",
+      "case": "pv-update-mutate-local-path",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The PersistentVolume \"pvc-e7300fb1-7087-45f8-808c-1eb4e32cfe60\" is invalid: spec.persistentvolumesource: Forbidden: spec.persistentvolumesource is immutable after creation\n@@ -19,7 +19,7 @@\n  \"PortworxVolume\": null,\n  \"ScaleIO\": null,\n  \"Local\": {\n-  \"Path\": \"/var/lib/hexalith-staging-localpv/pvc-e7300fb1-7087-45f8-808c-1eb4e32cfe60\",\n+  \"Path\": \"/var/lib/hexalith-staging-localpv/moved-path\",\n   \"FSType\": \"\"\n  },\n  \"StorageOS\": null,"
+    }
+  ],
+  "observerVerification": {
+    "appDataPodCreateAllowed": false,
+    "readbackChecks": {
+      "dataPvcs": true,
+      "namespaces": true,
+      "netpols": true,
+      "priorityClass": true,
+      "storageClass": true,
+      "vaps": true
+    },
+    "sarExitCode": 0,
+    "sarStderr": ""
+  },
+  "ownedObjectsProtectionMatrix": [
+    {
+      "asUser": "hexalith-staging-shared-20261212",
+      "case": "shared-create-non-staging-namespace",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The namespaces \"unrelated-ns\" is invalid: : ValidatingAdmissionPolicy 'staging-owned-objects' with binding 'staging-owned-objects' denied request: Shared create permission is confined to the exact staging resource identities"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "delete-staging-namespace-blocked",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The namespaces \"hexalith-staging\" is invalid: : ValidatingAdmissionPolicy 'staging-owned-objects' with binding 'staging-owned-objects' denied request: Foundation objects require reviewed forward convergence; deletion is blocked"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "weaken-psa-label-blocked",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The namespaces \"hexalith-staging\" is invalid: : ValidatingAdmissionPolicy 'staging-owned-objects' with binding 'staging-owned-objects' denied request: Staging namespace Pod Security and environment identity cannot be weakened"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "mutate-storageclass-config-blocked",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The storageclasses \"hexalith-staging\" is invalid: : ValidatingAdmissionPolicy 'staging-owned-objects' with binding 'staging-owned-objects' denied request: StorageClass BasePath/project-quota annotations must retain the exact qualified staging filesystem configuration"
+    },
+    {
+      "asUser": "hexalith-staging-app-20261212",
+      "case": "app-principal-remains-unbound",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): pods is forbidden: User \"hexalith-staging-app-20261212\" cannot list resource \"pods\" in API group \"\" in the namespace \"hexalith-staging\""
+    },
+    {
+      "asUser": "hexalith-staging-observer-20261212",
+      "case": "observer-cannot-read-secrets",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): secrets is forbidden: User \"hexalith-staging-observer-20261212\" cannot list resource \"secrets\" in API group \"\" in the namespace \"hexalith-staging-data\""
+    }
+  ],
+  "positiveStorageBinding": {
+    "controllerManagerAdmissionDenials": 0,
+    "dataWriteReadVerified": true,
+    "openebsXfsQuotaSuccessLogged": true,
+    "provisionerAdmissionDenials": 0,
+    "pvFinalizers": [
+      "kubernetes.io/pv-protection"
+    ],
+    "pvLocalPathUnderStagingBase": true,
+    "pvManagedFieldManagers": [
+      "kube-controller-manager",
+      "provisioner-localpv"
+    ],
+    "pvReclaimPolicy": "Retain",
+    "pvStorageClass": "hexalith-staging",
+    "pvcFinalizers": [
+      "kubernetes.io/pvc-protection"
+    ],
+    "pvcManagedFieldManagers": [
+      "kube-controller-manager",
+      "kube-scheduler",
+      "kubectl-create"
+    ],
+    "pvcPhase": "Bound",
+    "pvcUidMatchesPvClaimRefUid": true,
+    "xfsFindmnt": "xfs rw,nosuid,nodev,relatime,attr2,inode64,logbufs=8,logbsize=32k,prjquota"
+  },
+  "qualificationId": "s414-storage-compatibility-lab-20261212",
+  "qualifiedAtUtc": "2026-12-12T19:32:21Z",
+  "renderedManifestDigestsUsed": {
+    "00-access-cluster.yaml": {
+      "bytes": 5089,
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    "10-admission.yaml": {
+      "bytes": 15449,
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    "20-shared-infrastructure.yaml": {
+      "bytes": 3059,
+      "sha256": "8331675bed342f5fad6e9b7f90920cda5220a7822c9c5b53d09a1035e9d80048"
+    },
+    "25-access-namespaced.yaml": {
+      "bytes": 10450,
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    "30-environment-layer.yaml": {
+      "bytes": 11486,
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "Disposable local Kubernetes v1.36.7 + OpenEBS LocalPV 4.6.0 (helper linux-utils:4.6.0) runtime qualification of rendered candidate manifests (Stages 1-5), staging-pvc/staging-pv/staging-owned-objects CEL policies, annotation-based BasePath + XFSQuota (0%), WaitForFirstConsumer + Retain, genuine controller-only provision/bind, and 18 negative storage bypass denials.",
+  "sourceEvidence": {
+    "candidateProbe": {
+      "path": "eng/staging-foundation/candidate_probe.py",
+      "sha256": "6cdf25b4930246384091590f7607430a76afd059c1aa099ef432608d17cd04f6"
+    },
+    "candidateRenderer": {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    "isolatedStorageFenceRehearsal": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/isolated-storage-fence-20261208/summary.md",
+      "sha256": "e3bf3019208113a53bab24e53e431bce5a1d0659cbf8e7c11669a7fc1579e99a"
+    },
+    "readOnlyClusterInventory": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    },
+    "readOnlyStorageObservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/node1-read-only-storage-20261208t153146z/observation.json",
+      "sha256": "008631dd904103df239f86842bba609b36ccf88824a2d0566e634e6cf3bfbea5"
+    }
+  },
+  "sourceRevision": "bf8146280cb7f2e248f071814f04a7a3f8df632e",
+  "stage1Released": false,
+  "stageSequenceApplies": [
+    {
+      "applyExit": 0,
+      "applyStderr": "",
+      "dryRunExit": 0,
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "manifest": "00-access-cluster.yaml",
+      "stage": "1-access-bootstrap"
+    },
+    {
+      "applyExit": 0,
+      "applyStderr": "",
+      "dryRunExit": 0,
+      "identity": "hexalith-staging-shared-20261212",
+      "manifest": "10-admission.yaml",
+      "stage": "2-admission"
+    },
+    {
+      "applyExit": 0,
+      "applyStderr": "",
+      "dryRunExit": 0,
+      "identity": "hexalith-staging-shared-20261212",
+      "manifest": "20-shared-infrastructure.yaml",
+      "stage": "3-shared-infrastructure"
+    },
+    {
+      "applyExit": 0,
+      "applyStderr": "",
+      "dryRunExit": 0,
+      "identity": "hexalith-admin-jpiquot-20261206",
+      "manifest": "25-access-namespaced.yaml",
+      "stage": "4-namespace-access-bootstrap"
+    },
+    {
+      "applyExit": 0,
+      "applyStderr": "",
+      "dryRunExit": 0,
+      "identity": "hexalith-staging-env-20261212",
+      "manifest": "30-environment-layer.yaml",
+      "stage": "5-environment-layer"
+    }
+  ],
+  "story": "4.14"
+}

@@ -1,0 +1,282 @@
+{
+  "approvalGranted": false,
+  "clusterMutationsPerformed": false,
+  "defectsCaughtAndFixedBeforeQualification": [
+    {
+      "component": "eng/staging-foundation/candidate_probe.py",
+      "fix": "Accepted omitted/empty apiVersion on Endpoints/EndpointSlice Pod targetRef while still rejecting mismatched apiVersion and requiring exact Event apiVersion and creation-time Pod UIDs.",
+      "function": "endpoint_attribution / attributed_reference",
+      "symptom": "cleanup_proposal refused genuine Kubernetes v1.36.7 Endpoints and EndpointSlice objects because Kubernetes endpoint/endpointslice controllers omit apiVersion on Pod targetRef."
+    }
+  ],
+  "disposableLocalLabOnly": true,
+  "environment": {
+    "calicoImages": {
+      "cni": "docker.io/calico/cni@sha256:a7fb275dccb6638c6dc7c16466c808a2839434f29f7e86f999a5a715e6da4809",
+      "kubeControllers": "docker.io/calico/kube-controllers@sha256:6f95752c620858ae76c48f0a078788b7481fe3ab5a8be5140836621beb9d8b06",
+      "node": "docker.io/calico/node@sha256:3487797085dbb163652640249d5e9e8d1fe85f3d87e53e839586741684a21da0"
+    },
+    "cleanupVerified": true,
+    "clusterMutationsPerformed": false,
+    "cni": "Calico v3.32.4 (linuxDataplane: Iptables, bpfEnabled: false, nftablesMode: Disabled, ipipMode: Always, natOutgoing: true, pool: 10.233.64.0/18)",
+    "isolation": "docker internal network (Internal=true, zero egress), no published API port, single disposable kind node",
+    "kubeProxyMode": "ipvs",
+    "kubeletClusterDns": [
+      "169.254.25.10"
+    ],
+    "kubernetesVersion": "v1.36.7",
+    "liveClusterContacted": false,
+    "node1Contacted": false,
+    "nodeLocalDns": {
+      "args": [
+        "-localip",
+        "169.254.25.10",
+        "-conf",
+        "/etc/coredns/Corefile",
+        "-upstreamsvc",
+        "coredns",
+        "-metrics-listen-address",
+        "127.0.0.1:9353"
+      ],
+      "hostNetwork": true,
+      "image": "registry.k8s.io/dns/k8s-dns-node-cache@sha256:ab52729d7292fbdf764f21daa7b8ba89fd985ac43cec0a13d035a6942d4c1be8",
+      "localIp": "169.254.25.10",
+      "upstreamService": "kube-system/coredns (10.233.0.3, force_tcp)"
+    },
+    "pinnedComponentDigests": {
+      "busyboxProbe": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+      "coredns": "registry.k8s.io/coredns/coredns@sha256:e7e6440cfd1e919280958f5b5a6ab2b184d385bba774c12ad2a9e1e4183f90d9",
+      "kubeApiserver": "registry.k8s.io/kube-apiserver@sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+      "kubeControllerManager": "registry.k8s.io/kube-controller-manager@sha256:409b8bf1183ff6e8728faf3519c7d7e6932011c14d18e20bab50ca498281285d",
+      "kubeProxy": "registry.k8s.io/kube-proxy@sha256:b96a60ec0ba3e6b2526fb648d5dd4d51ca094b7a785f77b1e32f87938cbae234",
+      "kubeScheduler": "registry.k8s.io/kube-scheduler@sha256:6e673468ba00e468722553edea8982751939460da83fba9f926a593ec4b2924c"
+    }
+  },
+  "fivePhaseProbeRehearsal": {
+    "attemptId": "s414-lab-cni-20261212",
+    "cleanupControllerObjectsAttributed": 19,
+    "cleanupInventoryCount": 31,
+    "cleanupProposalPassed": true,
+    "evaluatorResult": {
+      "approvalGranted": false,
+      "attemptId": "s414-lab-cni-20261212",
+      "cleanupQualified": false,
+      "creationActionQualified": false,
+      "evidenceAuthenticated": false,
+      "executable": false,
+      "liveAcceptance": false,
+      "offlineConsistent": true,
+      "passed": false,
+      "reason": "Caller-supplied records are internally consistent only; authenticate no logs, qualify no live isolation/action/cleanup"
+    },
+    "namespace": "hexalith-cni-probe-s414-lab-cni-20261212",
+    "observerBoundaries": {
+      "observerDeleteDenied": true,
+      "observerExecDenied": true,
+      "observerReadAllowed": true
+    },
+    "phases": [
+      {
+        "bothPeersReadyAndLocallyListening": true,
+        "clientLog": "PROBE_ATTEMPT=s414-lab-cni-20261212\nPROBE_PHASE=baseline\nPROBE_allowed-server=connected\nPROBE_denied-server=connected\n",
+        "observedAt": "2026-12-12T19:03:53.542801+00:00",
+        "ordinal": 0,
+        "phase": "baseline",
+        "policyNamesAndDigests": [
+          {
+            "name": "client-egress",
+            "specSha256": "9051530bdea56ca856d37259ae39c3e0b2d2aa08f34537bb829b68515bc2c600",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "allowed-server-ingress",
+            "specSha256": "d992354a5d21beebd0e8de2c5df1c46a0c005fc4b75802a0687a2d56a74b3f07",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "denied-server-ingress",
+            "specSha256": "b88f97d720fb983f3508868102411d214c7510ac269816a8900fe153726bb168",
+            "uidStableAcrossPhases": true
+          }
+        ],
+        "results": {
+          "allowed-server": "connected",
+          "denied-server": "connected"
+        }
+      },
+      {
+        "bothPeersReadyAndLocallyListening": true,
+        "clientLog": "PROBE_ATTEMPT=s414-lab-cni-20261212\nPROBE_PHASE=ingress-deny\nPROBE_allowed-server=connected\nPROBE_denied-server=blocked\n",
+        "observedAt": "2026-12-12T19:04:21.543635+00:00",
+        "ordinal": 1,
+        "phase": "ingress-deny",
+        "policyNamesAndDigests": [
+          {
+            "name": "client-egress",
+            "specSha256": "9051530bdea56ca856d37259ae39c3e0b2d2aa08f34537bb829b68515bc2c600",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "allowed-server-ingress",
+            "specSha256": "d992354a5d21beebd0e8de2c5df1c46a0c005fc4b75802a0687a2d56a74b3f07",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "denied-server-ingress",
+            "specSha256": "d78bd30338950e181dea9586a04f31f332626537d51463cdca332d0dd70ce677",
+            "uidStableAcrossPhases": true
+          }
+        ],
+        "results": {
+          "allowed-server": "connected",
+          "denied-server": "blocked"
+        }
+      },
+      {
+        "bothPeersReadyAndLocallyListening": true,
+        "clientLog": "PROBE_ATTEMPT=s414-lab-cni-20261212\nPROBE_PHASE=ingress-restored\nPROBE_allowed-server=connected\nPROBE_denied-server=connected\n",
+        "observedAt": "2026-12-12T19:04:46.642900+00:00",
+        "ordinal": 2,
+        "phase": "ingress-restored",
+        "policyNamesAndDigests": [
+          {
+            "name": "client-egress",
+            "specSha256": "9051530bdea56ca856d37259ae39c3e0b2d2aa08f34537bb829b68515bc2c600",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "allowed-server-ingress",
+            "specSha256": "d992354a5d21beebd0e8de2c5df1c46a0c005fc4b75802a0687a2d56a74b3f07",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "denied-server-ingress",
+            "specSha256": "b88f97d720fb983f3508868102411d214c7510ac269816a8900fe153726bb168",
+            "uidStableAcrossPhases": true
+          }
+        ],
+        "results": {
+          "allowed-server": "connected",
+          "denied-server": "connected"
+        }
+      },
+      {
+        "bothPeersReadyAndLocallyListening": true,
+        "clientLog": "PROBE_ATTEMPT=s414-lab-cni-20261212\nPROBE_PHASE=egress-deny\nPROBE_allowed-server=connected\nPROBE_denied-server=blocked\n",
+        "observedAt": "2026-12-12T19:05:14.977783+00:00",
+        "ordinal": 3,
+        "phase": "egress-deny",
+        "policyNamesAndDigests": [
+          {
+            "name": "client-egress",
+            "specSha256": "1f4bc4a0270e0b0dbca131c3cda6571a21f53e113c9fde461019cde5e13966e5",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "allowed-server-ingress",
+            "specSha256": "d992354a5d21beebd0e8de2c5df1c46a0c005fc4b75802a0687a2d56a74b3f07",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "denied-server-ingress",
+            "specSha256": "b88f97d720fb983f3508868102411d214c7510ac269816a8900fe153726bb168",
+            "uidStableAcrossPhases": true
+          }
+        ],
+        "results": {
+          "allowed-server": "connected",
+          "denied-server": "blocked"
+        }
+      },
+      {
+        "bothPeersReadyAndLocallyListening": true,
+        "clientLog": "PROBE_ATTEMPT=s414-lab-cni-20261212\nPROBE_PHASE=final-restored\nPROBE_allowed-server=connected\nPROBE_denied-server=connected\n",
+        "observedAt": "2026-12-12T19:05:41.445354+00:00",
+        "ordinal": 4,
+        "phase": "final-restored",
+        "policyNamesAndDigests": [
+          {
+            "name": "client-egress",
+            "specSha256": "9051530bdea56ca856d37259ae39c3e0b2d2aa08f34537bb829b68515bc2c600",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "allowed-server-ingress",
+            "specSha256": "d992354a5d21beebd0e8de2c5df1c46a0c005fc4b75802a0687a2d56a74b3f07",
+            "uidStableAcrossPhases": true
+          },
+          {
+            "name": "denied-server-ingress",
+            "specSha256": "b88f97d720fb983f3508868102411d214c7510ac269816a8900fe153726bb168",
+            "uidStableAcrossPhases": true
+          }
+        ],
+        "results": {
+          "allowed-server": "connected",
+          "denied-server": "connected"
+        }
+      }
+    ]
+  },
+  "limitsAndNonClaims": [
+    "Pre-apply disposable local lab rehearsal on matching Kubernetes v1.36.7 + Calico v3.32.4 (Iptables) + kube-proxy ipvs + nodelocaldns 1.26.4 stack; does not prove live node1 enforcement or authenticate live probe observations.",
+    "candidate_probe.evaluate retains passed=false, evidenceAuthenticated=false, approvalGranted=false, liveAcceptance=false, cleanupQualified=false, and executable=false offline as designed.",
+    "Stage 6 live foundation verification on node1 must still verify cluster image pull/mirror, host clock synchronization, non-root scratch, deadlines, and independent observer readback on live staging.",
+    "Stage 1 remains HELD, approvalGranted remains false, liveAcceptance remains false, and Story 4.14 remains in-progress."
+  ],
+  "liveAcceptance": false,
+  "liveClusterContacted": false,
+  "qualificationId": "s414-network-cni-lab-20261212",
+  "qualifiedAtUtc": "2026-12-12T19:32:21Z",
+  "renderedManifestDigestsUsed": {
+    "00-access-cluster.yaml": {
+      "bytes": 5089,
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    "10-admission.yaml": {
+      "bytes": 15449,
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    "20-shared-infrastructure.yaml": {
+      "bytes": 3059,
+      "sha256": "8331675bed342f5fad6e9b7f90920cda5220a7822c9c5b53d09a1035e9d80048"
+    },
+    "25-access-namespaced.yaml": {
+      "bytes": 10450,
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    "30-environment-layer.yaml": {
+      "bytes": 11486,
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "Disposable local Kubernetes v1.36.7 + Calico v3.32.4 (Iptables) + kube-proxy ipvs + nodelocaldns 1.26.4 five-phase CNI probe rehearsal (candidate_probe.py) with pinned busybox:1.37.0-musl digest, healthy unchanged peers, positive controls before/between/after independent ingress and egress denials, read-only observer readbacks, cleanup_proposal attribution on all 31 live objects, and staging service-flow isolation checks.",
+  "serviceFlowQualification": {
+    "rogueAppToTimesheetsRedis6379Blocked": true,
+    "timesheetsToCatalogRedis6379Blocked": true,
+    "timesheetsToTimesheetsRedis6379Allowed": true,
+    "timesheetsToTimesheetsRedis6380Blocked": true
+  },
+  "sourceEvidence": {
+    "candidateProbe": {
+      "path": "eng/staging-foundation/candidate_probe.py",
+      "sha256": "6cdf25b4930246384091590f7607430a76afd059c1aa099ef432608d17cd04f6"
+    },
+    "candidateRenderer": {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    "probeImageQualification": {
+      "path": "_bmad-output/implementation-artifacts/evidence/timesheets-6-8/staging-foundation-sole-operator-decisions-20261202/probe-image-qualification.json",
+      "sha256": "f7ba45115afb322e5782e6fc4017f92e84d7958781625c9d02285e270a7aa1d5"
+    },
+    "readOnlyClusterInventory": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    }
+  },
+  "sourceRevision": "bf8146280cb7f2e248f071814f04a7a3f8df632e",
+  "stage1Released": false,
+  "story": "4.14"
+}

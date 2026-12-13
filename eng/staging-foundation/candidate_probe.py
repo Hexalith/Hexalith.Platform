@@ -285,14 +285,18 @@ def service_matches(obj, expected):
     return not port.keys() - {"port", "targetPort", "protocol", "name", "appProtocol"} and not port.get("name") and not port.get("appProtocol") and {"port": port.get("port"), "targetPort": port.get("targetPort", port.get("port")), "protocol": port.get("protocol", "TCP")} == expected["spec"]["ports"][0]
 
 
-def attributed_reference(reference, known, namespace, namespace_uid):
+def attributed_reference(reference, known, namespace, namespace_uid, require_api_version=True):
     """Match a concrete object reference to the exact observed inventory UID."""
     if not isinstance(reference, dict) or not isinstance(reference.get("kind"), str) or not isinstance(reference.get("name"), str) or reference["kind"] == "Event":
         return False
     if reference.get("kind") == "Namespace":
         return reference.get("name") == namespace and reference.get("uid") == namespace_uid and reference.get("apiVersion") == "v1" and reference.get("namespace", "") in ("", namespace)
     obj = known.get((reference["kind"], reference["name"]))
-    return obj is not None and reference.get("uid") == obj["metadata"]["uid"] and reference.get("namespace") == namespace and reference.get("apiVersion") == obj["apiVersion"]
+    if obj is None:
+        return False
+    api_version = reference.get("apiVersion")
+    api_version_ok = api_version == obj["apiVersion"] if require_api_version else api_version in (None, "", obj["apiVersion"])
+    return reference.get("uid") == obj["metadata"]["uid"] and reference.get("namespace") == namespace and api_version_ok
 
 
 def endpoint_attribution(obj, known, namespace):
@@ -311,7 +315,8 @@ def endpoint_attribution(obj, known, namespace):
         return False
 
     def target(reference):
-        return attributed_reference(reference, known, namespace, "") and reference["kind"] == "Pod" and reference["name"] == name
+        # Kubernetes endpoint/endpointslice controllers omit apiVersion on Pod targetRef.
+        return attributed_reference(reference, known, namespace, "", require_api_version=False) and reference["kind"] == "Pod" and reference["name"] == name
 
     def addresses(values):
         if not isinstance(values, list):

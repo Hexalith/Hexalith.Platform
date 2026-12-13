@@ -1,0 +1,203 @@
+{
+  "afterAllowQualifiedDns": {
+    "app": {
+      "directCoreDnsPodConnectExit": 1,
+      "directCoreDnsSvc03ConnectExit": 1,
+      "directKubeDnsSvc10ConnectExit": 1,
+      "nodeLocalHealth9254ConnectExit": 1,
+      "tcpConnect53Exit": 0,
+      "tcpDnsHexPreview": "00 6a 12 34 85 00 00 01 00 01 00 00 00 00 0a 6b 75 62 65 72 6e 65 74 65 73 07 64 65 66 61 75 6c 74 03 73 76 63 07 63 6c 75 73 74 65 72 05 6c 6f 63 61 6c 00 00 01 00 01 0a 6b 75 62 65 72 6e 65 74 65 73 07 64 65 66 61 75 6c 74 03 73 76 63 07 63 6c 75 73 74 65 72 05 6c 6f 63 61 6c 00 00 01 00 01 00 00 00 1b 00 04 0a e9 00 01",
+      "tcpDnsQueryAnswered": true,
+      "udpNslookupExit": 0,
+      "udpOutput": "Server:\t\t169.254.25.10\nAddress:\t169.254.25.10:53\n\nName:\tkubernetes.default.svc.cluster.local\nAddress: 10.233.0.1",
+      "udpResolvedKubernetesSvc": true
+    },
+    "data": {
+      "directCoreDnsPodConnectExit": 1,
+      "directCoreDnsSvc03ConnectExit": 1,
+      "directKubeDnsSvc10ConnectExit": 1,
+      "nodeLocalHealth9254ConnectExit": 1,
+      "tcpConnect53Exit": 0,
+      "tcpDnsHexPreview": "00 6a 12 34 85 00 00 01 00 01 00 00 00 00 0a 6b 75 62 65 72 6e 65 74 65 73 07 64 65 66 61 75 6c 74 03 73 76 63 07 63 6c 75 73 74 65 72 05 6c 6f 63 61 6c 00 00 01 00 01 0a 6b 75 62 65 72 6e 65 74 65 73 07 64 65 66 61 75 6c 74 03 73 76 63 07 63 6c 75 73 74 65 72 05 6c 6f 63 61 6c 00 00 01 00 01 00 00 00 1b 00 04 0a e9 00 01",
+      "tcpDnsQueryAnswered": true,
+      "udpNslookupExit": 0,
+      "udpOutput": "Server:\t\t169.254.25.10\nAddress:\t169.254.25.10:53\n\nName:\tkubernetes.default.svc.cluster.local\nAddress: 10.233.0.1",
+      "udpResolvedKubernetesSvc": true
+    },
+    "stagingServiceResolveExit": 0,
+    "stagingServiceResolveOutput": "Server:\t\t169.254.25.10\nAddress:\t169.254.25.10:53\n\n\nName:\ttimesheets-readmodels-redis.hexalith-staging-data.svc.cluster.local\nAddress: 10.233.14.18"
+  },
+  "approvalGranted": false,
+  "clusterMutationsPerformed": false,
+  "datapathVerification": {
+    "caliInputPrecedesNodeLocalInput": true,
+    "filterInputChainHead": [
+      "-A INPUT -m comment --comment \"cali:Cz_u1IQiXIMmKD4c\" -j cali-INPUT",
+      "-A INPUT -m comment --comment \"kubernetes ipvs access filter\" -j KUBE-IPVS-FILTER",
+      "-A INPUT -m comment --comment \"kube-proxy firewall rules\" -j KUBE-PROXY-FIREWALL",
+      "-A INPUT -m comment --comment \"kubernetes health check rules\" -j KUBE-NODE-PORT",
+      "-A INPUT -j KUBE-FIREWALL"
+    ],
+    "iptablesLegacyHasCalico": false,
+    "iptablesLegacyHasNodeLocal": false,
+    "iptablesNftHasCalico": true,
+    "iptablesNftHasNodeLocal": false,
+    "kubeProxyModeIpvsInLog": true,
+    "nodelocalIptablesFilterRules": [],
+    "nodelocalIptablesRawRules": [],
+    "withPodsInputChain": [
+      "-A INPUT -m comment --comment \"cali:Cz_u1IQiXIMmKD4c\" -j cali-INPUT",
+      "-A INPUT -d 169.254.25.10/32 -p udp -m udp --dport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A INPUT -d 169.254.25.10/32 -p tcp -m tcp --dport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A INPUT -m comment --comment \"kubernetes ipvs access filter\" -j KUBE-IPVS-FILTER",
+      "-A INPUT -m comment --comment \"kube-proxy firewall rules\" -j KUBE-PROXY-FIREWALL",
+      "-A INPUT -m comment --comment \"kubernetes health check rules\" -j KUBE-NODE-PORT",
+      "-A INPUT -j KUBE-FIREWALL"
+    ],
+    "withPodsNodelocalFilterRules": [
+      "-A INPUT -d 169.254.25.10/32 -p udp -m udp --dport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A INPUT -d 169.254.25.10/32 -p tcp -m tcp --dport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A OUTPUT -s 169.254.25.10/32 -p udp -m udp --sport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A OUTPUT -s 169.254.25.10/32 -p tcp -m tcp --sport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT"
+    ],
+    "withPodsNodelocalRawRules": [
+      "-A PREROUTING -d 169.254.25.10/32 -p udp -m udp --dport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A PREROUTING -d 169.254.25.10/32 -p tcp -m tcp --dport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -s 169.254.25.10/32 -p tcp -m tcp --sport 8080 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -d 169.254.25.10/32 -p tcp -m tcp --dport 8080 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -d 169.254.25.10/32 -p udp -m udp --dport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -d 169.254.25.10/32 -p tcp -m tcp --dport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -s 169.254.25.10/32 -p udp -m udp --sport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK",
+      "-A OUTPUT -s 169.254.25.10/32 -p tcp -m tcp --sport 53 -m comment --comment \"NodeLocal DNS Cache: skip conntrack\" -j NOTRACK"
+    ],
+    "withPodsOutputChain": [
+      "-A OUTPUT -m comment --comment \"cali:tVnHkvAo15HuiPy0\" -j cali-OUTPUT",
+      "-A OUTPUT -s 169.254.25.10/32 -p udp -m udp --sport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A OUTPUT -s 169.254.25.10/32 -p tcp -m tcp --sport 53 -m comment --comment \"NodeLocal DNS Cache: allow DNS traffic\" -j ACCEPT",
+      "-A OUTPUT -m comment --comment \"kubernetes ipvs access filter\" -j KUBE-IPVS-OUT-FILTER",
+      "-A OUTPUT -j KUBE-FIREWALL"
+    ]
+  },
+  "defaultDenyOnlyBeforeAllow": {
+    "app": {
+      "directCoreDnsPodConnectExit": 1,
+      "directCoreDnsSvc03ConnectExit": 1,
+      "directKubeDnsSvc10ConnectExit": 1,
+      "nodeLocalHealth9254ConnectExit": 1,
+      "tcpConnect53Exit": 1,
+      "tcpDnsHexPreview": "",
+      "tcpDnsQueryAnswered": false,
+      "udpNslookupExit": 137,
+      "udpOutput": "",
+      "udpResolvedKubernetesSvc": false
+    },
+    "data": {
+      "directCoreDnsPodConnectExit": 1,
+      "directCoreDnsSvc03ConnectExit": 1,
+      "directKubeDnsSvc10ConnectExit": 1,
+      "nodeLocalHealth9254ConnectExit": 1,
+      "tcpConnect53Exit": 1,
+      "tcpDnsHexPreview": "",
+      "tcpDnsQueryAnswered": false,
+      "udpNslookupExit": 137,
+      "udpOutput": "",
+      "udpResolvedKubernetesSvc": false
+    }
+  },
+  "disposableLocalLabOnly": true,
+  "environment": {
+    "calicoImages": {
+      "cni": "docker.io/calico/cni@sha256:a7fb275dccb6638c6dc7c16466c808a2839434f29f7e86f999a5a715e6da4809",
+      "kubeControllers": "docker.io/calico/kube-controllers@sha256:6f95752c620858ae76c48f0a078788b7481fe3ab5a8be5140836621beb9d8b06",
+      "node": "docker.io/calico/node@sha256:3487797085dbb163652640249d5e9e8d1fe85f3d87e53e839586741684a21da0"
+    },
+    "cleanupVerified": true,
+    "clusterMutationsPerformed": false,
+    "cni": "Calico v3.32.4 (linuxDataplane: Iptables, bpfEnabled: false, nftablesMode: Disabled, ipipMode: Always, natOutgoing: true, pool: 10.233.64.0/18)",
+    "isolation": "docker internal network (Internal=true, zero egress), no published API port, single disposable kind node",
+    "kubeProxyMode": "ipvs",
+    "kubeletClusterDns": [
+      "169.254.25.10"
+    ],
+    "kubernetesVersion": "v1.36.7",
+    "liveClusterContacted": false,
+    "node1Contacted": false,
+    "nodeLocalDns": {
+      "args": [
+        "-localip",
+        "169.254.25.10",
+        "-conf",
+        "/etc/coredns/Corefile",
+        "-upstreamsvc",
+        "coredns",
+        "-metrics-listen-address",
+        "127.0.0.1:9353"
+      ],
+      "hostNetwork": true,
+      "image": "registry.k8s.io/dns/k8s-dns-node-cache@sha256:ab52729d7292fbdf764f21daa7b8ba89fd985ac43cec0a13d035a6942d4c1be8",
+      "localIp": "169.254.25.10",
+      "upstreamService": "kube-system/coredns (10.233.0.3, force_tcp)"
+    },
+    "pinnedComponentDigests": {
+      "busyboxProbe": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+      "coredns": "registry.k8s.io/coredns/coredns@sha256:e7e6440cfd1e919280958f5b5a6ab2b184d385bba774c12ad2a9e1e4183f90d9",
+      "kubeApiserver": "registry.k8s.io/kube-apiserver@sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+      "kubeControllerManager": "registry.k8s.io/kube-controller-manager@sha256:409b8bf1183ff6e8728faf3519c7d7e6932011c14d18e20bab50ca498281285d",
+      "kubeProxy": "registry.k8s.io/kube-proxy@sha256:b96a60ec0ba3e6b2526fb648d5dd4d51ca094b7a785f77b1e32f87938cbae234",
+      "kubeScheduler": "registry.k8s.io/kube-scheduler@sha256:6e673468ba00e468722553edea8982751939460da83fba9f926a593ec4b2924c"
+    }
+  },
+  "limitsAndNonClaims": [
+    "Pre-apply disposable local lab qualification matching node1's Kubernetes v1.36.7 + Calico v3.32.4 (Iptables) + kube-proxy ipvs + hostNetwork nodelocaldns 1.26.4 datapath; does not touch node1 or prove live staging enforcement.",
+    "Empirical iptables inspection confirmed nodelocaldns installs 8 raw NOTRACK rules and 4 filter ACCEPT rules for 169.254.25.10:53, while Calico Felix maintains '-A INPUT -j cali-INPUT' at position 1 ahead of nodelocaldns INPUT ACCEPT rules, preventing any default-deny bypass while permitting UDP and TCP 53 replies after allow-qualified-dns.",
+    "Confirm '-A INPUT -j cali-INPUT' precedence over nodelocaldns rules and repeat UDP/TCP 53 positive/negative checks on node1 during Stage 6 foundation verification.",
+    "Stage 1 remains HELD, approvalGranted remains false, liveAcceptance remains false, and Story 4.14 remains in-progress."
+  ],
+  "liveAcceptance": false,
+  "liveClusterContacted": false,
+  "nodelocaldnsDefaultDenyBypassDetected": false,
+  "podResolvConf": "search hexalith-staging.svc.cluster.local svc.cluster.local cluster.local\nnameserver 169.254.25.10\noptions ndots:5",
+  "qualificationId": "s414-network-dns-lab-20261212",
+  "qualifiedAtUtc": "2026-12-12T19:32:21Z",
+  "renderedManifestDigestsUsed": {
+    "00-access-cluster.yaml": {
+      "bytes": 5089,
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    "10-admission.yaml": {
+      "bytes": 15449,
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    "20-shared-infrastructure.yaml": {
+      "bytes": 3059,
+      "sha256": "8331675bed342f5fad6e9b7f90920cda5220a7822c9c5b53d09a1035e9d80048"
+    },
+    "25-access-namespaced.yaml": {
+      "bytes": 10450,
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    "30-environment-layer.yaml": {
+      "bytes": 11486,
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "Disposable local Kubernetes v1.36.7 + Calico v3.32.4 (Iptables) + kube-proxy ipvs + hostNetwork nodelocaldns:1.26.4 empirical qualification of UDP 53 and TCP 53 resolution to 169.254.25.10/32 before and after allow-qualified-dns, confirming zero default-deny bypass, blocked port 9254 health endpoint, and blocked direct CoreDNS bypass.",
+  "sourceEvidence": {
+    "candidateProbe": {
+      "path": "eng/staging-foundation/candidate_probe.py",
+      "sha256": "6cdf25b4930246384091590f7607430a76afd059c1aa099ef432608d17cd04f6"
+    },
+    "candidateRenderer": {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    "readOnlyClusterInventory": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    }
+  },
+  "sourceRevision": "bf8146280cb7f2e248f071814f04a7a3f8df632e",
+  "stage1Released": false,
+  "story": "4.14"
+}

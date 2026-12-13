@@ -1,0 +1,283 @@
+{
+  "approvalGranted": false,
+  "clusterMutationsPerformed": false,
+  "compiledAdmissionPolicies": [
+    {
+      "name": "staging-owned-objects",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    },
+    {
+      "name": "staging-pod",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": [
+        {
+          "fieldRef": "spec.validations[1].expression",
+          "warning": "/v1, Kind=Pod: ERROR: <input>:1:270: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | .............................................................................................................................................................................................................................................................................^\nERROR: <input>:1:315: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | ..........................................................................................................................................................................................................................................................................................................................^\nERROR: <input>:1:378: undefined field 'sizeLimit'\n | !has(object.spec.volumes) || object.spec.volumes.all(v, (has(v.configMap) || has(v.secret) || has(v.projected) || has(v.downwardAPI) || has(v.persistentVolumeClaim) || has(v.emptyDir)) && (!has(v.emptyDir) || ((!has(v.emptyDir.medium) || v.emptyDir.medium == '') && has(v.emptyDir.sizeLimit) && quantity(v.emptyDir.sizeLimit).compareTo(quantity('0')) > 0 && quantity(v.emptyDir.sizeLimit).compareTo(quantity('256Mi')) <= 0)))\n | .........................................................................................................................................................................................................................................................................................................................................................................................^\n"
+        }
+      ]
+    },
+    {
+      "name": "staging-pv",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    },
+    {
+      "name": "staging-pvc",
+      "observedGeneration": 1,
+      "typeCheckingWarnings": []
+    }
+  ],
+  "disposableLocalLabOnly": true,
+  "environment": {
+    "cleanupVerified": true,
+    "clusterMutationsPerformed": false,
+    "isolation": "docker internal network (Internal=true, zero egress), no published API port, single disposable kind node",
+    "kubeProxyMode": "ipvs",
+    "kubernetesVersion": "v1.36.7",
+    "liveClusterContacted": false,
+    "mutatingWebhookSimulator": "In-cluster TLS MutatingWebhookConfiguration on CREATE pods in staging namespaces (simulating dapr-sidecar-injector ordering before ValidatingAdmissionPolicy).",
+    "node1Contacted": false,
+    "pinnedComponentDigests": {
+      "busyboxProbe": "docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
+      "coredns": "registry.k8s.io/coredns/coredns@sha256:e7e6440cfd1e919280958f5b5a6ab2b184d385bba774c12ad2a9e1e4183f90d9",
+      "kubeApiserver": "registry.k8s.io/kube-apiserver@sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+      "kubeControllerManager": "registry.k8s.io/kube-controller-manager@sha256:409b8bf1183ff6e8728faf3519c7d7e6932011c14d18e20bab50ca498281285d",
+      "kubeProxy": "registry.k8s.io/kube-proxy@sha256:b96a60ec0ba3e6b2526fb648d5dd4d51ca094b7a785f77b1e32f87938cbae234",
+      "kubeScheduler": "registry.k8s.io/kube-scheduler@sha256:6e673468ba00e468722553edea8982751939460da83fba9f926a593ec4b2924c"
+    },
+    "priorityClassesPresentInLab": [
+      {
+        "globalDefault": false,
+        "name": "hexalith-staging",
+        "preemptionPolicy": "Never",
+        "value": -1000
+      },
+      {
+        "globalDefault": false,
+        "name": "hexalith-production",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "value": 1000
+      },
+      {
+        "globalDefault": false,
+        "name": "system-cluster-critical",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "value": 2000000000
+      },
+      {
+        "globalDefault": false,
+        "name": "system-node-critical",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "value": 2000001000
+      }
+    ]
+  },
+  "ephemeralContainerSubresourceCheck": {
+    "exitCode": 0,
+    "stderr": ""
+  },
+  "limitsAndNonClaims": [
+    "Pre-apply disposable local lab qualification paired with the Administrator's formal December 12 hexalith-production (1000) reservation; does not create hexalith-production or hexalith-staging on node1.",
+    "Kubernetes v1.36.7 ValidatingAdmissionPolicy static type-checking emits a non-blocking OpenAPI union-type warning for EmptyDirVolumeSource.sizeLimit (Quantity oneOf [string, number]); runtime CEL evaluation was empirically proven to admit <=256Mi disk emptyDir and deny omitted/zero/257Mi/Memory emptyDir.",
+    "Webhook ordering proved empirically that MutatingAdmissionWebhook runs before ValidatingAdmissionPolicy/staging-pod: any Dapr sidecar injection (Story 4.16/4.22) that injects an emptyDir volume into staging Pods must configure sizeLimit <= 256Mi (or avoid unbounded emptyDir), otherwise staging-pod fails closed and rejects the Pod.",
+    "Live rancher.cattle.io Fail-policy validating webhook compatibility on namespaces/resourcequotas/limitranges must still be verified via server dry-run on node1 during Stages 3 and 5.",
+    "Stage 1 remains HELD, approvalGranted remains false, liveAcceptance remains false, and Story 4.14 remains in-progress."
+  ],
+  "liveAcceptance": false,
+  "liveClusterContacted": false,
+  "mutatingWebhookOrderingCheck": {
+    "boundedContainerNames": [
+      "app",
+      "daprd-sim"
+    ],
+    "boundedInjectedEmptyDirAdmitted": true,
+    "boundedResolvedPreemptionPolicy": "Never",
+    "boundedResolvedPriority": -1000,
+    "unboundedInjectedEmptyDirDenied": true,
+    "unboundedStderr": "The pods \"wh-dapr-unbounded\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+  },
+  "negativePriorityAndVolumeMatrix": [
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-omitted-priority-no-default",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-no-prio\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-production-priority",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-prod-prio\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-system-cluster-critical",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-sys-cluster\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+    },
+    {
+      "asUser": "hexalith-staging-env-20261212",
+      "case": "pod-system-node-critical",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-sys-node\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-omitted-priority-with-global-default",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-global-def\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods"
+    },
+    {
+      "asUser": "system:serviceaccount:kube-system:replicaset-controller",
+      "case": "controller-created-pod-production-priority-denied",
+      "denied": true,
+      "podCount": 0,
+      "replicaSetConditions": [
+        {
+          "lastTransitionTime": "2026-12-12T19:29:59Z",
+          "message": "pods \"prio-bad-deploy-7cb7685878-qznpz\" is forbidden: ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Every staging Pod requires the staging priority and Never preemption, including controller-created Pods",
+          "reason": "FailedCreate",
+          "status": "True",
+          "type": "ReplicaFailure"
+        }
+      ]
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-unbounded-emptydir",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-ed-unbounded\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-zero-sizelimit-emptydir",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-ed-zero\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-oversized-emptydir-257Mi",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-ed-big\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-memory-emptydir",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-ed-mem\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-csi-inline-volume-cel-whitelist",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "The pods \"bad-csi\" is invalid: : ValidatingAdmissionPolicy 'staging-pod' with binding 'staging-pod' denied request: Only PVC, configuration and bounded disk emptyDir volumes are permitted; all direct external/inline or memory volumes denied"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-hostpath-volume-psa-defense-in-depth",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): error when creating \"STDIN\": pods \"bad-hostpath\" is forbidden: violates PodSecurity \"restricted:latest\": restricted volume types (volume \"hp\" uses restricted volume type \"hostPath\")"
+    },
+    {
+      "asUser": "hexalith-admin-jpiquot-20261206",
+      "case": "pod-restricted-psa-violation",
+      "denied": true,
+      "exitCode": 1,
+      "expectedSubstringMatched": true,
+      "stderr": "Error from server (Forbidden): error when creating \"STDIN\": pods \"bad-priv\" is forbidden: violates PodSecurity \"restricted:latest\": privileged (container \"app\" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container \"app\" must set securityContext.allowPrivilegeEscalation=false)"
+    }
+  ],
+  "positivePriorityAndControllerAdmission": {
+    "deploymentControllerRolloutExit": 0,
+    "deploymentPodPreemption": "Never",
+    "deploymentPodPriority": -1000,
+    "directPodAdmitted": true,
+    "directPodLimitRangeDefaultedResources": {
+      "limits": {
+        "cpu": "500m",
+        "ephemeral-storage": "256Mi",
+        "memory": "512Mi"
+      },
+      "requests": {
+        "cpu": "100m",
+        "ephemeral-storage": "64Mi",
+        "memory": "128Mi"
+      }
+    },
+    "directPodResolvedPreemptionPolicy": "Never",
+    "directPodResolvedPriority": -1000,
+    "statefulSetControllerRolloutExit": 0,
+    "statefulSetPodPreemption": "Never",
+    "statefulSetPodPriority": -1000
+  },
+  "qualificationId": "s414-priority-production-lab-20261212",
+  "qualifiedAtUtc": "2026-12-12T19:32:21Z",
+  "renderedManifestDigestsUsed": {
+    "00-access-cluster.yaml": {
+      "bytes": 5089,
+      "sha256": "df9c9d565820e2fd91ce5d3107697b1bf5a7031ac3ae0ff95b80f7939ad92fac"
+    },
+    "10-admission.yaml": {
+      "bytes": 15449,
+      "sha256": "e648c1516f44aa9b09120c35883c5c4755e74c8e8755c9365eed5e700e742b10"
+    },
+    "20-shared-infrastructure.yaml": {
+      "bytes": 3059,
+      "sha256": "8331675bed342f5fad6e9b7f90920cda5220a7822c9c5b53d09a1035e9d80048"
+    },
+    "25-access-namespaced.yaml": {
+      "bytes": 10450,
+      "sha256": "4e458cc9de78d8d8fff29177fc82489bbdbacb5e6f3e0a56bae4ba5f3574cd00"
+    },
+    "30-environment-layer.yaml": {
+      "bytes": 11486,
+      "sha256": "4211e8f1e93b8218d7afa1d418a4899387e71250b243fa6fde7be1b5b84b0d6c"
+    }
+  },
+  "schemaVersion": 1,
+  "scope": "Disposable local Kubernetes v1.36.7 runtime qualification of rendered staging-pod and staging-owned-objects CEL admission policies for staging priority (-1000, preemptionPolicy: Never) paired with the formal Administrator reservation of hexalith-production (1000), covering direct and controller-created Pods, globalDefault substitution denial, production/system priority denials, bounded emptyDir/inline-volume/PSA denials, ephemeral-container subresource updates, and CREATE-pod mutating-webhook ordering.",
+  "sourceEvidence": {
+    "candidateProbe": {
+      "path": "eng/staging-foundation/candidate_probe.py",
+      "sha256": "6cdf25b4930246384091590f7607430a76afd059c1aa099ef432608d17cd04f6"
+    },
+    "candidateRenderer": {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    "productionPriorityReservation": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-capacity-and-priority-decision-20261212/production-priority-reservation.json",
+      "sha256": "d6c6f989a7fbe2c298652bdb1813347bdabf12922a1c7f25bdbd05c94fd0cd75"
+    },
+    "readOnlyClusterInventory": {
+      "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-read-only-inventory-20261212t163825z/observation.json",
+      "sha256": "b85f731abd5c475eb0f2cc629dde7f038bee4c21f7129f26ff587bf231e5d561"
+    }
+  },
+  "sourceRevision": "bf8146280cb7f2e248f071814f04a7a3f8df632e",
+  "stage1Released": false,
+  "story": "4.14"
+}
