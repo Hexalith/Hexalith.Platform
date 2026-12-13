@@ -1107,19 +1107,30 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   status: done 2026-12-13
   resolution: Added deterministic offline unit and end-to-end tamper/precondition tests in `eng/test_works_verifier_inputs.py` (`test_qualified_works_runtime_manifest_runtime_source_and_symlinks_are_rechecked`, `test_create_qualified_runtime_manifest_refuses_symlinks_missing_entry_and_source_mismatch`, `test_create_proof_runtime_manifest_refuses_symlinked_targets_and_incomplete_consumer`, `test_proof_runtime_manifest_and_managed_runtime_inventory_are_rechecked`) and `eng/test_verify_works_host.py` (`test_run_verification_refuses_non_empty_artifacts_directory_without_overwriting_evidence`, `test_run_verification_records_consumer_and_host_pin_failures_in_the_ledger`, `test_run_verification_refuses_rows_with_absent_published_producer_or_consumer`, `test_run_verification_verifies_and_forwards_platform_source_binding`, `test_run_verification_prepare_only_exits_zero_without_running_live_lanes`, `test_run_verification_records_called_process_error_in_the_ledger`, `test_run_verification_end_to_end_real_require_unchanged_inputs_rejects_mid_run_tamper`).
 - Platform has no tests for the `CompositionDeclarationClosure` delegation (unverified medium).
+  status: superseded (2026-12-13)
+  resolution: `PlatformDeclarationSet` (`Load`, `Id`, `ValidateCompleteRunner`) delegation to `CompositionDeclarationClosure` is already covered across `PlatformCurrentPackageArtifactTests`, `PlatformMcpCliCatalogSelectionTests`, `PlatformAppModelReviewTests`, `PlatformCompleteEnvironmentTests`, `PlatformDaprBindingsTests`, and `PlatformAppModelTests`.
 - Only `memories` waits for `telemetryPostgres` (unverified).
+  status: superseded (2026-12-13)
+  resolution: By design: `PlatformAppModel` matches module ID `memories` (so all `memories` servers wait for `telemetryPostgres`, verified in `PlatformRetentionProfileTests`), only `memories` declares `telemetry-state`, and `PlatformRetentionProfile.Select` activates exclusively for `memories/functional-retention`.
 
 ## Deferred from: code review of spec-1-8 (2026-10-17)
 
 - Timeout report may have no resource names when no failure/progress document exists; unsafe names dropped from the list (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionEngine.ReportStartupTimeoutAsync` / `CompositionStartupFailure`).
 - Engine `startup-failure.json` read skips run-id/schema/text re-validation (unverified).
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionStartupFailure` / `CompositionEngine`).
 - Later `StartAsync` failure paths use `CleanupPreparedWorkspaceAsync` without preserving diagnostics (unverified medium).
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionEngine.CleanupPreparedWorkspaceAsync`).
 - Retained-log writer is never disposed, uncapped, opened before the deadline check (concurrent retention work).
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionDiagnosticMirror` / `CompositionEngine` `AppHostLogPath` mirror writer).
 - Cancelled-startup handler's `descriptorChildEntryAssemblyPath!` may be null (unverified).
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`ModuleCommandExecutionService` / `ModuleCommandApplication`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-provider-inventory-installation.md`
   summary: Preexisting authorized inventory HTTP receiver uses GetValue<string> on unvalidated JSON field types, yielding 500 for malformed authenticated requests. It is unchanged by this continuation; fix shape validation and HTTP regressions before enabling externally enrolled callers.
   evidence: Operational continuation review OB9. This source is unchanged from the previously reviewed registry/inventory installation.
+  status: superseded (2026-12-13)
+  resolution: Commit `9e863cf8` replaced every `GetValue<string>` call in `src/Hexalith.Platform.Secrets.Inventory/InventoryHttp.cs` with `QueryText(...)` using `JsonValue.TryGetValue(out string?)`, returning HTTP 503 on non-string JSON field types instead of HTTP 500.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-isolated-provider-inventory-installation.md`
   summary: Preexisting inventory/current-trust reads hardcode a 30-second server budget rather than shorter configured timeout. Existing custody adapter still bounds/releases no material after its deadline; enforce shorter source cancellation before enabling a shorter-budget authority.
@@ -1161,6 +1172,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Verify the unique access-credential service set and bind it to selected readiness observations.
   evidence: R5-B8, unverified medium: ReadAccessSecretsAsync accepts six values without a unique service-set check. Settle reachability by substituting the private file before capture and demonstrating an actual handed-off credential escapes suppression; the native child starts only afterward. Concurrent selected-report work.
+  triage: skipped 2026-12-13 (blocked). Owned by external `Hexalith.Builds` repository (`SelectedNativeTestReport.ReadAccessSecretsAsync` / `NativeTestExecutor`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Refuse unsupported retention host operating systems before resource creation.
