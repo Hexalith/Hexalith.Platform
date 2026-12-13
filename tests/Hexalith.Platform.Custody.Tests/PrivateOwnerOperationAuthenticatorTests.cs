@@ -489,4 +489,91 @@ public sealed class PrivateOwnerOperationAuthenticatorTests
         keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
     }
 
+    /// <summary>A second grant read returning a different still-valid grant withholds issue and authorize before the final profile read; the same setup first issues successfully as a baseline.</summary>
+    [Theory]
+    [InlineData("authority-reference", false)]
+    [InlineData("authority-reference", true)]
+    [InlineData("binding-revision", false)]
+    [InlineData("binding-revision", true)]
+    [InlineData("not-before", false)]
+    [InlineData("not-before", true)]
+    [InlineData("valid-until", false)]
+    [InlineData("valid-until", true)]
+    public async Task DifferentStillValidGrantAtFinalReadCannotReleaseCredential(string vector, bool authorize)
+    {
+        var clock = new CustodyFixtureClock(); var keys = new CustodyFixtureKeyProvider(clock);
+        var profile = new CustodyFixtureProfileProvider(clock).Profile!;
+        var profiles = Substitute.For<IPlatformSigningProfileProvider>(); int profileReads = 0;
+        profiles.GetCurrent().Returns(_ => { Interlocked.Increment(ref profileReads); return profile; });
+        var initial = Grant(clock);
+        var replacement = vector switch
+        {
+            "authority-reference" => initial with { AuthorityReference = "independent-enrollment/acl-v2" },
+            "binding-revision" => initial with { BindingRevision = initial.BindingRevision + 1 },
+            "not-before" => initial with { NotBefore = initial.NotBefore.AddMinutes(1) },
+            "valid-until" => initial with { ValidUntil = initial.ValidUntil.AddMinutes(1) },
+            _ => throw new ArgumentOutOfRangeException(nameof(vector), vector, null),
+        };
+        replacement.ShouldNotBe(initial);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>();
+        int phase = 0; int grantReads = 0;
+        grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>())
+            .Returns(_ => phase switch
+            {
+                0 => initial,
+                1 => Interlocked.Increment(ref grantReads) == 1 ? initial : replacement,
+                _ => replacement,
+            });
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        phase = 1; int keyCalls = keys.Calls; profileReads = 0;
+        if (authorize) { (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeFalse(); }
+        else { (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldBeNull(); }
+        grantReads.ShouldBe(2); profileReads.ShouldBe(1); keys.Calls.ShouldBe(keyCalls + 2);
+        clock.Now.ShouldBeLessThan(credential.ExclusiveExpiry);
+        phase = 2;
+        (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>A freshly constructed value-equal grant on the second read (including offset-equivalent instant bounds) still issues and authorizes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ValueEqualFreshGrantAtFinalReadStillIssuesAndAuthorizes(bool offsetEquivalent)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var returned = new List<PrivateOwnerOperationGrant>();
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>();
+        grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            var freshScope = Scope();
+            DateTimeOffset notBefore = offsetEquivalent && returned.Count % 2 == 1 ? clock.Now.AddDays(-1).ToOffset(TimeSpan.FromHours(2)) : clock.Now.AddDays(-1);
+            DateTimeOffset validUntil = offsetEquivalent && returned.Count % 2 == 1 ? clock.Now.AddDays(1).ToOffset(TimeSpan.FromHours(-3)) : clock.Now.AddDays(1);
+            var fresh = new PrivateOwnerOperationGrant("machine-issuer", "dedicated-machine", "private-verifier", "private-owner", freshScope,
+                "independent-enrollment/acl", 4, true, notBefore, validUntil);
+            returned.Add(fresh);
+            return fresh;
+        });
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        returned.Count.ShouldBe(4);
+        ReferenceEquals(returned[0], returned[1]).ShouldBeFalse();
+        ReferenceEquals(returned[0].Scope, returned[1].Scope).ShouldBeFalse();
+        returned[1].ShouldBe(returned[0]);
+        ReferenceEquals(returned[2], returned[3]).ShouldBeFalse();
+        ReferenceEquals(returned[2].Scope, returned[3].Scope).ShouldBeFalse();
+        returned[3].ShouldBe(returned[2]);
+        if (offsetEquivalent)
+        {
+            returned[1].NotBefore.Offset.ShouldBe(TimeSpan.FromHours(2));
+            returned[1].ValidUntil.Offset.ShouldBe(TimeSpan.FromHours(-3));
+            returned[3].NotBefore.Offset.ShouldBe(TimeSpan.FromHours(2));
+            returned[3].ValidUntil.Offset.ShouldBe(TimeSpan.FromHours(-3));
+        }
+        keys.Calls.ShouldBe(4);
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
 }

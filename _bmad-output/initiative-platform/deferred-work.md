@@ -541,6 +541,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Refuse a private-owner credential when the second grant read returns a different still-valid grant.
   evidence: VG04, pre-verified. The withdrawal test returns null on the second read, so deleting the grant inequality stays green. Separate authenticator work.
+  status: done 2026-12-13
+  resolution: PrivateOwnerOperationAuthenticator already refuses a changed still-valid grant at the final read via value equality on PrivateOwnerOperationGrant (sealed record), so the gap was test-only; PrivateOwnerOperationAuthenticatorTests gains DifferentStillValidGrantAtFinalReadCannotReleaseCredential (authority-reference, binding-revision, not-before, and valid-until changes across both IssueAsync and AuthorizeAsync, stopping before the final profile read while proving each replacement grant is independently valid) and ValueEqualFreshGrantAtFinalReadStillIssuesAndAuthorizes (distinct fresh grant and scope references in exact UTC and offset-equivalent bounds), with removing currentGrant != grant failing all 8 replacement-grant cases (mutation-checked) and Hexalith.Platform.Custody.Tests passing 892/892 (96/96 in class).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Stop a security spool from observing after its qualification ValidUntil.
