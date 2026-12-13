@@ -535,6 +535,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Refuse a private-owner credential when the signing profile is missing or expired.
   evidence: VG03, pre-verified. Removing both IsValid checks leaves the authenticator tests green because they use a valid fixture profile. Separate authenticator work.
+  status: done 2026-12-12
+  resolution: PrivateOwnerOperationAuthenticator already refuses a missing or invalid signing profile, and the gap was test-only, so PrivateOwnerOperationAuthenticatorTests gains InvalidInitialProfileRefusesBeforeGrantAndKey (missing, expired, not-yet-valid profile refuse issue and authorize with no grant read or key call), ProfileInvalidAtFinalReadCannotReleaseCredential (profile expiring or disappearing at the final read withholds the credential after key resolution) and ProfileValidityEdgesStillIssueAndAuthorize; removing either IsValid check now fails tests (mutation-checked), with Hexalith.Platform.Custody.Tests passing 882/882.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Refuse a private-owner credential when the second grant read returns a different still-valid grant.

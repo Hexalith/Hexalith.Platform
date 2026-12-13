@@ -428,4 +428,65 @@ public sealed class PrivateOwnerOperationAuthenticatorTests
         credential.Tag.ShouldBe(Convert.ToHexStringLower(expected));
     }
 
+    /// <summary>A missing, expired or not-yet-valid signing profile at the initial read refuses issue and authorize before any grant read or key resolution.</summary>
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("expired")]
+    [InlineData("not-yet-valid")]
+    public async Task InvalidInitialProfileRefusesBeforeGrantAndKey(string vector)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        var valid = profiles.Profile!;
+        profiles.Profile = vector switch { "missing" => null, "expired" => valid with { ValidUntil = clock.Now }, _ => valid with { NotBefore = clock.Now.AddTicks(1) } };
+        int keyCalls = keys.Calls; grants.ClearReceivedCalls();
+        (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        grants.ReceivedCalls().ShouldBeEmpty(); keys.Calls.ShouldBe(keyCalls); keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
+    /// <summary>A profile that expires or disappears by the final read withholds an otherwise valid credential after key resolution; the same setup first issues successfully as a baseline.</summary>
+    [Theory]
+    [InlineData("expired", false)]
+    [InlineData("expired", true)]
+    [InlineData("missing", false)]
+    [InlineData("missing", true)]
+    public async Task ProfileInvalidAtFinalReadCannotReleaseCredential(string vector, bool authorize)
+    {
+        var clock = new CustodyFixtureClock(); var keys = new CustodyFixtureKeyProvider(clock);
+        var profile = new CustodyFixtureProfileProvider(clock).Profile! with { ValidUntil = clock.Now.AddMinutes(1) };
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var profiles = Substitute.For<IPlatformSigningProfileProvider>(); bool invalidateAtFinalRead = false; int reads = 0;
+        profiles.GetCurrent().Returns(_ =>
+        {
+            if (!invalidateAtFinalRead || Interlocked.Increment(ref reads) == 1) { return profile; }
+            if (vector == "expired") { clock.Now = profile.ValidUntil; return profile; }
+            return null;
+        });
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        invalidateAtFinalRead = true; int keyCalls = keys.Calls;
+        if (authorize) { (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeFalse(); }
+        else { (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldBeNull(); }
+        reads.ShouldBe(2); keys.Calls.ShouldBe(keyCalls + 2); keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+        clock.Now.ShouldBeLessThan(credential.ExclusiveExpiry);
+    }
+
+    /// <summary>Profile validity is inclusive at NotBefore and exclusive at ValidUntil: both edges still issue and authorize.</summary>
+    [Theory]
+    [InlineData("not-before")]
+    [InlineData("valid-until")]
+    public async Task ProfileValidityEdgesStillIssueAndAuthorize(string edge)
+    {
+        var clock = new CustodyFixtureClock(); var profiles = new CustodyFixtureProfileProvider(clock); var keys = new CustodyFixtureKeyProvider(clock);
+        profiles.Profile = edge == "not-before" ? profiles.Profile! with { NotBefore = clock.Now } : profiles.Profile! with { ValidUntil = clock.Now.AddTicks(1) };
+        var grants = Substitute.For<IPrivateOwnerOperationGrantSource>(); grants.ResolveCurrentAsync("machine-issuer", "dedicated-machine", "private-verifier", Scope(), Arg.Any<CancellationToken>()).Returns(Grant(clock));
+        var authenticator = new PrivateOwnerOperationAuthenticator(keys, profiles, clock, grants);
+        var credential = (await authenticator.IssueAsync(Caller(), Scope(), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        (await authenticator.AuthorizeAsync(Caller(), Scope(), credential, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        keys.Snapshots.ShouldAllBe(key => key.IsDisposed);
+    }
+
 }
