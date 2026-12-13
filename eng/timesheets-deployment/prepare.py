@@ -48,7 +48,7 @@ SOURCE_FILES = (
     "src/Hexalith.Timesheets.Projections/MagicLinks/MagicLinkTokenHashCapabilityIndexProjectionHandler.cs",
     "src/Hexalith.Timesheets.Projections/MagicLinks/MagicLinkConfirmationCapabilityProjectionHandler.cs",
     "docs/deployed-magic-link-acceptance.md",
-    "_bmad-output/implementation-artifacts/3-6-resume-checkpoint.md",
+    "_bmad-output/initiative-timesheets/archive-v6/3-6-resume-checkpoint.md",
 )
 PLATFORM_FILES = (
     str(DECLARATION), GENERATOR,
@@ -255,7 +255,7 @@ def backlog(input_bytes):
 def blockers():
     rows = (
         ("infrastructure-approval", "Platform Administrator", "Exact target, namespaces, Gateway, DNS, environment identities and private access need approval and current observation."),
-        ("hosted-composition", "Platform / Builds", "Development-only composition has no Timesheets binding; staging environment/release stories 4.14–4.17 and 4.22 are unfinished."),
+        ("hosted-composition", "Platform / Builds", "Only an opt-in Development/source Timesheets host binding exists (inert by default; see eng/timesheets-deployment/local-host-binding-qualification.md); hosted/staging composition and release qualification remain absent, and staging environment/release stories 4.14–4.17 and 4.22 are unfinished."),
         ("retained-release", "Builds / Timesheets / Platform", "No qualified Timesheets Release image, owner packages, chart OCI digest, provenance, catalog identity or retained rollback package. Source hashes never substitute for image digests."),
         ("resource-binding-issuer", "EventStore / Platform identity", "Production IWorkloadAssertionIssuer with CanBindResources must sign per-request tenant/domain/actor claims accepted by the gateway; client credentials alone and development symmetric signing do not qualify."),
         ("access-and-reference-gates", "Timesheets / Tenants / Projects / Works / Parties", "DenyAllTimesheetsAuthorizationGate, DenyAllTimesheetsTenantAccessValidator, DenyAllProjectReferenceValidator, DenyAllWorkReferenceValidator and DenyAllContributorPartyValidator remain registered. Qualify real providers and negative access tests before normal commands."),

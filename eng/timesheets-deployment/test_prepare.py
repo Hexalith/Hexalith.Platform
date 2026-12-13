@@ -96,6 +96,22 @@ class PrepareTests(unittest.TestCase):
         hash_value = first.pop("preparationSha256")
         self.assertEqual(hash_value, prepare.sha256(prepare.canonical(first)))
 
+    def test_hosted_composition_blocker_reflects_opt_in_dev_binding_and_missing_hosted_qualification(self):
+        plan = self.run_prepare()
+        blocker = next(p for p in plan["prerequisites"] if p["id"] == "hosted-composition")
+        self.assertEqual(blocker["owner"], "Platform / Builds")
+        self.assertEqual(blocker["status"], "missing")
+        self.assertNotIn("no Timesheets binding", blocker["required"])
+        self.assertNotIn("Development-only composition", blocker["required"])
+        self.assertIn("opt-in Development/source Timesheets host binding", blocker["required"])
+        self.assertIn("eng/timesheets-deployment/local-host-binding-qualification.md", blocker["required"])
+        self.assertIn("hosted/staging composition and release qualification remain absent", blocker["required"])
+        self.assertEqual(plan["acceptance"], "FAIL")
+        self.assertFalse(plan["deploymentAuthorized"])
+        self.assertFalse(plan["activationAuthorized"])
+        self.assertFalse(plan["componentBindings"][0]["qualifiedHostedBinding"])
+        self.assertFalse(plan["platform"]["activeCompositionChanged"])
+
     def test_missing_source_refuses_without_output(self):
         shutil.rmtree(self.source)
         self.refused()

@@ -78,7 +78,14 @@ remain unchanged in owner source.
 
 The [local qualification record](local-host-binding-qualification.md) records
 checks executed before the route-catalog gate and their limits. The retained
-`plan.json` remains the historical blocked preparation artifact.
+`plan.json` (SHA-256
+`04b24f38d1910390bb075b8fe27e8f159ba202b6aeacf35f517bcc272a8043dc`) remains the
+preserved historical blocked preparation artifact from Platform `422e7bf1`,
+predating both the opt-in Development/source host binding and the Story 1.7
+declaration update (`history/hexalith.module-manifest.v2.before-story-1-7.json`);
+its archived `hosted-composition` wording reflects that earlier pre-binding
+snapshot, whereas `prepare.py` now records the opt-in Development/source binding
+while keeping hosted/staging release qualification blocked.
 
 Prepare a new local file from a clean, committed Timesheets checkout:
 
