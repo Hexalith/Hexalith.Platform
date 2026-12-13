@@ -501,6 +501,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Give security-spool digests a stable domain so serializer changes do not move restore anchors.
   evidence: BH12. StateDigest and IntentDigest hash default JsonSerializer output with no domain prefix. Spool work.
+  triage: skipped 2026-12-13 (blocked). StateDigest binds to SHA-256 of the exact default-JsonSerializer bytes produced by EventStore RecoverableAnchoredState.Prepare (references/Hexalith.EventStore/src/Hexalith.EventStore.Contracts/Security/RecoverableAnchoredState.cs), which has no canonical-encoder or domain-prefix hook; fixing restore-anchor stability requires an owner change in Hexalith.EventStore first.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Accept offset-equivalent UTC instants on private-owner grants and credentials.
@@ -2945,6 +2946,7 @@ location: docs/implementation/story-4-17-next-candidate-intake.md#1192-hosted-ad
 severity: high
 reason: The owner excluded RabbitMQ from the Kafka-only successor. Before RabbitMQ can enter a separately qualified candidate, EventStore 3.21 must verify an official supported Dapr release embedding both fixes and demonstrate attributable pressure rejection with zero acknowledged loss, the deleted-user `ACCESS_REFUSED` response from Dapr, and a correlated rejection for an unbound publish. [Publish failures and reconnect](https://github.com/dapr/components-contrib/pull/4767) · [Mandatory returns](https://github.com/dapr/components-contrib/pull/4768)
 status: open
+triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr release embedding components-contrib PRs #4767 and #4768, EventStore 3.21 owner verification with live RabbitMQ/Dapr broker runs, and an owner decision to re-admit RabbitMQ into a candidate.
 
 ## Deferred from: code review of spec-2-14-close-out-version-only-pins-and-retire-sdk42-artifacts.md (2026-11-28)
 
