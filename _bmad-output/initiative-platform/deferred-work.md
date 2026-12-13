@@ -517,6 +517,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject a security-spool observation whose observed time is in the future.
   evidence: EH03. Capture accepts that time, and the horizon comparison then leaves automatic append open. Spool work.
+  status: done 2026-12-12
+  resolution: ReplicatedSecurityObservationSpool now refuses automatic append for a future ObservedAt (append gate requires 0 <= now - ObservedAt < H) and admits aged recovery only when now - ObservedAt >= H, so a future-dated record stays pending without aborting other streams (rejected at the horizon gates rather than in Capture so one bad time cannot fail the whole spool, preserving EH02); covered by new ReplicatedSecurityObservationSpoolTests.FutureObservationTimeIsNotAutomaticallyAppended and the updated NearMaxObservationTimeDoesNotAbortRemainingDrain (both fail on the old source) with Hexalith.Platform.Custody.Tests passing 855/855.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject a security-spool routing tenant that cannot form an aggregate identity before drain.

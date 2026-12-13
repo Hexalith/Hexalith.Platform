@@ -992,19 +992,37 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         f.PhysicalAppends.ShouldBe(0); f.Read()!.Records.Single().Receipt.ShouldBe(f.Recorded[intent.ObservationId]);
         (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
     }
-    /// <summary>A persisted near-max observation time cannot overflow the horizon check and abort the drain before later source streams; aged recovery still refuses it.</summary>
+    /// <summary>A persisted near-max observation time cannot overflow the horizon check and abort the drain before later source streams; as a future time it is neither appended nor recovered.</summary>
     [Fact]
     public async Task NearMaxObservationTimeDoesNotAbortRemainingDrain()
     {
         var f = new SecuritySpoolFixture { RecoveryPermission = true };
-        static SecurityObservationRecord Pending(string id, DateTimeOffset observedAt, long sequence) => new(SecuritySpoolFixture.Intent(id), observedAt,
-            observedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), sequence, null);
-        var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, 2,
-            [Pending("near-max", DateTimeOffset.MaxValue.AddHours(-1), 1), Pending("ordinary", f.Clock.Now, 2)]);
-        f.Persisted = JsonSerializer.SerializeToUtf8Bytes(state); f.Anchor = state.Revision; f.AnchorDigest = ReplicatedSecurityObservationSpool.StateDigest(state);
+        var state = PersistPending(f, ("near-max", DateTimeOffset.MaxValue.AddHours(-1)), ("ordinary", f.Clock.Now));
         (await f.Spool.RecoverOriginalAsync(state.Records[0].Intent, TestContext.Current.CancellationToken)).ShouldBeNull(); f.RecoveryRequests.ShouldBe(0);
-        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(2); f.PhysicalAppends.ShouldBe(2);
-        f.Read()!.Records.Select(record => record.Receipt).ShouldBe(state.Records.Select(SecuritySpoolFixture.Receipt));
+        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1); f.PhysicalAppends.ShouldBe(1);
+        f.Read()!.Records.Select(record => record.Receipt).ShouldBe([null, SecuritySpoolFixture.Receipt(state.Records[1])]);
+    }
+    /// <summary>A persisted observation dated after the spool clock gets neither automatic append nor aged recovery; it stays pending until the clock reaches it.</summary>
+    [Fact]
+    public async Task FutureObservationTimeIsNotAutomaticallyAppended()
+    {
+        var f = new SecuritySpoolFixture { RecoveryPermission = true };
+        var future = PersistPending(f, ("future", f.Clock.Now.AddMinutes(1))).Records.Single();
+        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(0); f.PhysicalAppends.ShouldBe(0);
+        await f.Recorder.DidNotReceive().AppendAsync(Arg.Any<SecurityObservationRecord>(), Arg.Any<CancellationToken>());
+        f.Read()!.Records.Single().ShouldBe(future);
+        (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await f.Spool.RecoverOriginalAsync(future.Intent, TestContext.Current.CancellationToken)).ShouldBeNull(); f.RecoveryRequests.ShouldBe(0);
+        f.Clock.Now = future.ObservedAt;
+        (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1); f.PhysicalAppends.ShouldBe(1);
+        f.Read()!.Records.Single().Receipt.ShouldBe(SecuritySpoolFixture.Receipt(future));
+    }
+    private static SecuritySpoolSnapshot PersistPending(SecuritySpoolFixture f, params (string Id, DateTimeOffset ObservedAt)[] records)
+    {
+        var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, records.Length, records.Select((record, index) => new SecurityObservationRecord(
+            SecuritySpoolFixture.Intent(record.Id), record.ObservedAt, record.ObservedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), index + 1L, null)).ToArray());
+        f.Persisted = JsonSerializer.SerializeToUtf8Bytes(state); f.Anchor = state.Revision; f.AnchorDigest = ReplicatedSecurityObservationSpool.StateDigest(state);
+        return state;
     }
     /// <summary>Exact current lookup is read-only, rejects changed intent, and releases nothing after private authority withdrawal.</summary>
     [Fact]
