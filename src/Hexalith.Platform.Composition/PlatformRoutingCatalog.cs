@@ -154,7 +154,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         new XDocument(new XElement("Project", references)).Save(props);
         string output = Path.Combine(build, "output");
         var start = CompositionProcess.CreateStartInfo("dotnet", ["build", project, "-c", options.Mapping.Mode == WorkspaceMode.Source ? "Debug" : "Release",
-            "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. packageArguments], options.PlatformRoot,
+            "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (options.Mapping.Mode == WorkspaceMode.Source ? new[] { "-p:CentralPackageTransitivePinningEnabled=true" } : []), .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. packageArguments], options.PlatformRoot,
             options.Mapping.Mode == WorkspaceMode.Source ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace) : null);
         var compiled = CompositionProcess.RunAsync(start, ReaderTimeout(TimeSpan.FromMinutes(5), packageReaderDeadline ?? options.RunPlan?.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
         string buildLog = Path.Combine(build, "build.log");
