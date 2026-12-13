@@ -587,6 +587,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Validate actor principal ULID syntax in the Identity receipt verifier.
   evidence: The Identity contract requires `platform:actor:<ULID>`, while `P1ReceiptVerifier.ValidPrincipal` accepts any nonempty suffix; this is outside the Builds source-mapping intent.
+  status: done 2026-12-13
+  resolution: P1ReceiptVerifier.ValidPrincipal now enforces canonical 26-character uppercase Crockford Base32 ULID syntax (first character '0'-'7', alphabet 0123456789ABCDEFGHJKMNPQRSTVWXYZ) via IsCanonicalUlid on the platform:actor: suffix while preserving platform:workload:<opaque-id> validation; covered by 32 new P1ReceiptVerifierTests cases (6 valid actor ULID and workload cases plus 26 invalid actor/unknown principal cases across Verify, TryVerify, and TryVerifyReceiptOnly) with Release builds passing with TreatWarningsAsErrors=true and Hexalith.Platform.Identity.Tests passing 202/202 (57/57 in P1ReceiptVerifierTests).
 
 ## Deferred from: code review of spec-1-3-resolve-one-active-root-source-mapping.md (2026-10-10)
 

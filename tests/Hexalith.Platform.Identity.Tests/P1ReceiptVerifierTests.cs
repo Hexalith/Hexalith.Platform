@@ -284,6 +284,72 @@ public sealed class P1ReceiptVerifierTests
         keys.Verify(status: Sign(atReceiptExpiry, keys.StatusKey), now: keys.Claims.ExpiresAtUtc).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("platform:actor:00000000000000000000000000")]
+    [InlineData("platform:actor:7ZZZZZZZZZZZZZZZZZZZZZZZZZ")]
+    [InlineData("platform:actor:0123456789ABCDEFGHJKMNPQRS")]
+    [InlineData("platform:actor:7TVWXYZ0123456789ABCDEFGHJ")]
+    [InlineData("platform:workload:opaque-worker-1")]
+    [InlineData("platform:workload:x")]
+    public void Receipt_ValidActorUlidAndWorkloadPrincipals_Verify(string principal)
+    {
+        using var keys = new Fixture();
+        P1ReceiptClaims claims = keys.Claims with { Principal = principal };
+        P1SignedDocument signed = Sign(claims, keys.ReceiptKey);
+        string retrievalUri = keys.Enrollment.RetrievalOrigin + "/v1/receipts/" + claims.ReceiptId;
+        string statusUri = keys.Enrollment.StatusOrigin + "/v1/status/" + claims.ReceiptId + "?nonce=" + Nonce;
+
+        keys.Verify(receipt: signed, expected: claims).ShouldBeTrue();
+        P1ReceiptVerifier.TryVerify(signed, retrievalUri, keys.Status, statusUri, claims, keys.Subject,
+            keys.AuthenticatedEnrollment, Nonce, Now, out P1VerifiedReceiptEvidence? evidence).ShouldBeTrue();
+        evidence.ShouldNotBeNull();
+        P1ReceiptVerifier.TryVerifyReceiptOnly(signed, retrievalUri, claims, keys.Subject,
+            keys.AuthenticatedEnrollment, Now).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("platform:actor:")]
+    [InlineData("platform:actor:01HX000000000000000000000")]
+    [InlineData("platform:actor:01HX00000000000000000000012")]
+    [InlineData("platform:actor:/1HX0000000000000000000001")]
+    [InlineData("platform:actor:80000000000000000000000000")]
+    [InlineData("platform:actor:90000000000000000000000000")]
+    [InlineData("platform:actor:Z0000000000000000000000000")]
+    [InlineData("platform:actor:01HX000000000000000000000I")]
+    [InlineData("platform:actor:01HX000000000000000000000L")]
+    [InlineData("platform:actor:01HX000000000000000000000O")]
+    [InlineData("platform:actor:01HX000000000000000000000U")]
+    [InlineData("platform:actor:01hx0000000000000000000001")]
+    [InlineData("platform:actor:01HX000000000000000000000a")]
+    [InlineData("platform:actor: 1HX0000000000000000000001")]
+    [InlineData("platform:actor:01HX00000000000000000000 1")]
+    [InlineData("platform:actor:01HX0000000000000000000001 ")]
+    [InlineData("platform:actor:01HX00000000000000000000\n1")]
+    [InlineData("platform:actor:01HX00000000000000000000\u00001")]
+    [InlineData("platform:actor:01HX00000000000000000000-1")]
+    [InlineData("platform:actor:\uFF101HX0000000000000000000001")]
+    [InlineData("platform:actor:01HX00000000000000000000\uFF101")]
+    [InlineData("platform:actor:not-a-ulid")]
+    [InlineData("platform:Actor:01HX0000000000000000000001")]
+    [InlineData("platform:workload:")]
+    [InlineData("actor:01HX0000000000000000000001")]
+    [InlineData("")]
+    public void Receipt_InvalidActorUlidOrUnknownPrincipal_Refuses(string principal)
+    {
+        using var keys = new Fixture();
+        P1ReceiptClaims claims = keys.Claims with { Principal = principal };
+        P1SignedDocument signed = Sign(claims, keys.ReceiptKey);
+        string retrievalUri = keys.Enrollment.RetrievalOrigin + "/v1/receipts/" + claims.ReceiptId;
+        string statusUri = keys.Enrollment.StatusOrigin + "/v1/status/" + claims.ReceiptId + "?nonce=" + Nonce;
+
+        keys.Verify(receipt: signed, expected: claims).ShouldBeFalse();
+        P1ReceiptVerifier.TryVerify(signed, retrievalUri, keys.Status, statusUri, claims, keys.Subject,
+            keys.AuthenticatedEnrollment, Nonce, Now, out P1VerifiedReceiptEvidence? evidence).ShouldBeFalse();
+        evidence.ShouldBeNull();
+        P1ReceiptVerifier.TryVerifyReceiptOnly(signed, retrievalUri, claims, keys.Subject,
+            keys.AuthenticatedEnrollment, Now).ShouldBeFalse();
+    }
+
     [Fact]
     public void Receipt_ExpectedTimeMustMatchExactRepresentableUtcInstant()
     {

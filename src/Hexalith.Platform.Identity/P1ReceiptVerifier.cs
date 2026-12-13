@@ -8,6 +8,10 @@ public static class P1ReceiptVerifier
 {
     private const string P256CurveOid = "1.2.840.10045.3.1.7";
     private const int MaxPayloadLength = 1024 * 1024;
+    private const string ActorPrincipalPrefix = "platform:actor:";
+    private const string WorkloadPrincipalPrefix = "platform:workload:";
+    private const string CrockfordBase32Alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    private const int CanonicalUlidLength = 26;
 
     /// <summary>Refuses unless the retained receipt and separately signed fresh status match independently supplied expectations.</summary>
     public static bool Verify(
@@ -176,8 +180,29 @@ public static class P1ReceiptVerifier
         => value is { Length: 64 } && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     private static bool ValidPrincipal(string? value)
-        => value is not null && ((value.StartsWith("platform:actor:", StringComparison.Ordinal) && value.Length > 15)
-            || (value.StartsWith("platform:workload:", StringComparison.Ordinal) && value.Length > 18));
+        => value is not null
+            && ((value.StartsWith(ActorPrincipalPrefix, StringComparison.Ordinal)
+                    && IsCanonicalUlid(value.AsSpan(ActorPrincipalPrefix.Length)))
+                || (value.StartsWith(WorkloadPrincipalPrefix, StringComparison.Ordinal)
+                    && value.Length > WorkloadPrincipalPrefix.Length));
+
+    private static bool IsCanonicalUlid(ReadOnlySpan<char> value)
+    {
+        if (value.Length != CanonicalUlidLength || value[0] is < '0' or > '7')
+        {
+            return false;
+        }
+
+        foreach (char character in value)
+        {
+            if (!CrockfordBase32Alphabet.Contains(character, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool ValidOrigin(string? value)
         => value is not null && Uri.TryCreate(value, UriKind.Absolute, out Uri? origin)
