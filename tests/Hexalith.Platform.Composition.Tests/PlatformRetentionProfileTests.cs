@@ -367,17 +367,69 @@ public sealed partial class PlatformAppModelTests
     }
 
     [Theory]
-    [InlineData("matching", true)]
-    [InlineData("wrong-digest", false)]
-    [InlineData("wrong-loaded-id", false)]
-    [InlineData("missing-digest", false)]
-    public void RetentionBackendBindsActualLoadedImageInsteadOfRequestedName(string drift, bool accepted)
+    [InlineData("tagged", "matching", true)]
+    [InlineData("tagged", "wrong-digest", false)]
+    [InlineData("tagged", "wrong-loaded-id", false)]
+    [InlineData("tagged", "missing-digest", false)]
+    [InlineData("digest-only", "matching", true)]
+    [InlineData("digest-only", "matching-library-repo-digest", true)]
+    [InlineData("digest-only", "matching-full-repo-digest", true)]
+    [InlineData("digest-only", "wrong-digest", false)]
+    [InlineData("digest-only", "wrong-loaded-id", false)]
+    [InlineData("digest-only", "missing-digest", false)]
+    public void RetentionBackendBindsActualLoadedImageInsteadOfRequestedName(string requestedForm, string drift, bool accepted)
     {
         string id = "sha256:" + new string('a', 64);
-        using JsonDocument container = JsonDocument.Parse(JsonSerializer.Serialize(new { Image = id, Config = new { Image = PlatformRetentionProfile.PostgresImage } }));
-        string[] digests = drift == "missing-digest" ? [] : ["postgres@" + (drift == "wrong-digest" ? "sha256:" + new string('b', 64) : PlatformRetentionProfile.PostgresImage.Split('@')[1])];
+        string approvedDigest = PlatformRetentionProfile.PostgresImage.Split('@')[1];
+        string requestedImage = requestedForm switch
+        {
+            "tagged" => PlatformRetentionProfile.PostgresImage,
+            "digest-only" => "docker.io/library/postgres@" + approvedDigest,
+            _ => throw new ArgumentOutOfRangeException(nameof(requestedForm), requestedForm, null),
+        };
+        using JsonDocument container = JsonDocument.Parse(JsonSerializer.Serialize(new { Image = id, Config = new { Image = requestedImage } }));
+        string[] digests = drift switch
+        {
+            "missing-digest" => [],
+            "wrong-digest" => ["postgres@sha256:" + new string('b', 64)],
+            "matching-library-repo-digest" => ["library/postgres@" + approvedDigest],
+            "matching-full-repo-digest" => ["docker.io/library/postgres@" + approvedDigest],
+            _ => ["postgres@" + approvedDigest],
+        };
         using JsonDocument image = JsonDocument.Parse(JsonSerializer.Serialize(new { Id = drift == "wrong-loaded-id" ? "sha256:" + new string('c', 64) : id, RepoDigests = digests }));
-        (PlatformRetentionProfile.BoundBackendImage(container.RootElement, image.RootElement) is not null).ShouldBe(accepted);
+        PlatformRetentionProfile.BoundBackendImage(container.RootElement, image.RootElement).ShouldBe(accepted ? id : null);
+    }
+
+    [Theory]
+    [InlineData("short-digest-only")]
+    [InlineData("library-digest-only")]
+    [InlineData("wrong-digest-only")]
+    [InlineData("wrong-repo-digest-only")]
+    [InlineData("wrong-registry-digest-only")]
+    [InlineData("wrong-tag-with-digest")]
+    [InlineData("tag-without-digest")]
+    [InlineData("empty-requested")]
+    [InlineData("null-requested")]
+    public void RetentionBackendRejectsUnapprovedRequestedPostgresReferences(string scenario)
+    {
+        string id = "sha256:" + new string('a', 64);
+        string approvedDigest = PlatformRetentionProfile.PostgresImage.Split('@')[1];
+        string? requestedImage = scenario switch
+        {
+            "short-digest-only" => "postgres@" + approvedDigest,
+            "library-digest-only" => "library/postgres@" + approvedDigest,
+            "wrong-digest-only" => "docker.io/library/postgres@sha256:" + new string('b', 64),
+            "wrong-repo-digest-only" => "docker.io/library/postgres-alt@" + approvedDigest,
+            "wrong-registry-digest-only" => "ghcr.io/library/postgres@" + approvedDigest,
+            "wrong-tag-with-digest" => "docker.io/library/postgres:18.6@" + approvedDigest,
+            "tag-without-digest" => "docker.io/library/postgres:18.6-trixie",
+            "empty-requested" => string.Empty,
+            "null-requested" => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+        };
+        using JsonDocument container = JsonDocument.Parse(JsonSerializer.Serialize(new { Image = id, Config = new { Image = requestedImage } }));
+        using JsonDocument image = JsonDocument.Parse(JsonSerializer.Serialize(new { Id = id, RepoDigests = new[] { "docker.io/library/postgres@" + approvedDigest, "library/postgres@" + approvedDigest, "postgres@" + approvedDigest } }));
+        PlatformRetentionProfile.BoundBackendImage(container.RootElement, image.RootElement).ShouldBeNull();
     }
 
     private static void AssertContainerImage(IDistributedApplicationBuilder builder, string resource, string image, string tag, string? sha256)
