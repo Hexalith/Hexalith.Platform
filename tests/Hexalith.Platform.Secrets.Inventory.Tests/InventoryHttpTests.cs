@@ -57,6 +57,7 @@ public sealed class InventoryHttpTests
     [InlineData("missing-authenticated-transport", 503)]
     [InlineData("disabled", 503)]
     [InlineData("missing-binding", 503)]
+    [InlineData("active-with-retired-at", 503)]
     [InlineData("allowed", 200)]
     public async Task ReadinessRequiresEveryTupleToResolveCurrently(string scenario, int expected)
     {

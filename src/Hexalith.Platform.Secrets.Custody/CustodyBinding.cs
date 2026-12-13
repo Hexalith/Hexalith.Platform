@@ -59,7 +59,8 @@ public sealed class CustodyBinding(SecretsRuntimeConfiguration runtime, IDaprPla
                 DaprPlatformHmacInventory? proof = await WaitObservedAsync(
                     authority.ResolveAsync(runtime.CurrentInventoryAuthorityReference!, scope, null, budget.Token).AsTask(), budget.Token).ConfigureAwait(false);
                 DateTimeOffset now = DateTimeOffset.UtcNow;
-                if (proof is null || proof.Scope != scope || proof.AuthorityReference != runtime.CurrentInventoryAuthorityReference
+                if (proof is null || proof.Metadata is null || !proof.Metadata.IsValid
+                    || proof.Scope != scope || proof.AuthorityReference != runtime.CurrentInventoryAuthorityReference
                     || proof.StoreName != runtime.ProviderBinding || proof.CredentialReference != runtime.HmacCredentialReference
                     || proof.Metadata.State != PlatformHmacKeyState.Active || proof.Metadata.NotBefore > now || now >= proof.Metadata.VerifyUntil
                     || proof.ObservedAt > now || now >= proof.ValidUntil || proof.ValidUntil - proof.ObservedAt > TimeSpan.FromSeconds(30)) { return false; }

@@ -57,6 +57,8 @@ public sealed class DaprPlatformHmacBindingTests
     [Theory]
     [InlineData("revoked")][InlineData("tenant")][InlineData("purpose")][InlineData("version")]
     [InlineData("credential")][InlineData("stale")][InlineData("profile")][InlineData("missing")][InlineData("backend-version")]
+    [InlineData("active-with-retired-at")][InlineData("retained-missing-retired-at")][InlineData("retained-before-not-before")]
+    [InlineData("retained-at-verify-until")][InlineData("retained-after-verify-until")][InlineData("retained-in-future")]
     public async Task InvalidAuthority_MakesNoSecretCall(string condition)
     {
         _authority.Profile = _options.ExpectedProfile;
@@ -69,6 +71,12 @@ public sealed class DaprPlatformHmacBindingTests
             "credential" => p with { CredentialReference = "foreign" },
             "backend-version" => p with { SecretVersion = "v1" },
             "stale" => p with { ValidUntil = DateTimeOffset.UtcNow.AddMinutes(-1) },
+            "active-with-retired-at" => p with { Metadata = p.Metadata with { RetiredAt = p.Metadata.NotBefore.AddMinutes(1) } },
+            "retained-missing-retired-at" => p with { Metadata = p.Metadata with { State = PlatformHmacKeyState.Retained, RetiredAt = null } },
+            "retained-before-not-before" => p with { Metadata = p.Metadata with { State = PlatformHmacKeyState.Retained, RetiredAt = p.Metadata.NotBefore.AddTicks(-1) } },
+            "retained-at-verify-until" => p with { Metadata = p.Metadata with { State = PlatformHmacKeyState.Retained, RetiredAt = p.Metadata.VerifyUntil } },
+            "retained-after-verify-until" => p with { Metadata = p.Metadata with { State = PlatformHmacKeyState.Retained, RetiredAt = p.Metadata.VerifyUntil.AddSeconds(1) } },
+            "retained-in-future" => p with { Metadata = p.Metadata with { State = PlatformHmacKeyState.Retained, RetiredAt = DateTimeOffset.UtcNow.AddMinutes(1) } },
             "missing" => null,
             _ => p,
         };

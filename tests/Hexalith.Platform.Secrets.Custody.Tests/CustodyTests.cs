@@ -65,6 +65,7 @@ public sealed class CustodyTests
     [InlineData("stale", false)]
     [InlineData("foreign-store", false)]
     [InlineData("foreign-scope", false)]
+    [InlineData("active-with-retired-at", false)]
     public async Task ReadinessRequiresAllFourCurrentExactProofs(string scenario, bool expected)
     {
         SecretsRuntimeConfiguration runtime = Runtime();
@@ -283,7 +284,8 @@ public sealed class CustodyTests
             DateTimeOffset now = DateTimeOffset.UtcNow;
             return ValueTask.FromResult<DaprPlatformHmacInventory?>(scenario == "missing" ? null : new(reference, "stable-revision",
                 scenario == "foreign-scope" ? new("foreign", scope.Purpose) : scope,
-                new("offline-v1", scenario == "revoked" ? PlatformHmacKeyState.Revoked : PlatformHmacKeyState.Active, now.AddHours(-1), now.AddHours(1), null),
+                new("offline-v1", scenario == "revoked" ? PlatformHmacKeyState.Revoked : PlatformHmacKeyState.Active, now.AddHours(-1), now.AddHours(1),
+                    scenario == "active-with-retired-at" ? now.AddMinutes(-1) : null),
                 scenario == "foreign-store" ? "foreign" : "store", "credential", "exact-reference", "2", "hmacKey", now.AddSeconds(-1),
                 scenario == "stale" ? now.AddSeconds(-1) : now.AddSeconds(20)));
         }

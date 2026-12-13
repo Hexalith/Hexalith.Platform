@@ -34,7 +34,7 @@ public sealed class InventoryReadiness(SecretsRuntimeConfiguration configuration
                 || item["secretField"]?.GetValue<string>() is not { Length: > 0 } || !seen.Add(tenant + "\n" + purpose))
             { return false; }
             DaprPlatformHmacInventory? proof = await authority.ResolveAsync(configuration.CurrentInventoryAuthorityReference!, new(tenant, parsed), null, cancellationToken).ConfigureAwait(false);
-            if (proof is null) { return false; }
+            if (proof is null || proof.Metadata is null || !proof.Metadata.IsValid || proof.Metadata.State != PlatformHmacKeyState.Active) { return false; }
             resolvedExpiries.Add(proof.ValidUntil);
         }
         cancellationToken.ThrowIfCancellationRequested();

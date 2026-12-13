@@ -1149,6 +1149,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Inventory readiness must enforce the same HMAC retirement invariants as key resolution.
   evidence: R5-B3: CurrentInventoryAuthority.Map accepts Active metadata with retiredAt and Retained metadata before notBefore, while PlatformHmacKeySnapshot rejects them. InventoryReadiness calls the former. Concurrent hosted inventory work.
+  status: done 2026-12-13
+  resolution: Added `PlatformHmacKeyMetadata.IsValid` as the shared structural/retirement invariant predicate matching `PlatformHmacKeySnapshot` (`VerifyUntil > NotBefore`, `Active => RetiredAt is null`, `Retained => RetiredAt is not null && NotBefore <= RetiredAt < VerifyUntil`), reused it across `PlatformHmacKeySnapshot`, `DaprPlatformHmacKeyProvider.Check` (denying before Dapr secret reads), `CurrentInventoryAuthority.Map`/`ResolveAsync`, `InventoryReadiness.CheckAsync`, `DaprHmacAuthorityAdapter.Inventory`, and `CustodyBinding.ReadyAsync`; added deterministic offline unit and HTTP `/ready` parity tests in `InventoryBoundaryTests`, `InventoryHttpTests`/`InventoryHttpFixture`, `DaprPlatformHmacBindingTests`, `SecretsRuntimeAdapterTests`, and `CustodyTests`.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-8-run-and-debug-with-readiness-aware-startup-and-useful-diagnostics.md`
   summary: Configure the TenantRegistry request-body limit through Kestrel options before host construction.

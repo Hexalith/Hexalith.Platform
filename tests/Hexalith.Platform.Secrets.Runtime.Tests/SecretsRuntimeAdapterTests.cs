@@ -90,6 +90,53 @@ public sealed class SecretsRuntimeAdapterTests
         _invoker.Calls.Count.ShouldBe(6);
     }
 
+    [Theory]
+    [InlineData("active-with-retired-at", false)]
+    [InlineData("retained-missing-retired-at", false)]
+    [InlineData("retained-before-not-before", false)]
+    [InlineData("retained-at-verify-until", false)]
+    [InlineData("retained-after-verify-until", false)]
+    [InlineData("retained-after-now", false)]
+    [InlineData("verify-until-equal-not-before", false)]
+    [InlineData("retained-at-not-before", true)]
+    [InlineData("retained-at-now", true)]
+    public async Task HmacResolve_EnforcesSnapshotRetirementAndWindowInvariants(string scenario, bool expectedAccepted)
+    {
+        var adapter = new DaprHmacAuthorityAdapter(_configuration, _invoker, _clock);
+        DateTimeOffset notBefore = Fixtures.Now.AddMinutes(-5);
+        DateTimeOffset verifyUntil = scenario == "verify-until-equal-not-before" ? notBefore : Fixtures.Now.AddHours(1);
+        string state = scenario == "active-with-retired-at" ? "Active" : "Retained";
+        DateTimeOffset? retiredAt = scenario switch
+        {
+            "active-with-retired-at" => Fixtures.Now.AddMinutes(-1),
+            "retained-missing-retired-at" => null,
+            "retained-before-not-before" => notBefore.AddTicks(-1),
+            "retained-at-verify-until" => verifyUntil,
+            "retained-after-verify-until" => verifyUntil.AddSeconds(1),
+            "retained-after-now" => Fixtures.Now.AddTicks(1),
+            "verify-until-equal-not-before" => notBefore,
+            "retained-at-not-before" => notBefore,
+            "retained-at-now" => Fixtures.Now,
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+        };
+        string retiredField = retiredAt is { } instant ? $",\"retiredAt\":\"{instant:O}\"" : "";
+        _invoker.Reply = (_, _, _, _) => $$"""
+            {"authorityReference":"inventory-app","revision":"7","tenantId":"tenant-a","purpose":"ContentDigest","version":"k1","keyState":"{{state}}","notBefore":"{{notBefore:O}}","verifyUntil":"{{verifyUntil:O}}"{{retiredField}},"storeName":"store","credentialReference":"hmac-credential","secretReference":"secret/object","secretVersion":"3","secretField":"value","observedAt":"{{Fixtures.Now:O}}","validUntil":"{{Fixtures.Now.AddSeconds(21):O}}"}
+            """;
+
+        DaprPlatformHmacInventory? result = await adapter.ResolveAsync("inventory-app", _scope, "k1", TestContext.Current.CancellationToken);
+        if (expectedAccepted)
+        {
+            result.ShouldNotBeNull();
+            result.Metadata.IsValid.ShouldBeTrue();
+            result.Metadata.RetiredAt.ShouldBe(retiredAt);
+        }
+        else
+        {
+            result.ShouldBeNull();
+        }
+    }
+
     [Fact]
     public async Task HmacCheck_RemainsTheSecretReadGate()
     {

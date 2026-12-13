@@ -111,4 +111,173 @@ public sealed class InventoryBoundaryTests
         var authority = new CurrentInventoryAuthority(Configuration(profile), new InventoryTestProfile(profile), new InventoryTestSources(metadata), Permitted(), clock);
         (await authority.ResolveAsync("inventory", Scope, null, TestContext.Current.CancellationToken)).ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData("at-not-before")]
+    [InlineData("before-now")]
+    [InlineData("at-now")]
+    [InlineData("at-verify-until")]
+    [InlineData("invalid-string")]
+    public async Task ActiveMetadataWithRetiredAtIsRejectedByAuthorityAndReadiness(string retiredKind)
+    {
+        var clock = new MutableInventoryClock(new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
+        DateTimeOffset created = clock.Now.AddMinutes(-10);
+        DateTimeOffset notBefore = clock.Now.AddMinutes(-5);
+        DateTimeOffset verifyUntil = clock.Now.AddHours(1);
+        DateTimeOffset? parsedRetiredAt = retiredKind switch
+        {
+            "at-not-before" => notBefore,
+            "before-now" => clock.Now.AddMinutes(-1),
+            "at-now" => clock.Now,
+            "at-verify-until" => verifyUntil,
+            _ => null,
+        };
+        JsonNode? retiredNode = retiredKind == "invalid-string"
+            ? JsonValue.Create("not-a-timestamp")
+            : JsonValue.Create(parsedRetiredAt!.Value.ToString("O"));
+
+        PlatformSigningProfile profile = PlatformAcceptedEnvelopeTiming.Bind("p", "issuer", "audience", clock.Now.AddMinutes(-1), clock.Now.AddHours(1));
+        SecretsRuntimeConfiguration config = Configuration(profile);
+        JsonArray allowed = Permitted();
+
+        JsonObject validMetadata = BuildMetadata(created, notBefore, verifyUntil, "Active", null, currentVersion: 1);
+        var validAuthority = new CurrentInventoryAuthority(config, new InventoryTestProfile(profile) { Clock = clock }, new InventoryTestSources(validMetadata), allowed, clock);
+        var validReadiness = new InventoryReadiness(config, validAuthority, allowed, () => true, clock);
+        (await validReadiness.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        JsonObject invalidMetadata = BuildMetadata(created, notBefore, verifyUntil, "Active", retiredNode, currentVersion: 1);
+        var invalidAuthority = new CurrentInventoryAuthority(config, new InventoryTestProfile(profile) { Clock = clock }, new InventoryTestSources(invalidMetadata), allowed, clock);
+        var invalidReadiness = new InventoryReadiness(config, invalidAuthority, allowed, () => true, clock);
+        (await invalidAuthority.ResolveAsync("inventory", Scope, null, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await invalidAuthority.ResolveAsync("inventory", Scope, "opaque-v7", TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await invalidReadiness.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+
+        if (parsedRetiredAt is not null)
+        {
+            var snapshotMetadata = new PlatformHmacKeyMetadata("opaque-v7", PlatformHmacKeyState.Active, notBefore, verifyUntil, parsedRetiredAt);
+            snapshotMetadata.IsValid.ShouldBeFalse();
+            Should.Throw<ArgumentException>(() => new PlatformHmacKeySnapshot(Scope, snapshotMetadata, new byte[32]));
+        }
+    }
+
+    [Theory]
+    [InlineData("missing", false, false)]
+    [InlineData("null", false, false)]
+    [InlineData("before-not-before-tick", false, false)]
+    [InlineData("before-not-before-minute", false, false)]
+    [InlineData("at-verify-until", false, false)]
+    [InlineData("after-verify-until", false, false)]
+    [InlineData("after-now", false, true)]
+    [InlineData("equal-window", false, false)]
+    [InlineData("inverted-window", false, false)]
+    [InlineData("at-not-before", true, true)]
+    [InlineData("between-not-before-and-now", true, true)]
+    [InlineData("at-now", true, true)]
+    public async Task RetainedMetadataEnforcesExactSnapshotRetirementInvariants(string scenario, bool expectedResolved, bool expectedSnapshotValid)
+    {
+        var clock = new MutableInventoryClock(new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
+        DateTimeOffset created = clock.Now.AddMinutes(-10);
+        DateTimeOffset notBefore = clock.Now.AddMinutes(-5);
+        DateTimeOffset verifyUntil = scenario switch
+        {
+            "equal-window" => notBefore,
+            "inverted-window" => notBefore.AddMinutes(-1),
+            _ => clock.Now.AddHours(1),
+        };
+        DateTimeOffset? retiredAt = scenario switch
+        {
+            "missing" or "null" => null,
+            "before-not-before-tick" => notBefore.AddTicks(-1),
+            "before-not-before-minute" => notBefore.AddMinutes(-1),
+            "at-verify-until" => verifyUntil,
+            "after-verify-until" => verifyUntil.AddSeconds(1),
+            "after-now" => clock.Now.AddTicks(1),
+            "equal-window" or "inverted-window" => notBefore,
+            "at-not-before" => notBefore,
+            "between-not-before-and-now" => clock.Now.AddMinutes(-2),
+            "at-now" => clock.Now,
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+        };
+
+        var candidateMetadata = new PlatformHmacKeyMetadata("opaque-v7", PlatformHmacKeyState.Retained, notBefore, verifyUntil, retiredAt);
+        candidateMetadata.IsValid.ShouldBe(expectedSnapshotValid);
+        if (expectedSnapshotValid)
+        {
+            using var snapshot = new PlatformHmacKeySnapshot(Scope, candidateMetadata, new byte[32]);
+            snapshot.Metadata.ShouldBe(candidateMetadata);
+        }
+        else
+        {
+            Should.Throw<ArgumentException>(() => new PlatformHmacKeySnapshot(Scope, candidateMetadata, new byte[32]));
+        }
+
+        JsonObject metadata = BuildMetadata(
+            created,
+            notBefore,
+            verifyUntil,
+            "Retained",
+            retiredAt is { } instant ? JsonValue.Create(instant.ToString("O")) : null,
+            currentVersion: 2,
+            omitRetiredAt: scenario == "missing");
+        PlatformSigningProfile profile = PlatformAcceptedEnvelopeTiming.Bind("p", "issuer", "audience", clock.Now.AddMinutes(-1), clock.Now.AddHours(1));
+        var authority = new CurrentInventoryAuthority(Configuration(profile), new InventoryTestProfile(profile) { Clock = clock }, new InventoryTestSources(metadata), Permitted(), clock);
+
+        DaprPlatformHmacInventory? resolved = await authority.ResolveAsync("inventory", Scope, "opaque-v7", TestContext.Current.CancellationToken);
+        if (expectedResolved)
+        {
+            resolved.ShouldNotBeNull();
+            resolved.Metadata.ShouldBe(candidateMetadata);
+            using var snapshot = new PlatformHmacKeySnapshot(resolved.Scope, resolved.Metadata, new byte[32]);
+            snapshot.Metadata.RetiredAt.ShouldBe(retiredAt);
+        }
+        else
+        {
+            resolved.ShouldBeNull();
+        }
+    }
+
+    private static JsonObject BuildMetadata(
+        DateTimeOffset created,
+        DateTimeOffset notBefore,
+        DateTimeOffset verifyUntil,
+        string state,
+        JsonNode? retiredAt,
+        int currentVersion,
+        bool omitRetiredAt = false)
+    {
+        var mapping = new JsonObject
+        {
+            ["secretVersion"] = "1",
+            ["state"] = state,
+            ["notBefore"] = notBefore.ToString("O"),
+            ["verifyUntil"] = verifyUntil.ToString("O"),
+        };
+        if (!omitRetiredAt)
+        {
+            mapping["retiredAt"] = retiredAt;
+        }
+
+        var mappings = new JsonObject { ["opaque-v7"] = mapping };
+        var metadata = new JsonObject
+        {
+            ["current_version"] = currentVersion,
+            ["custom_metadata"] = new JsonObject
+            {
+                ["ext-secrets-1.tenantId"] = Scope.TenantId,
+                ["ext-secrets-1.purpose"] = Scope.Purpose.ToString(),
+                ["ext-secrets-1.secretField"] = "hmac",
+                ["ext-secrets-1.versionMappings"] = mappings.ToJsonString(),
+            },
+            ["versions"] = new JsonObject
+            {
+                ["1"] = new JsonObject
+                {
+                    ["created_time"] = created.ToString("O"),
+                    ["destroyed"] = false,
+                    ["deletion_time"] = "",
+                },
+            },
+        };
+        return InventorySources.ParseObject(metadata.ToJsonString())!;
+    }
 }

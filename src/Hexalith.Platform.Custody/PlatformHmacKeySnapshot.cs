@@ -15,11 +15,7 @@ public sealed class PlatformHmacKeySnapshot : IDisposable
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(metadata);
-        if (!scope.IsValid || string.IsNullOrWhiteSpace(metadata.Version) || key.Length < 32
-            || !Enum.IsDefined(metadata.State) || metadata.VerifyUntil <= metadata.NotBefore
-            || (metadata.State == PlatformHmacKeyState.Retained && (metadata.RetiredAt is null
-                || metadata.RetiredAt < metadata.NotBefore || metadata.RetiredAt >= metadata.VerifyUntil))
-            || (metadata.State == PlatformHmacKeyState.Active && metadata.RetiredAt is not null))
+        if (!scope.IsValid || !metadata.IsValid || key.Length < 32)
         {
             throw new ArgumentException("Custody key snapshot is invalid.");
         }

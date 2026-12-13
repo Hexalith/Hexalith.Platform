@@ -39,6 +39,12 @@ internal sealed class InventoryHttpFixture(WebApplication app, HttpClient client
         if (scenario == "missing-binding") config = config with { ProviderBinding = null };
         JsonObject? metadata = scenario == "missing-metadata" ? null : InventoryAuthorityTests.Metadata();
         if (scenario == "missing-mapping") metadata!["custom_metadata"]!.AsObject().Remove("ext-secrets-1.versionMappings");
+        if (scenario == "active-with-retired-at")
+        {
+            JsonObject mappings = JsonNode.Parse(metadata!["custom_metadata"]!["ext-secrets-1.versionMappings"]!.GetValue<string>())!.AsObject();
+            mappings["opaque-v7"]!["retiredAt"] = now.ToString("O");
+            metadata["custom_metadata"]!["ext-secrets-1.versionMappings"] = mappings.ToJsonString();
+        }
         var sources = new InventoryTestSources(metadata) { DisableAfterFirstRead = scenario == "disabled" };
         var allowed = InventoryBoundaryTests.Permitted();
         var authority = new CurrentInventoryAuthority(config, new InventoryTestProfile(profile), sources, allowed, TimeProvider.System);

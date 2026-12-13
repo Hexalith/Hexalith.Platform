@@ -212,19 +212,20 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
 
     private CustodyStatus Check(DaprPlatformHmacInventory? proof, PlatformHmacScope scope, string? version)
     {
-        if (proof is null) { return CustodyStatus.Unavailable; }
+        if (proof is null || proof.Metadata is null) { return CustodyStatus.Unavailable; }
         if (proof.AuthorityReference != options.AuthorityReference || proof.Scope != scope || proof.StoreName != options.StoreName
             || proof.CredentialReference != options.CredentialReference || !DaprPlatformHmacOptions.Reference(proof.Revision)
             || !DaprPlatformHmacOptions.Reference(proof.SecretReference) || !DaprPlatformHmacOptions.Reference(proof.SecretField)
+            || !DaprPlatformHmacOptions.Reference(proof.Metadata.Version)
             || !ulong.TryParse(proof.SecretVersion, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out ulong backendVersion)
             || backendVersion == 0 || backendVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) != proof.SecretVersion
             || version is not null && proof.Metadata.Version != version) { return CustodyStatus.ScopeMismatch; }
         DateTimeOffset now = clock.GetUtcNow();
         if (proof.ObservedAt > now || now >= proof.ValidUntil || !options.IsValid(now)) { return CustodyStatus.Unavailable; }
         if (proof.Metadata.State == PlatformHmacKeyState.Revoked) { return CustodyStatus.RevokedKey; }
-        if (!Enum.IsDefined(proof.Metadata.State) || now < proof.Metadata.NotBefore || now >= proof.Metadata.VerifyUntil
+        if (!proof.Metadata.IsValid || now < proof.Metadata.NotBefore || now >= proof.Metadata.VerifyUntil
             || version is null && proof.Metadata.State != PlatformHmacKeyState.Active
-            || proof.Metadata.State == PlatformHmacKeyState.Retained && (proof.Metadata.RetiredAt is null || proof.Metadata.RetiredAt > now))
+            || proof.Metadata.State == PlatformHmacKeyState.Retained && proof.Metadata.RetiredAt > now)
         { return CustodyStatus.OutsideKeyWindow; }
         return CustodyStatus.Succeeded;
     }

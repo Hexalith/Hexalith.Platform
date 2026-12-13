@@ -110,9 +110,12 @@ public sealed class CurrentInventoryAuthority(
             JsonObject? after = await WaitObservedAsync(sources.MetadataAsync(metadataReference, budget.Token), budget.Token).ConfigureAwait(false);
             NativeEnrollment? currentTenant = await WaitObservedAsync(sources.EnrollmentAsync(scope.TenantId, budget.Token), budget.Token).ConfigureAwait(false);
             CurrentHmacTrust? currentTrust = await WaitObservedAsync(independentTrust.ReadAsync(scope, result.Metadata.Version, budget.Token), budget.Token).ConfigureAwait(false);
+            DateTimeOffset finalNow = clock.GetUtcNow();
             if (tenant != currentTenant || !JsonNode.DeepEquals(metadata, after)
                 || !Current(currentTrust) || currentTrust!.Profile != keyTrust.Profile || currentTrust.Revision != keyTrust.Revision
-                || budget.IsCancellationRequested || clock.GetUtcNow() >= result.ValidUntil) { return null; }
+                || budget.IsCancellationRequested || finalNow < result.ObservedAt || finalNow >= result.ValidUntil
+                || finalNow < result.Metadata.NotBefore || finalNow >= result.Metadata.VerifyUntil
+                || result.Metadata.State == PlatformHmacKeyState.Retained && result.Metadata.RetiredAt > finalNow) { return null; }
             DateTimeOffset expires = new[] { result.ValidUntil, result.Metadata.VerifyUntil, profileTrust!.ValidUntil,
                 keyTrust.ValidUntil, currentTrust.ValidUntil, profileTrust.Profile.ValidUntil }.Min();
             if (budget.IsCancellationRequested)
@@ -120,7 +123,7 @@ public sealed class CurrentInventoryAuthority(
                 cancellationToken.ThrowIfCancellationRequested();
                 return null;
             }
-            return clock.GetUtcNow() < expires ? result with { ValidUntil = expires } : null;
+            return finalNow < expires ? result with { ValidUntil = expires } : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -188,14 +191,16 @@ public sealed class CurrentInventoryAuthority(
             || state == PlatformHmacKeyState.Active && metadata["current_version"]?.GetValue<ulong>() != backend) { return null; }
         DateTimeOffset? retiredAt = mapping["retiredAt"] is null ? null : Instant(mapping, "retiredAt");
         DateTimeOffset now = clock.GetUtcNow();
-        if (notBefore > now || now >= verifyUntil || verifyUntil <= notBefore
+        var keyMetadata = new PlatformHmacKeyMetadata(candidates[0].Key, state, notBefore, verifyUntil, retiredAt);
+        if (!scope.IsValid || !keyMetadata.IsValid
+            || notBefore > now || now >= verifyUntil
             || state == PlatformHmacKeyState.Revoked
-            || scope.Purpose == PlatformHmacPurpose.SecurityObservation && scope.TenantId != "system"
-            || state == PlatformHmacKeyState.Retained && (retiredAt is null || retiredAt > now)
+            || requestedVersion is null && state != PlatformHmacKeyState.Active
+            || state == PlatformHmacKeyState.Retained && retiredAt > now
             || mapping["retiredAt"] is not null && retiredAt is null) { return null; }
         string revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tenantRevision + "\n" + metadata.ToJsonString())));
         return new(configuration.CurrentInventoryAuthorityReference!, revision, scope,
-            new(candidates[0].Key, state, notBefore, verifyUntil, retiredAt), configuration.ProviderBinding!,
+            keyMetadata, configuration.ProviderBinding!,
             configuration.HmacCredentialReference!, Text(allowed, "secretReference")!, numeric, Text(allowed, "secretField")!, now, now.AddSeconds(30));
     }
 

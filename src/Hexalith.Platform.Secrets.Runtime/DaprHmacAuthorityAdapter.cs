@@ -91,6 +91,7 @@ public sealed class DaprHmacAuthorityAdapter : IDaprPlatformHmacAuthority
         DateTimeOffset? retiredAt = proof["retiredAt"] is null ? null : SecretsProof.Instant(proof, "retiredAt");
         if (proof.ContainsKey("retiredAt") && proof["retiredAt"] is not null && retiredAt is null) { return null; }
         var metadata = new PlatformHmacKeyMetadata(keyVersion!, state, notBefore.Value, verifyUntil.Value, retiredAt);
+        if (!metadata.IsValid || state == PlatformHmacKeyState.Retained && retiredAt > now) { return null; }
         return new DaprPlatformHmacInventory(_configuration.CurrentInventoryAuthorityReference!, revision!, scope, metadata,
             _configuration.ProviderBinding!, _configuration.HmacCredentialReference!, secretReference!, secretVersion!, secretField!, observedAt.Value, validUntil.Value);
     }
