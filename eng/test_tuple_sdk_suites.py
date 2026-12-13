@@ -49,7 +49,7 @@ class SdkSuiteTests(unittest.TestCase):
                 verify_collecting_cohort(changed, cohort)
 
     def test_required_totals_match_unified_suite_names(self):
-        self.assertEqual(REQUIRED_TOTALS, {"current": 448, "base": 28, "extensions": 27})
+        self.assertEqual(REQUIRED_TOTALS, {"current": 448, "base": 29, "extensions": 27})
         for retired in ("tuple-ci-sdk42-current-suites.json", "tuple-ci-sdk42-base-suites.json"):
             self.assertFalse((Path(__file__).parent / retired).exists(), retired)
 
@@ -61,8 +61,8 @@ class SdkSuiteTests(unittest.TestCase):
     def test_base_suite_requires_lock_controls_and_current_entry_cases_without_duplicates(self):
         base_profile = json.loads((Path(__file__).parent / "tuple-ci-base-suites.json").read_text())
         current_profile = json.loads((Path(__file__).parent / "tuple-ci-current-suites.json").read_text())
-        self.assertEqual(validate_profile(base_profile), 28)
-        self.assertEqual([group["requiredCount"] for group in base_profile["groups"]], [26, 2])
+        self.assertEqual(validate_profile(base_profile), 29)
+        self.assertEqual([group["requiredCount"] for group in base_profile["groups"]], [27, 2])
         base_selectors = [selector for group in base_profile["groups"] for selector in group["selectors"]]
         current_selectors = [selector for group in current_profile["groups"] for selector in group["selectors"]]
         self.assertEqual(base_selectors, [

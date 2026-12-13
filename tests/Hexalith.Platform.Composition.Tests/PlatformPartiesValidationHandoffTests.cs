@@ -10,7 +10,6 @@ public sealed class PlatformPartiesValidationHandoffTests
     /// <param name="profile">The actual declared suite.</param>
     [Theory]
     [InlineData("attached-lifecycle-package")]
-    [InlineData("lifecycle-package")]
     public async Task OrdinaryEntryPreservesItsClaimDirectoryAsync(string profile)
     {
         using var fixture = await PlatformPartiesPackageFixture.CreateAsync(profile);

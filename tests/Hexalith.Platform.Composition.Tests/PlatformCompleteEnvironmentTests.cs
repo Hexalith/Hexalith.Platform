@@ -686,6 +686,10 @@ public sealed class PlatformCompleteEnvironmentTests
                 server!["enabled"] = false;
                 server!["required"] = false;
             }
+            if (projectsDoc["modules"]![0]!["surfaces"] is JsonObject projectsSurfaces)
+            {
+                projectsSurfaces["interfaces"] = new JsonArray();
+            }
             File.WriteAllText(projectsDeclPath, projectsDoc.ToJsonString());
             string projectsSnapshotHash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(projectsDeclPath)));
             JsonObject provenanceDoc = JsonNode.Parse(File.ReadAllText(Path.Combine(declarationsDirectory, "provenance.json")))!.AsObject();

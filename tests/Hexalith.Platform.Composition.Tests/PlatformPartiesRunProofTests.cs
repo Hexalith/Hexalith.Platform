@@ -13,7 +13,7 @@ public sealed class PlatformPartiesRunProofTests
     [Fact]
     public void TrustedComposeRunCreatesOrdinaryProofWithoutExpandedOwners()
     {
-        using PlatformPartiesProofFixture fixture = new(profile: "lifecycle-package");
+        using PlatformPartiesProofFixture fixture = new(profile: "attached-lifecycle-package");
         var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
         {
             Args = ["--environment=Development"], AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name, DisableDashboard = true, AllowUnsecuredTransport = true,

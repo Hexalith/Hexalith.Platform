@@ -8,7 +8,7 @@
       "selectors": [
         "Hexalith.Platform.Composition.Tests.PlatformOwnerPackageLockTests"
       ],
-      "requiredCount": 26,
+      "requiredCount": 27,
       "purpose": "owner-package-lock-admission-matrix",
       "collector": "current"
     },
