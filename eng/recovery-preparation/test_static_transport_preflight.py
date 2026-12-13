@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import stat
 import sys
@@ -235,6 +236,110 @@ class StaticTransportTests(unittest.TestCase):
                 kill.assert_called_once()
                 self.assertEqual(kill.call_args.args[0], children[0].pid)
                 self.assertIsNotNone(children[0].returncode)
+
+    def test_unreapable_killed_parser_fails_closed_within_reap_bound_and_closes_resources(self):
+        observed = {}
+        wait_calls = []
+        children = []
+
+        def fake(*args, **kwargs):
+            observed['fd'] = kwargs['pass_fds'][0]
+            child = REAL_POPEN([sys.executable, '-I', '-S', '-B', '-c', 'import time;time.sleep(20)'],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                start_new_session=True, env={'LANG': 'C.UTF-8'})
+            real_wait = child.wait
+            children.append((child, real_wait))
+
+            def stalled_wait(timeout=None):
+                wait_calls.append(timeout)
+                raise subprocess.TimeoutExpired(
+                    cmd=['kubectl', 'synthetic-secret-arg'],
+                    timeout=timeout,
+                    output=b'synthetic-secret-stdout',
+                    stderr=b'synthetic-secret-stderr',
+                )
+
+            child.wait = stalled_wait
+            return child
+
+        try:
+            with patch.object(guard.subprocess, 'Popen', side_effect=fake), \
+                    patch.object(guard, 'TIMEOUT_SECONDS', 0.05), \
+                    patch.object(guard.os, 'killpg', wraps=REAL_KILLPG) as kill:
+                with self.assertRaisesRegex(guard.Refusal, 'did not terminate') as error:
+                    guard.run_view(self.raw)
+            self.assertIn('exceeded bounds', str(error.exception))
+            self.assertNotIn('synthetic-secret', str(error.exception))
+            self.assertIsNone(error.exception.__cause__)
+            self.assertTrue(error.exception.__suppress_context__)
+            kill.assert_called_once_with(children[0][0].pid, signal.SIGKILL)
+            self.assertEqual(wait_calls, [guard.REAP_TIMEOUT_SECONDS])
+            self.assertGreater(guard.REAP_TIMEOUT_SECONDS, 0)
+            self.assertTrue(children[0][0].stdout.closed)
+            self.assertTrue(children[0][0].stderr.closed)
+            with self.assertRaises(OSError):
+                os.fstat(observed['fd'])
+        finally:
+            for child, real_wait in children:
+                try:
+                    REAL_KILLPG(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                real_wait(timeout=5)
+
+    def test_main_sanitizes_unreapable_parser_timeout_refusal(self):
+        binding_path = self.root / 'binding.json'
+        binding_path.write_text(json.dumps(self.binding))
+        binding_path.chmod(0o600)
+        output = io.StringIO()
+        wait_calls = []
+        children = []
+        code = f'import os,time;os.write(2,b"x"*{guard.MAX_ERROR_BYTES + 1});time.sleep(20)'
+
+        def fake(*args, **kwargs):
+            child = REAL_POPEN([sys.executable, '-I', '-S', '-B', '-c', code],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                start_new_session=True, env={'LANG': 'C.UTF-8'})
+            real_wait = child.wait
+            children.append((child, real_wait))
+
+            def stalled_wait(timeout=None):
+                wait_calls.append(timeout)
+                raise subprocess.TimeoutExpired(
+                    cmd=['kubectl', 'synthetic-secret-arg'],
+                    timeout=timeout,
+                    output=b'synthetic-secret-stdout',
+                    stderr=b'synthetic-secret-stderr',
+                )
+
+            child.wait = stalled_wait
+            return child
+
+        try:
+            with patch.object(guard, 'BINDING', binding_path), \
+                    patch('sys.argv', ['preflight', '--binding-sha256', guard.sha(binding_path.read_bytes())]), \
+                    patch.object(guard.subprocess, 'Popen', side_effect=fake), \
+                    patch.object(guard.os, 'killpg', wraps=REAL_KILLPG) as kill, \
+                    patch('sys.stdout', output):
+                self.assertEqual(guard.main(), 1)
+            self.assertEqual(len(children), 1)
+            kill.assert_called_once_with(children[0][0].pid, signal.SIGKILL)
+            self.assertEqual(wait_calls, [guard.REAP_TIMEOUT_SECONDS])
+            self.assertTrue(children[0][0].stdout.closed)
+            self.assertTrue(children[0][0].stderr.closed)
+            raw_out = output.getvalue()
+            self.assertNotIn('synthetic-secret', raw_out)
+            self.assertNotIn('Traceback', raw_out)
+            parsed = json.loads(raw_out)
+            self.assertEqual(parsed['staticTransportSchema'], 'refused')
+            self.assertEqual(parsed['operationalGate'], 'closed')
+        finally:
+            for child, real_wait in children:
+                try:
+                    REAL_KILLPG(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                real_wait(timeout=5)
 
 
 if __name__ == '__main__':

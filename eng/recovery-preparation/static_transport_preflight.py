@@ -34,6 +34,7 @@ MAX_CONFIG_BYTES = 1024 * 1024
 MAX_OUTPUT_BYTES = 2 * MAX_CONFIG_BYTES
 MAX_ERROR_BYTES = 65536
 TIMEOUT_SECONDS = 10
+REAP_TIMEOUT_SECONDS = 2
 
 
 class Refusal(ValueError):
@@ -124,11 +125,16 @@ def run_view(raw):
                 os.killpg(child.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
-            child.wait()
+            try:
+                child.wait(timeout=REAP_TIMEOUT_SECONDS)
+            except subprocess.TimeoutExpired:
+                raise Refusal('local config parser exceeded bounds and did not terminate') from None
             raise Refusal('local config parser exceeded bounds or refused') from None
         finally:
-            child.stdout.close()
-            child.stderr.close()
+            try:
+                child.stdout.close()
+            finally:
+                child.stderr.close()
         require(child.returncode == 0, 'local config parser refused')
         return stdout
     finally:

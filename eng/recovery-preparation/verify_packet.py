@@ -224,8 +224,10 @@ def inventory(root):
 
 def secret_path(path):
     name = Path(path).name.lower()
-    return name.endswith(('.env', '.key', '.pem')) or (name.startswith(('id_rsa', 'id_ed25519'))
-            and not name.endswith('.pub')) or name in ('admin.conf', 'hexalith-production')
+    return (name.endswith(('.env', '.key', '.pem', '.p12', '.pfx'))
+            or (name.startswith(('id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa'))
+                and not name.endswith('.pub'))
+            or name in ('admin.conf', 'hexalith-production'))
 
 
 def bound_bytes(path, binding):

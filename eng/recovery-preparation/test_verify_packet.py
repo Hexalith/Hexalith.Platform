@@ -519,6 +519,79 @@ class PacketTests(unittest.TestCase):
             with self.subTest(raw=raw[:20]):
                 with self.assertRaises(guard.Refusal): guard.parse_json(raw)
 
+    def test_secret_path_refuses_pkcs12_and_ecdsa_dsa_private_keys_before_reading_bytes(self):
+        refused_names = (
+            'client.p12', 'CLIENT.P12', 'bundle.pfx', 'BUNDLE.PFX',
+            'id_ecdsa', 'ID_ECDSA', 'id_ecdsa_sk', 'id_dsa', 'ID_DSA',
+        )
+        for name in refused_names:
+            with self.subTest(refused=name):
+                folder = self.base / f'secret-{name.lower()}'
+                folder.mkdir(mode=0o700, exist_ok=True)
+                secret_file = folder / name
+                write(secret_file, b'synthetic-private-key-material-must-never-be-read')
+                with patch.object(guard, 'file_hash', wraps=guard.file_hash) as hash_mock, \
+                        patch.object(guard.os, 'open', wraps=os.open) as open_mock:
+                    with self.assertRaisesRegex(guard.Refusal, 'secret material cannot be inventoried') as error:
+                        guard.inventory(folder)
+                self.assertNotIn(name, str(error.exception))
+                self.assertNotIn('synthetic-private-key', str(error.exception))
+                hash_mock.assert_not_called()
+                open_mock.assert_not_called()
+                secret_file.unlink()
+        allowed_public = (
+            'id_ecdsa.pub', 'ID_ECDSA.PUB', 'id_ecdsa_sk.pub',
+            'id_dsa.pub', 'id_rsa.pub', 'id_ed25519.pub',
+        )
+        pub_folder = self.base / 'public-keys'
+        pub_folder.mkdir(mode=0o700)
+        for name in allowed_public:
+            self.assertFalse(guard.secret_path(pub_folder / name))
+            write(pub_folder / name, f'ssh-public-key {name}\n'.encode())
+        inventoried = guard.inventory(pub_folder)
+        self.assertEqual(set(inventoried), set(allowed_public))
+
+    def test_local_tool_and_frozen_source_refuse_p12_and_id_ecdsa_before_hashing(self):
+        original_age_path = self.bindings['localTools']['age']['path']
+        for name in ('client.p12', 'id_ecdsa'):
+            with self.subTest(caller='localTools', name=name):
+                secret_tool = self.base / name
+                write(secret_tool, b'synthetic-private-key-material')
+                self.bindings['localTools']['age']['path'] = str(secret_tool)
+                write(self.root / 'bindings.json', self.bindings)
+                self.seal()
+                original_hash = guard.file_hash
+                hashed_paths = []
+                def recording_hash(path, *args, **kwargs):
+                    hashed_paths.append(Path(path))
+                    return original_hash(path, *args, **kwargs)
+                with patch.object(guard, 'file_hash', side_effect=recording_hash):
+                    with self.assertRaisesRegex(guard.Refusal, 'credential cannot be a local tool'):
+                        self.verify()
+                self.assertNotIn(secret_tool, hashed_paths)
+        self.bindings['localTools']['age']['path'] = original_age_path
+        write(self.root / 'bindings.json', self.bindings)
+        for name in ('client.p12', 'id_ecdsa'):
+            with self.subTest(caller='source-freeze', name=name):
+                origin = guard.HISTORY_ROOTS[0] / name
+                freeze = {
+                    'original': str(origin),
+                    'frozen': 'frozen/source.py.txt',
+                    'sha256': guard.file_hash(self.root / 'frozen/source.py.txt')[0],
+                    'classification': 'historical-reference-only-never-execute',
+                }
+                write(self.root / 'source-freeze.json', {'kind': 'inert-historical-source-freeze', 'sources': [freeze]})
+                self.seal()
+                original_hash = guard.file_hash
+                hashed_paths = []
+                def recording_hash(path, *args, **kwargs):
+                    hashed_paths.append(Path(path))
+                    return original_hash(path, *args, **kwargs)
+                with patch.object(guard, 'file_hash', side_effect=recording_hash):
+                    with self.assertRaisesRegex(guard.Refusal, 'historical source escaped permitted inventory'):
+                        self.verify()
+                self.assertNotIn(origin, hashed_paths)
+
     def test_verifier_has_only_offline_imports_and_no_execution_calls(self):
         tree = ast.parse(SOURCE.read_text())
         imports = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}

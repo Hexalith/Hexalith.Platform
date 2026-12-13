@@ -804,6 +804,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Keep the offline recovery verifier from hashing unlisted private-key names and from waiting forever on a live parser child.
   evidence: `eng/recovery-preparation` was already in the working tree. `secret_path` does not refuse `.p12` or `id_ecdsa`, and the static preflight failure path can wait on a child without the success-path deadline.
+  status: done 2026-12-13
+  resolution: Extended `secret_path` in `eng/recovery-preparation/verify_packet.py` to refuse `.p12`, `.pfx`, `id_ecdsa*`, and `id_dsa*` (case-insensitively, excluding `.pub` public keys) before any file bytes are read or hashed, and bounded the post-`SIGKILL` `child.wait` in `eng/recovery-preparation/static_transport_preflight.py` (`run_view`) with `REAP_TIMEOUT_SECONDS = 2`, converting `subprocess.TimeoutExpired` into a fixed sanitized `Refusal` while always closing child pipes and the sealed `memfd`, with regression coverage in `test_verify_packet.py` and `test_static_transport_preflight.py`.
 
 ## Deferred from: code review of spec-1-7-ratify-local-dapr-conventions-and-bind-component-names (2026-10-15)
 
