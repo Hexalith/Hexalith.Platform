@@ -1,0 +1,74 @@
+[
+  {
+    "query": "give me the simple bash command to sign the Story 4.14 mount-guard decision",
+    "should_trigger": true
+  },
+  {
+    "query": "sign authorization.json for _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213",
+    "should_trigger": true
+  },
+  {
+    "query": "Please sign this decision so I can run the Scaleway custody rehearsal on fr-par.",
+    "should_trigger": true
+  },
+  {
+    "query": "The UTC window on our Administrator authorization.json expired; refresh the signing window and give me the command.",
+    "should_trigger": true
+  },
+  {
+    "query": "done — verify the decision signature for both s414-node1-mount-guard-20261213 and s414-scaleway-custody-rehearsal-20261213",
+    "should_trigger": true
+  },
+  {
+    "query": "We have a fresh authorization.draft.json ready in _bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-stage1-20261214/ waiting for a detached ssh-keygen signature.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can you prepare the unsigned authorization.json with a 2-hour window and print the ssh-keygen signing command?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check that authorization.json.sig still verifies against allowed-signers before we run install-guard on node1.",
+    "should_trigger": true
+  },
+  {
+    "query": "I just ran ssh-keygen -Y sign on the Scaleway decision; verify the detached signature and window before executing.",
+    "should_trigger": true
+  },
+  {
+    "query": "Configure git commit.gpgsign with my SSH key so all my commits and tags are signed.",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a new ADR decision record documenting why we chose Scaleway Object Lock over MinIO.",
+    "should_trigger": false
+  },
+  {
+    "query": "Run a retrospective on epic 4 and record the acceptance decision.",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a traceability matrix for Story 4.14 and give us a release readiness gate decision.",
+    "should_trigger": false
+  },
+  {
+    "query": "Triage the deferred-work ledger and verify open entries that need human decisions.",
+    "should_trigger": false
+  },
+  {
+    "query": "Draft a brand-new Story 4.14 Stage 1 authorization.draft.json from scratch with all RBAC manifest hashes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Execute staging_custody_rehearsal.py execute-authorized now to provision Scaleway KMS and Object Lock.",
+    "should_trigger": false
+  },
+  {
+    "query": "Generate a new Ed25519 SSH keypair for connecting to node1 over SSH.",
+    "should_trigger": false
+  },
+  {
+    "query": "Verify the TLS certificate chain on https://192.168.1.30:6443 using openssl s_client.",
+    "should_trigger": false
+  }
+]
