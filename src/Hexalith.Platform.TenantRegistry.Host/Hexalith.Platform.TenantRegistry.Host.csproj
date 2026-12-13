@@ -7,5 +7,10 @@
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:11.0-alpine</ContainerBaseImage>
     <ContainerUser>app</ContainerUser>
   </PropertyGroup>
-  <ItemGroup><PackageReference Include="Hexalith.EventStore.Gateway" /></ItemGroup>
+  <ItemGroup Condition="'$(UseHexalithProjectReferences)' == 'true'">
+    <ProjectReference Include="$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Gateway/Hexalith.EventStore.Gateway.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseHexalithProjectReferences)' != 'true'">
+    <PackageReference Include="Hexalith.EventStore.Gateway" />
+  </ItemGroup>
 </Project>

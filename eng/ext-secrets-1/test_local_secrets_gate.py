@@ -31,6 +31,7 @@ SUITE_CLASSES = {
         "Hexalith.Platform.Secrets.Inventory.Tests.InventoryHttpTests",
         "Hexalith.Platform.Secrets.Inventory.Tests.InventorySourceTransportTests",
         "Hexalith.Platform.Secrets.Inventory.Tests.InventoryWorkloadTokenTests",
+        "Hexalith.Platform.Secrets.Inventory.Tests.TenantRegistryHostRequestLimitTests",
     ],
     "Hexalith.Platform.Secrets.Custody.Tests.dll": [
         "Hexalith.Platform.Secrets.Custody.Tests.CustodyTests",
@@ -198,7 +199,7 @@ class LocalSecretsGateTests(unittest.TestCase):
         self.assertIs(False, evidence["LiveReady"])
         self.assertIs(False, evidence["DependencyAvailable"])
         self.assertEqual(4, evidence["AuthorityPassed"])
-        self.assertEqual(6, evidence["InventoryPassed"])
+        self.assertEqual(7, evidence["InventoryPassed"])
         self.assertEqual(2, evidence["SecretsCustodyPassed"])
         self.assertEqual(xml_hashes["authority"], evidence["AuthorityXmlSha256"])
         self.assertEqual(xml_hashes["inventory"], evidence["InventoryXmlSha256"])

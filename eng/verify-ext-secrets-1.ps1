@@ -190,7 +190,8 @@ $inventorySuite = Invoke-LocalSecretsXunitSuite `
         'Hexalith.Platform.Secrets.Inventory.Tests.InventoryBoundaryTests',
         'Hexalith.Platform.Secrets.Inventory.Tests.InventoryHttpTests',
         'Hexalith.Platform.Secrets.Inventory.Tests.InventorySourceTransportTests',
-        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryWorkloadTokenTests')
+        'Hexalith.Platform.Secrets.Inventory.Tests.InventoryWorkloadTokenTests',
+        'Hexalith.Platform.Secrets.Inventory.Tests.TenantRegistryHostRequestLimitTests')
 $secretsCustodySuite = Invoke-LocalSecretsXunitSuite `
     -SuiteLabel 'secrets custody' `
     -ProjectRelativePath 'tests/Hexalith.Platform.Secrets.Custody.Tests/Hexalith.Platform.Secrets.Custody.Tests.csproj' `
