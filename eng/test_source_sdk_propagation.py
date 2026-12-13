@@ -314,7 +314,7 @@ class SourceSdkPropagationTests(unittest.TestCase):
         owner.mkdir(parents=True)
         (owner / "Directory.Build.props").write_text("<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework><UseHexalithProjectReferences Condition=\"'$(UseHexalithProjectReferences)' == ''\">false</UseHexalithProjectReferences><HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">4.0.4</HexalithEventStoreVersion><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>")
         child = owner / "RestoreOwner.csproj"
-        child.write_text("<Project Sdk='Microsoft.NET.Sdk'><ItemGroup><PackageReference Include='Hexalith.EventStore.DomainService' Version='$(HexalithEventStoreVersion)' /></ItemGroup><ItemGroup Condition=\"'$(UseHexalithProjectReferences)' == 'true'\"><ProjectReference Include='RestoreLeaf.csproj' /></ItemGroup></Project>")
+        child.write_text("<Project Sdk='Microsoft.NET.Sdk'><ItemGroup><PackageReference Include='Hexalith.EventStore.DomainService' Version='$(HexalithEventStoreVersion)' /><PackageReference Include='Microsoft.Bcl.Cryptography' Version='11.0.1' /></ItemGroup><ItemGroup Condition=\"'$(UseHexalithProjectReferences)' == 'true'\"><ProjectReference Include='RestoreLeaf.csproj' /></ItemGroup></Project>")
         (owner / "RestoreLeaf.csproj").write_text("<Project Sdk='Microsoft.NET.Sdk' />")
         project = ET.Element("Project", Sdk="Microsoft.NET.Sdk")
         ET.SubElement(project, "Import", Project=str(ROOT / "Directory.Build.props"))

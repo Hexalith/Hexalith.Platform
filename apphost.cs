@@ -10,7 +10,8 @@
 #:package CommunityToolkit.Aspire.Hosting.Dapr@17.0.0-preview.1.261120-0454
 #:package Microsoft.Extensions.Hosting@11.0.0
 #:package Microsoft.Extensions.Http@11.0.0
-#:package System.Text.Json@11.0.0
+#:package System.Text.Json@11.0.1
+#:package Microsoft.Bcl.Cryptography@11.0.1
 #:package System.Security.Cryptography.Pkcs@11.0.0
 #:project src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj
 using Aspire.Hosting;

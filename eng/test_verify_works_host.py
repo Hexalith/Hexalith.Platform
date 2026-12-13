@@ -324,6 +324,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             if name == 'platform-file-host-release': raise RuntimeError('stopped after profile checks')
             return subprocess.CompletedProcess(arguments, 0)
         with patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
+                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
                 patch('verify_works_host.require_consumer_pins', return_value={}), \
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
@@ -1890,6 +1891,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             self.assertEqual(json.loads((artifacts / 'ledger.json').read_text())['fixtureSources'], fixtures)
             raise RuntimeError('stopped after checking the pre-command inventory')
         with patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
+                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
                 patch('verify_works_host.require_consumer_pins', return_value={}), \
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
@@ -1917,6 +1919,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             args = type('Args', (), {'works_root': works, 'runtime_sdk_root': None, 'artifacts_path': artifacts, 'prepare_only': False})()
             with self.subTest(stage=stage, expected=expected), \
                     patch('verify_works_host.selected_sdk_version', return_value=VERSION, side_effect=failures.get('version')), \
+                    patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
                     patch('verify_works_host.require_consumer_pins', return_value={}), \
                     patch('verify_works_host.require_host_package_pins', return_value={}), \
                     patch('verify_works_host.source_snapshot', return_value=snapshot | {'root': str(works)}, side_effect=failures.get('snapshot')), \
