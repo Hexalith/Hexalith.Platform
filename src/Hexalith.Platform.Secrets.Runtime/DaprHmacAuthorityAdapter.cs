@@ -22,7 +22,25 @@ public sealed class DaprHmacAuthorityAdapter : IDaprPlatformHmacAuthority
 
     /// <inheritdoc/>
     public PlatformSigningProfile? GetCurrentProfile(string profileReference)
-        => Task.Run(() => GetCurrentProfileAsync(profileReference)).GetAwaiter().GetResult();
+        => Task.Run(() => GetCurrentProfileAsync(profileReference, CancellationToken.None).AsTask()).GetAwaiter().GetResult();
+
+    /// <inheritdoc/>
+    public async ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken = default)
+    {
+        Require(_configuration.ProfileReference, "runtime.profileReference");
+        Require(_configuration.Issuer, "runtime.issuer");
+        Require(_configuration.Audience, "runtime.audience");
+        Require(_configuration.ProfileVersion, "runtime.profileVersion");
+        if (_configuration.ProfileNotBefore is null) { Require(null, "runtime.profileNotBefore"); }
+        if (_configuration.ProfileValidUntil is null) { Require(null, "runtime.profileValidUntil"); }
+        if (_configuration.ExpectedProfile is null || profileReference != _configuration.ProfileReference) { return null; }
+        JsonObject? proof = (await _session.CallAsync(_configuration.ProfileReference, "runtime.profileReference", "query-profile",
+            new JsonObject { ["profileReference"] = _configuration.ProfileReference }, cancellationToken).ConfigureAwait(false)).Proof;
+        PlatformSigningProfile expected = _configuration.ExpectedProfile;
+        return SecretsProof.SameText(proof, "issuer", expected.Issuer) && SecretsProof.SameText(proof, "audience", expected.Audience)
+            && SecretsProof.SameText(proof, "version", expected.Version) && SecretsProof.Instant(proof, "notBefore") == expected.NotBefore
+            && SecretsProof.Instant(proof, "validUntil") == expected.ValidUntil ? expected : null;
+    }
 
     /// <inheritdoc/>
     public async ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
@@ -43,23 +61,6 @@ public sealed class DaprHmacAuthorityAdapter : IDaprPlatformHmacAuthority
         };
         JsonObject? proof = (await _session.CallAsync(_configuration.CurrentInventoryAuthorityReference, "runtime.currentInventoryAuthorityReference", "query-inventory", body, cancellationToken).ConfigureAwait(false)).Proof;
         return Inventory(proof, scope, version);
-    }
-
-    private async Task<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference)
-    {
-        Require(_configuration.ProfileReference, "runtime.profileReference");
-        Require(_configuration.Issuer, "runtime.issuer");
-        Require(_configuration.Audience, "runtime.audience");
-        Require(_configuration.ProfileVersion, "runtime.profileVersion");
-        if (_configuration.ProfileNotBefore is null) { Require(null, "runtime.profileNotBefore"); }
-        if (_configuration.ProfileValidUntil is null) { Require(null, "runtime.profileValidUntil"); }
-        if (_configuration.ExpectedProfile is null || profileReference != _configuration.ProfileReference) { return null; }
-        JsonObject? proof = (await _session.CallAsync(_configuration.ProfileReference, "runtime.profileReference", "query-profile",
-            new JsonObject { ["profileReference"] = _configuration.ProfileReference }, CancellationToken.None).ConfigureAwait(false)).Proof;
-        PlatformSigningProfile expected = _configuration.ExpectedProfile;
-        return SecretsProof.SameText(proof, "issuer", expected.Issuer) && SecretsProof.SameText(proof, "audience", expected.Audience)
-            && SecretsProof.SameText(proof, "version", expected.Version) && SecretsProof.Instant(proof, "notBefore") == expected.NotBefore
-            && SecretsProof.Instant(proof, "validUntil") == expected.ValidUntil ? expected : null;
     }
 
     private DaprPlatformHmacInventory? Inventory(JsonObject? proof, PlatformHmacScope scope, string? version)

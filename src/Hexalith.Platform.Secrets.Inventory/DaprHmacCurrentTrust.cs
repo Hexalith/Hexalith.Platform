@@ -9,21 +9,29 @@ namespace Hexalith.Platform.Secrets.Inventory;
 /// <summary>Requires actual reads from independently enrolled profile and revocation services; missing services or proofs deny.</summary>
 public sealed class DaprHmacCurrentTrust(SecretsRuntimeConfiguration configuration, ISecretsDaprInvoker invoker, TimeProvider clock) : IHmacCurrentTrust
 {
+    private static readonly TimeSpan MaximumCallTimeout = TimeSpan.FromSeconds(30);
+
     /// <inheritdoc/>
     public async Task<CurrentHmacTrust?> ReadAsync(PlatformHmacScope? scope, string? version, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)
+        if (!TryGetCallTimeout(out TimeSpan timeout)
+            || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)
             || string.IsNullOrWhiteSpace(configuration.CurrentInventoryAuthorityReference) || configuration.ProfileReference is not { Length: > 0 } profileReference
             || configuration.ExpectedProfile is not { } expected) { return null; }
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(TimeSpan.FromSeconds(30));
+        cancellationToken.ThrowIfCancellationRequested();
+        using var timer = new CancellationTokenSource(timeout, clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
             var profileReader = new DaprHmacAuthorityAdapter(configuration, invoker, clock);
-            Task<PlatformSigningProfile?> pending = Task.Run(() => profileReader.GetCurrentProfile(profileReference), CancellationToken.None);
-            _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            PlatformSigningProfile? profile = await pending.WaitAsync(budget.Token).ConfigureAwait(false);
+            PlatformSigningProfile? profile = await WaitObservedAsync(
+                profileReader.GetCurrentProfileAsync(profileReference, budget.Token).AsTask(), budget.Token).ConfigureAwait(false);
             DateTimeOffset now = clock.GetUtcNow();
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return null;
+            }
             if (profile != expected || now < expected.NotBefore || now >= expected.ValidUntil) { return null; }
             var request = new JsonObject
             {
@@ -33,8 +41,9 @@ public sealed class DaprHmacCurrentTrust(SecretsRuntimeConfiguration configurati
                 ["profileVersion"] = expected.Version, ["issuer"] = expected.Issuer, ["audience"] = expected.Audience,
                 ["tenantId"] = scope?.TenantId, ["purpose"] = scope?.Purpose.ToString(), ["version"] = version,
             };
-            string? json = await invoker.InvokeAsync(configuration.CurrentRevocationReference, "query-hmac-revocation", request.ToJsonString(), budget.Token)
-                .WaitAsync(budget.Token).ConfigureAwait(false);
+            string? json = await WaitObservedAsync(
+                invoker.InvokeAsync(configuration.CurrentRevocationReference, "query-hmac-revocation", request.ToJsonString(), budget.Token),
+                budget.Token).ConfigureAwait(false);
             JsonObject? proof = json is null ? null : InventorySources.ParseObject(json);
             if (proof is null || request.Any(pair => !JsonNode.DeepEquals(pair.Value, proof[pair.Key]))
                 || proof["status"]?.GetValue<string>() != "Current" || proof["revoked"]?.GetValue<bool>() != false
@@ -43,10 +52,43 @@ public sealed class DaprHmacCurrentTrust(SecretsRuntimeConfiguration configurati
                 || !DateTimeOffset.TryParse(proof["validUntil"]?.GetValue<string>(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTimeOffset validUntil)
                 || observed.Offset != TimeSpan.Zero || validUntil.Offset != TimeSpan.Zero) { return null; }
             now = clock.GetUtcNow();
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return null;
+            }
             return observed <= now && now < validUntil && validUntil > observed && validUntil - observed <= TimeSpan.FromSeconds(30)
-                && now < expected.ValidUntil && !budget.IsCancellationRequested ? new(profile!, revision, observed, validUntil) : null;
+                && now < expected.ValidUntil ? new(profile!, revision, observed, validUntil) : null;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception) { return null; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            throw;
+        }
+        catch (Exception)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            return null;
+        }
+    }
+
+    private static Task<T> WaitObservedAsync<T>(Task<T> pending, CancellationToken budgetToken)
+    {
+        _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return pending.WaitAsync(budgetToken);
+    }
+
+    private bool TryGetCallTimeout(out TimeSpan timeout)
+    {
+        if (configuration.CallTimeout is { } configured && configured > TimeSpan.Zero && configured <= MaximumCallTimeout)
+        {
+            timeout = configured;
+            return true;
+        }
+
+        timeout = default;
+        return false;
     }
 }

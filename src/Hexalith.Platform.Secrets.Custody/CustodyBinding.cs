@@ -30,14 +30,21 @@ public sealed class CustodyBinding(SecretsRuntimeConfiguration runtime, IDaprPla
     public async Task<bool> ReadyAsync(CancellationToken cancellationToken)
     {
         if (MissingInput is not null || !transportConfigured() || permitted.Count != 4 || runtime.ExpectedProfile is null
+            || runtime.CallTimeout is not { } timeout || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30)
             || runtime.CurrentInventoryAuthorityReference == runtime.ProfileReference) { return false; }
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(TimeSpan.FromSeconds(30));
+        cancellationToken.ThrowIfCancellationRequested();
+        using var timer = new CancellationTokenSource(timeout);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
-            Task<PlatformSigningProfile?> profile = Task.Run(() => authority.GetCurrentProfile(runtime.ProfileReference!), CancellationToken.None);
-            _ = profile.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-            if (await profile.WaitAsync(budget.Token).ConfigureAwait(false) != runtime.ExpectedProfile) { return false; }
+            PlatformSigningProfile? profile = await WaitObservedAsync(
+                authority.GetCurrentProfileAsync(runtime.ProfileReference!, budget.Token).AsTask(), budget.Token).ConfigureAwait(false);
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return false;
+            }
+            if (profile != runtime.ExpectedProfile) { return false; }
             var seen = new HashSet<PlatformHmacScope>();
             var expiries = new List<DateTimeOffset>();
             foreach (JsonNode? node in permitted)
@@ -49,8 +56,8 @@ public sealed class CustodyBinding(SecretsRuntimeConfiguration runtime, IDaprPla
                     || parsed.ToString() != purpose) { return false; }
                 var scope = new PlatformHmacScope(tenant, parsed);
                 if (!scope.IsValid || !seen.Add(scope)) { return false; }
-                DaprPlatformHmacInventory? proof = await authority.ResolveAsync(runtime.CurrentInventoryAuthorityReference!, scope, null, budget.Token)
-                    .AsTask().WaitAsync(budget.Token).ConfigureAwait(false);
+                DaprPlatformHmacInventory? proof = await WaitObservedAsync(
+                    authority.ResolveAsync(runtime.CurrentInventoryAuthorityReference!, scope, null, budget.Token).AsTask(), budget.Token).ConfigureAwait(false);
                 DateTimeOffset now = DateTimeOffset.UtcNow;
                 if (proof is null || proof.Scope != scope || proof.AuthorityReference != runtime.CurrentInventoryAuthorityReference
                     || proof.StoreName != runtime.ProviderBinding || proof.CredentialReference != runtime.HmacCredentialReference
@@ -58,10 +65,31 @@ public sealed class CustodyBinding(SecretsRuntimeConfiguration runtime, IDaprPla
                     || proof.ObservedAt > now || now >= proof.ValidUntil || proof.ValidUntil - proof.ObservedAt > TimeSpan.FromSeconds(30)) { return false; }
                 expiries.Add(proof.ValidUntil);
             }
-            return !budget.IsCancellationRequested && expiries.All(expiry => DateTimeOffset.UtcNow < expiry)
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return false;
+            }
+            return expiries.All(expiry => DateTimeOffset.UtcNow < expiry)
                 && DateTimeOffset.UtcNow < runtime.ExpectedProfile.ValidUntil;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception) { return false; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            throw;
+        }
+        catch (Exception)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            return false;
+        }
+    }
+
+    private static Task<T> WaitObservedAsync<T>(Task<T> pending, CancellationToken budgetToken)
+    {
+        _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return pending.WaitAsync(budgetToken);
     }
 }

@@ -31,11 +31,44 @@ public sealed class CurrentInventoryAuthority(
             Task<CurrentHmacTrust?> pending = Task.Run(() => independentTrust.ReadAsync(null, null, budgetToken));
             _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             CurrentHmacTrust? current = pending.WaitAsync(budgetToken).GetAwaiter().GetResult();
-            return Current(current) ? current!.Profile : null;
+            return !budget.IsCancellationRequested && Current(current) ? current!.Profile : null;
         }
         catch (Exception)
         {
             try { budget.Cancel(); }
+            catch (Exception) { }
+            return null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
+    {
+        if (!TryGetCallTimeout(out TimeSpan timeout)
+            || configuration.ExpectedProfile is null || profileReference != configuration.ProfileReference
+            || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)) { return null; }
+        cancellationToken.ThrowIfCancellationRequested();
+        using var timer = new CancellationTokenSource(timeout, clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
+        try
+        {
+            CurrentHmacTrust? current = await WaitObservedAsync(independentTrust.ReadAsync(null, null, budget.Token), budget.Token).ConfigureAwait(false);
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return null;
+            }
+            return Current(current) ? current!.Profile : null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            throw;
+        }
+        catch (Exception)
+        {
+            try { timer.Cancel(); }
             catch (Exception) { }
             return null;
         }
@@ -50,8 +83,8 @@ public sealed class CurrentInventoryAuthority(
             || string.IsNullOrWhiteSpace(configuration.PublicTrustReference) || string.IsNullOrWhiteSpace(configuration.CurrentRevocationReference)
             || configuration.ProfileReference is not { } profileReference) { return null; }
         cancellationToken.ThrowIfCancellationRequested();
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(timeout);
+        using var timer = new CancellationTokenSource(timeout, clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
             CurrentHmacTrust? profileTrust = await WaitObservedAsync(independentTrust.ReadAsync(null, null, budget.Token), budget.Token).ConfigureAwait(false);
@@ -82,10 +115,25 @@ public sealed class CurrentInventoryAuthority(
                 || budget.IsCancellationRequested || clock.GetUtcNow() >= result.ValidUntil) { return null; }
             DateTimeOffset expires = new[] { result.ValidUntil, result.Metadata.VerifyUntil, profileTrust!.ValidUntil,
                 keyTrust.ValidUntil, currentTrust.ValidUntil, profileTrust.Profile.ValidUntil }.Min();
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return null;
+            }
             return clock.GetUtcNow() < expires ? result with { ValidUntil = expires } : null;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception) { return null; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            throw;
+        }
+        catch (Exception)
+        {
+            try { timer.Cancel(); }
+            catch (Exception) { }
+            return null;
+        }
     }
 
     private static Task<T> WaitObservedAsync<T>(Task<T> pending, CancellationToken budgetToken)

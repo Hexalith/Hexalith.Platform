@@ -124,6 +124,53 @@ public sealed class SecretsRuntimeAdapterTests
     }
 
     [Fact]
+    public async Task HmacAuthorityAdapter_GetCurrentProfileAsync_PropagatesShorterCallerCancellationAndBoundsTimeout()
+    {
+        var hangingTimeoutInvoker = new HangingProfileInvoker();
+        var hangingCancelInvoker = new HangingProfileInvoker();
+        try
+        {
+            var shortAdapter = new DaprHmacAuthorityAdapter(_configuration with { CallTimeout = TimeSpan.FromMilliseconds(100) }, hangingTimeoutInvoker, TimeProvider.System);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            (await shortAdapter.GetCurrentProfileAsync(_configuration.ProfileReference!, TestContext.Current.CancellationToken)).ShouldBeNull();
+            watch.Stop();
+            watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingTimeoutInvoker.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            var longAdapter = new DaprHmacAuthorityAdapter(_configuration with { CallTimeout = TimeSpan.FromSeconds(30) }, hangingCancelInvoker, TimeProvider.System);
+            using var callerCts = new CancellationTokenSource();
+            Task<PlatformSigningProfile?> pending = longAdapter.GetCurrentProfileAsync(_configuration.ProfileReference!, callerCts.Token).AsTask();
+            CancellationToken observed = await hangingCancelInvoker.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            observed.IsCancellationRequested.ShouldBeFalse();
+            callerCts.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            observed.IsCancellationRequested.ShouldBeTrue();
+        }
+        finally
+        {
+            hangingTimeoutInvoker.Release();
+            hangingCancelInvoker.Release();
+        }
+    }
+
+    private sealed class HangingProfileInvoker : ISecretsDaprInvoker
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<CancellationToken> ObservedToken => _observed.Task;
+
+        public void Release() => _gate.TrySetResult();
+
+        public async Task<string?> InvokeAsync(string appId, string method, string jsonBody, CancellationToken cancellationToken)
+        {
+            _observed.TrySetResult(cancellationToken);
+            await _gate.Task.ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    [Fact]
     public async Task InventoryAuthorization_ComparesAliasAuthorityAndOperation()
     {
         var adapter = new DaprInventoryAuthorityAdapter(_configuration, _invoker, _clock);

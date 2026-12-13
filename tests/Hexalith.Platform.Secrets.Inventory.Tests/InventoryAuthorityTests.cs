@@ -206,6 +206,42 @@ public sealed class InventoryAuthorityTests
         }
     }
 
+    [Fact]
+    public async Task GetCurrentProfileAsync_EnforcesShorterCallTimeoutAndPropagatesCallerCancellation()
+    {
+        PlatformSigningProfile profile = CreateProfile();
+        var invalidTrust = new CountingTrust(profile);
+        CurrentInventoryAuthority invalidAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), TimeSpan.FromSeconds(31), invalidTrust, profile: profile);
+        (await invalidAuthority.GetCurrentProfileAsync("independent-profile", TestContext.Current.CancellationToken)).ShouldBeNull();
+        invalidTrust.Reads.ShouldBe(0);
+
+        var hangingTimeoutTrust = new HangingTrust();
+        var hangingCancelTrust = new HangingTrust();
+        try
+        {
+            CurrentInventoryAuthority shortAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), TimeSpan.FromMilliseconds(100), hangingTimeoutTrust, profile: profile);
+            var watch = Stopwatch.StartNew();
+            (await shortAuthority.GetCurrentProfileAsync("independent-profile", TestContext.Current.CancellationToken)).ShouldBeNull();
+            watch.Stop();
+            watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingTimeoutTrust.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            CurrentInventoryAuthority longAuthority = AuthorityWithTimeout(new InventoryTestSources(Metadata()), TimeSpan.FromSeconds(30), hangingCancelTrust, profile: profile);
+            using var callerCts = new CancellationTokenSource();
+            Task<PlatformSigningProfile?> pending = longAuthority.GetCurrentProfileAsync("independent-profile", callerCts.Token).AsTask();
+            CancellationToken observed = await hangingCancelTrust.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            observed.IsCancellationRequested.ShouldBeFalse();
+            callerCts.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            observed.IsCancellationRequested.ShouldBeTrue();
+        }
+        finally
+        {
+            hangingTimeoutTrust.Release();
+            hangingCancelTrust.Release();
+        }
+    }
+
     private static PlatformSigningProfile CreateProfile()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;

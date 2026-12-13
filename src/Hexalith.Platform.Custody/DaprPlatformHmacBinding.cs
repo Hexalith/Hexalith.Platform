@@ -52,6 +52,15 @@ public interface IDaprPlatformHmacAuthority
     /// <summary>Reads independently current exact profile; missing/revoked authority returns null.</summary>
     PlatformSigningProfile? GetCurrentProfile(string profileReference);
 
+    /// <summary>Reads independently current exact profile with cancellation; missing/revoked authority returns null.</summary>
+    ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Task<PlatformSigningProfile?> pending = Task.Run(() => GetCurrentProfile(profileReference), CancellationToken.None);
+        _ = pending.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return new(pending.WaitAsync(cancellationToken));
+    }
+
     /// <summary>Reads current exact inventory and revocation; null means unavailable. No private bytes are returned.</summary>
     ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope,
         string? version, CancellationToken cancellationToken);
@@ -65,14 +74,18 @@ public sealed class DaprPlatformSigningProfileProvider(DaprPlatformHmacOptions o
     public PlatformSigningProfile? GetCurrent()
     {
         if (!options.IsValid(clock.GetUtcNow())) { return null; }
-        Task<PlatformSigningProfile?> pending = Task.Run(() => authority.GetCurrentProfile(options.ProfileReference));
+        using var budget = new CancellationTokenSource(options.CallTimeout, clock);
+        CancellationToken budgetToken = budget.Token;
+        Task<PlatformSigningProfile?> pending = Task.Run(() => authority.GetCurrentProfileAsync(options.ProfileReference, budgetToken).AsTask(), CancellationToken.None);
         try
         {
-            PlatformSigningProfile? profile = pending.WaitAsync(options.CallTimeout).GetAwaiter().GetResult();
-            return profile == options.ExpectedProfile && options.IsValid(clock.GetUtcNow()) ? profile : null;
+            PlatformSigningProfile? profile = pending.WaitAsync(budgetToken).GetAwaiter().GetResult();
+            return !budget.IsCancellationRequested && profile == options.ExpectedProfile && options.IsValid(clock.GetUtcNow()) ? profile : null;
         }
         catch (Exception)
         {
+            try { budget.Cancel(); }
+            catch (Exception) { }
             _ = ObserveAsync(pending);
             return null;
         }
@@ -96,8 +109,8 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
         if (scope is null || !scope.IsValid || version is not null && !DaprPlatformHmacOptions.Reference(version))
         { return new(CustodyStatus.Invalid); }
         if (!options.IsValid(clock.GetUtcNow())) { return new(CustodyStatus.Unavailable); }
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(options.CallTimeout);
+        using var timer = new CancellationTokenSource(options.CallTimeout, clock);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         // The detached worker owns every secret buffer, including after an uncooperative call times out.
         Task<PlatformHmacKeyResolution> pending = Task.Run(() => ResolveCoreAsync(scope, version, deadline.Token), CancellationToken.None);
         try
@@ -113,6 +126,8 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
         }
         catch (Exception)
         {
+            try { timer.Cancel(); }
+            catch (Exception) { }
             _ = DisposeLateAsync(pending);
             cancellationToken.ThrowIfCancellationRequested();
             return new(CustodyStatus.Unavailable);
@@ -125,7 +140,7 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
         Dictionary<string, string>? response = null;
         try
         {
-            if (await ReadPublicAsync(() => Task.FromResult(authority.GetCurrentProfile(options.ProfileReference)), token).ConfigureAwait(false) != options.ExpectedProfile)
+            if (await ReadPublicAsync(() => authority.GetCurrentProfileAsync(options.ProfileReference, token).AsTask(), token).ConfigureAwait(false) != options.ExpectedProfile)
             { return new(CustodyStatus.StaleProfile); }
             DaprPlatformHmacInventory? first = await ReadPublicAsync(() => authority.ResolveAsync(options.AuthorityReference, scope, version, token).AsTask(), token).ConfigureAwait(false);
             CustodyStatus status = Check(first, scope, version);
@@ -153,12 +168,18 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
             if (status != CustodyStatus.Succeeded) { return new(status); }
             // A changed revision, reference, key state or identity requires a new caller attempt; never revive cached authority.
             if (fresh! with { ObservedAt = first.ObservedAt, ValidUntil = first.ValidUntil } != first
-                || await ReadPublicAsync(() => Task.FromResult(authority.GetCurrentProfile(options.ProfileReference)), token).ConfigureAwait(false) != options.ExpectedProfile
+                || await ReadPublicAsync(() => authority.GetCurrentProfileAsync(options.ProfileReference, token).AsTask(), token).ConfigureAwait(false) != options.ExpectedProfile
                 || !options.IsValid(clock.GetUtcNow())) { return new(CustodyStatus.Unavailable); }
             token.ThrowIfCancellationRequested();
             material = Convert.FromBase64String(encoded);
             if (material.Length != 32 || Convert.ToBase64String(material) != encoded) { return new(CustodyStatus.Unavailable); }
-            return new(CustodyStatus.Succeeded, new(scope, first.Metadata, material));
+            var key = new PlatformHmacKeySnapshot(scope, first.Metadata, material);
+            if (token.IsCancellationRequested)
+            {
+                key.Dispose();
+                return new(CustodyStatus.Unavailable);
+            }
+            return new(CustodyStatus.Succeeded, key);
         }
         catch (Exception)
         {

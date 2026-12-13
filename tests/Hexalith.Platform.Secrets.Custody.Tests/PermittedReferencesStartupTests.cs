@@ -155,7 +155,8 @@ public sealed class PermittedReferencesStartupTests
         PlatformSigningProfile profile = PlatformAcceptedEnvelopeTiming.Bind("fixture-current", "https://offline.example/authority", "ext-secrets-1-custody",
             DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(5));
         var runtime = new SecretsRuntimeConfiguration { ProviderBinding = "store", HmacCredentialReference = "credential",
-            CurrentInventoryAuthorityReference = "inventory", ProfileReference = "profile", ExpectedProfile = profile };
+            CurrentInventoryAuthorityReference = "inventory", ProfileReference = "profile", ExpectedProfile = profile,
+            CallTimeout = TimeSpan.FromSeconds(5) };
         JsonArray permitted = [];
         var authority = new CurrentProofs(profile);
         var binding = new CustodyBinding(runtime, authority, permitted, null, () => true);

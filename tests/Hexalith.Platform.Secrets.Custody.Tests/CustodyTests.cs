@@ -156,6 +156,118 @@ public sealed class CustodyTests
         (await fixture.Client.GetAsync("/ready", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("zero")]
+    [InlineData("negative")]
+    [InlineData("over-30s")]
+    public async Task Readiness_FailsClosedWhenCallTimeoutIsUnsetOrOutOfRange(string kind)
+    {
+        TimeSpan? timeout = kind switch
+        {
+            "null" => null,
+            "zero" => TimeSpan.Zero,
+            "negative" => TimeSpan.FromMilliseconds(-1),
+            _ => TimeSpan.FromSeconds(31),
+        };
+        SecretsRuntimeConfiguration runtime = Runtime() with { CallTimeout = timeout };
+        JsonArray allowed = FullAllowed();
+        var authority = new HangingCustodyAuthority(runtime.ExpectedProfile!, hangOnProfile: true);
+        var binding = new CustodyBinding(runtime, authority, allowed, null, () => true);
+        (await binding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+        authority.Calls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Readiness_EnforcesShorterConfiguredCallTimeoutAndPropagatesCallerCancellation()
+    {
+        JsonArray allowed = FullAllowed();
+        SecretsRuntimeConfiguration shortRuntime = Runtime() with { CallTimeout = TimeSpan.FromMilliseconds(100) };
+        SecretsRuntimeConfiguration longRuntime = Runtime() with { CallTimeout = TimeSpan.FromSeconds(30) };
+
+        var hangingProfileAuthority = new HangingCustodyAuthority(shortRuntime.ExpectedProfile!, hangOnProfile: true);
+        var hangingResolveAuthority = new HangingCustodyAuthority(shortRuntime.ExpectedProfile!, hangOnProfile: false);
+        var hangingCancelAuthority = new HangingCustodyAuthority(longRuntime.ExpectedProfile!, hangOnProfile: true);
+        try
+        {
+            var profileBinding = new CustodyBinding(shortRuntime, hangingProfileAuthority, allowed, null, () => true);
+            var profileWatch = System.Diagnostics.Stopwatch.StartNew();
+            (await profileBinding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+            profileWatch.Stop();
+            profileWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingProfileAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            var resolveBinding = new CustodyBinding(shortRuntime, hangingResolveAuthority, allowed, null, () => true);
+            var resolveWatch = System.Diagnostics.Stopwatch.StartNew();
+            (await resolveBinding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+            resolveWatch.Stop();
+            resolveWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingResolveAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            var cancelBinding = new CustodyBinding(longRuntime, hangingCancelAuthority, allowed, null, () => true);
+            using var callerCts = new CancellationTokenSource();
+            Task<bool> pending = cancelBinding.ReadyAsync(callerCts.Token);
+            CancellationToken observed = await hangingCancelAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            observed.IsCancellationRequested.ShouldBeFalse();
+            callerCts.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            observed.IsCancellationRequested.ShouldBeTrue();
+        }
+        finally
+        {
+            hangingProfileAuthority.Release();
+            hangingResolveAuthority.Release();
+            hangingCancelAuthority.Release();
+        }
+    }
+
+    private static JsonArray FullAllowed()
+    {
+        JsonArray allowed = [];
+        foreach (string tenant in new[] { "tenant-a", "tenant-b" })
+        foreach (string purpose in new[] { "TrustedEnvelope", "ContentDigest" })
+        { allowed.Add(new JsonObject { ["tenantId"] = tenant, ["purpose"] = purpose }); }
+        return allowed;
+    }
+
+    private sealed class HangingCustodyAuthority(PlatformSigningProfile profile, bool hangOnProfile) : IDaprPlatformHmacAuthority
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Calls { get; private set; }
+
+        public Task<CancellationToken> ObservedToken => _observed.Task;
+
+        public void Release() => _gate.TrySetResult();
+
+        public PlatformSigningProfile? GetCurrentProfile(string profileReference)
+        {
+            Calls++;
+            return profile;
+        }
+
+        public async ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
+        {
+            Calls++;
+            if (hangOnProfile)
+            {
+                _observed.TrySetResult(cancellationToken);
+                await _gate.Task.ConfigureAwait(false);
+            }
+
+            return profile;
+        }
+
+        public async ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
+        {
+            Calls++;
+            _observed.TrySetResult(cancellationToken);
+            await _gate.Task.ConfigureAwait(false);
+            return null;
+        }
+    }
+
     private sealed class DenyingInvoker : ISecretsDaprInvoker
     {
         public List<string> Methods { get; } = [];

@@ -201,6 +201,96 @@ public sealed class DaprPlatformHmacBindingTests
         pending.SetResult(null);
     }
 
+    /// <summary>Shorter profile and key resolution budgets cancel the async profile authority and suppress post-deadline key release.</summary>
+    [Fact]
+    public async Task ProfileAndKeyProviders_PropagateShorterBudgetCancellationToProfileAuthorityAndSuppressLateMaterial()
+    {
+        DaprPlatformHmacOptions shortOptions = _options with { CallTimeout = TimeSpan.FromMilliseconds(100) };
+        DaprPlatformHmacOptions longOptions = _options with { CallTimeout = TimeSpan.FromSeconds(30) };
+
+        var hangingProfileProviderAuthority = new AsyncProfileAuthority(_options.ExpectedProfile, hangOnCall: 1);
+        var hangingPreFetchAuthority = new AsyncProfileAuthority(_options.ExpectedProfile, hangOnCall: 1);
+        var hangingPostFetchAuthority = new AsyncProfileAuthority(_options.ExpectedProfile, hangOnCall: 2);
+        var hangingCallerCancelAuthority = new AsyncProfileAuthority(_options.ExpectedProfile, hangOnCall: 1);
+        try
+        {
+            var profiles = new DaprPlatformSigningProfileProvider(shortOptions, hangingProfileProviderAuthority, TimeProvider.System);
+            var profileWatch = System.Diagnostics.Stopwatch.StartNew();
+            profiles.GetCurrent().ShouldBeNull();
+            profileWatch.Stop();
+            profileWatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(5));
+            (await hangingProfileProviderAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            var preFetchClient = Substitute.For<DaprClient>();
+            var preFetchProvider = new DaprPlatformHmacKeyProvider(preFetchClient, shortOptions, hangingPreFetchAuthority, TimeProvider.System);
+            PlatformHmacKeyResolution preFetchResult = await preFetchProvider.ResolveAsync(Scope, "v1", TestContext.Current.CancellationToken);
+            preFetchResult.Status.ShouldBe(CustodyStatus.Unavailable);
+            preFetchResult.Key.ShouldBeNull();
+            preFetchClient.ReceivedCalls().ShouldBeEmpty();
+            (await hangingPreFetchAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+
+            var postFetchClient = Substitute.For<DaprClient>();
+            var response = new Dictionary<string, string> { ["key"] = Convert.ToBase64String(Enumerable.Repeat((byte)23, 32).ToArray()) };
+            postFetchClient.GetSecretAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>())
+                .Returns(response);
+            var postFetchProvider = new DaprPlatformHmacKeyProvider(postFetchClient, shortOptions, hangingPostFetchAuthority, TimeProvider.System);
+            PlatformHmacKeyResolution postFetchResult = await postFetchProvider.ResolveAsync(Scope, "v1", TestContext.Current.CancellationToken);
+            postFetchResult.Status.ShouldBe(CustodyStatus.Unavailable);
+            postFetchResult.Key.ShouldBeNull();
+            response.ShouldBeEmpty();
+            (await hangingPostFetchAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).IsCancellationRequested.ShouldBeTrue();
+            hangingPostFetchAuthority.Release();
+
+            var cancelClient = Substitute.For<DaprClient>();
+            var cancelProvider = new DaprPlatformHmacKeyProvider(cancelClient, longOptions, hangingCallerCancelAuthority, TimeProvider.System);
+            using var callerCts = new CancellationTokenSource();
+            Task<PlatformHmacKeyResolution> pending = cancelProvider.ResolveAsync(Scope, "v1", callerCts.Token).AsTask();
+            CancellationToken observed = await hangingCallerCancelAuthority.ObservedToken.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            observed.IsCancellationRequested.ShouldBeFalse();
+            callerCts.Cancel();
+            await Should.ThrowAsync<OperationCanceledException>(() => pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            observed.IsCancellationRequested.ShouldBeTrue();
+            cancelClient.ReceivedCalls().ShouldBeEmpty();
+        }
+        finally
+        {
+            hangingProfileProviderAuthority.Release();
+            hangingPreFetchAuthority.Release();
+            hangingPostFetchAuthority.Release();
+            hangingCallerCancelAuthority.Release();
+        }
+    }
+
+    private sealed class AsyncProfileAuthority(PlatformSigningProfile profile, int hangOnCall) : IDaprPlatformHmacAuthority
+    {
+        private readonly DaprPlatformHmacInventory _proof = new("authority", "r1", Scope,
+            new("v1", PlatformHmacKeyState.Active, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1), null),
+            "store", "credential-ref", "tenant-a/digest/v1", "7", "key", DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _profileCalls;
+
+        public Task<CancellationToken> ObservedToken => _observed.Task;
+
+        public void Release() => _gate.TrySetResult();
+
+        public PlatformSigningProfile? GetCurrentProfile(string profileReference) => profile;
+
+        public async ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref _profileCalls) == hangOnCall)
+            {
+                _observed.TrySetResult(cancellationToken);
+                await _gate.Task.ConfigureAwait(false);
+            }
+
+            return profile;
+        }
+
+        public ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
+            => ValueTask.FromResult<DaprPlatformHmacInventory?>(_proof);
+    }
+
     private sealed class Authority : IDaprPlatformHmacAuthority
     {
         private readonly DaprPlatformHmacInventory _proof = new("authority", "r1", Scope,

@@ -179,27 +179,44 @@ internal sealed class SecretsDaprSession(ISecretsDaprInvoker invoker, TimeSpan t
             throw new SecretsDependencyNotAvailableException("runtime.callTimeout", SecretsProvisioning.Action("runtime.callTimeout"));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(timeout);
+        using var timer = new CancellationTokenSource(timeout, Clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
             Task<string?> call = missingCredential is null
                 ? invoker.InvokeAsync(appId!, method, body.ToJsonString(), budget.Token)
                 : ((ISecretsCredentialBoundDaprInvoker)invoker).InvokeCredentialBoundAsync(appId!, credentialReference!, method, body.ToJsonString(), budget.Token);
+            _ = call.ContinueWith(task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             string? json = await call.WaitAsync(budget.Token).ConfigureAwait(false);
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return SecretsCall.Failed;
+            }
             JsonObject? proof = json is null ? null : SecretsProof.Parse(json);
+            if (budget.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return SecretsCall.Failed;
+            }
             return proof is null ? SecretsCall.Failed : new SecretsCall(proof, false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            try { timer.Cancel(); }
+            catch (Exception) { }
             throw;
         }
         catch (OperationCanceledException)
         {
+            try { timer.Cancel(); }
+            catch (Exception) { }
             return SecretsCall.Failed;
         }
         catch (Exception)
         {
+            try { timer.Cancel(); }
+            catch (Exception) { }
             return SecretsCall.Failed;
         }
     }

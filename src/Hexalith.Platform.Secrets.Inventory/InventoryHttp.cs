@@ -49,8 +49,8 @@ public static class InventoryHttp
             independentProfilePresent = runtime.ExpectedProfile is not null, exactPermittedReferenceCount = (configuration["permittedReferences"] as JsonArray)?.Count ?? 0 }));
         app.MapGet("/ready", async (InventoryReadiness readiness, CancellationToken token) =>
             await readiness.ReadyAsync(token) ? Results.Ok(new { status = "Bound" }) : Results.StatusCode(503));
-        app.MapPost("/query-profile", (CurrentInventoryAuthority authority, JsonObject request) =>
-            QueryText(request, "profileReference", required: true, out string? reference) && authority.GetCurrentProfile(reference!) is { } profile
+        app.MapPost("/query-profile", async (CurrentInventoryAuthority authority, JsonObject request, CancellationToken token) =>
+            QueryText(request, "profileReference", required: true, out string? reference) && await authority.GetCurrentProfileAsync(reference!, token) is { } profile
                 ? Results.Ok(new { issuer = profile.Issuer, audience = profile.Audience, version = profile.Version, notBefore = profile.NotBefore, validUntil = profile.ValidUntil })
                 : Results.StatusCode(503)).RequireAuthorization("enrolled-inventory-caller");
         app.MapPost("/query-inventory", async (CurrentInventoryAuthority authority, JsonObject request, CancellationToken token) =>
