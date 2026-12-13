@@ -1,5 +1,7 @@
 """Execute final verifier closure against real input inventories and independent drift controls."""
 
+import copy
+import re
 import tempfile
 import unittest
 from contextlib import contextmanager
@@ -423,6 +425,227 @@ class FinalInputClosureTests(unittest.TestCase):
         self.reserved_probe.return_value = ((21000, 21999),)
         with self.assertRaisesRegex(ValueError, "reserved-port ranges changed during"):
             self.check()
+
+    @contextmanager
+    def replaced_with_symlink(self, path, copy_name):
+        original = path.read_bytes()
+        mode = path.stat().st_mode
+        mirror = self.root / copy_name
+        mirror.write_bytes(original)
+        path.chmod(0o600)
+        path.unlink()
+        path.symlink_to(mirror)
+        try:
+            yield
+        finally:
+            path.unlink()
+            path.write_bytes(original)
+            path.chmod(mode & 0o777)
+            mirror.unlink()
+
+    def test_qualified_works_runtime_manifest_runtime_source_and_symlinks_are_rechecked(self):
+        project = self.works / "src/Hexalith.Works/Hexalith.Works.csproj"
+        self.write(project, "<Project />")
+        self.summary["worksConsumerSource"] = gate.source_snapshot(self.works)
+        self.summary["canonicalSources"]["Works"] = gate.canonical_source_snapshot(self.works)
+
+        works_runtime = self.root / "qualified-works-runtime"
+        entry = works_runtime / "Hexalith.Works.dll"
+        self.write(entry, "qualified works runtime")
+        self.write(works_runtime / "Hexalith.Works.deps.json", "{}")
+        manifest = self.root / "qualified-works-runtime.json"
+        binding = gate.create_qualified_runtime_manifest(
+            self.works, works_runtime, self.summary["worksConsumerSource"], manifest
+        )
+        self.summary["qualifiedWorksRuntime"] = binding
+        self.check()
+
+        original_manifest = manifest.read_bytes()
+        for label, mutated in (("json", b"{}"), ("bytes", original_manifest + b"\n")):
+            with self.subTest(manifest_mutation=label):
+                manifest.chmod(0o600)
+                manifest.write_bytes(mutated)
+                try:
+                    with self.assertRaisesRegex(
+                        ValueError, r"^The independently frozen Works runtime manifest changed$"
+                    ):
+                        self.check()
+                finally:
+                    manifest.write_bytes(original_manifest)
+                    manifest.chmod(0o400)
+
+        original_document = binding["document"]
+        binding["document"] = copy.deepcopy(original_document) | {"entrySha256": "0" * 64}
+        try:
+            with self.assertRaisesRegex(ValueError, r"^The independently frozen Works runtime manifest changed$"):
+                self.check()
+        finally:
+            binding["document"] = original_document
+
+        for label, target in (("runtime_dll", entry), ("project_source", project)):
+            expected = r"^The independently qualified Works runtime or source changed: " + re.escape(
+                str(target.resolve())
+            ) + r"$"
+            with self.subTest(changed=label), self.changed(target), self.assertRaisesRegex(ValueError, expected):
+                self.check()
+            with (
+                self.subTest(symlinked=label),
+                self.replaced_with_symlink(target, f"mirror-{label}"),
+                self.assertRaisesRegex(ValueError, expected),
+            ):
+                self.check()
+
+        self.check()
+
+    def test_create_qualified_runtime_manifest_refuses_symlinks_missing_entry_and_source_mismatch(self):
+        project = self.works / "src/Hexalith.Works/Hexalith.Works.csproj"
+        self.write(project, "<Project />")
+        sources = gate.source_snapshot(self.works)
+        works_runtime = self.root / "qualified-works-refusal"
+        entry = works_runtime / "Hexalith.Works.dll"
+        self.write(entry, "works entry")
+        self.write(works_runtime / "extra.json", "{}")
+        expected = r"^The qualified Works runtime requires its actual ordinary deployment and bound project source$"
+
+        external = self.root / "external.dll"
+        self.write(external, "external")
+        symlink = works_runtime / "linked.dll"
+        symlink.symlink_to(external)
+        output = self.root / "refused-symlink.json"
+        try:
+            with self.assertRaisesRegex(ValueError, expected):
+                gate.create_qualified_runtime_manifest(self.works, works_runtime, sources, output)
+            self.assertFalse(output.exists())
+        finally:
+            symlink.unlink()
+
+        entry.unlink()
+        output = self.root / "refused-missing-entry.json"
+        try:
+            with self.assertRaisesRegex(ValueError, expected):
+                gate.create_qualified_runtime_manifest(self.works, works_runtime, sources, output)
+            self.assertFalse(output.exists())
+        finally:
+            self.write(entry, "works entry")
+
+        for label, bad_sources in (
+            ("wrong_hash", {"sourceFiles": dict(sources["sourceFiles"]) | {"src/Hexalith.Works/Hexalith.Works.csproj": "0" * 64}}),
+            ("missing_key", {"sourceFiles": {k: v for k, v in sources["sourceFiles"].items() if k != "src/Hexalith.Works/Hexalith.Works.csproj"}}),
+        ):
+            output = self.root / f"refused-{label}.json"
+            with self.subTest(source_mismatch=label), self.assertRaisesRegex(ValueError, expected):
+                gate.create_qualified_runtime_manifest(self.works, works_runtime, bad_sources, output)
+            self.assertFalse(output.exists())
+
+    def test_create_proof_runtime_manifest_refuses_symlinked_targets_and_incomplete_consumer(self):
+        targets = self.works / gate.PROOF_TARGETS
+        external_targets = self.root / "external-proof.targets"
+        self.write(external_targets, "<Project />")
+        targets.parent.mkdir(parents=True, exist_ok=True)
+        targets.symlink_to(external_targets)
+        output = self.root / "refused-proof-symlink.json"
+        try:
+            with self.assertRaisesRegex(
+                ValueError, r"^Proof runtime targets must be a regular tracked fixture input$"
+            ):
+                gate.create_proof_runtime_manifest(self.works, self.consumer, output)
+            self.assertFalse(output.exists())
+        finally:
+            targets.unlink()
+
+        self.write(targets, "<Project />")
+        full_closure = gate.consumer_artifacts(self.consumer)
+        for suffix in (".dll", ".deps.json", ".runtimeconfig.json"):
+            omitted = str(self.consumer.resolve() / ("Hexalith.Works.IntegrationTests" + suffix))
+            incomplete = {k: v for k, v in full_closure.items() if k != omitted}
+            output = self.root / f"refused-incomplete{suffix}.json"
+            with (
+                self.subTest(omitted=suffix),
+                patch.object(gate, "consumer_artifacts", return_value=incomplete),
+                self.assertRaisesRegex(
+                    ValueError, r"^Proof runtime preparation requires the complete prebuilt consumer closure$"
+                ),
+            ):
+                gate.create_proof_runtime_manifest(self.works, self.consumer, output)
+            self.assertFalse(output.exists())
+
+        output = self.root / "refused-missing-disk.json"
+        with (
+            self.changed(self.consumer / "Hexalith.Works.IntegrationTests.deps.json", "removed"),
+            self.assertRaises(FileNotFoundError),
+        ):
+            gate.create_proof_runtime_manifest(self.works, self.consumer, output)
+        self.assertFalse(output.exists())
+
+    def test_proof_runtime_manifest_and_managed_runtime_inventory_are_rechecked(self):
+        targets = self.works / gate.PROOF_TARGETS
+        self.write(targets, "<Project />")
+        self.summary["fixtureSources"] = gate.fixture_sources(self.works)
+        self.summary["canonicalSources"]["Works"] = gate.canonical_source_snapshot(self.works)
+
+        manifest = self.root / "proof-runtime-manifest.json"
+        binding = gate.create_proof_runtime_manifest(self.works, self.consumer, manifest)
+        self.summary["proofRuntimeManifest"] = binding
+
+        baseline_inventory = {"version": "11.0.0", "sharedRuntime": {"libcoreclr.so": "a" * 64}}
+        inventory_probe = self.start_patch(
+            "verify_works_host.works_managed_runtime.inventory", return_value=baseline_inventory
+        )
+        self.summary["managedRuntimeInventory"] = copy.deepcopy(baseline_inventory)
+        self.check()
+
+        original_manifest = manifest.read_bytes()
+        for label, mutated in (("json", b"{}"), ("bytes", original_manifest + b"\n")):
+            with self.subTest(manifest_mutation=label):
+                manifest.chmod(0o600)
+                manifest.write_bytes(mutated)
+                try:
+                    with self.assertRaisesRegex(ValueError, r"^Frozen proof runtime manifest changed$"):
+                        self.check()
+                finally:
+                    manifest.write_bytes(original_manifest)
+                    manifest.chmod(0o400)
+
+        with (
+            self.replaced_with_symlink(manifest, "mirror-proof-manifest.json"),
+            self.assertRaisesRegex(ValueError, r"^Frozen proof runtime manifest changed$"),
+        ):
+            self.check()
+
+        original_document = binding["document"]
+        binding["document"] = copy.deepcopy(original_document) | {"targetsSha256": "0" * 64}
+        try:
+            with self.assertRaisesRegex(ValueError, r"^Frozen proof runtime manifest changed$"):
+                self.check()
+        finally:
+            binding["document"] = original_document
+
+        consumer_dll = self.consumer / "Hexalith.Works.IntegrationTests.dll"
+        for label, target in (("targets", targets), ("consumer_dll", consumer_dll)):
+            expected = r"^Frozen proof runtime input changed: " + re.escape(str(target.resolve())) + r"$"
+            with self.subTest(changed=label), self.changed(target), self.assertRaisesRegex(ValueError, expected):
+                self.check()
+            with (
+                self.subTest(symlinked=label),
+                self.replaced_with_symlink(target, f"mirror-proof-{label}"),
+                self.assertRaisesRegex(ValueError, expected),
+            ):
+                self.check()
+
+        with (
+            self.changed(targets, "removed"),
+            self.assertRaisesRegex(ValueError, r"^Frozen proof runtime input changed: " + re.escape(str(targets.resolve())) + r"$"),
+        ):
+            self.check()
+
+        self.check()
+        inventory_probe.return_value = {"version": "11.0.0", "sharedRuntime": {"libcoreclr.so": "b" * 64}}
+        with self.assertRaisesRegex(
+            ValueError, r"^The selected managed runtime inventory or shared runtime files changed during execution$"
+        ):
+            self.check()
+        inventory_probe.return_value = baseline_inventory
+        self.check()
 
 
 if __name__ == "__main__":
