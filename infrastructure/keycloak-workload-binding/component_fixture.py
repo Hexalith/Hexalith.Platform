@@ -465,16 +465,16 @@ class ComponentFixture:
         previous_defer = self._defer_termination
         self._defer_termination = True
         try:
-            child = subprocess.Popen(
-                args,
-                env=environment,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
-        finally:
-            self._defer_termination = previous_defer
-        try:
+            try:
+                child = subprocess.Popen(
+                    args,
+                    env=environment,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+            finally:
+                self._defer_termination = previous_defer
             if child.stdout is not None:
                 reader = threading.Thread(
                     target=_drain_stream,
@@ -491,21 +491,21 @@ class ComponentFixture:
             # Reuse the owned launcher's subreaper and PID-identity checks so
             # descendants that escape their group are also observed and reaped.
             # Defer outer SIGTERM until child-tree cleanup finishes so descendants are never orphaned.
-            cleanup_defer = self._defer_termination
             self._defer_termination = True
             try:
-                owned_processes.stop_child(child, existing_children)
-                child.wait()
+                if child is not None:
+                    owned_processes.stop_child(child, existing_children)
+                    child.wait()
             finally:
                 stop_event.set()
                 if reader is not None:
                     reader.join(timeout=READER_JOIN_TIMEOUT)
-                if child.stdout is not None and (reader is None or not reader.is_alive()):
+                if child is not None and child.stdout is not None and (reader is None or not reader.is_alive()):
                     try:
                         child.stdout.close()
                     except (OSError, ValueError):
                         pass
-                self._defer_termination = cleanup_defer
+                self._defer_termination = previous_defer
         self.check_terminated()
         captured = capture.finish()
         return child.returncode, captured, timed_out
