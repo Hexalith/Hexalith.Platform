@@ -62,12 +62,18 @@ public sealed class P1ReceiptHttpAdapter
             return Refuse(P1ReceiptHttpFailure.InvalidInput);
         }
 
+        string receiptUri = _receiptTrust.Origin + "/v1/receipts/" + expected.ReceiptId;
+        if (priorObservation is not null
+            && !string.Equals(priorObservation.Evidence.RetrievalUri, receiptUri, StringComparison.Ordinal))
+        {
+            return Refuse(P1ReceiptHttpFailure.InvalidInput);
+        }
+
         if (!_clock.TryRead(out long chainStart))
         {
             return Refuse(P1ReceiptHttpFailure.Deadline);
         }
 
-        string receiptUri = _receiptTrust.Origin + "/v1/receipts/" + expected.ReceiptId;
         byte[] subject = subjectBytes.ToArray();
         P1ReceiptHttpDeadline? activeDeadline = null;
         try
@@ -107,9 +113,8 @@ public sealed class P1ReceiptHttpAdapter
                 return Refuse(receiptDeadline.Valid ? P1ReceiptHttpFailure.Authority : P1ReceiptHttpFailure.Deadline);
             }
 
-            if (priorObservation is not null &&
-                (priorObservation.Evidence.RetrievalUri != receiptUri
-                 || !priorObservation.ReceiptFrame.AsSpan().SequenceEqual(receiptFrame)))
+            if (priorObservation is not null
+                && !priorObservation.ReceiptFrame.AsSpan().SequenceEqual(receiptFrame))
             {
                 return Refuse(receiptDeadline.Valid ? P1ReceiptHttpFailure.ImmutableIdIncident : P1ReceiptHttpFailure.Deadline);
             }

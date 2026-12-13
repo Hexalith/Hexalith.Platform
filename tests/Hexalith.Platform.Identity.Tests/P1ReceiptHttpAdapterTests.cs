@@ -328,11 +328,116 @@ public sealed class P1ReceiptHttpAdapterTests
         P1ReceiptHttpResult first = await fixture.Adapter().RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
             cancellationToken: TestContext.Current.CancellationToken);
         first.Succeeded.ShouldBeTrue();
+        first.Observation.ShouldNotBeNull();
+        first.Observation.Evidence.RetrievalUri.ShouldBe(fixture.ReceiptServer.Origin + "/v1/receipts/" + fixture.Expected.ReceiptId);
         fixture.ReceiptFrame = fixture.SignReceiptFrame(fixture.Expected);
         P1ReceiptHttpResult changed = await fixture.Adapter().RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
             first.Observation, TestContext.Current.CancellationToken);
         changed.Failure.ShouldBe(P1ReceiptHttpFailure.ImmutableIdIncident);
         changed.Observation.ShouldBeNull();
+        fixture.StatusServer.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task CallerSuppliedPriorFrameWithMatchingUriAndIdenticalBytesSucceedsAcrossAdapterInstances()
+    {
+        var fixture = new P1LoopbackReceiptFixture();
+        await using var fixtureScope = fixture.ConfigureAwait(false);
+        P1ReceiptHttpResult first = await fixture.Adapter().RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            cancellationToken: TestContext.Current.CancellationToken);
+        first.Succeeded.ShouldBeTrue();
+        first.Observation.ShouldNotBeNull();
+
+        P1ReceiptHttpResult second = await fixture.Adapter().RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            first.Observation, TestContext.Current.CancellationToken);
+        second.Succeeded.ShouldBeTrue();
+        second.Failure.ShouldBe(P1ReceiptHttpFailure.None);
+        second.Observation.ShouldNotBeNull();
+        second.Observation.ReceiptFrame.ShouldBe(first.Observation.ReceiptFrame);
+        second.Observation.Evidence.RetrievalUri.ShouldBe(first.Observation.Evidence.RetrievalUri);
+        second.Observation.Evidence.RequestNonce.ShouldNotBe(first.Observation.Evidence.RequestNonce);
+        fixture.ReceiptServer.Requests.Count.ShouldBe(2);
+        fixture.StatusServer.Requests.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task PriorObservationFromDifferentReceiptIdRefusesAsInvalidInputWithoutNetworkOrHistory()
+    {
+        var fixture = new P1LoopbackReceiptFixture();
+        await using var fixtureScope = fixture.ConfigureAwait(false);
+        P1ReceiptHttpAdapter adapter = fixture.Adapter();
+        P1ReceiptHttpResult first = await adapter.RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            cancellationToken: TestContext.Current.CancellationToken);
+        first.Succeeded.ShouldBeTrue();
+        first.Observation.ShouldNotBeNull();
+
+        fixture.SetReceipt(fixture.Expected with { ReceiptId = new string('b', 64) });
+        P1ReceiptHttpResult refused = await adapter.RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            first.Observation, TestContext.Current.CancellationToken);
+        refused.Succeeded.ShouldBeFalse();
+        refused.Failure.ShouldBe(P1ReceiptHttpFailure.InvalidInput);
+        refused.Observation.ShouldBeNull();
+        fixture.ReceiptServer.Requests.Count.ShouldBe(1);
+        fixture.StatusServer.Requests.Count.ShouldBe(1);
+
+        fixture.ReceiptFrame = fixture.SignReceiptFrame(fixture.Expected);
+        P1ReceiptHttpResult followUp = await adapter.RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            cancellationToken: TestContext.Current.CancellationToken);
+        followUp.Succeeded.ShouldBeTrue();
+        followUp.Failure.ShouldBe(P1ReceiptHttpFailure.None);
+    }
+
+    [Fact]
+    public async Task PriorObservationFromDifferentOriginRefusesAsInvalidInputWithoutNetworkOrHistory()
+    {
+        var firstFixture = new P1LoopbackReceiptFixture();
+        await using var firstScope = firstFixture.ConfigureAwait(false);
+        var secondFixture = new P1LoopbackReceiptFixture();
+        await using var secondScope = secondFixture.ConfigureAwait(false);
+
+        P1ReceiptHttpResult first = await firstFixture.Adapter().RetrieveAsync(firstFixture.Expected, firstFixture.Subject,
+            firstFixture.Now, cancellationToken: TestContext.Current.CancellationToken);
+        first.Succeeded.ShouldBeTrue();
+        first.Observation.ShouldNotBeNull();
+        first.Observation.Evidence.RetrievalUri.ShouldNotBe(
+            secondFixture.ReceiptServer.Origin + "/v1/receipts/" + secondFixture.Expected.ReceiptId);
+
+        P1ReceiptHttpAdapter secondAdapter = secondFixture.Adapter();
+        P1ReceiptHttpResult refused = await secondAdapter.RetrieveAsync(secondFixture.Expected, secondFixture.Subject,
+            secondFixture.Now, first.Observation, TestContext.Current.CancellationToken);
+        refused.Succeeded.ShouldBeFalse();
+        refused.Failure.ShouldBe(P1ReceiptHttpFailure.InvalidInput);
+        refused.Observation.ShouldBeNull();
+        secondFixture.ReceiptServer.Requests.ShouldBeEmpty();
+        secondFixture.StatusServer.Requests.ShouldBeEmpty();
+
+        secondFixture.ReceiptFrame = secondFixture.SignReceiptFrame(secondFixture.Expected);
+        P1ReceiptHttpResult followUp = await secondAdapter.RetrieveAsync(secondFixture.Expected, secondFixture.Subject,
+            secondFixture.Now, cancellationToken: TestContext.Current.CancellationToken);
+        followUp.Succeeded.ShouldBeTrue();
+        followUp.Failure.ShouldBe(P1ReceiptHttpFailure.None);
+    }
+
+    [Fact]
+    public async Task CancelledRequestWithMismatchedPriorObservationStillRefusesAsDeadlineWithoutNetwork()
+    {
+        var fixture = new P1LoopbackReceiptFixture();
+        await using var fixtureScope = fixture.ConfigureAwait(false);
+        P1ReceiptHttpAdapter adapter = fixture.Adapter();
+        P1ReceiptHttpResult first = await adapter.RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            cancellationToken: TestContext.Current.CancellationToken);
+        first.Succeeded.ShouldBeTrue();
+        first.Observation.ShouldNotBeNull();
+
+        fixture.SetReceipt(fixture.Expected with { ReceiptId = new string('b', 64) });
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        P1ReceiptHttpResult refused = await adapter.RetrieveAsync(fixture.Expected, fixture.Subject, fixture.Now,
+            first.Observation, cts.Token);
+        refused.Succeeded.ShouldBeFalse();
+        refused.Failure.ShouldBe(P1ReceiptHttpFailure.Deadline);
+        refused.Observation.ShouldBeNull();
+        fixture.ReceiptServer.Requests.Count.ShouldBe(1);
         fixture.StatusServer.Requests.Count.ShouldBe(1);
     }
 
