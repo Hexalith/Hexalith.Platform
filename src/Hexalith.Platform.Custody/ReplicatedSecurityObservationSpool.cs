@@ -631,8 +631,16 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
         ArgumentNullException.ThrowIfNull(intent); foreach (string field in new[] { intent.ObservationId, intent.RoutingTenantId, intent.DigestKeyVersion }) { Text(field); }
         if (intent.RetainedServerReceiptKey is not null) { Text(intent.RetainedServerReceiptKey); }
         if (intent.UntrustedFieldsHmac is not { Length: 64 } || intent.UntrustedFieldsHmac.Any(c => !char.IsAsciiHexDigit(c))
-            || intent.ReasonCode is not ("invalid-tag" or "scope-mismatch" or "unknown-principal" or "stale-authority" or "replay-conflict" or "unavailable-owner"))
+            || intent.ReasonCode is not ("invalid-tag" or "scope-mismatch" or "unknown-principal" or "stale-authority" or "replay-conflict" or "unavailable-owner")
+            || !FormsAggregateIdentity(intent.RoutingTenantId))
         { throw new ArgumentException("Malformed safe security observation."); }
+    }
+    // SourceStream builds EventStore aggregate identities from the routing tenant. Refusing a tenant the owner rules reject at intake and capture
+    // keeps such a record out of the spool, so the tenant cannot make a drain throw out of its source-stream grouping; the constant error never echoes it.
+    private static bool FormsAggregateIdentity(string tenantId)
+    {
+        try { _ = new AggregateIdentity(tenantId, "security-event-log", "routing-tenant"); return true; }
+        catch (ArgumentException) { return false; }
     }
     private static void Text(string value)
     { if (string.IsNullOrWhiteSpace(value) || value.Length > 2048 || new System.Text.UTF8Encoding(false, true).GetByteCount(value) > 2048) { throw new ArgumentException("Malformed private spool identity."); } }

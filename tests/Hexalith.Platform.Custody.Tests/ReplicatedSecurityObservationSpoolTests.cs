@@ -1017,6 +1017,27 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         (await f.Spool.DrainAsync(10, TestContext.Current.CancellationToken)).ShouldBe(1); f.PhysicalAppends.ShouldBe(1);
         f.Read()!.Records.Single().Receipt.ShouldBe(SecuritySpoolFixture.Receipt(future));
     }
+    /// <summary>A routing tenant that cannot form an EventStore aggregate identity is refused at intake, and a persisted one fails the drain as malformed state before any source-stream grouping or recorder call.</summary>
+    [Theory]
+    [InlineData("tenant_a")][InlineData("-tenant")][InlineData("tenant-")][InlineData("t\u00e9nant")][InlineData("tenant:a")][InlineData("oversized")]
+    public async Task IllegalRoutingTenantIsRejectedBeforeDrain(string vector)
+    {
+        string tenant = vector == "oversized" ? new string('a', 65) : vector;
+        var intent = SecuritySpoolFixture.Intent() with { RoutingTenantId = tenant };
+        var error = Should.Throw<ArgumentException>(() => ReplicatedSecurityObservationSpool.IntentDigest(intent));
+        error.Message.ShouldNotContain(tenant);
+        var empty = new SecuritySpoolFixture(); empty.Authority.ClearReceivedCalls(); empty.Client.ClearReceivedCalls();
+        (await empty.Spool.ObserveAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        empty.Authority.ReceivedCalls().ShouldBeEmpty(); empty.Client.ReceivedCalls().ShouldBeEmpty();
+        empty.Persisted.ShouldBeNull(); empty.PendingBytes.ShouldBeNull(); empty.Anchor.ShouldBe(0);
+        var f = new SecuritySpoolFixture();
+        var state = PersistPending(f, ("illegal", f.Clock.Now), ("ordinary", f.Clock.Now));
+        state = state with { Records = [state.Records[0] with { Intent = state.Records[0].Intent with { RoutingTenantId = tenant } }, state.Records[1]] };
+        byte[] persisted = JsonSerializer.SerializeToUtf8Bytes(state); f.Persisted = persisted; f.AnchorDigest = ReplicatedSecurityObservationSpool.StateDigest(state);
+        await Should.ThrowAsync<MalformedSecuritySpoolException>(() => f.Spool.DrainAsync(10, TestContext.Current.CancellationToken));
+        f.Recorder.ReceivedCalls().ShouldBeEmpty(); f.Persisted.ShouldBe(persisted); f.PendingBytes.ShouldBeNull(); f.PhysicalAppends.ShouldBe(0);
+        (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
     private static SecuritySpoolSnapshot PersistPending(SecuritySpoolFixture f, params (string Id, DateTimeOffset ObservedAt)[] records)
     {
         var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, records.Length, records.Select((record, index) => new SecurityObservationRecord(

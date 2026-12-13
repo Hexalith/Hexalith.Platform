@@ -523,6 +523,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject a security-spool routing tenant that cannot form an aggregate identity before drain.
   evidence: EH04. SourceStream constructs AggregateIdentity, and Text does not apply that regex, so an illegal tenant throws out of the batch. Spool work.
+  status: done 2026-12-12
+  resolution: ReplicatedSecurityObservationSpool.ValidateIntent now refuses a RoutingTenantId that cannot form an EventStore AggregateIdentity (delegating to the owner constructor, constant error), so intake refuses it before any authority call and persisted state holding one fails Capture, making DrainAsync throw MalformedSecuritySpoolException instead of silently returning 0; covered by new ReplicatedSecurityObservationSpoolTests.IllegalRoutingTenantIsRejectedBeforeDrain (6 tenants, fails on the old source) with Hexalith.Platform.Custody.Tests passing 861/861 and Hexalith.Platform.Protection.Tests passing.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject an unpaired surrogate in a security-spool identity as a normal argument error.
