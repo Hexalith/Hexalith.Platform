@@ -238,7 +238,7 @@ def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_
                     own_client["optionalClientScopes"] = optional_scopes
                     assert request("/admin/realms/component/clients", own_client, bearer, "POST")[0] == 201
                     consumer_clients.append(dict(resource=resource, clientId=own_client["clientId"], workload=resource, secretFile=str(secret_file), probes=probes))
-                spki = subprocess.check_output(["openssl", "pkey", "-pubin", "-in", str(directory / "public.pem"), "-outform", "DER"])
+                spki = subprocess.check_output(["openssl", "pkey", "-pubin", "-in", str(directory / "public.pem"), "-outform", "DER"], timeout=45)
                 consumer_manifest = dict(schema="hexalith.workload-enrollment/v1", authority=issuer, issuer=issuer,
                     tokenEndpoint=issuer + "/protocol/openid-connect/token", notBefore=now - 10, expiresAt=now + 600,
                     signingKeyId=token_header["kid"], signingPublicKeySha256=hashlib.sha256(spki).hexdigest().upper(),
@@ -251,7 +251,7 @@ def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_
                     ["dotnet", str(Path(apphost_assembly).resolve()), "-explicit", "on", "-method",
                      "Hexalith.Folders.AppHost.Tests.WorkloadEnrollmentComponentTests.ActualIssuerVerifiesCompleteConsumerCohortBeforeActivation"],
                     environment=environment, timeout=600)
-                print(sanitize(captured, fixture.secrets), end="", flush=True)
+                fixture.emit_child_output(captured)
                 if timed_out:
                     raise RuntimeError("Explicit consumer component test child deadline elapsed.")
                 if returncode != 0:

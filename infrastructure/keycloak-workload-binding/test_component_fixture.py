@@ -15,7 +15,18 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from component_fixture import ChildFailure, ComponentFixture, TerminationRequested, command, sanitize, sigterm_scope, verify_execution
+from component_fixture import (
+    BoundedOutputCapture,
+    ChildFailure,
+    ComponentFixture,
+    DEFAULT_MAX_CAPTURE_BYTES,
+    TerminationRequested,
+    _drain_stream,
+    command,
+    sanitize,
+    sigterm_scope,
+    verify_execution,
+)
 import verify_component
 
 
@@ -210,14 +221,15 @@ class ComponentFixtureTests(unittest.TestCase):
                             pid = 99999999
                             returncode = 7
                             waits = 0
+                            stdout = io.BytesIO(b'\xffclient_secret=private-value\nCOMPONENT_RUNTIME_BINDING {broken}\n')
                             def wait(self, timeout=None):
                                 self.waits += 1
                                 if timed_out and timeout is not None: raise subprocess.TimeoutExpired("protected", timeout)
                                 return self.returncode
                         child = FakeChild()
                         def launch(*args, **kwargs):
-                            kwargs['stdout'].buffer.write(b'\xffclient_secret=private-value\nCOMPONENT_RUNTIME_BINDING {broken}\n')
-                            kwargs['stdout'].flush()
+                            self.assertEqual(kwargs['stdout'], subprocess.PIPE)
+                            self.assertEqual(kwargs['stderr'], subprocess.STDOUT)
                             (fixture.directory / "sdk-results.xml").write_text("<unfinished")
                             return child
                         with patch("component_fixture.subprocess.Popen", side_effect=launch), patch("component_fixture.owned_processes.stop_child") as stop:
@@ -547,6 +559,284 @@ class ComponentFixtureTests(unittest.TestCase):
                 if verifier.poll() is None:
                     verifier.kill()
                     verifier.wait(timeout=5)
+
+
+    def test_bounded_capture_redacts_secrets_across_cut_boundaries_and_handles_large_runs(self):
+        explicit_secret = "EXPLICIT-BOUNDARY-SECRET-VALUE-9876543210"
+        jwt_token = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6InRlc3QifQ.SignaturePayloadValue123456"
+        kv_secret_val = "KV-BOUNDARY-SECRET-XYZ-456789"
+        cap = 4096
+        head_budget = cap // 4  # 1024
+        tail_budget = cap - head_budget  # 3072
+        capture = BoundedOutputCapture(max_bytes=cap, secrets=[explicit_secret])
+
+        # Place secrets directly across the head cut boundary (byte 1024) and tail cut boundary.
+        head_prefix = b"H" * (head_budget - 10)
+        head_straddle = explicit_secret.encode() + b" " + jwt_token.encode() + b"\n"
+        middle_noise = (b"noise line " * 4000) + b"\n"
+        tail_straddle = b"client_secret=" + kv_secret_val.encode() + b" " + explicit_secret.encode() + b" " + jwt_token.encode()
+        tail_suffix = b"\n" + (b"T" * (tail_budget - 20)) + b"\nFINAL-DIAGNOSTIC-TAIL\n"
+        payload = head_prefix + head_straddle + middle_noise + tail_straddle + tail_suffix
+        for offset in range(0, len(payload), 1024):
+            capture.append(payload[offset:offset + 1024])
+
+        self.assertTrue(capture.truncated)
+        self.assertEqual(capture.total_bytes, len(payload))
+        self.assertLess(capture.peak_buffered_bytes, len(payload))
+        result = capture.finish()
+        marker = capture.truncation_marker()
+        self.assertIn(marker, result)
+        self.assertLessEqual(len(result), cap + len(marker) + 2)
+        self.assertIn("FINAL-DIAGNOSTIC-TAIL", result)
+        # Ensure neither full secrets nor halves crossing the cut boundaries survive.
+        for leaked in (
+            explicit_secret,
+            explicit_secret[:12],
+            explicit_secret[-12:],
+            kv_secret_val,
+            kv_secret_val[-12:],
+            "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9",
+            "SignaturePayloadValue123456",
+        ):
+            self.assertNotIn(leaked, result)
+
+        # Ensure pathological dotless output does not cause quadratic regex backtracking.
+        started = time.monotonic()
+        sanitized = sanitize("a" * (512 * 1024), secrets=[explicit_secret], limit=16000)
+        self.assertLess(time.monotonic() - started, 2.0)
+        self.assertEqual(len(sanitized), 16000)
+
+    def test_real_noisy_run_tests_bounds_capture_and_validates_xunit(self):
+        secret_value = "noisy-run-tests-super-secret-token-value"
+        jwt_value = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJub2lzeS10ZXN0In0.SuperSecretJwtSignature999"
+        emitted_target = 5 * 1024 * 1024  # 5 MiB (> 1 MiB default cap)
+        output = io.StringIO()
+        original_popen = subprocess.Popen
+        with tempfile.TemporaryDirectory() as directory:
+            assembly = Path(directory) / "Hexalith.Folders.Server.Tests.dll"
+            assembly.touch()
+            source_xml = self.evidence(directory)
+            xml_content = source_xml.read_text()
+            child_script = (
+                "import json, pathlib, sys\n"
+                "result_file, xml_text, secret_val, jwt_val, target = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])\n"
+                "sys.stdout.write('COMPONENT_RUNTIME_BINDING ' + json.dumps({'name': 'folders-sdk', 'version': '1.0.0'}) + '\\n')\n"
+                "sys.stdout.flush()\n"
+                "chunk_out = ('NOISY-OUT ' + 'x' * 4000 + ' secret=' + secret_val + ' ' + jwt_val + '\\n')\n"
+                "chunk_err = ('NOISY-ERR ' + 'y' * 4000 + ' ' + secret_val + '\\n')\n"
+                "written = 0\n"
+                "while written < target:\n"
+                "    sys.stdout.write(chunk_out)\n"
+                "    sys.stderr.write(chunk_err)\n"
+                "    written += len(chunk_out) + len(chunk_err)\n"
+                "pathlib.Path(result_file).write_text(xml_text)\n"
+                "sys.stdout.write('DIAGNOSTIC-TAIL-MARKER client_secret=' + secret_val + '\\n')\n"
+                "sys.stdout.write('  Hexalith.Folders.Server.Tests  Total: 12, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 1.5s\\n')\n"
+                "sys.stdout.flush()\n"
+                "sys.stderr.flush()\n"
+            )
+            with contextlib.redirect_stdout(output):
+                with ComponentFixture("owned-noisy", lambda *args: "") as fixture:
+                    fixture.secrets.append(secret_value)
+                    result_path = fixture.directory / "sdk-results.xml"
+                    def launch(args, **kwargs):
+                        # Confirm no spool file was created in fixture.directory before or during launch.
+                        self.assertEqual(list(fixture.directory.iterdir()), [])
+                        self.assertEqual(kwargs["stdout"], subprocess.PIPE)
+                        self.assertEqual(kwargs["stderr"], subprocess.STDOUT)
+                        return original_popen(
+                            [sys.executable, "-B", "-c", child_script, str(result_path), xml_content, secret_value, jwt_value, str(emitted_target)],
+                            **kwargs,
+                        )
+                    with patch("component_fixture.subprocess.Popen", side_effect=launch):
+                        execution = fixture.run_tests(assembly, complete=True, timeout=30)
+                    # Only sdk-results.xml should exist in fixture.directory (no output spool file).
+                    self.assertEqual([path.name for path in fixture.directory.iterdir()], ["sdk-results.xml"])
+                    capture = fixture.last_capture
+                    self.assertIsNotNone(capture)
+                    self.assertTrue(capture.truncated)
+                    self.assertGreaterEqual(capture.total_bytes, emitted_target)
+                    self.assertLessEqual(capture.peak_buffered_bytes, DEFAULT_MAX_CAPTURE_BYTES + 64 * 1024)
+            self.assertEqual(execution["total"], 12)
+            self.assertEqual(execution["securityCases"], 11)
+            self.assertTrue(execution["completeProject"])
+            emitted = output.getvalue()
+            self.assertIn("[component output truncated: omitted ", emitted)
+            self.assertIn("DIAGNOSTIC-TAIL-MARKER", emitted)
+            self.assertNotIn(secret_value, emitted)
+            self.assertNotIn("SuperSecretJwtSignature999", emitted)
+            records = [json.loads(line) for line in emitted.splitlines() if line.startswith("{")]
+            self.assertTrue(any(item.get("componentRuntimeBindings") for item in records))
+            self.assertTrue(any(item.get("componentExecutionObservation") for item in records))
+
+    def test_real_noisy_failing_consumer_child_bounds_capture_and_fails_cleanly(self):
+        secret_value = "consumer-noisy-secret-value-12345"
+        emitted_target = 4 * 1024 * 1024  # 4 MiB
+        custom_cap = 32 * 1024  # 32 KiB
+        child_script = (
+            "import sys\n"
+            "secret_val, target = sys.argv[1], int(sys.argv[2])\n"
+            "line = 'CONSUMER-NOISE ' + 'z' * 4000 + ' access_token=' + secret_val + '\\n'\n"
+            "written = 0\n"
+            "while written < target:\n"
+            "    sys.stdout.write(line)\n"
+            "    written += len(line)\n"
+            "sys.stdout.flush()\n"
+            "sys.stderr.write('CONSUMER-FAILURE-SENTINEL client_secret=' + secret_val + '\\n')\n"
+            "sys.stderr.flush()\n"
+            "sys.exit(5)\n"
+        )
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            with ComponentFixture("owned-consumer-noisy", lambda *args: "", max_output_bytes=custom_cap) as fixture:
+                fixture.secrets.append(secret_value)
+                returncode, captured, timed_out = fixture.run_child(
+                    [sys.executable, "-B", "-c", child_script, secret_value, str(emitted_target)],
+                    timeout=30,
+                )
+                fixture.emit_child_output(captured)
+                capture = fixture.last_capture
+                self.assertEqual(returncode, 5)
+                self.assertFalse(timed_out)
+                self.assertTrue(capture.truncated)
+                self.assertGreaterEqual(capture.total_bytes, emitted_target)
+                self.assertLessEqual(capture.peak_buffered_bytes, custom_cap + 64 * 1024)
+                marker = capture.truncation_marker()
+                self.assertIn(marker, captured)
+                self.assertLessEqual(len(captured), custom_cap + len(marker) + 2)
+                self.assertIn("CONSUMER-FAILURE-SENTINEL", captured)
+                self.assertNotIn(secret_value, captured)
+        emitted = output.getvalue()
+        self.assertIn("[component output truncated: omitted ", emitted)
+        self.assertIn("CONSUMER-FAILURE-SENTINEL", emitted)
+        self.assertNotIn(secret_value, emitted)
+
+    def test_real_noisy_child_timeout_and_leaked_pipe_do_not_hang(self):
+        # 1. Noisy child that continuously writes and exceeds timeout stops cleanly with bounded buffer.
+        secret_value = "timeout-noisy-secret-value-777"
+        custom_cap = 16 * 1024
+        children = []
+        original_popen = subprocess.Popen
+        noisy_timeout_script = (
+            "import sys\n"
+            "secret_val = sys.argv[1]\n"
+            "chunk = ('TIMEOUT-FLOOD ' + 'w' * 8192 + ' secret=' + secret_val + '\\n')\n"
+            "try:\n"
+            "    while True:\n"
+            "        sys.stdout.write(chunk)\n"
+            "        sys.stdout.flush()\n"
+            "except BrokenPipeError:\n"
+            "    pass\n"
+        )
+        output = io.StringIO()
+        started = time.monotonic()
+        with tempfile.TemporaryDirectory() as directory:
+            assembly = Path(directory) / "Server.dll"
+            assembly.touch()
+            with contextlib.redirect_stdout(output), self.assertRaisesRegex(RuntimeError, r"^Component test child deadline elapsed\.$"):
+                with ComponentFixture("owned-timeout-noisy", lambda *args: "", max_output_bytes=custom_cap) as fixture:
+                    fixture.secrets.append(secret_value)
+                    private_dir = fixture.directory
+                    def launch(args, **kwargs):
+                        child = original_popen([sys.executable, "-B", "-c", noisy_timeout_script, secret_value], **kwargs)
+                        children.append(child)
+                        return child
+                    with patch("component_fixture.subprocess.Popen", side_effect=launch):
+                        fixture.run_tests(assembly, timeout=0.35)
+        self.assertLess(time.monotonic() - started, 8.0)
+        self.assertIsNotNone(children[0].returncode)
+        self.assertFalse(Path("/proc", str(children[0].pid)).exists())
+        self.assertFalse(private_dir.exists())
+        self.assertNotIn(secret_value, output.getvalue())
+
+        # 2. A leaked write-end descriptor must not hang _drain_stream or close() after stop_event is set.
+        read_fd, write_fd = os.pipe()
+        reader_stream = os.fdopen(read_fd, "rb")
+        try:
+            capture = BoundedOutputCapture(max_bytes=1024)
+            stop_event = threading.Event()
+            thread = threading.Thread(target=_drain_stream, args=(reader_stream, capture, stop_event), daemon=True)
+            thread.start()
+            os.write(write_fd, b"before-leak-data\n")
+            time.sleep(0.05)
+            join_started = time.monotonic()
+            stop_event.set()
+            thread.join(timeout=2.0)
+            self.assertFalse(thread.is_alive())
+            self.assertLess(time.monotonic() - join_started, 1.0)
+            reader_stream.close()
+            self.assertEqual(capture.finish(), "before-leak-data\n")
+        finally:
+            try:
+                reader_stream.close()
+            except OSError:
+                pass
+            os.close(write_fd)
+
+    def test_real_sigterm_during_noisy_child_bounds_capture_and_cleans_up(self):
+        binding_dir = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory(prefix="sigterm-noisy-test-") as work:
+            work_path = Path(work)
+            ready_file = work_path / "ready.json"
+            secret_value = "sigterm-noisy-secret-credential-999"
+            child_script = (
+                "import json, os, pathlib, sys\n"
+                "ready, fixture_dir, secret_val = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]\n"
+                "chunk = ('SIGTERM-NOISE ' + 'q' * 8192 + ' secret=' + secret_val + '\\n')\n"
+                "for _ in range(300):\n"
+                "    sys.stdout.write(chunk)\n"
+                "sys.stdout.flush()\n"
+                "tmp = ready.with_suffix('.tmp')\n"
+                "tmp.write_text(json.dumps(dict(fixtureDir=fixture_dir, childPid=os.getpid())))\n"
+                "os.replace(tmp, ready)\n"
+                "try:\n"
+                "    while True:\n"
+                "        sys.stdout.write(chunk)\n"
+                "        sys.stdout.flush()\n"
+                "except BrokenPipeError:\n"
+                "    pass\n"
+            )
+            harness_script = (
+                "import sys\n"
+                "from unittest.mock import patch\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "import component_fixture, verify_component\n"
+                "ready_file, secret_value, child_script = sys.argv[2:5]\n"
+                "def fake_run(*_args):\n"
+                "    with component_fixture.ComponentFixture('sigterm-noisy', lambda *a: '', max_output_bytes=32768) as fixture:\n"
+                "        fixture.secrets.append(secret_value)\n"
+                "        fixture.run_child([sys.executable, '-B', '-c', child_script, ready_file, str(fixture.directory), secret_value], timeout=60)\n"
+                "with patch.object(verify_component, 'run', side_effect=fake_run):\n"
+                "    verify_component.main([])\n"
+            )
+            verifier = subprocess.Popen(
+                [sys.executable, "-B", "-c", harness_script, str(binding_dir), str(ready_file), secret_value, child_script],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            child_pid = None
+            try:
+                self._wait_for_path(ready_file, verifier)
+                self.assertTrue(ready_file.exists(), "Noisy child never reached ready state before SIGTERM.")
+                state = json.loads(ready_file.read_text())
+                child_pid = state["childPid"]
+                fixture_dir = Path(state["fixtureDir"])
+                os.kill(verifier.pid, signal.SIGTERM)
+                stdout, stderr = verifier.communicate(timeout=15)
+                self.assertEqual(verifier.returncode, 128 + int(signal.SIGTERM), f"stdout={stdout!r} stderr={stderr!r}")
+                self.assertFalse(Path("/proc", str(child_pid)).exists())
+                self.assertFalse(fixture_dir.exists())
+                self.assertNotIn(secret_value, stdout + stderr)
+                records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+                cleanup = next(item for item in records if item.get("componentFixtureCleanup") is True)
+                self.assertEqual(cleanup["observedRemainingContainers"], 0)
+                self.assertEqual(cleanup["observedRemainingTemporaryPaths"], 0)
+                self.assertEqual(cleanup["failures"], [])
+                self.assertEqual(cleanup["terminatedBySignal"], int(signal.SIGTERM))
+            finally:
+                if verifier.poll() is None:
+                    verifier.kill()
+                    verifier.wait(timeout=5)
+                self._force_kill_pids(child_pid)
 
 
 if __name__ == '__main__':
