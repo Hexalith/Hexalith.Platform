@@ -60,6 +60,18 @@ public sealed record PlatformCompositionOptions
     public PlatformRetentionProfile? RetentionProfile { get; init; }
     /// <summary>Gets the image-preflight process boundary, replaceable only by the composition tests.</summary>
     internal Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<Hexalith.Builds.Tooling.Runtime.CompositionProcessResult>> ImageProbeRunner { get; init; } = Hexalith.Builds.Tooling.Runtime.CompositionProcess.RunAsync;
+    /// <summary>Gets whether local runs without an explicit Dapr home must preflight ambient global Dapr tools against the Builds catalog.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool ValidateAmbientDaprTools { get; init; }
+    /// <summary>Gets an optional ambient Dapr home override, replaceable only by composition tests.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string? AmbientDaprHome { get; init; }
+    /// <summary>Gets the ambient Dapr preflight process boundary, replaceable only by composition tests.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<Hexalith.Builds.Tooling.Runtime.CompositionProcessResult>> AmbientDaprProbeRunner { get; init; } = Hexalith.Builds.Tooling.Runtime.CompositionProcess.RunAsync;
+    /// <summary>Gets the ambient Dapr file existence boundary, replaceable only by composition tests.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Func<string, bool> AmbientDaprFileExists { get; init; } = File.Exists;
     /// <summary>Release tag commits for the catalog's owner versions, replaceable by isolated graph tests.</summary>
     internal IReadOnlyDictionary<string, string> ReleaseCommits { get; init; } = Hexalith.Builds.Tooling.Runtime.CompositionDeclarationOptions.DefaultReleaseCommits;
     /// <summary>Manifest hashes observed at the owner release tags; absent entries have no released v2 declaration.</summary>

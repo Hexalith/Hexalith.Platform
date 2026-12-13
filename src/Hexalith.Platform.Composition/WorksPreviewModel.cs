@@ -30,6 +30,14 @@ public static class WorksPreviewModel
 
     /// <summary>Adds the existing Works graph.</summary>
     public static void Compose(IDistributedApplicationBuilder builder)
+        => Compose(builder, validateAmbientDaprTools: false);
+
+    internal static void Compose(
+        IDistributedApplicationBuilder builder,
+        bool validateAmbientDaprTools,
+        string? ambientDaprHome = null,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         // The Works migration lane resolves sibling source projects until producer packages and a clean-checkout
@@ -99,6 +107,16 @@ public static class WorksPreviewModel
         string[] checkouts = [builder.AppHostDirectory, worksRoot, eventStoreRoot];
         // Refuse a misplaced certificate parent before this preview creates its workspace.
         _ = DaprSelfHostedMtls.ResolveCertificateParent(builder, platformRoot, workspace, checkouts);
+        string? selectedDaprHome = PlatformAmbientDaprPreflight.ResolveSelectedDaprHome();
+        string resolvedAmbientHome = ambientDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string daprHome = selectedDaprHome ?? resolvedAmbientHome;
+        PlatformAmbientDaprPreflight.ValidateIfAmbient(
+            validateAmbientDaprTools,
+            builder.ExecutionContext.IsRunMode,
+            selectedDaprHome,
+            resolvedAmbientHome,
+            ambientDaprProbeRunner,
+            ambientDaprFileExists);
         var developmentProfile = WorksDevelopmentCatalogProfile.Load(builder.Configuration, platformRoot, worksRoot, eventStoreRoot);
         WorksPreviewManagedRuntime.Require();
         CompositionRunPorts controlPorts = CompositionPortAllocator.Allocate(1);
@@ -311,7 +329,7 @@ public static class WorksPreviewModel
             var runtimeOptions = securedSidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single();
             securedSidecar.Annotations[securedSidecar.Annotations.IndexOf(runtimeOptions)] = new DaprSidecarOptionsAnnotation(runtimeOptions.Options with
             {
-                RuntimePath = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                RuntimePath = daprHome,
             });
             DaprSelfHostedMtls.ConfigureSidecar(
                 builder.CreateResourceBuilder(project),

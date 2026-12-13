@@ -19,6 +19,6 @@ using Hexalith.Platform.Composition;
 
 var builder = DistributedApplication.CreateBuilder(args);
 using var acceptedLaunch = AgentsHostComposition.OwnLaunch(builder);
-PlatformAppModel.ComposeEntry(builder);
+PlatformAppModel.ComposeEntry(builder, validateAmbientDaprTools: true);
 using var application = acceptedLaunch.Build();
 application.Run();

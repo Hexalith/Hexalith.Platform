@@ -85,7 +85,11 @@ public static class AgentsHostComposition
         CancellationToken cancellationToken,
         TimeSpan startupTimeout,
         Func<string, int, CancellationToken, Task<byte[]>>? acquire = null,
-        TimeProvider? startupClock = null)
+        TimeProvider? startupClock = null,
+        bool validateAmbientDaprTools = false,
+        string? ambientDaprHome = null,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         // Production keeps its original linked-token/System timer path. The internal clock is only a deterministic test seam.
@@ -144,10 +148,20 @@ public static class AgentsHostComposition
                     utf8.GetString(Read(Path.GetFullPath(packetPath, builder.AppHostDirectory))));
             }
 
-            ComposeCore(builder, profile, capabilities: null, budget.Token, Read);
+            ComposeCore(
+                builder,
+                profile,
+                capabilities: null,
+                budget.Token,
+                Read,
+                validateAmbientDaprTools,
+                ambientDaprHome,
+                ambientDaprProbeRunner,
+                ambientDaprFileExists);
             return true;
         }
-        catch (Exception exception) when (exception is OperationCanceledException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        catch (Exception exception) when (exception is OperationCanceledException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or FormatException
+            && !exception.Data.Contains(PlatformAmbientDaprPreflight.ExceptionMarker))
         {
             if (builder.Environment.IsDevelopment() && exception is FileNotFoundException)
             {
@@ -180,7 +194,11 @@ public static class AgentsHostComposition
         AgentsDeploymentProfileModel profile,
         AgentsPrivateCapabilities? capabilities,
         CancellationToken token,
-        Func<string, byte[]> read)
+        Func<string, byte[]> read,
+        bool validateAmbientDaprTools = false,
+        string? ambientDaprHome = null,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(profile);
@@ -349,7 +367,15 @@ public static class AgentsHostComposition
         {
             if (usePlatformHostWrappers)
             {
-                ComposePlatformDevelopmentTopology(builder, profile, projects, Configure);
+                ComposePlatformDevelopmentTopology(
+                    builder,
+                    profile,
+                    projects,
+                    Configure,
+                    validateAmbientDaprTools,
+                    ambientDaprHome,
+                    ambientDaprProbeRunner,
+                    ambientDaprFileExists);
             }
             else
             {
@@ -401,7 +427,11 @@ public static class AgentsHostComposition
         IDistributedApplicationBuilder builder,
         AgentsDeploymentProfileModel profile,
         List<(string Resource, string Project, AcceptedLaunchArtifactLease? Lease)> projects,
-        Action<IResourceBuilder<ProjectResource>, string> configureCommon)
+        Action<IResourceBuilder<ProjectResource>, string> configureCommon,
+        bool validateAmbientDaprTools = false,
+        string? ambientDaprHome = null,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         if (DevelopmentInfraResources.Any(name => builder.Resources.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))))
         {
@@ -418,6 +448,17 @@ public static class AgentsHostComposition
         string workspace = Path.Combine(Path.GetTempPath(), "hexalith-agents-host", Guid.NewGuid().ToString("N"));
         // Refuse a misplaced certificate parent before allocating ports or writing run state.
         _ = DaprSelfHostedMtls.ResolveCertificateParent(builder, platformRoot, workspace, checkouts);
+
+        string? selectedDaprHome = PlatformAmbientDaprPreflight.ResolveSelectedDaprHome();
+        string resolvedAmbientHome = ambientDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string daprHome = selectedDaprHome ?? resolvedAmbientHome;
+        PlatformAmbientDaprPreflight.ValidateIfAmbient(
+            validateAmbientDaprTools,
+            builder.ExecutionContext.IsRunMode,
+            selectedDaprHome,
+            resolvedAmbientHome,
+            ambientDaprProbeRunner,
+            ambientDaprFileExists);
 
         CompositionRunPorts ports = CompositionPortAllocator.Allocate(projects.Count);
         int redisPort = ports.Redis;
@@ -487,7 +528,6 @@ public static class AgentsHostComposition
             IResourceBuilder<IDaprComponentResource> pubSub = builder.AddDaprComponent("pubsub", "pubsub.redis", new DaprComponentOptions { LocalPath = pubSubPath });
             IResourceBuilder<IDaprComponentResource> configStore = builder.AddDaprComponent("configstore", "configuration.redis", new DaprComponentOptions { LocalPath = configStorePath });
 
-            string daprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Dictionary<string, IResourceBuilder<ProjectResource>> added = new(StringComparer.Ordinal);
             int sidecarIndex = 0;
 

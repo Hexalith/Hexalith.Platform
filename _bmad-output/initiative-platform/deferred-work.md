@@ -784,6 +784,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-7-ratify-local-dapr-conventions-and-bind-component-names.md`
   summary: Add catalog-version preflight for the file entry when it uses ambient global Dapr tools.
   evidence: Independent finding B8 confirms the pre-existing global CLI/runtime fallback when HEXALITH_DAPR_HOME is absent; the current live commands provide pinned tools explicitly. Validate ambient selection before launch in the owning toolchain/startup work without weakening the Builds catalog.
+  status: done 2026-12-13
+  resolution: Added `PlatformAmbientDaprPreflight` validating ambient `dapr --version` (with `DAPR_RUNTIME_PATH`) and `{ambientHome}/.dapr/bin/daprd --version` against `CompositionToolchainPins.{DaprCliVersion,DaprRuntimeVersion}`, wired from `apphost.cs` via `PlatformAppModel.ComposeEntry(builder, validateAmbientDaprTools: true)` across default, Works preview, and Development Agents local-run paths before workspace/port/resource side effects, with coverage in `PlatformAmbientDaprPreflightTests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Pin prepared Dapr environments to declarative subscriptions and assert the scheduler lock bind mount.

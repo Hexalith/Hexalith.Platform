@@ -27,6 +27,18 @@ public static class PlatformAppModel
 
     /// <summary>Routes the thin file entry while refusing incompatible local topologies.</summary>
     public static void ComposeEntry(IDistributedApplicationBuilder builder)
+        => ComposeEntry(builder, validateAmbientDaprTools: false);
+
+    /// <summary>Routes the thin file entry while refusing incompatible local topologies and optionally preflighting ambient global Dapr tools.</summary>
+    public static void ComposeEntry(IDistributedApplicationBuilder builder, bool validateAmbientDaprTools)
+        => ComposeEntry(builder, validateAmbientDaprTools, ambientDaprHome: null);
+
+    internal static void ComposeEntry(
+        IDistributedApplicationBuilder builder,
+        bool validateAmbientDaprTools,
+        string? ambientDaprHome,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         _ = SelectFoldersProbe(builder, plan: null);
@@ -37,15 +49,22 @@ public static class PlatformAppModel
         }
         if (bool.TryParse(builder.Configuration["Platform:Agents:Enabled"], out bool agents) && agents)
         {
-            if (!AgentsHostComposition.TryCompose(builder))
+            if (!AgentsHostComposition.TryCompose(
+                builder,
+                CancellationToken.None,
+                TimeSpan.FromSeconds(30),
+                validateAmbientDaprTools: validateAmbientDaprTools,
+                ambientDaprHome: ambientDaprHome,
+                ambientDaprProbeRunner: ambientDaprProbeRunner,
+                ambientDaprFileExists: ambientDaprFileExists))
                 throw new InvalidOperationException("DependencyNotAvailable: EXT-HOST-1. Full Agents composition and accepted owner prerequisites are unavailable.");
             return;
         }
         bool works = bool.TryParse(builder.Configuration["Platform:Works:Enabled"], out bool selected) && selected;
         if (works && builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled"))
             throw new InvalidOperationException("Hexalith.Timesheets: Platform:Timesheets:Enabled cannot be combined with Platform:Works:Enabled; select one Development composition.");
-        if (works) WorksPreviewModel.Compose(builder);
-        else ComposeFileEntry(builder);
+        if (works) WorksPreviewModel.Compose(builder, validateAmbientDaprTools, ambientDaprHome, ambientDaprProbeRunner, ambientDaprFileExists);
+        else ComposeFileEntry(builder, validateAmbientDaprTools, ambientDaprHome, ambientDaprProbeRunner, ambientDaprFileExists);
     }
 
     /// <summary>Validates and binds the complete set, without adding any resources.</summary>
@@ -64,7 +83,12 @@ public static class PlatformAppModel
         ComposeFileEntry(builder);
     }
 
-    private static void ComposeFileEntry(IDistributedApplicationBuilder builder)
+    private static void ComposeFileEntry(
+        IDistributedApplicationBuilder builder,
+        bool validateAmbientDaprTools = false,
+        string? ambientDaprHome = null,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
+        Func<string, bool>? ambientDaprFileExists = null)
     {
         bool timesheets = builder.Configuration.GetValue<bool>("Platform:Timesheets:Enabled");
         if (timesheets && (!builder.Environment.IsDevelopment() || !builder.ExecutionContext.IsRunMode))
@@ -87,7 +111,22 @@ public static class PlatformAppModel
         SourceMapping mapping = mappingPath is null
             ? WorkspaceRootResolver.ResolveAsync(declaration ?? Path.Combine(builder.AppHostDirectory, "hexalith-platform.json"), WorkspaceMode.Source, CancellationToken.None).GetAwaiter().GetResult()
             : SourceMapping.LoadVerified(mappingPath, hash ?? string.Empty);
-        Compose(builder, new PlatformCompositionOptions { PlatformRoot = builder.AppHostDirectory, Mapping = mapping, ActiveModule = active, DeclarationPaths = declaration is null ? [] : [declaration], TimesheetsEnabled = timesheets, UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || isCompleteManifest || (active is null && declaration is null)), EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"], EnvironmentId = builder.Configuration["Platform:EnvironmentId"], UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects") }, foldersProbe: null);
+        Compose(builder, new PlatformCompositionOptions
+        {
+            PlatformRoot = builder.AppHostDirectory,
+            Mapping = mapping,
+            ActiveModule = active,
+            DeclarationPaths = declaration is null ? [] : [declaration],
+            TimesheetsEnabled = timesheets,
+            UseGeneratedRealm = !timesheets && (active == PlatformDeclarationSet.CompleteModule || isCompleteManifest || (active is null && declaration is null)),
+            EventStoreSeedProject = builder.Configuration["Platform:EventStoreSeedProject"],
+            EnvironmentId = builder.Configuration["Platform:EnvironmentId"],
+            UsePrebuiltProjects = builder.Configuration.GetValue<bool>("Platform:UsePrebuiltProjects"),
+            ValidateAmbientDaprTools = validateAmbientDaprTools,
+            AmbientDaprHome = ambientDaprHome,
+            AmbientDaprProbeRunner = ambientDaprProbeRunner ?? CompositionProcess.RunAsync,
+            AmbientDaprFileExists = ambientDaprFileExists ?? File.Exists,
+        }, foldersProbe: null);
     }
 
     /// <summary>Composes the key-bearing Builds runner handoff, keeping its package-mode gateway seed.</summary>
@@ -421,8 +460,9 @@ public static class PlatformAppModel
         }
 
         string components = options.ComponentsDirectory ?? Path.Combine(options.PlatformRoot, "DaprComponents", "reference");
-        string? selectedDaprHome = options.RunPlan?.DaprHome ?? Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME");
-        string daprHome = selectedDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string? selectedDaprHome = PlatformAmbientDaprPreflight.ResolveSelectedDaprHome(options.RunPlan?.DaprHome);
+        string ambientDaprHome = options.AmbientDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string daprHome = selectedDaprHome ?? ambientDaprHome;
         bool hasMemories = servers.Any(server => PlatformDeclarationSet.Id(server.Module.Declaration) == "memories");
         bool hasGateway = servers.Any(server => server.ResourceId == "eventstore");
         if (options.UseGeneratedRealm && !hasGateway)
@@ -433,6 +473,13 @@ public static class PlatformAppModel
         string[] checkouts = options.Mapping.Entries.Select(entry => entry.Path).OfType<string>().ToArray();
         // Refuse a misplaced certificate parent before this attempt claims ports or writes run state.
         _ = DaprSelfHostedMtls.ResolveCertificateParent(builder, options.PlatformRoot, rendered, checkouts);
+        PlatformAmbientDaprPreflight.ValidateIfAmbient(
+            options.ValidateAmbientDaprTools,
+            builder.ExecutionContext.IsRunMode,
+            selectedDaprHome,
+            ambientDaprHome,
+            options.AmbientDaprProbeRunner,
+            options.AmbientDaprFileExists);
         CompositionWorkspace.CreatePrivateDirectory(Path.GetDirectoryName(rendered)!);
         CompositionWorkspace.CreatePrivateDirectory(rendered);
         PlatformRoutingCatalogBootstrap? catalog = null;
