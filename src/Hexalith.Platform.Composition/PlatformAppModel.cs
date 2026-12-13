@@ -154,7 +154,7 @@ public static class PlatformAppModel
         ComposeRun(builder, plan, signingKey, seedProject, static options => options);
     }
 
-    internal static void ComposeRun(IDistributedApplicationBuilder builder, CompositionRunPlan plan, string signingKey, string? seedProject, Func<PlatformCompositionOptions, PlatformCompositionOptions> configureOptions)
+    internal static void ComposeRun(IDistributedApplicationBuilder builder, CompositionRunPlan plan, string signingKey, string? seedProject, Func<PlatformCompositionOptions, PlatformCompositionOptions> configureOptions, Func<bool>? isRetentionHostOperatingSystemSupported = null)
     {
         var foldersProbe = SelectFoldersProbe(builder, plan);
         PlatformQualificationOwnerProof? ownerProof = plan.QualificationOwners is not null || plan.QualificationOwnersBinding is not null
@@ -176,7 +176,7 @@ public static class PlatformAppModel
             PlatformRoot = root, Mapping = mapping, DeclarationPaths = plan.PlatformDeclarationPaths,
             QualificationOwners = plan.QualificationOwners ?? [], QualificationOwnerProof = ownerProof,
             ActiveModule = plan.PlatformActiveModule, EventStoreSeedProject = seedProject, Configuration = configuration, RunPlan = plan,
-            TimesheetsEnabled = timesheets, RetentionProfile = PlatformRetentionProfile.Select(plan, root),
+            TimesheetsEnabled = timesheets, RetentionProfile = PlatformRetentionProfile.Select(plan, root, isRetentionHostOperatingSystemSupported),
             RunnerSigningKey = useGeneratedRealm ? null : signingKey, CompleteRunner = complete, UseGeneratedRealm = useGeneratedRealm,
         };
         if (mapping.Mode == WorkspaceMode.Package && plan.PlatformActiveModule == "parties")
@@ -374,8 +374,12 @@ public static class PlatformAppModel
         PlatformTimesheetsBinding.ValidateMode(options);
         if (options.UsePrebuiltProjects && (!builder.Environment.IsDevelopment() || options.Mapping.Mode != WorkspaceMode.Source))
             throw new InvalidDataException("Prebuilt owner launches require the explicit Development/source verification lane.");
-        if (options.RetentionProfile is not null && (!builder.Environment.IsDevelopment() || options.Mapping.Mode != WorkspaceMode.Source || options.RunPlan is null))
-            throw new InvalidDataException("The PostgreSQL retention experiment requires a runner-owned Development source run.");
+        if (options.RetentionProfile is not null)
+        {
+            options.RetentionProfile.EnsureSupportedHostOperatingSystem();
+            if (!builder.Environment.IsDevelopment() || options.Mapping.Mode != WorkspaceMode.Source || options.RunPlan is null)
+                throw new InvalidDataException("The PostgreSQL retention experiment requires a runner-owned Development source run.");
+        }
         if (options.RetentionProfile is { } retentionObserver) builder.Services.AddSingleton<ICompositionTestObservationProvider>(retentionObserver);
         HashSet<IResource> existingResources = [.. builder.Resources];
         var declarations = PlatformDeclarationSet.Load(options);

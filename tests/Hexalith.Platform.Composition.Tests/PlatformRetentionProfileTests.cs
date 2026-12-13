@@ -102,6 +102,186 @@ public sealed partial class PlatformAppModelTests
     }
 
     [Fact]
+    public void RetentionProfileRefusesUnsupportedNonLinuxHostOperatingSystem()
+    {
+        CompositionRunPlan plan = RetentionPlan();
+
+        PlatformNotSupportedException refusal = Should.Throw<PlatformNotSupportedException>(
+            () => PlatformRetentionProfile.Select(plan, Root, isSupportedHostOperatingSystem: static () => false));
+        refusal.Message.ShouldContain("Linux");
+        refusal.Message.ShouldContain("/proc");
+
+        Func<bool> supported = static () => true;
+        PlatformRetentionProfile selected = PlatformRetentionProfile.Select(plan, Root, isSupportedHostOperatingSystem: supported).ShouldNotBeNull();
+        selected.IsSupportedHostOperatingSystem.ShouldBe(supported);
+
+        if (OperatingSystem.IsLinux())
+        {
+            PlatformRetentionProfile defaultSelected = PlatformRetentionProfile.Select(plan, Root).ShouldNotBeNull();
+            defaultSelected.IsSupportedHostOperatingSystem.ShouldBe((Func<bool>)OperatingSystem.IsLinux);
+        }
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("other-test")]
+    [InlineData("other-module")]
+    public void RetentionProfileNonLinuxHostDoesNotBlockNonRetentionSelection(string scenario)
+    {
+        CompositionRunPlan plan = RetentionPlan();
+        plan = scenario switch
+        {
+            "none" => plan with { SelectedTest = null },
+            "other-test" => plan with { SelectedTest = plan.SelectedTest! with { Name = "other-test" } },
+            "other-module" => plan with { SelectedTest = plan.SelectedTest! with { ModuleId = "eventstore" } },
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+        };
+
+        PlatformRetentionProfile.Select(plan, Root, isSupportedHostOperatingSystem: static () => false).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task RetentionSelectedComposeRunRefusesNonLinuxHostBeforeAddingResourcesOrWritingStateAsync()
+    {
+        string workspace = Path.Combine(Path.GetTempPath(), "retention-non-linux-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.Platform", "source", Root)],
+            };
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                initial.RunId,
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = initial.SelectedTest,
+                DaprHome = Path.Combine(workspace, "dapr-home"),
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+            IDistributedApplicationBuilder builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
+
+            PlatformNotSupportedException refusal = Should.Throw<PlatformNotSupportedException>(() =>
+                PlatformAppModel.ComposeRun(
+                    builder,
+                    plan,
+                    CompositionSigningKey.Create(),
+                    seedProject: null,
+                    static options => options,
+                    isRetentionHostOperatingSystemSupported: static () => false));
+            refusal.Message.ShouldContain("Linux");
+            refusal.Message.ShouldContain("/proc");
+
+            builder.Resources.ShouldBeEmpty();
+            builder.Services.ShouldNotContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
+            Directory.Exists(Path.Combine(workspace, "platform-components")).ShouldBeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task NonRetentionComposeRunSucceedsWhenRetentionHostPredicateIsFalseAsync()
+    {
+        string workspace = Path.Combine(Path.GetTempPath(), "non-retention-non-linux-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.Platform", "source", Root)],
+            };
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                initial.RunId,
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = null,
+                DaprHome = Path.Combine(workspace, "dapr-home"),
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+            IDistributedApplicationBuilder builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
+
+            PlatformAppModel.ComposeRun(
+                builder,
+                plan,
+                CompositionSigningKey.Create(),
+                seedProject: null,
+                options => options with
+                {
+                    Configuration = new Dictionary<string, string>(options.Configuration, StringComparer.Ordinal)
+                    {
+                        ["eventstore/gateway/EventStore:OperationalStateStoreComponentPath"] = string.Empty,
+                        ["eventstore/gateway/EventStore:ResiliencyConfigPath"] = string.Empty,
+                    },
+                },
+                isRetentionHostOperatingSystemSupported: static () => false);
+
+            builder.Resources.ShouldNotContain(resource => resource.Name == "memories-retention-postgresql");
+            builder.Resources.ShouldContain(resource => resource.Name == "memories");
+            builder.Services.ShouldNotContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
+        }
+        finally
+        {
+            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ComposePrepareAndAddResourceRefuseRetentionProfileWhenHostOperatingSystemIsUnsupported()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "retention-profile-non-linux-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CompositionRunPlan plan = RetentionPlan();
+            PlatformRetentionProfile profile = PlatformRetentionProfile.Select(plan, Root, isSupportedHostOperatingSystem: static () => true).ShouldNotBeNull();
+            profile.IsSupportedHostOperatingSystem = static () => false;
+
+            IDistributedApplicationBuilder composeBuilder = Builder();
+            composeBuilder.Environment.EnvironmentName = "Development";
+            PlatformCompositionOptions options = Options(active: "memories") with
+            {
+                RunPlan = plan,
+                RetentionProfile = profile,
+            };
+
+            Should.Throw<PlatformNotSupportedException>(() => PlatformAppModel.Compose(composeBuilder, options));
+            composeBuilder.Resources.ShouldBeEmpty();
+            composeBuilder.Services.ShouldNotContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
+
+            Should.Throw<PlatformNotSupportedException>(() => profile.Prepare(directory, 15432));
+            Directory.Exists(Path.Combine(directory, "retention")).ShouldBeFalse();
+
+            IDistributedApplicationBuilder resourceBuilder = Builder();
+            Should.Throw<PlatformNotSupportedException>(() => profile.AddResource(resourceBuilder));
+            resourceBuilder.Resources.ShouldBeEmpty();
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RetentionComponentUsesV2TlsAndExplicitScopeWhileDefaultStaysRedis()
     {
         CompositionRunPlan plan = RetentionPlan();

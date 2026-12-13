@@ -21,6 +21,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     public const string PostgresImage = "docker.io/library/postgres:18.6-trixie@sha256:5a5a84b19854a9ffaa54082c166ff4ec27473a361e496e5ea167f298f2da9722";
     /// <summary>The immutable runtime selected by that same catalog.</summary>
     public const string DaprImage = "ghcr.io/dapr/daprd:1.18.1@sha256:b7f7d296f01f0b4b82bf3c5f087ecf26165ce08caf3e87f94b8c72b9e11873f8";
+    internal const string UnsupportedHostOperatingSystemMessage = "The local PostgreSQL retention experiment requires a Linux host operating system because observation relies on Linux /proc process, environment, and mapped-artifact verification.";
     private readonly CompositionRunPlan _plan;
     private string _directory = string.Empty;
     private string _password = string.Empty;
@@ -28,9 +29,10 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     private int _postgresPort;
     private readonly Dictionary<string, (IResourceWithEndpoints Resource, int DaprPort, IReadOnlyDictionary<string, string> Environment)> _servers = new(StringComparer.Ordinal);
 
-    private PlatformRetentionProfile(CompositionRunPlan plan)
+    private PlatformRetentionProfile(CompositionRunPlan plan, Func<bool>? isSupportedHostOperatingSystem = null)
     {
         _plan = plan;
+        IsSupportedHostOperatingSystem = isSupportedHostOperatingSystem ?? OperatingSystem.IsLinux;
         CanonicalJson = JsonSerializer.Serialize(new { purpose = "local-functional-retention", runId = plan.RunId, sourceMappingHash = plan.SourceMappingHash, componentType = "state.postgresql/v2", runtimeImage = DaprImage, postgresqlImage = PostgresImage, sslMode = "verify-full", retentionSeconds = 3600, qualificationCredit = false });
         ProfileHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson)));
     }
@@ -49,18 +51,34 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     internal Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>> ProcessRunner { get; set; } = CompositionProcess.RunAsync;
     /// <summary>Gets or sets the OCI runtime artifact verifier, defaulting to <see cref="CompositionRuntimeArtifactVerifier.Verify"/>.</summary>
     internal Func<string, string, string, string, bool> RuntimeArtifactVerifier { get; set; } = CompositionRuntimeArtifactVerifier.Verify;
+    /// <summary>Gets or sets the host operating system support predicate, defaulting to <see cref="OperatingSystem.IsLinux"/>.</summary>
+    internal Func<bool> IsSupportedHostOperatingSystem { get; set; }
 
     /// <summary>Selects only the declared source-mode experiment from a Platform-owned run.</summary>
     public static PlatformRetentionProfile? Select(CompositionRunPlan plan, string platformRoot)
+        => Select(plan, platformRoot, isSupportedHostOperatingSystem: null);
+
+    /// <summary>Selects only the declared source-mode experiment from a Platform-owned run on a supported Linux host.</summary>
+    internal static PlatformRetentionProfile? Select(CompositionRunPlan plan, string platformRoot, Func<bool>? isSupportedHostOperatingSystem)
     {
         ArgumentNullException.ThrowIfNull(plan);
         if (plan.SelectedTest is not { ModuleId: "memories", Name: "functional-retention" } selected) return null;
+        Func<bool> hostSupported = isSupportedHostOperatingSystem ?? OperatingSystem.IsLinux;
+        if (!hostSupported())
+            throw new PlatformNotSupportedException(UnsupportedHostOperatingSystemMessage);
         if (selected.Mode != "source" || selected.DaprRuntimeVersion != "1.18.1" || plan.SourceMapping is not { Mode: WorkspaceMode.Source } mapping
             || Path.GetFullPath(mapping.Root) != Path.GetFullPath(platformRoot)
             || mapping.Entries.SingleOrDefault(entry => entry.Identity == "Hexalith.Memories") is not { Origin: "source", Path: { } candidate }
             || Path.GetFullPath(candidate) != Path.Combine(Path.GetFullPath(platformRoot), "references", "Hexalith.Memories"))
             throw new InvalidDataException("The retention experiment requires the directly declared Memories source and Dapr 1.18.1 in the selected Platform workspace.");
-        return new(plan);
+        return new(plan, hostSupported);
+    }
+
+    /// <summary>Refuses unsupported non-Linux hosts before preparing files, adding resources, or observing processes.</summary>
+    internal void EnsureSupportedHostOperatingSystem()
+    {
+        if (!IsSupportedHostOperatingSystem())
+            throw new PlatformNotSupportedException(UnsupportedHostOperatingSystemMessage);
     }
 
     /// <summary>Disables defective Dapr 1.18.1 discovery cleanup only for this bounded, run-owned local profile.</summary>
@@ -92,6 +110,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     /// <summary>Creates inactive, private run-local TLS material only when the runner composes this profile.</summary>
     internal void Prepare(string rendered, int postgresqlPort)
     {
+        EnsureSupportedHostOperatingSystem();
         _directory = Path.Combine(rendered, "retention");
         CompositionWorkspace.CreatePrivateDirectory(_directory);
         _postgresPort = postgresqlPort;
@@ -123,6 +142,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     /// <summary>Adds the existing catalog backend as a labelled session resource, with real TLS readiness.</summary>
     internal IResourceBuilder<ContainerResource> AddResource(IDistributedApplicationBuilder builder)
     {
+        EnsureSupportedHostOperatingSystem();
         if (_directory.Length == 0) throw new InvalidOperationException("The selected retention profile has not been prepared.");
         string? user = DaprSelfHostedMtls.ResolveContainerUser();
         string ownership = user is null ? string.Empty : ",uid=" + user.Split(':')[0] + ",gid=" + user.Split(':')[1];
@@ -180,6 +200,7 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     /// <inheritdoc/>
     public async Task<CompositionTestObservation> ObserveAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
+        EnsureSupportedHostOperatingSystem();
         Dictionary<string, Uri> endpoints = new(StringComparer.Ordinal);
         Dictionary<string, object> access = new(StringComparer.Ordinal);
         Dictionary<string, string> loaded = new(StringComparer.Ordinal);

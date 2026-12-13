@@ -36,6 +36,7 @@ public sealed class PlatformRetentionObservationTests
             profile.ProcRoot.ShouldBe("/proc");
             profile.ProcessRunner.ShouldBe((Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>)CompositionProcess.RunAsync);
             profile.RuntimeArtifactVerifier.ShouldBe((Func<string, string, string, string, bool>)CompositionRuntimeArtifactVerifier.Verify);
+            profile.IsSupportedHostOperatingSystem.ShouldBe((Func<bool>)OperatingSystem.IsLinux);
         }
         finally
         {
@@ -321,6 +322,22 @@ public sealed class PlatformRetentionObservationTests
             default:
                 throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null);
         }
+    }
+
+    [Fact]
+    public async Task ObserveAsyncRefusesUnsupportedHostOperatingSystemEvenWhenOciArtifactIsLinuxAmd64Async()
+    {
+        OperatingSystem.IsLinux().ShouldBeTrue("PlatformRetentionProfile.ObserveAsync procfs and Linux statx tests require Linux.");
+
+        await using RetentionObservationFixture fixture = await RetentionObservationFixture.CreateAsync(new ObservationScenario()).ConfigureAwait(true);
+        fixture.Profile.IsSupportedHostOperatingSystem = static () => false;
+
+        PlatformNotSupportedException refusal = await Should.ThrowAsync<PlatformNotSupportedException>(() => fixture.ObserveAsync()).ConfigureAwait(true);
+        refusal.Message.ShouldContain("Linux");
+        refusal.Message.ShouldContain("/proc");
+        fixture.DockerCalls.ShouldBeEmpty();
+        fixture.RuntimeVerifierCalls.ShouldBeEmpty();
+        File.Exists(Path.Combine(fixture.RenderedDirectory, "retention", "access.json")).ShouldBeFalse();
     }
 
     private static PlatformRetentionProfile CreateProfile(string tempRoot, out CompositionRunPlan plan)
