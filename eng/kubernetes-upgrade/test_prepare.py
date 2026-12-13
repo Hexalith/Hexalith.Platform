@@ -9,6 +9,8 @@ import stat
 import tempfile
 import unittest
 from unittest.mock import patch
+import warnings
+import zipfile
 
 
 SPEC = importlib.util.spec_from_file_location("upgrade_prepare", Path(__file__).with_name("prepare.py"))
@@ -515,6 +517,707 @@ class PreparationTests(unittest.TestCase):
         self.run_preparation(bundle)
         after = {path.relative_to(bundle): prepare.sha256(path) for path in bundle.rglob("*") if path.is_file()}
         self.assertEqual(before, after)
+
+    def _rewrite_attempt_checksums(self, directory):
+        targets = sorted(
+            (path for path in directory.iterdir() if path.name != "SHA256SUMS"),
+            key=lambda item: item.name,
+        )
+        lines = [f"{prepare.sha256(path)}  {path.name}\n" for path in targets]
+        sums = directory / "SHA256SUMS"
+        sums.write_text("".join(lines), encoding="utf-8")
+        os.chmod(sums, 0o600)
+
+    def _rebind_archive_digest(self, directory, new_zip_bytes):
+        archive_path = directory / prepare.SOURCE_ARCHIVE
+        archive_path.write_bytes(new_zip_bytes)
+        os.chmod(archive_path, 0o600)
+        new_digest = prepare.sha256_bytes(new_zip_bytes)
+        for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+            record_path = directory / name
+            if record_path.exists():
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                record["sourceArchiveSha256"] = new_digest
+                record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                os.chmod(record_path, 0o600)
+        self._rewrite_attempt_checksums(directory)
+
+    def test_source_archive_is_deterministic_stored_owner_only_and_bound(self):
+        expected_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+        dir_a = prepare.prepare(self.project, self.evidence, "attempt-a", "test operator")
+        dir_b = prepare.prepare(self.project, self.evidence, "attempt-b", "test operator")
+        archive_a = dir_a / prepare.SOURCE_ARCHIVE
+        archive_b = dir_b / prepare.SOURCE_ARCHIVE
+        self.assertEqual(stat.S_IMODE(archive_a.stat().st_mode), 0o600)
+        self.assertEqual(archive_a.read_bytes(), archive_b.read_bytes())
+        archive_sha = prepare.sha256(archive_a)
+
+        with zipfile.ZipFile(archive_a, "r") as zf:
+            infos = zf.infolist()
+            self.assertEqual(len(infos), 13)
+            self.assertEqual(
+                [info.filename for info in infos],
+                [prepare.archive_member_name(name) for name in sorted(expected_bytes)],
+            )
+            for info in infos:
+                self.assertEqual(info.compress_type, zipfile.ZIP_STORED)
+                self.assertEqual(info.date_time, prepare.ARCHIVE_EPOCH)
+                self.assertEqual(info.create_system, 3)
+                self.assertEqual(info.external_attr, (stat.S_IFREG | 0o600) << 16)
+                source_key = info.filename.removeprefix("project/")
+                self.assertEqual(zf.read(info), expected_bytes[source_key])
+
+        attempt = json.loads((dir_a / "attempt.json").read_text(encoding="utf-8"))
+        self.assertEqual(attempt["sourceArchive"], prepare.SOURCE_ARCHIVE)
+        self.assertEqual(attempt["sourceArchiveSha256"], archive_sha)
+        self.assertEqual(len(attempt["sourceArchiveMembers"]), 13)
+        self.assertEqual(set(attempt["sourceArchiveMembers"]), set(attempt["evidenceHashes"]))
+        for source_key, content in expected_bytes.items():
+            self.assertEqual(
+                attempt["sourceArchiveMembers"][source_key],
+                {
+                    "archiveMember": prepare.archive_member_name(source_key),
+                    "sha256": prepare.sha256_bytes(content),
+                    "bytes": len(content),
+                },
+            )
+        self.assertEqual(
+            attempt["targetLineage"]["archiveMember"],
+            prepare.archive_member_name(prepare.TARGET_REVIEW),
+        )
+        self.assertEqual(
+            attempt["procedureLineage"]["historicalMaintenance"]["archiveMember"],
+            prepare.archive_member_name(prepare.MAINTENANCE),
+        )
+        self.assertEqual(
+            attempt["procedureLineage"]["retirementProcedure"]["archiveMember"],
+            prepare.archive_member_name(prepare.RETIREMENT_PROCEDURE),
+        )
+        self.assertIsNone(attempt["procedureLineage"]["successorMaintenance"]["archiveMember"])
+
+        for suffix in ("1.34-to-1.35", "1.35-to-1.36"):
+            gate = json.loads((dir_a / f"hop-gate-{suffix}.json").read_text(encoding="utf-8"))
+            self.assertEqual(gate["gateState"], "closed")
+            self.assertFalse(gate["signed"])
+            self.assertFalse(gate["mutationAuthorized"])
+            self.assertEqual(gate["sourceArchive"], prepare.SOURCE_ARCHIVE)
+            self.assertEqual(gate["sourceArchiveSha256"], archive_sha)
+            self.assertEqual(gate["sourceArchiveMembers"], attempt["sourceArchiveMembers"])
+            self.assertEqual(
+                gate["targetLineage"]["archiveMember"],
+                prepare.archive_member_name(prepare.TARGET_REVIEW),
+            )
+            self.assertEqual(gate["procedureLineage"], attempt["procedureLineage"])
+
+        sums = dict(
+            line.split("  ", 1)[::-1]
+            for line in (dir_a / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+        )
+        self.assertIn(prepare.SOURCE_ARCHIVE, sums)
+        self.assertEqual(sums[prepare.SOURCE_ARCHIVE], archive_sha)
+        self.assertEqual(
+            set(sums),
+            {path.name for path in dir_a.iterdir() if path.name != "SHA256SUMS"},
+        )
+        verified = prepare.verify_source_archive(dir_a)
+        self.assertEqual(verified["sourceArchiveSha256"], archive_sha)
+        self.assertEqual(verified["memberCount"], 13)
+
+    def test_hop2_only_source_archive_retains_hop2_sources_and_excludes_target_review(self):
+        procedure = self.project / prepare.HOP_2_PROCEDURE
+        procedure.write_text("candidate Hop 2 procedure\n", encoding="utf-8")
+        verifier_source = self.project / prepare.HOP_1_CLOSEOUT_VERIFIER
+        verifier_source.write_text("# closeout verifier\n", encoding="utf-8")
+        self.target_review.unlink()
+        outcome_record = "minor-hop-1.34-to-1.35.json"
+        health_record = "post-upgrade-health.json"
+        closeout = self.root / "hop-1"
+        trust = self.root / "allowed_signers"
+        verified_closeout = {
+            "passed": True,
+            "records": {outcome_record: {"sha256": "a" * 64}, health_record: {"sha256": "b" * 64}},
+            "acceptedOutcome": {
+                "recordedAt": "2026-11-30T19:12:17Z",
+                "targetVersion": "v1.35.11",
+                "versions": {"kubelet": "v1.35.11"},
+            },
+        }
+        with patch.object(prepare, "verify_hop1_closeout", return_value=verified_closeout):
+            directory = prepare.prepare(
+                self.project, self.evidence, "hop-2-archive", "test",
+                hop1_closeout=closeout, procedure_trust=trust, candidate_target="v1.36.7",
+            )
+        attempt = json.loads((directory / "attempt.json").read_text(encoding="utf-8"))
+        gate = json.loads((directory / "hop-gate-1.35-to-1.36.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(attempt["sourceArchiveMembers"]), 14)
+        self.assertNotIn(str(prepare.TARGET_REVIEW), attempt["sourceArchiveMembers"])
+        self.assertIn(str(prepare.HOP_2_PROCEDURE), attempt["sourceArchiveMembers"])
+        self.assertIn(str(prepare.HOP_1_CLOSEOUT_VERIFIER), attempt["sourceArchiveMembers"])
+        self.assertEqual(attempt["sourceArchiveSha256"], gate["sourceArchiveSha256"])
+        self.assertEqual(attempt["sourceArchiveMembers"], gate["sourceArchiveMembers"])
+        self.assertEqual(
+            attempt["procedureLineage"]["successorMaintenance"]["archiveMember"],
+            prepare.archive_member_name(prepare.HOP_2_PROCEDURE),
+        )
+        with zipfile.ZipFile(directory / prepare.SOURCE_ARCHIVE, "r") as zf:
+            names = zf.namelist()
+            self.assertEqual(len(names), 14)
+            self.assertNotIn(prepare.archive_member_name(prepare.TARGET_REVIEW), names)
+            self.assertEqual(
+                zf.read(prepare.archive_member_name(prepare.HOP_2_PROCEDURE)),
+                b"candidate Hop 2 procedure\n",
+            )
+            self.assertEqual(
+                zf.read(prepare.archive_member_name(prepare.HOP_1_CLOSEOUT_VERIFIER)),
+                b"# closeout verifier\n",
+            )
+        sums = dict(
+            line.split("  ", 1)[::-1]
+            for line in (directory / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+        )
+        self.assertEqual(sums[prepare.SOURCE_ARCHIVE], attempt["sourceArchiveSha256"])
+        self.assertEqual(prepare.verify_source_archive(directory)["memberCount"], 14)
+
+    def test_source_archive_reproduces_exact_consumed_bytes_after_replacement_and_deletion(self):
+        original_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+        select = prepare.selected_hops
+
+        def mutate_after_capture(review_bytes, captured_at):
+            changed = json.loads(review_bytes)
+            changed["workloadHop"]["tag"] = "v1.35.99"
+            self.target_review.write_text(json.dumps(changed), encoding="utf-8")
+            return select(review_bytes, captured_at)
+
+        with patch.object(prepare, "selected_hops", side_effect=mutate_after_capture):
+            directory = self.run_preparation()
+
+        for path in prepare.SOURCE_FILES:
+            (self.project / path).unlink()
+
+        verified = prepare.verify_source_archive(directory)
+        self.assertEqual(verified["memberCount"], 13)
+        attempt = json.loads((directory / "attempt.json").read_text(encoding="utf-8"))
+        with zipfile.ZipFile(directory / prepare.SOURCE_ARCHIVE, "r") as zf:
+            for source_key, expected in original_bytes.items():
+                member = attempt["sourceArchiveMembers"][source_key]["archiveMember"]
+                extracted = zf.read(member)
+                self.assertEqual(extracted, expected)
+                self.assertEqual(prepare.sha256_bytes(extracted), attempt["evidenceHashes"][source_key])
+
+    def test_symlink_and_non_regular_preparation_sources_refuse_before_publication(self):
+        outside = self.root / "outside-review.json"
+        outside.write_text(self.target_review.read_text(encoding="utf-8"), encoding="utf-8")
+
+        with self.subTest("leaf-symlink"):
+            original = self.target_review.read_bytes()
+            self.target_review.unlink()
+            self.target_review.symlink_to(outside)
+            with self.assertRaises(ValueError):
+                self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+            self.target_review.unlink()
+            self.target_review.write_bytes(original)
+
+        with self.subTest("broken-symlink"):
+            original = self.target_review.read_bytes()
+            self.target_review.unlink()
+            self.target_review.symlink_to(self.root / "does-not-exist")
+            with self.assertRaises(ValueError):
+                self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+            self.target_review.unlink()
+            self.target_review.write_bytes(original)
+
+        with self.subTest("intermediate-directory-symlink"):
+            real_dir = self.root / "real-upgrade-dir"
+            real_dir.mkdir()
+            upgrade_dir = self.project / "eng/kubernetes-upgrade"
+            saved = {}
+            for child in list(upgrade_dir.iterdir()):
+                saved[child.name] = child.read_bytes()
+                (real_dir / child.name).write_bytes(saved[child.name])
+                child.unlink()
+            upgrade_dir.rmdir()
+            upgrade_dir.symlink_to(real_dir, target_is_directory=True)
+            with self.assertRaises(ValueError):
+                self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+            upgrade_dir.unlink()
+            upgrade_dir.mkdir()
+            for name, data in saved.items():
+                (upgrade_dir / name).write_bytes(data)
+
+        with self.subTest("directory-as-source"):
+            original = self.target_review.read_bytes()
+            self.target_review.unlink()
+            self.target_review.mkdir()
+            with self.assertRaises(ValueError):
+                self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+            self.target_review.rmdir()
+            self.target_review.write_bytes(original)
+
+        with self.subTest("fifo-as-source"):
+            original = self.target_review.read_bytes()
+            self.target_review.unlink()
+            os.mkfifo(self.target_review)
+            with self.assertRaises(ValueError):
+                self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+            self.target_review.unlink()
+            self.target_review.write_bytes(original)
+
+        with self.subTest("mid-read-stat-change"):
+            real_fstat = os.fstat
+            calls = {"count": 0}
+
+            def mutated_fstat(fd):
+                st = real_fstat(fd)
+                calls["count"] += 1
+                if calls["count"] == 2:
+                    values = list(st)
+                    values[8] = st.st_mtime + 10
+                    return os.stat_result(values)
+                return st
+
+            with patch.object(prepare.os, "fstat", side_effect=mutated_fstat):
+                with self.assertRaisesRegex(ValueError, "changed during read"):
+                    self.run_preparation()
+            self.assertFalse(self.evidence.exists())
+
+    def test_inspect_record_single_read_and_private_bundle_excluded_from_archive(self):
+        bundle = self.root / "bundle"
+        secret_marker = "PRIVATE-BACKUP-CONTENT-NEVER-ARCHIVE"
+        for name in (*prepare.PROOF_FILES, prepare.VALIDATION_FILE):
+            path = bundle / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "verificationResult": "pass",
+                "expiresAt": "2999-01-01T00:00:00Z",
+                "validatedAt": "2026-10-01T00:00:00Z",
+                "privateNote": secret_marker,
+            }
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            Path(str(path) + ".sig").write_text(f"SIGNATURE-{secret_marker}\n", encoding="utf-8")
+
+        # Mutate the record on disk right after hashing; single-read inspect_record must parse the hashed bytes.
+        target_proof = bundle / prepare.PROOF_FILES[0]
+        original_sha = prepare.sha256(target_proof)
+        real_sha256_bytes = prepare.sha256_bytes
+        mutated = {"done": False}
+
+        def mutate_on_hash(data):
+            digest = real_sha256_bytes(data)
+            if not mutated["done"] and digest == original_sha:
+                mutated["done"] = True
+                target_proof.write_text('{"verificationResult":"fail","expiresAt":"2000-01-01T00:00:00Z"}', encoding="utf-8")
+            return digest
+
+        now = datetime(2026, 10, 14, 12, 0, 0, tzinfo=timezone.utc)
+        with patch.object(prepare, "sha256_bytes", side_effect=mutate_on_hash):
+            inspected = prepare.inspect_record(bundle, prepare.PROOF_FILES[0], now)
+        self.assertTrue(mutated["done"])
+        self.assertEqual(inspected["sha256"], original_sha)
+        self.assertEqual(inspected["state"], "local-metadata-only")
+        self.assertTrue(inspected["declaresPass"])
+        self.assertTrue(inspected["unexpiredTimestamp"])
+        self.assertTrue(inspected["signaturePresent"])
+
+        # Intermediate symlink and non-regular files in bundle are refused without traversal.
+        symlink_bundle = self.root / "symlink-bundle"
+        symlink_bundle.mkdir()
+        (symlink_bundle / "gate").symlink_to(bundle / "gate", target_is_directory=True)
+        sym_result = prepare.inspect_record(symlink_bundle, "gate/backup-gate.json", now)
+        self.assertEqual(sym_result["state"], "missing-or-not-regular")
+        self.assertFalse(sym_result["present"])
+
+        fifo_dir = symlink_bundle / "keycloak"
+        fifo_dir.mkdir()
+        os.mkfifo(fifo_dir / "keycloak-restore-proof.json")
+        fifo_result = prepare.inspect_record(symlink_bundle, "keycloak/keycloak-restore-proof.json", now)
+        self.assertEqual(fifo_result["state"], "missing-or-not-regular")
+        self.assertFalse(fifo_result["present"])
+
+        # Private bundle records and .sig files are never copied into preparation-sources.zip.
+        directory = self.run_preparation(bundle)
+        archive_raw = (directory / prepare.SOURCE_ARCHIVE).read_bytes()
+        self.assertNotIn(secret_marker.encode("utf-8"), archive_raw)
+        with zipfile.ZipFile(directory / prepare.SOURCE_ARCHIVE, "r") as zf:
+            names = zf.namelist()
+            self.assertEqual(len(names), 13)
+            self.assertTrue(all(name.startswith("project/") for name in names))
+            self.assertFalse(any(name.endswith(".sig") for name in names))
+            for rel in (*prepare.PROOF_FILES, prepare.VALIDATION_FILE):
+                self.assertFalse(any(rel in name for name in names))
+        for path in directory.glob("*.json"):
+            self.assertNotIn(secret_marker, path.read_text(encoding="utf-8"))
+        prepare.verify_source_archive(directory)
+
+    def test_staging_failure_leaves_no_published_attempt_or_staging_remnants(self):
+        with patch.object(prepare, "verify_source_archive", side_effect=ValueError("forced staging verification error")):
+            with self.assertRaisesRegex(ValueError, "forced staging verification error"):
+                self.run_preparation()
+        self.assertFalse(self.evidence.exists())
+
+        existing = prepare.prepare(self.project, self.evidence, "attempt-good", "test operator")
+        parent = existing.parent
+        with patch.object(prepare, "verify_source_archive", side_effect=ValueError("forced second failure")):
+            with self.assertRaisesRegex(ValueError, "forced second failure"):
+                prepare.prepare(self.project, self.evidence, "attempt-bad", "test operator")
+        self.assertFalse((parent / "attempt-bad").exists())
+        self.assertEqual([item.name for item in parent.iterdir()], ["attempt-good"])
+        prepare.verify_source_archive(existing)
+
+    def test_verify_source_archive_rejects_tampering(self):
+        def fresh_attempt(name):
+            return prepare.prepare(self.project, self.evidence, name, "test operator")
+
+        with self.subTest("tampered-zip-bytes"):
+            directory = fresh_attempt("tamper-zip-bytes")
+            archive_path = directory / prepare.SOURCE_ARCHIVE
+            raw = bytearray(archive_path.read_bytes())
+            raw[-1] ^= 0xFF
+            archive_path.write_bytes(bytes(raw))
+            os.chmod(archive_path, 0o600)
+            with self.assertRaises(ValueError):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("trailing-polyglot-bytes-even-after-rebind"):
+            directory = fresh_attempt("tamper-trailing")
+            raw = (directory / prepare.SOURCE_ARCHIVE).read_bytes() + b"trailing-garbage"
+            self._rebind_archive_digest(directory, raw)
+            with self.assertRaises(ValueError):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("missing-member"):
+            directory = fresh_attempt("tamper-missing-member")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            source_bytes.pop(str(prepare.MAINTENANCE))
+            self._rebind_archive_digest(directory, prepare._build_archive_bytes(source_bytes))
+            with self.assertRaises(ValueError):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("extra-member"):
+            directory = fresh_attempt("tamper-extra-member")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            source_bytes["extra/rogue.txt"] = b"rogue\n"
+            self._rebind_archive_digest(directory, prepare._build_archive_bytes(source_bytes))
+            with self.assertRaises(ValueError):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("duplicate-member"):
+            directory = fresh_attempt("tamper-duplicate-member")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            buf = prepare.io.BytesIO()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+                    for key in sorted(source_bytes):
+                        info = zipfile.ZipInfo(prepare.archive_member_name(key), date_time=prepare.ARCHIVE_EPOCH)
+                        info.compress_type = zipfile.ZIP_STORED
+                        info.create_system = 3
+                        info.external_attr = prepare.ARCHIVE_MEMBER_EXTERNAL_ATTR
+                        zf.writestr(info, source_bytes[key], compress_type=zipfile.ZIP_STORED)
+                    dup_key = sorted(source_bytes)[0]
+                    dup = zipfile.ZipInfo(prepare.archive_member_name(dup_key), date_time=prepare.ARCHIVE_EPOCH)
+                    dup.compress_type = zipfile.ZIP_STORED
+                    dup.create_system = 3
+                    dup.external_attr = prepare.ARCHIVE_MEMBER_EXTERNAL_ATTR
+                    zf.writestr(dup, source_bytes[dup_key], compress_type=zipfile.ZIP_STORED)
+            self._rebind_archive_digest(directory, buf.getvalue())
+            with self.assertRaisesRegex(ValueError, "duplicate members"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("non-stored-compression"):
+            directory = fresh_attempt("tamper-deflated")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            buf = prepare.io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for key in sorted(source_bytes):
+                    info = zipfile.ZipInfo(prepare.archive_member_name(key), date_time=prepare.ARCHIVE_EPOCH)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    info.create_system = 3
+                    info.external_attr = prepare.ARCHIVE_MEMBER_EXTERNAL_ATTR
+                    zf.writestr(info, source_bytes[key], compress_type=zipfile.ZIP_DEFLATED)
+            self._rebind_archive_digest(directory, buf.getvalue())
+            with self.assertRaisesRegex(ValueError, "ZIP_STORED"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("non-0600-member-mode"):
+            directory = fresh_attempt("tamper-member-mode")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            buf = prepare.io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+                for key in sorted(source_bytes):
+                    info = zipfile.ZipInfo(prepare.archive_member_name(key), date_time=prepare.ARCHIVE_EPOCH)
+                    info.compress_type = zipfile.ZIP_STORED
+                    info.create_system = 3
+                    info.external_attr = (stat.S_IFREG | 0o644) << 16
+                    zf.writestr(info, source_bytes[key], compress_type=zipfile.ZIP_STORED)
+            self._rebind_archive_digest(directory, buf.getvalue())
+            with self.assertRaisesRegex(ValueError, "0600"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("non-epoch-member-timestamp"):
+            directory = fresh_attempt("tamper-timestamp")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            buf = prepare.io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+                for key in sorted(source_bytes):
+                    info = zipfile.ZipInfo(prepare.archive_member_name(key), date_time=(2026, 12, 13, 0, 0, 0))
+                    info.compress_type = zipfile.ZIP_STORED
+                    info.create_system = 3
+                    info.external_attr = prepare.ARCHIVE_MEMBER_EXTERNAL_ATTR
+                    zf.writestr(info, source_bytes[key], compress_type=zipfile.ZIP_STORED)
+            self._rebind_archive_digest(directory, buf.getvalue())
+            with self.assertRaisesRegex(ValueError, "timestamp"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("member-hash-mismatch"):
+            directory = fresh_attempt("tamper-member-hash")
+            source_bytes = {str(path): (self.project / path).read_bytes() for path in prepare.SOURCE_FILES}
+            source_bytes[str(prepare.MAINTENANCE)] = b"tampered fixture!\n"[:len(source_bytes[str(prepare.MAINTENANCE)])]
+            self._rebind_archive_digest(directory, prepare._build_archive_bytes(source_bytes))
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("member-size-mismatch"):
+            directory = fresh_attempt("tamper-member-size")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record_path = directory / name
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                record["sourceArchiveMembers"][str(prepare.MAINTENANCE)]["bytes"] += 1
+                record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                os.chmod(record_path, 0o600)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "byte length mismatch"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("sha256sums-omits-archive"):
+            directory = fresh_attempt("tamper-sums-omit")
+            sums_path = directory / "SHA256SUMS"
+            lines = [
+                line for line in sums_path.read_text(encoding="utf-8").splitlines()
+                if not line.endswith(f"  {prepare.SOURCE_ARCHIVE}")
+            ]
+            sums_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            os.chmod(sums_path, 0o600)
+            with self.assertRaisesRegex(ValueError, "SHA256SUMS"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("sha256sums-wrong-digest"):
+            directory = fresh_attempt("tamper-sums-digest")
+            sums_path = directory / "SHA256SUMS"
+            lines = [
+                ("0" * 64 + "  attempt.json") if line.endswith("  attempt.json") else line
+                for line in sums_path.read_text(encoding="utf-8").splitlines()
+            ]
+            sums_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            os.chmod(sums_path, 0o600)
+            with self.assertRaisesRegex(ValueError, "SHA256SUMS digest mismatch"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("hop-gate-archive-drift"):
+            directory = fresh_attempt("tamper-hop-gate")
+            gate_path = directory / "hop-gate-1.35-to-1.36.json"
+            gate = json.loads(gate_path.read_text(encoding="utf-8"))
+            gate["sourceArchiveSha256"] = "0" * 64
+            gate_path.write_text(json.dumps(gate, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            os.chmod(gate_path, 0o600)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "hop-gate-1.35-to-1.36.json sourceArchiveSha256"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("lineage-archive-member-drift"):
+            directory = fresh_attempt("tamper-lineage")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record_path = directory / name
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                record["targetLineage"]["archiveMember"] = "project/wrong/path.json"
+                record_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+                os.chmod(record_path, 0o600)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "targetLineage archiveMember"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("archive-disk-mode-drift"):
+            directory = fresh_attempt("tamper-disk-mode")
+            os.chmod(directory / prepare.SOURCE_ARCHIVE, 0o644)
+            with self.assertRaisesRegex(ValueError, "0600"):
+                prepare.verify_source_archive(directory)
+
+    def test_verify_source_archive_rejects_gate_lineage_role_id_and_key_tampering(self):
+        def write_json(path, record):
+            path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            os.chmod(path, 0o600)
+
+        def fresh_standard(name):
+            return prepare.prepare(self.project, self.evidence, name, "test operator")
+
+        def fresh_hop2(name):
+            procedure = self.project / prepare.HOP_2_PROCEDURE
+            procedure.write_text("candidate Hop 2 procedure\n", encoding="utf-8")
+            verifier_source = self.project / prepare.HOP_1_CLOSEOUT_VERIFIER
+            verifier_source.write_text("# closeout verifier\n", encoding="utf-8")
+            outcome_record = "minor-hop-1.34-to-1.35.json"
+            health_record = "post-upgrade-health.json"
+            verified_closeout = {
+                "passed": True,
+                "records": {outcome_record: {"sha256": "a" * 64}, health_record: {"sha256": "b" * 64}},
+                "acceptedOutcome": {
+                    "recordedAt": "2026-11-30T19:12:17Z",
+                    "targetVersion": "v1.35.11",
+                    "versions": {"kubelet": "v1.35.11"},
+                },
+            }
+            with patch.object(prepare, "verify_hop1_closeout", return_value=verified_closeout):
+                return prepare.prepare(
+                    self.project, self.evidence, name, "test operator",
+                    hop1_closeout=self.root / "hop-1",
+                    procedure_trust=self.root / "allowed_signers",
+                    candidate_target="v1.36.7",
+                )
+
+        # 1. Per-gate targetLineage drift in standard mode and Hop 2-only mode
+        for label, mutate in (
+            ("standard-checked-at-drift", lambda tl: tl.update(checkedAt="2026-10-05T00:00:00Z")),
+            ("standard-selection-field-drift", lambda tl: tl.update(selectionField="workloadHop.tag")),
+            ("standard-missing-selection-field", lambda tl: tl.pop("selectionField")),
+        ):
+            with self.subTest(label):
+                directory = fresh_standard(f"gate-{label}")
+                gate_path = directory / "hop-gate-1.35-to-1.36.json"
+                gate = json.loads(gate_path.read_text(encoding="utf-8"))
+                mutate(gate["targetLineage"])
+                write_json(gate_path, gate)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "targetLineage disagrees with attempt.json"):
+                    prepare.verify_source_archive(directory)
+
+        with self.subTest("hop2-gate-targetLineage-drift"):
+            directory = fresh_hop2("gate-hop2-tl-drift")
+            gate_path = directory / "hop-gate-1.35-to-1.36.json"
+            gate = json.loads(gate_path.read_text(encoding="utf-8"))
+            gate["targetLineage"]["candidateTargetPatch"] = "v1.36.99"
+            write_json(gate_path, gate)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "targetLineage disagrees with attempt.json"):
+                prepare.verify_source_archive(directory)
+
+        # 2. Lineage omission/nulling/repointing/forgery
+        with self.subTest("standard-targetLineage-omitted-sha256"):
+            directory = fresh_standard("lineage-omit-target-sha")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                record["targetLineage"].pop("sha256")
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "targetLineage sha256"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("standard-historicalMaintenance-nulled-sha256"):
+            directory = fresh_standard("lineage-null-hist")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                record["procedureLineage"]["historicalMaintenance"]["sha256"] = None
+                record["procedureLineage"]["historicalMaintenance"]["archiveMember"] = None
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "historicalMaintenance sha256"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("standard-historicalMaintenance-repointed-source"):
+            directory = fresh_standard("lineage-repoint-hist")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                other = str(prepare.RETIREMENT_PROCEDURE)
+                record["procedureLineage"]["historicalMaintenance"].update(
+                    source=other,
+                    sha256=record["sourceArchiveMembers"][other]["sha256"],
+                    archiveMember=record["sourceArchiveMembers"][other]["archiveMember"],
+                )
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "historicalMaintenance source must bind"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("standard-retirementProcedure-nulled-sha256"):
+            directory = fresh_standard("lineage-null-retire")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                record["procedureLineage"]["retirementProcedure"]["sha256"] = None
+                record["procedureLineage"]["retirementProcedure"]["archiveMember"] = None
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "retirementProcedure sha256"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("standard-successorMaintenance-forged-sha256"):
+            directory = fresh_standard("lineage-forged-succ")
+            for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                other = str(prepare.MAINTENANCE)
+                record["procedureLineage"]["successorMaintenance"].update(
+                    source=other,
+                    sha256=record["sourceArchiveMembers"][other]["sha256"],
+                    archiveMember=record["sourceArchiveMembers"][other]["archiveMember"],
+                )
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "successorMaintenance sha256 and archiveMember must be null"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("hop2-forged-targetLineage-archiveMember"):
+            directory = fresh_hop2("lineage-hop2-forged-tl")
+            for name in ("attempt.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                record["targetLineage"]["archiveMember"] = "project/forged.json"
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "must not carry sha256 or archiveMember"):
+                prepare.verify_source_archive(directory)
+
+        with self.subTest("hop2-nulled-successorMaintenance"):
+            directory = fresh_hop2("lineage-hop2-null-succ")
+            for name in ("attempt.json", "hop-gate-1.35-to-1.36.json"):
+                record = json.loads((directory / name).read_text(encoding="utf-8"))
+                record["procedureLineage"]["successorMaintenance"]["sha256"] = None
+                record["procedureLineage"]["successorMaintenance"]["archiveMember"] = None
+                write_json(directory / name, record)
+            self._rewrite_attempt_checksums(directory)
+            with self.assertRaisesRegex(ValueError, "successorMaintenance sha256"):
+                prepare.verify_source_archive(directory)
+
+        # 3. Invalid attemptId across attempt.json and hop gates
+        for bad_id in (None, "", "UPPER-CASE", "../escape"):
+            with self.subTest(bad_attempt_id=bad_id):
+                safe_name = "bad-id-" + ("none" if bad_id is None else str(len(str(bad_id))))
+                directory = fresh_standard(safe_name)
+                for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                    record = json.loads((directory / name).read_text(encoding="utf-8"))
+                    record["attemptId"] = bad_id
+                    write_json(directory / name, record)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "attemptId must be a valid attempt ID"):
+                    prepare.verify_source_archive(directory)
+
+        # 4. Non-canonical sourceArchiveMembers keys
+        for idx, bad_key in enumerate((".", "./eng/foo.md", "eng//foo.md", "eng\\foo.md")):
+            with self.subTest(bad_source_key=bad_key):
+                directory = fresh_standard(f"bad-key-{idx}")
+                bad_digest = prepare.sha256_bytes(b"bad\n")
+                for name in ("attempt.json", "hop-gate-1.34-to-1.35.json", "hop-gate-1.35-to-1.36.json"):
+                    record = json.loads((directory / name).read_text(encoding="utf-8"))
+                    record["evidenceHashes"][bad_key] = bad_digest
+                    record["sourceArchiveMembers"][bad_key] = {
+                        "archiveMember": prepare.archive_member_name(bad_key),
+                        "sha256": bad_digest,
+                        "bytes": 4,
+                    }
+                    write_json(directory / name, record)
+                self._rewrite_attempt_checksums(directory)
+                with self.assertRaisesRegex(ValueError, "Invalid source key in sourceArchiveMembers"):
+                    prepare.verify_source_archive(directory)
 
 
 if __name__ == "__main__":
