@@ -11,6 +11,7 @@ using YamlDotNet.RepresentationModel;
 /// <summary>Resolves the shared Dapr capability graph before resources exist.</summary>
 public sealed class PlatformDaprBindings
 {
+    private static readonly HashSet<string> AllowedInvocationVerbs = new(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"], StringComparer.Ordinal);
     private PlatformRetentionProfile? _retentionProfile;
     private readonly Dictionary<string, (string Kind, string Recovery, string Template, HashSet<string> Consumers)> _components = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, string>> _environment = new(StringComparer.Ordinal);
@@ -26,11 +27,22 @@ public sealed class PlatformDaprBindings
         ArgumentNullException.ThrowIfNull(declarations);
         PlatformDaprBindings result = new() { _retentionProfile = retentionProfile };
         Dictionary<string, string> appIdsByWorkload = new(StringComparer.Ordinal);
+        HashSet<(string AppId, string Component, string Topic)> registeredSubscriptions = [];
         foreach (PlatformModuleDeclaration module in declarations)
         {
             string owner = PlatformDeclarationSet.Id(module.Declaration);
-            Dictionary<string, string> servers = module.Declaration.GetProperty("identity").GetProperty("servers").EnumerateArray()
-                .Where(server => server.GetProperty("enabled").GetBoolean()).ToDictionary(server => server.GetProperty("id").GetString()!, server => server.GetProperty("appId").GetString()!, StringComparer.Ordinal);
+            HashSet<string> declaredServers = new(StringComparer.Ordinal);
+            Dictionary<string, string> servers = new(StringComparer.Ordinal);
+            foreach (JsonElement server in module.Declaration.GetProperty("identity").GetProperty("servers").EnumerateArray())
+            {
+                string id = RequireNonEmptyString(module, server, "id", "identity.servers.id");
+                if (!declaredServers.Add(id)) throw Failure(module, "identity.servers.id", $"duplicate server id '{id}'");
+                if (server.GetProperty("enabled").GetBoolean())
+                {
+                    string appId = RequireNonEmptyString(module, server, "appId", "identity.servers.appId");
+                    servers.Add(id, appId);
+                }
+            }
             foreach (var server in servers)
             {
                 string workload = owner + "/" + server.Key;
@@ -58,7 +70,7 @@ public sealed class PlatformDaprBindings
                 if (result._components.TryGetValue(name, out var existing) && (existing.Kind != kind || existing.Recovery != recovery))
                     throw Failure(module, "runtime.dapr", $"conflicting recovery class for component '{name}'");
                 if (!result._components.ContainsKey(name)) result._components.Add(name, (kind, recovery, template, new(StringComparer.Ordinal)));
-                IEnumerable<string> selected = capability.TryGetProperty("servers", out JsonElement scopes) ? scopes.EnumerateArray().Select(scope => scope.GetString()!) : servers.Keys;
+                IEnumerable<string> selected = ResolveCapabilityServers(module, capability, declaredServers, servers);
                 foreach (string server in selected.Where(servers.ContainsKey))
                 {
                     result._components[name].Consumers.Add(servers[server]);
@@ -70,23 +82,34 @@ public sealed class PlatformDaprBindings
             }
             foreach (JsonElement surface in module.Declaration.GetProperty("surfaces").GetProperty("interfaces").EnumerateArray())
             {
-                if (!servers.TryGetValue(surface.GetProperty("server").GetString()!, out string? appId) || !surface.TryGetProperty("invocationRules", out JsonElement rules)) continue;
+                string server = RequireNonEmptyString(module, surface, "server", "surfaces.interfaces.server");
+                if (!declaredServers.Contains(server)) throw Failure(module, "surfaces.interfaces.server", $"unknown receiving owner server '{server}'");
+                if (!surface.TryGetProperty("invocationRules", out JsonElement rules)) continue;
+                if (rules.ValueKind != JsonValueKind.Array) throw Failure(module, "surfaces.interfaces.invocationRules", "invocationRules must be an array");
+                if (rules.GetArrayLength() == 0) continue;
+                if (!servers.TryGetValue(server, out string? appId)) throw Failure(module, "surfaces.interfaces.server", $"disabled receiving owner server '{server}' cannot declare invocation rules");
                 foreach (JsonElement rule in rules.EnumerateArray())
-                    result._rules[appId].Add((rule.GetProperty("caller").GetString()!, rule.GetProperty("path").GetString()!, rule.GetProperty("verbs").EnumerateArray().Select(verb => verb.GetString()!).ToArray()));
+                {
+                    if (rule.ValueKind != JsonValueKind.Object) throw Failure(module, "surfaces.interfaces.invocationRules", "invocation rule must be an object");
+                    string caller = RequireNonEmptyString(module, rule, "caller", "surfaces.interfaces.invocationRules.caller");
+                    string path = RequireInvocationPath(module, rule);
+                    string[] verbs = RequireInvocationVerbs(module, rule);
+                    result._rules[appId].Add((caller, path, verbs));
+                }
             }
+            List<ValidatedTopic> validatedTopics = [];
             foreach (JsonElement topic in module.Declaration.GetProperty("integration").GetProperty("topics").EnumerateArray())
+                validatedTopics.Add(ValidateTopic(module, topic, declaredServers, servers, result._components));
+            foreach (ValidatedTopic topic in validatedTopics)
             {
-                if (!topic.TryGetProperty("subscription", out JsonElement subscription)) continue;
-                string server = subscription.GetProperty("server").GetString()!;
-                if (!servers.TryGetValue(server, out string? appId)) continue;
-                string component = Name("pubsub", topic.GetProperty("role").GetString()!);
-                if (!result._components.TryGetValue(component, out var binding) || !binding.Consumers.Contains(appId)) throw Failure(module, "integration.topics.subscription.server", "receiver has no bound pubsub capability");
-                string name = topic.GetProperty("name").GetString()!;
-                JsonElement deadLetter = topic.GetProperty("deadLetter");
-                string? target = deadLetter.GetProperty("strategy").GetString() == "topic"
-                    ? PhysicalTopic(module.Declaration.GetProperty("integration").GetProperty("topics").EnumerateArray().First(candidate => candidate.GetProperty("name").GetString() == deadLetter.GetProperty("topic").GetString() && candidate.GetProperty("role").GetString() == topic.GetProperty("role").GetString())) : null;
-                string identity = "platform-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { owner, server, name, component, PhysicalTopic(topic) }))));
-                result._subscriptions.Add((identity, component, PhysicalTopic(topic), subscription.GetProperty("route").GetString()!, appId, target));
+                if (topic.Subscription is not { } subscription) continue;
+                string? target = topic.DeadLetterStrategy == "topic"
+                    ? ResolveDeadLetterTarget(module, topic, validatedTopics)
+                    : null;
+                if (!registeredSubscriptions.Add((subscription.AppId, topic.Component, topic.PhysicalTopic)))
+                    throw Failure(module, "integration.topics.subscription", $"duplicate subscription for receiver '{subscription.AppId}', component '{topic.Component}', and topic '{topic.PhysicalTopic}'");
+                string identity = "platform-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { owner, subscription.Server, topic.Name, topic.Component, topic.PhysicalTopic }))));
+                result._subscriptions.Add((identity, topic.Component, topic.PhysicalTopic, subscription.Route, subscription.AppId, target));
             }
         }
         if (appIdsByWorkload.GetValueOrDefault("eventstore/gateway") == "eventstore")
@@ -294,7 +317,134 @@ public sealed class PlatformDaprBindings
     }
     private static YamlMappingNode Mapping(YamlMappingNode parent, string key) => parent.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value) && value is YamlMappingNode mapping ? mapping : throw new InvalidDataException($"{key} must be a mapping");
     private static string Scalar(YamlMappingNode parent, string key) => parent.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value) && value is YamlScalarNode { Value: { Length: > 0 } text } ? text : throw new InvalidDataException($"{key} must be a nonempty scalar");
-    private static string PhysicalTopic(JsonElement topic) => topic.TryGetProperty("subscription", out JsonElement subscription) && subscription.TryGetProperty("topic", out JsonElement physical) ? physical.GetString()! : topic.GetProperty("name").GetString()!;
+    private static IEnumerable<string> ResolveCapabilityServers(PlatformModuleDeclaration module, JsonElement capability, HashSet<string> declaredServers, Dictionary<string, string> enabledServers)
+    {
+        if (!capability.TryGetProperty("servers", out JsonElement scopes)) return enabledServers.Keys;
+        if (scopes.ValueKind != JsonValueKind.Array || scopes.GetArrayLength() == 0)
+            throw Failure(module, "runtime.dapr.servers", "servers must be a non-empty array of declared server ids");
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        List<string> selected = [];
+        foreach (JsonElement scope in scopes.EnumerateArray())
+        {
+            if (scope.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(scope.GetString()))
+                throw Failure(module, "runtime.dapr.servers", "each server id must be a non-empty string");
+            string server = scope.GetString()!;
+            if (!seen.Add(server))
+                throw Failure(module, "runtime.dapr.servers", $"duplicate owner server '{server}'");
+            if (!declaredServers.Contains(server))
+                throw Failure(module, "runtime.dapr.servers", $"unknown owner server '{server}'");
+            selected.Add(server);
+        }
+        return selected;
+    }
+    private static string RequireInvocationPath(PlatformModuleDeclaration module, JsonElement rule)
+    {
+        string path = RequireNonEmptyString(module, rule, "path", "surfaces.interfaces.invocationRules.path");
+        if (!path.StartsWith('/') || path.Contains('*', StringComparison.Ordinal) || path.Contains('{', StringComparison.Ordinal) || path.Contains('}', StringComparison.Ordinal) || path.Any(char.IsWhiteSpace))
+            throw Failure(module, "surfaces.interfaces.invocationRules.path", $"invocation path '{path}' must be a concrete rooted path starting with '/' without whitespace, '*', '{{', or '}}'");
+        return path;
+    }
+    private static string[] RequireInvocationVerbs(PlatformModuleDeclaration module, JsonElement rule)
+    {
+        if (!rule.TryGetProperty("verbs", out JsonElement verbsElement) || verbsElement.ValueKind != JsonValueKind.Array || verbsElement.GetArrayLength() == 0)
+            throw Failure(module, "surfaces.interfaces.invocationRules.verbs", "verbs must be a non-empty array of allowed HTTP verbs");
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        List<string> verbs = [];
+        foreach (JsonElement verbElement in verbsElement.EnumerateArray())
+        {
+            if (verbElement.ValueKind != JsonValueKind.String)
+                throw Failure(module, "surfaces.interfaces.invocationRules.verbs", "every HTTP verb must be a string");
+            string verb = verbElement.GetString()!;
+            if (!AllowedInvocationVerbs.Contains(verb))
+                throw Failure(module, "surfaces.interfaces.invocationRules.verbs", $"unsupported HTTP verb '{verb}'");
+            if (!seen.Add(verb))
+                throw Failure(module, "surfaces.interfaces.invocationRules.verbs", $"duplicate HTTP verb '{verb}'");
+            verbs.Add(verb);
+        }
+        return [.. verbs];
+    }
+    private static ValidatedTopic ValidateTopic(
+        PlatformModuleDeclaration module,
+        JsonElement topic,
+        HashSet<string> declaredServers,
+        Dictionary<string, string> enabledServers,
+        Dictionary<string, (string Kind, string Recovery, string Template, HashSet<string> Consumers)> components)
+    {
+        if (topic.ValueKind != JsonValueKind.Object)
+            throw Failure(module, "integration.topics", "topic entry must be an object");
+        string name = RequireNonEmptyString(module, topic, "name", "integration.topics.name");
+        string role = RequireNonEmptyString(module, topic, "role", "integration.topics.role");
+        if (!topic.TryGetProperty("deadLetter", out JsonElement deadLetter) || deadLetter.ValueKind != JsonValueKind.Object)
+            throw Failure(module, "integration.topics.deadLetter.strategy", "deadLetter must be an object with strategy 'none' or 'topic'");
+        string? strategy = deadLetter.TryGetProperty("strategy", out JsonElement strategyElement) && strategyElement.ValueKind == JsonValueKind.String ? strategyElement.GetString() : null;
+        if (strategy is not ("none" or "topic"))
+            throw Failure(module, "integration.topics.deadLetter.strategy", $"unsupported dead-letter strategy '{strategy ?? string.Empty}'; expected 'none' or 'topic'");
+        string? deadLetterTopic = null;
+        if (strategy == "none")
+        {
+            if (deadLetter.TryGetProperty("topic", out _))
+                throw Failure(module, "integration.topics.deadLetter.topic", "deadLetter.topic is not permitted when deadLetter.strategy is 'none'");
+        }
+        else
+        {
+            deadLetterTopic = RequireNonEmptyString(module, deadLetter, "topic", "integration.topics.deadLetter.topic");
+        }
+        string component = Name("pubsub", role);
+        string physicalTopic = name;
+        ValidatedSubscription? validatedSubscription = null;
+        if (topic.TryGetProperty("subscription", out JsonElement subscription))
+        {
+            if (subscription.ValueKind != JsonValueKind.Object)
+                throw Failure(module, "integration.topics.subscription", "subscription must be an object");
+            string server = RequireNonEmptyString(module, subscription, "server", "integration.topics.subscription.server");
+            if (!declaredServers.Contains(server))
+                throw Failure(module, "integration.topics.subscription.server", $"unknown receiving owner server '{server}'");
+            if (!enabledServers.TryGetValue(server, out string? appId))
+                throw Failure(module, "integration.topics.subscription.server", $"disabled receiving owner server '{server}' cannot receive subscriptions");
+            if (!components.TryGetValue(component, out var binding) || !binding.Consumers.Contains(appId))
+                throw Failure(module, "integration.topics.subscription.server", "receiver has no bound pubsub capability");
+            string route = RequireNonEmptyString(module, subscription, "route", "integration.topics.subscription.route");
+            if (!route.StartsWith('/') || route.Any(char.IsWhiteSpace))
+                throw Failure(module, "integration.topics.subscription.route", $"subscription route '{route}' must start with '/' without whitespace");
+            if (subscription.TryGetProperty("topic", out JsonElement physical))
+            {
+                if (physical.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(physical.GetString()))
+                    throw Failure(module, "integration.topics.subscription.topic", "subscription topic must be a non-empty string when specified");
+                physicalTopic = physical.GetString()!;
+            }
+            validatedSubscription = new ValidatedSubscription(server, appId, route);
+        }
+        return new ValidatedTopic(name, role, component, physicalTopic, strategy, deadLetterTopic, validatedSubscription);
+    }
+    private static string ResolveDeadLetterTarget(PlatformModuleDeclaration module, ValidatedTopic source, IReadOnlyList<ValidatedTopic> topics)
+    {
+        string targetName = source.DeadLetterTopic!;
+        List<ValidatedTopic> matches = [];
+        foreach (ValidatedTopic candidate in topics)
+        {
+            if (string.Equals(candidate.Name, targetName, StringComparison.Ordinal) && string.Equals(candidate.Role, source.Role, StringComparison.Ordinal))
+                matches.Add(candidate);
+        }
+        if (matches.Count == 0)
+            throw Failure(module, "integration.topics.deadLetter.topic", $"dead-letter topic '{targetName}' was not found for role '{source.Role}'");
+        if (matches.Count > 1)
+            throw Failure(module, "integration.topics.deadLetter.topic", $"dead-letter topic '{targetName}' is ambiguous for role '{source.Role}' ({matches.Count} matches)");
+        string target = matches[0].PhysicalTopic;
+        if (target.Contains('*', StringComparison.Ordinal))
+            throw Failure(module, "integration.topics.deadLetter.topic", $"dead-letter topic '{targetName}' resolves to wildcard physical topic '{target}'");
+        if (string.Equals(target, source.PhysicalTopic, StringComparison.Ordinal))
+            throw Failure(module, "integration.topics.deadLetter.topic", $"dead-letter topic '{targetName}' cannot reference source topic '{source.PhysicalTopic}'");
+        return target;
+    }
+    private static string RequireNonEmptyString(PlatformModuleDeclaration module, JsonElement parent, string property, string field)
+    {
+        if (!parent.TryGetProperty(property, out JsonElement value) || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
+            throw Failure(module, field, $"{property} must be a non-empty string");
+        return value.GetString()!;
+    }
     private static string Write(YamlMappingNode root) { StringWriter writer = new(CultureInfo.InvariantCulture); new YamlStream(new YamlDocument(root)).Save(writer, false); return writer.ToString(); }
     private static InvalidDataException Failure(PlatformModuleDeclaration module, string field, string reason) => new($"{module.Source}: {field}: {reason}.");
+
+    private sealed record ValidatedSubscription(string Server, string AppId, string Route);
+    private sealed record ValidatedTopic(string Name, string Role, string Component, string PhysicalTopic, string DeadLetterStrategy, string? DeadLetterTopic, ValidatedSubscription? Subscription);
 }

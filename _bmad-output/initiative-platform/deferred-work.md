@@ -794,6 +794,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Reject empty or wildcard invocation verbs, unsupported dead-letter strategies, and ambiguous topic matches in local Dapr binding render.
   evidence: `PlatformDaprBindings` still copies verbs without an allow-list, uses `First` for a dead-letter topic, and drops unknown servers. Those branches belong to the pre-existing story 1.7 binding work.
+  status: done 2026-12-13
+  resolution: Hardened `PlatformDaprBindings.Resolve` to fail closed with `InvalidDataException` on non-allow-listed/empty/duplicate invocation verbs, invalid invocation callers/paths, unsupported or malformed `deadLetter.strategy`, missing/ambiguous/wildcard/self-referencing `"topic"` dead-letter targets, duplicate `(appId, component, physicalTopic)` subscriptions or invalid topic/route fields, and unknown or disallowed disabled servers across `runtime.dapr[].servers`, `surfaces.interfaces[].server`, and `integration.topics[].subscription.server`, with coverage in `PlatformDaprBindingsValidationTests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-runtime-delivery.md`
   summary: Keep local Dapr fixture cleanup from aborting when a sidecar exits before SIGTERM.
