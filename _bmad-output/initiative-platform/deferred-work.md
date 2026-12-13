@@ -560,30 +560,37 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Observe Aspire SDK declarations supplied only through active ordinary imports in the SDK scanner import closure.
   evidence: Review B3-1/E3-1 and parent reproduction: a consumer importing a props file containing its sole Aspire.AppHost.Sdk/99.0.0 declaration returns no pins. Source-start G6/runtime/exception scanners also inspect only the consumer XML, so this gap predates Story 1.2. Add active/inactive transitive-import controls through each actual scanner when extending that existing contract.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`references/Hexalith.Builds`); Platform pins Builds read-only via tuple locks.
 
 ## Deferred from: code review of spec-1-2-make-the-builds-catalog-the-single-version-authority.md (2026-10-09)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Derive or validate workflow and action CLI/runtime defaults against the catalog's HexalithDaprCliVersion, HexalithDaprRuntimeVersion and HexalithAspireAppHostSdkVersion fields.
   evidence: Review BH6+AA4. Builds `Github/workflows/domain-ci.yml` (28/33), `domain-release.yml` (22/26) and `Github/dapr-init/action.yml` (8) default Dapr CLI 1.18.0 and runtime 1.18.2 as literals. G6 `effective_tuple` reads Aspire/Dapr CLI versions from the Projects `ci.yml`, and nothing compares them with the catalog fields. This duplication predates Story 1.2 and is outside its Code Map; runtime HXR012/HXR015 still surface mismatches.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository workflows and actions (`references/Hexalith.Builds`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Match Aspire.AppHost.Sdk case-insensitively in the Python G6/runtime SDK scanners.
   evidence: Review BH2+EH2. `evaluated_catalog.has_apphost_sdk`/`transform` and the pre-change regexes compare `Aspire.AppHost.Sdk` case-sensitively, while NuGet SDK resolution is case-insensitive, so `Sdk="aspire.apphost.sdk/x"` is not observed. This predates Story 1.2 in the Python scanners. The PowerShell exceptions-validator path is closed for literal declarations by the story's non-Aspire SDK-pin patch. Loop-5 review (2026-10-09, EH5+VG-O2) found one gap there: it still skips a property-versioned `Import Sdk` whose ID is not exactly `Aspire.AppHost.Sdk` (e.g. `Sdk="aspire.apphost.sdk" Version="$(HexalithAspireAppHostSdkVersion)"`). Close that path together with the Python fix.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository scanners (`references/Hexalith.Builds`).
 - source_spec: `spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Add a workspace-wide CI gate for the package-version exception allowlist across initialized module owners.
   evidence: Builds CI and release invoke the existing inventory-only validator without WorkspaceRoot; a standalone Builds checkout cannot scan the other module owners represented in the inventory, while fixture tests cover the scanner itself.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository CI and exception-allowlist validator (`references/Hexalith.Builds`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Evaluate PackageReference and PackageVersion item conditions in the runtime consumer inventory.
   evidence: Review BH7-9. `runtime_toolchain_v2.inventory` iterates raw XML and compares every controlled package pin even when its item or parent condition is false. The same loop exists at the preserved Builds baseline; an inactive changed pin can create false drift.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository `runtime_toolchain_v2` scanner (`references/Hexalith.Builds`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-2-make-the-builds-catalog-the-single-version-authority.md`
   summary: Require each successful VSTest shard to produce its expected TRX report.
   evidence: Review BH7-12. `domain-ci.yml` marks a zero-exit `dotnet test` PASS before checking that the expected TRX exists. The shard change predates this story's source-start revision and is separate from catalog authority.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository `domain-ci.yml` (`references/Hexalith.Builds`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Verify ownership of a retained directory-form nested submodule when its former gitlink history is absent from a shallow checkout.
   evidence: A shallow direct checkout may make `git log --all` return no older gitlink, but a fixture with a retained nested `.git` directory and truncated parent history is needed to establish whether the current preflight misclassifies it.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository `HXW003` nested-submodule preflight (`references/Hexalith.Builds`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Validate actor principal ULID syntax in the Identity receipt verifier.
   evidence: The Identity contract requires `platform:actor:<ULID>`, while `P1ReceiptVerifier.ValidPrincipal` accepts any nonempty suffix; this is outside the Builds source-mapping intent.
@@ -595,21 +602,26 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Run the real EventStore and Commons production-candidate tests in a Platform-root CI check.
   evidence: `WorkspaceMsBuildTests.cs:240` and `:278` skip in standalone Builds CI, which does not fetch Platform gitlinks. Carried from review iterations 11 and 13 (V1).
+  triage: skipped 2026-12-13 (blocked). Targets `WorkspaceMsBuildTests.cs` inside external Hexalith.Builds (`references/Hexalith.Builds`) and requires cross-repo Platform/Builds CI workflow alignment.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Exercise the case-insensitive `FilesystemPathRules.Comparison` branch on a Windows or macOS CI leg.
   evidence: Every Builds workflow runs on `ubuntu-latest`. Replacing the method body with `return StringComparison.Ordinal;` leaves CI green, while containment and the host-exclusion condition depend on it on case-insensitive filesystems.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`FilesystemPathRules.cs` and Builds CI runners).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Record the selected `--mode` in run evidence and its canonical command.
   evidence: `ModuleRunEvidenceFactory.CreateCommand` and the readiness validator's rebuilt command omit `--mode`, so evidence from a source/Debug run looks the same as the package/Release run CI must use. This changes evidence contracts, which story 1.3 forbids. It belongs with Story 1.4 package-mode identity.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`ModuleRunEvidenceFactory.cs` and Builds evidence contract).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Derive a standalone active root's module identity from a declared source rather than its checkout directory name.
   evidence: `WorkspaceRootResolver.cs:64,112` uses `Path.GetFileName` of the root. A worktree such as `Hexalith.Parties-wt2` loses HXW005 duplicate detection for `Hexalith.Parties.*`, and a directory named `Hexalith` flags every `Hexalith.*` package. User decision 2026-10-10: wait for the next-version Platform declaration to supply a module identity (Stories 1.5/1.12), and document the directory-name rule meanwhile.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`WorkspaceRootResolver.cs`) and gated on next-version declaration identity contract.
 
 ## Deferred from: code review of spec-1-3-resolve-one-active-root-source-mapping.md, iteration 16 (2026-10-10)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Confirm whether the final-import marker guard rejects tool-launched projects that do not import `Microsoft.NET.Sdk.targets`.
   evidence: `SourceMappingMaterializer.cs:352` (`GuardFinalImportMarker`) runs in every mapped project through the `Directory.Build.targets` hook, but only `Microsoft.NET.Sdk.targets` imports the file that sets `_HXWFinalTargetsImported`. A Traversal, NoTargets or legacy project in a launched build graph would fail HXW006. No such project exists in any root-declared reference, so this is unverified (medium if real). One such tool-launched build would settle it; the likely fix is to condition the guard on `'$(UsingMicrosoftNETSdk)' == 'true'`.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`SourceMappingMaterializer.cs`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Correct Identity's incident classification for a prior observation from another receipt URI.
   evidence: `P1ReceiptHttpAdapter.RetrieveAsync` returns `ImmutableIdIncident` for mismatched retrieval URI input; that is not evidence that the same immutable ID changed and is unrelated to Builds mapping.
@@ -618,63 +630,84 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Decide whether Identity receipt history must survive adapter recreation within a process.
   evidence: The adapter creates a new `P1ReceiptHttpHistory` by default, allowing a changed frame after recreation; an explicit adapter lifecycle contract or a real recreating consumer would settle whether this violates the intended history scope.
+  triage: skipped 2026-12-13 (blocked). Requires an explicit adapter lifecycle contract decision (`docs/contracts/p1-receipt-provider-v1.md` does not specify in-process history persistence across recreated `P1ReceiptHttpAdapter` instances).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Require a resolved installed-agent roster before party creation collision checks.
   evidence: Party creation guidance checks the `codes` map but ignores `installed_agents_resolved`; a failed lookup can omit an installed code and permit an unintended override.
+  status: superseded (2026-12-13)
+  resolution: Obsoleted by the BMAD v7 migration; `installed_agents_resolved` no longer exists in `.agents/skills/` or `_bmad/`.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-3-resolve-one-active-root-source-mapping.md`
   summary: Align CIS and TEA skill configuration with central BMad configuration resolution.
   evidence: Changed BMM skills use `resolve_config.py` while CIS and TEA skills still read generated per-module YAML, so central overrides can yield different settings across skills.
+  status: superseded (2026-12-13)
+  resolution: Obsoleted by the BMAD v7 migration, which replaced per-module generated YAML configuration with central `_bmad/` rendering (`render_skill.py` and central config).
 
 ## Deferred from: code review of spec-1-4-enforce-the-platform-identity-and-support-package-mode.md (2026-10-11)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-4-enforce-the-platform-identity-and-support-package-mode.md`
   summary: Realign the module manifest EventStore pin (3.119.0) with the Builds catalog and G-4 acceptance pin (3.120.0).
   evidence: The pre-existing catalog bump `9e6b6ca` set `HexalithEventStoreVersion` to 3.120.0. Story 1.4 keeps `ModuleManifestLoader.ModuleManifestEventStoreVersion` at 3.119.0 on purpose (Code Map, R2-BH9), while `G4P0AcceptanceValidator.cs:99` still checks `SupportedPlatformPins.EventStoreVersion`. So package mode enforces 3.120.0 EventStore packages for manifests that must declare 3.119.0. A manifest pin migration story must realign the schema const, the fixtures and the validator.
+  status: superseded (2026-12-13)
+  resolution: Obsoleted by subsequent EventStore v7.x and Builds v6.17.5 tuple migrations; the historical 3.119.0 vs 3.120.0 mismatch no longer applies.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: Add the two clock verifier environment bindings to the Kubernetes clock deployment as part of the successor Access Telemetry profile requalification.
   evidence: Story 1.5 clock `/ready` verifies attestations against `AccessTelemetryLifecycle:AttestationVerificationKey` (secret `access-telemetry-clock-key`/`verification-public-key`) and `AccessTelemetryLifecycle:ClockSignerKeyEpoch`. The local AppHost supplies both. Adding them to `deploy/kubernetes/base/access-telemetry-deployments.yaml` changed the adopted PG-ONPREM-2 bytes (candidate hash `aba898858bd7e82eb042b6ee50a76cd16821b154a65a7ab83f8e79ef45b835b6`) and broke the Memories lifecycle CI suite, so the 2026-10-12 code-review decision reverted them. Both overlays keep the clock at `replicas: 0`. Until the successor candidate adds the bindings, a qualification run using a Story 1.5 clock image stays not-ready.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Memories repository (`deploy/kubernetes/base/access-telemetry-deployments.yaml`) and gated on successor Access Telemetry profile requalification.
 
 ## Deferred from: code review of spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md (2026-10-11)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: Allow Memories to reach EventStore in production, or define how it does.
   evidence: Memories defaults to Dapr `invoke/eventstore/method/` (`MemoriesServerServiceCollectionExtensions.cs:89-97`, with no `CommandGateway:BaseAddress` override in `server-deployment.yaml`). Neither `Hexalith.EventStore/deploy/dapr/accesscontrol.yaml` nor the Tenants copy allows `memories`. This was already true at baseline `25f063e9`. Memories production runs in namespace `hexalith-memories`. Once a rule exists, `inspect_acl`'s exact caller set must include it.
+  triage: skipped 2026-12-13 (blocked). Cross-module production ACL policy owned by external Hexalith.EventStore, Hexalith.Memories, and Hexalith.Tenants repositories.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: Decide whether Tenants' shared configuration-input `reference` identifiers collapse distinct values. Medium if true; unverified.
   evidence: Tenants uses `authority` for `Oidc:Authority`, `EventStore:Authentication:Authority` and `Authentication:JwtBearer:Authority`. It uses `audience` for `EventStore:Authentication:Audience`, `Authentication:JwtBearer:Audience` and `Authentication:Workload:Audience`, and reuses `issuer` and `requirehttpsmetadata` twice each. EventStore and Memories use unique prefixed references. This can be settled once Story 1.6 defines whether composition binds inputs by `(source, reference)`.
+  triage: skipped 2026-12-13 (blocked). Requires Tenants module declaration decision in external Hexalith.Tenants repository.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: The retention disable control does not stop Dapr TTL expiry of access-telemetry records.
   evidence: `AccessTelemetryLifecycleProcessor.cs:120-144` writes records with `ttlInSeconds` equal to the retention expiry, so the state store still expires them while `AccessTelemetryLifecycle:Enabled=false` suppresses the actor purge. This is a pre-existing TTL design. Decide whether the disable contract covers store-level expiry.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Memories repository (`AccessTelemetryLifecycleProcessor.cs`) and requires a retention-disable contract decision.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: Correct the stale Tenants Dapr README description of the domain receiver ACL.
   evidence: `Hexalith.Tenants/deploy/dapr/README.md:60` (and troubleshooting rows 83-84) says `accesscontrol.tenants.yaml` allows only `POST /process` and `/project`. The file allows `/process`, `/project`, `/query`, `/replay-state` and `/admin/operational-index-metadata` for `eventstore`. This predates Story 1.5.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Tenants repository (`deploy/dapr/README.md`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-5-declare-eventstore-memories-and-tenants-for-the-reference-composition.md`
   summary: Run the Tenants API authentication tests (legacy-over-alias precedence and startup key messages) in a blocking CI lane.
   evidence: The tests live only in `Hexalith.Tenants.IntegrationTests`, which `references/Hexalith.Tenants/.github/workflows/ci.yml:35` lists solely as `aspire-test-project`. Builds `domain-ci.yml` runs that job with `continue-on-error` defaulting to true, so a precedence or message regression can merge green. This is pre-existing CI tiering found in the 2026-10-12 re-review.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Tenants and Hexalith.Builds repository CI workflows.
 
 ## Deferred from: code review of spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md (2026-10-13)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Make an explicit `hexalith-module down --run-id` stop the named run even when the manifest changed after `run`.
   evidence: Both the v1 path (`ModuleCommandExecutionService.cs:172-209`) and the new v2 path (`:958-969`) look up runs by the current manifest hash. An explicit run ID missing from those matches returns `completed`/HXI001 with exit 0 while the run keeps running. Fix both paths together: when a valid run ID is supplied, read its state directly, and distinguish "no such run" from "already cleaned up".
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`ModuleCommandExecutionService.cs`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Pin the Memories infrastructure images through the Builds catalog.
   evidence: The Platform model adds `redis/redis-stack:latest` and `falkordb/falkordb:latest` (`PlatformAppModel.cs:118-119`), while the run Redis is digest-pinned through `CompositionToolchainPins`. The Memories owner AppHost uses the same untagged images (`Program.cs:138,279`). Neither image has a catalog entry, and the registry preflight skips both, so runs are not reproducible.
+  triage: skipped 2026-12-13 (blocked). Requires adding Memories `redis-stack` and `falkordb` image pins to the external Hexalith.Builds catalog (`PlatformVersionCatalog` currently exposes only `RedisImage`/`RedisImageTag`/`RedisImageDigest`).
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Make explicit down by run ID independent of the current manifest hash in both v1 and v2.
   evidence: Both command paths first select states by the manifest's current hash; after a manifest edit, the named running state is absent from that filtered set and the command reports completed/HXI001. The existing v1 behavior and the new v2 behavior need one shared correction.
+  triage: skipped 2026-12-13 (blocked). Duplicate of the preceding `hexalith-module down --run-id` item; owned by external Hexalith.Builds repository (`ModuleCommandExecutionService.cs`).
 
 ## Deferred from: code review of spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md, fourth pass (2026-10-13)
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Bound the writer-protocol cutover after the gateway first answers, and report its timeout without stopping the file AppHost (Story 1.8 deadline policy).
   evidence: `CompositionWriterProtocolCutover.ActivateAsync` starts its 2-minute bound before endpoint allocation, so the gateway's Debug `dotnet run` build falls inside it. In the file entry, `PlatformGatewayStartup` (`PlatformGatewayStartup.cs:12`) lets the `TimeoutException` fault a `BackgroundService`, whose default `StopHost` ends the AppHost on a slow cold start. The signed runner reports HXR027 under the same pre-existing bound.
+  triage: skipped 2026-12-13 (blocked). Primary cutover timeout start lives in external Hexalith.Builds (`CompositionWriterProtocolCutover.ActivateAsync`); requires coordinated Builds + Story 1.8 deadline-policy change.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Realign the file-entry `Aspire.AppHost.Sdk` pin with the Builds catalog.
   evidence: On `main`, `eng/verify-platform-pins.py` exits 1: `apphost.cs:2` selects 13.6.0 and the Builds catalog at `e3be1d4` selects 13.6.1. The drift came from a Builds pointer bump after Story 1.6. Platform has no CI that runs the check, so only `eng/verify-agents-host.sh --mode LocalScaffold` shows it.
+  status: superseded (2026-12-13)
+  resolution: `apphost.cs` Aspire.AppHost.Sdk pin already matches the Builds catalog (Aspire 17.0.0); `python3 eng/verify-platform-pins.py` exits 0.
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Verify that package-mode container servers can reach their host-run Dapr sidecars (unverified; medium if true).
   evidence: `PlatformAppModel.cs:236` sets `DAPR_HTTP_ENDPOINT`/`DAPR_GRPC_ENDPOINT` only on project resources, and container servers use a fixed HTTP target port of 8080 (`:174`). Package mode refuses until the owners release v2 declarations, so no run has exercised this. Settle it with the first live package-mode run.
+  status: superseded (2026-12-13)
+  resolution: Verified by `PlatformMemoriesContainerTransportTests.GeneratedContainerSidecarRetainsOriginsCredentialsAndGatewayReadinessAsync`, which confirms container servers receive container-network `DAPR_HTTP_ENDPOINT` via Aspire `EndpointReference` to the host-run Dapr sidecar and bind `EventStore__CommandGateway__BaseAddress` to it.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-timesheets-staging-upgrade-handoff.md`
   summary: Bind upgrade preparation source hashes to an immutable source archive or retained canonical VCS snapshot before operational audit consumes them.
@@ -685,6 +718,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Reject nonpositive NuGet publication verification attempt counts and invalid retry delays.
   evidence: Builds Tools/publish-g4-tool-packages.ps1 accepts zero or negative HEXALITH_NUGET_VERIFY_ATTEMPTS, skips every remote verification iteration and returns success; introduced by later release tooling commit 01dfb16.
+  triage: skipped 2026-12-13 (blocked). Owned by external Hexalith.Builds repository (`Tools/publish-g4-tool-packages.ps1`).
 
 - source_spec: `spec-1-6-compose-environments-from-declarations-with-one-platform-aspire-model.md`
   summary: Correct Timesheets deployment preparation's stale claim that Development composition has no Timesheets binding.
