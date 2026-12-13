@@ -1,17 +1,32 @@
 #!/usr/bin/env python3
 """Install a read-only current-inventory host; absent independent trust/mappings remain unavailable."""
 import base64
+from datetime import datetime, timezone
+import errno
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import hmac
+import uuid
 
 from install_isolated_registry import Installer, NS, canonical, env_secret, kube, kjson, require_creation_identity, sha
 from preload_isolated_image import preload
 from provision_registry_identity import ISSUER
 from observe_provider_metadata import observe
-from native_journal import durable_write
+from native_journal import durable_write, journal_lock
+
+METADATA_POLICY_NAME = 'ext-secrets-1-inventory-metadata-read'
+METADATA_SECRET_NAME = 'ext-secrets-1-inventory-metadata-token'
+METADATA_DISPLAY_NAME_PREFIX = 'ext-secrets-1-inventory-metadata'
+METADATA_JOURNAL_FILENAME = 'metadata-credential-provisioning.json'
+METADATA_LOCK_FILENAME = 'metadata-credential-provisioning.lock'
+METADATA_TOKEN_TTL = '24h'
+METADATA_TOKEN_MAX_TTL = '168h'
+MAX_JOURNAL_BYTES = 1024 * 1024
+RECONCILED_TERMINAL_PHASE = 'RevokedAndPolicyRemoved'
 
 
 def application_request(token, *args, allowed=(0,)):
@@ -103,58 +118,397 @@ def cleanup_journaled_credential(installer, path, name, token=None):
     return journal
 
 
-def create_metadata_credential(installer):
-    policy_name = 'ext-secrets-1-inventory-metadata-read'
-    names = json.loads(installer.bao('policy', 'list', '-format=json').stdout)
-    assert policy_name not in names
-    policy = ('path "ext-secrets-1-isolated/metadata" { capabilities = ["list"] }\n'
-              'path "ext-secrets-1-isolated/metadata/*" { capabilities = ["read", "list"] }\n'
-              'path "auth/token/lookup-self" { capabilities = ["read"] }\n'
-              'path "auth/token/renew-self" { capabilities = ["update"] }\n')
-    policy += 'path "auth/token/revoke-self" { capabilities = ["update"] }\n'
-    policy += 'path "sys/capabilities-self" { capabilities = ["update"] }\n'
-    if kube('get', 'secret', 'ext-secrets-1-inventory-metadata-token', '-n', NS, '--ignore-not-found', '-o', 'name').stdout.strip():
-        raise RuntimeError('metadata-credential-secret-already-exists')
-    installer.bao('policy', 'write', policy_name, '-', data=policy.encode())
+def _utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _ensure_regular_or_absent_lock(lock_path):
+    if os.path.islink(lock_path):
+        raise RuntimeError('metadata-credential-lock-symlink-refused')
+    if os.path.lexists(lock_path):
+        info = os.lstat(lock_path)
+        if not stat.S_ISREG(info.st_mode):
+            raise RuntimeError('metadata-credential-lock-not-regular-file')
+
+
+def _read_existing_journal(path):
     try:
-        created = installer.bao('write', '-format=json', 'auth/token/create-orphan', '-', data=canonical({
-            'policies': [policy_name], 'no_default_policy': True, 'display_name': 'ext-secrets-1-inventory-metadata',
-            'ttl': '24h', 'explicit_max_ttl': '168h', 'renewable': True}))
-    except Exception:
-        installer.bao('policy', 'delete', policy_name)
-        raise
-    result = json.loads(created.stdout)
-    application_token = bytearray(result['auth']['client_token'].encode())
-    accessor = result['auth']['accessor']
-    duration = result['auth']['lease_duration']
-    del result
-    journal = {'phase': 'Issued', 'accessor': accessor, 'policy': policy_name, 'secretReference': NS + '/Secret/ext-secrets-1-inventory-metadata-token#token'}
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise RuntimeError('metadata-credential-journal-symlink-refused') from None
+        raise RuntimeError('metadata-credential-journal-unreadable') from None
     try:
-        durable_write(installer.evidence / 'metadata-credential-provisioning.json', journal)
-        installer.secret('ext-secrets-1-inventory-metadata-token', {'token': bytes(application_token).decode()})
-        journal['phase'] = 'Stored'
-        durable_write(installer.evidence / 'metadata-credential-provisioning.json', journal)
-        return application_token, accessor, duration, policy
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise RuntimeError('metadata-credential-journal-not-regular-file')
+        if info.st_size > MAX_JOURNAL_BYTES:
+            raise RuntimeError('metadata-credential-journal-too-large')
+        chunks = []
+        total = 0
+        while True:
+            chunk = os.read(fd, min(65536, MAX_JOURNAL_BYTES + 1 - total))
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_JOURNAL_BYTES:
+                raise RuntimeError('metadata-credential-journal-too-large')
+            chunks.append(chunk)
+        raw = b''.join(chunks)
+    finally:
+        os.close(fd)
+    try:
+        journal = json.loads(raw.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise RuntimeError('metadata-credential-journal-malformed') from None
+    if not isinstance(journal, dict):
+        raise RuntimeError('metadata-credential-journal-malformed')
+    return journal
+
+
+def _is_reconciled_terminal_journal(journal):
+    secret_clean = (
+        journal.get('secretCreationPhase') in (None, 'NotStarted')
+        or journal.get('secretRemovalPhase') == 'Acknowledged'
+    )
+    return (
+        journal.get('phase') == RECONCILED_TERMINAL_PHASE
+        and journal.get('scopePolicyRemoved') is not False
+        and journal.get('revocationPhase') in (None, 'Acknowledged')
+        and journal.get('secretRemovalPhase') in (None, 'Acknowledged')
+        and secret_clean
+    )
+
+
+def _best_effort_durable_write(path, journal):
+    try:
+        durable_write(path, journal)
+    except OSError:
+        pass  # A failed evidence filesystem must not suppress revocation or policy cleanup.
+
+
+def _parse_orphan_token_response(raw_stdout):
+    """Parse OpenBao create-orphan JSON without leaking raw stdout on error.
+
+    Returns (application_token_or_None, accessor_or_None, duration_or_None, error_code_or_None).
+    """
+    if not isinstance(raw_stdout, (bytes, bytearray)):
+        return None, None, None, 'metadata-credential-issuance-response-malformed'
+    try:
+        result = json.loads(raw_stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        return None, None, None, 'metadata-credential-issuance-response-malformed'
+    if not isinstance(result, dict):
+        return None, None, None, 'metadata-credential-issuance-response-malformed'
+    auth = result.get('auth')
+    if not isinstance(auth, dict):
+        return None, None, None, 'metadata-credential-issuance-response-malformed'
+
+    raw_accessor = auth.get('accessor')
+    accessor = raw_accessor if isinstance(raw_accessor, str) and raw_accessor else None
+
+    raw_token = auth.pop('client_token', None)
+    application_token = bytearray(raw_token.encode()) if isinstance(raw_token, str) and raw_token else None
+
+    raw_duration = auth.get('lease_duration')
+    duration = raw_duration if type(raw_duration) is int and raw_duration > 0 else None
+
+    del result, auth, raw_token
+
+    if accessor is None or application_token is None or duration is None:
+        return application_token, accessor, duration, 'metadata-credential-issuance-response-malformed'
+    return application_token, accessor, duration, None
+
+
+def _revoke_accessor_and_policy(installer, journal_path, journal, accessor, policy_name):
+    journal['phase'] = 'CleanupPending'
+    journal['accessor'] = accessor
+    journal['revocationPhase'] = 'Started'
+    _best_effort_durable_write(journal_path, journal)
+    try:
+        installer.bao('write', 'auth/token/revoke-accessor', '-', data=canonical({'accessor': accessor}))
     except Exception:
-        # Cleanup only this attempt's new token. The accessor survives even if
-        # Secret publication and subsequent cleanup both fail.
-        journal['phase'] = 'CleanupPending'
         try:
-            durable_write(installer.evidence / 'metadata-credential-provisioning.json', journal)
-        except OSError:
-            pass  # A failed evidence filesystem must not suppress revocation.
-        try:
-            application_request(application_token, 'token', 'revoke', '-self')
-            # Publication may have succeeded before the API response was lost.
-            # Delete only a Secret containing this newly issued token and pin
-            # both UID/resourceVersion in the native deletion precondition.
-            delete_matching_credential_secret('ext-secrets-1-inventory-metadata-token', application_token)
             installer.bao('policy', 'delete', policy_name)
-            journal['phase'] = 'RevokedAndPolicyRemoved'
-            durable_write(installer.evidence / 'metadata-credential-provisioning.json', journal)
-        finally:
-            application_token[:] = b'\0' * len(application_token)
+            journal['scopePolicyRemoved'] = True
+        except Exception:
+            journal['scopePolicyRemoved'] = False
+        _best_effort_durable_write(journal_path, journal)
         raise
+    journal['revocationPhase'] = 'Acknowledged'
+    journal['phase'] = 'Revoked'
+    _best_effort_durable_write(journal_path, journal)
+    try:
+        installer.bao('policy', 'delete', policy_name)
+        journal['scopePolicyRemoved'] = True
+    except Exception:
+        journal['scopePolicyRemoved'] = False
+        _best_effort_durable_write(journal_path, journal)
+        raise
+    journal['phase'] = RECONCILED_TERMINAL_PHASE
+    _best_effort_durable_write(journal_path, journal)
+
+
+def _find_orphaned_accessor(installer, issuance_id, display_name, policy_name):
+    raw_accessors = installer.bao('list', '-format=json', 'auth/token/accessors').stdout
+    try:
+        accessors = json.loads(raw_accessors)
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        raise RuntimeError('metadata-credential-reconciliation-accessors-malformed') from None
+    if not isinstance(accessors, list) or any(not isinstance(item, str) or not item for item in accessors):
+        raise RuntimeError('metadata-credential-reconciliation-accessors-malformed')
+    accepted_display_names = (display_name, 'token-' + display_name)
+    matches = []
+    for candidate in accessors:
+        raw_lookup = installer.bao(
+            'write', '-format=json', 'auth/token/lookup-accessor', '-',
+            data=canonical({'accessor': candidate}),
+        ).stdout
+        try:
+            lookup = json.loads(raw_lookup)
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+            raise RuntimeError('metadata-credential-reconciliation-lookup-malformed') from None
+        data = lookup.get('data') if isinstance(lookup, dict) else None
+        if not isinstance(data, dict):
+            raise RuntimeError('metadata-credential-reconciliation-lookup-malformed')
+        meta = data.get('meta')
+        if (
+            data.get('accessor', candidate) == candidate
+            and data.get('orphan') is True
+            and data.get('display_name') in accepted_display_names
+            and isinstance(meta, dict)
+            and meta.get('issuance_id') == issuance_id
+            and meta.get('policy') == policy_name
+        ):
+            matches.append(candidate)
+    if len(matches) > 1:
+        raise RuntimeError('metadata-credential-reconciliation-ambiguous-match')
+    return matches[0] if matches else None
+
+
+def reconcile_pending_metadata_credential(installer):
+    """Reconcile an unresolved metadata-credential journal via its pre-issuance recovery identity."""
+    evidence = Path(installer.evidence)
+    journal_path = evidence / METADATA_JOURNAL_FILENAME
+    lock_path = evidence / METADATA_LOCK_FILENAME
+    _ensure_regular_or_absent_lock(lock_path)
+    with journal_lock(lock_path):
+        journal = _read_existing_journal(journal_path)
+        if journal is None:
+            raise RuntimeError('metadata-credential-journal-missing')
+        phase = journal.get('phase')
+        if phase == RECONCILED_TERMINAL_PHASE:
+            if not _is_reconciled_terminal_journal(journal):
+                raise RuntimeError('metadata-credential-journal-malformed')
+            return journal
+        if phase not in ('IssuanceStarted', 'IssuanceUnknown', 'CleanupPending', 'Revoked'):
+            raise RuntimeError('metadata-credential-reconciliation-unsupported-phase')
+        if (
+            journal.get('secretCreationPhase') not in (None, 'NotStarted')
+            and journal.get('secretRemovalPhase') != 'Acknowledged'
+        ):
+            raise RuntimeError('metadata-credential-secret-reconciliation-required')
+        policy_name = journal.get('policy')
+        issuance_id = journal.get('issuanceId')
+        display_name = journal.get('displayName')
+        if not all(isinstance(value, str) and value for value in (policy_name, issuance_id, display_name)):
+            raise RuntimeError('metadata-credential-recovery-identity-missing')
+
+        if journal.get('revocationPhase') != 'Acknowledged':
+            accessor = journal.get('accessor')
+            if isinstance(accessor, str) and accessor:
+                matched_accessor = accessor
+            else:
+                matched_accessor = _find_orphaned_accessor(installer, issuance_id, display_name, policy_name)
+                if matched_accessor is not None:
+                    journal['accessor'] = matched_accessor
+                    journal['orphanedTokenFound'] = True
+                else:
+                    journal['orphanedTokenFound'] = False
+            if matched_accessor is not None:
+                journal['revocationPhase'] = 'Started'
+                durable_write(journal_path, journal)
+                installer.bao('write', 'auth/token/revoke-accessor', '-', data=canonical({'accessor': matched_accessor}))
+            journal['revocationPhase'] = 'Acknowledged'
+            journal['phase'] = 'Revoked'
+            journal['reconciledAt'] = _utc_now()
+            durable_write(journal_path, journal)
+
+        if not journal.get('scopePolicyRemoved'):
+            names = json.loads(installer.bao('policy', 'list', '-format=json').stdout)
+            if policy_name in names:
+                installer.bao('policy', 'delete', policy_name)
+            journal['scopePolicyRemoved'] = True
+        journal['phase'] = RECONCILED_TERMINAL_PHASE
+        journal['reconciledAt'] = _utc_now()
+        durable_write(journal_path, journal)
+        return journal
+
+
+def create_metadata_credential(installer):
+    evidence = Path(installer.evidence)
+    journal_path = evidence / METADATA_JOURNAL_FILENAME
+    lock_path = evidence / METADATA_LOCK_FILENAME
+    _ensure_regular_or_absent_lock(lock_path)
+    with journal_lock(lock_path):
+        prior = _read_existing_journal(journal_path)
+        if prior is not None and not _is_reconciled_terminal_journal(prior):
+            raise RuntimeError('metadata-credential-issuance-recovery-required-no-repeat')
+
+        policy_name = METADATA_POLICY_NAME
+        names = json.loads(installer.bao('policy', 'list', '-format=json').stdout)
+        assert policy_name not in names
+        policy = ('path "ext-secrets-1-isolated/metadata" { capabilities = ["list"] }\n'
+                  'path "ext-secrets-1-isolated/metadata/*" { capabilities = ["read", "list"] }\n'
+                  'path "auth/token/lookup-self" { capabilities = ["read"] }\n'
+                  'path "auth/token/renew-self" { capabilities = ["update"] }\n')
+        policy += 'path "auth/token/revoke-self" { capabilities = ["update"] }\n'
+        policy += 'path "sys/capabilities-self" { capabilities = ["update"] }\n'
+        if kube('get', 'secret', METADATA_SECRET_NAME, '-n', NS, '--ignore-not-found', '-o', 'name').stdout.strip():
+            raise RuntimeError('metadata-credential-secret-already-exists')
+
+        installer.bao('policy', 'write', policy_name, '-', data=policy.encode())
+
+        issuance_id = str(uuid.uuid4())
+        display_name = METADATA_DISPLAY_NAME_PREFIX + '-' + issuance_id
+        secret_reference = NS + '/Secret/' + METADATA_SECRET_NAME + '#token'
+        recovery_meta = {
+            'issuance_id': issuance_id,
+            'policy': policy_name,
+            'secret_reference': secret_reference,
+        }
+        journal = {
+            'phase': 'IssuanceStarted',
+            'issuanceId': issuance_id,
+            'displayName': display_name,
+            'recoveryMeta': recovery_meta,
+            'policy': policy_name,
+            'lifetime': METADATA_TOKEN_TTL,
+            'maximumLifetime': METADATA_TOKEN_MAX_TTL,
+            'renewable': True,
+            'startedAt': _utc_now(),
+            'accessor': None,
+            'secretReference': secret_reference,
+            'secretCreationPhase': 'NotStarted',
+            'revocationPhase': 'NotStarted',
+            'scopePolicyRemoved': False,
+        }
+        try:
+            if prior is not None:
+                archive_path = journal_path.with_name(journal_path.stem + '-prior-' + str(uuid.uuid4()) + '.json')
+                durable_write(archive_path, prior, create_only=True)
+                durable_write(journal_path, journal)
+            else:
+                durable_write(journal_path, journal, create_only=True)
+        except Exception:
+            try:
+                installer.bao('policy', 'delete', policy_name)
+            except Exception:
+                pass
+            raise
+
+        application_token = None
+        accessor = None
+        parse_error = None
+        secret_creation_started = False
+        secret_identity_value = None
+        try:
+            created = installer.bao('write', '-format=json', 'auth/token/create-orphan', '-', data=canonical({
+                'policies': [policy_name],
+                'no_default_policy': True,
+                'display_name': display_name,
+                'meta': recovery_meta,
+                'ttl': METADATA_TOKEN_TTL,
+                'explicit_max_ttl': METADATA_TOKEN_MAX_TTL,
+                'renewable': True,
+            }))
+            application_token, accessor, duration, parse_error = _parse_orphan_token_response(created.stdout)
+            if accessor is not None:
+                journal['accessor'] = accessor
+            if parse_error is not None:
+                raise RuntimeError(parse_error)
+            journal.update({
+                'phase': 'Issued',
+                'accessor': accessor,
+                'leaseDuration': duration,
+                'issuedAt': _utc_now(),
+            })
+            durable_write(journal_path, journal)
+            journal['secretCreationPhase'] = 'Started'
+            try:
+                durable_write(journal_path, journal)
+            except Exception:
+                journal['secretCreationPhase'] = 'NotStarted'
+                raise
+            secret_creation_started = True
+            secret_identity_value = installer.secret(METADATA_SECRET_NAME, {'token': bytes(application_token).decode()})
+            if isinstance(secret_identity_value, dict) and 'uid' in secret_identity_value and 'resourceVersion' in secret_identity_value:
+                journal['secretIdentity'] = require_creation_identity(secret_identity_value)
+            journal.update({'phase': 'Stored', 'secretCreationPhase': 'Created'})
+            durable_write(journal_path, journal)
+            return application_token, accessor, duration, policy
+        except Exception:
+            if parse_error is not None and accessor is not None:
+                try:
+                    _revoke_accessor_and_policy(installer, journal_path, journal, accessor, policy_name)
+                finally:
+                    if application_token is not None:
+                        application_token[:] = b'\0' * len(application_token)
+                raise
+            if application_token is None:
+                journal['phase'] = 'IssuanceUnknown'
+                try:
+                    installer.bao('policy', 'delete', policy_name)
+                    journal['scopePolicyRemoved'] = True
+                except Exception:
+                    journal['scopePolicyRemoved'] = False
+                _best_effort_durable_write(journal_path, journal)
+                raise
+            # Cleanup only this attempt's new token. The accessor (or pre-issuance
+            # recovery identity if accessor was absent) survives even if Secret
+            # publication and subsequent cleanup both fail.
+            journal['phase'] = 'CleanupPending'
+            journal['revocationPhase'] = 'Started'
+            _best_effort_durable_write(journal_path, journal)
+            try:
+                try:
+                    application_request(application_token, 'token', 'revoke', '-self')
+                except Exception:
+                    if accessor is None:
+                        journal['phase'] = 'IssuanceUnknown'
+                        try:
+                            installer.bao('policy', 'delete', policy_name)
+                            journal['scopePolicyRemoved'] = True
+                        except Exception:
+                            journal['scopePolicyRemoved'] = False
+                        _best_effort_durable_write(journal_path, journal)
+                    raise
+                journal['revocationPhase'] = 'Acknowledged'
+                journal['phase'] = 'Revoked'
+                _best_effort_durable_write(journal_path, journal)
+                if secret_creation_started:
+                    # Publication may have succeeded before the API response was lost.
+                    # Delete only a Secret containing this newly issued token and pin
+                    # both UID/resourceVersion in the native deletion precondition.
+                    journal['secretRemovalPhase'] = 'Started'
+                    _best_effort_durable_write(journal_path, journal)
+                    if 'secretIdentity' in journal:
+                        delete_matching_credential_secret(
+                            METADATA_SECRET_NAME, application_token, identity=journal['secretIdentity']
+                        )
+                    else:
+                        delete_matching_credential_secret(METADATA_SECRET_NAME, application_token)
+                    journal['secretRemovalPhase'] = 'Acknowledged'
+                    _best_effort_durable_write(journal_path, journal)
+                installer.bao('policy', 'delete', policy_name)
+                journal['scopePolicyRemoved'] = True
+                journal['phase'] = RECONCILED_TERMINAL_PHASE
+                _best_effort_durable_write(journal_path, journal)
+            finally:
+                application_token[:] = b'\0' * len(application_token)
+            raise
 
 
 def install(installer, image):
