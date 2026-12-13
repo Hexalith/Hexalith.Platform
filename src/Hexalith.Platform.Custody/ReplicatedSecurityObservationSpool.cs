@@ -81,7 +81,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
                 if (JsonSerializer.Serialize(exact) != JsonSerializer.Serialize(retainedStage)) { return null; }
                 next = staged;
             }
-            await TryWriteAsync(target, state, next, etag, budget).ConfigureAwait(false);
+            if (!await TryWriteAsync(target, state, next, etag, budget).ConfigureAwait(false)) { return null; }
             var (confirmed, _) = await ReadAsync(target, budget).ConfigureAwait(false); var original = confirmed?.Records.SingleOrDefault(r => r.Intent.ObservationId == intent.ObservationId);
             return original?.Intent == intent && await StillCurrentAsync(target, "Observe", intent, budget).ConfigureAwait(false) ? original : null;
         }
@@ -159,7 +159,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
                 var record = candidates.FirstOrDefault(r => r.Sequence > scheduledState.DrainAfterSequence) ?? candidates[0];
                 if (!await StillCurrentAsync(target, "Drain", record.Intent, budget).ConfigureAwait(false)) { return acknowledged; }
                 var scheduled = scheduledState with { Revision = checked(scheduledState.Revision + 1), DrainRevision = checked(scheduledState.DrainRevision + 1), DrainAfterSequence = record.Sequence };
-                await TryWriteAsync(target, scheduledState, scheduled, scheduledEtag, budget).ConfigureAwait(false);
+                if (!await TryWriteAsync(target, scheduledState, scheduled, scheduledEtag, budget).ConfigureAwait(false)) { return acknowledged; }
                 var (confirmedSchedule, _) = await ReadAsync(target, budget).ConfigureAwait(false);
                 if (confirmedSchedule is null || StateDigest(confirmedSchedule) != StateDigest(scheduled)) { return acknowledged; }
                 if (!await StillCurrentAsync(target, "Drain", record.Intent, budget).ConfigureAwait(false)) { return acknowledged; }
@@ -178,7 +178,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
                 if (existing is null || existing.Intent != record.Intent || existing.ObservedAt != record.ObservedAt) { return acknowledged; }
                 if (existing.Receipt is not null) { if (existing.Receipt == found.Receipt) { continue; } return acknowledged; }
                 var next = current with { Revision = checked(current.Revision + 1), Records = current.Records.Select(r => r.Intent.ObservationId == record.Intent.ObservationId ? r with { Receipt = found.Receipt } : r).ToArray() };
-                await TryWriteAsync(target, current, next, etag, budget).ConfigureAwait(false);
+                if (!await TryWriteAsync(target, current, next, etag, budget).ConfigureAwait(false)) { return acknowledged; }
                 var (saved, _) = await ReadAsync(target, budget).ConfigureAwait(false);
                 if (saved is not null && saved.Records.SingleOrDefault(r => r.Intent.ObservationId == record.Intent.ObservationId)?.Receipt == found.Receipt
                     && await StillCurrentAsync(target, "Drain", record.Intent, budget).ConfigureAwait(false))
@@ -236,7 +236,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
             {
                 if (!await StillGrantedAsync(found).ConfigureAwait(false)) { return null; }
                 var next = current! with { Revision = checked(current.Revision + 1), Records = current.Records.Select(record => record.Sequence == original.Sequence ? record with { Receipt = found.Receipt } : record).ToArray() };
-                await TryWriteAsync(target, current, next, etag, budget).ConfigureAwait(false);
+                if (!await TryWriteAsync(target, current, next, etag, budget).ConfigureAwait(false)) { return null; }
             }
             var (saved, _) = await ReadAsync(target, budget).ConfigureAwait(false);
             var confirmed = saved?.Records.SingleOrDefault(record => record.Sequence == original.Sequence);
@@ -350,7 +350,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
         var carrier = state;
         var reserved = carrier with { Revision = checked(state.Revision + 1), ReservedArchiveDigest = ArchiveDigest(carrier),
             UsesReservationLayout = carrier.UsesReservationLayout };
-        await TryWriteAsync(target, state, reserved, etag, budget).ConfigureAwait(false);
+        if (!await TryWriteAsync(target, state, reserved, etag, budget).ConfigureAwait(false)) { return false; }
         var (saved, savedEtag) = await ReadAsync(target, budget, true).ConfigureAwait(false);
         if (saved is null || saved.ReservedArchiveDigest != reserved.ReservedArchiveDigest || StateDigest(saved) != StateDigest(reserved)) { return false; }
         return await CompleteReservedArchiveAsync(target, saved, savedEtag, budget).ConfigureAwait(false);
@@ -389,7 +389,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
             ArchiveHeadDigest = digest, ArchiveReservationCount = checked(carrier.ArchiveReservationCount + 1),
             Records = Array.Empty<SecurityObservationRecord>(),
         };
-        await TryWriteAsync(target, reserved, next, etag, budget).ConfigureAwait(false);
+        if (!await TryWriteAsync(target, reserved, next, etag, budget).ConfigureAwait(false)) { return false; }
         var (saved, _) = await ReadAsync(target, budget, true).ConfigureAwait(false);
         return saved is not null && StateDigest(saved) == StateDigest(next);
     }
@@ -532,12 +532,12 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
             && digest.All(character => character is >= '0' and <= '9' or >= 'A' and <= 'F');
     }
 
-    private async Task TryWriteAsync(ReplicatedSecuritySpoolTarget target, SecuritySpoolSnapshot previous, SecuritySpoolSnapshot next, string etag, PrivateOwnerOperationDeadline budget)
+    private async Task<bool> TryWriteAsync(ReplicatedSecuritySpoolTarget target, SecuritySpoolSnapshot previous, SecuritySpoolSnapshot next, string etag, PrivateOwnerOperationDeadline budget)
     {
-        next = Capture(next, budget); if (authority is null || !ValidTarget(target)) { return; }
+        next = Capture(next, budget); if (authority is null || !ValidTarget(target)) { return false; }
         var transition = RecoverableAnchoredState.Prepare(PendingScope(target), previous.Revision, next.Revision, previous, next);
         string pendingEtag = string.Empty;
-        _ = await RecoverableAnchoredState.CommitAsync(transition, new DeadlineAnchoredStateAuthority(authority, budget), async () =>
+        bool committed = await RecoverableAnchoredState.CommitAsync(transition, new DeadlineAnchoredStateAuthority(authority, budget), async () =>
         {
             var (pending, freshEtag) = await ReadStoredAsync<AnchoredStateTransition>(target, PendingKey(target), budget).ConfigureAwait(false);
             pendingEtag = freshEtag; return pending;
@@ -552,6 +552,7 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
             if (!saved) { throw new InvalidOperationException("Another original spool stage won the conditional write."); }
         }).ConfigureAwait(false);
         budget.Check();
+        return committed;
     }
     private static SecuritySpoolSnapshot Capture(SecuritySpoolSnapshot source, PrivateOwnerOperationDeadline budget)
     {

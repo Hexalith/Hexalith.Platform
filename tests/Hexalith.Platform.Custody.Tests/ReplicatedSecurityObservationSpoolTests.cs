@@ -1180,6 +1180,151 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         f.PendingBytes.ShouldBeNull();
         f.Anchor.ShouldBe(0);
     }
+    /// <summary>When the anti-rollback anchor refuses the next revision at admission or journal record across any write path, primary spool state remains byte-identical, deprecated RecordRevisionAsync is never invoked, and subsequent reads observe unchanged state.</summary>
+    [Theory]
+    [InlineData("observe-empty", "admit-refused")][InlineData("observe-empty", "record-refused")]
+    [InlineData("observe-populated", "admit-refused")][InlineData("observe-populated", "record-refused")]
+    [InlineData("drain-schedule", "admit-refused")][InlineData("drain-schedule", "record-refused")]
+    [InlineData("drain-ack", "admit-refused")][InlineData("drain-ack", "record-refused")]
+    [InlineData("recover-original", "admit-refused")][InlineData("recover-original", "record-refused")]
+    [InlineData("archive-reserve", "admit-refused")][InlineData("archive-reserve", "record-refused")]
+    [InlineData("archive-complete", "admit-refused")][InlineData("archive-complete", "record-refused")]
+    public async Task AnchorRefusalLeavesSpoolStateUnchangedAcrossWritePaths(string path, string gate)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var f = new SecuritySpoolFixture();
+        var newIntent = SecuritySpoolFixture.Intent("refused-" + path + "-" + gate);
+        SecurityObservationRecord? existing = null;
+        if (path is "observe-populated" or "drain-schedule" or "drain-ack" or "recover-original")
+        {
+            existing = (await f.Spool.ObserveAsync(SecuritySpoolFixture.Intent("existing-" + path), ct))!;
+        }
+        if (path == "drain-ack") { f.Recorded[existing!.Intent.ObservationId] = SecuritySpoolFixture.Receipt(existing); }
+        if (path == "recover-original")
+        {
+            f.Clock.Now += PlatformAcceptedEnvelopeTiming.RecoveryHorizon;
+            f.RecoveryPermission = true;
+            f.Recorded[existing!.Intent.ObservationId] = SecuritySpoolFixture.Receipt(existing);
+        }
+        if (path == "archive-reserve") { existing = SeedFullAcknowledgedHead(f)[0]; }
+        if (path == "archive-complete") { existing = InstallReservedAcknowledgedHead(f, savePage: true)[0]; }
+
+        long refusedExpected = path == "drain-ack" ? f.Anchor + 1 : f.Anchor;
+        long refusedTarget = refusedExpected + 1;
+        byte[]? before = f.Persisted?.ToArray();
+        long beforeAnchor = f.Anchor;
+        string beforeDigest = f.AnchorDigest;
+        int beforeArchives = f.Archives.Count;
+        int beforeSnapshotSaves = f.SnapshotSaves;
+        int beforeValidateCalls = 0;
+        bool refusedInvoked = false;
+
+        f.Authority.RecordRevisionAsync(f.Target, Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+        if (gate == "admit-refused")
+        {
+            f.Authority.AdmitTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.ExpectedRevision == refusedExpected && t.TargetRevision == refusedTarget), Arg.Any<CancellationToken>()).Returns(_ =>
+            {
+                if (!refusedInvoked)
+                {
+                    if (path == "drain-ack") { before = f.Persisted?.ToArray(); beforeAnchor = f.Anchor; beforeDigest = f.AnchorDigest; beforeArchives = f.Archives.Count; beforeSnapshotSaves = f.SnapshotSaves; }
+                    beforeValidateCalls = f.Authority.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IReplicatedSecuritySpoolAuthority.ValidateStateAsync));
+                    refusedInvoked = true;
+                }
+                return false;
+            });
+        }
+        else
+        {
+            f.Authority.RecordTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.ExpectedRevision == refusedExpected && t.TargetRevision == refusedTarget), Arg.Any<CancellationToken>()).Returns(_ =>
+            {
+                if (!refusedInvoked)
+                {
+                    if (path == "drain-ack") { before = f.Persisted?.ToArray(); beforeAnchor = f.Anchor; beforeDigest = f.AnchorDigest; beforeArchives = f.Archives.Count; beforeSnapshotSaves = f.SnapshotSaves; }
+                    beforeValidateCalls = f.Authority.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IReplicatedSecuritySpoolAuthority.ValidateStateAsync));
+                    refusedInvoked = true;
+                }
+                return false;
+            });
+        }
+        f.Authority.ClearReceivedCalls(); f.Client.ClearReceivedCalls(); f.Recorder.ClearReceivedCalls();
+
+        if (path is "observe-empty" or "observe-populated" or "archive-reserve") { (await f.Spool.ObserveAsync(newIntent, ct)).ShouldBeNull(); }
+        else if (path is "drain-schedule" or "drain-ack") { (await f.Spool.DrainAsync(1, ct)).ShouldBe(0); }
+        else if (path == "recover-original") { (await f.Spool.RecoverOriginalAsync(existing!.Intent, ct)).ShouldBeNull(); }
+        else { (await f.Spool.IsReadyAsync(ct)).ShouldBeFalse(); }
+
+        refusedInvoked.ShouldBeTrue();
+        f.Persisted.ShouldBe(before);
+        f.SnapshotSaves.ShouldBe(beforeSnapshotSaves);
+        await f.Client.Received(path == "drain-ack" ? 1 : 0).TrySaveStateAsync(f.Target.ComponentName, Arg.Any<string>(), Arg.Any<SecuritySpoolSnapshot>(),
+            Arg.Any<string>(), Arg.Any<Dapr.Client.StateOptions>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+        f.Anchor.ShouldBe(beforeAnchor);
+        f.AnchorDigest.ShouldBe(beforeDigest);
+        f.Archives.Count.ShouldBe(beforeArchives);
+        f.Authority.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IReplicatedSecuritySpoolAuthority.ValidateStateAsync)).ShouldBe(beforeValidateCalls);
+        await f.Authority.DidNotReceive().RecordRevisionAsync(Arg.Any<ReplicatedSecuritySpoolTarget>(), Arg.Any<long>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().VerifyTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.TargetRevision == refusedTarget), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().RecoverTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+        if (gate == "admit-refused")
+        {
+            f.PendingBytes.ShouldBeNull();
+            await f.Authority.Received(1).AdmitTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.ExpectedRevision == refusedExpected && t.TargetRevision == refusedTarget && t.PredecessorDigest == beforeDigest), Arg.Any<CancellationToken>());
+            await f.Authority.DidNotReceive().RecordTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.TargetRevision == refusedTarget), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            f.PendingBytes.ShouldNotBeNull();
+            await f.Authority.Received(1).RecordTransitionAsync(Arg.Is<AnchoredStateTransition>(t => t.ExpectedRevision == refusedExpected && t.TargetRevision == refusedTarget && t.PredecessorDigest == beforeDigest), Arg.Any<CancellationToken>());
+        }
+        if (path == "drain-schedule") { f.Recorder.ReceivedCalls().ShouldBeEmpty(); }
+        if (path is "drain-ack" or "recover-original") { f.Read()!.Records.Single().Receipt.ShouldBeNull(); }
+
+        if (existing is not null) { (await f.Spool.LookupAsync(existing.Intent, ct)).ShouldBe(existing); }
+        if (path is "observe-empty" or "observe-populated" or "archive-reserve") { (await f.Spool.LookupAsync(newIntent, ct)).ShouldBeNull(); }
+        (await f.Spool.IsReadyAsync(ct)).ShouldBe(gate == "admit-refused" && path is "observe-empty" or "archive-reserve");
+        f.Persisted.ShouldBe(before);
+        f.Anchor.ShouldBe(beforeAnchor);
+        await f.Client.Received(path == "drain-ack" ? 1 : 0).TrySaveStateAsync(f.Target.ComponentName, Arg.Any<string>(), Arg.Any<SecuritySpoolSnapshot>(),
+            Arg.Any<string>(), Arg.Any<Dapr.Client.StateOptions>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+    }
+    /// <summary>A single RecordTransitionAsync refusal during archive reservation or completion fails closed in that call instead of invoking RecoverTransitionAsync and advancing primary state.</summary>
+    [Theory]
+    [InlineData("archive-reserve")]
+    [InlineData("archive-complete")]
+    public async Task TransientRecordRefusalDoesNotAdvanceArchiveRolloverViaImmediateRecovery(string path)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var f = new SecuritySpoolFixture();
+        if (path == "archive-reserve") { _ = SeedFullAcknowledgedHead(f); }
+        else { _ = InstallReservedAcknowledgedHead(f, savePage: true); }
+        byte[] before = f.Persisted!.ToArray();
+        long beforeAnchor = f.Anchor;
+        string beforeDigest = f.AnchorDigest;
+        int attempts = 0;
+        f.Authority.RecordTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            if (++attempts == 1) { return false; }
+            var t = call.Arg<AnchoredStateTransition>();
+            f.Journal[t.TargetDigest] = JsonSerializer.SerializeToUtf8Bytes(t);
+            f.Anchor = t.TargetRevision; f.AnchorDigest = t.TargetDigest;
+            return true;
+        });
+        f.Authority.ClearReceivedCalls(); f.Client.ClearReceivedCalls();
+
+        if (path == "archive-reserve") { (await f.Spool.ObserveAsync(SecuritySpoolFixture.Intent("transient-refusal"), ct)).ShouldBeNull(); }
+        else { (await f.Spool.IsReadyAsync(ct)).ShouldBeFalse(); }
+
+        f.Persisted.ShouldBe(before);
+        f.Anchor.ShouldBe(beforeAnchor);
+        f.AnchorDigest.ShouldBe(beforeDigest);
+        f.SnapshotSaves.ShouldBe(0);
+        await f.Client.DidNotReceive().TrySaveStateAsync(f.Target.ComponentName, Arg.Any<string>(), Arg.Any<SecuritySpoolSnapshot>(),
+            Arg.Any<string>(), Arg.Any<Dapr.Client.StateOptions>(), Arg.Any<IReadOnlyDictionary<string, string>>(), Arg.Any<CancellationToken>());
+        if (path == "archive-reserve") { f.Archives.ShouldBeEmpty(); }
+        await f.Authority.Received(1).RecordTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().RecoverTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+        await f.Authority.DidNotReceive().VerifyTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>());
+    }
     private static SecuritySpoolSnapshot PersistPending(SecuritySpoolFixture f, params (string Id, DateTimeOffset ObservedAt)[] records)
     {
         var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, records.Length, records.Select((record, index) => new SecurityObservationRecord(
