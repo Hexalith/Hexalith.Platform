@@ -21,7 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from component_fixture import ChildFailure, ComponentFixture, command, sanitize
+from component_fixture import ChildFailure, ComponentFixture, TerminationRequested, command, sanitize, sigterm_scope
 
 
 def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_timeout=600, evidence_file=None):
@@ -247,10 +247,14 @@ def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_
                 manifest_file.write_text(json.dumps(consumer_manifest))
                 os.chmod(manifest_file, 0o600)
                 environment = dict(os.environ, HEXALITH_WORKLOAD_CONSUMER_COMPONENT_MANIFEST=str(manifest_file), SSL_CERT_FILE=str(cert))
-                completed = subprocess.run(["dotnet", str(Path(apphost_assembly).resolve()), "-explicit", "on", "-method",
-                    "Hexalith.Folders.AppHost.Tests.WorkloadEnrollmentComponentTests.ActualIssuerVerifiesCompleteConsumerCohortBeforeActivation"], env=environment, capture_output=True, text=True, timeout=600)
-                print(sanitize(completed.stdout, fixture.secrets), end="")
-                if completed.returncode != 0:
+                returncode, captured, timed_out = fixture.run_child(
+                    ["dotnet", str(Path(apphost_assembly).resolve()), "-explicit", "on", "-method",
+                     "Hexalith.Folders.AppHost.Tests.WorkloadEnrollmentComponentTests.ActualIssuerVerifiesCompleteConsumerCohortBeforeActivation"],
+                    environment=environment, timeout=600)
+                print(sanitize(captured, fixture.secrets), end="", flush=True)
+                if timed_out:
+                    raise RuntimeError("Explicit consumer component test child deadline elapsed.")
+                if returncode != 0:
                     raise RuntimeError("Explicit consumer component tests failed; see test output.")
             _, clients = request("/admin/realms/component/clients?clientId=folders-component", bearer=bearer)
             client_path = "/admin/realms/component/clients/" + clients[0]["id"]
@@ -298,7 +302,7 @@ def run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_
     print(json.dumps(summary))
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--complete-assembly", help="Run the complete prebuilt Server assembly once in the real SDK fixture.")
     parser.add_argument("--evidence-file", help="Retain sanitized SDK xUnit XML at this caller-selected path after cleanup.")
@@ -307,7 +311,7 @@ if __name__ == "__main__":
     parser.add_argument("--apphost-assembly", help="Run explicit consumer controls against the owned component issuer and TLS fixture.")
     parser.add_argument("--run-owned", action="store_true", help="Select disposable run-owned startup import and owner/consumer controls; never uses the component administration path.")
     parser.add_argument("--platform-assembly", help="Run the focused run-owned bridge/consumer controls from this Debug Platform assembly.")
-    arguments = parser.parse_args()
+    arguments = parser.parse_args(argv)
     if not 1 <= arguments.child_timeout <= 1800:
         parser.error("--child-timeout must be between 1 and 1800 seconds.")
     if arguments.complete_assembly and (arguments.sdk_assembly or arguments.apphost_assembly or arguments.run_owned or arguments.platform_assembly):
@@ -320,11 +324,20 @@ if __name__ == "__main__":
     else:
         if arguments.platform_assembly:
             parser.error("--platform-assembly requires --run-owned.")
-        try:
-            run(arguments.sdk_assembly, arguments.apphost_assembly, arguments.complete_assembly, arguments.child_timeout, arguments.evidence_file)
-        except ChildFailure as error:
-            print(str(error))
-            raise SystemExit(error.code) from None
-        except Exception as error:
-            print("Component qualification failed at line " + str(traceback.extract_tb(error.__traceback__)[-1].lineno) + ": " + sanitize(str(error)))
-            raise SystemExit(1) from None
+        with sigterm_scope() as termination:
+            try:
+                run(arguments.sdk_assembly, arguments.apphost_assembly, arguments.complete_assembly, arguments.child_timeout, arguments.evidence_file)
+            except TerminationRequested as error:
+                termination.suppress()
+                print(sanitize(str(error)), flush=True)
+                raise SystemExit(error.code) from None
+            except ChildFailure as error:
+                print(str(error), flush=True)
+                raise SystemExit(error.code) from None
+            except Exception as error:
+                print("Component qualification failed at line " + str(traceback.extract_tb(error.__traceback__)[-1].lineno) + ": " + sanitize(str(error)), flush=True)
+                raise SystemExit(1) from None
+
+
+if __name__ == "__main__":
+    main()

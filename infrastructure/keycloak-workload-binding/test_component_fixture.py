@@ -4,16 +4,18 @@ import io
 import json
 import os
 from pathlib import Path
+import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 import tempfile
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from component_fixture import ChildFailure, ComponentFixture, command, sanitize, verify_execution
+from component_fixture import ChildFailure, ComponentFixture, TerminationRequested, command, sanitize, sigterm_scope, verify_execution
 import verify_component
 
 
@@ -236,6 +238,315 @@ class ComponentFixtureTests(unittest.TestCase):
         self.assertLessEqual(len(value), 16000)
         self.assertNotIn('hidden', value)
         self.assertNotIn('abcdefghijk', value)
+
+    def test_sigterm_handler_restored_on_normal_exception_and_worker_thread(self):
+        sentinel = lambda signum, frame: None
+        original = signal.signal(signal.SIGTERM, sentinel)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                with ComponentFixture("owned", lambda *args: "") as fixture:
+                    self.assertIsNot(signal.getsignal(signal.SIGTERM), sentinel)
+                    self.assertTrue(fixture._sigterm_installed)
+                self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "boom"):
+                with ComponentFixture("owned", lambda *args: ""):
+                    self.assertIsNot(signal.getsignal(signal.SIGTERM), sentinel)
+                    raise RuntimeError("boom")
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output), self.assertRaises(TerminationRequested) as caught:
+                with ComponentFixture("owned", lambda *args: "") as fixture:
+                    path = fixture.directory
+                    raise TerminationRequested(signal.SIGTERM)
+            self.assertEqual(caught.exception.code, 128 + int(signal.SIGTERM))
+            self.assertFalse(path.exists())
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+            record = json.loads(output.getvalue())
+            self.assertTrue(record["componentFixtureCleanup"])
+            self.assertEqual(record["observedRemainingContainers"], 0)
+            self.assertEqual(record["observedRemainingTemporaryPaths"], 0)
+            self.assertEqual(record["terminatedBySignal"], int(signal.SIGTERM))
+
+            with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "owned-container-cleanup-incomplete"):
+                with ComponentFixture("owned", lambda *args: "still-owned"):
+                    pass
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+
+            with sigterm_scope():
+                self.assertIsNot(signal.getsignal(signal.SIGTERM), sentinel)
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+
+            with self.assertRaisesRegex(RuntimeError, "scope-error"):
+                with sigterm_scope():
+                    raise RuntimeError("scope-error")
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+
+            thread_errors = []
+            def worker():
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()), sigterm_scope():
+                        with ComponentFixture("threaded", lambda *args: "") as fixture:
+                            self.assertFalse(fixture._sigterm_installed)
+                            self.assertTrue(fixture.directory.exists())
+                except BaseException as error:
+                    thread_errors.append(error)
+            thread = threading.Thread(target=worker)
+            thread.start()
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+            self.assertEqual(thread_errors, [])
+            self.assertIs(signal.getsignal(signal.SIGTERM), sentinel)
+        finally:
+            signal.signal(signal.SIGTERM, original)
+
+    def _wait_for_path(self, path, process, timeout=10.0):
+        deadline = time.monotonic() + timeout
+        while not path.exists() and process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+
+    def _force_kill_pids(self, *pids):
+        for pid in pids:
+            if pid:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def test_real_sigterm_during_active_child_cleans_tree_container_and_private_dir(self):
+        binding_dir = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory(prefix="sigterm-component-test-") as work:
+            work_path = Path(work)
+            assembly = work_path / "Server.dll"
+            assembly.touch()
+            ready_file = work_path / "ready.json"
+            docker_log = work_path / "docker-calls.json"
+            secret_value = "top-secret-component-credential-value"
+            child_script = (
+                "import json, os, pathlib, subprocess, sys, time\n"
+                "ready = pathlib.Path(sys.argv[1])\n"
+                "fixture_dir = sys.argv[2]\n"
+                "secret_file = sys.argv[3]\n"
+                "owner_token = sys.argv[4]\n"
+                "descendant = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+                "tmp = ready.with_suffix('.tmp')\n"
+                "tmp.write_text(json.dumps(dict(fixtureDir=fixture_dir, secretFile=secret_file, ownerToken=owner_token, childPid=os.getpid(), descendantPid=descendant.pid)))\n"
+                "os.replace(tmp, ready)\n"
+                "time.sleep(60)\n"
+            )
+            harness_script = (
+                "import json, pathlib, subprocess, sys\n"
+                "from unittest.mock import patch\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "import component_fixture, verify_component\n"
+                "assembly, ready_file, docker_log, secret_value, child_script = sys.argv[2:7]\n"
+                "calls = []\n"
+                "def fake_runner(*args):\n"
+                "    calls.append(list(args))\n"
+                "    pathlib.Path(docker_log).write_text(json.dumps(calls))\n"
+                "    if args[:2] == ('docker', 'ps') and len([c for c in calls if c[:2] == ['docker', 'ps']]) == 1:\n"
+                "        return 'owned-container-id-123456'\n"
+                "    return ''\n"
+                "original_popen = subprocess.Popen\n"
+                "def fake_run(sdk_assembly=None, apphost_assembly=None, complete_assembly=None, child_timeout=600, evidence_file=None):\n"
+                "    with component_fixture.ComponentFixture('sigterm-owned', fake_runner) as fixture:\n"
+                "        fixture.secrets.append(secret_value)\n"
+                "        secret_path = fixture.directory / 'private.key'\n"
+                "        secret_path.write_text(secret_value)\n"
+                "        def launch(args, **kwargs):\n"
+                "            return original_popen([sys.executable, '-B', '-c', child_script, ready_file, str(fixture.directory), str(secret_path), fixture.owner_token], **kwargs)\n"
+                "        with patch('component_fixture.subprocess.Popen', side_effect=launch):\n"
+                "            fixture.run_tests(sdk_assembly, timeout=60)\n"
+                "with patch.object(verify_component, 'run', side_effect=fake_run):\n"
+                "    verify_component.main(['--sdk-assembly', assembly])\n"
+            )
+            verifier = subprocess.Popen(
+                [sys.executable, "-B", "-c", harness_script, str(binding_dir), str(assembly), str(ready_file), str(docker_log), secret_value, child_script],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            child_pid = None
+            descendant_pid = None
+            try:
+                self._wait_for_path(ready_file, verifier)
+                self.assertTrue(ready_file.exists(), "Verifier child never reached ready state before SIGTERM.")
+                state = json.loads(ready_file.read_text())
+                child_pid = state["childPid"]
+                descendant_pid = state["descendantPid"]
+                fixture_dir = Path(state["fixtureDir"])
+                self.assertTrue(fixture_dir.exists())
+                self.assertTrue(Path(state["secretFile"]).exists())
+                self.assertTrue(Path("/proc", str(child_pid)).exists())
+                self.assertTrue(Path("/proc", str(descendant_pid)).exists())
+
+                os.kill(verifier.pid, signal.SIGTERM)
+                stdout, stderr = verifier.communicate(timeout=15)
+
+                self.assertEqual(verifier.returncode, 128 + int(signal.SIGTERM), f"stdout={stdout!r} stderr={stderr!r}")
+                self.assertFalse(Path("/proc", str(child_pid)).exists())
+                self.assertFalse(Path("/proc", str(descendant_pid)).exists())
+                self.assertFalse(fixture_dir.exists())
+                self.assertFalse(Path(state["secretFile"]).exists())
+                self.assertNotIn(secret_value, stdout + stderr)
+
+                calls = json.loads(docker_log.read_text())
+                self.assertEqual(len(calls), 3)
+                self.assertIn("label=hexalith.component.fixture=" + state["ownerToken"], calls[0])
+                self.assertEqual(calls[1], ["docker", "rm", "--force", "--volumes", "owned-container-id-123456"])
+                self.assertEqual(calls[2][:2], ["docker", "ps"])
+
+                records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+                cleanup = next(item for item in records if item.get("componentFixtureCleanup") is True)
+                self.assertEqual(cleanup["observedRemainingContainers"], 0)
+                self.assertEqual(cleanup["observedRemainingTemporaryPaths"], 0)
+                self.assertEqual(cleanup["failures"], [])
+                self.assertEqual(cleanup["terminatedBySignal"], int(signal.SIGTERM))
+                self.assertIn(f"terminated by signal {int(signal.SIGTERM)}", stdout)
+            finally:
+                if verifier.poll() is None:
+                    verifier.kill()
+                    verifier.wait(timeout=5)
+                self._force_kill_pids(child_pid, descendant_pid)
+
+    def test_real_sigterm_during_consumer_child_and_reentrant_signal_during_cleanup(self):
+        binding_dir = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory(prefix="sigterm-consumer-test-") as work:
+            work_path = Path(work)
+            ready_file = work_path / "ready.json"
+            cleaning_file = work_path / "cleaning.marker"
+            second_sent_file = work_path / "second-sent.marker"
+            docker_log = work_path / "docker-calls.json"
+            child_script = (
+                "import json, os, pathlib, subprocess, sys, time\n"
+                "ready, fixture_dir, owner_token = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]\n"
+                "descendant = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+                "tmp = ready.with_suffix('.tmp')\n"
+                "tmp.write_text(json.dumps(dict(fixtureDir=fixture_dir, ownerToken=owner_token, childPid=os.getpid(), descendantPid=descendant.pid)))\n"
+                "os.replace(tmp, ready)\n"
+                "time.sleep(60)\n"
+            )
+            harness_script = (
+                "import json, pathlib, sys, time\n"
+                "from unittest.mock import patch\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "import component_fixture, verify_component\n"
+                "ready_file, cleaning_file, second_sent_file, docker_log, child_script = sys.argv[2:7]\n"
+                "calls = []\n"
+                "def fake_runner(*args):\n"
+                "    calls.append(list(args))\n"
+                "    if args[:2] == ('docker', 'rm'):\n"
+                "        pathlib.Path(cleaning_file).write_text('cleaning')\n"
+                "        deadline = time.monotonic() + 2.0\n"
+                "        while not pathlib.Path(second_sent_file).exists() and time.monotonic() < deadline:\n"
+                "            time.sleep(0.02)\n"
+                "        time.sleep(0.05)\n"
+                "    pathlib.Path(docker_log).write_text(json.dumps(calls))\n"
+                "    if args[:2] == ('docker', 'ps') and len([c for c in calls if c[:2] == ['docker', 'ps']]) == 1:\n"
+                "        return 'consumer-container-id-999'\n"
+                "    return ''\n"
+                "def fake_run(*_args):\n"
+                "    with component_fixture.ComponentFixture('sigterm-consumer', fake_runner) as fixture:\n"
+                "        (fixture.directory / 'consumer-manifest.json').write_text('{}')\n"
+                "        fixture.run_child([sys.executable, '-B', '-c', child_script, ready_file, str(fixture.directory), fixture.owner_token], timeout=60)\n"
+                "with patch.object(verify_component, 'run', side_effect=fake_run):\n"
+                "    verify_component.main([])\n"
+            )
+            verifier = subprocess.Popen(
+                [sys.executable, "-B", "-c", harness_script, str(binding_dir), str(ready_file), str(cleaning_file), str(second_sent_file), str(docker_log), child_script],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            child_pid = None
+            descendant_pid = None
+            try:
+                self._wait_for_path(ready_file, verifier)
+                self.assertTrue(ready_file.exists(), "Consumer child never reached ready state.")
+                state = json.loads(ready_file.read_text())
+                child_pid = state["childPid"]
+                descendant_pid = state["descendantPid"]
+                fixture_dir = Path(state["fixtureDir"])
+
+                os.kill(verifier.pid, signal.SIGTERM)
+                self._wait_for_path(cleaning_file, verifier)
+                self.assertTrue(cleaning_file.exists(), "Container cleanup never started after first SIGTERM.")
+                # Send a second SIGTERM while docker rm is in progress; cleanup must complete uninterrupted.
+                os.kill(verifier.pid, signal.SIGTERM)
+                second_sent_file.write_text("sent")
+
+                stdout, stderr = verifier.communicate(timeout=15)
+                self.assertEqual(verifier.returncode, 128 + int(signal.SIGTERM), f"stdout={stdout!r} stderr={stderr!r}")
+                self.assertFalse(Path("/proc", str(child_pid)).exists())
+                self.assertFalse(Path("/proc", str(descendant_pid)).exists())
+                self.assertFalse(fixture_dir.exists())
+
+                calls = json.loads(docker_log.read_text())
+                self.assertEqual(len(calls), 3)
+                self.assertEqual(calls[1], ["docker", "rm", "--force", "--volumes", "consumer-container-id-999"])
+                records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+                cleanup = next(item for item in records if item.get("componentFixtureCleanup") is True)
+                self.assertEqual(cleanup["observedRemainingContainers"], 0)
+                self.assertEqual(cleanup["observedRemainingTemporaryPaths"], 0)
+                self.assertEqual(cleanup["failures"], [])
+                self.assertEqual(cleanup["terminatedBySignal"], int(signal.SIGTERM))
+            finally:
+                if verifier.poll() is None:
+                    verifier.kill()
+                    verifier.wait(timeout=5)
+                self._force_kill_pids(child_pid, descendant_pid)
+
+    def test_real_sigterm_during_normal_exit_completes_cleanup_and_exits_nonzero(self):
+        binding_dir = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory(prefix="sigterm-exit-test-") as work:
+            work_path = Path(work)
+            cleaning_file = work_path / "cleaning.marker"
+            signal_sent_file = work_path / "sent.marker"
+            state_file = work_path / "state.json"
+            harness_script = (
+                "import json, pathlib, sys, time\n"
+                "from unittest.mock import patch\n"
+                "sys.path.insert(0, sys.argv[1])\n"
+                "import component_fixture, verify_component\n"
+                "cleaning_file, signal_sent_file, state_file = sys.argv[2:5]\n"
+                "calls = []\n"
+                "def fake_runner(*args):\n"
+                "    calls.append(list(args))\n"
+                "    if args[:2] == ('docker', 'rm'):\n"
+                "        pathlib.Path(cleaning_file).write_text('cleaning')\n"
+                "        deadline = time.monotonic() + 2.0\n"
+                "        while not pathlib.Path(signal_sent_file).exists() and time.monotonic() < deadline:\n"
+                "            time.sleep(0.02)\n"
+                "        time.sleep(0.05)\n"
+                "    if args[:2] == ('docker', 'ps') and len([c for c in calls if c[:2] == ['docker', 'ps']]) == 1:\n"
+                "        return 'normal-exit-container-id'\n"
+                "    return ''\n"
+                "def fake_run(*_args):\n"
+                "    with component_fixture.ComponentFixture('sigterm-exit', fake_runner) as fixture:\n"
+                "        pathlib.Path(state_file).write_text(json.dumps(dict(fixtureDir=str(fixture.directory))))\n"
+                "with patch.object(verify_component, 'run', side_effect=fake_run):\n"
+                "    verify_component.main([])\n"
+            )
+            verifier = subprocess.Popen(
+                [sys.executable, "-B", "-c", harness_script, str(binding_dir), str(cleaning_file), str(signal_sent_file), str(state_file)],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            try:
+                self._wait_for_path(cleaning_file, verifier)
+                self.assertTrue(cleaning_file.exists(), "Fixture never entered cleanup.")
+                os.kill(verifier.pid, signal.SIGTERM)
+                signal_sent_file.write_text("sent")
+                stdout, stderr = verifier.communicate(timeout=15)
+                self.assertEqual(verifier.returncode, 128 + int(signal.SIGTERM), f"stdout={stdout!r} stderr={stderr!r}")
+                fixture_dir = Path(json.loads(state_file.read_text())["fixtureDir"])
+                self.assertFalse(fixture_dir.exists())
+                records = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+                cleanup = next(item for item in records if item.get("componentFixtureCleanup") is True)
+                self.assertEqual(cleanup["observedRemainingContainers"], 0)
+                self.assertEqual(cleanup["observedRemainingTemporaryPaths"], 0)
+                self.assertEqual(cleanup["failures"], [])
+                self.assertEqual(cleanup["terminatedBySignal"], int(signal.SIGTERM))
+            finally:
+                if verifier.poll() is None:
+                    verifier.kill()
+                    verifier.wait(timeout=5)
 
 
 if __name__ == '__main__':

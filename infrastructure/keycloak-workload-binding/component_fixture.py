@@ -1,15 +1,62 @@
 """Bounded disposable component lifetime and prebuilt xUnit execution."""
+import contextlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import secrets
+import signal
 import subprocess
+import sys
 import tempfile
+import threading
 import xml.etree.ElementTree as ET
 
 import run_owned as owned_processes
+
+
+class TerminationRequested(BaseException):
+    """Scoped SIGTERM cancellation that unwinds fixture and child cleanup."""
+
+    def __init__(self, signum=signal.SIGTERM):
+        super().__init__(f"Component verification terminated by signal {int(signum)}.")
+        self.signum = signum
+        self.code = 128 + int(signum)
+
+
+class _TerminationScope:
+    def __init__(self):
+        self.terminating = False
+
+    def suppress(self):
+        self.terminating = True
+
+
+@contextlib.contextmanager
+def sigterm_scope():
+    """Install a scoped SIGTERM handler on the main thread and always restore it."""
+    state = _TerminationScope()
+    if not hasattr(signal, "SIGTERM") or threading.current_thread() is not threading.main_thread():
+        yield state
+        return
+
+    def handle(signum, _frame):
+        if state.terminating:
+            return
+        state.terminating = True
+        raise TerminationRequested(signum)
+
+    try:
+        previous = signal.signal(signal.SIGTERM, handle)
+    except ValueError:
+        yield state
+        return
+    try:
+        yield state
+    finally:
+        state.terminating = True
+        signal.signal(signal.SIGTERM, previous)
 
 
 class ChildFailure(RuntimeError):
@@ -23,7 +70,7 @@ class ChildFailure(RuntimeError):
 def command(*args):
     """Do not disclose command arguments or protected command output."""
     try:
-        return subprocess.check_output(args, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=45).strip()
+        return subprocess.check_output(args, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=45, start_new_session=True).strip()
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         raise RuntimeError("Component command failed or exceeded its deadline; protected arguments and output withheld.") from None
 
@@ -76,37 +123,160 @@ class ComponentFixture:
         self.owner_token = secrets.token_hex(16)
         self.runner = runner
         self.directory = None
+        self.old_umask = None
         self.secrets = []
+        self._previous_sigterm = None
+        self._sigterm_installed = False
+        self._terminating = False
+        self._defer_termination = False
+        self._pending_signum = None
+
+    def _install_sigterm_handler(self):
+        if not hasattr(signal, "SIGTERM") or threading.current_thread() is not threading.main_thread():
+            return
+        try:
+            self._previous_sigterm = signal.signal(signal.SIGTERM, self._handle_sigterm)
+            self._sigterm_installed = True
+        except ValueError:
+            self._previous_sigterm = None
+            self._sigterm_installed = False
+
+    def _restore_sigterm_handler(self):
+        if self._sigterm_installed:
+            signal.signal(signal.SIGTERM, self._previous_sigterm)
+            self._sigterm_installed = False
+            self._previous_sigterm = None
+
+    def _handle_sigterm(self, signum, _frame):
+        if self._terminating:
+            return
+        if self._defer_termination:
+            self._pending_signum = signum
+            return
+        self._terminating = True
+        raise TerminationRequested(signum)
+
+    def check_terminated(self):
+        if self._pending_signum is not None:
+            signum = self._pending_signum
+            self._pending_signum = None
+            self._terminating = True
+            raise TerminationRequested(signum)
 
     def __enter__(self):
-        self.directory = Path(tempfile.mkdtemp(prefix=self.name + "-"))
-        self.old_umask = os.umask(0o077)
+        self._terminating = False
+        self._defer_termination = False
+        self._pending_signum = None
+        self._sigterm_installed = False
+        self._previous_sigterm = None
+        self.directory = None
+        self.old_umask = None
+        previous_mask = None
+        if hasattr(signal, "pthread_sigmask") and hasattr(signal, "SIGTERM") and threading.current_thread() is threading.main_thread():
+            previous_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        try:
+            self._install_sigterm_handler()
+            self.directory = Path(tempfile.mkdtemp(prefix=self.name + "-"))
+            self.old_umask = os.umask(0o077)
+        except BaseException:
+            try:
+                if self.directory is not None and self.directory.exists():
+                    shutil.rmtree(self.directory, ignore_errors=True)
+            finally:
+                if self.old_umask is not None:
+                    os.umask(self.old_umask)
+                self._restore_sigterm_handler()
+                if previous_mask is not None:
+                    signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+            raise
+        try:
+            if previous_mask is not None:
+                signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
         return self
 
     def __exit__(self, exc_type, exc, traceback):
+        previous_defer = self._defer_termination
+        if exc_type is not None and issubclass(exc_type, TerminationRequested):
+            self._terminating = True
+        else:
+            self._defer_termination = True
         failures = []
         remaining = None
         try:
-            remaining = self.runner("docker", "ps", "--all", "--no-trunc", "--filter", "name=^/" + self.name + "$", "--filter", "label=hexalith.component.fixture=" + self.owner_token, "--format", "{{.ID}}")
-            if remaining:
-                self.runner("docker", "rm", "--force", "--volumes", remaining)
-            remaining = self.runner("docker", "ps", "--all", "--no-trunc", "--filter", "name=^/" + self.name + "$", "--filter", "label=hexalith.component.fixture=" + self.owner_token, "--format", "{{.ID}}")
-            if remaining:
-                failures.append("owned-container-cleanup-incomplete")
-        except (OSError, RuntimeError):
-            failures.append("owned-container-cleanup-unverified")
-        try:
-            shutil.rmtree(self.directory)
-            if self.directory.exists():
+            try:
+                remaining = self.runner("docker", "ps", "--all", "--no-trunc", "--filter", "name=^/" + self.name + "$", "--filter", "label=hexalith.component.fixture=" + self.owner_token, "--format", "{{.ID}}")
+                if remaining:
+                    self.runner("docker", "rm", "--force", "--volumes", remaining)
+                remaining = self.runner("docker", "ps", "--all", "--no-trunc", "--filter", "name=^/" + self.name + "$", "--filter", "label=hexalith.component.fixture=" + self.owner_token, "--format", "{{.ID}}")
+                if remaining:
+                    failures.append("owned-container-cleanup-incomplete")
+            except (OSError, RuntimeError):
+                failures.append("owned-container-cleanup-unverified")
+            try:
+                shutil.rmtree(self.directory)
+                if self.directory.exists():
+                    failures.append("owned-private-material-cleanup-incomplete")
+            except OSError:
                 failures.append("owned-private-material-cleanup-incomplete")
-        except OSError:
-            failures.append("owned-private-material-cleanup-incomplete")
+            finally:
+                if self.old_umask is not None:
+                    os.umask(self.old_umask)
+            terminated_signal = None
+            if exc_type is not None and issubclass(exc_type, TerminationRequested):
+                terminated_signal = getattr(exc, "signum", signal.SIGTERM)
+            elif self._pending_signum is not None:
+                terminated_signal = self._pending_signum
+            observation = dict(componentFixtureCleanup=True, observedRemainingContainers=0 if remaining == "" else None,
+                               observedRemainingTemporaryPaths=int(self.directory.exists()), failures=failures)
+            if terminated_signal is not None:
+                observation["terminatedBySignal"] = int(terminated_signal)
+            self.emit(observation)
+            if failures:
+                raise RuntimeError("; ".join(failures)) from None
+            if exc_type is None and self._pending_signum is not None:
+                signum = self._pending_signum
+                self._pending_signum = None
+                self._terminating = True
+                raise TerminationRequested(signum)
         finally:
-            os.umask(self.old_umask)
-        self.emit(dict(componentFixtureCleanup=True, observedRemainingContainers=0 if remaining == "" else None,
-                       observedRemainingTemporaryPaths=int(self.directory.exists()), failures=failures))
-        if failures:
-            raise RuntimeError("; ".join(failures)) from None
+            self._defer_termination = previous_defer
+            self._restore_sigterm_handler()
+
+    def run_child(self, args, environment=None, timeout=600):
+        """Launch one owned child session, reap its entire tree on exit, timeout or SIGTERM."""
+        owned_processes.enable_subreaper()
+        existing_children = owned_processes.existing_process_tree()
+        timed_out = False
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace", dir=self.directory) as output:
+            previous_defer = self._defer_termination
+            self._defer_termination = True
+            try:
+                child = subprocess.Popen(args, env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            finally:
+                self._defer_termination = previous_defer
+            try:
+                self.check_terminated()
+                child.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+            finally:
+                # Reuse the owned launcher's subreaper and PID-identity checks so
+                # descendants that escape their group are also observed and reaped.
+                # Defer outer SIGTERM until child-tree cleanup finishes so descendants are never orphaned.
+                cleanup_defer = self._defer_termination
+                self._defer_termination = True
+                try:
+                    owned_processes.stop_child(child, existing_children)
+                    child.wait()
+                finally:
+                    self._defer_termination = cleanup_defer
+            self.check_terminated()
+            output.seek(0)
+            captured = output.read()
+        return child.returncode, captured, timed_out
 
     def run_tests(self, assembly, complete=False, timeout=600, evidence_file=None):
         """Launch once, await the whole process group and validate native/semantic results."""
@@ -116,28 +286,13 @@ class ComponentFixture:
         if not complete:
             args += ["-class", "Hexalith.Folders.Server.Tests.EnrolledWorkloadSourceBoundaryTests"]
         environment = dict(os.environ, HEXALITH_WORKLOAD_COMPONENT_FILE=str(self.directory / "sdk-component.json"))
-        owned_processes.enable_subreaper()
-        existing_children = owned_processes.existing_process_tree()
-        with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace", dir=self.directory) as output:
-            child = subprocess.Popen(args, env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
-            timed_out = False
-            try:
-                child.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                timed_out = True
-            finally:
-                # Reuse the owned launcher's subreaper and PID-identity checks so
-                # descendants that escape their group are also observed and reaped.
-                owned_processes.stop_child(child, existing_children)
-                child.wait()
-            output.seek(0)
-            captured = output.read()
-        print(sanitize(captured, self.secrets), end="")
+        returncode, captured, timed_out = self.run_child(args, environment=environment, timeout=timeout)
+        print(sanitize(captured, self.secrets), end="", flush=True)
         evidence_errors = self.record_evidence(captured, result_file, evidence_file)
         if timed_out:
             raise RuntimeError("Component test child deadline elapsed.")
-        if child.returncode != 0:
-            raise ChildFailure(child.returncode)
+        if returncode != 0:
+            raise ChildFailure(returncode)
         if evidence_errors:
             raise RuntimeError("Component child produced malformed or unretainable evidence.")
         return verify_execution(captured, result_file, assembly.stem, complete)
@@ -156,7 +311,7 @@ class ComponentFixture:
         encoded = json.dumps(clean(value))
         if len(encoded) > 16000:
             encoded = json.dumps(dict(componentDiagnosticTruncated=True, tail=encoded[-7000:]))
-        print(encoded)
+        print(encoded, flush=True)
 
     def record_evidence(self, captured, result_file, evidence_file):
         """Retain sanitized observations best-effort without masking child status."""
