@@ -232,3 +232,17 @@ evidence/staging-secrets/4-15-planning-inputs/** -text -whitespace
 # Preserve the authenticated EventStore declaration for the historical public fixture.
 tests/Hexalith.Platform.Composition.Tests/Fixtures/public-702-eventstore.json -text
 tests/Hexalith.Platform.Composition.Tests/PlatformQualificationPackageFixture.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Preserve exact working-tree bytes for Timesheets deployment hash-bound inputs and retained plan.
+eng/timesheets-deployment/hexalith.module-manifest.v2.json -text
+eng/timesheets-deployment/prepare.py -text
+eng/timesheets-deployment/plan.json -text
+eng/method_ticket_status.py -text
+.gitmodules -text
+src/Hexalith.Platform.Composition/PlatformDeclarationSet.cs -text
+src/Hexalith.Platform.Composition/PlatformServerBindings.cs -text
+_bmad-output/initiative-platform/spec-platform/spec-platform.md -text
+_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md -text
+_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/epic-publish-retained-releases-and-run-the-isolated-staging-environment.md -text
+_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/tickets.toml -text
+_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/*-plan.md -text

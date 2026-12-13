@@ -470,6 +470,84 @@ class PrepareTests(unittest.TestCase):
         self.assertTrue(commands)
         self.assertTrue(all(command[9] in allowed for command in commands))
 
+    @staticmethod
+    def _platform_hash_bound_paths():
+        paths = [p for p in prepare.platform_input_paths(PROJECT) if not p.startswith("references/")]
+        paths.append("eng/timesheets-deployment/plan.json")
+        history = sorted(
+            p.relative_to(PROJECT).as_posix()
+            for p in (PROJECT / "eng/timesheets-deployment/history").glob("*.json")
+        )
+        return tuple(dict.fromkeys((*paths, *history)))
+
+    def test_platform_hash_bound_files_are_marked_no_text_in_gitattributes(self):
+        paths = self._platform_hash_bound_paths()
+        self.assertIn("eng/timesheets-deployment/plan.json", paths)
+        self.assertTrue(any(p.startswith("eng/timesheets-deployment/history/") and p.endswith(".json") for p in paths))
+        for path in prepare.PLATFORM_FILES:
+            if not path.startswith("references/"):
+                self.assertIn(path, paths)
+        raw = subprocess.check_output(
+            ["git", "-c", "core.commitGraph=false", "-C", str(PROJECT), "check-attr", "-z", "text", "--", *paths]
+        )
+        fields = raw.decode("utf-8").split("\0")
+        self.assertEqual(fields[-1], "")
+        triples = [tuple(fields[i:i + 3]) for i in range(0, len(fields) - 1, 3)]
+        self.assertEqual([path for path, _, _ in triples], list(paths))
+        for path, attr, value in triples:
+            with self.subTest(path=path):
+                self.assertEqual(attr, "text")
+                self.assertEqual(value, "unset")
+        ws = subprocess.check_output(
+            ["git", "-c", "core.commitGraph=false", "-C", str(PROJECT), "check-attr", "whitespace", "--",
+             "src/Hexalith.Platform.Composition/PlatformDeclarationSet.cs"],
+            text=True,
+        )
+        self.assertIn("cr-at-eol", ws)
+
+    def test_autocrlf_checkout_preserves_hash_bound_file_bytes_and_plan_hashes(self):
+        paths = self._platform_hash_bound_paths()
+        origin = self.base / "autocrlf-origin"
+        checked_out = self.base / "autocrlf-checkout"
+        origin.mkdir()
+        shutil.copyfile(PROJECT / ".gitattributes", origin / ".gitattributes")
+        for relative in paths:
+            destination = origin / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(PROJECT / relative, destination)
+        control = "eng/timesheets-deployment/autocrlf-control.txt"
+        (origin / control).write_bytes(b"line-one\nline-two\n")
+        init(origin)
+        git(origin, "config", "core.autocrlf", "false")
+        git(origin, "add", ".")
+        git(origin, "update-index", "--add", "--cacheinfo",
+            f"160000,{prepare.revision(self.source)},{prepare.PIN}")
+        git(origin, "commit", "--quiet", "-m", "fixture")
+        git(self.base, "clone", "-c", "core.autocrlf=true", "--quiet", str(origin), str(checked_out))
+        self.assertEqual((checked_out / control).read_bytes(), b"line-one\r\nline-two\r\n")
+        for relative in paths:
+            with self.subTest(path=relative):
+                expected = (PROJECT / relative).read_bytes()
+                observed = (checked_out / relative).read_bytes()
+                self.assertEqual(prepare.sha256(observed), prepare.sha256(expected))
+                self.assertEqual(observed, expected)
+        status = subprocess.check_output(
+            ["git", "-c", "core.commitGraph=false", "-C", str(checked_out),
+             "status", "--porcelain=v1", "--ignore-submodules=all"]
+        )
+        self.assertEqual(status, b"")
+        for relative in prepare.PLATFORM_FILES:
+            if relative.startswith("references/"):
+                destination = checked_out / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.platform / relative, destination)
+        shutil.copytree(self.source, checked_out / prepare.PIN, dirs_exist_ok=True)
+        expected_plan = prepare.build_plan(self.platform, self.source)
+        autocrlf_plan = prepare.build_plan(checked_out, self.source)
+        self.assertEqual(autocrlf_plan["platform"]["inputsSha256"], expected_plan["platform"]["inputsSha256"])
+        self.assertEqual(autocrlf_plan["declaration"]["sha256"], expected_plan["declaration"]["sha256"])
+        self.assertEqual(autocrlf_plan["generator"]["sha256"], expected_plan["generator"]["sha256"])
+
 
 if __name__ == "__main__":
     unittest.main()
