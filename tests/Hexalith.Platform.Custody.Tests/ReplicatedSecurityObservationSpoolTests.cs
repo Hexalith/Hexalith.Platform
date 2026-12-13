@@ -1038,6 +1038,32 @@ public sealed class ReplicatedSecurityObservationSpoolTests
         f.Recorder.ReceivedCalls().ShouldBeEmpty(); f.Persisted.ShouldBe(persisted); f.PendingBytes.ShouldBeNull(); f.PhysicalAppends.ShouldBe(0);
         (await f.Spool.IsReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
     }
+    /// <summary>An identity holding invalid UTF-16 (an unpaired surrogate) is refused with the constant argument error, never the strict encoder's exception, and intake persists nothing.</summary>
+    [Theory]
+    [InlineData("observation", "high")][InlineData("observation", "low")][InlineData("observation", "reversed")]
+    [InlineData("tenant", "high")][InlineData("tenant", "low")][InlineData("tenant", "reversed")]
+    [InlineData("key-version", "high")][InlineData("key-version", "low")][InlineData("key-version", "reversed")]
+    [InlineData("receipt-key", "high")][InlineData("receipt-key", "low")][InlineData("receipt-key", "reversed")]
+    public async Task UnpairedSurrogateIdentityIsRejectedAsArgumentError(string field, string kind)
+    {
+        string surrogate = kind switch { "high" => "\uD800", "low" => "\uDC00", _ => "\uDC00\uD800" };
+        string value = "identity-" + surrogate + "-suffix";
+        var intent = SecuritySpoolFixture.Intent();
+        intent = field switch
+        {
+            "observation" => intent with { ObservationId = value },
+            "tenant" => intent with { RoutingTenantId = value },
+            "key-version" => intent with { DigestKeyVersion = value },
+            _ => intent with { RetainedServerReceiptKey = value },
+        };
+        var error = Should.Throw<ArgumentException>(() => ReplicatedSecurityObservationSpool.IntentDigest(intent));
+        error.GetType().ShouldBe(typeof(ArgumentException));
+        error.Message.ShouldBe("Malformed private spool identity.");
+        var f = new SecuritySpoolFixture(); f.Authority.ClearReceivedCalls(); f.Client.ClearReceivedCalls();
+        (await f.Spool.ObserveAsync(intent, TestContext.Current.CancellationToken)).ShouldBeNull();
+        f.Authority.ReceivedCalls().ShouldBeEmpty(); f.Client.ReceivedCalls().ShouldBeEmpty();
+        f.Persisted.ShouldBeNull(); f.PendingBytes.ShouldBeNull(); f.Anchor.ShouldBe(0);
+    }
     private static SecuritySpoolSnapshot PersistPending(SecuritySpoolFixture f, params (string Id, DateTimeOffset ObservedAt)[] records)
     {
         var state = new SecuritySpoolSnapshot(f.Target.InstallationEpoch, records.Length, records.Select((record, index) => new SecurityObservationRecord(

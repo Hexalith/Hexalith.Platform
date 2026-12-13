@@ -642,8 +642,15 @@ public sealed class ReplicatedSecurityObservationSpool(DaprClient client, TimePr
         try { _ = new AggregateIdentity(tenantId, "security-event-log", "routing-tenant"); return true; }
         catch (ArgumentException) { return false; }
     }
+    // Invalid UTF-16 (an unpaired surrogate) is refused with the same constant argument error as any other malformed identity;
+    // the strict encoder's EncoderFallbackException would otherwise escape with a message naming the offending code unit and index.
     private static void Text(string value)
-    { if (string.IsNullOrWhiteSpace(value) || value.Length > 2048 || new System.Text.UTF8Encoding(false, true).GetByteCount(value) > 2048) { throw new ArgumentException("Malformed private spool identity."); } }
+    {
+        bool valid;
+        try { valid = !string.IsNullOrWhiteSpace(value) && value.Length <= 2048 && StrictUtf8.GetByteCount(value) <= 2048; }
+        catch (System.Text.EncoderFallbackException) { valid = false; }
+        if (!valid) { throw new ArgumentException("Malformed private spool identity."); }
+    }
     /// <summary>Hashes the captured content-free/keyed state for exact independent restore-anchor binding.</summary>
     internal static string StateDigest(SecuritySpoolSnapshot state) => Digest(state);
     private static string Digest<T>(T value) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)));

@@ -529,6 +529,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Reject an unpaired surrogate in a security-spool identity as a normal argument error.
   evidence: EH05. Text calls UTF8Encoding.GetByteCount without catching EncoderFallbackException, so IntentDigest throws. Spool work.
+  status: done 2026-12-12
+  resolution: ReplicatedSecurityObservationSpool.Text now measures with the shared strict UTF-8 encoder inside a try and maps EncoderFallbackException to the constant ArgumentException("Malformed private spool identity."), so an unpaired surrogate in any identity makes IntentDigest throw the plain argument error (never naming the code unit or index) and makes ObserveAsync return null with no authority or state-store call; covered by new ReplicatedSecurityObservationSpoolTests.UnpairedSurrogateIdentityIsRejectedAsArgumentError (4 fields x 3 surrogate shapes, fails on the old source) with Hexalith.Platform.Custody.Tests passing 873/873 and Hexalith.Platform.Protection.Tests passing.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-plat-actor-history-1-t1-immutable-custody-contracts.md`
   summary: Refuse a private-owner credential when the signing profile is missing or expired.
