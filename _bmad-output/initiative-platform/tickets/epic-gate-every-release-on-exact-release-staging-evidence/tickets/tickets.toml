@@ -130,3 +130,15 @@ after = []
 hitl = false
 risk = "low"
 v6_key = "5-11-evaluate-staging-evidence-for-promotion"
+
+[[entry]]
+id = 12
+type = "story"
+title = "Rehearse Conversations tenant-index rollback and verify reopening"
+description = "Platform keeps affected Conversations list traffic fenced through rollback and roll-forward, then reopens only scopes with verified recovery. A signed staging rehearsal receipt records what the fences prevented and what the recovery restored."
+verify = "Review the signed exact-build Dapr/Redis rehearsal receipt and verify the reopen decision against all five Conversations 16.4 recovery gates and the post-reopen probes."
+covers = ["R1", "R2", "R7", "R8"]
+after = [6]
+hitl = true
+risk = "high"
+refine = true
