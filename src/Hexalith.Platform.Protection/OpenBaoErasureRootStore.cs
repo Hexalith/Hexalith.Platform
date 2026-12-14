@@ -18,7 +18,6 @@ public sealed class OpenBaoErasureRootStore : IErasureRootStore, IDisposable
     private const int MaximumResponseBytes = 32 * 1024 * 1024;
     internal const int MaximumHeadBytes = 30 * 1024 * 1024;
     private static readonly ConcurrentDictionary<string, X509Certificate2> PinnedCertificates = new(StringComparer.Ordinal);
-    private static readonly AsyncLocal<X509Certificate2?> PendingPinnedCertificate = new();
     private readonly HttpClient _http;
     private readonly ErasureRootInstallation _installation;
     private readonly string _credentialEnvironmentVariable;
@@ -31,34 +30,58 @@ public sealed class OpenBaoErasureRootStore : IErasureRootStore, IDisposable
     /// <param name="credentialReference">Dedicated native environment reference, never its value.</param>
     /// <param name="operationTimeout">Bounded complete request and body deadline.</param>
     public OpenBaoErasureRootStore(Uri endpoint, ErasureRootInstallation installation, string credentialReference, TimeSpan? operationTimeout = null)
-        : this(CreateProductionClient(endpoint, installation, operationTimeout ?? TimeSpan.FromSeconds(30)), installation, credentialReference, ownsHttp: true)
+        : this(CreateProductionTransport(endpoint, installation, operationTimeout ?? TimeSpan.FromSeconds(30)), installation, credentialReference)
+    { }
+
+    private OpenBaoErasureRootStore((HttpClient Client, X509Certificate2 PinnedCa) transport, ErasureRootInstallation installation, string credentialReference)
+        : this(transport.Client, installation, credentialReference, ownsHttp: true, pinnedCa: transport.PinnedCa)
     { }
 
     private static HttpClient CreateClient(Uri endpoint, TimeSpan timeout)
     {
         if (endpoint is null || !endpoint.IsAbsoluteUri || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30))
         { throw new ArgumentException("Exact bounded native endpoint required."); }
-        return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { BaseAddress = endpoint, Timeout = timeout };
-    }
-
-    private static HttpClient CreateProductionClient(Uri endpoint, ErasureRootInstallation installation, TimeSpan timeout)
-    {
-        ArgumentNullException.ThrowIfNull(installation);
-        X509Certificate2 certificate = LoadPinnedCertificate(installation.TrustedCaCertificatePem);
+        var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false };
+        HttpClient? client = null;
         try
         {
-            if (endpoint is null || !endpoint.IsAbsoluteUri || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30))
-            { throw new ArgumentException("Exact bounded native endpoint required."); }
-            var handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false };
-            handler.ServerCertificateCustomValidationCallback = (_, presented, _, errors) => ValidatePinnedCa(presented, certificate, errors);
-            var client = new HttpClient(handler, true) { BaseAddress = endpoint, Timeout = timeout };
-            PendingPinnedCertificate.Value = certificate;
+            client = new HttpClient(handler, disposeHandler: true);
+            handler = null;
+            client.BaseAddress = endpoint;
+            client.Timeout = timeout;
             return client;
         }
         catch
         {
+            client?.Dispose();
+            handler?.Dispose();
+            throw;
+        }
+    }
+
+    private static (HttpClient Client, X509Certificate2 PinnedCa) CreateProductionTransport(Uri endpoint, ErasureRootInstallation installation, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(installation);
+        X509Certificate2 certificate = LoadPinnedCertificate(installation.TrustedCaCertificatePem);
+        HttpClientHandler? handler = null;
+        HttpClient? client = null;
+        try
+        {
+            if (endpoint is null || !endpoint.IsAbsoluteUri || timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(30))
+            { throw new ArgumentException("Exact bounded native endpoint required."); }
+            handler = new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false };
+            handler.ServerCertificateCustomValidationCallback = (_, presented, _, errors) => ValidatePinnedCa(presented, certificate, errors);
+            client = new HttpClient(handler, disposeHandler: true);
+            handler = null;
+            client.BaseAddress = endpoint;
+            client.Timeout = timeout;
+            return (client, certificate);
+        }
+        catch
+        {
+            client?.Dispose();
+            handler?.Dispose();
             certificate.Dispose();
-            PendingPinnedCertificate.Value = null;
             throw;
         }
     }
@@ -102,40 +125,38 @@ public sealed class OpenBaoErasureRootStore : IErasureRootStore, IDisposable
     internal OpenBaoErasureRootStore(HttpClient http, ErasureRootInstallation installation, string credentialReference,
         bool allowDisposableLoopback = false, bool ownsHttp = false, X509Certificate2? pinnedCa = null)
     {
-        pinnedCa ??= PendingPinnedCertificate.Value;
-        PendingPinnedCertificate.Value = null;
         try
-    {
-        ArgumentNullException.ThrowIfNull(http);
-        ArgumentNullException.ThrowIfNull(installation);
-        if (!Regex.IsMatch(installation.StoreId ?? "", "\\A[A-Za-z0-9][A-Za-z0-9._-]{0,255}\\z", RegexOptions.CultureInvariant)
-            || !Regex.IsMatch(installation.EnrollmentId ?? "", "\\A[A-Za-z0-9][A-Za-z0-9._-]{0,255}\\z", RegexOptions.CultureInvariant))
-        { throw new ArgumentException("Canonical bounded store and enrollment identities required."); }
-        if (http.BaseAddress is not { } address || !string.IsNullOrEmpty(address.UserInfo)
-            || !string.IsNullOrEmpty(address.Query) || !string.IsNullOrEmpty(address.Fragment)
-            || address.AbsolutePath != "/" || address.Scheme != "https" && !(allowDisposableLoopback && address.Scheme == "http" && address.IsLoopback)
-            || http.Timeout <= TimeSpan.Zero || http.Timeout > TimeSpan.FromSeconds(30)
-            || !Regex.IsMatch(credentialReference, "^env:[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant)
-            || installation.DurabilityPolicy != ErasureRootDurabilityPolicy.None || installation.NativeKeys.Count == 0)
         {
-            throw new ArgumentException("Complete dedicated ERC transport enrollment required.");
-        }
-        Segment(installation.HeadMount);
-        Segment(installation.TransitMount);
-        foreach (var entry in installation.NativeKeys)
-        {
-            ErasureRootTenantIdentity.Validate(entry.Key);
-            Segment(entry.Value);
-        }
-        if (installation.NativeKeys.Values.Distinct(StringComparer.Ordinal).Count() != installation.NativeKeys.Count)
-        {
-            throw new ArgumentException("Each tenant requires a distinct native epoch key.");
-        }
-        _http = http;
-        _installation = installation;
-        _credentialEnvironmentVariable = credentialReference[4..];
-        _ownsHttp = ownsHttp;
-        _pinnedCa = pinnedCa;
+            ArgumentNullException.ThrowIfNull(http);
+            ArgumentNullException.ThrowIfNull(installation);
+            if (!Regex.IsMatch(installation.StoreId ?? "", "\\A[A-Za-z0-9][A-Za-z0-9._-]{0,255}\\z", RegexOptions.CultureInvariant)
+                || !Regex.IsMatch(installation.EnrollmentId ?? "", "\\A[A-Za-z0-9][A-Za-z0-9._-]{0,255}\\z", RegexOptions.CultureInvariant))
+            { throw new ArgumentException("Canonical bounded store and enrollment identities required."); }
+            if (http.BaseAddress is not { } address || !string.IsNullOrEmpty(address.UserInfo)
+                || !string.IsNullOrEmpty(address.Query) || !string.IsNullOrEmpty(address.Fragment)
+                || address.AbsolutePath != "/" || address.Scheme != "https" && !(allowDisposableLoopback && address.Scheme == "http" && address.IsLoopback)
+                || http.Timeout <= TimeSpan.Zero || http.Timeout > TimeSpan.FromSeconds(30)
+                || !Regex.IsMatch(credentialReference, "^env:[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant)
+                || installation.DurabilityPolicy != ErasureRootDurabilityPolicy.None || installation.NativeKeys.Count == 0)
+            {
+                throw new ArgumentException("Complete dedicated ERC transport enrollment required.");
+            }
+            Segment(installation.HeadMount);
+            Segment(installation.TransitMount);
+            foreach (var entry in installation.NativeKeys)
+            {
+                ErasureRootTenantIdentity.Validate(entry.Key);
+                Segment(entry.Value);
+            }
+            if (installation.NativeKeys.Values.Distinct(StringComparer.Ordinal).Count() != installation.NativeKeys.Count)
+            {
+                throw new ArgumentException("Each tenant requires a distinct native epoch key.");
+            }
+            _http = http;
+            _installation = installation;
+            _credentialEnvironmentVariable = credentialReference[4..];
+            _ownsHttp = ownsHttp;
+            _pinnedCa = pinnedCa;
         }
         catch { if (ownsHttp) { http?.Dispose(); } pinnedCa?.Dispose(); throw; }
     }

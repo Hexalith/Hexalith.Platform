@@ -2199,6 +2199,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Two OpenBao stores on one async flow may adopt each other's CA pin.
   evidence: Unverified, high if true. Settle by reading `ValidatePinnedCa` for an `AsyncLocal` handoff.
+  status: done 2026-12-14
+  resolution: Removed `PendingPinnedCertificate` (`AsyncLocal`) from `OpenBaoErasureRootStore` and replaced it with a direct `(HttpClient Client, X509Certificate2 PinnedCa)` tuple factory (`CreateProductionTransport`) chained into a private constructor with leak-free cleanup on failure; verified by 20 new tests in `tests/Hexalith.Platform.Protection.Tests/OpenBaoErasureRootStoreCaPinIsolationTests.cs` (`20/20`), `OpenBaoErasureRootStoreTests` (`26/26`), and the full Release `Protection.Tests` suite (`674` non-skipped tests passed, `8` pre-existing harness skips, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 
 ## Deferred from: code review of spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract (2026-10-30, follow-up resolution)
 
