@@ -55,9 +55,9 @@ internal sealed class AwsAuthorityStore(ComponentProfile profile, IAmazonDynamoD
             using var result = await s3.GetObjectAsync(new GetObjectRequest { BucketName = profile.Originals.Name,
                 ExpectedBucketOwner = profile.Originals.OwnerAccountId, Key = locator }, token).ConfigureAwait(false);
             if (result.ContentLength is <= 0 or > CustodyBindingContract.MaximumOriginalBytes) throw new AuthorityUnavailableException("Result bounds invalid.");
-            using var output = new MemoryStream(); await result.ResponseStream.CopyToAsync(output, token).ConfigureAwait(false);
-            if (output.Length != result.ContentLength) throw new AuthorityUnavailableException("Native result length mismatch.");
-            var version = new ObjectVersion(locator, result.VersionId, CustodyJson.Hash(output.ToArray()), (int)output.Length, profile.RetainUntil);
+            byte[] bytes = await ReadBoundedResponseAsync(result.ResponseStream, result.ContentLength, "Native result length mismatch.", token).ConfigureAwait(false);
+            if (bytes.Length != result.ContentLength) throw new AuthorityUnavailableException("Native result length mismatch.");
+            var version = new ObjectVersion(locator, result.VersionId, CustodyJson.Hash(bytes), bytes.Length, profile.RetainUntil);
             _ = await ReadObjectAsync(profile.Originals, version, token).ConfigureAwait(false);
             return version;
         }
@@ -94,16 +94,27 @@ internal sealed class AwsAuthorityStore(ComponentProfile profile, IAmazonDynamoD
             || version.Bytes >= 0 && result.ContentLength != version.Bytes || result.ObjectLockMode != ObjectLockMode.Compliance
             || result.ObjectLockRetainUntilDate < version.RetainUntil.UtcDateTime || result.ObjectLockRetainUntilDate <= clock.GetUtcNow().UtcDateTime)
             throw new AuthorityUnavailableException("Immutable version/retention verification failed.");
-        using var output = new MemoryStream();
-        var buffer = new byte[64 * 1024]; int read;
-        while ((read = await result.ResponseStream.ReadAsync(buffer, token).ConfigureAwait(false)) != 0)
-        {
-            if (output.Length + read > CustodyBindingContract.MaximumOriginalBytes) throw new AuthorityUnavailableException("Archive too large.");
-            output.Write(buffer, 0, read);
-        }
-        byte[] bytes = output.ToArray();
+        byte[] bytes = await ReadBoundedResponseAsync(result.ResponseStream, result.ContentLength, "Archive too large.", token).ConfigureAwait(false);
+        if (bytes.Length != result.ContentLength) throw new AuthorityUnavailableException("Archive length mismatch.");
         if (CustodyJson.Hash(bytes) != version.Sha256) throw new AuthorityUnavailableException("Immutable hash mismatch.");
         return bytes;
+    }
+    private static async Task<byte[]> ReadBoundedResponseAsync(Stream? stream, long maximumBytes, string overrunMessage, CancellationToken token)
+    {
+        if (stream is null || maximumBytes is <= 0 or > CustodyBindingContract.MaximumOriginalBytes)
+            throw new AuthorityUnavailableException(overrunMessage);
+        using var output = new MemoryStream();
+        var buffer = new byte[64 * 1024];
+        while (true)
+        {
+            int toRead = (int)Math.Min(buffer.Length, maximumBytes - output.Length + 1);
+            int read = await stream.ReadAsync(buffer.AsMemory(0, toRead), token).ConfigureAwait(false);
+            if (read == 0)
+                return output.ToArray();
+            if (read < 0 || read > toRead || output.Length + read > maximumBytes)
+                throw new AuthorityUnavailableException(overrunMessage);
+            output.Write(buffer, 0, read);
+        }
     }
     public async Task<CurrentState> CommitAsync(CurrentState expected, Checkpoint next, CancellationToken token)
     {

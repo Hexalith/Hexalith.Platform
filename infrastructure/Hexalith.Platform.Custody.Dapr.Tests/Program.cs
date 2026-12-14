@@ -39,6 +39,7 @@ var tests = new (string, Func<Task>)[] {
     ("real-native-local-capacity-fencing-pressure-and-exact-retry", NativePhysicalCapacityTests.Run),
     ("actual-keyexchange-native-reserved-wrap-and-pre-effect-identity-recovery", NativeReservedWrapTests.Run),
     ("real-native-store-identity-immutable-cas-and-loss", NativeStoreTests.Run),
+    ("aws-store-bounded-intent-result-stream", NativeStoreTests.BoundedIntentResultStream),
     ("serving-startup-and-disjoint-profile-lanes", ReviewRegressionTests.StartupAndProfiles),
     ("canonical-delivery-tuples-and-retained-use-denial", ReviewRegressionTests.DeliveryTuples),
     ("signed-pre-cycle-hold-reservation-denial", ReviewRegressionTests.SignedHoldReservations),

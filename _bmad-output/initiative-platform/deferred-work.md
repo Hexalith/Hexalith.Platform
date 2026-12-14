@@ -1748,6 +1748,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Verify whether native-result response streams can exceed advertised object length.
   evidence: R3-B10: unverified, medium if true. Independent AwsAuthorityStore.FindIntentResultAsync copies its response stream before comparing ContentLength. Establish whether the supported AWS transport permits oversized stream reads, then use bounded streaming if needed.
+  status: done 2026-12-14
+  resolution: Extracted shared `AwsAuthorityStore.ReadBoundedResponseAsync` (64 KiB chunked reads capped to `Math.Min(buffer.Length, maximumBytes - output.Length + 1)`, failing closed with `AuthorityUnavailableException` as soon as bytes exceed `maximumBytes` without buffering excess) and wired both `FindIntentResultAsync` and `ReadObjectAsync` to bound reads to `result.ContentLength` (`<= CustodyBindingContract.MaximumOriginalBytes`), closing the HTTP/2 and HTTP/1.1 chunked+Content-Length overrun vector; verified with `aws-store-bounded-intent-result-stream` in `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/NativeStoreTests.cs` (covering 1 GiB overrun, 1-byte overrun, `MaximumOriginalBytes` overrun, truncation, invalid `ContentLength`, null stream, 404, and `ReadImmutableAsync` overrun), Release build (0 warnings), and full standalone runner (`passed=35 failed=0`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Exercise a successful package-mode suite descriptor handoff after v2 declaration publication.
@@ -1821,6 +1823,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Determine whether native-result streams can exceed their advertised length and enforce a streaming ceiling if needed.
   evidence: R5-B3, unverified medium: AwsAuthorityStore.FindIntentResultAsync uses CopyToAsync after a ContentLength check, unlike bounded ReadObjectAsync. Settle with an oversized injected native response plus the actual native SDK stream contract; no production overrun was demonstrated. Independent Custody provider work.
+  status: done 2026-12-14
+  resolution: Duplicate of R3-B10 above; fixed by extracting shared `AwsAuthorityStore.ReadBoundedResponseAsync` and using it in both `FindIntentResultAsync` and `ReadObjectAsync` bounded to `result.ContentLength`, verified by `aws-store-bounded-intent-result-stream` in `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/NativeStoreTests.cs` (`passed=35 failed=0`, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Resolve hosted Dapr component version selection for accepted providers requiring versions beyond v1.

@@ -86,11 +86,197 @@ internal static class NativeStoreTests
             return new PutObjectResponse { VersionId = "v1" };
         }
     }
+    internal static async Task BoundedIntentResultStream()
+    {
+        using var fixture = new Fixture();
+        var profile = fixture.Profile;
+        int getCalls = 0;
+        Func<GetObjectRequest, Task<GetObjectResponse>> getHandler = _ => throw new Exception("No S3 GetObject handler configured.");
+        using var dynamo = ApiDouble.Create<IAmazonDynamoDB>((method, _) => throw new Exception("Unexpected DynamoDB call " + method));
+        using var s3 = ApiDouble.Create<IAmazonS3>((method, args) => method switch {
+            "GetObjectAsync" => HandleGet((GetObjectRequest)args[0]!),
+            _ => throw new Exception("Unexpected S3 method " + method),
+        });
+        var store = new AwsAuthorityStore(profile, dynamo, s3, TimeProvider.System);
+
+        // 1. Valid exact-length intent result succeeds and verifies via ReadObjectAsync.
+        byte[] validPayload = Encoding.UTF8.GetBytes("{\"status\":\"ok\"}");
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = validPayload.Length,
+            ResponseStream = new MemoryStream(validPayload),
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        var found = await store.FindIntentResultAsync("journal/native-result/valid", default).ConfigureAwait(false);
+        if (found is null || found.Bytes != validPayload.Length || found.VersionId != "v1"
+            || found.Sha256 != CustodyJson.Hash(validPayload) || getCalls != 2)
+            throw new Exception("Valid FindIntentResultAsync did not return the expected verified ObjectVersion.");
+
+        // 2. Oversized 1 GiB stream exceeding small ContentLength aborts immediately without buffering excess.
+        using var hugeOverrun = new CountingRepeatingStream(1024L * 1024 * 1024);
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = 64,
+            ResponseStream = hugeOverrun,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/huge-overrun", default)).ConfigureAwait(false);
+        if (hugeOverrun.BytesRead > 65 || getCalls != 1)
+            throw new Exception($"FindIntentResultAsync did not abort oversized stream promptly (bytesRead={hugeOverrun.BytesRead}, getCalls={getCalls}).");
+
+        // 3. Single-byte overrun (65 bytes for ContentLength=64) fails closed before ReadObjectAsync.
+        using var oneByteOverrun = new CountingRepeatingStream(65);
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = 64,
+            ResponseStream = oneByteOverrun,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/one-byte-overrun", default)).ConfigureAwait(false);
+        if (oneByteOverrun.BytesRead > 65 || getCalls != 1)
+            throw new Exception($"FindIntentResultAsync failed on 1-byte overrun (bytesRead={oneByteOverrun.BytesRead}, getCalls={getCalls}).");
+
+        // 4. Stream exceeding MaximumOriginalBytes when ContentLength == MaximumOriginalBytes aborts at limit + 1.
+        long maxOriginal = CustodyBindingContract.MaximumOriginalBytes;
+        using var overMaxOriginal = new CountingRepeatingStream(maxOriginal + 1024L * 1024);
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = maxOriginal,
+            ResponseStream = overMaxOriginal,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/over-max-original", default)).ConfigureAwait(false);
+        if (overMaxOriginal.BytesRead > maxOriginal + 1 || getCalls != 1)
+            throw new Exception($"FindIntentResultAsync did not abort stream exceeding MaximumOriginalBytes (bytesRead={overMaxOriginal.BytesRead}, getCalls={getCalls}).");
+
+        // 5. Truncated stream (shorter than ContentLength) fails closed.
+        using var truncated = new CountingRepeatingStream(32);
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = 64,
+            ResponseStream = truncated,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/truncated", default)).ConfigureAwait(false);
+        if (getCalls != 1)
+            throw new Exception("Truncated native result should fail before ReadObjectAsync.");
+
+        // 6. Invalid ContentLength (0 and MaximumOriginalBytes + 1) and null ResponseStream fail closed without reading.
+        foreach (long invalidLength in new[] { 0L, maxOriginal + 1 })
+        {
+            using var untouched = new CountingRepeatingStream(128);
+            getCalls = 0;
+            getHandler = _ => Task.FromResult(new GetObjectResponse {
+                VersionId = "v1",
+                ContentLength = invalidLength,
+                ResponseStream = untouched,
+                ObjectLockMode = ObjectLockMode.Compliance,
+                ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+            });
+            await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/invalid-length", default)).ConfigureAwait(false);
+            if (untouched.BytesRead != 0 || getCalls != 1)
+                throw new Exception($"Invalid ContentLength={invalidLength} read {untouched.BytesRead} bytes.");
+        }
+
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = 16,
+            ResponseStream = null,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        await RefusedUnavailable(() => store.FindIntentResultAsync("journal/native-result/null-stream", default)).ConfigureAwait(false);
+
+        // 7. S3 404 NotFound still returns null.
+        getCalls = 0;
+        getHandler = _ => Task.FromException<GetObjectResponse>(new AmazonS3Exception("missing") { StatusCode = System.Net.HttpStatusCode.NotFound });
+        if (await store.FindIntentResultAsync("journal/native-result/missing", default).ConfigureAwait(false) is not null)
+            throw new Exception("NotFound native result should return null.");
+
+        // 8. ReadImmutableAsync (ReadObjectAsync) also enforces the shared bounded reader on ContentLength overrun.
+        using var archiveOverrun = new CountingRepeatingStream(1024L * 1024 * 1024);
+        getCalls = 0;
+        getHandler = _ => Task.FromResult(new GetObjectResponse {
+            VersionId = "v1",
+            ContentLength = 64,
+            ResponseStream = archiveOverrun,
+            ObjectLockMode = ObjectLockMode.Compliance,
+            ObjectLockRetainUntilDate = profile.RetainUntil.UtcDateTime,
+        });
+        var archivedVersion = new ObjectVersion("original/oversized-stream", "v1", Fixture.Digest, 64, profile.RetainUntil);
+        await RefusedUnavailable(() => store.ReadImmutableAsync(archivedVersion, default)).ConfigureAwait(false);
+        if (archiveOverrun.BytesRead > 65 || getCalls != 1)
+            throw new Exception($"ReadImmutableAsync did not abort oversized stream promptly (bytesRead={archiveOverrun.BytesRead}, getCalls={getCalls}).");
+
+        return;
+
+        Task<GetObjectResponse> HandleGet(GetObjectRequest request)
+        {
+            getCalls++;
+            if (request.ExpectedBucketOwner != "000000000000") throw new Exception("Bucket owner unpinned.");
+            return getHandler(request);
+        }
+    }
     private static async Task Refused(Func<Task> action)
     {
         try { await action().ConfigureAwait(false); }
         catch (Exception e) when (e is AuthorityUnavailableException or AuthorityConflictException or HttpRequestException) { return; }
         throw new Exception("Native store did not fail closed.");
+    }
+    private static async Task RefusedUnavailable(Func<Task> action)
+    {
+        try { await action().ConfigureAwait(false); }
+        catch (AuthorityUnavailableException) { return; }
+        throw new Exception("Native store did not fail closed with AuthorityUnavailableException.");
+    }
+    private sealed class CountingRepeatingStream(long totalBytes, byte fillByte = (byte)'x') : Stream
+    {
+        private long position;
+        internal long BytesRead => position;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+        public override int Read(Span<byte> buffer)
+        {
+            long remaining = totalBytes - position;
+            if (remaining <= 0) return 0;
+            int toCopy = (int)Math.Min(buffer.Length, remaining);
+            buffer[..toCopy].Fill(fillByte);
+            position += toCopy;
+            return toCopy;
+        }
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(Read(buffer.Span));
+        }
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(Read(buffer, offset, count));
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }
 public class ApiDouble : DispatchProxy
