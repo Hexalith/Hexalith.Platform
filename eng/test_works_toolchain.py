@@ -1,7 +1,9 @@
 """The Works gate and CI consume one Builds-derived, Platform-qualified runtime selection."""
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -128,7 +130,9 @@ class WorksToolchainTests(unittest.TestCase):
                     if changed:
                         execute.assert_not_called()
                     else:
-                        execute.assert_called_once_with(["dapr", "--version"], text=True)
+                        execute.assert_called_once_with(
+                            ["dapr", "--version"], text=True, timeout=works_toolchain.DEFAULT_TIMEOUT
+                        )
 
     def test_qualified_runtime_must_still_be_executable(self):
         root = self.fixture()
@@ -151,6 +155,106 @@ class WorksToolchainTests(unittest.TestCase):
                 works_toolchain.qualify(root, runtime, environ={})
         execute.assert_not_called()
         self.assertFalse(marker.exists())
+
+    def test_dapr_cli_probe_passes_explicit_timeout_and_fails_closed_on_timeout(self):
+        root = self.fixture()
+        runtime = root / "daprd"
+        runtime.write_bytes(b"qualified runtime")
+        runtime.chmod(0o755)
+        with patch.object(
+            works_toolchain.subprocess, "check_output", return_value="CLI version: 1.18.2\nRuntime version: 1.18.7"
+        ) as execute:
+            qualified = works_toolchain.qualify(root, runtime, environ={}, timeout=7)
+            self.assertEqual(qualified["runtimeSha256"], QUALIFIED)
+            execute.assert_called_once_with(["dapr", "--version"], text=True, timeout=7)
+        with patch.object(
+            works_toolchain.subprocess,
+            "check_output",
+            side_effect=subprocess.TimeoutExpired(["dapr", "--version"], 7),
+        ) as execute:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                works_toolchain.qualify(root, runtime, environ={}, timeout=7)
+            execute.assert_called_once_with(["dapr", "--version"], text=True, timeout=7)
+        for bad_timeout in (0, -5, False, True, float("nan"), float("inf"), "30"):
+            with self.subTest(timeout=bad_timeout), patch.object(works_toolchain.subprocess, "check_output") as execute:
+                with self.assertRaisesRegex(ValueError, "positive finite number"):
+                    works_toolchain.qualify(root, runtime, environ={}, timeout=bad_timeout)
+                execute.assert_not_called()
+
+    def test_qualify_refuses_non_regular_daprd_paths_without_hanging(self):
+        root = self.fixture()
+        directory = root / "daprd-dir"
+        directory.mkdir()
+        with patch.object(works_toolchain.subprocess, "check_output") as execute:
+            with self.assertRaisesRegex(ValueError, "regular file"):
+                works_toolchain.qualify(root, directory, environ={})
+        execute.assert_not_called()
+
+        if hasattr(os, "mkfifo"):
+            fifo = root / "daprd-fifo"
+            os.mkfifo(fifo)
+            with patch.object(works_toolchain.subprocess, "check_output") as execute:
+                with self.assertRaisesRegex(ValueError, "regular file"):
+                    works_toolchain.qualify(root, fifo, environ={})
+            execute.assert_not_called()
+
+        runtime = root / "daprd"
+        runtime.write_bytes(b"qualified runtime")
+        runtime.chmod(0o755)
+        device_stat = os.stat_result((stat.S_IFCHR | 0o755, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+        with patch.object(works_toolchain.os, "stat", return_value=device_stat), \
+                patch.object(works_toolchain.subprocess, "check_output") as execute:
+            with self.assertRaisesRegex(ValueError, "regular file"):
+                works_toolchain.qualify(root, runtime, environ={})
+        execute.assert_not_called()
+
+        # Verify TOCTOU protection: non-blocking open + fstat check refuses a swapped FIFO and closes fd.
+        fifo_stat = os.stat_result((stat.S_IFIFO | 0o755, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+        observed_flags = []
+        real_open = os.open
+
+        def record_open(path, flags, *args, **kwargs):
+            observed_flags.append(flags)
+            return real_open(path, flags, *args, **kwargs)
+
+        with patch.object(works_toolchain.os, "open", side_effect=record_open), \
+                patch.object(works_toolchain.os, "fstat", return_value=fifo_stat), \
+                patch.object(works_toolchain.subprocess, "check_output") as execute:
+            with self.assertRaisesRegex(ValueError, "regular file"):
+                works_toolchain.qualify(root, runtime, environ={})
+        execute.assert_not_called()
+        self.assertEqual(len(observed_flags), 1)
+        if hasattr(os, "O_NONBLOCK"):
+            self.assertTrue(observed_flags[0] & os.O_NONBLOCK)
+
+    def test_qualify_enforces_deadline_when_hashing_daprd_exceeds_timeout(self):
+        root = self.fixture()
+        runtime = root / "daprd"
+        runtime.write_bytes(b"qualified runtime")
+        runtime.chmod(0o755)
+        # Multi-chunk hashing within the timeout budget succeeds.
+        with patch.object(works_toolchain, "HASH_CHUNK_SIZE", 4), \
+                patch.object(
+                    works_toolchain.subprocess,
+                    "check_output",
+                    return_value="CLI version: 1.18.2\nRuntime version: 1.18.7",
+                ):
+            qualified = works_toolchain.qualify(root, runtime, environ={}, timeout=5)
+            self.assertEqual(qualified["runtimeSha256"], QUALIFIED)
+
+        # Exceeding the deadline while hashing fails closed with TimeoutError before running dapr CLI.
+        for label, ticks in (
+            ("before_read", [100.0, 106.0]),
+            ("after_read", [100.0, 101.0, 106.0]),
+            ("mid_chunk", [100.0, 101.0, 102.0, 106.0]),
+        ):
+            with self.subTest(point=label), \
+                    patch.object(works_toolchain, "HASH_CHUNK_SIZE", 4), \
+                    patch.object(works_toolchain.time, "monotonic", side_effect=ticks), \
+                    patch.object(works_toolchain.subprocess, "check_output") as execute:
+                with self.assertRaisesRegex(TimeoutError, "Timed out hashing daprd"):
+                    works_toolchain.qualify(root, runtime, environ={}, timeout=5)
+                execute.assert_not_called()
 
 
 if __name__ == "__main__":

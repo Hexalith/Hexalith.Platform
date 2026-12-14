@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import hashlib
 import http.client
 import io
+import itertools
 import json
 import os
 import shutil
@@ -2088,7 +2089,10 @@ class WorksEvidenceGateTests(unittest.TestCase):
         self.assertIn('sha256', failed)
         self.assertEqual((artifacts / failed['log']).read_text(), 'telemetry stderr output')
 
-    def run_with_real_input_closure(self, mid_run_tamper=None):
+    def run_with_real_input_closure(self, mid_run_tamper=None, *, dapr_runtime_version=None,
+                                    pinned_dapr_runtime='1.18.7', dapr_cli_version='1.18.2',
+                                    dapr_cli_output=None, runtime_setup=None, extra_patches=(),
+                                    observed_dapr_cli_calls=None):
         """Drive run_verification end to end with real sha256 and unpatched require_unchanged_inputs."""
         workspace = self.directory()
         platform = workspace / 'platform'
@@ -2098,6 +2102,8 @@ class WorksEvidenceGateTests(unittest.TestCase):
         runtime_bin = workspace / 'daprd'
         runtime_bin.write_bytes(b'qualified runtime')
         runtime_bin.chmod(0o755)
+        if runtime_setup is not None:
+            runtime_bin = runtime_setup(workspace, runtime_bin)
 
         def write(path, content):
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -2105,10 +2111,22 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         # Platform tree
         write(platform / 'apphost.cs', '// file host')
+        catalog_props = '<HexalithAspireHostingDaprVersion>1.0.0</HexalithAspireHostingDaprVersion>'
+        if dapr_runtime_version is not None:
+            catalog_props += (
+                '<HexalithDaprRuntimeVersion>' + dapr_runtime_version + '</HexalithDaprRuntimeVersion>'
+                '<HexalithDaprCliVersion>' + dapr_cli_version + '</HexalithDaprCliVersion>'
+            )
         write(
             platform / verify_works_host.CATALOG,
-            '<Project><PropertyGroup><HexalithAspireHostingDaprVersion>1.0.0</HexalithAspireHostingDaprVersion></PropertyGroup></Project>',
+            '<Project><PropertyGroup>' + catalog_props + '</PropertyGroup></Project>',
         )
+        qualified_daprd = hashlib.sha256(b'qualified runtime').hexdigest()
+        if dapr_runtime_version is not None:
+            write(
+                platform / verify_works_host.works_toolchain.PIN,
+                json.dumps({'qualifiedDaprRuntime': pinned_dapr_runtime, 'linuxAmd64DaprdSha256': qualified_daprd}),
+            )
         write(platform / 'DaprComponents/accesscontrol.yaml', 'apiVersion: dapr.io/v1alpha1\n')
         write(platform / 'config/works-production-profile.schema.json', '{}')
         write(platform / 'src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj', '<Project />')
@@ -2150,7 +2168,13 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         def fake_check_output(command, **kwargs):
             if command == ['dapr', '--version']:
-                return 'CLI version: 1.18.2\nRuntime version: 1.18.7'
+                if observed_dapr_cli_calls is not None:
+                    observed_dapr_cli_calls.append((command, dict(kwargs)))
+                if isinstance(dapr_cli_output, BaseException):
+                    raise dapr_cli_output
+                if dapr_cli_output is not None:
+                    return dapr_cli_output
+                return 'CLI version: ' + dapr_cli_version + '\nRuntime version: ' + pinned_dapr_runtime
             self.assertEqual(command[:2], ['git', '-C'])
             owner = Path(command[2])
             arguments = command[3:]
@@ -2213,9 +2237,8 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 mid_run_tamper(name, artifacts, works, platform)
             return subprocess.CompletedProcess(arguments, 0)
 
-        qualified_daprd = hashlib.sha256(b'qualified runtime').hexdigest()
         pins = {
-            'daprCli': '1.18.2', 'daprRuntime': '1.18.7', 'linuxAmd64DaprdSha256': qualified_daprd,
+            'daprCli': dapr_cli_version, 'daprRuntime': pinned_dapr_runtime, 'linuxAmd64DaprdSha256': qualified_daprd,
             'catalog': str(platform / verify_works_host.CATALOG),
             'catalogSha256': sha256(platform / verify_works_host.CATALOG),
         }
@@ -2224,7 +2247,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
         clean_env = {k: v for k, v in os.environ.items() if k not in ('HexalithBuildsRoot', 'HexalithEventStoreRoot')}
         clean_env['WORKS_PLATFORM_DAPRD'] = str(runtime_bin)
 
-        patches = (
+        patches = [
             patch.object(verify_works_host, '__file__', str(fake_verifier)),
             patch('verify_works_host.subprocess.check_output', side_effect=fake_check_output),
             patch('verify_works_host.selected_sdk_version', return_value=VERSION),
@@ -2239,13 +2262,15 @@ class WorksEvidenceGateTests(unittest.TestCase):
             patch('verify_works_host.host_ephemeral_port_range', return_value=(32768, 60999)),
             patch('verify_works_host.host_reserved_port_ranges', return_value=((20000, 20999),)),
             patch('verify_works_host.select_control_plane_ports', return_value={'sentry': 41001, 'placement': 41002, 'scheduler': 41003}),
-            patch('works_toolchain.load', return_value=pins),
             patch('verify_works_host.verify_host_records', return_value=[]),
             patch('verify_works_host.platform_composition_literals', return_value={}),
             patch('verify_works_host.isolated_daprd.verify', return_value={}),
             patch.dict(os.environ, clean_env, clear=True),
             patch('verify_works_host.run_owned', side_effect=command),
-        )
+            *extra_patches,
+        ]
+        if dapr_runtime_version is None:
+            patches.append(patch('works_toolchain.load', return_value=pins))
         with ExitStack() as stack:
             for item in patches:
                 stack.enter_context(item)
@@ -2303,6 +2328,138 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 self.assertEqual(ledger['status'], 'incomplete')
                 self.assertEqual(ledger['failure'], expected_failure(artifacts))
                 self.assertFalse(ledger['rollback']['complete'])
+                outcomes.assert_not_called()
+
+    def test_run_verification_refuses_mismatched_dapr_runtime_pin_and_toolchain_failures(self):
+        post_toolchain_commands = {
+            'selected-runtime-binaries', 'platform-telemetry', 'retained-host-preflight',
+            'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection',
+        }
+        cli_calls = []
+        # Positive control: real works_toolchain.load + qualify + require_toolchain_authority pass on matching pins.
+        exit_code, ledger, _, outcomes = self.run_with_real_input_closure(
+            dapr_runtime_version='1.19.1',
+            pinned_dapr_runtime='1.19.1',
+            dapr_cli_version='1.19.1',
+            dapr_cli_output='CLI version: 1.19.1\nRuntime version: 1.18.3',
+            observed_dapr_cli_calls=cli_calls,
+        )
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(ledger['status'], 'passed-disposable-synthetic-parity-and-rollback')
+        self.assertEqual(ledger['qualifiedToolchain']['daprRuntime'], '1.19.1')
+        self.assertEqual(ledger['qualifiedToolchain']['daprCli'], '1.19.1')
+        self.assertEqual(len(cli_calls), 1)
+        self.assertEqual(cli_calls[0][1].get('timeout'), verify_works_host.works_toolchain.DEFAULT_TIMEOUT)
+        outcomes.assert_called_once()
+
+        def mutate_bytes(workspace, runtime_bin):
+            runtime_bin.write_bytes(b'unqualified runtime')
+            return runtime_bin
+
+        def non_executable(workspace, runtime_bin):
+            runtime_bin.chmod(0o600)
+            return runtime_bin
+
+        def make_directory(workspace, runtime_bin):
+            directory = workspace / 'daprd-dir'
+            directory.mkdir()
+            return directory
+
+        def make_fifo(workspace, runtime_bin):
+            fifo = workspace / 'daprd-fifo'
+            os.mkfifo(fifo)
+            return fifo
+
+        def missing_path(workspace, runtime_bin):
+            return workspace / 'missing-daprd'
+
+        cases = [
+            (
+                'mismatched_catalog_pin',
+                {'dapr_runtime_version': '1.19.4', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1'},
+                r'Builds catalog selects Dapr runtime 1\.19\.4.*1\.19\.1.*requalify',
+                0,
+            ),
+            (
+                'mismatched_daprd_hash',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'runtime_setup': mutate_bytes},
+                r'Installed daprd differs from Platform\'s qualified Works proof runtime hash',
+                0,
+            ),
+            (
+                'mismatched_cli_version',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'dapr_cli_output': 'CLI version: 1.18.0\nRuntime version: 1.19.1'},
+                r'Installed Dapr differs from Platform\'s qualified Works proof toolchain',
+                1,
+            ),
+            (
+                'cli_timeout',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'dapr_cli_output': subprocess.TimeoutExpired(['dapr', '--version'], 30)},
+                r'^TimeoutExpired: ',
+                1,
+            ),
+            (
+                'hash_timeout',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'extra_patches': (
+                     patch.object(
+                         verify_works_host.works_toolchain.time,
+                         'monotonic',
+                         side_effect=itertools.count(100.0, 20.0),
+                     ),
+                 )},
+                r'^TimeoutError: Timed out hashing daprd',
+                0,
+            ),
+            (
+                'non_regular_daprd_dir',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'runtime_setup': make_directory},
+                r'qualified daprd must be a regular file',
+                0,
+            ),
+            (
+                'non_executable_daprd',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'runtime_setup': non_executable},
+                r'^PermissionError: The qualified daprd is not executable',
+                0,
+            ),
+            (
+                'missing_daprd',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'runtime_setup': missing_path},
+                r'^FileNotFoundError: ',
+                0,
+            ),
+        ]
+        if hasattr(os, 'mkfifo'):
+            cases.append((
+                'non_regular_daprd_fifo',
+                {'dapr_runtime_version': '1.19.1', 'pinned_dapr_runtime': '1.19.1', 'dapr_cli_version': '1.19.1',
+                 'runtime_setup': make_fifo},
+                r'qualified daprd must be a regular file',
+                0,
+            ))
+
+        for label, options, expected_pattern, expected_cli_calls in cases:
+            with self.subTest(case=label):
+                observed_calls = []
+                exit_code, ledger, artifacts, outcomes = self.run_with_real_input_closure(
+                    observed_dapr_cli_calls=observed_calls, **options
+                )
+                self.assertEqual(exit_code, 1)
+                self.assertEqual(ledger['status'], 'incomplete')
+                self.assertRegex(ledger['failure'], expected_pattern)
+                self.assertEqual(verify_works_host.target_commands(ledger['commands']), [])
+                self.assertFalse(post_toolchain_commands & {entry['name'] for entry in ledger['commands']})
+                self.assertNotIn('qualifiedToolchain', ledger)
+                self.assertNotIn('isolatedRuntime', ledger)
+                self.assertFalse((artifacts / 'isolated-daprd').exists())
+                self.assertEqual(len(observed_calls), expected_cli_calls)
                 outcomes.assert_not_called()
 
 

@@ -8,15 +8,20 @@ runtime and CLI from the same catalog. Platform records the qualified Linux dapr
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 
 PIN = "config/works-proof-toolchain.json"
 STABLE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 DIGEST = re.compile(r"[a-f0-9]{64}")
+DEFAULT_TIMEOUT = 30
+HASH_CHUNK_SIZE = 65536
 
 
 def builds_catalog(root, environ=None):
@@ -67,18 +72,53 @@ def load(root, environ=None):
             "catalog": str(catalog), "catalogSha256": hashlib.sha256(catalog.read_bytes()).hexdigest()}
 
 
-def qualify(root, runtime, environ=None):
+def _validate_timeout(timeout):
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("Toolchain qualification timeout must be a positive finite number")
+    return timeout
+
+
+def _hash_regular_file(path, timeout=DEFAULT_TIMEOUT):
+    """Hash a regular file in bounded chunks under a monotonic deadline so special files or stalled reads cannot hang."""
+    timeout = _validate_timeout(timeout)
+    deadline = time.monotonic() + timeout
+    info = os.stat(path)
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("The qualified daprd must be a regular file: " + str(path))
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags)
+    try:
+        opened = os.fstat(fd)
+        if not stat.S_ISREG(opened.st_mode):
+            raise ValueError("The qualified daprd must be a regular file: " + str(path))
+        digest = hashlib.sha256()
+        while True:
+            if time.monotonic() > deadline:
+                raise TimeoutError("Timed out hashing daprd after " + str(timeout) + "s: " + str(path))
+            chunk = os.read(fd, HASH_CHUNK_SIZE)
+            if time.monotonic() > deadline:
+                raise TimeoutError("Timed out hashing daprd after " + str(timeout) + "s: " + str(path))
+            if not chunk:
+                break
+            digest.update(chunk)
+        return digest.hexdigest()
+    finally:
+        os.close(fd)
+
+
+def qualify(root, runtime, environ=None, timeout=DEFAULT_TIMEOUT):
     """Refuse an unqualified runtime before any live fleet starts; retain actual tool identity."""
+    timeout = _validate_timeout(timeout)
     pins = load(root, environ)
     runtime = Path(runtime).resolve(strict=True)
-    digest = hashlib.sha256(runtime.read_bytes()).hexdigest()
+    digest = _hash_regular_file(runtime, timeout=timeout)
     if digest != pins["linuxAmd64DaprdSha256"]:
         raise ValueError("Installed daprd differs from Platform's qualified Works proof runtime hash")
     # The catalog-selected qualification record binds these exact runtime bytes.
     # The CLI's runtime report can refer to a different installation.
     if not os.access(runtime, os.X_OK):
         raise PermissionError("The qualified daprd is not executable: " + str(runtime))
-    cli = subprocess.check_output(["dapr", "--version"], text=True)
+    cli = subprocess.check_output(["dapr", "--version"], text=True, timeout=timeout)
     if not re.search(
         r"(?m)^CLI version:\s*" + re.escape(pins["daprCli"]) + r"\s*$", cli
     ):
