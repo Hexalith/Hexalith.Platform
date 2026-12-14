@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Composition;
 
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Hexalith.Builds.Tooling.Runtime;
 using Microsoft.Extensions.Hosting;
@@ -13,18 +14,30 @@ internal sealed partial class PlatformCompositionWorkspace(string path) : IHoste
     /// <summary>The maximum retained diagnostic length before truncation.</summary>
     internal const int MaxFailureMessageLength = 4096;
 
+    private const int FailedWorkspacePruneThreshold = 256;
+
+    private static readonly ConcurrentDictionary<string, byte> FailedWorkspaces = new(
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal);
+
     internal string Path => path;
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public void Dispose()
     {
+        string? normalized = TryNormalizeWorkspacePath(path);
         string markerPath = System.IO.Path.Combine(path, FailureMarker);
-        if (IsRegularFile(markerPath))
+        bool hasMarker = IsRegularFile(markerPath);
+        if (hasMarker || (normalized is not null && FailedWorkspaces.ContainsKey(normalized)))
         {
             // Retain only the sanitized failure diagnostic; purge all generated credentials and run artifacts.
-            SanitizeExistingMarker(markerPath);
-            PurgeNonDiagnosticEntries(path);
+            if (hasMarker)
+                SanitizeExistingMarker(markerPath);
+            PurgeNonDiagnosticEntries(normalized ?? path);
+            if (normalized is not null && !Directory.Exists(normalized))
+                FailedWorkspaces.TryRemove(normalized, out _);
             return;
         }
 
@@ -34,12 +47,17 @@ internal sealed partial class PlatformCompositionWorkspace(string path) : IHoste
     /// <summary>Retains only sanitized failure diagnostics and purges generated credentials without replacing the failure that caused it.</summary>
     internal static void MarkFailed(string workspace, string? message, IEnumerable<string>? secrets = null)
     {
-        if (string.IsNullOrWhiteSpace(workspace) || !Directory.Exists(workspace))
+        string? normalized = TryNormalizeWorkspacePath(workspace);
+        if (normalized is null || !Directory.Exists(normalized))
             return;
-        if (new DirectoryInfo(workspace).LinkTarget is not null)
+        if (IsSymbolicLinkDirectory(normalized))
             return;
 
-        string markerPath = System.IO.Path.Combine(workspace, FailureMarker);
+        if (FailedWorkspaces.Count >= FailedWorkspacePruneThreshold)
+            PruneMissingFailedWorkspaces();
+        FailedWorkspaces[normalized] = 0;
+
+        string markerPath = System.IO.Path.Combine(normalized, FailureMarker);
         try
         {
             string sanitized = SanitizeFailureMessage(message, secrets);
@@ -52,7 +70,7 @@ internal sealed partial class PlatformCompositionWorkspace(string path) : IHoste
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { }
         finally
         {
-            PurgeNonDiagnosticEntries(workspace);
+            PurgeNonDiagnosticEntries(normalized);
         }
     }
 
@@ -144,6 +162,50 @@ internal sealed partial class PlatformCompositionWorkspace(string path) : IHoste
         TryDeleteEntry(fullDirectory);
     }
 
+    private static string? TryNormalizeWorkspacePath(string? workspace)
+    {
+        if (string.IsNullOrWhiteSpace(workspace))
+            return null;
+        try
+        {
+            string full = System.IO.Path.GetFullPath(workspace);
+            while (System.IO.Path.EndsInDirectorySeparator(full))
+            {
+                string trimmed = System.IO.Path.TrimEndingDirectorySeparator(full);
+                if (trimmed.Length == full.Length)
+                    break;
+                full = trimmed;
+            }
+
+            return full;
+        }
+        catch (Exception failure) when (failure is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsSymbolicLinkDirectory(string directory)
+    {
+        try
+        {
+            return new DirectoryInfo(directory).LinkTarget is not null;
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    private static void PruneMissingFailedWorkspaces()
+    {
+        foreach (string tracked in FailedWorkspaces.Keys)
+        {
+            if (!Directory.Exists(tracked))
+                FailedWorkspaces.TryRemove(tracked, out _);
+        }
+    }
+
     private static bool IsRegularFile(string filePath)
     {
         try
@@ -176,7 +238,7 @@ internal sealed partial class PlatformCompositionWorkspace(string path) : IHoste
     {
         if (!Directory.Exists(workspace))
             return;
-        if (new DirectoryInfo(workspace).LinkTarget is not null)
+        if (IsSymbolicLinkDirectory(workspace))
             return;
 
         StringComparison nameComparison = OperatingSystem.IsWindows()

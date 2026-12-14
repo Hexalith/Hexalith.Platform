@@ -184,6 +184,119 @@ public sealed class PlatformCompositionWorkspaceFailureDiagnosticsTests
     }
 
     [Fact]
+    public void MarkFailedWithCollidingMarkerDirectoryPreservesWorkspaceAndPurgesEntriesOnRepeatedDispose()
+    {
+        string workspace = CreateTempWorkspace("platform-colliding-marker-");
+        try
+        {
+            string collidingMarkerDirectory = Path.Combine(workspace, PlatformCompositionWorkspace.FailureMarker);
+            Directory.CreateDirectory(collidingMarkerDirectory);
+            File.WriteAllText(Path.Combine(collidingMarkerDirectory, "nested.txt"), "collision");
+            File.WriteAllText(Path.Combine(workspace, "secrets.json"), "{\"access-telemetry-clock-key\":\"secret\"}");
+            string mtlsDir = Path.Combine(workspace, "dapr-credentials-colliding");
+            Directory.CreateDirectory(mtlsDir);
+            File.WriteAllText(Path.Combine(mtlsDir, "issuer.key"), "private-key");
+
+            Should.NotThrow(() => PlatformCompositionWorkspace.MarkFailed(
+                workspace + Path.DirectorySeparatorChar,
+                "startup failed with colliding marker directory"));
+
+            Directory.Exists(workspace).ShouldBeTrue();
+            File.Exists(collidingMarkerDirectory).ShouldBeFalse();
+            Directory.Exists(collidingMarkerDirectory).ShouldBeFalse();
+            Directory.GetFileSystemEntries(workspace).ShouldBeEmpty();
+
+            // Late non-diagnostic entries must still be purged while preserving the failed workspace across repeated Dispose calls.
+            File.WriteAllText(Path.Combine(workspace, "late-secrets.json"), "{\"token\":\"late\"}");
+            PlatformCompositionWorkspace owned = new(workspace);
+            owned.Dispose();
+            owned.Dispose();
+            using (new PlatformCompositionWorkspace(workspace + Path.DirectorySeparatorChar)) { }
+
+            Directory.Exists(workspace).ShouldBeTrue();
+            Directory.GetFileSystemEntries(workspace).ShouldBeEmpty();
+        }
+        finally { CleanupDirectory(workspace); }
+    }
+
+    [Fact]
+    public void MarkFailedOnReadOnlyExistingWorkspacePreservesWorkspaceDuringDispose()
+    {
+        string parent = CreateTempWorkspace("platform-readonly-fail-");
+        string workspace = Path.Combine(parent, "workspace");
+        Directory.CreateDirectory(workspace);
+        try
+        {
+            if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
+                return;
+
+            File.SetUnixFileMode(workspace, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Should.NotThrow(() => PlatformCompositionWorkspace.MarkFailed(workspace, "read-only workspace failure"));
+
+            File.Exists(Path.Combine(workspace, PlatformCompositionWorkspace.FailureMarker)).ShouldBeFalse();
+
+            // Even though the parent directory is writable and the workspace is empty, Dispose must retain the failed workspace.
+            using (new PlatformCompositionWorkspace(workspace)) { }
+            Directory.Exists(workspace).ShouldBeTrue();
+
+            // Once writable again, late non-diagnostic entries are purged while still retaining the workspace.
+            File.SetUnixFileMode(workspace, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            File.WriteAllText(Path.Combine(workspace, "late-secrets.json"), "{\"secret\":\"late\"}");
+            using (new PlatformCompositionWorkspace(workspace)) { }
+
+            Directory.Exists(workspace).ShouldBeTrue();
+            Directory.GetFileSystemEntries(workspace).ShouldBeEmpty();
+        }
+        finally
+        {
+            if (!OperatingSystem.IsWindows() && Directory.Exists(workspace))
+                File.SetUnixFileMode(workspace, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            CleanupDirectory(parent);
+        }
+    }
+
+    [Fact]
+    public void MarkFailedOnMissingOrSymlinkWorkspaceDoesNotLeakFailureState()
+    {
+        string parent = CreateTempWorkspace("platform-nonexistent-symlink-");
+        string missing = Path.Combine(parent, "not-yet-created");
+        try
+        {
+            Should.NotThrow(() => PlatformCompositionWorkspace.MarkFailed(missing, "missing workspace"));
+            Directory.Exists(missing).ShouldBeFalse();
+
+            // Creating a normal non-failed workspace later at the same path must still delete cleanly on Dispose.
+            Directory.CreateDirectory(missing);
+            File.WriteAllText(Path.Combine(missing, "secrets.json"), "{\"k\":\"v\"}");
+            using (new PlatformCompositionWorkspace(missing)) { }
+            Directory.Exists(missing).ShouldBeFalse();
+
+            if (!OperatingSystem.IsWindows())
+            {
+                string realTarget = Path.Combine(parent, "real-target");
+                Directory.CreateDirectory(realTarget);
+                string targetFile = Path.Combine(realTarget, "untouched.txt");
+                File.WriteAllText(targetFile, "preserve-me");
+                string symlinkWorkspace = Path.Combine(parent, "linked-workspace");
+                Directory.CreateSymbolicLink(symlinkWorkspace, realTarget);
+
+                Should.NotThrow(() => PlatformCompositionWorkspace.MarkFailed(
+                    symlinkWorkspace + Path.DirectorySeparatorChar,
+                    "symlink workspace failure"));
+
+                File.Exists(Path.Combine(realTarget, PlatformCompositionWorkspace.FailureMarker)).ShouldBeFalse();
+                File.ReadAllText(targetFile).ShouldBe("preserve-me");
+
+                Directory.Delete(symlinkWorkspace, recursive: false);
+                Directory.CreateDirectory(symlinkWorkspace);
+                using (new PlatformCompositionWorkspace(symlinkWorkspace)) { }
+                Directory.Exists(symlinkWorkspace).ShouldBeFalse();
+            }
+        }
+        finally { CleanupDirectory(parent); }
+    }
+
+    [Fact]
     public void EndToEndPlatformAppModelComposeFailureAfterSecretsWritePurgesCredentialsAndRetainsOnlySanitizedMarker()
     {
         using PlatformOwnerFixture fixture = PlatformOwnerFixture.Copy(Root, "eventstore");
