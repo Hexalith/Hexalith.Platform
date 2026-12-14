@@ -11,22 +11,52 @@ public sealed class DaprErasureRootOccurrenceSource(ErasureRootTenantAuthority s
     public Task<bool> VerifyEnrollmentAsync(ErasureRootOccurrenceEnrollment enrollment, CancellationToken cancellationToken)
         => source.InvokeAsync<bool>("erc-verify-source-enrollment", new { enrollment }, cancellationToken);
     /// <inheritdoc />
-    public Task<byte[]?> ReadErasedSnapshotSkeletonAsync(Hexalith.EventStore.PayloadProtection.InteractionProtectionBinding binding, string sealedPayloadSha256, ErasureRootPermanentLossReceipt loss, CancellationToken cancellationToken)
-        => source.InvokeAsync<byte[]>("erc-read-erased-snapshot", new { binding, sealedPayloadSha256, loss }, cancellationToken);
+    public async Task<byte[]?> ReadErasedSnapshotSkeletonAsync(Hexalith.EventStore.PayloadProtection.InteractionProtectionBinding binding, string sealedPayloadSha256, ErasureRootPermanentLossReceipt loss, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(loss);
+        if (!ErasureRootOccurrenceBindings.ValidSnapshotBinding(binding)
+            || !ErasureRootOccurrenceBindings.IsSha256Hex(sealedPayloadSha256)
+            || !ErasureRootOccurrenceBindings.ValidPermanentLoss(loss, binding.Identity.Target.TenantId))
+        {
+            return null;
+        }
+
+        byte[]? skeleton = await source.InvokeAsync<byte[]>("erc-read-erased-snapshot", new { binding, sealedPayloadSha256, loss }, cancellationToken).ConfigureAwait(false);
+        return ErasureRootOccurrenceBindings.ValidSnapshotSkeleton(skeleton, binding.Identity.Target) ? skeleton : null;
+    }
     /// <inheritdoc />
     public Task<bool> RegisterOriginalAsync(ErasureRootOccurrenceEnrollment enrollment, CancellationToken cancellationToken)
         => source.InvokeAsync<bool>("erc-register-source-original", new { enrollment }, cancellationToken);
     /// <inheritdoc />
-    public Task<ErasureRootOccurrenceEnrollment?> ResolveErasedStoredAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence,
+    public async Task<ErasureRootOccurrenceEnrollment?> ResolveErasedStoredAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence,
         string sealedPayloadSha256, string keyReference, ErasureRootPermanentLossReceipt loss, CancellationToken cancellationToken)
-        => source.InvokeAsync<ErasureRootOccurrenceEnrollment>("erc-read-erased-original", new { owner, occurrence, sealedPayloadSha256, keyReference, loss }, cancellationToken);
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(occurrence);
+        ArgumentNullException.ThrowIfNull(loss);
+        if (!ErasureRootOccurrenceBindings.IsSha256Hex(sealedPayloadSha256)
+            || !ErasureRootOccurrenceBindings.CanonicalReference(keyReference)
+            || !ErasureRootOccurrenceBindings.ValidPermanentLoss(loss, owner.TenantId))
+        {
+            return null;
+        }
+
+        var value = await source.InvokeAsync<ErasureRootOccurrenceEnrollment>("erc-read-erased-original", new { owner, occurrence, sealedPayloadSha256, keyReference, loss }, cancellationToken).ConfigureAwait(false);
+        return value is not null
+            && ErasureRootOccurrenceBindings.ValidEnrollment(value, owner, occurrence, null)
+            && value.Binding.KeyReference == keyReference
+            && value.RootIdentity.StoreTarget == loss.StoreId
+            ? value
+            : null;
+    }
     /// <inheritdoc />
     public async Task<ErasureRootOccurrenceEnrollment?> ResolveAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence, CancellationToken token)
     {
+        ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(occurrence);
         var value = await source.InvokeAsync<ErasureRootOccurrenceEnrollment>("erc-occurrence-original", new { owner, occurrence }, token).ConfigureAwait(false);
-        return value?.Binding.Identity.Owner == owner && value.Binding.Identity.Sequence == occurrence.RecordSequence
-            && value.Binding.Identity.Kind == occurrence.PayloadKind && value.Binding.Identity.PayloadTypeId == occurrence.PayloadTypeId ? value : null;
+        return value is not null && ErasureRootOccurrenceBindings.ValidEnrollment(value, owner, occurrence, null) ? value : null;
     }
     /// <inheritdoc />
     public Task<bool> VerifyReservationAsync(InteractionOccurrenceRequest request, CancellationToken token)

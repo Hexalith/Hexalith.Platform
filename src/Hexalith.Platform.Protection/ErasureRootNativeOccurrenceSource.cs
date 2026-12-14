@@ -25,7 +25,10 @@ public sealed class ErasureRootNativeOccurrenceSource(ErasureRootCustody custody
     {
         ArgumentNullException.ThrowIfNull(binding);
         ArgumentNullException.ThrowIfNull(loss);
-        if (binding.Identity.Target.TenantId != loss.TenantId || independentOriginals is null || !independentOriginals.TryGetValue(loss.TenantId, out var location)) { return null; }
+        if (binding.Identity?.Owner is null || binding.Identity.Target is null
+            || binding.Identity.Owner.TenantId != loss.TenantId
+            || binding.Identity.Target.TenantId != loss.TenantId
+            || independentOriginals is null || !independentOriginals.TryGetValue(loss.TenantId, out var location)) { return null; }
         var original = await ReadIndependentAsync(binding.Identity.Owner, ErasureRootOccurrenceBindings.Occurrence(binding.Identity), token).ConfigureAwait(false);
         if (original?.Binding != binding || original.RootIdentity.StoreTarget != loss.StoreId || !await VerifyPersistedSourceAsync(original, sealedPayloadSha256, token).ConfigureAwait(false)) { return null; }
         var state = await sourceStore.GetStateAsync<ErasureRootSourceOriginals>(location.Component, location.Key, ConsistencyMode.Strong, location.Metadata, token).ConfigureAwait(false);
@@ -33,7 +36,8 @@ public sealed class ErasureRootNativeOccurrenceSource(ErasureRootCustody custody
         state!.SnapshotOriginals.TryGetValue(binding.KeyReference, out var snapshot);
         snapshot ??= await Index(location, loss.TenantId).ReadAsync<InteractionOccurrenceSealedResult>(state.SnapshotIndexRoot, binding.KeyReference, token).ConfigureAwait(false);
         return snapshot?.SnapshotReplaySkeleton is { } skeleton && snapshot.KeyReference == binding.KeyReference
-            && Convert.ToHexString(SHA256.HashData(snapshot.PayloadBytes)) == sealedPayloadSha256 ? skeleton.ToArray() : null;
+            && Convert.ToHexString(SHA256.HashData(snapshot.PayloadBytes)) == sealedPayloadSha256
+            && ErasureRootOccurrenceBindings.ValidSnapshotSkeleton(skeleton, binding.Identity.Target) ? skeleton.ToArray() : null;
     }
     private async Task<bool> RetainSnapshotAsync(ErasureRootOccurrenceEnrollment enrollment, InteractionOccurrenceSealedResult original, CancellationToken token)
     {
@@ -144,12 +148,14 @@ public sealed class ErasureRootNativeOccurrenceSource(ErasureRootCustody custody
     public async Task<ErasureRootOccurrenceEnrollment?> ResolveAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(occurrence);
         string id = ErasureRootOccurrenceBindings.Id(owner, occurrence);
         if (!await authorization.AuthorizeAsync(owner.TenantId, id, "ReadIndependentSourceOriginal", ErasureRootCustody.Hash(new { owner, occurrence }), token).ConfigureAwait(false)) { return null; }
         var sourceOriginal = await ReadIndependentAsync(owner, occurrence, token).ConfigureAwait(false);
         if (sourceOriginal is not null) { return sourceOriginal; }
         var read = await custody.ReadAsync(owner.TenantId, token).ConfigureAwait(false);
-        return read is { } current ? await custody.ReadSourceAsync(current.Head, id, token).ConfigureAwait(false) : null;
+        var retained = read is { } current ? await custody.ReadSourceAsync(current.Head, id, token).ConfigureAwait(false) : null;
+        return retained is not null && ErasureRootOccurrenceBindings.ValidEnrollment(retained, owner, occurrence, null) ? retained : null;
     }
     /// <inheritdoc />
     public async Task<bool> VerifyEnrollmentAsync(ErasureRootOccurrenceEnrollment enrollment, CancellationToken token)

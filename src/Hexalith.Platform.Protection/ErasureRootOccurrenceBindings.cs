@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Hexalith.EventStore.Contracts.Identity;
 using Hexalith.EventStore.Contracts.Security;
 using Hexalith.EventStore.PayloadProtection;
@@ -18,20 +20,27 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
     public async Task<byte[]?> ReadErasedSnapshotSkeletonAsync(InteractionProtectionBinding binding, byte[] sealedPayload, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(sealedPayload);
+        if (sealedPayload.Length == 0 || !ValidSnapshotBinding(binding)) { return null; }
         var loss = await custody.ReadPermanentLossAsync(binding.Identity.Target.TenantId, cancellationToken).ConfigureAwait(false);
-        return loss is null ? null : await source.ReadErasedSnapshotSkeletonAsync(binding, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sealedPayload)), loss, cancellationToken).ConfigureAwait(false);
+        if (!ValidPermanentLoss(loss, binding.Identity.Target.TenantId)) { return null; }
+        byte[]? skeleton = await source.ReadErasedSnapshotSkeletonAsync(binding, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sealedPayload)), loss!, cancellationToken).ConfigureAwait(false);
+        return ValidSnapshotSkeleton(skeleton, binding.Identity.Target) ? skeleton : null;
     }
     /// <inheritdoc />
     public async Task<InteractionProtectionBinding?> ResolveErasedStoredAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence,
         byte[] sealedPayload, string keyReference, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(occurrence);
+        ArgumentNullException.ThrowIfNull(sealedPayload);
+        if (sealedPayload.Length == 0 || !CanonicalReference(keyReference)) { return null; }
         var loss = await custody.ReadPermanentLossAsync(owner.TenantId, cancellationToken).ConfigureAwait(false);
-        if (loss is null) { return null; }
+        if (!ValidPermanentLoss(loss, owner.TenantId)) { return null; }
         var original = await source.ResolveErasedStoredAsync(owner, occurrence, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sealedPayload)),
-            keyReference, loss, cancellationToken).ConfigureAwait(false);
-        return original is not null && original.RootIdentity.StoreTarget == loss.StoreId && original.Binding.Identity.Owner == owner
-            && Occurrence(original.Binding.Identity) == occurrence && original.Binding.KeyReference == keyReference ? original.Binding : null;
+            keyReference, loss!, cancellationToken).ConfigureAwait(false);
+        return original is not null && ValidEnrollment(original, owner, occurrence, null) && original.RootIdentity.StoreTarget == loss!.StoreId
+            && original.Binding.KeyReference == keyReference ? original.Binding : null;
     }
     /// <inheritdoc />
     public async Task<IReadOnlyList<InteractionProtectionBinding>?> ResolveSnapshotEntriesAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext parent,
@@ -100,6 +109,7 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
         ProtectionTarget? requestedTarget, bool writing, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(occurrence);
         return await ResolveCoreAsync(owner, occurrence, requestedTarget, writing, null, cancellationToken).ConfigureAwait(false);
     }
 
@@ -111,6 +121,7 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
             // Independently authenticated permanent loss must not depend on the former ERC endpoint being reachable.
             if (!writing && await custody.ReadPermanentLossAsync(owner.TenantId, cancellationToken).ConfigureAwait(false) is { } loss)
             {
+                if (!ValidPermanentLoss(loss, owner.TenantId)) { return null; }
                 var lost = await source.ResolveAsync(owner, occurrence, cancellationToken).ConfigureAwait(false);
                 return lost is not null && ValidEnrollment(lost, owner, occurrence, requestedTarget) && lost.RootIdentity.StoreTarget == loss.StoreId ? lost.Binding : null;
             }
@@ -119,9 +130,9 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
             if (!writing)
             {
                 var fallbackLoss = await custody.ReadPermanentLossAsync(owner.TenantId, cancellationToken).ConfigureAwait(false);
-                var lost = fallbackLoss is null ? null : await source.ResolveAsync(owner, occurrence, cancellationToken).ConfigureAwait(false);
-                return lost is not null && lost.RootIdentity.StoreTarget == fallbackLoss!.StoreId && lost.Binding.Identity.Owner == owner && Occurrence(lost.Binding.Identity) == occurrence
-                    && (requestedTarget is null || lost.Binding.Identity.Target == requestedTarget) ? lost.Binding : null;
+                if (!ValidPermanentLoss(fallbackLoss, owner.TenantId)) { return null; }
+                var lost = await source.ResolveAsync(owner, occurrence, cancellationToken).ConfigureAwait(false);
+                return lost is not null && ValidEnrollment(lost, owner, occurrence, requestedTarget) && lost.RootIdentity.StoreTarget == fallbackLoss!.StoreId ? lost.Binding : null;
             }
             var enrolled = await source.ResolveAsync(owner, occurrence, cancellationToken).ConfigureAwait(false);
             if (enrolled is null || !ValidEnrollment(enrolled, owner, occurrence, requestedTarget)
@@ -200,7 +211,59 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
         }
         catch (Exception) { return false; }
     }
-    private static bool CanonicalReference(string value) => value is { Length: 26 } && value[0] is >= '0' and <= '7'
+    private sealed record SnapshotReplaySkeletonDescriptor(string Format, string Layout, ProtectionTarget Target);
+
+    private static readonly JsonSerializerOptions SnapshotSkeletonJson = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    internal static bool IsSha256Hex(string? value) => value is { Length: 64 } && value.All(char.IsAsciiHexDigit);
+
+    internal static bool ValidPermanentLoss(ErasureRootPermanentLossReceipt? loss, string expectedTenantId)
+        => loss is not null
+            && !string.IsNullOrWhiteSpace(expectedTenantId)
+            && loss.TenantId == expectedTenantId
+            && !string.IsNullOrWhiteSpace(loss.StoreId)
+            && !string.IsNullOrWhiteSpace(loss.EnrollmentId)
+            && !string.IsNullOrWhiteSpace(loss.RetiredVolumeIdentity)
+            && !string.IsNullOrWhiteSpace(loss.ReceiptId)
+            && IsSha256Hex(loss.CopyPolicySha256);
+
+    internal static bool ValidSnapshotBinding(InteractionProtectionBinding? binding)
+        => binding?.Identity is { Owner: not null, Target: not null } identity
+            && identity.Kind == PayloadProtectionPayloadKind.Snapshot
+            && !string.IsNullOrWhiteSpace(identity.Owner.TenantId)
+            && identity.Owner.TenantId == identity.Target.TenantId
+            && !string.IsNullOrWhiteSpace(identity.PayloadTypeId)
+            && CanonicalReference(binding.KeyReference)
+            && CanonicalReference(binding.OperationId)
+            && binding.ReservationAttemptOrdinal >= 1
+            && binding.LifecycleEpoch > 0;
+
+    internal static bool ValidSnapshotSkeleton(byte[]? skeleton, ProtectionTarget expectedTarget)
+    {
+        if (skeleton is not { Length: > 0 and <= 16777216 })
+        {
+            return false;
+        }
+
+        try
+        {
+            var descriptor = JsonSerializer.Deserialize<SnapshotReplaySkeletonDescriptor>(skeleton, SnapshotSkeletonJson);
+            return descriptor is not null
+                && descriptor.Format == "hexalith-whole-snapshot-replay-v1"
+                && descriptor.Layout is "protected-content" or "opaque"
+                && descriptor.Target == expectedTarget;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    internal static bool CanonicalReference(string? value) => value is { Length: 26 } && value[0] is >= '0' and <= '7'
         && value.All(character => "0123456789ABCDEFGHJKMNPQRSTVWXYZ".Contains(character, StringComparison.Ordinal));
 
     internal async Task<ErasureRootOccurrence?> FindAsync(AggregateIdentity owner, PayloadProtectionOccurrenceContext occurrence, CancellationToken token)
@@ -264,11 +327,15 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
     public async Task<InteractionProtectionErasureWitness?> ReadErasureAsync(InteractionProtectionBinding binding, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(binding);
+        if (binding.Identity?.Owner is null || binding.Identity.Target is null || binding.Identity.Owner.TenantId != binding.Identity.Target.TenantId) { return null; }
         var loss = await custody.ReadPermanentLossAsync(binding.Identity.Target.TenantId, cancellationToken).ConfigureAwait(false);
         if (loss is not null)
         {
+            if (!ValidPermanentLoss(loss, binding.Identity.Target.TenantId)) { return null; }
             var sourceOriginal = await source.ResolveAsync(binding.Identity.Owner, Occurrence(binding.Identity), cancellationToken).ConfigureAwait(false);
-            if (sourceOriginal?.Binding != binding || sourceOriginal.RootIdentity.StoreTarget != loss.StoreId) { return null; }
+            if (sourceOriginal is null || sourceOriginal.Binding != binding
+                || !ValidEnrollment(sourceOriginal, binding.Identity.Owner, Occurrence(binding.Identity), binding.Identity.Target)
+                || sourceOriginal.RootIdentity.StoreTarget != loss.StoreId) { return null; }
             string[] lostTargets = [InteractionProtectionBindingProvider.TargetId(binding.Identity.Target)], lostReceipts = ["erc-permanent-loss:" + loss.ReceiptId + ":" + ErasureRootCustody.Hash(binding.Identity.Target)];
             return new(InteractionProtectionBindingProvider.ManifestDigest(binding), InteractionProtectionBindingProvider.ReceiptOrderDigest(lostTargets, lostReceipts),
                 lostTargets, lostReceipts, true, false, null, false, null);

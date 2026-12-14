@@ -113,21 +113,65 @@ public sealed class ErasureRootAuthorityOperationHandler(ErasureRootCustody cust
         }
         if (method == "erc-read-erased-original")
         {
-            var supplied = payload.GetProperty("loss").Deserialize<ErasureRootPermanentLossReceipt>(CustodyBindingContract.Json)!;
+            var supplied = payload.TryGetProperty("loss", out var lossElement)
+                ? lossElement.Deserialize<ErasureRootPermanentLossReceipt>(CustodyBindingContract.Json)
+                : null;
+            var owner = payload.TryGetProperty("owner", out var ownerElement)
+                ? ownerElement.Deserialize<Hexalith.EventStore.Contracts.Identity.AggregateIdentity>(CustodyBindingContract.Json)
+                : null;
+            var occurrence = payload.TryGetProperty("occurrence", out var occurrenceElement)
+                ? occurrenceElement.Deserialize<PayloadProtectionOccurrenceContext>(CustodyBindingContract.Json)
+                : null;
+            string? keyReference = payload.TryGetProperty("keyReference", out var keyRefElement) && keyRefElement.ValueKind == JsonValueKind.String
+                ? keyRefElement.GetString()
+                : null;
+            string? sealedPayloadSha256 = payload.TryGetProperty("sealedPayloadSha256", out var shaElement) && shaElement.ValueKind == JsonValueKind.String
+                ? shaElement.GetString()
+                : null;
+            if (supplied is null || owner is null || occurrence is null || owner.TenantId != tenant
+                || !ErasureRootOccurrenceBindings.CanonicalReference(keyReference)
+                || !ErasureRootOccurrenceBindings.IsSha256Hex(sealedPayloadSha256)
+                || !ErasureRootOccurrenceBindings.ValidPermanentLoss(supplied, tenant))
+            {
+                return null;
+            }
+
             var loss = PermanentLoss(current, tenant, supplied.StoreId, supplied.EnrollmentId);
-            if (loss is null || loss != supplied) { return null; }
-            var owner = payload.GetProperty("owner").Deserialize<Hexalith.EventStore.Contracts.Identity.AggregateIdentity>(CustodyBindingContract.Json)!;
-            var occurrence = payload.GetProperty("occurrence").Deserialize<PayloadProtectionOccurrenceContext>(CustodyBindingContract.Json)!;
+            if (loss is null || loss != supplied || !ErasureRootOccurrenceBindings.ValidPermanentLoss(loss, tenant)) { return null; }
             var enrollment = await source.ResolveAsync(owner, occurrence, token).ConfigureAwait(false);
-            return enrollment is not null && enrollment.RootIdentity.StoreTarget == loss.StoreId && enrollment.Binding.KeyReference == payload.GetProperty("keyReference").GetString()
-                && await source.VerifyPersistedSourceAsync(enrollment, payload.GetProperty("sealedPayloadSha256").GetString()!, token).ConfigureAwait(false) ? enrollment : null;
+            return enrollment is not null
+                && ErasureRootOccurrenceBindings.ValidEnrollment(enrollment, owner, occurrence, null)
+                && enrollment.RootIdentity.StoreTarget == loss.StoreId
+                && enrollment.Binding.KeyReference == keyReference
+                && await source.VerifyPersistedSourceAsync(enrollment, sealedPayloadSha256!, token).ConfigureAwait(false)
+                ? enrollment
+                : null;
         }
         if (method == "erc-read-erased-snapshot")
         {
-            var supplied = payload.GetProperty("loss").Deserialize<ErasureRootPermanentLossReceipt>(CustodyBindingContract.Json)!;
+            var supplied = payload.TryGetProperty("loss", out var lossElement)
+                ? lossElement.Deserialize<ErasureRootPermanentLossReceipt>(CustodyBindingContract.Json)
+                : null;
+            var binding = payload.TryGetProperty("binding", out var bindingElement)
+                ? bindingElement.Deserialize<InteractionProtectionBinding>(CustodyBindingContract.Json)
+                : null;
+            string? sealedPayloadSha256 = payload.TryGetProperty("sealedPayloadSha256", out var shaElement) && shaElement.ValueKind == JsonValueKind.String
+                ? shaElement.GetString()
+                : null;
+            if (supplied is null || binding is null
+                || !ErasureRootOccurrenceBindings.ValidSnapshotBinding(binding)
+                || binding.Identity.Owner.TenantId != tenant
+                || binding.Identity.Target.TenantId != tenant
+                || !ErasureRootOccurrenceBindings.IsSha256Hex(sealedPayloadSha256)
+                || !ErasureRootOccurrenceBindings.ValidPermanentLoss(supplied, tenant))
+            {
+                return null;
+            }
+
             var loss = PermanentLoss(current, tenant, supplied.StoreId, supplied.EnrollmentId);
-            var binding = payload.GetProperty("binding").Deserialize<InteractionProtectionBinding>(CustodyBindingContract.Json)!;
-            return loss is not null && loss == supplied ? await source.ReadErasedSnapshotSkeletonAsync(binding, payload.GetProperty("sealedPayloadSha256").GetString()!, loss, token).ConfigureAwait(false) : null;
+            if (loss is null || loss != supplied || !ErasureRootOccurrenceBindings.ValidPermanentLoss(loss, tenant)) { return null; }
+            byte[]? skeleton = await source.ReadErasedSnapshotSkeletonAsync(binding, sealedPayloadSha256!, loss, token).ConfigureAwait(false);
+            return ErasureRootOccurrenceBindings.ValidSnapshotSkeleton(skeleton, binding.Identity.Target) ? skeleton : null;
         }
         if (method == "erc-read-guard") { return await guard.ReadAsync(tenant, token).ConfigureAwait(false); }
         if (method == "erc-read-rejected-issue")
@@ -231,9 +275,15 @@ public sealed class ErasureRootAuthorityOperationHandler(ErasureRootCustody cust
         }
         if (method == "erc-occurrence-original")
         {
-            var owner = payload.GetProperty("owner").Deserialize<Hexalith.EventStore.Contracts.Identity.AggregateIdentity>(CustodyBindingContract.Json)!;
-            var occurrence = payload.GetProperty("occurrence").Deserialize<PayloadProtectionOccurrenceContext>(CustodyBindingContract.Json)!;
-            return await source.ResolveAsync(owner, occurrence, token).ConfigureAwait(false);
+            var owner = payload.TryGetProperty("owner", out var ownerElement)
+                ? ownerElement.Deserialize<Hexalith.EventStore.Contracts.Identity.AggregateIdentity>(CustodyBindingContract.Json)
+                : null;
+            var occurrence = payload.TryGetProperty("occurrence", out var occurrenceElement)
+                ? occurrenceElement.Deserialize<PayloadProtectionOccurrenceContext>(CustodyBindingContract.Json)
+                : null;
+            if (owner is null || occurrence is null || owner.TenantId != tenant) { return null; }
+            var enrollment = await source.ResolveAsync(owner, occurrence, token).ConfigureAwait(false);
+            return enrollment is not null && ErasureRootOccurrenceBindings.ValidEnrollment(enrollment, owner, occurrence, null) ? enrollment : null;
         }
         if (method == "erc-current-protocol-evidence")
         {

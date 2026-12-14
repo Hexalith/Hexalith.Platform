@@ -2180,6 +2180,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Erased source reads may skip the identity checks used by resolve.
   evidence: Unverified, high if true. Settle by comparing `ResolveAsync` with `ResolveErasedStoredAsync` and `ReadErasedSnapshotSkeletonAsync`.
+  status: done 2026-12-14
+  resolution: Aligned erased source read validation across `DaprErasureRootOccurrenceSource`, `ErasureRootOccurrenceBindings`, `ErasureRootAuthorityOperationHandler`, and `ErasureRootNativeOccurrenceSource` to enforce `ValidEnrollment`, `owner.TenantId`, `keyReference`, permanent-loss tenant/store binding, and strict snapshot skeleton target/schema checks; verified by 67 new tests in `tests/Hexalith.Platform.Protection.Tests/DaprErasureRootOccurrenceSourceTests.cs` (`116/116` targeted tests passed, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Overlapping unwraps may share one write holder id and leave the loser held.
   evidence: Unverified, high if true. Settle by reading `ErasureRootOccurrenceKeyProvider.ResolveRootAsync` when `TryAdd` fails.
