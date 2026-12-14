@@ -405,11 +405,14 @@ internal sealed class CustodyComponentStore : ICustodyOriginalManifestSource, ID
     private bool ValidManifest(CustodyOriginalManifest manifest)
     {
         var targets = manifest.Targets;
-        if (targets is not { Count: >= 1 and <= 1000 } || !Digest(manifest.ManifestDigest) || string.IsNullOrWhiteSpace(manifest.ReservationId)) { return false; }
+        if (targets is not { Count: >= 1 and <= 1000 } || targets[0] is null || !Digest(manifest.ManifestDigest) || string.IsNullOrWhiteSpace(manifest.ReservationId)) { return false; }
+        string storeTarget = targets[0].StoreTarget;
         ProtectionTarget? previous = null;
         foreach (var identity in targets)
         {
-            if (identity.Purpose != PlatformKeyPurpose.InteractionRootDek || identity.TenantId != targets[0].TenantId
+            if (identity is null || identity.Purpose != PlatformKeyPurpose.InteractionRootDek
+                || !StringComparer.Ordinal.Equals(identity.TenantId, targets[0].TenantId)
+                || !StringComparer.Ordinal.Equals(identity.StoreTarget, storeTarget)
                 || Witness!.IsDestroyed(identity) || _volume.Find(identity) is not { } envelope || envelope.IsZeroed) { return false; }
             var target = new ProtectionTarget(identity.TenantId, identity.ObjectId, identity.KeyAlias);
             if (previous is not null && Compare(previous, target) >= 0) { return false; }

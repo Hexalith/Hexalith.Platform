@@ -295,6 +295,97 @@ public sealed class CustodyKeyLifecycleBindingTests
         (await currentAuthority.AuthorizeAsync(tampered, $"custody-lifecycle/{operation}", TestContext.Current.CancellationToken)).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("destroy-manifest", true)]
+    [InlineData("lookup-original", false)]
+    public void ManifestBuildRefusesMixedOrInvalidStoreTarget_WithoutSigningOrBinding(string operation, bool effect)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authority = PrivateCustodyBindingAuthority.Create(key, "story-issuer", "story-audience", "tenant-a", "story-authority", 1);
+        authority.ShouldNotBeNull();
+
+        var twoTargetMixed = Original(
+            "reservation-mixed-store-2",
+            Key("interaction-0001", storeTarget: "store-1"),
+            Key("interaction-0002", storeTarget: "store-2"));
+        string mixedDigest = Digest($"{operation}-mixed-store-2");
+        CustodyBindingDaprCall.Build(new(operation, effect, null, mixedDigest, twoTargetMixed), authority).ShouldBeNull();
+
+        var threeTargetMixed = Original(
+            "reservation-mixed-store-3",
+            Key("interaction-0001", storeTarget: "store-1"),
+            Key("interaction-0002", storeTarget: "store-1"),
+            Key("interaction-0003", storeTarget: "store-2"));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-mixed-store-3"), threeTargetMixed), authority).ShouldBeNull();
+
+        var ordinalCaseMismatch = Original(
+            "reservation-ordinal-store",
+            Key("interaction-0001", storeTarget: "store-a"),
+            Key("interaction-0002", storeTarget: "Store-a"));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-ordinal-store"), ordinalCaseMismatch), authority).ShouldBeNull();
+
+        var emptyStore = Original("reservation-empty-store", Key("interaction-0001", storeTarget: ""));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-empty-store"), emptyStore), authority).ShouldBeNull();
+
+        var whitespaceStore = Original("reservation-whitespace-store", Key("interaction-0001", storeTarget: "   "));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-whitespace-store"), whitespaceStore), authority).ShouldBeNull();
+
+        var oversizedStore = Original("reservation-oversized-store", Key("interaction-0001", storeTarget: new string('s', 2049)));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-oversized-store"), oversizedStore), authority).ShouldBeNull();
+
+        var laterBlankStore = Original(
+            "reservation-later-blank-store",
+            Key("interaction-0001", storeTarget: "store-1"),
+            Key("interaction-0002", storeTarget: "   "));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-later-blank-store"), laterBlankStore), authority).ShouldBeNull();
+
+        SignedOriginals(authority).ShouldBeEmpty();
+        BoundRequests(authority).ShouldBeEmpty();
+        authority.AuthorizesExact(
+            authority.Issuer,
+            authority.Audience,
+            authority.TenantId,
+            authority.AuthorityId,
+            authority.Revision,
+            operation,
+            twoTargetMixed.ReservationId,
+            mixedDigest,
+            authority.RequestFingerprint(operation, twoTargetMixed.ReservationId, mixedDigest)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("destroy-manifest", true)]
+    [InlineData("lookup-original", false)]
+    public async Task ManifestBuildAcceptsMultiTargetManifestWithUniformStoreTarget(string operation, bool effect)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authority = PrivateCustodyBindingAuthority.Create(key, "story-issuer", "story-audience", "tenant-a", "story-authority", 1);
+        authority.ShouldNotBeNull();
+
+        const string expectedStoreTarget = "store-shared-1";
+        var manifest = Original(
+            $"reservation-uniform-store-{operation}",
+            Key("interaction-0001", storeTarget: expectedStoreTarget),
+            Key("interaction-0005", storeTarget: expectedStoreTarget),
+            Key("interaction-0009", storeTarget: expectedStoreTarget));
+        string requestDigest = Digest($"{operation}-uniform-store");
+
+        var built = CustodyBindingDaprCall.Build(new(operation, effect, null, requestDigest, manifest), authority);
+        built.ShouldNotBeNull();
+        built.Envelope.Operation.ShouldBe(operation);
+        built.Envelope.Enrollment.StoreTarget.ShouldBe(expectedStoreTarget);
+        built.Manifest.ShouldNotBeNull();
+        built.Manifest.Original.Targets.Count.ShouldBe(3);
+        SignedOriginals(authority).Count.ShouldBe(1);
+        BoundRequests(authority).Count.ShouldBe(1);
+
+        CustodyBindingContract.Validate(built).ShouldBeTrue();
+        CustodyBindingContract.Encode(built).Length.ShouldBeGreaterThan(0);
+
+        var currentAuthority = new PrivateCustodyBindingCurrentAuthority(authority);
+        (await currentAuthority.AuthorizeAsync(built, $"custody-lifecycle/{operation}", TestContext.Current.CancellationToken)).ShouldBeTrue();
+    }
+
     private static CustodyComponentStore Store(out CustodyOutsideWitness witness, out CustodyKeyObjectIdentity target, out CustodyKeyObjectIdentity other)
     {
         witness = new CustodyOutsideWitness();
@@ -316,8 +407,8 @@ public sealed class CustodyKeyLifecycleBindingTests
         return matches;
     }
 
-    private static CustodyKeyObjectIdentity Key(string objectId, string tenantId = "tenant-a")
-        => new(tenantId, objectId, PlatformKeyPurpose.InteractionRootDek, "alias", "v1", "lifecycle", "store-1", "custody-lifecycle-v1");
+    private static CustodyKeyObjectIdentity Key(string objectId, string tenantId = "tenant-a", string storeTarget = "store-1")
+        => new(tenantId, objectId, PlatformKeyPurpose.InteractionRootDek, "alias", "v1", "lifecycle", storeTarget, "custody-lifecycle-v1");
 
     private static IReadOnlyDictionary<string, string> SignedOriginals(PrivateCustodyBindingAuthority authority)
         => (IReadOnlyDictionary<string, string>)typeof(PrivateCustodyBindingAuthority)

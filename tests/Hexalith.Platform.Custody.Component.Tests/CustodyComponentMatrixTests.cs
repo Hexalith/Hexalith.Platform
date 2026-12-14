@@ -207,6 +207,28 @@ public sealed class CustodyComponentMatrixTests
         Decrypts(store, other).ShouldBeTrue();
     }
 
+    [Fact]
+    public void MixedStoreTargetManifestConflictsAndDestroysNone()
+    {
+        using var store = Store(out _, out var target, out var other);
+        var otherStore = target with { ObjectId = "interaction-0002", StoreTarget = "store-2" };
+        var ordinalCaseStore = target with { ObjectId = "interaction-0003", StoreTarget = "Store-1" };
+        store.TryEnroll(otherStore, "kek-v1", Enumerable.Repeat((byte)3, 32).ToArray()).ShouldBeTrue();
+        store.TryEnroll(ordinalCaseStore, "kek-v1", Enumerable.Repeat((byte)4, 32).ToArray()).ShouldBeTrue();
+
+        var mixedManifest = Original("reservation-mixed-store", target, otherStore);
+        store.Consume("mixed-store", mixedManifest, Digest("mixed-store")).Status.ShouldBe(CustodyComponentStatus.Conflict);
+
+        var ordinalManifest = Original("reservation-ordinal-store", target, ordinalCaseStore);
+        store.Consume("ordinal-store", ordinalManifest, Digest("ordinal-store")).Status.ShouldBe(CustodyComponentStatus.Conflict);
+
+        store.PhysicalCuts.ShouldBe(0);
+        Decrypts(store, target).ShouldBeTrue();
+        Decrypts(store, other).ShouldBeTrue();
+        Decrypts(store, otherStore, 3).ShouldBeTrue();
+        Decrypts(store, ordinalCaseStore, 4).ShouldBeTrue();
+    }
+
     private static CustodyComponentStore Store(out CustodyOutsideWitness witness, out CustodyKeyObjectIdentity target, out CustodyKeyObjectIdentity other)
     {
         witness = new CustodyOutsideWitness();

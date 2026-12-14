@@ -1509,6 +1509,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-ext-host-1-shared-delivery.md`
   summary: Custody manifest enrollment records only the first identity store.
   evidence: `CustodyBindingDaprCall.Envelope` uses `manifest.Targets[0].StoreTarget` for the whole request. The previous `Build` did the same. This story did not introduce that acceptance.
+  status: done 2026-12-14
+  resolution: Updated `CustodyBindingDaprCall.Build` (and `Envelope`) in `src/Hexalith.Platform.Secrets.Runtime/CustodyBindingDaprCall.cs` to validate that `manifest.Targets` is non-empty with valid `StoreTarget` (`CustodyBindingContract.Text`) and ordinal-uniform `StoreTarget` across every target before signing or binding (returning `null` with no authority mutation on mismatch), and added matching ordinal `StoreTarget` uniformity validation to `CustodyComponentStore.ValidManifest` in `src/Hexalith.Platform.Custody.Component/CustodyComponentStore.cs`. Added xUnit v3 + Shouldly regression tests in `tests/Hexalith.Platform.Secrets.Runtime.Tests/CustodyKeyLifecycleBindingTests.cs` and `tests/Hexalith.Platform.Custody.Component.Tests/CustodyComponentMatrixTests.cs`. See `_bmad-output/initiative-platform/plan-dw-1507-custody-manifest-uniform-store.md`.
 
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-1-retro-remediation.md`

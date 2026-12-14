@@ -43,8 +43,12 @@ internal sealed class CustodyBindingDaprCall : ICustodyLifecycleBinding
             var envelope = Envelope(authority, command.Operation, lifecycle.OperationId, command.RequestDigest, lifecycle.Identity.TenantId, lifecycle.Identity.StoreTarget, lifecycle.ExpectedRevision, proof);
             return envelope is null ? null : Stamp(authority, new CustodyBindingRequestV1(envelope, registration, Lifecycle: lifecycle));
         }
-        if (command.Manifest is not { } manifest || authority is null) { return null; }
-        var targets = manifest.Targets.Select(i => new ProtectionTarget(i.TenantId, i.ObjectId, i.KeyAlias)).ToArray();
+        if (command.Manifest is not { Targets: { Count: > 0 } manifestTargets } manifest || authority is null) { return null; }
+        if (manifestTargets.Any(target => target is null)) { return null; }
+        string storeTarget = manifestTargets[0].StoreTarget;
+        if (!CustodyBindingContract.Text(storeTarget)
+            || !manifestTargets.All(target => StringComparer.Ordinal.Equals(target.StoreTarget, storeTarget))) { return null; }
+        var targets = manifestTargets.Select(i => new ProtectionTarget(i.TenantId, i.ObjectId, i.KeyAlias)).ToArray();
         if (!Sorted(targets)
             || !targets.All(target => StringComparer.Ordinal.Equals(target.TenantId, authority.TenantId))
             || DeletionBatchCapabilityIdentity.TargetManifestDigest(targets) != manifest.ManifestDigest) { return null; }
@@ -59,7 +63,7 @@ internal sealed class CustodyBindingDaprCall : ICustodyLifecycleBinding
         var manifestProof = Proof(authority, operation, authority.TenantId, manifest.ManifestDigest,
             command.RequestDigest, authority.Revision, null, 2, manifest.ReservationId, manifest.ReservationId, false, manifest.ReservationId, 3, manifest.ReservationId, manifestFingerprint);
         var manifestEnvelope = Envelope(authority, operation, manifest.ReservationId, command.RequestDigest,
-            authority.TenantId, manifest.Targets[0].StoreTarget, authority.Revision, manifestProof);
+            authority.TenantId, storeTarget, authority.Revision, manifestProof);
         return manifestEnvelope is null ? null : Stamp(authority, new CustodyBindingRequestV1(manifestEnvelope, Manifest: body));
     }
 
@@ -76,7 +80,7 @@ internal sealed class CustodyBindingDaprCall : ICustodyLifecycleBinding
 
     private static CustodyBindingEnvelopeV1? Envelope(PrivateCustodyBindingAuthority authority, string operation, string operationId, string digest, string tenant, string storeTarget, long revision, ControlAdmissionProofV1 proof)
     {
-        if (tenant != authority.TenantId || revision != authority.Revision) { return null; }
+        if (tenant != authority.TenantId || revision != authority.Revision || !CustodyBindingContract.Text(storeTarget)) { return null; }
         return new(CustodyBindingContract.Protocol, operation, operationId, digest, tenant, "owner|purpose",
             new AuthorityEnrollmentV1(authority.AuthorityId, "rev-" + authority.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture), storeTarget,
                 authority.PublicAnchorId, authority.PublicAnchorVersion, authority.PublicAnchorId, authority.ArtifactDigest),
