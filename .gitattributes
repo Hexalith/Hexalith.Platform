@@ -254,3 +254,4 @@ _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-
 # Recognize existing CRLF on retention observation sources while checking actual whitespace.
 src/Hexalith.Platform.Composition/PlatformRetentionProfile.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 src/Hexalith.Platform.Composition/PlatformMappedArtifact.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+src/Hexalith.Platform.Composition/PlatformPostgresqlHealthCheck.cs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

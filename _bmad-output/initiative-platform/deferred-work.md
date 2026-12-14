@@ -1193,6 +1193,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-runtime-delivery.md`
   summary: PostgreSQL readiness loads its CA with a synchronous read that the 5-second token cannot cancel, and an unreadable path can throw instead of returning Unhealthy.
   evidence: Story 1.8 `PlatformPostgresqlHealthCheck.cs` calls `File.ReadAllText` outside the linked token, and the Unhealthy filter omits `UnauthorizedAccessException`. This EXT-SECRETS-1 delivery did not edit that check.
+  status: done 2026-12-14
+  resolution: Updated `PlatformPostgresqlHealthCheck` to read the run CA asynchronously under the linked 5-second `bound.Token` (defaulting to `File.ReadAllTextAsync` with an internal timeout/reader seam for deterministic testing), expanded the `Unhealthy` filter to cover `UnauthorizedAccessException`, `SecurityException`, `NotSupportedException`, `ArgumentException`, and `FormatException` with constant messages (no path/detail leakage) while propagating caller `OperationCanceledException`, and added 25 deterministic offline unit tests in `tests/Hexalith.Platform.Composition.Tests/PlatformPostgresqlHealthCheckTests.cs`.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-runtime-delivery.md`
   summary: A failed startup-task output drain can be reported as generic teardown instead of the verifier exit code, and no test injects that read failure.
