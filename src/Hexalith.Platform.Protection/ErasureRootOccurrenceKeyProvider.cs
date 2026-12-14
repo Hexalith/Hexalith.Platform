@@ -16,8 +16,10 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
     /// <summary>Health of this process's disposed occurrence consumers; live buffers remain restrictive.</summary>
     public ErasureRootCompletionDiagnostics CompletionDiagnostics { get; } = new();
     private readonly ConcurrentDictionary<string, (CustodyKeyRegistration Registration, OwnedErasureRootKey Key, InteractionOccurrenceOwnedKey Use)> _holders = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte> _inFlightHolders = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<OwnedErasureRootKey, CustodyKeyRegistration> _untrackedDisposedHolders = new();
 
-    internal bool HasPendingUses => !_holders.IsEmpty;
+    internal bool HasPendingUses => !_holders.IsEmpty || !_untrackedDisposedHolders.IsEmpty;
     /// <summary>Validates actual native digest inventory and current source-write permission before source enrollment or root issue.</summary>
     public async Task<bool> PreflightEnrollmentAsync(ErasureRootOccurrenceEnrollment enrollment, CancellationToken token)
     {
@@ -62,11 +64,66 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
             holderId = await ReserveReadAsync(original.Enrollment.Binding, token).ConfigureAwait(false) ?? string.Empty;
             if (holderId.Length == 0) { return null; }
         }
-        var owned = await custody.UnwrapAsync(original.Registration, holderId, token).ConfigureAwait(false);
-        if (owned is null) { return null; }
-        var use = new InteractionOccurrenceOwnedKey(identity.Target, "interaction-root", identity.RootKeyVersion, owned.Bytes);
-        if (!_holders.TryAdd(holderId, (original.Registration, owned, use))) { use.Dispose(); owned.Dispose(); return null; }
-        return use;
+        if (!_inFlightHolders.TryAdd(holderId, 0)) { return null; }
+        try
+        {
+            if (_holders.ContainsKey(holderId)) { return null; }
+            var owned = await custody.UnwrapAsync(original.Registration, holderId, token).ConfigureAwait(false);
+            if (owned is null) { return null; }
+            return await TrackOrRetireAsync(identity, original.Registration, holderId, owned).ConfigureAwait(false);
+        }
+        finally { _inFlightHolders.TryRemove(holderId, out _); }
+    }
+
+    internal async Task<InteractionOccurrenceOwnedKey?> TrackOrRetireAsync(
+        InteractionOccurrenceIdentity identity,
+        CustodyKeyRegistration registration,
+        string holderId,
+        OwnedErasureRootKey owned)
+    {
+        InteractionOccurrenceOwnedKey? use = null;
+        bool tracked = false;
+        try
+        {
+            use = new InteractionOccurrenceOwnedKey(identity.Target, "interaction-root", identity.RootKeyVersion, owned.Bytes);
+            if (_holders.TryAdd(holderId, (registration, owned, use)))
+            {
+                tracked = true;
+                return use;
+            }
+        }
+        finally
+        {
+            if (!tracked)
+            {
+                use?.Dispose();
+                owned.Dispose();
+                _untrackedDisposedHolders.TryAdd(owned, registration);
+                CompletionDiagnostics.Track(owned);
+            }
+        }
+        await TryCompleteUntrackedHolderAsync(registration, owned).ConfigureAwait(false);
+        return null;
+    }
+
+    private async Task TryCompleteUntrackedHolderAsync(CustodyKeyRegistration registration, OwnedErasureRootKey owned)
+    {
+        try
+        {
+            if (await custody.CompleteHolderAsync(registration, owned, CancellationToken.None).ConfigureAwait(false))
+            {
+                _untrackedDisposedHolders.TryRemove(owned, out _);
+                CompletionDiagnostics.Complete(owned);
+            }
+            else if (_untrackedDisposedHolders.ContainsKey(owned))
+            {
+                CompletionDiagnostics.Refused();
+            }
+        }
+        catch (Exception)
+        {
+            if (_untrackedDisposedHolders.ContainsKey(owned)) { CompletionDiagnostics.Failed(); }
+        }
     }
 
     private async Task<string?> ReserveReadAsync(InteractionProtectionBinding binding, CancellationToken token)
@@ -108,10 +165,35 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
         foreach (var holder in _holders)
         {
             if (!holder.Value.Use.IsDisposed || holder.Value.Key.Bytes.AsSpan().IndexOfAnyExcept((byte)0) >= 0) { continue; }
+            if (!_holders.TryGetValue(holder.Key, out var live) || !ReferenceEquals(live.Key, holder.Value.Key)) { continue; }
             holder.Value.Key.Dispose();
             CompletionDiagnostics.Track(holder.Value.Key);
-            if (await custody.CompleteHolderAsync(holder.Value.Registration, holder.Value.Key, token).ConfigureAwait(false)
-                && _holders.TryRemove(holder.Key, out _)) { CompletionDiagnostics.Complete(holder.Value.Key); completed++; }
+            if (await custody.CompleteHolderAsync(holder.Value.Registration, holder.Value.Key, token).ConfigureAwait(false))
+            {
+                bool removed = _holders.TryRemove(new KeyValuePair<string, (CustodyKeyRegistration Registration, OwnedErasureRootKey Key, InteractionOccurrenceOwnedKey Use)>(holder.Key, holder.Value));
+                CompletionDiagnostics.Complete(holder.Value.Key);
+                if (removed) { completed++; }
+            }
+            else if (!_holders.TryGetValue(holder.Key, out var current) || !ReferenceEquals(current.Key, holder.Value.Key))
+            {
+                CompletionDiagnostics.Complete(holder.Value.Key);
+            }
+            else { CompletionDiagnostics.Refused(); }
+        }
+        foreach (var untracked in _untrackedDisposedHolders)
+        {
+            if (!_untrackedDisposedHolders.ContainsKey(untracked.Key)) { continue; }
+            CompletionDiagnostics.Track(untracked.Key);
+            if (await custody.CompleteHolderAsync(untracked.Value, untracked.Key, token).ConfigureAwait(false))
+            {
+                bool removed = _untrackedDisposedHolders.TryRemove(untracked.Key, out _);
+                CompletionDiagnostics.Complete(untracked.Key);
+                if (removed) { completed++; }
+            }
+            else if (!_untrackedDisposedHolders.ContainsKey(untracked.Key))
+            {
+                CompletionDiagnostics.Complete(untracked.Key);
+            }
             else { CompletionDiagnostics.Refused(); }
         }
         return completed;

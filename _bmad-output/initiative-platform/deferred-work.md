@@ -2185,6 +2185,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Overlapping unwraps may share one write holder id and leave the loser held.
   evidence: Unverified, high if true. Settle by reading `ErasureRootOccurrenceKeyProvider.ResolveRootAsync` when `TryAdd` fails.
+  status: done 2026-12-14
+  resolution: `ErasureRootOccurrenceKeyProvider.ResolveRootAsync` now reserves an in-flight holder slot and checks live `_holders` before `custody.UnwrapAsync`, retires (or queues in `_untrackedDisposedHolders` for retry by `CompleteDisposedUsesAsync`) any unwrapped holder whose `_holders.TryAdd` collides or fails, and makes `CompleteDisposedUsesAsync` race-safe; verified by 8 new tests in `tests/Hexalith.Platform.Protection.Tests/ErasureRootOccurrenceKeyProviderTests.cs` (`118/118` targeted tests passed, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Null qualification bindings may throw instead of refusing a lifecycle or manifest check.
   evidence: Unverified, medium if true. Settle by reading the three `QualificationBindings` branches in `ErasureRootAuthorityOperationHandler`.
