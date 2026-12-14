@@ -29,14 +29,19 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
     private readonly int _maximumSegmentBytes;
 
     private sealed record AuditArchiveDescriptor(long Sequence, string FileName, string Sha256, int ReceiptCount);
-    private sealed record AuditArchiveSegment(string InstanceId, long Sequence, AuthorityReceipt[] Receipts);
-    private sealed record EnvelopeHashPayload(AuthorityState State, AuditArchiveDescriptor[] AuditArchives);
+    private sealed record AuditArchiveSegment(
+        string InstanceId,
+        long Sequence,
+        AuthorityReceipt[] Receipts,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        AuditArchiveDescriptor? Previous = null);
+    private sealed record EnvelopeHashPayload(AuthorityState State, AuditArchiveDescriptor LatestArchive);
     private sealed record Envelope(
         string Sha256,
         AuthorityState State,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        AuditArchiveDescriptor[]? AuditArchives = null);
-    private sealed record LoadedStore(AuthorityState ActiveState, AuditArchiveDescriptor[] Archives, AuthorityReceipt[] ArchivedReceipts);
+        AuditArchiveDescriptor? LatestArchive = null);
+    private sealed record LoadedStore(AuthorityState ActiveState, AuditArchiveDescriptor? LatestArchive, AuthorityReceipt[] ArchivedReceipts);
 
     /// <summary>Creates a durable authority repository rooted in <paramref name="directory"/>.</summary>
     public AuthorityRepository(string directory)
@@ -114,15 +119,15 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
                 using var marker = new FileStream(Path.Combine(_directory, "initialized"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 marker.Flush(flushToDisk: true);
                 FlushDirectory();
-                Save(path, state, []);
-                loaded = new LoadedStore(state, [], []);
+                Save(path, state, latestArchive: null);
+                loaded = new LoadedStore(state, null, []);
             }
 
             (AuthorityState next, T result, bool write) = operation(loaded);
             if (write)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Save(path, next, loaded.Archives);
+                Save(path, next, loaded.LatestArchive);
             }
 
             return result;
@@ -138,56 +143,74 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
             ?? throw new IOException("Missing authority state.");
         if (envelope.State is null || !ValidState(envelope.State)) { throw new IOException("Invalid authority state."); }
 
-        AuditArchiveDescriptor[] descriptors;
-        if (envelope.AuditArchives is null)
+        AuditArchiveDescriptor? latestArchive = envelope.LatestArchive;
+        if (latestArchive is null)
         {
             string expectedHash = ComputeSha256(envelope.State);
             if (!string.Equals(expectedHash, envelope.Sha256, StringComparison.Ordinal)) { throw new IOException("Invalid authority state."); }
-            descriptors = [];
         }
         else
         {
-            if (envelope.AuditArchives.Length == 0) { throw new IOException("Invalid authority audit archive index."); }
-            string expectedHash = ComputeSha256(new EnvelopeHashPayload(envelope.State, envelope.AuditArchives));
+            string expectedHash = ComputeSha256(new EnvelopeHashPayload(envelope.State, latestArchive));
             if (!string.Equals(expectedHash, envelope.Sha256, StringComparison.Ordinal)) { throw new IOException("Invalid authority state."); }
-            descriptors = envelope.AuditArchives;
+        }
+
+        var segmentReceiptsReverse = new List<AuthorityReceipt[]>();
+        var seenFileNames = new HashSet<string>(StringComparer.Ordinal);
+        if (latestArchive is not null)
+        {
+            long expectedSequence = latestArchive.Sequence;
+            if (expectedSequence < 1) { throw new IOException("Invalid authority audit archive descriptor."); }
+
+            AuditArchiveDescriptor? cursor = latestArchive;
+            while (cursor is not null)
+            {
+                if (!ValidDescriptor(cursor, expectedSequence) || !seenFileNames.Add(cursor.FileName))
+                {
+                    throw new IOException("Invalid authority audit archive descriptor.");
+                }
+
+                string archivePath = Path.Combine(_directory, cursor.FileName);
+                if (!File.Exists(archivePath)) { throw new IOException("Authority audit archive is missing."); }
+
+                byte[] archiveBytes = ReadBoundedBytes(archivePath, MaximumStateBytes, "Authority audit archive exceeds its bound.");
+                string actualHash = Convert.ToHexString(SHA256.HashData(archiveBytes));
+                if (!string.Equals(actualHash, cursor.Sha256, StringComparison.Ordinal))
+                {
+                    throw new IOException("Authority audit archive integrity check failed.");
+                }
+
+                AuditArchiveSegment segment = JsonSerializer.Deserialize<AuditArchiveSegment>(archiveBytes, AuthorityJson.Options)
+                    ?? throw new IOException("Authority audit archive is unreadable.");
+                if (!string.Equals(segment.InstanceId, envelope.State.InstanceId, StringComparison.Ordinal)
+                    || segment.Sequence != cursor.Sequence
+                    || segment.Receipts is null
+                    || segment.Receipts.Length != cursor.ReceiptCount
+                    || segment.Receipts.Length == 0)
+                {
+                    throw new IOException("Invalid authority audit archive segment.");
+                }
+
+                if (expectedSequence == 1)
+                {
+                    if (segment.Previous is not null) { throw new IOException("Invalid authority audit archive chain."); }
+                }
+                else if (segment.Previous is null)
+                {
+                    throw new IOException("Incomplete authority audit archive chain.");
+                }
+
+                segmentReceiptsReverse.Add(segment.Receipts);
+                cursor = segment.Previous;
+                expectedSequence--;
+            }
         }
 
         var seenOperationIds = new HashSet<string>(StringComparer.Ordinal);
-        var seenFileNames = new HashSet<string>(StringComparer.Ordinal);
         var archivedReceipts = new List<AuthorityReceipt>();
-
-        for (int index = 0; index < descriptors.Length; index++)
+        for (int index = segmentReceiptsReverse.Count - 1; index >= 0; index--)
         {
-            AuditArchiveDescriptor descriptor = descriptors[index];
-            long expectedSequence = index + 1;
-            if (!ValidDescriptor(descriptor, expectedSequence) || !seenFileNames.Add(descriptor.FileName))
-            {
-                throw new IOException("Invalid authority audit archive descriptor.");
-            }
-
-            string archivePath = Path.Combine(_directory, descriptor.FileName);
-            if (!File.Exists(archivePath)) { throw new IOException("Authority audit archive is missing."); }
-
-            byte[] archiveBytes = ReadBoundedBytes(archivePath, MaximumStateBytes, "Authority audit archive exceeds its bound.");
-            string actualHash = Convert.ToHexString(SHA256.HashData(archiveBytes));
-            if (!string.Equals(actualHash, descriptor.Sha256, StringComparison.Ordinal))
-            {
-                throw new IOException("Authority audit archive integrity check failed.");
-            }
-
-            AuditArchiveSegment segment = JsonSerializer.Deserialize<AuditArchiveSegment>(archiveBytes, AuthorityJson.Options)
-                ?? throw new IOException("Authority audit archive is unreadable.");
-            if (!string.Equals(segment.InstanceId, envelope.State.InstanceId, StringComparison.Ordinal)
-                || segment.Sequence != descriptor.Sequence
-                || segment.Receipts is null
-                || segment.Receipts.Length != descriptor.ReceiptCount
-                || segment.Receipts.Length == 0)
-            {
-                throw new IOException("Invalid authority audit archive segment.");
-            }
-
-            foreach (AuthorityReceipt receipt in segment.Receipts)
+            foreach (AuthorityReceipt receipt in segmentReceiptsReverse[index])
             {
                 if (!ValidReceipt(receipt, envelope.State.InstanceId)) { throw new IOException("Invalid authority audit receipt."); }
                 if (!seenOperationIds.Add(receipt.OperationId)) { throw new IOException("Duplicate authority audit operation ID."); }
@@ -201,7 +224,7 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
             if (!seenOperationIds.Add(receipt.OperationId)) { throw new IOException("Duplicate authority audit operation ID."); }
         }
 
-        return new LoadedStore(envelope.State, descriptors, archivedReceipts.ToArray());
+        return new LoadedStore(envelope.State, latestArchive, archivedReceipts.ToArray());
     }
 
     private async Task<FileStream> LeaseAsync(CancellationToken cancellationToken)
@@ -214,9 +237,9 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
         }
     }
 
-    private void Save(string path, AuthorityState activeState, AuditArchiveDescriptor[] existingArchives)
+    private void Save(string path, AuthorityState activeState, AuditArchiveDescriptor? latestArchive)
     {
-        byte[] envelopeBytes = SerializeEnvelope(activeState, existingArchives);
+        byte[] envelopeBytes = SerializeEnvelope(activeState, latestArchive);
         if (envelopeBytes.Length <= _rolloverThresholdBytes)
         {
             WriteAtomicFile(path, envelopeBytes, overwrite: true);
@@ -230,17 +253,15 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
             return;
         }
 
-        long nextSequence = existingArchives.Length == 0 ? 1 : checked(existingArchives[^1].Sequence + 1);
         List<(AuditArchiveDescriptor Descriptor, byte[] Bytes)>? newSegments = null;
         byte[]? rolledEnvelopeBytes = null;
 
         if (activeState.Audit.Length > 1)
         {
             List<(AuditArchiveDescriptor Descriptor, byte[] Bytes)> olderSegments =
-                BuildArchiveSegments(activeState.InstanceId, activeState.Audit.AsSpan(0, activeState.Audit.Length - 1), nextSequence);
-            AuditArchiveDescriptor[] candidateArchives = [.. existingArchives, .. olderSegments.Select(item => item.Descriptor)];
+                BuildArchiveSegments(activeState.InstanceId, activeState.Audit.AsSpan(0, activeState.Audit.Length - 1), latestArchive);
             AuthorityState candidateState = activeState with { Audit = [activeState.Audit[^1]] };
-            byte[] candidateBytes = SerializeEnvelope(candidateState, candidateArchives);
+            byte[] candidateBytes = SerializeEnvelope(candidateState, olderSegments[^1].Descriptor);
             if (candidateBytes.Length <= _rolloverThresholdBytes)
             {
                 newSegments = olderSegments;
@@ -250,10 +271,9 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
 
         if (rolledEnvelopeBytes is null)
         {
-            newSegments = BuildArchiveSegments(activeState.InstanceId, activeState.Audit.AsSpan(), nextSequence);
-            AuditArchiveDescriptor[] candidateArchives = [.. existingArchives, .. newSegments.Select(item => item.Descriptor)];
+            newSegments = BuildArchiveSegments(activeState.InstanceId, activeState.Audit.AsSpan(), latestArchive);
             AuthorityState candidateState = activeState with { Audit = [] };
-            rolledEnvelopeBytes = SerializeEnvelope(candidateState, candidateArchives);
+            rolledEnvelopeBytes = SerializeEnvelope(candidateState, newSegments[^1].Descriptor);
         }
 
         if (rolledEnvelopeBytes.Length > MaximumStateBytes)
@@ -273,16 +293,17 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
     private List<(AuditArchiveDescriptor Descriptor, byte[] Bytes)> BuildArchiveSegments(
         string instanceId,
         ReadOnlySpan<AuthorityReceipt> receipts,
-        long firstSequence)
+        AuditArchiveDescriptor? previousArchive)
     {
         var segments = new List<(AuditArchiveDescriptor Descriptor, byte[] Bytes)>();
         int offset = 0;
-        long sequence = firstSequence;
+        AuditArchiveDescriptor? previous = previousArchive;
+        long sequence = previous is null ? 1 : checked(previous.Sequence + 1);
 
         while (offset < receipts.Length)
         {
             ReadOnlySpan<AuthorityReceipt> remaining = receipts[offset..];
-            byte[] fullBytes = SerializeSegment(instanceId, sequence, remaining.ToArray());
+            byte[] fullBytes = SerializeSegment(instanceId, sequence, remaining.ToArray(), previous);
             int count;
             byte[] segmentBytes;
 
@@ -293,7 +314,7 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
             }
             else
             {
-                byte[] singleBytes = SerializeSegment(instanceId, sequence, [remaining[0]]);
+                byte[] singleBytes = SerializeSegment(instanceId, sequence, [remaining[0]], previous);
                 if (singleBytes.Length > _maximumSegmentBytes)
                 {
                     throw new IOException("Authority audit archive exceeds its bound.");
@@ -306,7 +327,7 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
                 while (low <= high)
                 {
                     int mid = low + ((high - low) / 2);
-                    byte[] probeBytes = SerializeSegment(instanceId, sequence, remaining[..mid].ToArray());
+                    byte[] probeBytes = SerializeSegment(instanceId, sequence, remaining[..mid].ToArray(), previous);
                     if (probeBytes.Length <= _maximumSegmentBytes)
                     {
                         count = mid;
@@ -322,7 +343,9 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
 
             string sha256 = Convert.ToHexString(SHA256.HashData(segmentBytes));
             string fileName = $"audit-archive-{sequence.ToString("D8", CultureInfo.InvariantCulture)}-{Guid.NewGuid():N}.json";
-            segments.Add((new AuditArchiveDescriptor(sequence, fileName, sha256, count), segmentBytes));
+            var descriptor = new AuditArchiveDescriptor(sequence, fileName, sha256, count);
+            segments.Add((descriptor, segmentBytes));
+            previous = descriptor;
             offset += count;
             sequence = checked(sequence + 1);
         }
@@ -364,16 +387,16 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
         finally { Close(descriptor); }
     }
 
-    private static byte[] SerializeEnvelope(AuthorityState state, AuditArchiveDescriptor[] archives)
+    private static byte[] SerializeEnvelope(AuthorityState state, AuditArchiveDescriptor? latestArchive)
     {
-        Envelope envelope = archives.Length == 0
+        Envelope envelope = latestArchive is null
             ? new Envelope(ComputeSha256(state), state)
-            : new Envelope(ComputeSha256(new EnvelopeHashPayload(state, archives)), state, archives);
+            : new Envelope(ComputeSha256(new EnvelopeHashPayload(state, latestArchive)), state, latestArchive);
         return JsonSerializer.SerializeToUtf8Bytes(envelope, AuthorityJson.Options);
     }
 
-    private static byte[] SerializeSegment(string instanceId, long sequence, AuthorityReceipt[] receipts)
-        => JsonSerializer.SerializeToUtf8Bytes(new AuditArchiveSegment(instanceId, sequence, receipts), AuthorityJson.Options);
+    private static byte[] SerializeSegment(string instanceId, long sequence, AuthorityReceipt[] receipts, AuditArchiveDescriptor? previous)
+        => JsonSerializer.SerializeToUtf8Bytes(new AuditArchiveSegment(instanceId, sequence, receipts, previous), AuthorityJson.Options);
 
     private static string ComputeSha256<T>(T value)
         => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value, AuthorityJson.Options)));

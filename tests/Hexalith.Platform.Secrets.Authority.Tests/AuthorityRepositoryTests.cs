@@ -269,7 +269,7 @@ public sealed class AuthorityRepositoryTests
         {
             string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
             JsonObject root = JsonNode.Parse(await File.ReadAllTextAsync(authorityPath, TestContext.Current.CancellationToken))!.AsObject();
-            root.Remove("auditArchives").ShouldBeTrue();
+            root.Remove("latestArchive").ShouldBeTrue();
             await File.WriteAllTextAsync(authorityPath, root.ToJsonString(), TestContext.Current.CancellationToken);
         }
 
@@ -328,7 +328,7 @@ public sealed class AuthorityRepositoryTests
         var legacyState = new AuthorityState(instanceId, 6, profile, [fixture.Enrollment], [fixture.Host], [activeKey], legacyReceipts.ToArray());
         string legacyStateHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(legacyState, AuthorityJson.Options)));
         byte[] legacyEnvelopeBytes = JsonSerializer.SerializeToUtf8Bytes(new LegacyEnvelope(legacyStateHash, legacyState), AuthorityJson.Options);
-        System.Text.Encoding.UTF8.GetString(legacyEnvelopeBytes).ShouldNotContain("auditArchives");
+        System.Text.Encoding.UTF8.GetString(legacyEnvelopeBytes).ShouldNotContain("latestArchive");
 
         await File.WriteAllBytesAsync(Path.Combine(fixture.DirectoryPath, "initialized"), [], TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(Path.Combine(fixture.DirectoryPath, "authority.json"), legacyEnvelopeBytes, TestContext.Current.CancellationToken);
@@ -433,23 +433,94 @@ public sealed class AuthorityRepositoryTests
             fixture.Clock.Now);
 
         string archiveName = "audit-archive-00000001-dupcheck.json";
-        byte[] archiveBytes = JsonSerializer.SerializeToUtf8Bytes(new TestArchiveSegment(instanceId, 1, [receipt]), AuthorityJson.Options);
+        byte[] archiveBytes = JsonSerializer.SerializeToUtf8Bytes(new TestArchiveSegment(instanceId, 1, [receipt], Previous: null), AuthorityJson.Options);
         string archiveSha = Convert.ToHexString(SHA256.HashData(archiveBytes));
         await File.WriteAllBytesAsync(Path.Combine(fixture.DirectoryPath, archiveName), archiveBytes, TestContext.Current.CancellationToken);
 
         // Put the same OperationId in both the archive segment and active state.Audit with consistent SHA-256s.
         var activeState = new AuthorityState(instanceId, 1, fixture.Profile, [], [], [], [receipt]);
-        var descriptors = new[] { new TestArchiveDescriptor(1, archiveName, archiveSha, 1) };
+        var latestArchive = new TestArchiveDescriptor(1, archiveName, archiveSha, 1);
         string envelopeSha = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new TestEnvelopeHashPayload(activeState, descriptors), AuthorityJson.Options)));
+            new TestEnvelopeHashPayload(activeState, latestArchive), AuthorityJson.Options)));
         byte[] envelopeBytes = JsonSerializer.SerializeToUtf8Bytes(
-            new TestArchiveEnvelope(envelopeSha, activeState, descriptors), AuthorityJson.Options);
+            new TestArchiveEnvelope(envelopeSha, activeState, latestArchive), AuthorityJson.Options);
 
         await File.WriteAllBytesAsync(Path.Combine(fixture.DirectoryPath, "initialized"), [], TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(Path.Combine(fixture.DirectoryPath, "authority.json"), envelopeBytes, TestContext.Current.CancellationToken);
 
         using var repository = new AuthorityRepository(fixture.DirectoryPath);
         await Should.ThrowAsync<IOException>(() => repository.ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ManyRolloversKeepAuthorityEnvelopeConstantSizeAndAllowRevocation()
+    {
+        // Tight threshold: an inline array of 20+ descriptors (~3 KiB) would overflow this bound by itself,
+        // whereas an O(1) hash-chained head pointer keeps authority.json flat across arbitrary rollovers.
+        const int rolloverThreshold = 2400;
+        using var fixture = new AuthorityTestState();
+        using var repository = new AuthorityRepository(fixture.DirectoryPath, rolloverThreshold);
+        var evaluator = new AuthorityEvaluator(AuthorityTestState.AppId, repository, fixture.Clock);
+        var expectedReceipts = new List<AuthorityReceipt>();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+
+        expectedReceipts.Add(await ApplyAsync(repository, fixture.Clock, "seed-profile", "PublishProfile", profile: fixture.Profile));
+        expectedReceipts.Add(await ApplyAsync(repository, fixture.Clock, "seed-caller", "SetCaller", caller: fixture.Enrollment));
+        expectedReceipts.Add(await ApplyAsync(repository, fixture.Clock, "seed-host", "SetInventoryHost", host: fixture.Host));
+        expectedReceipts.Add(await ApplyAsync(repository, fixture.Clock, "seed-key", "SetKeyStatus", key: fixture.Key));
+
+        int previousArchiveCount = Directory.GetFiles(fixture.DirectoryPath, "audit-archive-*.json").Length;
+        long? sizeAfterSecondRollover = null;
+        long? sizeAfterLastRollover = null;
+
+        for (int index = 0; index < 65; index++)
+        {
+            fixture.Clock.Now = fixture.Clock.Now.AddSeconds(1);
+            AuthorityReceipt receipt = await ApplyAsync(
+                repository,
+                fixture.Clock,
+                $"bulk-op-{index:D3}",
+                "SetKeyStatus",
+                key: fixture.Key with { ValidUntil = fixture.Key.ValidUntil.AddSeconds(index + 1) });
+            expectedReceipts.Add(receipt);
+
+            long authoritySize = new FileInfo(authorityPath).Length;
+            authoritySize.ShouldBeLessThanOrEqualTo(rolloverThreshold);
+
+            int archiveCount = Directory.GetFiles(fixture.DirectoryPath, "audit-archive-*.json").Length;
+            if (archiveCount > previousArchiveCount)
+            {
+                if (archiveCount == 2) { sizeAfterSecondRollover = authoritySize; }
+                sizeAfterLastRollover = authoritySize;
+                previousArchiveCount = archiveCount;
+            }
+        }
+
+        string[] archiveFiles = Directory.GetFiles(fixture.DirectoryPath, "audit-archive-*.json");
+        archiveFiles.Length.ShouldBeGreaterThanOrEqualTo(20);
+        sizeAfterSecondRollover.ShouldNotBeNull();
+        sizeAfterLastRollover.ShouldNotBeNull();
+        // O(1) head pointer: authority.json size right after rollover #20+ matches rollover #2 within small digit-width variance.
+        Math.Abs(sizeAfterLastRollover.Value - sizeAfterSecondRollover.Value).ShouldBeLessThan(64);
+        sizeAfterLastRollover.Value.ShouldBeLessThan(rolloverThreshold - 400);
+
+        fixture.Clock.Now = fixture.Clock.Now.AddSeconds(1);
+        AuthorityReceipt revocationReceipt = await ApplyAsync(
+            repository,
+            fixture.Clock,
+            "revoke-after-many-rollovers",
+            "SetKeyStatus",
+            key: fixture.Key with { Revoked = true });
+        revocationReceipt.Outcome.ShouldBe("Applied");
+        expectedReceipts.Add(revocationReceipt);
+
+        new FileInfo(authorityPath).Length.ShouldBeLessThanOrEqualTo(rolloverThreshold);
+        (await evaluator.RevocationAsync(AuthorityTestState.Caller, fixture.Query, TestContext.Current.CancellationToken)).ShouldBeNull();
+
+        using var restarted = new AuthorityRepository(fixture.DirectoryPath);
+        AuthorityState restartedState = await restarted.ReadAsync(TestContext.Current.CancellationToken);
+        restartedState.Audit.ShouldBe(expectedReceipts.ToArray());
+        restartedState.KeyStatuses.Single(item => item.Version == fixture.Key.Version).Revoked.ShouldBeTrue();
     }
 
     private static async Task<AuthorityReceipt> ApplyAsync(
@@ -472,9 +543,9 @@ public sealed class AuthorityRepositoryTests
 
     private sealed record LegacyEnvelope(string Sha256, AuthorityState State);
     private sealed record TestArchiveDescriptor(long Sequence, string FileName, string Sha256, int ReceiptCount);
-    private sealed record TestArchiveSegment(string InstanceId, long Sequence, AuthorityReceipt[] Receipts);
-    private sealed record TestEnvelopeHashPayload(AuthorityState State, TestArchiveDescriptor[] AuditArchives);
-    private sealed record TestArchiveEnvelope(string Sha256, AuthorityState State, TestArchiveDescriptor[] AuditArchives);
+    private sealed record TestArchiveSegment(string InstanceId, long Sequence, AuthorityReceipt[] Receipts, TestArchiveDescriptor? Previous = null);
+    private sealed record TestEnvelopeHashPayload(AuthorityState State, TestArchiveDescriptor LatestArchive);
+    private sealed record TestArchiveEnvelope(string Sha256, AuthorityState State, TestArchiveDescriptor LatestArchive);
 
     private sealed class FailingFlushRepository(string directory) : AuthorityRepository(directory)
     { protected override void FlushDirectory() => throw new IOException("Offline injected directory flush failure."); }
