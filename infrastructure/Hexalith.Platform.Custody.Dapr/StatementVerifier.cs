@@ -46,6 +46,9 @@ internal sealed class StatementVerifier(ComponentProfile profile, TimeProvider c
                 || facts.CurrentGuardRevision < h.RegisteredGuardRevision || facts.EffectiveDispatchRevision is not null)
                 return false;
         }
+        if (e.Operation == "unpin" && (e.Proof.ReleaseGuardRevision is not { } releaseGuardRevision
+            || releaseGuardRevision <= 0 || facts.CurrentGuardRevision < releaseGuardRevision))
+            return false;
         if (e.Operation == "destroy-manifest" && (facts.EffectiveDispatchRevision != e.Proof.DispatchRevision
             || facts.EffectiveDispatchReceiptId != e.Proof.DispatchReceiptId || !CustodyBindingContract.Digest(facts.ProtectionOriginalSha256))) return false;
         return true;

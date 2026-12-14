@@ -151,7 +151,7 @@ internal sealed class SemanticProvider(ComponentProfile profile, IAuthorityStore
             case "unpin":
                 var lifecycle = request.Lifecycle!; string pinId = CustodyJson.Target(lifecycle.Identity) + ":" + lifecycle.HoldId;
                 if (!next.Pins.TryGetValue(pinId, out var pin) || pin.GuardReceipt != e.Proof.GuardReceiptId
-                    || e.Proof.ReleaseGuardRevision <= pin.GuardRevision || next.Frozen)
+                    || e.Proof.ReleaseGuardRevision is not { } releaseGuardRevision || releaseGuardRevision <= pin.GuardRevision || next.Frozen)
                     throw new AuthorityUnavailableException("Exact currently authorized hold release missing.");
                 next.Pins.Remove(pinId);
                 var result = new CustodyKeyLifecycleOutcome(lifecycle.Identity, e.OperationId, e.RequestDigest,

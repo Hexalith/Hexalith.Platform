@@ -42,6 +42,7 @@ var tests = new (string, Func<Task>)[] {
     ("serving-startup-and-disjoint-profile-lanes", ReviewRegressionTests.StartupAndProfiles),
     ("canonical-delivery-tuples-and-retained-use-denial", ReviewRegressionTests.DeliveryTuples),
     ("signed-pre-cycle-hold-reservation-denial", ReviewRegressionTests.SignedHoldReservations),
+    ("signed-unpin-release-revision-bound", ReviewRegressionTests.SignedUnpinReleaseRevisionBound),
     ("binding-service-init-and-invoke-boundary", ServiceBoundaryTests.Run),
     ("real-aws-key-adapters-and-contexts", AwsKeyAdapterTests.Run),
     ("compatibility-client-logging-metrics-suppression", CompatibilityConfigurationTests.Run),

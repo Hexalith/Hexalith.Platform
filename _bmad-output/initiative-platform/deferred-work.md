@@ -1805,6 +1805,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Custody unpin authorization must bind the release revision to the attested current control revision.
   evidence: R5-B2, high: StatementVerifier.Authorize checks CurrentGuardRevision only against DispatchRevision; SemanticProvider unpin accepts ReleaseGuardRevision above the registered pin without an upper bound against that signed current state. An internally inconsistent enrolled signed claim can remove a pin before its claimed release revision exists. Independent Custody provider code, unchanged by local run isolation; add CurrentGuardRevision >= ReleaseGuardRevision and a signed refusal case in its owner work.
+  status: done 2026-12-14
+  resolution: `StatementVerifier.Authorize` now requires a positive `ReleaseGuardRevision` with `facts.CurrentGuardRevision >= releaseGuardRevision` for `unpin`, and `SemanticProvider` rejects null/non-advancing `ReleaseGuardRevision` explicitly; verified by `signed-unpin-release-revision-bound` in `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/ReviewRegressionTests.cs` (`passed=34 failed=0`) and a mutation check; see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Determine whether native-result streams can exceed their advertised length and enforce a streaming ceiling if needed.
