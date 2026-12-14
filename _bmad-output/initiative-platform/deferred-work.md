@@ -2175,6 +2175,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: The evidence journal may accept a permitted proof for another tenant.
   evidence: Unverified, high if true. Settle by reading `DaprErasureRootEvidenceJournal.VerifyTransitionAsync` for `proof.TenantId`.
+  status: done 2026-12-14
+  resolution: `DaprErasureRootEvidenceJournal.VerifyTransitionAsync` now extracts the expected tenant from `transition.TargetBytes` bound to `transition.ScopeId` (failing closed on malformed/unbound transitions) and enforces ordinal equality with `proof.TenantId`; verified by 17 new tests in `tests/Hexalith.Platform.Protection.Tests/DaprErasureRootEvidenceJournalTests.cs` and the full Release `Protection.Tests` suite (`579` passed, `0` failed, `8` pre-existing disposable-harness skips); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Erased source reads may skip the identity checks used by resolve.
   evidence: Unverified, high if true. Settle by comparing `ResolveAsync` with `ResolveErasedStoredAsync` and `ReadErasedSnapshotSkeletonAsync`.
