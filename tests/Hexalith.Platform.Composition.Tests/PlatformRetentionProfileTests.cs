@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Composition.Tests;
 
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Net;
 using System.Net.Security;
@@ -15,6 +16,7 @@ using Aspire.Hosting.Lifecycle;
 using CommunityToolkit.Aspire.Hosting.Dapr;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
 using Shouldly;
@@ -232,6 +234,7 @@ public sealed partial class PlatformAppModelTests
             builder.Resources.ShouldNotContain(resource => resource.Name == "memories-retention-postgresql");
             builder.Resources.ShouldContain(resource => resource.Name == "memories");
             builder.Services.ShouldNotContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
+            builder.Services.ShouldNotContain(service => service.ServiceType == typeof(PlatformDaprDiagnostics));
         }
         finally
         {
@@ -747,6 +750,262 @@ public sealed partial class PlatformAppModelTests
         finally
         {
             if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetentionComposeRunRegistersAndCapturesNativeSidecarDiagnosticsEndToEndAsync(bool useStateDirectory)
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "retention-prod-diag-" + Guid.NewGuid().ToString("N"));
+        string workspace = Path.Combine(tempRoot, "workspace");
+        string? stateDirectory = useStateDirectory ? Path.Combine(tempRoot, "state") : null;
+        try
+        {
+            if (stateDirectory is not null) Directory.CreateDirectory(stateDirectory);
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.Platform", "source", Root)],
+            };
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                initial.RunId,
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = initial.SelectedTest,
+                DaprHome = Path.Combine(workspace, "dapr-home"),
+                ResourceClaimStateDirectory = stateDirectory,
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+
+            IDistributedApplicationBuilder builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
+            builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(workspace, "test-dcp-not-started");
+            builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(workspace, "test-dashboard-not-started");
+            builder.AddDapr(options => options.EnableTelemetry = false);
+            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides);
+
+            string credentials = builder.Resources.Single(resource => resource.Name == "dapr-sentry")
+                .Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == "/var/run/dapr/credentials").Source!;
+            Directory.CreateDirectory(Path.Combine(plan.DaprHome, ".dapr", "bin"));
+            File.WriteAllText(Path.Combine(plan.DaprHome, ".dapr", "bin", OperatingSystem.IsWindows() ? "daprd.exe" : "daprd"), "model fixture");
+            foreach (string file in new[] { "ca.crt", "issuer.crt", "issuer.key" })
+                File.WriteAllText(Path.Combine(credentials, file), "fixture-" + file);
+            int allocatedAppPort = 32600;
+            foreach (IResource application in builder.Resources.Where(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any()))
+                foreach (EndpointAnnotation endpoint in application.Annotations.OfType<EndpointAnnotation>())
+                    endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, "127.0.0.1", endpoint.Port ?? allocatedAppPort++);
+
+            string expectedDiagnostics = stateDirectory is not null
+                ? Path.Combine(Path.GetFullPath(stateDirectory), "diagnostics", plan.RunId, "native-sidecars")
+                : Path.Combine(Path.GetFullPath(workspace), "diagnostics", "native-sidecars");
+            string memoriesRetentionRunDirectory = Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", plan.RunId);
+
+            DistributedApplication app = builder.Build();
+            (ExecutableResource Sidecar, string PlainSecret, string? CryptographicSecret, int Pid, int ExitCode)[] observations;
+            try
+            {
+                DistributedApplicationModel model = app.Services.GetRequiredService<DistributedApplicationModel>();
+                PlatformServerBinding[] serverBindings = model.Resources
+                    .Select(resource => resource.Annotations.OfType<PlatformServerAnnotation>().SingleOrDefault()?.Binding)
+                    .OfType<PlatformServerBinding>()
+                    .ToArray();
+                serverBindings.Length.ShouldBe(5);
+
+                string[] expectedApplications = serverBindings.Select(binding => binding.ResourceId).ToArray();
+                string[] expectedSecrets = serverBindings
+                    .SelectMany(binding => binding.Environment)
+                    .Where(pair => pair.Value.Length >= 8)
+                    .Select(pair => pair.Value)
+                    .ToArray();
+                expectedSecrets.ShouldNotBeEmpty();
+
+                PlatformDaprDiagnostics diagnostics = app.Services.GetRequiredService<PlatformDaprDiagnostics>();
+                app.Services.GetServices<IDistributedApplicationEventingSubscriber>().ShouldContain(diagnostics);
+                diagnostics.DiagnosticsDirectory.ShouldBe(expectedDiagnostics);
+                diagnostics.Applications.ShouldBe(expectedApplications);
+                diagnostics.RedactionSecrets.ShouldBe(expectedSecrets);
+                diagnostics.RedactionSecrets.ShouldAllBe(value => value.Length >= 8);
+
+                IDistributedApplicationEventing eventing = app.Services.GetRequiredService<IDistributedApplicationEventing>();
+                foreach (IDistributedApplicationEventingSubscriber subscriber in app.Services.GetServices<IDistributedApplicationEventingSubscriber>())
+                    await subscriber.SubscribeAsync(eventing, builder.ExecutionContext, TestContext.Current.CancellationToken);
+                await eventing.PublishAsync(new BeforeStartEvent(app.Services, model), TestContext.Current.CancellationToken);
+
+                ExecutableResource[] selectedSidecars = model.Resources.OfType<ExecutableResource>()
+                    .Where(resource => resource.Name.EndsWith("-dapr-cli", StringComparison.Ordinal))
+                    .ToArray();
+                selectedSidecars.Length.ShouldBe(5);
+                selectedSidecars.Select(sidecar => sidecar.Name).ShouldBe(
+                    expectedApplications.Select(application => application + "-dapr-cli"),
+                    ignoreOrder: true);
+
+                ResourceLoggerService logs = app.Services.GetRequiredService<ResourceLoggerService>();
+                ResourceNotificationService notifications = app.Services.GetRequiredService<ResourceNotificationService>();
+                PlatformDaprDiagnosticRedactor emptyRedactor = new([]);
+
+                observations = new (ExecutableResource, string, string?, int, int)[selectedSidecars.Length];
+                for (int index = 0; index < selectedSidecars.Length; index++)
+                {
+                    ExecutableResource sidecar = selectedSidecars[index];
+                    IResource application = model.Resources.Single(resource => resource.Name + "-dapr-cli" == sidecar.Name);
+                    PlatformServerBinding binding = application.Annotations.OfType<PlatformServerAnnotation>().Single().Binding;
+
+                    // Pick an actual >= 8-char value from binding.Environment that the generic regex rules alone
+                    // would leave unredacted, so emptying PlatformAppModel's registered secret list leaks it verbatim.
+                    string plainSecret = binding.Environment.Values
+                        .First(value => value.Length >= 8
+                            && !selectedSidecars.Any(candidate => candidate.Name.Contains(value, StringComparison.Ordinal))
+                            && emptyRedactor.Redact($"probe-{index} {value}") == $"probe-{index} {value}");
+                    string? cryptographicSecret = new[] { "APP_API_TOKEN", "DAPR_API_TOKEN", "Authentication__JwtBearer__SigningKey" }
+                        .Select(key => binding.Environment.TryGetValue(key, out string? value) && value.Length >= 8 ? value : null)
+                        .FirstOrDefault(value => value is not null);
+                    int pid = 4200 + index;
+                    int exitCode = 11 + index;
+                    observations[index] = (sidecar, plainSecret, cryptographicSecret, pid, exitCode);
+
+                    await notifications.PublishUpdateAsync(sidecar, snapshot => snapshot with
+                    {
+                        State = new(KnownResourceStates.Running, null),
+                        Properties = [new("executable.pid", pid)],
+                        StartTimeStamp = DateTime.UtcNow,
+                    });
+
+                    ILogger logger = logs.GetLogger(sidecar);
+                    logger.LogInformation("normal-entry-{Index} operational status ok", index);
+                    logger.LogInformation("probe-{Index} {Secret}", index, plainSecret);
+                    if (cryptographicSecret is not null)
+                        logger.LogError("material-{Index} {Secret}", index, cryptographicSecret);
+
+                    await notifications.PublishUpdateAsync(sidecar, snapshot => snapshot with
+                    {
+                        State = new(KnownResourceStates.Exited, null),
+                        ExitCode = exitCode,
+                        Properties = [],
+                        StopTimeStamp = DateTime.UtcNow,
+                    });
+                }
+
+                await WaitForRetentionConditionAsync(() =>
+                {
+                    string lifecyclePath = Path.Combine(expectedDiagnostics, "apphost.lifecycle.jsonl");
+                    if (!File.Exists(lifecyclePath)) return false;
+                    string lifecycleText = File.ReadAllText(lifecyclePath);
+                    foreach ((ExecutableResource sidecar, _, _, _, int exitCode) in observations)
+                    {
+                        string statePath = Path.Combine(expectedDiagnostics, sidecar.Name + ".state.jsonl");
+                        if (!File.Exists(statePath)) return false;
+                        string stateText = File.ReadAllText(statePath);
+                        if (!stateText.Contains($"\"ExitCode\":{exitCode}", StringComparison.Ordinal)) return false;
+                        if (!lifecycleText.Contains($"\"Resource\":\"{sidecar.Name}\"", StringComparison.Ordinal)) return false;
+                    }
+                    return true;
+                });
+            }
+            finally
+            {
+                await app.DisposeAsync();
+            }
+
+            if (stateDirectory is not null) Directory.Delete(workspace, recursive: true);
+
+            Directory.Exists(expectedDiagnostics).ShouldBeTrue();
+            Directory.Exists(memoriesRetentionRunDirectory).ShouldBeFalse();
+            Directory.GetFiles(expectedDiagnostics, "*.pending").ShouldBeEmpty();
+            Directory.GetFiles(expectedDiagnostics).Length.ShouldBe((observations.Length * 2) + 1);
+
+            string lifecycleFile = Path.Combine(expectedDiagnostics, "apphost.lifecycle.jsonl");
+            File.Exists(lifecycleFile).ShouldBeTrue();
+            JsonElement[] lifecycleRecords = File.ReadAllLines(lifecycleFile)
+                .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+                .ToArray();
+            lifecycleRecords.ShouldContain(record => record.GetProperty("Kind").GetString() == "capture-started");
+            string lifecycleRaw = File.ReadAllText(lifecycleFile);
+            lifecycleRaw.ShouldContain("unavailable-from-managed-lifetime-hooks");
+
+            observations.Any(item => item.CryptographicSecret is not null).ShouldBeTrue();
+            for (int index = 0; index < observations.Length; index++)
+            {
+                (ExecutableResource sidecar, string plainSecret, string? cryptographicSecret, int pid, int exitCode) = observations[index];
+                lifecycleRaw.ShouldNotContain(plainSecret);
+                if (cryptographicSecret is not null) lifecycleRaw.ShouldNotContain(cryptographicSecret);
+                lifecycleRecords.ShouldContain(record =>
+                    record.GetProperty("Kind").GetString() == "resource-terminal-notification"
+                    && record.GetProperty("Resource").GetString() == sidecar.Name
+                    && record.GetProperty("ReportedExitCode").GetInt32() == exitCode);
+
+                string consolePath = Path.Combine(expectedDiagnostics, sidecar.Name + ".console.jsonl");
+                File.Exists(consolePath).ShouldBeTrue();
+                string consoleRaw = File.ReadAllText(consolePath);
+                string[] consoleMessages = File.ReadAllLines(consolePath)
+                    .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+                    .Where(record => record.GetProperty("Kind").GetString() == "native-console")
+                    .Select(record => record.GetProperty("Message").GetString()!)
+                    .ToArray();
+                consoleMessages.ShouldContain(message => message.Contains($"normal-entry-{index} operational status ok", StringComparison.Ordinal));
+                consoleMessages.ShouldContain(message => message.Contains($"probe-{index} [redacted]", StringComparison.Ordinal));
+                consoleRaw.ShouldNotContain(plainSecret);
+                if (cryptographicSecret is not null)
+                {
+                    consoleMessages.ShouldContain(message => message.Contains($"material-{index} [redacted]", StringComparison.Ordinal));
+                    consoleRaw.ShouldNotContain("[redacted opaque value]");
+                    consoleRaw.ShouldNotContain(cryptographicSecret);
+                }
+
+                string statePath = Path.Combine(expectedDiagnostics, sidecar.Name + ".state.jsonl");
+                File.Exists(statePath).ShouldBeTrue();
+                string stateRaw = File.ReadAllText(statePath);
+                stateRaw.ShouldNotContain(plainSecret);
+                if (cryptographicSecret is not null) stateRaw.ShouldNotContain(cryptographicSecret);
+
+                JsonElement[] stateRecords = File.ReadAllLines(statePath)
+                    .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+                    .ToArray();
+                stateRecords[0].GetProperty("Kind").GetString().ShouldBe("capture-tail");
+                stateRecords[1].GetProperty("Kind").GetString().ShouldBe("capture-started");
+                stateRecords.ShouldContain(record => record.GetProperty("Kind").GetString() == "log-stream-completed");
+                stateRecords.Any(record =>
+                    record.GetProperty("Kind").GetString() == "resource-state"
+                    && record.GetProperty("State").GetString() == "Exited"
+                    && record.TryGetProperty("ExitCode", out JsonElement code)
+                    && code.ValueKind == JsonValueKind.Number
+                    && code.GetInt32() == exitCode
+                    && record.TryGetProperty("LastObservedPid", out JsonElement lastPid)
+                    && lastPid.ValueKind == JsonValueKind.Number
+                    && lastPid.GetInt32() == pid).ShouldBeTrue();
+
+                JsonElement receipt = stateRecords[^1];
+                receipt.GetProperty("Kind").GetString().ShouldBe("capture-stopped");
+                receipt.GetProperty("CaptureFailed").GetBoolean().ShouldBeFalse();
+                receipt.GetProperty("TerminalStateObserved").GetBoolean().ShouldBeTrue();
+                receipt.GetProperty("ExitCodeObserved").GetBoolean().ShouldBeTrue();
+                receipt.GetProperty("TerminalEvidence").GetString().ShouldBe("reported-state-and-exit-code");
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    private static async Task WaitForRetentionConditionAsync(Func<bool> condition)
+    {
+        long start = Stopwatch.GetTimestamp();
+        while (!condition())
+        {
+            if (Stopwatch.GetElapsedTime(start) > TimeSpan.FromSeconds(5))
+                throw new TimeoutException("Production retention diagnostics did not record the expected sidecar observation.");
+            await Task.Delay(10, TestContext.Current.CancellationToken).ConfigureAwait(true);
         }
     }
 

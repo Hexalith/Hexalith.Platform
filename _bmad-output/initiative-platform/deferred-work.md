@@ -1758,6 +1758,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Assert retained diagnostics through the actual retention composition registration.
   evidence: R3-V2: filed regression gap in concurrent diagnostics work: dedicated tests register capture manually; the real ComposeRun retention test publishes BeforeStart but only checks arguments/environment. Observe console and final state files through production registration.
+  status: done 2026-12-14
+  resolution: Exposed read-only `Applications` and `RedactionSecrets` properties alongside `DiagnosticsDirectory` on `PlatformDaprDiagnostics` (snapshotting constructor inputs once) and added `RetentionComposeRunRegistersAndCapturesNativeSidecarDiagnosticsEndToEndAsync` (`useStateDirectory: false` and `true`) in `tests/Hexalith.Platform.Composition.Tests/PlatformRetentionProfileTests.cs` (plus non-retention absence check in `NonRetentionComposeRunSucceedsWhenRetentionHostPredicateIsFalseAsync`), verifying production `ComposeRun` DI/eventing registration, exact directory/5-sidecar/secret inputs, real `ResourceLoggerService` and `ResourceNotificationService` capture across all 5 sidecars, secret redaction (both generic-regex-bypassing `>= 8`-char environment values and cryptographic tokens), `apphost.lifecycle.jsonl`, and `capture-stopped` receipts after `app.DisposeAsync()`; verified with `PlatformRetentionProfileTests` (`58/58`) and `PlatformDaprDiagnosticsTests` (`15/15`, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-recovery-execution-boundary.md`
   summary: Preserve a failed composition workspace even when its diagnostic marker cannot be written.
@@ -1819,6 +1821,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Same open item as the round-2 R3-V2 entry (retention `PlatformDaprDiagnostics` registration never asserted through `ComposeRun`). Re-raised; not a new defect.
   evidence: Round-4 Verification Gap finding. `PlatformAppModel.cs:364-371` (Story 4.27, `858d02c`) registers the directory, server application IDs and secret values of 8 or more characters. Deleting the block or emptying the secret list passes every composition test. Assert the registered instance after a retention `ComposeRun`.
+  status: done 2026-12-14
+  resolution: Duplicate of R3-V2 above (original L1754); `RetentionComposeRunRegistersAndCapturesNativeSidecarDiagnosticsEndToEndAsync` in `tests/Hexalith.Platform.Composition.Tests/PlatformRetentionProfileTests.cs` now asserts both the registered `PlatformDaprDiagnostics` constructor inputs (`DiagnosticsDirectory`, all 5 `Applications`, exact `>= 8`-char `RedactionSecrets`) and behavioral redaction of `>= 8`-char environment values that generic regex rules alone would leave unredacted, so deleting the registration block or emptying the secret list fails the suite (`58/58` retention tests, `15/15` `PlatformDaprDiagnosticsTests`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 ## Deferred from: Story 2.3 current-tree workflow review (2026-10-23)
 
@@ -1841,6 +1845,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Assert composed retention diagnostics receive the intended retained directory and redaction inputs.
   evidence: R5-B9, medium: production PlatformAppModel.ComposeRun derives the directory and secrets, but existing composition tests do not inspect them; standalone helper tests cannot catch incorrect construction. Independent Story 4.27 diagnostics configuration.
+  status: done 2026-12-14
+  resolution: Exposed internal read-only `Applications` and `RedactionSecrets` alongside `DiagnosticsDirectory` on `PlatformDaprDiagnostics` and asserted exact directory, all 5 server resource IDs, and `>= 8`-char `servers.SelectMany(s => s.Environment)` redaction inputs (plus behavioral redaction) on the production `ComposeRun`-registered singleton in `RetentionComposeRunRegistersAndCapturesNativeSidecarDiagnosticsEndToEndAsync` (`tests/Hexalith.Platform.Composition.Tests/PlatformRetentionProfileTests.cs`, `58/58` passing); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Resolve the final secondary-port claim conflict diagnostic and unreachable exhaustion throw.
@@ -1851,6 +1857,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Verify production ComposeRun diagnostics emit retained native console and final capture-stopped receipts.
   evidence: R5-V1, medium, pre-verified: PlatformDaprDiagnosticsTests installs its own capture/eventing registrations, and PlatformRetentionProfileTests never asserts production capture output. Removing PlatformAppModel's production eventing registration leaves those tests passing. Independent Story 4.27 diagnostics wiring, distinct from constructor-input assertions.
+  status: done 2026-12-14
+  resolution: `RetentionComposeRunRegistersAndCapturesNativeSidecarDiagnosticsEndToEndAsync` (`tests/Hexalith.Platform.Composition.Tests/PlatformRetentionProfileTests.cs`) now exercises `PlatformAppModel.ComposeRun`'s production `IDistributedApplicationEventingSubscriber` registration through `BeforeStartEvent`, `ResourceLoggerService`, `ResourceNotificationService`, and `app.DisposeAsync()`, asserting all 5 `<sidecar>.console.jsonl` (normal lines + redacted secrets), `<sidecar>.state.jsonl` (`capture-started`, `Exited`/`ExitCode`/`LastObservedPid`, `log-stream-completed`, final `capture-stopped`), and `apphost.lifecycle.jsonl` (`58/58` retention tests and `15/15` `PlatformDaprDiagnosticsTests`, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Redact short PEM body lines across successive native console messages.

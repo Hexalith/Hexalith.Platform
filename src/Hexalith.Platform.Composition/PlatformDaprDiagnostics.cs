@@ -10,6 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>Captures native sidecar evidence through public Aspire services without changing process ownership.</summary>
 internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<string> applications, IEnumerable<string> secrets) : IDistributedApplicationEventingSubscriber, IAsyncDisposable, IDisposable
 {
+    private readonly string[] _applications = [.. applications];
+    private readonly string[] _secrets = [.. secrets];
     private readonly CancellationTokenSource _stop = new();
     private readonly Dictionary<string, Task> _watchers = new(StringComparer.Ordinal);
     private readonly object _watcherGate = new();
@@ -24,6 +26,12 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
     /// <summary>Gets the configured retained native-sidecar diagnostics directory.</summary>
     internal string DiagnosticsDirectory => directory;
 
+    /// <summary>Gets the configured server resource identities whose native sidecars are observed.</summary>
+    internal IReadOnlyList<string> Applications => _applications;
+
+    /// <summary>Gets the configured secret values supplied for native console redaction.</summary>
+    internal IReadOnlyList<string> RedactionSecrets => _secrets;
+
     /// <inheritdoc />
     public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext, CancellationToken cancellationToken)
     {
@@ -35,8 +43,8 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
             for (DirectoryInfo? path = new(Path.GetFullPath(directory)); path is not null; path = path.Parent)
                 if (path.LinkTarget is not null) throw new IOException("Native sidecar diagnostics cannot use symbolic links.");
             CompositionWorkspace.CreatePrivateDirectory(directory);
-            PlatformDaprDiagnosticRedactor redactor = new(secrets);
-            foreach (string application in applications)
+            PlatformDaprDiagnosticRedactor redactor = new(_secrets);
+            foreach (string application in _applications)
             {
                 ExecutableResource resource = startup.Model.Resources.OfType<ExecutableResource>().Single(resource => resource.Name == application + "-dapr-cli");
                 if (resource.Name.Length > 128 || resource.Name.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '-'))
