@@ -1325,7 +1325,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-1-10-run-and-debug-eventstore-and-memories-from-the-platform-workspace.md`
   summary: Make `ExplicitDeclarationKeepsItsWorkspaceAnchorAndValidation` independent of the test output location.
   evidence: Review pass 5 (blind hunter). The pass-3 full Composition rerun failed this absolute-path substring assertion when the test output was under `/tmp`; byte-identical output passed under `/home` (`evidence/1-10/failure-membership-final.txt`, `composition-tests-final-relocated-bin.txt`). It predates Story 1.10 and had no ledger entry. Developers running the suite from a `/tmp` worktree see a spurious failure.
-  status: open
+  status: done 2026-12-14
+  resolution: Hardened `ExplicitDeclarationKeepsItsWorkspaceAnchorAndValidation` in `tests/Hexalith.Platform.Composition.Tests/PlatformFileEntryMappingTests.cs` (building on `82877edf`) to match `PlatformManifestValidator.ValidateFile`'s exact forward-slash-normalized relative source (`Path.GetRelativePath(workingDirectory, Path.GetFullPath(declaration)).Replace('\\', '/')`), assert the exact diagnostic prefix and round-trip resolution back to `Path.GetFullPath(declaration)`, and verified both Debug and Release runs from the workspace and from relocated `/tmp` test output directories.
 
 ## Deferred from: code review of spec-1-11-run-and-debug-mcpcli-from-the-platform-workspace.md (2026-10-20, pass 2)
 

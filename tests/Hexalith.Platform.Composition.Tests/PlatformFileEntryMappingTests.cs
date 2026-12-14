@@ -77,10 +77,16 @@ public sealed class PlatformFileEntryMappingTests : IDisposable
         builder.Configuration["Platform:DeclarationPath"] = declaration;
         File.Exists(Path.Combine(platform, "hexalith-platform.json")).ShouldBeFalse();
 
+        string workingDirectory = Directory.GetCurrentDirectory();
         InvalidDataException refusal = Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(builder));
 
-        refusal.Message.ShouldContain(Path.GetRelativePath(Directory.GetCurrentDirectory(), declaration));
-        refusal.Message.ShouldContain("schema: Platform enrollment requires major 2");
+        string expectedSource = Path.GetRelativePath(workingDirectory, Path.GetFullPath(declaration)).Replace('\\', '/');
+        int fieldSeparator = refusal.Message.IndexOf(": ", StringComparison.Ordinal);
+        fieldSeparator.ShouldBeGreaterThan(0, refusal.Message);
+        string reportedSource = refusal.Message[..fieldSeparator];
+        reportedSource.ShouldBe(expectedSource);
+        Path.GetFullPath(reportedSource, workingDirectory).ShouldBe(Path.GetFullPath(declaration));
+        refusal.Message.ShouldStartWith($"{expectedSource}: schema: Platform enrollment requires major 2");
         builder.Resources.ShouldBeEmpty();
     }
 
