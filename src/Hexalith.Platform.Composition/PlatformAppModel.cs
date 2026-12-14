@@ -487,6 +487,10 @@ public static class PlatformAppModel
         CompositionWorkspace.CreatePrivateDirectory(Path.GetDirectoryName(rendered)!);
         CompositionWorkspace.CreatePrivateDirectory(rendered);
         PlatformRoutingCatalogBootstrap? catalog = null;
+        List<string> generatedSecrets = [];
+        if (!string.IsNullOrEmpty(options.RunnerSigningKey)) generatedSecrets.Add(options.RunnerSigningKey);
+        generatedSecrets.AddRange(PlatformCompositionWorkspace.ExtractSensitiveValues(servers.SelectMany(static server => server.Environment)));
+        string? externalCertificates = null;
         try
         {
             CompositionRunPorts localPorts = AllocateOwnedSecondaryPorts(Math.Max(1, servers.Count(server => server.ResourceId != "eventstore")), options.RunPlan);
@@ -576,11 +580,15 @@ public static class PlatformAppModel
             }
 #endif
             using ECDsa clockKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            string clockKeyMaterial = Convert.ToBase64String(clockKey.ExportPkcs8PrivateKey());
+            string markerKeyMaterial = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            generatedSecrets.Add(clockKeyMaterial);
+            generatedSecrets.Add(markerKeyMaterial);
             string secrets = Path.Combine(rendered, "secrets.json");
             File.WriteAllText(secrets, JsonSerializer.Serialize(new Dictionary<string, object>
             {
-                ["access-telemetry-clock-key"] = Convert.ToBase64String(clockKey.ExportPkcs8PrivateKey()),
-                ["access-telemetry-marker-key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["access-telemetry-clock-key"] = clockKeyMaterial,
+                ["access-telemetry-marker-key"] = markerKeyMaterial,
             }));
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(secrets, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             IReadOnlyDictionary<string, string> daprFiles = dapr.Render(components, redisPort, vectorPort, secrets, discovery, sentryAddress);
@@ -607,7 +615,10 @@ public static class PlatformAppModel
             var (sentry, certificates) = DaprSelfHostedMtls.AddSentry(builder, sentryConfiguration, options.PlatformRoot, rendered, sentryPort, options.RetentionProfile is null ? null : PlatformRetentionProfile.RuntimeVersion, checkouts);
             // An explicitly selected parent can live outside the workspace. Dispose only this run's child.
             if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
+            {
+                externalCertificates = certificates;
                 builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(certificates));
+            }
             string redisData = Path.Combine(rendered, "redis-data");
             CompositionWorkspace.CreatePrivateDirectory(redisData);
             string[] redisReference = CompositionToolchainPins.RedisImageReference.Split('@', 2);
@@ -900,8 +911,10 @@ public static class PlatformAppModel
         }
         catch (Exception failure)
         {
-            // The private workspace belongs to this attempt. Retain startup diagnostics for inspection.
-            PlatformCompositionWorkspace.MarkFailed(rendered, failure.Message);
+            // The private workspace belongs to this attempt. Retain only sanitized diagnostics and purge generated credentials.
+            PlatformCompositionWorkspace.MarkFailed(rendered, failure.Message, generatedSecrets);
+            if (externalCertificates is not null)
+                PlatformCompositionWorkspace.TryDeleteOwnedDirectory(externalCertificates, rendered);
             throw;
         }
     }

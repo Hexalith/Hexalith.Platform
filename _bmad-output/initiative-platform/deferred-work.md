@@ -1590,6 +1590,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Retain sanitized local composition failure diagnostics without retaining generated credential material.
   evidence: PlatformAppModel writes composition-failure.txt and PlatformCompositionWorkspace preserves the entire marked directory after failure.
+  status: done 2026-12-14
+  resolution: Sanitized composition-failure.txt in PlatformCompositionWorkspace (redacting runtime secrets, PEM blocks, credentials, tokens, URL userinfo, query/CLI/KV secrets, JWTs, and opaque keys with 0600 permissions) and purged all non-diagnostic files, nested credential directories, and external owned mTLS certificate directories on failure and disposal across PlatformCompositionWorkspace, PlatformAppModel, PlatformDaprEndpointSubscriber, and PlatformGatewayStartup; see _bmad-output/initiative-platform/plan-dw-1585-sanitize-composition-failure-diagnostics.md.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Test the new custody Dapr binding exact-proof rejection boundary.

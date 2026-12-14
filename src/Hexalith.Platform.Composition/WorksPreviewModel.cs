@@ -149,7 +149,7 @@ public static class WorksPreviewModel
         configStorePath = CopyOwnerComponent(developmentProfile.ConfigStoreComponentPath!, "configstore");
         var realm = preparedRealm.AddResource(builder, workspace);
         var (sentry, certificateDirectory) = DaprSelfHostedMtls.AddSentry(builder, sentryPath, platformRoot, workspace, controlPorts.PlacementHealth, checkoutRoots: checkouts);
-        // Default credentials belong to the workspace and survive with its failed-start diagnostics.
+        // Default credentials belong to the workspace and are purged on disposal or failure.
         if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
             builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(certificateDirectory));
         IResourceBuilder<ContainerResource>? placement = null;

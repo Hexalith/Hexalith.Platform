@@ -118,10 +118,13 @@ public sealed partial class PlatformAppModelTests
                 failure.Message.ShouldContain("selected Dapr native runtime is unavailable");
                 failure.Message.ShouldContain(Path.Combine(workspace, "missing-runtime"));
             }
-            File.Exists(config).ShouldBeTrue("host disposal after a failed start must retain its diagnostics");
-            File.ReadAllText(Path.Combine(Path.GetDirectoryName(config)!, "composition-failure.txt")).ShouldContain("selected Dapr native runtime is unavailable");
+            string rendered = Path.GetDirectoryName(config)!;
+            File.ReadAllText(Path.Combine(rendered, PlatformCompositionWorkspace.FailureMarker)).ShouldContain("selected Dapr native runtime is unavailable");
+            File.Exists(Path.Combine(rendered, "secrets.json")).ShouldBeFalse("failed startup must purge generated credential material");
+            File.Exists(config).ShouldBeFalse("failed startup must retain only sanitized failure diagnostics");
+            Directory.GetFileSystemEntries(rendered).Select(Path.GetFileName).ShouldBe([PlatformCompositionWorkspace.FailureMarker]);
             File.ReadAllText(foreign).ShouldBe("untouched");
-            await CompositionWorkspace.TryDeleteAsync(Path.GetDirectoryName(config)!, CancellationToken.None);
+            await CompositionWorkspace.TryDeleteAsync(rendered, CancellationToken.None);
         }
         finally
         {

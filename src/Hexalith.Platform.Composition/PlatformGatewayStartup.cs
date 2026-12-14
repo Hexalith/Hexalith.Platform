@@ -54,7 +54,8 @@ internal sealed class PlatformGatewayStartup : BackgroundService
         }
         catch (Exception failure) when (!stoppingToken.IsCancellationRequested)
         {
-            if (_workspace is not null) PlatformCompositionWorkspace.MarkFailed(_workspace, failure.Message);
+            if (_workspace is not null)
+                PlatformCompositionWorkspace.MarkFailed(_workspace, failure.Message, string.IsNullOrEmpty(_signingKey) ? null : [_signingKey]);
             throw;
         }
     }

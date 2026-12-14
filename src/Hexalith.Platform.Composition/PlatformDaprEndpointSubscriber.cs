@@ -17,7 +17,11 @@ internal sealed class PlatformDaprEndpointSubscriber(IReadOnlyList<PlatformServe
             try { Apply(startup.Model, servers, certificateDirectory, sentryAddress, workspace); }
             catch (Exception failure) when (workspace is not null)
             {
-                PlatformCompositionWorkspace.MarkFailed(workspace, failure.Message);
+                PlatformCompositionWorkspace.MarkFailed(
+                    workspace,
+                    failure.Message,
+                    PlatformCompositionWorkspace.ExtractSensitiveValues(servers.SelectMany(static server => server.Environment)));
+                PlatformCompositionWorkspace.TryDeleteOwnedDirectory(certificateDirectory, workspace);
                 throw;
             }
             return Task.CompletedTask;

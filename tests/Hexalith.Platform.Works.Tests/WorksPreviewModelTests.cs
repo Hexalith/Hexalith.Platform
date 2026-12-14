@@ -427,13 +427,13 @@ public sealed class WorksPreviewModelTests : IDisposable
         }
     }
 
-    /// <summary>Verifies certificate ownership and retention with the selected Works development profile.</summary>
+    /// <summary>Verifies generated credentials are purged while sanitized failure diagnostics survive with a failed Works workspace.</summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task WorksPreviewDisposalPreservesDefaultCredentialsWithFailedWorkspaceAsync(bool configuredParent, bool failedStartup)
+    public async Task WorksPreviewDisposalPurgesDefaultCredentialsWhileRetainingFailedWorkspaceDiagnosticsAsync(bool configuredParent, bool failedStartup)
     {
         var builder = Builder("Development");
         string parent = Path.Combine(_profileRoot!, "external-certificate-parent");
@@ -458,11 +458,11 @@ public sealed class WorksPreviewModelTests : IDisposable
             if (failedStartup) PlatformCompositionWorkspace.MarkFailed(workspace, "fixture startup failure");
             await app.DisposeAsync();
             Directory.Exists(workspace).ShouldBe(failedStartup);
-            Directory.Exists(credentials).ShouldBe(failedStartup && !configuredParent);
+            Directory.Exists(credentials).ShouldBeFalse("generated mTLS credentials must never survive workspace disposal or failure");
             if (failedStartup)
             {
                 File.ReadAllText(Path.Combine(workspace, PlatformCompositionWorkspace.FailureMarker)).ShouldBe("fixture startup failure");
-                if (!configuredParent) File.ReadAllText(Path.Combine(credentials, "issuer.key")).ShouldBe("owned-works-issuer");
+                Directory.GetFileSystemEntries(workspace).Select(Path.GetFileName).ShouldBe([PlatformCompositionWorkspace.FailureMarker]);
             }
             File.ReadAllText(foreign).ShouldBe("untouched");
         }
