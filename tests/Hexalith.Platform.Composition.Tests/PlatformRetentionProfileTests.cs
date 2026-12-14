@@ -744,8 +744,95 @@ public sealed partial class PlatformAppModelTests
                 PlatformAppModel.ComposeRun(refusalBuilder, inCheckoutPlan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides))
                 .Message.ShouldContain("outside source checkouts");
             refusalBuilder.Resources.ShouldBeEmpty();
+            refusalBuilder.Services.ShouldNotContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
             Directory.Exists(Path.Combine(refusalWorkspace, "platform-components")).ShouldBeFalse();
             Directory.Exists(Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", inCheckoutPlan.RunId)).ShouldBeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetentionDiagnosticsPathPreservesExternalSymlinksSoDiagnosticsRefusesThemOnBeforeStartAsync(bool useStateDirectory)
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "retention-ext-symlink-" + Guid.NewGuid().ToString("N"));
+        string realTarget = Path.Combine(tempRoot, "real-target");
+        string externalLink = Path.Combine(tempRoot, "external-link");
+        string plainWorkspace = Path.Combine(tempRoot, "workspace");
+        string daprHome = Path.Combine(tempRoot, "dapr-home");
+        try
+        {
+            Directory.CreateDirectory(realTarget);
+            Directory.CreateDirectory(plainWorkspace);
+            Directory.CreateSymbolicLink(externalLink, realTarget);
+
+            string workspace = useStateDirectory ? plainWorkspace : externalLink;
+            string? stateDirectory = useStateDirectory ? externalLink : null;
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.Platform", "source", Root)],
+            };
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                initial.RunId,
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = initial.SelectedTest,
+                DaprHome = daprHome,
+                ResourceClaimStateDirectory = stateDirectory,
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+
+            PlatformCompositionOptions pathOptions = Options(active: "memories") with { Mapping = mapping, RunPlan = plan };
+            string expectedSymlinkedDiagnostics = useStateDirectory
+                ? Path.Combine(Path.GetFullPath(externalLink), "diagnostics", plan.RunId, "native-sidecars")
+                : Path.Combine(Path.GetFullPath(externalLink), "diagnostics", "native-sidecars");
+            PlatformAppModel.RetentionDiagnosticsPath(pathOptions).ShouldBe(expectedSymlinkedDiagnostics);
+
+            IDistributedApplicationBuilder builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
+            builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(tempRoot, "test-dcp-not-started");
+            builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(tempRoot, "test-dashboard-not-started");
+            builder.AddDapr(options => options.EnableTelemetry = false);
+            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides);
+
+            string credentials = builder.Resources.Single(resource => resource.Name == "dapr-sentry")
+                .Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == "/var/run/dapr/credentials").Source!;
+            Directory.CreateDirectory(Path.Combine(daprHome, ".dapr", "bin"));
+            File.WriteAllText(Path.Combine(daprHome, ".dapr", "bin", OperatingSystem.IsWindows() ? "daprd.exe" : "daprd"), "model fixture");
+            foreach (string file in new[] { "ca.crt", "issuer.crt", "issuer.key" })
+                File.WriteAllText(Path.Combine(credentials, file), "fixture-" + file);
+            int allocatedAppPort = 32600;
+            foreach (IResource application in builder.Resources.Where(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any()))
+                foreach (EndpointAnnotation endpoint in application.Annotations.OfType<EndpointAnnotation>())
+                    endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, "127.0.0.1", endpoint.Port ?? allocatedAppPort++);
+
+            await using DistributedApplication app = builder.Build();
+            PlatformDaprDiagnostics diagnostics = app.Services.GetRequiredService<PlatformDaprDiagnostics>();
+            diagnostics.DiagnosticsDirectory.ShouldBe(expectedSymlinkedDiagnostics);
+            DistributedApplicationModel model = app.Services.GetRequiredService<DistributedApplicationModel>();
+            IDistributedApplicationEventing eventing = app.Services.GetRequiredService<IDistributedApplicationEventing>();
+            foreach (IDistributedApplicationEventingSubscriber subscriber in app.Services.GetServices<IDistributedApplicationEventingSubscriber>())
+                await subscriber.SubscribeAsync(eventing, builder.ExecutionContext, TestContext.Current.CancellationToken);
+
+            IOException refusal = await Should.ThrowAsync<IOException>(() =>
+                eventing.PublishAsync(new BeforeStartEvent(app.Services, model), TestContext.Current.CancellationToken));
+            refusal.Message.ShouldContain("symbolic links");
+            Directory.Exists(Path.Combine(realTarget, "diagnostics")).ShouldBeFalse();
+            Directory.Exists(Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", plan.RunId)).ShouldBeFalse();
         }
         finally
         {

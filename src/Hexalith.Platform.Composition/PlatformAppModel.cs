@@ -380,7 +380,6 @@ public static class PlatformAppModel
             if (!builder.Environment.IsDevelopment() || options.Mapping.Mode != WorkspaceMode.Source || options.RunPlan is null)
                 throw new InvalidDataException("The PostgreSQL retention experiment requires a runner-owned Development source run.");
         }
-        if (options.RetentionProfile is { } retentionObserver) builder.Services.AddSingleton<ICompositionTestObservationProvider>(retentionObserver);
         HashSet<IResource> existingResources = [.. builder.Resources];
         var declarations = PlatformDeclarationSet.Load(options);
         if (options.CompleteRunner) PlatformDeclarationSet.ValidateCompleteRunner(options, declarations);
@@ -486,6 +485,7 @@ public static class PlatformAppModel
             options.AmbientDaprProbeRunner,
             options.AmbientDaprFileExists,
             isRunnerOwned: options.RunPlan is not null);
+        if (options.RetentionProfile is { } retentionObserver) builder.Services.AddSingleton<ICompositionTestObservationProvider>(retentionObserver);
         CompositionWorkspace.CreatePrivateDirectory(Path.GetDirectoryName(rendered)!);
         CompositionWorkspace.CreatePrivateDirectory(rendered);
         PlatformRoutingCatalogBootstrap? catalog = null;
@@ -966,7 +966,7 @@ public static class PlatformAppModel
                     $"Retention native-sidecar diagnostics must resolve outside source checkouts; got '{resolved}' inside checkout '{repositoryRoot}'.");
         }
 
-        return resolved;
+        return candidate;
     }
 
     private static bool IsPathWithinRoot(string path, string root, StringComparison comparison)
