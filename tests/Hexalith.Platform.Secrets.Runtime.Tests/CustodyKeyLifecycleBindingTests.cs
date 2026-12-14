@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapr.Client;
@@ -206,6 +207,94 @@ public sealed class CustodyKeyLifecycleBindingTests
         CustodyBindingDaprCall.Build(new("destroy-manifest", true, null, Digest("order"), reversed), authority).ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("destroy-manifest", true)]
+    [InlineData("lookup-original", false)]
+    public void ManifestBuildRefusesLaterTargetOutsideAuthorityTenant_WithoutSigningOrBinding(string operation, bool effect)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authority = PrivateCustodyBindingAuthority.Create(key, "story-issuer", "story-audience", "tenant-a", "story-authority", 1);
+        authority.ShouldNotBeNull();
+
+        var firstTarget = Key("interaction-0001");
+        var otherTenantTarget = Key("interaction-0002", tenantId: "tenant-b");
+        var crossTenantManifest = Original("reservation-cross-tenant", firstTarget, otherTenantTarget);
+        string requestDigest = Digest($"{operation}-cross-tenant");
+
+        CustodyBindingDaprCall.Build(new(operation, effect, null, requestDigest, crossTenantManifest), authority).ShouldBeNull();
+
+        var thirdTargetManifest = Original(
+            "reservation-cross-tenant-3",
+            firstTarget,
+            Key("interaction-0002"),
+            Key("interaction-0003", tenantId: "tenant-c"));
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-cross-tenant-3"), thirdTargetManifest), authority).ShouldBeNull();
+
+        var ordinalMismatchManifest = Original(
+            "reservation-ordinal-mismatch",
+            Key("interaction-0001", tenantId: "tenant-A"),
+            firstTarget);
+        CustodyBindingDaprCall.Build(new(operation, effect, null, Digest($"{operation}-ordinal-mismatch"), ordinalMismatchManifest), authority).ShouldBeNull();
+
+        SignedOriginals(authority).ShouldBeEmpty();
+        BoundRequests(authority).ShouldBeEmpty();
+        authority.AuthorizesExact(
+            authority.Issuer,
+            authority.Audience,
+            authority.TenantId,
+            authority.AuthorityId,
+            authority.Revision,
+            operation,
+            crossTenantManifest.ReservationId,
+            requestDigest,
+            authority.RequestFingerprint(operation, crossTenantManifest.ReservationId, requestDigest)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("destroy-manifest", true)]
+    [InlineData("lookup-original", false)]
+    public async Task ManifestBuildAcceptsMultiTargetManifestWithinAuthorityTenant_AndAuthorizeRejectsCrossTenantTarget(string operation, bool effect)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authority = PrivateCustodyBindingAuthority.Create(key, "story-issuer", "story-audience", "tenant-a", "story-authority", 1);
+        authority.ShouldNotBeNull();
+
+        var firstTarget = Key("interaction-0001");
+        var secondTarget = Key("interaction-0009");
+        var sameTenantManifest = Original($"reservation-same-tenant-{operation}", firstTarget, secondTarget);
+        string requestDigest = Digest($"{operation}-same-tenant");
+
+        var built = CustodyBindingDaprCall.Build(new(operation, effect, null, requestDigest, sameTenantManifest), authority);
+        built.ShouldNotBeNull();
+        built.Envelope.Operation.ShouldBe(operation);
+        built.Envelope.TenantId.ShouldBe("tenant-a");
+        built.Manifest.ShouldNotBeNull();
+        built.Manifest.Original.Capability.TenantId.ShouldBe("tenant-a");
+        built.Manifest.Original.Targets.Count.ShouldBe(2);
+        built.Manifest.Original.Targets.ShouldAllBe(target => StringComparer.Ordinal.Equals(target.TenantId, "tenant-a"));
+        SignedOriginals(authority).Count.ShouldBe(1);
+        BoundRequests(authority).Count.ShouldBe(1);
+
+        CustodyBindingContract.Validate(built).ShouldBeTrue();
+        CustodyBindingContract.Encode(built).Length.ShouldBeGreaterThan(0);
+
+        var currentAuthority = new PrivateCustodyBindingCurrentAuthority(authority);
+        (await currentAuthority.AuthorizeAsync(built, $"custody-lifecycle/{operation}", TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        var tampered = built with
+        {
+            Manifest = built.Manifest with
+            {
+                Original = built.Manifest.Original with
+                {
+                    Targets = [built.Manifest.Original.Targets[0], new ProtectionTarget("tenant-b", "interaction-0009", "alias")],
+                },
+            },
+        };
+        CustodyBindingContract.Validate(tampered).ShouldBeFalse();
+        (await currentAuthority.AuthorizeAsync(tampered, $"custody-lifecycle/{operation}", TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
+
     private static CustodyComponentStore Store(out CustodyOutsideWitness witness, out CustodyKeyObjectIdentity target, out CustodyKeyObjectIdentity other)
     {
         witness = new CustodyOutsideWitness();
@@ -227,8 +316,18 @@ public sealed class CustodyKeyLifecycleBindingTests
         return matches;
     }
 
-    private static CustodyKeyObjectIdentity Key(string objectId)
-        => new("tenant-a", objectId, PlatformKeyPurpose.InteractionRootDek, "alias", "v1", "lifecycle", "store-1", "custody-lifecycle-v1");
+    private static CustodyKeyObjectIdentity Key(string objectId, string tenantId = "tenant-a")
+        => new(tenantId, objectId, PlatformKeyPurpose.InteractionRootDek, "alias", "v1", "lifecycle", "store-1", "custody-lifecycle-v1");
+
+    private static IReadOnlyDictionary<string, string> SignedOriginals(PrivateCustodyBindingAuthority authority)
+        => (IReadOnlyDictionary<string, string>)typeof(PrivateCustodyBindingAuthority)
+            .GetField("_originals", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(authority)!;
+
+    private static IReadOnlySet<string> BoundRequests(PrivateCustodyBindingAuthority authority)
+        => (IReadOnlySet<string>)typeof(PrivateCustodyBindingAuthority)
+            .GetField("_boundRequests", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(authority)!;
 
     private static CustodyKeyRegistration Registration(CustodyKeyObjectIdentity identity)
         => new(identity, "wrap", 1, "kek-v1", "opaque-wrap", "wrap-receipt");

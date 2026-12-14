@@ -1503,6 +1503,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-ext-host-1-shared-delivery.md`
   summary: Custody manifest build still signs a later target whose tenant differs from the authority tenant.
   evidence: `CustodyBindingDaprCall.Build` compares only `targets[0].TenantId` with the authority. The previous `Build` also put every target on the consumption request. This story did not introduce that acceptance.
+  status: done 2026-12-14
+  resolution: Updated `CustodyBindingDaprCall.Build` in `src/Hexalith.Platform.Secrets.Runtime/CustodyBindingDaprCall.cs` to validate ordinal equality of every target's `TenantId` against `authority.TenantId` before signing the capability or binding the request (returning `null` with no authority state mutation on mismatch), and added a matching target-tenant check in `PrivateCustodyBindingCurrentAuthority.AuthorizeAsync`. Added xUnit v3 + Shouldly regression tests in `tests/Hexalith.Platform.Secrets.Runtime.Tests/CustodyKeyLifecycleBindingTests.cs` covering cross-tenant rejection without signing/binding and valid multi-target acceptance for both `destroy-manifest` and `lookup-original`. See `_bmad-output/initiative-platform/plan-dw-1503-custody-manifest-tenant-match.md`.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-ext-host-1-shared-delivery.md`
   summary: Custody manifest enrollment records only the first identity store.

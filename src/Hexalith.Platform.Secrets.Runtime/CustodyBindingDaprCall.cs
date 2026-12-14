@@ -43,22 +43,23 @@ internal sealed class CustodyBindingDaprCall : ICustodyLifecycleBinding
             var envelope = Envelope(authority, command.Operation, lifecycle.OperationId, command.RequestDigest, lifecycle.Identity.TenantId, lifecycle.Identity.StoreTarget, lifecycle.ExpectedRevision, proof);
             return envelope is null ? null : Stamp(authority, new CustodyBindingRequestV1(envelope, registration, Lifecycle: lifecycle));
         }
-        if (command.Manifest is not { } manifest) { return null; }
+        if (command.Manifest is not { } manifest || authority is null) { return null; }
         var targets = manifest.Targets.Select(i => new ProtectionTarget(i.TenantId, i.ObjectId, i.KeyAlias)).ToArray();
-        if (!Sorted(targets) || DeletionBatchCapabilityIdentity.TargetManifestDigest(targets) != manifest.ManifestDigest) { return null; }
-        if (authority is null) { return null; }
+        if (!Sorted(targets)
+            || !targets.All(target => StringComparer.Ordinal.Equals(target.TenantId, authority.TenantId))
+            || DeletionBatchCapabilityIdentity.TargetManifestDigest(targets) != manifest.ManifestDigest) { return null; }
         string operation = command.Operation == "lookup-original" ? "lookup-original" : "destroy-manifest";
-        var capability = new DeletionBatchCapabilityV1(authority.Issuer, authority.Audience, targets[0].TenantId, manifest.ReservationId, manifest.BatchId, "manifest", 1,
+        var capability = new DeletionBatchCapabilityV1(authority.Issuer, authority.Audience, authority.TenantId, manifest.ReservationId, manifest.BatchId, "manifest", 1,
             manifest.BatchId, manifest.ManifestDigest, manifest.ReservationId, 1, 1, 1, authority.KeyVersion);
         string? signature = authority.Sign(capability);
         if (signature is null) { return null; }
         var owner = new DeletionBatchConsumptionRequest(capability, signature, 2, manifest.ReservationId, 3, targets);
         var body = new CustodyBindingManifestV1(owner, DeletionBatchCapabilityIdentity.CanonicalPayload(capability), manifest.ReservationId);
         byte[] manifestFingerprint = authority.RequestFingerprint(operation, manifest.ReservationId, command.RequestDigest);
-        var manifestProof = Proof(authority, operation, targets[0].TenantId, manifest.ManifestDigest,
+        var manifestProof = Proof(authority, operation, authority.TenantId, manifest.ManifestDigest,
             command.RequestDigest, authority.Revision, null, 2, manifest.ReservationId, manifest.ReservationId, false, manifest.ReservationId, 3, manifest.ReservationId, manifestFingerprint);
         var manifestEnvelope = Envelope(authority, operation, manifest.ReservationId, command.RequestDigest,
-            targets[0].TenantId, manifest.Targets[0].StoreTarget, authority.Revision, manifestProof);
+            authority.TenantId, manifest.Targets[0].StoreTarget, authority.Revision, manifestProof);
         return manifestEnvelope is null ? null : Stamp(authority, new CustodyBindingRequestV1(manifestEnvelope, Manifest: body));
     }
 
@@ -114,6 +115,11 @@ internal sealed class PrivateCustodyBindingCurrentAuthority(PrivateCustodyBindin
             exact.Envelope.Enrollment.AuthorityId, exact.Envelope.ExpectedCustodyRevision, exact.Envelope.Operation, exact.Envelope.OperationId,
             exact.Envelope.RequestDigest, fingerprint);
         if (!authorized || exact.Manifest is not { } manifest) { return Task.FromResult(authorized); }
+        if (manifest.Original.Targets is not { Count: > 0 } targets
+            || !targets.All(target => StringComparer.Ordinal.Equals(target.TenantId, authority.TenantId)))
+        {
+            return Task.FromResult(false);
+        }
         return Task.FromResult(authority.Verify(manifest.Original.Capability, manifest.Original.DetachedJws));
     }
 }
