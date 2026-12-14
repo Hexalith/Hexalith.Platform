@@ -1754,6 +1754,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Exercise a successful package-mode suite descriptor handoff after v2 declaration publication.
   evidence: R3-V1: filed regression gap: successful provisioning fixtures use source mapping and package selection coverage stops before a ready session. Current authoritative DefaultReleaseSnapshotHashes is empty, so a valid package closure is unavailable; add the positive native-child/descriptor test when released v2 declarations and pins exist, without bypassing authority checks.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`ModuleCommandExecutionService`, `CompositionEngine`, `NativeTestExecutor`, and `internal` `CompositionEngineOptions.PlatformStartOverride` test seam); Platform already covers offline package-mode composition separately.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Assert retained diagnostics through the actual retention composition registration.
@@ -1783,10 +1784,12 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Avoid the inherited synchronous readiness.json open during terminal recording, which can hang on a child-created FIFO after stopping cancellation.
   evidence: Completion-review B1/E1; the read is present verbatim at Builds baseline 66b9136a0b223925e51177a51eb48852e2f12787. Parent reproduced cancelled=True and completed=False after 1200 ms with a 200 ms token against the current compiled assembly; see evidence/2-4/review-round-3/readiness-fifo-parent-reproduction.json. Use runner-held readiness or the existing nonblocking bounded input mechanism.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionEngine.cs`, `NativeTestExecutor.cs`, `RunReadiness.cs`); does not live in Platform `src/`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Define and enforce per-entry descendant completion for shared-environment batches without stopping shared run resources.
   evidence: Completion-review B2; CompositionProcess.RunCoreAsync is byte-equivalent to Builds baseline 66b9136a0b223925e51177a51eb48852e2f12787 and returns on a successful parent exit plus drained streams without descendant quiescence. Detached inherited children can remain while the next command runs. Final run ownership cleanup exists; stronger entry supervision needs a separate lifecycle/ownership policy and a detached-child regression.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionProcess.RunCoreAsync` in `Hexalith.Builds.Tooling`); does not live in Platform `src/`.
 
 ## Deferred from: code review of spec-2-3-make-local-composition-resources-run-scoped.md (2026-10-23, final-state)
 
