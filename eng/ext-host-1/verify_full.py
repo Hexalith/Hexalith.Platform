@@ -135,6 +135,11 @@ def suite_command(project, test_filter, results, configuration="Debug", prebuilt
             "--report-xunit-trx", "--report-xunit-trx-filename", "results.trx"]
 
 
+def _os_error_diagnostic(executable, error):
+    detail = error.strerror or str(error) or type(error).__name__
+    return f"Failed to execute {executable}: {type(error).__name__}: {detail}\n"
+
+
 def run_suite(root, project, test_filter, results, log_name, configuration="Debug", prebuilt=False):
     results.mkdir(parents=True, exist_ok=True)
     for previous in results.glob("**/results.trx"):
@@ -146,6 +151,9 @@ def run_suite(root, project, test_filter, results, log_name, configuration="Debu
         completed = subprocess.run(command, cwd=root, text=True, capture_output=True, timeout=3600)
     except subprocess.TimeoutExpired as error:
         log.write_text(str(error.stdout or "") + "\n" + str(error.stderr or ""))
+        return 1, []
+    except OSError as error:
+        log.write_text(_os_error_diagnostic(command[0], error))
         return 1, []
     log.write_text(completed.stdout + "\n" + completed.stderr)
     names = []
@@ -423,6 +431,8 @@ def component_inputs(root, configuration, build_artifacts=None):
                 try:
                     subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=3600)
                 except (OSError, subprocess.SubprocessError) as error:
+                    if isinstance(error, OSError):
+                        stream.write(_os_error_diagnostic(command[0], error))
                     raise ValueError(f"{project.name} preparation failed ({error}); see {log}") from error
     for project in projects:
         graph = []

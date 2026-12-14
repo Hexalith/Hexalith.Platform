@@ -316,6 +316,137 @@ class VerifyFullTests(unittest.TestCase):
             self.assertEqual(list(verify.BINDING_GAPS), blocked["gap"])
             self.assertEqual(list(verify.MISSING_RUNTIME_INPUTS), blocked["missingRuntimeInputs"])
 
+    def test_run_suite_turns_missing_or_unexecutable_dotnet_into_clean_failure(self):
+        cases = (
+            ("missing-errno", FileNotFoundError(2, "No such file or directory", "dotnet"), "FileNotFoundError", "No such file or directory"),
+            ("missing-message", FileNotFoundError("dotnet executable not found"), "FileNotFoundError", "dotnet executable not found"),
+            ("permission-denied", PermissionError(13, "Permission denied", "dotnet"), "PermissionError", "Permission denied"),
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for label, error, expected_type, expected_detail in cases:
+                with self.subTest(case=label):
+                    results = root / label
+                    with patch.object(verify.subprocess, "run", side_effect=error):
+                        code, names = verify.run_suite(root, root / "tests.csproj", "FullyQualifiedName~New", results, "suite.log")
+                    self.assertEqual(1, code)
+                    self.assertEqual([], names)
+                    log_text = (results / "suite.log").read_text()
+                    self.assertIn("Failed to execute dotnet:", log_text)
+                    self.assertIn(expected_type, log_text)
+                    self.assertIn(expected_detail, log_text)
+                    self.assertNotIn("Traceback (most recent call last):", log_text)
+
+    def test_missing_dotnet_in_main_and_cli_emits_refusal_without_traceback(self):
+        platform = Path(__file__).resolve().parents[2]
+        verifier = platform / "eng/ext-host-1/verify_full.py"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            in_process_artifacts = root / "in-process"
+            stderr = StringIO()
+            stdout = StringIO()
+            with patch.object(verify.sys, "argv", ["verify_full.py", "--artifacts-path", str(in_process_artifacts), "--root", str(platform)]), \
+                    patch.object(verify.subprocess, "run", side_effect=FileNotFoundError(2, "No such file or directory", "dotnet")), \
+                    patch.object(verify.sys, "stderr", stderr), \
+                    patch.object(verify.sys, "stdout", stdout):
+                code = verify.main()
+            self.assertEqual(1, code)
+            self.assertIn("ERROR: EXT-HOST-1 evidence suites failed.", stderr.getvalue())
+            self.assertIn("ERROR: " + verify.REFUSAL, stderr.getvalue())
+            self.assertNotIn("Traceback (most recent call last):", stderr.getvalue())
+            self.assertNotIn("Traceback (most recent call last):", stdout.getvalue())
+            blocked = json.loads((in_process_artifacts / "evidence" / "blocked.json").read_text())
+            self.assertTrue(blocked["blocked"])
+            self.assertEqual("DependencyNotAvailable", blocked["code"])
+            self.assertEqual("EXT-HOST-1", blocked["dependency"])
+            self.assertFalse(blocked["dependencyAvailable"])
+            self.assertEqual(0, blocked["effects"])
+            self.assertEqual(0, blocked["liveEffects"])
+            self.assertEqual(1, blocked["suites"]["custodyExitCode"])
+            self.assertEqual(1, blocked["suites"]["guardExitCode"])
+            self.assertEqual(1, blocked["suites"]["agentsHostExitCode"])
+            for lane, log_name in (("custody", "custody.log"), ("guard", "guard.log"), ("agents-host", "agents-host.log")):
+                log_text = (in_process_artifacts / lane / log_name).read_text()
+                self.assertIn("Failed to execute dotnet: FileNotFoundError:", log_text)
+
+            empty_bin = root / "empty-bin"
+            empty_bin.mkdir()
+            cli_artifacts = root / "cli"
+            env = {key: value for key, value in os.environ.items() if key != "PLATFORM_JOINT_COHORT_CONFIGURATION"}
+            env["PATH"] = str(empty_bin)
+            completed = subprocess.run(
+                [sys.executable, str(verifier), "--artifacts-path", str(cli_artifacts), "--root", str(platform)],
+                env=env, capture_output=True, text=True)
+            self.assertEqual(1, completed.returncode)
+            self.assertIn("ERROR: EXT-HOST-1 evidence suites failed.", completed.stderr)
+            self.assertIn("ERROR: " + verify.REFUSAL, completed.stderr)
+            self.assertNotIn("Traceback (most recent call last):", completed.stdout)
+            self.assertNotIn("Traceback (most recent call last):", completed.stderr)
+            cli_blocked = json.loads((cli_artifacts / "evidence" / "blocked.json").read_text())
+            self.assertTrue(cli_blocked["blocked"])
+            self.assertEqual("DependencyNotAvailable", cli_blocked["code"])
+            self.assertEqual("EXT-HOST-1", cli_blocked["dependency"])
+            self.assertFalse(cli_blocked["dependencyAvailable"])
+            self.assertEqual(0, cli_blocked["effects"])
+            self.assertEqual(0, cli_blocked["liveEffects"])
+            for lane, log_name in (("custody", "custody.log"), ("guard", "guard.log"), ("agents-host", "agents-host.log")):
+                log_text = (cli_artifacts / lane / log_name).read_text()
+                self.assertIn("Failed to execute dotnet: FileNotFoundError:", log_text)
+
+    @unittest.skipUnless(shutil.which("git"), "Requires git to initialize fixture repository")
+    def test_missing_dotnet_with_complete_profile_refuses_without_traceback(self):
+        platform = Path(__file__).resolve().parents[2]
+        verifier = platform / "eng/ext-host-1/verify_full.py"
+        git_path = shutil.which("git")
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            fixture_root = base / "platform"
+            subprocess.run([git_path, "init", "-q", str(fixture_root)], check=True)
+            subprocess.run(
+                [git_path, "-C", str(fixture_root), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--allow-empty", "-qm", "test: fixture"],
+                check=True)
+            for project in verify.suite_projects(fixture_root):
+                project.parent.mkdir(parents=True, exist_ok=True)
+                project.write_text("<Project />")
+            profile = write_profile(base, complete_profile())
+            git_only_bin = base / "git-only-bin"
+            git_only_bin.mkdir()
+            (git_only_bin / "git").symlink_to(git_path)
+            artifacts = base / "artifacts"
+            env = {key: value for key, value in os.environ.items() if key != "PLATFORM_JOINT_COHORT_CONFIGURATION"}
+            env["PATH"] = str(git_only_bin)
+
+            first = subprocess.run(
+                [sys.executable, str(verifier), "--artifacts-path", str(artifacts), "--root", str(fixture_root), "--profile", str(profile)],
+                env=env, capture_output=True, text=True)
+            self.assertEqual(1, first.returncode)
+            self.assertIn("ERROR: EXT-HOST-1 component inputs could not be verified:", first.stderr)
+            self.assertNotIn("Traceback (most recent call last):", first.stdout)
+            self.assertNotIn("Traceback (most recent call last):", first.stderr)
+            blocked = json.loads((artifacts / "evidence" / "blocked.json").read_text())
+            self.assertTrue(blocked["blocked"])
+            self.assertEqual("DependencyNotAvailable", blocked["code"])
+            self.assertEqual("EXT-HOST-1", blocked["dependency"])
+            self.assertFalse(blocked["dependencyAvailable"])
+            self.assertFalse(blocked["componentQualification"])
+            self.assertEqual(["componentInputsUnavailable"], blocked["coverageGaps"])
+            self.assertEqual(0, blocked["effects"])
+            self.assertEqual(0, blocked["liveEffects"])
+            build_log = (artifacts / "Hexalith.Platform.Custody.Tests" / "build.log").read_text()
+            self.assertIn("Failed to execute dotnet: FileNotFoundError:", build_log)
+            attempt_bytes = (artifacts / verify.ATTEMPT_NAME).read_bytes()
+            self.assertEqual(1, json.loads(attempt_bytes)["exitCode"])
+
+            replay = subprocess.run(
+                [sys.executable, str(verifier), "--artifacts-path", str(artifacts), "--root", str(fixture_root), "--profile", str(profile)],
+                env=env, capture_output=True, text=True)
+            self.assertEqual(1, replay.returncode)
+            self.assertIn("ERROR: EXT-HOST-1 component inputs could not be verified:", replay.stderr)
+            self.assertNotIn("Traceback (most recent call last):", replay.stdout)
+            self.assertNotIn("Traceback (most recent call last):", replay.stderr)
+            self.assertEqual(attempt_bytes, (artifacts / verify.ATTEMPT_NAME).read_bytes())
+
 
 def complete_profile():
     profile = prepare.default_profile()

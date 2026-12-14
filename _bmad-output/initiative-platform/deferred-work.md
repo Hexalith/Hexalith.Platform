@@ -1271,6 +1271,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-host-1-full-qualification-verifier.md`
   summary: Turn a missing `dotnet` executable into the EXT-HOST-1 refusal instead of a traceback.
   evidence: `run_suite` calls `subprocess.run` and catches only `TimeoutExpired`. `FileNotFoundError` escapes. The helper is preserved from the previous verifier and was not introduced by the pass path.
+  status: done 2026-12-14
+  resolution: Caught `OSError` (including `FileNotFoundError` and `PermissionError`) in `eng/ext-host-1/verify_full.py` `run_suite`, logging a concise diagnostic (`_os_error_diagnostic`) to the suite log and returning `(1, [])` so default `--mode Full` emits the structured `DependencyNotAvailable: EXT-HOST-1` refusal with exit `1` and no traceback; also recorded the same `OSError` diagnostic to `build.log` in `component_inputs` and verified all remaining `subprocess.run`/`check_output` paths fail cleanly without tracebacks; added offline unit and CLI subprocess tests in `eng/ext-host-1/test_verify_full.py`.
 
 ## Deferred from: code review of spec-1-10-run-and-debug-eventstore-and-memories-from-the-platform-workspace.md (2026-10-18, pass 3)
 
