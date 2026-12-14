@@ -17,6 +17,38 @@ spec:
   accessControl:
     {{- toJson .accessControl | replace "__APPLICATION_NAMESPACE__" $.Release.Namespace | replace "__TRUST_DOMAIN__" $.Values.environment.trustDomain | fromJson | toYaml | nindent 4 }}
 {{- end }}
+{{- if $graph.stateStoreProfile }}
+{{- $state := $graph.phaseBState }}
+{{- $stores := dict }}
+{{- range $state.stores }}
+{{- if hasKey $stores .name }}{{ fail "duplicate Phase B resiliency store" }}{{ end }}
+{{- $_ := set $stores .name .scopes }}
+{{- end }}
+{{- range $graph.workloads }}
+{{- $appId := .appId }}
+{{- $targets := dict }}
+{{- range $state.resiliency.targets }}
+{{- if has $appId (index $stores .store) }}
+{{- if hasKey $targets .store }}{{ fail "duplicate Phase B resiliency target" }}{{ end }}
+{{- $_ := set $targets .store (dict "outbound" (omit . "store")) }}
+{{- end }}
+{{- end }}
+{{- if $targets }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: platform-state-{{ $appId }}
+scopes: [{{ $appId | quote }}]
+spec:
+  policies:
+    {{- toYaml $state.resiliency.policies | nindent 4 }}
+  targets:
+    components:
+      {{- toYaml $targets | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}
 {{- range $graph.subscriptions }}
 ---
 apiVersion: dapr.io/v2alpha1

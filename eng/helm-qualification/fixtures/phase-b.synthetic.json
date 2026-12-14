@@ -1,0 +1,84 @@
+{
+  "schema": "hexalith.module-manifest.v2",
+  "modules": [
+    {
+      "identity": {
+        "moduleId": "eventstore",
+        "servers": [
+          {"id": "gateway", "appId": "eventstore", "resourceId": "eventstore", "enabled": true, "required": true},
+          {"id": "admin", "appId": "eventstore-admin", "resourceId": "eventstore-admin", "enabled": true, "required": true}
+        ],
+        "dependencies": []
+      },
+      "runtime": {
+        "dapr": [
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:CommandStatus:StateStoreName", "servers": ["gateway"]},
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:Projections:CheckpointStateStoreName", "servers": ["gateway"]},
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:Projections:ReadModelStateStoreName", "servers": ["gateway"]},
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "AdminServer:StateStoreName", "servers": ["admin"]},
+          {"role": "events", "capability": "pubsub", "recoveryClass": "rebuild-only", "configurationKey": "EventStore:Publisher:PubSubName", "servers": ["gateway"]}
+        ],
+        "extensions": [
+          {
+            "packageId": "Hexalith.EventStore.Aspire",
+            "configurationInputs": [
+              {"key": "EventStore:StateStoreComponentPath", "source": "configuration", "reference": "statestorecomponentpath"},
+              {"key": "EventStore:OperationalStateStoreComponentPath", "source": "configuration", "reference": "operationalstatestorecomponentpath"},
+              {"key": "EventStore:ResiliencyConfigPath", "source": "configuration", "reference": "resiliencyconfigpath"}
+            ]
+          }
+        ],
+        "resources": []
+      },
+      "surfaces": {"interfaces": []},
+      "integration": {
+        "topics": [{"name": "eventstore-events", "role": "events", "deadLetter": {"strategy": "none"}}],
+        "secrets": [], "dynamicSecretNamespaces": [], "identityNeeds": [], "egress": [], "providers": [], "workers": []
+      },
+      "lifecycle": {
+        "readiness": [
+          {"server": "gateway", "kind": "http", "endpoint": "/ready"},
+          {"server": "admin", "kind": "http", "endpoint": "/alive"}
+        ],
+        "tasks": [], "recoveryHooks": [], "fenceHooks": [],
+        "replay": {"reopenBeforeReplay": false}, "startup": {}, "criticalFlows": [], "smokeSurfaces": [],
+        "classification": {"changeClass": "additive", "reason": "Synthetic Phase B fixture for the state split only."},
+        "recoveryInventory": []
+      }
+    },
+    {
+      "identity": {
+        "moduleId": "tenants",
+        "servers": [
+          {"id": "domain", "appId": "tenants", "resourceId": "tenants", "enabled": true, "required": true},
+          {"id": "api", "appId": "tenants-api", "resourceId": "tenants-api", "enabled": true, "required": true}
+        ],
+        "dependencies": ["eventstore"]
+      },
+      "runtime": {
+        "dapr": [
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:Projections:ReadModelStateStoreName", "servers": ["domain"]},
+          {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:DataProtection:StateStoreName", "servers": ["domain"]},
+          {"role": "events", "capability": "pubsub", "recoveryClass": "rebuild-only", "configurationKey": "EventStore:ProjectionChanges:PubSubName", "servers": ["domain"]}
+        ],
+        "extensions": [],
+        "resources": []
+      },
+      "surfaces": {"interfaces": []},
+      "integration": {
+        "topics": [{"name": "tenants-events", "role": "events", "deadLetter": {"strategy": "none"}}],
+        "secrets": [], "dynamicSecretNamespaces": [], "identityNeeds": [], "egress": [], "providers": [], "workers": []
+      },
+      "lifecycle": {
+        "readiness": [
+          {"server": "domain", "kind": "http", "endpoint": "/ready"},
+          {"server": "api", "kind": "http", "endpoint": "/ready"}
+        ],
+        "tasks": [], "recoveryHooks": [], "fenceHooks": [],
+        "replay": {"reopenBeforeReplay": false}, "startup": {}, "criticalFlows": [], "smokeSurfaces": [],
+        "classification": {"changeClass": "additive", "reason": "Synthetic Phase B fixture for state and invocation-only workloads."},
+        "recoveryInventory": []
+      }
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 {{- define "reference.graph" -}}
+{{- if eq (default "" .Values.stateStoreProfile) "eventstore-5.16-phase-b" -}}
+{{- required "selected Phase B graph is missing" (.Files.Get "phase-b-graph.json") -}}
+{{- else -}}
 {{- required "canonical reference graph is missing" (.Files.Get "reference-graph.json") -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "reference.validate" -}}
@@ -19,7 +23,26 @@
 {{- $sentry := required "existing Sentry endpoint parameter is required" (index .Values.endpoints .Values.environment.sentryEndpoint) -}}
 {{- include "reference.authority" (dict "authority" (urlParse $sentry).host "requirePort" true) -}}
 {{- $graph := include "reference.graph" . | fromJson -}}
+{{- $profile := default "" .Values.stateStoreProfile -}}
+{{- if or (ne $profile (default "" $graph.stateStoreProfile)) (and $profile (ne $profile "eventstore-5.16-phase-b")) -}}
+{{- fail "chart and graph state store profiles differ" -}}
+{{- end -}}
+{{- if $profile -}}
+{{- if or .Values.capacityProfile (not (kindIs "map" .Values.environment.phaseB)) -}}{{ fail "Phase B requires a separate environment profile" }}{{- end -}}
+{{- if or (ne .Values.environment.phaseB.isolated true) (ne .Values.environment.phaseB.namespace .Release.Namespace) -}}
+{{- fail "Phase B requires an explicitly isolated namespace" -}}
+{{- end -}}
+{{- else if hasKey .Values.environment "phaseB" -}}{{ fail "Phase B environment requires the matching application graph" }}{{- end -}}
 {{- range $graph.capabilities -}}
+{{- if and $profile (eq .kind "state") -}}
+{{- $_ := required "Phase B physical target is required" (index $.Values.environment.phaseB.stores .name) -}}
+{{- else if and $profile (eq .kind "pubsub") -}}
+{{- $binding := required "Phase B Kafka binding is required" (index $.Values.environment.components .name) -}}
+{{- if or (ne $binding.name .name) (ne $binding.type "pubsub.kafka") -}}{{ fail "Phase B pubsub requires the matching Kafka binding" }}{{- end -}}
+{{- range $key := list "brokers" "caCert" "clientCert" "clientKey" -}}
+{{- include "reference.secretRef" (index $binding.secretRefs $key) | trunc 0 -}}
+{{- end -}}
+{{- else -}}
 {{- $binding := required (printf "environment component %s is required" .name) (index $.Values.environment.components .name) -}}
 {{- if ne $binding.name .name -}}{{ fail "environment component name differs from graph" }}{{- end -}}
 {{- $prefix := index (dict "state" "state." "pubsub" "pubsub." "configuration" "configuration." "secret" "secretstores." "conversation" "conversation.") .kind -}}
@@ -42,6 +65,7 @@
 {{- include "reference.authority" (dict "authority" (urlParse $value).host "requirePort" true) -}}
 {{- end -}}
 {{- include "reference.secretRef" $binding.credential | fromYaml | toJson | trunc 0 -}}
+{{- end -}}
 {{- end -}}
 {{- $matches := dict -}}
 {{- range $graph.workloads -}}
@@ -295,6 +319,13 @@ dapr.io/sidecar-memory-limit: "128Mi"
 {{- if not $extendsInput -}}{{ fail "credentials keys must be credential-shaped extensions of declared inputs" }}{{- end -}}
 {{- include "reference.secretRef" $reference | trunc 0 -}}
 {{- include "reference.put" (dict "key" $key "entry" (dict "valueFrom" (dict "secretKeyRef" $reference)) "environment" $env "seen" $seen) -}}
+{{- end -}}
+{{- if $root.Values.stateStoreProfile -}}
+{{- range $key := keys $env -}}
+{{- if regexMatch "(?i)(statestore|statestorename|statestorecomponentpath|resiliencyconfigpath)(__|$)" $key -}}
+{{- fail "Phase B state settings must come from the selected graph" -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- range $key, $value := $workload.environment -}}
 {{/* Exact declared keys retain shared graph precedence; aliases always fail. */}}

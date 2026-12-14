@@ -13,6 +13,7 @@ public sealed class PlatformDaprBindings
 {
     private static readonly HashSet<string> AllowedInvocationVerbs = new(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"], StringComparer.Ordinal);
     private PlatformRetentionProfile? _retentionProfile;
+    internal bool IsPhaseB { get; private init; }
     private readonly Dictionary<string, (string Kind, string Recovery, string Template, HashSet<string> Consumers)> _components = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, string>> _environment = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<(string Caller, string Path, string[] Verbs)>> _rules = new(StringComparer.Ordinal);
@@ -23,9 +24,15 @@ public sealed class PlatformDaprBindings
 
     /// <summary>Resolves all selected declarations atomically.</summary>
     public static PlatformDaprBindings Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformRetentionProfile? retentionProfile = null)
+        => Resolve(declarations, retentionProfile, null);
+
+    internal static PlatformDaprBindings ResolvePhaseB(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformPhaseBState state)
+        => Resolve(declarations, null, state);
+
+    private static PlatformDaprBindings Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformRetentionProfile? retentionProfile, PlatformPhaseBState? phaseB)
     {
         ArgumentNullException.ThrowIfNull(declarations);
-        PlatformDaprBindings result = new() { _retentionProfile = retentionProfile };
+        PlatformDaprBindings result = new() { _retentionProfile = retentionProfile, IsPhaseB = phaseB is not null };
         Dictionary<string, string> appIdsByWorkload = new(StringComparer.Ordinal);
         HashSet<(string AppId, string Component, string Topic)> registeredSubscriptions = [];
         foreach (PlatformModuleDeclaration module in declarations)
@@ -50,11 +57,33 @@ public sealed class PlatformDaprBindings
                 appIdsByWorkload.Add(workload, server.Value);
                 result._rules.Add(server.Value, []);
             }
-            foreach (JsonElement capability in module.Declaration.GetProperty("runtime").GetProperty("dapr").EnumerateArray())
+            JsonElement runtime = module.Declaration.GetProperty("runtime");
+            if (phaseB is not null && servers.Count > 0)
+            {
+                foreach (JsonElement input in runtime.GetProperty("extensions").EnumerateArray()
+                    .SelectMany(extension => extension.GetProperty("configurationInputs").EnumerateArray()))
+                {
+                    string key = input.GetProperty("key").GetString()!;
+                    if (PlatformPhaseBState.IsStateSetting(key) && (!PlatformPhaseBState.OwnsInput(owner, key)
+                        || input.GetProperty("source").GetString() != "configuration"))
+                        throw Failure(module, "runtime.extensions.configurationInputs", $"Phase B has no disposition for '{key}'");
+                }
+            }
+            foreach (JsonElement capability in runtime.GetProperty("dapr").EnumerateArray())
             {
                 string role = capability.GetProperty("role").GetString()!;
                 string kind = capability.GetProperty("capability").GetString()!;
                 string recovery = capability.GetProperty("recoveryClass").GetString()!;
+                string configurationKey = capability.GetProperty("configurationKey").GetString()!;
+                IEnumerable<string> selected = ResolveCapabilityServers(module, capability, declaredServers, servers).Where(servers.ContainsKey);
+                if (phaseB is not null && kind == "state")
+                {
+                    foreach (string server in selected)
+                        phaseB.Declare(servers[server], configurationKey, role, recovery);
+                    continue;
+                }
+                if (phaseB is not null && PlatformPhaseBState.IsStateSetting(configurationKey))
+                    throw Failure(module, "runtime.dapr.configurationKey", $"Phase B state setting '{configurationKey}' requires a state capability");
                 string template = (kind, role) switch
                 {
                     ("state", "state") => "statestore.yaml", ("pubsub", "events") => "pubsub.yaml",
@@ -70,11 +99,10 @@ public sealed class PlatformDaprBindings
                 if (result._components.TryGetValue(name, out var existing) && (existing.Kind != kind || existing.Recovery != recovery))
                     throw Failure(module, "runtime.dapr", $"conflicting recovery class for component '{name}'");
                 if (!result._components.ContainsKey(name)) result._components.Add(name, (kind, recovery, template, new(StringComparer.Ordinal)));
-                IEnumerable<string> selected = ResolveCapabilityServers(module, capability, declaredServers, servers);
-                foreach (string server in selected.Where(servers.ContainsKey))
+                foreach (string server in selected)
                 {
                     result._components[name].Consumers.Add(servers[server]);
-                    string key = capability.GetProperty("configurationKey").GetString()!.Replace(":", "__", StringComparison.Ordinal);
+                    string key = configurationKey.Replace(":", "__", StringComparison.Ordinal);
                     Dictionary<string, string> environment = result._environment[owner + "/" + server];
                     if (environment.TryGetValue(key, out string? previous) && previous != name) throw Failure(module, "runtime.dapr.configurationKey", $"conflicting binding for '{server}/{key}'");
                     environment[key] = name;
@@ -129,13 +157,26 @@ public sealed class PlatformDaprBindings
                 gateway.Add(("projects", "/api/v1/streams/read/workload", ["POST"]));
             }
         }
+        phaseB?.Complete(result);
         return result;
+    }
+
+    internal void AddPhaseBStore(string name, string[] scopes) =>
+        _components.Add(name, ("state", "authoritative-restore", name + ".yaml", new(scopes, StringComparer.Ordinal)));
+
+    internal void AddPhaseBSetting(string workload, string configurationKey, string value)
+    {
+        if (!_environment[workload].TryAdd(configurationKey.Replace(":", "__", StringComparison.Ordinal), value))
+            throw new InvalidDataException($"Phase B has a conflicting state setting: '{workload}/{configurationKey}'.");
     }
 
     /// <summary>Returns the deterministic name of a logical component.</summary>
     public static string Name(string kind, string role) => (kind, role) switch
     {
-        ("state", "state") => "statestore", ("pubsub", "events") => "pubsub",
+        ("state", "state") => "statestore",
+        ("state", "operational-state") => "operational-statestore",
+        ("state", "tenants-state") => "tenants-statestore",
+        ("pubsub", "events") => "pubsub",
         ("pubsub", "worker-inbound-events") => "folders-workers-pubsub",
         ("configuration", "rate-limit-configuration") => "configstore",
         ("state", "telemetry-state") => "access-telemetry-store",
@@ -149,7 +190,8 @@ public sealed class PlatformDaprBindings
     internal IReadOnlyDictionary<string, string> Environment(string owner, string server) => _environment[owner + "/" + server];
 
     /// <summary>Gets the Dapr component implementation type.</summary>
-    internal string Type(string name) => _retentionProfile is not null && name == Name("state", "telemetry-state") ? "state.postgresql" : _components[name].Kind switch { "state" => "state.redis", "pubsub" => "pubsub.redis", "secret" => "secretstores.local.file", "configuration" => "configuration.redis", "conversation" => "conversation.echo", _ => throw new InvalidOperationException(name) };
+    internal string Type(string name) => (IsPhaseB && _components[name].Kind == "state")
+        || (_retentionProfile is not null && name == Name("state", "telemetry-state")) ? "state.postgresql" : _components[name].Kind switch { "state" => "state.redis", "pubsub" => "pubsub.redis", "secret" => "secretstores.local.file", "configuration" => "configuration.redis", "conversation" => "conversation.echo", _ => throw new InvalidOperationException(name) };
 
     /// <summary>Gets the rendered filename for a resolved component.</summary>
     internal string FileName(string name) => name == Name("secret", "telemetry-secrets") ? "telemetry-secrets.yaml" : _components[name].Template;
@@ -175,6 +217,7 @@ public sealed class PlatformDaprBindings
     /// <summary>Renders all components, receiver configurations and explicit subscriptions in memory.</summary>
     internal IReadOnlyDictionary<string, string> Render(string directory, int redisPort, int telemetryPort, string secretsPath, string? discovery, string? sentryAddress = null)
     {
+        if (IsPhaseB) throw new InvalidOperationException("The Phase B graph requires hosted environment rendering.");
         Dictionary<string, string> files = new(StringComparer.Ordinal);
         foreach (var (name, binding) in _components.Where(pair => pair.Value.Consumers.Count > 0))
         {
