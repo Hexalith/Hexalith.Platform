@@ -98,8 +98,8 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
             {
                 use?.Dispose();
                 owned.Dispose();
-                _untrackedDisposedHolders.TryAdd(owned, registration);
                 CompletionDiagnostics.Track(owned);
+                _untrackedDisposedHolders.TryAdd(owned, registration);
             }
         }
         await TryCompleteUntrackedHolderAsync(registration, owned).ConfigureAwait(false);
@@ -119,10 +119,15 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
             {
                 CompletionDiagnostics.Refused();
             }
+            else
+            {
+                CompletionDiagnostics.Complete(owned);
+            }
         }
         catch (Exception)
         {
             if (_untrackedDisposedHolders.ContainsKey(owned)) { CompletionDiagnostics.Failed(); }
+            else { CompletionDiagnostics.Complete(owned); }
         }
     }
 
@@ -168,7 +173,17 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
             if (!_holders.TryGetValue(holder.Key, out var live) || !ReferenceEquals(live.Key, holder.Value.Key)) { continue; }
             holder.Value.Key.Dispose();
             CompletionDiagnostics.Track(holder.Value.Key);
-            if (await custody.CompleteHolderAsync(holder.Value.Registration, holder.Value.Key, token).ConfigureAwait(false))
+            bool done;
+            try { done = await custody.CompleteHolderAsync(holder.Value.Registration, holder.Value.Key, token).ConfigureAwait(false); }
+            catch
+            {
+                if (!_holders.TryGetValue(holder.Key, out var remaining) || !ReferenceEquals(remaining.Key, holder.Value.Key))
+                {
+                    CompletionDiagnostics.Complete(holder.Value.Key);
+                }
+                throw;
+            }
+            if (done)
             {
                 bool removed = _holders.TryRemove(new KeyValuePair<string, (CustodyKeyRegistration Registration, OwnedErasureRootKey Key, InteractionOccurrenceOwnedKey Use)>(holder.Key, holder.Value));
                 CompletionDiagnostics.Complete(holder.Value.Key);
@@ -184,7 +199,17 @@ public sealed class ErasureRootOccurrenceKeyProvider(ErasureRootCustody custody,
         {
             if (!_untrackedDisposedHolders.ContainsKey(untracked.Key)) { continue; }
             CompletionDiagnostics.Track(untracked.Key);
-            if (await custody.CompleteHolderAsync(untracked.Value, untracked.Key, token).ConfigureAwait(false))
+            bool done;
+            try { done = await custody.CompleteHolderAsync(untracked.Value, untracked.Key, token).ConfigureAwait(false); }
+            catch
+            {
+                if (!_untrackedDisposedHolders.ContainsKey(untracked.Key))
+                {
+                    CompletionDiagnostics.Complete(untracked.Key);
+                }
+                throw;
+            }
+            if (done)
             {
                 bool removed = _untrackedDisposedHolders.TryRemove(untracked.Key, out _);
                 CompletionDiagnostics.Complete(untracked.Key);

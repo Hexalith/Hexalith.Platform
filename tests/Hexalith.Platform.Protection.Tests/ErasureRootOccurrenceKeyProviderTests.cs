@@ -300,6 +300,144 @@ public sealed class ErasureRootOccurrenceKeyProviderTests
         (await fixture.Manifests.ConsumeAsync(EraseRequest(identity.Target, "batch-concurrent-reads"), "reservation", Token)).State.ShouldBe(DeletionManifestProviderState.Consumed);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CanceledCompleteDisposedUsesAsyncCleansDiagnosticsWhenConcurrentDrainerCompletesHolder(bool untracked)
+    {
+        using var fixture = new ErasureRootEngineFixture();
+        var enrollment = await PrepareLeasedOccurrenceAsync(fixture, Token);
+        var identity = enrollment.Binding.Identity;
+        string keyReference = enrollment.Binding.KeyReference;
+        string writeHolderId = "erc-write:" + ErasureRootCustody.Hash(new { identity, keyReference });
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var proceed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gatedAuth = new GatedCompleteAuthorization(fixture.Permissions, entered, proceed);
+        var custody = new ErasureRootCustody(fixture.Store, fixture.Custody.Installation, gatedAuth);
+        var bindings = new ErasureRootOccurrenceBindings(custody, gatedAuth, fixture.Source, fixture.Digests);
+        var keys = new ErasureRootOccurrenceKeyProvider(custody, bindings, fixture.Registry, fixture.Digests, gatedAuth);
+
+        var winner = await keys.ResolveRootAsync(identity, keyReference, true, Token);
+        winner.ShouldNotBeNull();
+
+        if (untracked)
+        {
+            var registration = (await fixture.Store.RetainedHeadAsync("tenant-a")).Targets.Values.Single().Registration;
+            var duplicate = await custody.UnwrapAsync(registration, "erc-write:cancel-race", Token);
+            duplicate.ShouldNotBeNull();
+            fixture.Permissions.DeniedOperations.Add("CompleteRootHolder");
+            (await keys.TrackOrRetireAsync(identity, registration, writeHolderId, duplicate)).ShouldBeNull();
+            fixture.Permissions.DeniedOperations.Remove("CompleteRootHolder");
+        }
+        else
+        {
+            winner.Dispose();
+        }
+
+        // First: cancellation while the holder is still pending keeps diagnostics tracking it.
+        using (var preCanceled = new CancellationTokenSource())
+        {
+            await preCanceled.CancelAsync();
+            await Should.ThrowAsync<OperationCanceledException>(() => keys.CompleteDisposedUsesAsync(preCanceled.Token));
+        }
+        keys.CompletionDiagnostics.Read().OutstandingCount.ShouldBe(1);
+
+        // Second: a drainer pauses inside CompleteHolderAsync while a second drainer completes and removes the holder,
+        // then the paused drainer cancels and throws OperationCanceledException.
+        gatedAuth.Arm();
+        using var drainerCts = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var canceledDrainer = Task.Run(() => keys.CompleteDisposedUsesAsync(drainerCts.Token), Token);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+
+        (await keys.CompleteDisposedUsesAsync(Token)).ShouldBe(1);
+        await drainerCts.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(() => canceledDrainer);
+
+        keys.CompletionDiagnostics.Read().OutstandingCount.ShouldBe(0);
+        keys.CompletionDiagnostics.Read().FailureClass.ShouldBe("None");
+
+        if (untracked)
+        {
+            winner.Dispose();
+            (await keys.CompleteDisposedUsesAsync(Token)).ShouldBe(1);
+        }
+
+        keys.HasPendingUses.ShouldBeFalse();
+        keys.CompletionDiagnostics.Read().OutstandingCount.ShouldBe(0);
+        (await fixture.Store.RetainedHeadAsync("tenant-a")).Targets.Values.Single().Holders.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryCompleteUntrackedHolderCleansDiagnosticsWhenConcurrentDrainerCompletesBeforeRefusalOrFailure(bool throwException)
+    {
+        using var fixture = new ErasureRootEngineFixture();
+        var enrollment = await PrepareLeasedOccurrenceAsync(fixture, Token);
+        var identity = enrollment.Binding.Identity;
+        string keyReference = enrollment.Binding.KeyReference;
+        string writeHolderId = "erc-write:" + ErasureRootCustody.Hash(new { identity, keyReference });
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var proceed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gatedAuth = new GatedCompleteAuthorization(fixture.Permissions, entered, proceed);
+        var custody = new ErasureRootCustody(fixture.Store, fixture.Custody.Installation, gatedAuth);
+        var bindings = new ErasureRootOccurrenceBindings(custody, gatedAuth, fixture.Source, fixture.Digests);
+        var keys = new ErasureRootOccurrenceKeyProvider(custody, bindings, fixture.Registry, fixture.Digests, gatedAuth);
+
+        var winner = await keys.ResolveRootAsync(identity, keyReference, true, Token);
+        winner.ShouldNotBeNull();
+        var registration = (await fixture.Store.RetainedHeadAsync("tenant-a")).Targets.Values.Single().Registration;
+        var duplicate = await custody.UnwrapAsync(registration, "erc-write:untracked-race", Token);
+        duplicate.ShouldNotBeNull();
+
+        gatedAuth.Arm();
+        var trackTask = Task.Run(() => keys.TrackOrRetireAsync(identity, registration, writeHolderId, duplicate), Token);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+
+        // Concurrent drainer completes and removes the untracked holder before TryCompleteUntrackedHolderAsync resumes.
+        (await keys.CompleteDisposedUsesAsync(Token)).ShouldBe(1);
+        if (throwException) { proceed.TrySetException(new IOException("injected late failure")); }
+        else { proceed.TrySetResult(false); }
+
+        (await trackTask).ShouldBeNull();
+        keys.CompletionDiagnostics.Read().OutstandingCount.ShouldBe(0);
+        keys.CompletionDiagnostics.Read().FailureClass.ShouldBe("None");
+        (await fixture.Store.RetainedHeadAsync("tenant-a")).Targets.Values.Single().Holders.ShouldBe([writeHolderId]);
+
+        winner.Dispose();
+        (await keys.CompleteDisposedUsesAsync(Token)).ShouldBe(1);
+        keys.HasPendingUses.ShouldBeFalse();
+        keys.CompletionDiagnostics.Read().OutstandingCount.ShouldBe(0);
+        (await fixture.Store.RetainedHeadAsync("tenant-a")).Targets.Values.Single().Holders.ShouldBeEmpty();
+    }
+
+    private sealed class GatedCompleteAuthorization(
+        IErasureRootAuthorization inner,
+        TaskCompletionSource entered,
+        TaskCompletionSource<bool> proceed) : IErasureRootAuthorization
+    {
+        private int _armed;
+        internal void Arm() => Volatile.Write(ref _armed, 1);
+        public async Task<bool> AuthorizeAsync(string tenantId, string identity, string operation, string requestDigest, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (operation == "CompleteRootHolder" && Interlocked.Exchange(ref _armed, 0) == 1)
+            {
+                entered.TrySetResult();
+                return await proceed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            return await inner.AuthorizeAsync(tenantId, identity, operation, requestDigest, cancellationToken).ConfigureAwait(false);
+        }
+        public Task<bool> VerifyLifecycleAsync(CustodyKeyLifecycleRequest request, CancellationToken cancellationToken) => inner.VerifyLifecycleAsync(request, cancellationToken);
+        public Task<bool> VerifyManifestAsync(DeletionBatchConsumptionRequest request, string reservationReceiptId, CancellationToken cancellationToken) => inner.VerifyManifestAsync(request, reservationReceiptId, cancellationToken);
+        public Task<bool> VerifyTransitionPermissionAsync(AnchoredStateTransition transition, string operation, CancellationToken cancellationToken) => inner.VerifyTransitionPermissionAsync(transition, operation, cancellationToken);
+        public Task<ErasureRootPermanentLossReceipt?> ReadPermanentLossAsync(string tenantId, string storeId, string enrollmentId, CancellationToken cancellationToken) => inner.ReadPermanentLossAsync(tenantId, storeId, enrollmentId, cancellationToken);
+        public Task<ErasureRootPermissionEvidence?> ReadLifecycleEvidenceAsync(CustodyKeyLifecycleRequest request, CancellationToken cancellationToken) => inner.ReadLifecycleEvidenceAsync(request, cancellationToken);
+        public Task<ErasureRootEffectBoundaryEvidence?> ReadEffectBoundaryAsync(string tenantId, string callDigest, string boundary, CancellationToken cancellationToken) => inner.ReadEffectBoundaryAsync(tenantId, callDigest, boundary, cancellationToken);
+    }
+
     private sealed class GatedDecryptStore(IErasureRootStore inner, TaskCompletionSource entered, TaskCompletionSource proceed) : IErasureRootStore
     {
         private int _decryptCalls;
