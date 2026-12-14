@@ -3,6 +3,7 @@
   "status": "BLOCKED_NOT_FOR_EXECUTION",
   "scopeConfirmedByRequester": true,
   "executionAuthorized": false,
+  "signOffPackageRef": "docs/implementation/story-4-17-phase-b-approval-package.md",
   "scope": {
     "approvalText": "Authorize one manual, non-promoting, Kafka-only Phase B rehearsal on the exact signed self-hosted Kubernetes target. Use only its listed namespace, data and restore targets, principals, execution window, immutable inputs and reviewed operations. Use synthetic data only. Retain sanitized evidence and remove only attempt-owned resources as listed in the signed cleanup scope.",
     "attemptLimit": 1,
@@ -184,7 +185,7 @@
         "eng/staging-foundation/CONTINUATION-PACKAGE.md",
         "eng/staging-foundation/MISSING-INPUTS.md"
       ],
-      "clusterPrerequisitesNote": "The current staging sequence credits 4.1, 4.2, 4.3 and 4.27. Accepted 4.28 is the remaining story predecessor. Live 4.14 evidence is still required."
+      "clusterPrerequisitesNote": "The current staging sequence credits all five predecessors, including 4.28. Stage 1 is held and live 4.14 foundation acceptance is still required."
     },
     "story415": {
       "owner": "Platform 4.15, Cluster Administrator, network and custody owners",
@@ -232,6 +233,62 @@
       "state.postgresql/v1, not SQLite"
     ],
     "pathC1Rule": "Pending separate append proof is allowed in the receipt with null triggerDigest. Change to verified only with independently evidenced trigger digest. Neither status substitutes for a live accepted staging envelope."
+  },
+  "eventStore57Bindings": {
+    "designDecision": "approved-for-qualification",
+    "designSourceCommit": "1da67bf4b02a8247264abceff9168beffe32e40f",
+    "ownerReviewSourceCommit": "d66002db98ba5147decff3c10739f293bd16a240",
+    "designRef": "https://github.com/Hexalith/Hexalith.EventStore/blob/d66002db98ba5147decff3c10739f293bd16a240/_bmad-output/initiative-eventstore/solution-design-story-5-7-path-c1.md",
+    "resolvedProfileIdentityAndSha256": null,
+    "ownerContractReconciliationRef": null,
+    "stateStoreSplit": {
+      "actorComponent": "statestore",
+      "actorComponentTypeAndVersion": "state.postgresql/v1",
+      "actorScopes": ["eventstore"],
+      "operationalComponent": "operational-statestore",
+      "operationalActorEnabled": false,
+      "operationalScopes": ["eventstore", "eventstore-admin"],
+      "tenantStoreRule": "Separate non-actor store scoped only to tenants. Invocation-only workloads receive no state.",
+      "candidateContractRef": "https://github.com/Hexalith/Hexalith.EventStore/blob/d66002db98ba5147decff3c10739f293bd16a240/docs/architecture/candidates/eventstore-postgresql-state-stores.yaml",
+      "completeHostedInventoryRef": null,
+      "renderedComponentsAndResiliencyRef": null,
+      "physicalTargetsAndRoleGrantsRef": null,
+      "invocationDeliveryAndHealthPolicyRef": null,
+      "loadedSidecarReadbackPlanRef": null
+    },
+    "databaseGuard": {
+      "owner": "Platform 4.16 and DBA, with Security attestation and EventStore assertions",
+      "postgresqlImageAndBuildRef": null,
+      "openSslBuildAndSupportRef": null,
+      "extensionArtifactAndDigestRef": null,
+      "schemaAndGuardArtifactDigestsRef": null,
+      "provisioningAndRoleGrantDigestRef": null,
+      "migrationSupportedWritersAndRollbackRef": null
+    },
+    "proofCustody": {
+      "owner": "Lifecycle and Security (7.6), with EventStore and Platform",
+      "algorithm": "Ed25519",
+      "lifecycleIssuerAndIsolationEvidenceRef": null,
+      "publicKeyGenerationsAndGrantEvidenceRef": null,
+      "canonicalEncodingAndInteroperabilityVectorsRef": null,
+      "proofValidityRotationAndRevocationPolicyRef": null,
+      "writeOnlyCarrierAndProofFreeReceiptContractRef": null,
+      "ad36OidcIssuerAndBootstrapEvidenceRef": null
+    },
+    "sameProfileEvidencePlan": {
+      "applicationAndPersistedAssertionsRef": null,
+      "packageOnlyCompatibilityAndMigrationPlanRef": null,
+      "separatelyAuthorizedIndependentAc10EvidenceRef": null,
+      "freshMultiHostOq8PlanRef": null,
+      "companionEvidenceFormatAndCustodyRef": null
+    },
+    "restore": {
+      "owner": "Platform Operations and backup/key-custody owners, with EventStore 7.22 and Lifecycle",
+      "backupConsistencyPointAndRestoreOrderRef": null,
+      "isolatedRestoreFenceAndRecoveryApprovalRef": null,
+      "restoreEpochAndCompletionReconciliationRef": null,
+      "rtoRpoAndRetentionDecisionRef": null
+    }
   },
   "subscriptions": {
     "owner": "Platform Composition with declaration owners",
@@ -355,9 +412,12 @@
   },
   "exactAttemptApproval": {
     "owner": "Cluster Administrator and authorized Platform owner",
+    "signedPayloadRef": null,
     "signedInputSha256": null,
     "detachedSignatureRef": null,
     "signerIdentityRef": null,
-    "completionRule": "Replace unresolved fields with independently supported values, verify all prerequisites and have the owner sign the immutable final attempt input. This draft and the requester scope confirmation authorize no live operation."
+    "clusterAdministratorDecisionRef": null,
+    "platformOwnerDecisionRef": null,
+    "completionRule": "Freeze a standalone UTF-8 JSON attempt payload with the resolved exact inputs, scope and immutable attachment references. Keep this approval block in an external approval record. Hash and sign the stored payload bytes without reserialization. Bind authenticated decisions from both listed owner roles to the same payload and scope before any live operation."
   }
 }
