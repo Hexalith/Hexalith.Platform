@@ -29,6 +29,7 @@ def suite_controls(suite):
         return (
             ("historical-security-package-controls", [sys.executable, "-B", "eng/test_historical_security_packages.py"]),
             ("gitlink-catalog-view-controls", [sys.executable, "-B", "eng/test_current_catalog_view.py", "UnifiedGitlinkCatalogTests"]),
+            ("test-environment-contract-mirror-controls", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/contracts", "-p", "test_*.py", "-v"]),
         )
     return ()
 

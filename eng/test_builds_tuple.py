@@ -376,6 +376,7 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(run_tuple_ci.suite_controls("current"), (
             ("historical-security-package-controls", [sys.executable, "-B", "eng/test_historical_security_packages.py"]),
             ("gitlink-catalog-view-controls", [sys.executable, "-B", "eng/test_current_catalog_view.py", "UnifiedGitlinkCatalogTests"]),
+            ("test-environment-contract-mirror-controls", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/contracts", "-p", "test_*.py", "-v"]),
         ))
         self.assertEqual(run_tuple_ci.suite_controls("base"), ())
         self.assertEqual(run_tuple_ci.suite_controls("extensions"), ())
@@ -383,12 +384,13 @@ class PreflightTests(unittest.TestCase):
             with self.subTest(suite=invalid), self.assertRaises(ValueError):
                 run_tuple_ci.suite_controls(invalid)
 
-    def test_current_preflight_runs_both_controls_and_stops_before_restore_on_failure(self):
+    def test_current_preflight_runs_all_controls_and_stops_before_restore_on_failure(self):
         owner, _ = self.owner("current-controls", "tuple-ci-current-suites.json", run_tuple_ci.REQUIRED_TOTALS["current"])
         revision = "3" * 40
         controls = {
             "historical-security-package-controls": "eng/test_historical_security_packages.py",
             "gitlink-catalog-view-controls": "eng/test_current_catalog_view.py",
+            "test-environment-contract-mirror-controls": "tests/contracts",
         }
         sequence = [*controls, "restore"]
         for blocker in sequence:

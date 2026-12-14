@@ -161,3 +161,19 @@ test('source resolution refuses Builds tag drift and execution binds the checkou
   const controls = workflow.jobs.tuple.steps.find(step => step.name === 'Verify automatic source release controls').run;
   assert.ok(controls.includes('python3 -B eng/test_builds_tool_lock.py'));
 });
+
+test('tuple execution runs test-environment contract mirror parity after Builds initialization and before preflight', () => {
+  const steps = workflow.jobs.tuple.steps;
+  const dependenciesIndex = steps.findIndex(step => step.id === 'dependencies');
+  const recheckIndex = steps.findIndex(step => step.name === 'Recheck the exact initialized Parties source and declaration');
+  const mirrorIndex = steps.findIndex(step => step.name === 'Verify test-environment contract mirrors match Builds');
+  const preflightIndex = steps.findIndex(step => step.id === 'preflight');
+  assert.ok(dependenciesIndex >= 0);
+  assert.ok(recheckIndex > dependenciesIndex);
+  assert.ok(mirrorIndex > recheckIndex);
+  assert.ok(preflightIndex > mirrorIndex);
+  assert.equal(
+    steps[mirrorIndex].run.trim(),
+    "python3 -B -m unittest discover -s tests/contracts -p 'test_*.py' -v",
+  );
+});
