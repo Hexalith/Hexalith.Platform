@@ -21,6 +21,9 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
     private PlatformNativeHostDiagnostics? _hostDiagnostics;
     private Task? _dispose;
 
+    /// <summary>Gets the configured retained native-sidecar diagnostics directory.</summary>
+    internal string DiagnosticsDirectory => directory;
+
     /// <inheritdoc />
     public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext, CancellationToken cancellationToken)
     {
@@ -28,7 +31,7 @@ internal sealed class PlatformDaprDiagnostics(string directory, IReadOnlyList<st
         {
             token.ThrowIfCancellationRequested();
             if (_dispose is not null || _logs is not null) throw new InvalidOperationException("Native sidecar capture cannot be started twice.");
-            // Evidence lives in the owner's retained artifacts, outside the disposable runtime workspace.
+            // Evidence lives in the run's retained diagnostics directory, outside source checkouts.
             for (DirectoryInfo? path = new(Path.GetFullPath(directory)); path is not null; path = path.Parent)
                 if (path.LinkTarget is not null) throw new IOException("Native sidecar diagnostics cannot use symbolic links.");
             CompositionWorkspace.CreatePrivateDirectory(directory);

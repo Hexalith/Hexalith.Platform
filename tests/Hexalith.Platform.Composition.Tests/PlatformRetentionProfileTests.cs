@@ -226,14 +226,7 @@ public sealed partial class PlatformAppModelTests
                 plan,
                 CompositionSigningKey.Create(),
                 seedProject: null,
-                options => options with
-                {
-                    Configuration = new Dictionary<string, string>(options.Configuration, StringComparer.Ordinal)
-                    {
-                        ["eventstore/gateway/EventStore:OperationalStateStoreComponentPath"] = string.Empty,
-                        ["eventstore/gateway/EventStore:ResiliencyConfigPath"] = string.Empty,
-                    },
-                },
+                WithEventStoreManifestOverrides,
                 isRetentionHostOperatingSystemSupported: static () => false);
 
             builder.Resources.ShouldNotContain(resource => resource.Name == "memories-retention-postgresql");
@@ -408,7 +401,7 @@ public sealed partial class PlatformAppModelTests
             builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(workspace, "test-dcp-not-started");
             builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(workspace, "test-dashboard-not-started");
             builder.AddDapr(options => options.EnableTelemetry = false);
-            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null);
+            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides);
             builder.Services.ShouldContain(service => service.ServiceType == typeof(ICompositionTestObservationProvider));
             AssertContainerImage(builder, "dapr-sentry", "ghcr.io/dapr/sentry", "1.18.1", "2f98508dff56c75329dbd51674c89f41ce349e06c7744ab2519cb69ba338d41f");
             AssertContainerImage(builder, "dapr-placement-mtls", "ghcr.io/dapr/placement", "1.18.1", "6caf20016d115d4a7f133b9206b739a10abd9f558d76683b27be9ab60f759e26");
@@ -416,7 +409,7 @@ public sealed partial class PlatformAppModelTests
             AssertContainerImage(builder, "memories-vectors", "docker.io/redis/redis-stack-server", "7.4.0-v8", "798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a");
             AssertContainerImage(builder, "memories-graph", "falkordb/falkordb", "v4.12.0", "7927eb194df0fadf70e2deb6c20c8178743ec92aacd739c790f8a35ce5dee613");
             IDistributedApplicationBuilder defaults = Builder();
-            PlatformAppModel.Compose(defaults, Options(active: "memories"));
+            PlatformAppModel.Compose(defaults, WithEventStoreManifestOverrides(Options(active: "memories")));
             foreach (string name in new[] { "dapr-sentry", "dapr-placement-mtls", "dapr-scheduler-mtls" })
                 AssertContainerImage(defaults, name, name == "dapr-sentry" ? "daprio/sentry" : "daprio/dapr", CompositionToolchainPins.DaprRuntimeVersion, null);
             AssertContainerImage(defaults, "memories-vectors", "redis/redis-stack", "latest", null);
@@ -464,6 +457,11 @@ public sealed partial class PlatformAppModelTests
             foreach (IDistributedApplicationEventingSubscriber subscriber in app.Services.GetServices<IDistributedApplicationEventingSubscriber>())
                 await subscriber.SubscribeAsync(eventing, builder.ExecutionContext, TestContext.Current.CancellationToken);
             await eventing.PublishAsync(new BeforeStartEvent(app.Services, model), TestContext.Current.CancellationToken);
+            PlatformDaprDiagnostics diagnostics = app.Services.GetRequiredService<PlatformDaprDiagnostics>();
+            string expectedDiagnostics = Path.Combine(Path.GetFullPath(workspace), "diagnostics", "native-sidecars");
+            diagnostics.DiagnosticsDirectory.ShouldBe(expectedDiagnostics);
+            Directory.Exists(expectedDiagnostics).ShouldBeTrue();
+            Directory.Exists(Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", plan.RunId)).ShouldBeFalse();
             ExecutableResource[] selectedSidecars = model.Resources.OfType<ExecutableResource>().Where(resource => resource.Name.EndsWith("-dapr-cli", StringComparison.Ordinal)).ToArray();
             selectedSidecars.Length.ShouldBe(5);
             foreach (ExecutableResource sidecar in selectedSidecars)
@@ -502,6 +500,254 @@ public sealed partial class PlatformAppModelTests
             }
         }
         finally { if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true); }
+    }
+
+    [Fact]
+    public void RetentionDiagnosticsPathSelectsStateDirectoryWhenSetAndWorkspaceFallbackWhenNull()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "retention-diag-paths-" + Guid.NewGuid().ToString("N"));
+        string stateDirectory = Path.Combine(tempRoot, "state");
+        string workspace = Path.Combine(tempRoot, "workspace");
+        string siblingPrefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Root)) + "-retention-state-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            Directory.CreateDirectory(stateDirectory);
+            Directory.CreateDirectory(workspace);
+            CompositionRunPlan initial = RetentionPlan();
+            CompositionRunPlan basePlan = initial with { Workspace = workspace, ResourceClaimStateDirectory = null };
+            PlatformCompositionOptions baseOptions = Options(active: "memories") with { RunPlan = basePlan };
+
+            PlatformAppModel.RetentionDiagnosticsPath(baseOptions)
+                .ShouldBe(Path.Combine(Path.GetFullPath(workspace), "diagnostics", "native-sidecars"));
+
+            PlatformCompositionOptions whitespaceStateOptions = baseOptions with
+            {
+                RunPlan = basePlan with { ResourceClaimStateDirectory = "   " },
+            };
+            PlatformAppModel.RetentionDiagnosticsPath(whitespaceStateOptions)
+                .ShouldBe(Path.Combine(Path.GetFullPath(workspace), "diagnostics", "native-sidecars"));
+
+            PlatformCompositionOptions stateOptions = baseOptions with
+            {
+                RunPlan = basePlan with { ResourceClaimStateDirectory = stateDirectory },
+            };
+            PlatformAppModel.RetentionDiagnosticsPath(stateOptions)
+                .ShouldBe(Path.Combine(Path.GetFullPath(stateDirectory), "diagnostics", initial.RunId, "native-sidecars"));
+
+            PlatformCompositionOptions siblingPrefixOptions = baseOptions with
+            {
+                RunPlan = basePlan with { ResourceClaimStateDirectory = siblingPrefix },
+            };
+            PlatformAppModel.RetentionDiagnosticsPath(siblingPrefixOptions)
+                .ShouldBe(Path.Combine(Path.GetFullPath(siblingPrefix), "diagnostics", initial.RunId, "native-sidecars"));
+
+            // Keep the documented build-output carve-out untouched.
+            PlatformServerBinding memories = PlatformAppModel.Prepare(WithEventStoreManifestOverrides(stateOptions)).Single(binding => binding.ResourceId == "memories");
+            PlatformAppModel.RetentionArtifactsPath(stateOptions, memories)
+                .ShouldBe(Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", initial.RunId, "build", "memories"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("state-inside-platform-root")]
+    [InlineData("state-equals-platform-root")]
+    [InlineData("state-inside-memories-checkout")]
+    [InlineData("state-inside-external-mapped-checkout")]
+    [InlineData("workspace-fallback-inside-platform-root")]
+    [InlineData("workspace-fallback-inside-memories-checkout")]
+    [InlineData("state-symlink-into-checkout")]
+    [InlineData("workspace-symlink-into-platform-root")]
+    public void RetentionDiagnosticsPathRefusesPathsInsidePlatformRootOrMappedCheckouts(string scenario)
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "retention-diag-refusal-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(tempRoot);
+            string externalCheckout = Path.Combine(tempRoot, "external-owner-checkout");
+            Directory.CreateDirectory(externalCheckout);
+            string externalWorkspace = Path.Combine(tempRoot, "run-workspace");
+            Directory.CreateDirectory(externalWorkspace);
+
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.ExternalOwner", "source", externalCheckout)],
+            };
+            PlatformCompositionOptions options = Options(active: "memories") with { Mapping = mapping };
+
+            CompositionRunPlan plan;
+            switch (scenario)
+            {
+                case "state-inside-platform-root":
+                    plan = initial with { Workspace = externalWorkspace, ResourceClaimStateDirectory = Path.Combine(Root, "artifacts", "state") };
+                    break;
+                case "state-equals-platform-root":
+                    plan = initial with { Workspace = externalWorkspace, ResourceClaimStateDirectory = Root };
+                    break;
+                case "state-inside-memories-checkout":
+                    plan = initial with { Workspace = externalWorkspace, ResourceClaimStateDirectory = Path.Combine(Root, "references", "Hexalith.Memories", "artifacts") };
+                    break;
+                case "state-inside-external-mapped-checkout":
+                    plan = initial with { Workspace = externalWorkspace, ResourceClaimStateDirectory = Path.Combine(externalCheckout, "state") };
+                    break;
+                case "workspace-fallback-inside-platform-root":
+                    plan = initial with { Workspace = Path.Combine(Root, "artifacts", "workspace"), ResourceClaimStateDirectory = null };
+                    break;
+                case "workspace-fallback-inside-memories-checkout":
+                    plan = initial with { Workspace = Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "workspace"), ResourceClaimStateDirectory = null };
+                    break;
+                case "state-symlink-into-checkout":
+                    string memoriesLink = Path.Combine(tempRoot, "link-to-memories");
+                    Directory.CreateSymbolicLink(memoriesLink, Path.Combine(Root, "references", "Hexalith.Memories"));
+                    plan = initial with { Workspace = externalWorkspace, ResourceClaimStateDirectory = memoriesLink };
+                    break;
+                case "workspace-symlink-into-platform-root":
+                    string platformLink = Path.Combine(tempRoot, "link-to-platform");
+                    Directory.CreateSymbolicLink(platformLink, Root);
+                    plan = initial with { Workspace = platformLink, ResourceClaimStateDirectory = null };
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null);
+            }
+
+            Should.Throw<InvalidOperationException>(() => PlatformAppModel.RetentionDiagnosticsPath(options with { RunPlan = plan }))
+                .Message.ShouldContain("outside source checkouts");
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("null-plan", "")]
+    [InlineData("run-id", "")]
+    [InlineData("run-id", "../../outside")]
+    [InlineData("run-id", "/outside")]
+    [InlineData("run-id", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("blank-directories", "")]
+    public void RetentionDiagnosticsPathRefusesInvalidRunPlanOrRunId(string scenario, string value)
+    {
+        CompositionRunPlan initial = RetentionPlan();
+        PlatformCompositionOptions options = Options(active: "memories") with
+        {
+            RunPlan = scenario switch
+            {
+                "null-plan" => null,
+                "run-id" => initial with { RunId = value },
+                "blank-directories" => initial with { Workspace = "   ", ResourceClaimStateDirectory = "   " },
+                _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null),
+            },
+        };
+
+        Should.Throw<InvalidDataException>(() => PlatformAppModel.RetentionDiagnosticsPath(options));
+    }
+
+    [Fact]
+    public async Task RetentionComposeRunWithResourceClaimStateDirectoryWritesDiagnosticsOutsideCheckoutsAsync()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "retention-state-diag-" + Guid.NewGuid().ToString("N"));
+        string workspace = Path.Combine(tempRoot, "workspace");
+        string stateDirectory = Path.Combine(tempRoot, "state");
+        string refusalWorkspace = Path.Combine(tempRoot, "refusal-workspace");
+        try
+        {
+            Directory.CreateDirectory(stateDirectory);
+            CompositionRunPlan initial = RetentionPlan();
+            SourceMapping mapping = initial.SourceMapping! with
+            {
+                Entries = [.. initial.SourceMapping.Entries, new SourceMappingEntry("Hexalith.Platform", "source", Root)],
+            };
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                initial.RunId,
+                workspace,
+                workspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = initial.SelectedTest,
+                DaprHome = Path.Combine(workspace, "dapr-home"),
+                ResourceClaimStateDirectory = stateDirectory,
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+
+            IDistributedApplicationBuilder builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
+            builder.Configuration["DcpPublisher:CliPath"] = Path.Combine(workspace, "test-dcp-not-started");
+            builder.Configuration["DcpPublisher:DashboardPath"] = Path.Combine(workspace, "test-dashboard-not-started");
+            builder.AddDapr(options => options.EnableTelemetry = false);
+            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides);
+
+            string credentials = builder.Resources.Single(resource => resource.Name == "dapr-sentry")
+                .Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == "/var/run/dapr/credentials").Source!;
+            Directory.CreateDirectory(Path.Combine(plan.DaprHome, ".dapr", "bin"));
+            File.WriteAllText(Path.Combine(plan.DaprHome, ".dapr", "bin", OperatingSystem.IsWindows() ? "daprd.exe" : "daprd"), "model fixture");
+            foreach (string file in new[] { "ca.crt", "issuer.crt", "issuer.key" })
+                File.WriteAllText(Path.Combine(credentials, file), "fixture-" + file);
+            int allocatedAppPort = 32500;
+            foreach (IResource application in builder.Resources.Where(resource => resource.Annotations.OfType<PlatformServerAnnotation>().Any()))
+                foreach (EndpointAnnotation endpoint in application.Annotations.OfType<EndpointAnnotation>())
+                    endpoint.AllocatedEndpoint = new AllocatedEndpoint(endpoint, "127.0.0.1", endpoint.Port ?? allocatedAppPort++);
+
+            string expectedDiagnostics = Path.Combine(Path.GetFullPath(stateDirectory), "diagnostics", plan.RunId, "native-sidecars");
+            string memoriesRetentionRunDirectory = Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", plan.RunId);
+            await using (DistributedApplication app = builder.Build())
+            {
+                PlatformDaprDiagnostics diagnostics = app.Services.GetRequiredService<PlatformDaprDiagnostics>();
+                diagnostics.DiagnosticsDirectory.ShouldBe(expectedDiagnostics);
+                DistributedApplicationModel model = app.Services.GetRequiredService<DistributedApplicationModel>();
+                IDistributedApplicationEventing eventing = app.Services.GetRequiredService<IDistributedApplicationEventing>();
+                foreach (IDistributedApplicationEventingSubscriber subscriber in app.Services.GetServices<IDistributedApplicationEventingSubscriber>())
+                    await subscriber.SubscribeAsync(eventing, builder.ExecutionContext, TestContext.Current.CancellationToken);
+                await eventing.PublishAsync(new BeforeStartEvent(app.Services, model), TestContext.Current.CancellationToken);
+            }
+
+            Directory.Delete(workspace, recursive: true);
+            Directory.Exists(expectedDiagnostics).ShouldBeTrue();
+            Directory.GetFiles(expectedDiagnostics).ShouldNotBeEmpty();
+            Directory.Exists(memoriesRetentionRunDirectory).ShouldBeFalse();
+
+            // ComposeRun must also fail closed before creating run state when ResourceClaimStateDirectory points into a checkout.
+            CompositionRunPlan inCheckoutPlan = CompositionRunPlanFactory.Create(
+                CompositionRunPlanFactory.NewRunId(),
+                refusalWorkspace,
+                refusalWorkspace,
+                CompositionPortAllocator.Allocate(3),
+                [],
+                [],
+                mapping,
+                initial.PlatformDeclarationPaths,
+                "memories",
+                typeof(PlatformAppModel).Assembly.Location) with
+            {
+                SelectedTest = initial.SelectedTest,
+                DaprHome = Path.Combine(refusalWorkspace, "dapr-home"),
+                ResourceClaimStateDirectory = Path.Combine(Root, "references", "Hexalith.Memories", "artifacts"),
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(inCheckoutPlan, TestContext.Current.CancellationToken);
+            IDistributedApplicationBuilder refusalBuilder = Builder();
+            refusalBuilder.Environment.EnvironmentName = "Development";
+            Should.Throw<InvalidOperationException>(() =>
+                PlatformAppModel.ComposeRun(refusalBuilder, inCheckoutPlan, CompositionSigningKey.Create(), null, WithEventStoreManifestOverrides))
+                .Message.ShouldContain("outside source checkouts");
+            refusalBuilder.Resources.ShouldBeEmpty();
+            Directory.Exists(Path.Combine(refusalWorkspace, "platform-components")).ShouldBeFalse();
+            Directory.Exists(Path.Combine(Root, "references", "Hexalith.Memories", "artifacts", "retention", inCheckoutPlan.RunId)).ShouldBeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
     }
 
     [Fact]
@@ -611,6 +857,16 @@ public sealed partial class PlatformAppModelTests
         using JsonDocument image = JsonDocument.Parse(JsonSerializer.Serialize(new { Id = id, RepoDigests = new[] { "docker.io/library/postgres@" + approvedDigest, "library/postgres@" + approvedDigest, "postgres@" + approvedDigest } }));
         PlatformRetentionProfile.BoundBackendImage(container.RootElement, image.RootElement).ShouldBeNull();
     }
+
+    private static PlatformCompositionOptions WithEventStoreManifestOverrides(PlatformCompositionOptions options) =>
+        options with
+        {
+            Configuration = new Dictionary<string, string>(options.Configuration, StringComparer.Ordinal)
+            {
+                ["eventstore/gateway/EventStore:OperationalStateStoreComponentPath"] = string.Empty,
+                ["eventstore/gateway/EventStore:ResiliencyConfigPath"] = string.Empty,
+            },
+        };
 
     private static void AssertContainerImage(IDistributedApplicationBuilder builder, string resource, string image, string tag, string? sha256)
     {

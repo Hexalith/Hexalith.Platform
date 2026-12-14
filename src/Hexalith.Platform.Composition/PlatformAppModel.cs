@@ -477,6 +477,7 @@ public static class PlatformAppModel
         string[] checkouts = options.Mapping.Entries.Select(entry => entry.Path).OfType<string>().ToArray();
         // Refuse a misplaced certificate parent before this attempt claims ports or writes run state.
         _ = DaprSelfHostedMtls.ResolveCertificateParent(builder, options.PlatformRoot, rendered, checkouts);
+        string? retentionDiagnostics = options.RetentionProfile is not null ? RetentionDiagnosticsPath(options) : null;
         PlatformAmbientDaprPreflight.ValidateIfAmbient(
             options.ValidateAmbientDaprTools,
             builder.ExecutionContext.IsRunMode,
@@ -881,8 +882,7 @@ public static class PlatformAppModel
             builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(new PlatformDaprEndpointSubscriber(servers, certificates, sentryAddress, rendered));
             if (options.RetentionProfile is not null)
             {
-                PlatformServerBinding owner = servers.First(server => PlatformDeclarationSet.Id(server.Module.Declaration) == "memories");
-                string diagnostics = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(RetentionArtifactsPath(options, owner)))!, "diagnostics", "native-sidecars");
+                string diagnostics = retentionDiagnostics!;
                 builder.Services.AddSingleton<PlatformDaprDiagnostics>(_ => new(diagnostics, servers.Select(server => server.ResourceId).ToArray(),
                     servers.SelectMany(server => server.Environment).Where(pair => pair.Value.Length >= 8).Select(pair => pair.Value).ToArray()));
                 builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(services => services.GetRequiredService<PlatformDaprDiagnostics>());
@@ -929,6 +929,87 @@ public static class PlatformAppModel
             throw new InvalidDataException("Selected retention build outputs require a valid run identity and resource path segment.");
         string owner = CompositionDeclarationClosure.TaskRepositoryRoot(options.Mapping, server.Module);
         return Path.Combine(Path.GetFullPath(owner), "artifacts", "retention", runId!, "build", resource);
+    }
+
+    internal static string RetentionDiagnosticsPath(PlatformCompositionOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.PlatformRoot);
+        ArgumentNullException.ThrowIfNull(options.Mapping);
+        if (options.RunPlan is not { } plan || !CompositionRunPlanFactory.IsRunId(plan.RunId))
+            throw new InvalidDataException("Selected retention native-sidecar diagnostics require a runner-owned plan with a valid run identity.");
+
+        string candidate;
+        if (!string.IsNullOrWhiteSpace(plan.ResourceClaimStateDirectory))
+            candidate = Path.Combine(Path.GetFullPath(plan.ResourceClaimStateDirectory), "diagnostics", plan.RunId, "native-sidecars");
+        else if (!string.IsNullOrWhiteSpace(plan.Workspace))
+            candidate = Path.Combine(Path.GetFullPath(plan.Workspace), "diagnostics", "native-sidecars");
+        else
+            throw new InvalidDataException("Selected retention native-sidecar diagnostics require a run state or workspace directory.");
+
+        string resolved = ResolveExistingLinks(candidate);
+        StringComparison pathComparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        IEnumerable<string> checkouts = new[] { options.PlatformRoot, options.Mapping.Root }
+            .Concat(options.Mapping.Entries.Select(static entry => entry.Path).OfType<string>())
+            .Where(static path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.Ordinal);
+        foreach (string checkout in checkouts)
+        {
+            string repositoryRoot = ResolveExistingLinks(checkout);
+            if (IsPathWithinRoot(resolved, repositoryRoot, pathComparison)
+                || IsPathWithinRoot(candidate, repositoryRoot, pathComparison)
+                || IsPathWithinRoot(resolved, checkout, pathComparison)
+                || IsPathWithinRoot(candidate, checkout, pathComparison))
+                throw new InvalidOperationException(
+                    $"Retention native-sidecar diagnostics must resolve outside source checkouts; got '{resolved}' inside checkout '{repositoryRoot}'.");
+        }
+
+        return resolved;
+    }
+
+    private static bool IsPathWithinRoot(string path, string root, StringComparison comparison)
+    {
+        string fullPath = Path.GetFullPath(path);
+        string fullRoot = Path.GetFullPath(root);
+        if (!string.Equals(Path.GetPathRoot(fullPath), Path.GetPathRoot(fullRoot), comparison))
+            return false;
+        string relative = Path.GetRelativePath(fullRoot, fullPath);
+        return !relative.StartsWith(".." + Path.DirectorySeparatorChar, comparison)
+            && !string.Equals(relative, "..", comparison);
+    }
+
+    private static string ResolveExistingLinks(string path, int depth = 0)
+    {
+        if (depth > 40)
+            throw new InvalidOperationException($"Path '{path}' has too many nested symbolic links.");
+        string resolved = Path.GetFullPath(path);
+        string root = Path.GetPathRoot(resolved)
+            ?? throw new InvalidOperationException($"Path '{resolved}' has no filesystem root.");
+        string current = root;
+        string[] segments = resolved[root.Length..]
+            .Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (string segment in segments)
+        {
+            string candidate = Path.Combine(current, segment);
+            DirectoryInfo entry = new(candidate);
+            if (entry.LinkTarget is not null)
+            {
+                FileSystemInfo target = entry.ResolveLinkTarget(returnFinalTarget: true)
+                    ?? throw new InvalidOperationException($"Could not resolve symbolic link '{candidate}'.");
+                current = ResolveExistingLinks(target.FullName, depth + 1);
+            }
+            else
+            {
+                current = candidate;
+            }
+        }
+
+        return Path.GetFullPath(current);
     }
 
     internal static CompositionRunPorts AllocateOwnedSecondaryPorts(int count, CompositionRunPlan? plan, Func<int, CompositionRunPorts>? allocator = null)
