@@ -215,7 +215,6 @@ public sealed class ErasureRootOccurrenceBindings(ErasureRootCustody custody, IE
 
     private static readonly JsonSerializerOptions SnapshotSkeletonJson = new()
     {
-        PropertyNameCaseInsensitive = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 

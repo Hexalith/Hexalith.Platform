@@ -270,6 +270,7 @@ public sealed class DaprErasureRootOccurrenceSourceTests
     [InlineData("invalid-json")]
     [InlineData("wrong-format")]
     [InlineData("wrong-layout")]
+    [InlineData("camel-case-skeleton")]
     [InlineData("unmapped-extra-field")]
     [InlineData("cross-tenant-target")]
     [InlineData("different-interaction-target")]
@@ -664,6 +665,7 @@ public sealed class DaprErasureRootOccurrenceSourceTests
             "invalid-json" => Encoding.UTF8.GetBytes("{not-json"),
             "wrong-format" => CreateSkeletonBytes("hexalith-legacy-v0", "opaque", target),
             "wrong-layout" => CreateSkeletonBytes("hexalith-whole-snapshot-replay-v1", "plaintext", target),
+            "camel-case-skeleton" => JsonSerializer.SerializeToUtf8Bytes(new { format = "hexalith-whole-snapshot-replay-v1", layout = "opaque", target }),
             "unmapped-extra-field" => JsonSerializer.SerializeToUtf8Bytes(new { Format = "hexalith-whole-snapshot-replay-v1", Layout = "opaque", Target = target, Leaked = "secret" }),
             "cross-tenant-target" => CreateSkeletonBytes("hexalith-whole-snapshot-replay-v1", "opaque", target with { TenantId = "tenant-b" }),
             "different-interaction-target" => CreateSkeletonBytes("hexalith-whole-snapshot-replay-v1", "opaque", target with { AgentInteractionId = "interaction-b" }),
