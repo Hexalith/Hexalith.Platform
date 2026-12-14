@@ -1,0 +1,21 @@
+{
+  "actor": "hexalith-admin-jpiquot-20261206",
+  "authorizationGranted": false,
+  "kind": "s414-stage1-successor-decision-v1",
+  "operations": {
+    "createExactBytes": ["create", "--validate=strict", "--field-manager=s414-stage1-access-bootstrap", "-f", "-"],
+    "serverDryRun": ["create", "--validate=strict", "--field-manager=s414-stage1-access-bootstrap", "-f", "-", "--dry-run=server"],
+    "submission": "one exact manifest document per request in file order"
+  },
+  "packetSha256": null,
+  "stage1Objects": [
+    {"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRole", "name": "staging-shared-deploy"},
+    {"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRole", "name": "staging-verification-observer"},
+    {"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRoleBinding", "name": "staging-shared-deploy"},
+    {"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRoleBinding", "name": "staging-verification-observer"}
+  ],
+  "stageId": "access-bootstrap",
+  "story": "4.14",
+  "windowEndUtc": null,
+  "windowStartUtc": null
+}

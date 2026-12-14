@@ -1,0 +1,46 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "approvalGranted": false,
+  "authorizationGranted": false,
+  "evidence": {
+    "accessBootstrapManifest": null,
+    "currentRecoveryPoint": null,
+    "earlierCredentialDisposition": null,
+    "operationalIssuance": null,
+    "plan": null,
+    "renderInputs": null,
+    "targetObservation": null
+  },
+  "kind": "s414-stage1-successor-packet-v1",
+  "liveAcceptance": false,
+  "namespaceCreationQualified": false,
+  "planSha256": null,
+  "stage1Objects": [
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "name": "staging-shared-deploy"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "name": "staging-verification-observer"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "name": "staging-shared-deploy"
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "name": "staging-verification-observer"
+    }
+  ],
+  "stage1Released": false,
+  "stageId": "access-bootstrap",
+  "status": "unsigned-held",
+  "story": "4.14",
+  "windowEndUtc": null,
+  "windowStartUtc": null
+}

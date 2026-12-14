@@ -11,9 +11,9 @@ v6_record_status: "done"
 title: 'Story 4.14: Apply the approved staging isolation recommendations offline'
 created: '2026-11-02'
 route: 'dispatch'
-review: quick
+review: thorough
 review_source: pinned
-lenses_ran: [quick]
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 1
 baseline_commit: '52e361d4a41b681b06f5e885f9f9857d8b08f5b2'
 story_key: '4-14-build-staging-namespaces-storage-and-pod-and-network-isolati'
@@ -350,7 +350,69 @@ evidence bytes were preserved. No Kubernetes API contact, signing or
 execution occurred.
 
 - [x] Add the corrected supplemental collision collector and verify its offline refusal and expiry paths.
-- [ ] Integrate the corrected checks into a full successor Stage 1 packet and obtain fresh authorized target, issuance and recovery evidence before the separate Administrator decision and independent readback.
+
+## December 14 successor Stage 1 packet
+
+The current full Build continuation covers the offline packet only. The older
+sections remain historical context. The user authorized an additive successor
+and explicitly kept Stage 1 held. The live story stays `in-progress`.
+The successor work started from `c495cbbff8c987ae578bf3f374436a25808c9943`.
+
+- [x] `eng/staging-foundation/staging_stage1_successor.py` composes a new
+  full target observation using the qualified native-client helpers and
+  `staging_stage1_collision_inventory.collect_collisions` directly, between
+  the target/actor checks. Keep the existing Gateway, controller, RBAC, TLS,
+  tool and CSR evidence, and bind the actual source bytes and fresh issuance
+  readback. The target receipt must have a distinct version and an expiry
+  bounded by collection start plus 15 minutes. A legacy target or supplemental
+  collision receipt alone cannot satisfy it.
+- [x] The successor provides offline packet validation and the
+  read-only pre-submission check for a later authorized operator. Validate
+  the exact typed request and absence evidence for all 16 names, fresh target
+  and issuance fingerprints/CSR metadata, exact target identity and source
+  bindings, exact access-bootstrap manifest and plan, current signed recovery
+  and earlier credential disposition for the proposed window. Repeat all 16
+  checks with target and actor bracketed immediately before submission.
+  Resource versions may advance between cuts. Missing or stale evidence,
+  identity drift, API errors and pagination must block. The successor has no
+  mutation, issue, or signing entry point. Keep validation available on local
+  input with no native client. Decision authority and independent readback
+  remain separate gates.
+- [x] Prepared `eng/staging-foundation/STAGE-1-SUCCESSOR-HANDOFF.md` and an
+  unsigned packet and separate decision template in the same directory. The
+  templates record the four exact scoped object identities with null windows,
+  uncollected evidence and authorization withheld. Explain that the Administrator reviews the
+  offline packet, confirms earlier credential expiry or effective fencing and
+  custody, separately authorizes fresh operational issuance and readback,
+  collects a fresh full target, and verifies signed recovery covering the
+  proposed window before separately signing Stage 1. Include the corrected
+  pre-submission timing, clear stop directions and independent readback.
+  Keep the r4 artifacts, byte-pinned historical executor and handoff, checkpoint,
+  and ticket status unchanged. Link the successor from the foundation README.
+- [x] `eng/staging-foundation/test_staging_stage1_successor.py` exercises
+  the new observer and pre-submission path against fake native clients only.
+  Assert complete success in a controlled fixture and refusal for missing,
+  legacy, stale, malformed, route-failed, paginated, or colliding evidence,
+  a credential/window mismatch, and missing or stale recovery. Assert that
+  blocked paths do not release Stage 1 or contact a native client when local
+  evidence is already insufficient.
+
+### Successor verification
+
+- `run-with-temp python3 -B -m unittest discover -s eng/staging-foundation -v`
+- `run-with-temp python3 -B -m unittest discover -s eng/staging-secrets -v`
+- Verify exact r4 files, the historical executor/handoff and canonical
+  checkpoint against the current Git baseline. Exercise the new offline CLI
+  against the committed template and require a refusal. Run `git diff --check`.
+
+After thorough review, all 166 foundation and 48 staging-secrets tests passed.
+The successor refused the empty template with exit 2 and emitted no receipt.
+The previous candidate refused assessment, rendering and planning with exit 2
+and produced no manifest directory. The r4 and recovery artifacts and their
+pinned sources matched the continuation baseline. The offline slice is built.
+Stage 1 remains held pending fresh authorized operational issuance and
+readback, fresh target evidence, recovery verification for the proposed
+window, a separate four-object decision and independent readback.
 
 ## Code Map
 
@@ -507,6 +569,39 @@ December 14 quick review of the supplemental collision collector.
 | Collision evidence expiry | medium | patch | The prior deadline could admit checks older than 15 minutes. Expiry now starts at collection, with a timed regression test. |
 | Expired operational certificates | medium | patch | The r4 batch expired on December 13. The successor handoff now requires fresh authorized issuance and readback. |
 | Read-only authorization input | false | rejected | The current procedure requires Administrator approval to run a read-only observation. The collector authenticates as the pinned Administrator and its evidence grants no execution authority. The separate signed execution decision applies to the four RBAC creates. |
+
+December 14 thorough review of the successor packet.
+
+| Finding | Verdict | Route | Evidence and resolution |
+|---|---|---|---|
+| Blind review status | low | patch | The plan entered `in-review` for Build review. Return the plan to `in-progress` with the operational story entry untouched. |
+| Blind pre-dry-run gate | medium | patch | The first runbook draft placed signature and live target verification after server dry-run. Require the same check before dry-run and repeat it immediately before create. |
+| Blind Gateway and controller drift | medium | patch | The previous repeat cut omitted Gateway CRD and controller identities. Recheck presence and UIDs while allowing resource versions to advance. |
+| Blind native request deadline | medium | patch | Entry and exit checks alone allowed later API requests to start after expiry. Use the existing bounded native transport for repeat reads. |
+| Blind earlier issuance keys | medium | patch | December 8 and 12 issuance authorizations supply public key digests that the first implementation omitted. Compare those and the earlier CSR UIDs as well. |
+| Blind earlier expired CSR custody | medium | patch | An expired CSR outside retained history could pass without disposition. Require a matching disposition for every earlier issued credential seen in either cut. |
+| Blind fence specificity | medium | patch | Matching public identifiers only determine the scope of the fence claim. The handoff requires the Administrator to review enforcement for the earlier fingerprint and a positive control for the current credential. |
+| Blind exact manifest read | medium | patch | The manifest is read for its reference and again for plan reconstruction. Compare the verified buffer to the plan's digest and byte count. |
+| Blind public receipt fields | medium | patch | Extra issuance fields could be repeated in validation output. Accept only the known public certificate fields. |
+| Blind independent readback | medium | patch | Specify the exact observer credential and target, object content and ownership, explicit permission results and required receipt bindings. |
+| Blind decision rejection test | medium | patch | Packet refusals occurred before decision checks. Exercise invalid signature and mismatched digest with an otherwise valid packet. |
+| Edge exact manifest read | medium | patch | Independently observed the two-read discrepancy. Bind the verified manifest buffer to the reconstructed plan. |
+| Edge expired earlier CSR | medium | patch | Independently observed the missing disposition case. Check all visible issued earlier credentials even after expiry. |
+| Edge extra certificate fields | medium | patch | Independently observed that extra fields reached public output. Check the exact certificate field set. |
+| Edge active request deadline | medium | patch | Independently observed that the repeat cut lacked a per-request deadline. Cap native requests by the signed end time. |
+| Edge Gateway or controller replacement | medium | patch | Independently observed that changed supporting identities could pass. Recheck their immutable UIDs and Gateway presence. |
+| Edge review status | low | patch | The plan's review transition ends with its earlier `in-progress` status. |
+| Verification gap exact collision route | medium | patch | Missing and malformed entries did not exercise a wrong route in an otherwise complete receipt. Add a refusal for the incorrect route. |
+| Verification gap supporting pagination | medium | patch | Admission-list pagination tests did not cover a partial RBAC list. Refuse an incomplete supporting list in both cuts. |
+| Verification gap separate decision | medium | patch | An invalid signature or wrong digest with a complete packet must refuse before opening a native client. |
+| Verification gap live CSR replacement | medium | patch | Saved receipt alteration tested a different boundary. Exercise changed live CSR metadata on the repeat cut. |
+| Verification gap start-based expiry | medium | patch | A frozen clock could not distinguish collection start and end. Advance the fixture clock and assert the start-based deadline. |
+| Verification gap recovery window | medium | patch | An already stale attestation was covered, but one expiring mid-window was not. Test both. |
+| Verification review status | low | patch | Restore the plan's `in-progress` status after review. |
+| Verification fixed CSR names | medium | patch | Same-name CSRs block create-only issuance even after certificate expiry. The handoff lists the exact names and makes their fresh preflight explicit. |
+| Intent alignment submission boundary | false | rejected | The requested offline slice ends at the checked packet and read-only pre-submission API. A future authorized submission sequence must call the gate before create. |
+| Intent alignment decision template | medium | patch | The packet template and a prose decision schema served different roles. Supply a separate machine-readable unsigned authorization template as well. |
+| Intent alignment review status | low | patch | The review state is temporary. Keep the final plan and live story in progress. |
 
 
 ## Verification

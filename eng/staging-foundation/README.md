@@ -9,8 +9,9 @@ absence. The four ValidatingAdmissionPolicy absence claims are withdrawn.
 The pinned collector queries `validatingadmissionpolicys`. The
 [supplemental collision collector](staging_stage1_collision_inventory.py)
 uses the corrected resource path and verifies the 16 names with bounded
-list reads. Stage 1 remains held. Follow the [current collision and credential
-guidance](#stage-1-collision-inventory) for any successor. The [successor
+list reads. Stage 1 remains held. The [Stage 1 successor
+handoff](STAGE-1-SUCCESSOR-HANDOFF.md) covers the full target observation,
+offline packet and pre-submission check. The [candidate
 inputs](inputs.post-428.candidate.json) preserve the expired target checkpoint.
 The [October approval package](APPROVAL-PACKAGE.md) and
 [gate assessment](gates.assessed.json) are historical.
@@ -48,6 +49,7 @@ controller principals.
 | `candidate.py` | Current additive stdlib-only `assess`, `render` and `plan`; exact source/input/manifest/target/identity binding, native admission, separated grants, per-service policies and blocked stage ownership. |
 | `candidate_probe.py` | Explicit public target/exact observer binding, per-attempt read-only observer grants, staging priority, fresh owned attempt, independent ingress/egress denial phases bracketed by both-peer positive controls, strict UID/phase consistency and unqualified finite cleanup proposal. |
 | `staging_stage1_collision_inventory.py` | Offline request scope and supplemental read-only collision inventory for the 16 Stage 1 names. |
+| `staging_stage1_successor.py` | Full target observation, offline packet validation and read-only pre-submission check for the four-object Stage 1 scope. |
 | `CONTINUATION-PACKAGE.md` | Selected values, precise missing facts, stage owners, provider TLS proof, operational authorization, enforcement limitations and forward recovery. |
 | `test_candidate.py` / `test_candidate_probe.py` | New positive/refusal and static-definition coverage; no live CEL, RBAC, CNI or TLS proof. |
 | `inputs.example.json` | Required-input schema, all `null`. The renderer refuses it. Provisioner, encryption attestation, custody holders, production StorageClass, deploy-identity names, quotas and DNS selectors are never defaulted. |
@@ -107,9 +109,9 @@ The pinned [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
 retains the recovery contract. Its `staging_stage1_prep.py observe-target`
 refresh and `execute-stage1` executor are superseded for collision checking.
 
-The live `observe` operation requires separate authorization. It produces
-supplemental collision evidence only. A complete successor must bind that
-evidence into a fresh full target receipt and enforce the corrected check again
+The live `observe` operation requires separate authorization and produces
+supplemental collision evidence. The [successor packet](STAGE-1-SUCCESSOR-HANDOFF.md)
+requires a fresh full target receipt and repeats the corrected check immediately
 before submission. Every r4 operational certificate has expired. The earliest
 expiry was December 13 at `23:29:14Z`. Stage 1 requires fresh authorized
 operational issuance and readback. The successor must verify earlier certificates
