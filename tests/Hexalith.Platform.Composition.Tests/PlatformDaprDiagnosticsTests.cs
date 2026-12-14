@@ -354,6 +354,196 @@ public sealed class PlatformDaprDiagnosticsTests
         finally { Directory.Delete(root, recursive: true); }
     }
 
+    [Fact]
+    public async Task MultilinePemBlocksAcrossSeparateLogLinesRedactShortBodyLinesAndResumeNormalLoggingAsync()
+    {
+        string root = TemporaryDirectory();
+        try
+        {
+            IDistributedApplicationBuilder builder = Builder();
+            ExecutableResource native = builder.AddExecutable("memories-dapr-cli", "daprd", root).Resource;
+            await using DistributedApplication app = builder.Build();
+            string directory = Path.Combine(root, "evidence");
+            PlatformDaprDiagnostics capture = new(directory, ["memories"], []);
+            await StartCaptureAsync(app, builder, capture);
+            ILogger logger = app.Services.GetRequiredService<ResourceLoggerService>().GetLogger(native);
+
+            logger.LogInformation("time=2026-10-23T12:00:00Z level=info msg=\"before multiline pem\"");
+            logger.LogInformation("-----BEGIN PRIVATE KEY-----");
+            logger.LogInformation("Proc-Type: 4,ENCRYPTED");
+            logger.LogInformation("DEK-Info: AES-128-CBC,0123456789ABCDEF");
+            logger.LogInformation(string.Empty);
+            logger.LogInformation("MIIEvAIBADAN");
+            logger.LogInformation("short==");
+            logger.LogInformation("-----END PRIVATE KEY-----");
+            logger.LogInformation("time=2026-10-23T12:00:01Z level=info msg=\"after bare pem\"");
+            logger.LogInformation("time=2026-10-23T12:00:02Z level=error msg=\"-----BEGIN RSA PRIVATE KEY-----\"");
+            logger.LogInformation("time=2026-10-23T12:00:02Z level=error msg=\"MIIEowIBAAKCAQEA\"");
+            logger.LogInformation("time=2026-10-23T12:00:02Z level=error msg=\"tinyBody==\"");
+            logger.LogInformation("time=2026-10-23T12:00:02Z level=error msg=\"-----END RSA PRIVATE KEY-----\"");
+            logger.LogInformation("time=2026-10-23T12:00:03Z level=info msg=\"after prefixed pem\"");
+
+            await capture.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            string consolePath = Path.Combine(directory, native.Name + ".console.jsonl");
+            string console = File.ReadAllText(consolePath);
+            console.ShouldContain("before multiline pem");
+            console.ShouldContain("after bare pem");
+            console.ShouldContain("after prefixed pem");
+            foreach (string excluded in new[]
+            {
+                "PRIVATE KEY", "Proc-Type", "DEK-Info", "MIIEvAIBADAN", "short==",
+                "RSA PRIVATE KEY", "MIIEowIBAAKCAQEA", "tinyBody==",
+            })
+            {
+                console.ShouldNotContain(excluded);
+            }
+
+            string[] messages = ConsoleMessages(consolePath);
+            messages.Length.ShouldBe(14);
+            messages[0].ShouldContain("before multiline pem");
+            for (int index = 1; index <= 7; index++) messages[index].ShouldBe("[redacted sensitive native log]");
+            messages[8].ShouldContain("after bare pem");
+            for (int index = 9; index <= 12; index++) messages[index].ShouldBe("[redacted sensitive native log]");
+            messages[13].ShouldContain("after prefixed pem");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task SingleLineCompletePemBlockDoesNotSuppressSubsequentNormalLinesAsync()
+    {
+        string root = TemporaryDirectory();
+        try
+        {
+            IDistributedApplicationBuilder builder = Builder();
+            ExecutableResource native = builder.AddExecutable("memories-dapr-cli", "daprd", root).Resource;
+            await using DistributedApplication app = builder.Build();
+            string directory = Path.Combine(root, "evidence");
+            PlatformDaprDiagnostics capture = new(directory, ["memories"], []);
+            await StartCaptureAsync(app, builder, capture);
+            ILogger logger = app.Services.GetRequiredService<ResourceLoggerService>().GetLogger(native);
+
+            logger.LogInformation("-----BEGIN PRIVATE KEY-----\nshort123\n-----END PRIVATE KEY-----");
+            logger.LogInformation("normal line after embedded-newline pem");
+            logger.LogInformation("time=2026-10-23T12:00:00Z level=info msg=\"-----BEGIN CERTIFICATE-----abc123-----END CERTIFICATE-----\"");
+            logger.LogInformation("normal line after inline pem");
+
+            await capture.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            string consolePath = Path.Combine(directory, native.Name + ".console.jsonl");
+            string console = File.ReadAllText(consolePath);
+            console.ShouldContain("normal line after embedded-newline pem");
+            console.ShouldContain("normal line after inline pem");
+            foreach (string excluded in new[] { "PRIVATE KEY", "short123", "CERTIFICATE", "abc123" })
+                console.ShouldNotContain(excluded);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task UnclosedPemBlockRemainsIsolatedPerResourceAndStreamAsync()
+    {
+        string root = TemporaryDirectory();
+        try
+        {
+            IDistributedApplicationBuilder builder = Builder();
+            ExecutableResource memories = builder.AddExecutable("memories-dapr-cli", "daprd", root).Resource;
+            ExecutableResource tenants = builder.AddExecutable("tenants-dapr-cli", "daprd", root).Resource;
+            await using DistributedApplication app = builder.Build();
+            string directory = Path.Combine(root, "evidence");
+            PlatformDaprDiagnostics capture = new(directory, ["memories", "tenants"], []);
+            await StartCaptureAsync(app, builder, capture);
+            ResourceLoggerService logs = app.Services.GetRequiredService<ResourceLoggerService>();
+            ResourceNotificationService notifications = app.Services.GetRequiredService<ResourceNotificationService>();
+
+            ILogger memoriesLogger = logs.GetLogger(memories);
+            ILogger tenantsLogger = logs.GetLogger(tenants);
+            string allocatedMemories = memories.Name + "-allocated";
+            await notifications.PublishUpdateAsync(memories, allocatedMemories, snapshot => snapshot with { State = new(KnownResourceStates.Running, null) });
+            await WaitForAsync(() => StateRecords(directory).Any(record => record.TryGetProperty("ResourceId", out JsonElement id) && id.GetString() == allocatedMemories));
+
+            memoriesLogger.LogInformation("-----BEGIN PRIVATE KEY-----");
+            memoriesLogger.LogInformation("shortKeyBody1");
+            memoriesLogger.LogError("memories stderr remains visible while stdout pem is unclosed");
+            memoriesLogger.LogInformation("shortKeyBody2StillSuppressed");
+            logs.GetLogger(allocatedMemories).LogInformation("memories allocated stream unaffected by logical stream unclosed pem");
+
+            tenantsLogger.LogInformation("tenants stdout unaffected by memories unclosed pem");
+            tenantsLogger.LogError("-----BEGIN EC PRIVATE KEY-----");
+            tenantsLogger.LogError("tenantsShortErrBody");
+            tenantsLogger.LogInformation("tenants stdout remains visible while stderr pem is unclosed");
+            tenantsLogger.LogError("tenantsShortErrBodyStillSuppressed");
+
+            await capture.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            string memoriesConsole = File.ReadAllText(Path.Combine(directory, memories.Name + ".console.jsonl"));
+            memoriesConsole.ShouldContain("memories stderr remains visible while stdout pem is unclosed");
+            memoriesConsole.ShouldContain("memories allocated stream unaffected by logical stream unclosed pem");
+            foreach (string excluded in new[] { "PRIVATE KEY", "shortKeyBody1", "shortKeyBody2StillSuppressed" })
+                memoriesConsole.ShouldNotContain(excluded);
+
+            string tenantsConsole = File.ReadAllText(Path.Combine(directory, tenants.Name + ".console.jsonl"));
+            tenantsConsole.ShouldContain("tenants stdout unaffected by memories unclosed pem");
+            tenantsConsole.ShouldContain("tenants stdout remains visible while stderr pem is unclosed");
+            foreach (string excluded in new[] { "EC PRIVATE KEY", "tenantsShortErrBody", "tenantsShortErrBodyStillSuppressed" })
+                tenantsConsole.ShouldNotContain(excluded);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void BackToBackPemBlocksAndEndFollowedByBeginOnSameLineSuppressBothBlocks()
+    {
+        PlatformDaprDiagnosticRedactor redactor = new(["known-channel-value-123"]);
+        bool inPemBlock = false;
+
+        // Back-to-back multiline PEM blocks on separate lines.
+        redactor.Redact("-----BEGIN CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("certBody1", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("-----END CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeFalse();
+        redactor.Redact("-----BEGIN PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("keyBody1", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("-----END PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeFalse();
+        redactor.Redact("after back-to-back blocks", ref inPemBlock).ShouldBe("after back-to-back blocks");
+        inPemBlock.ShouldBeFalse();
+
+        // END followed immediately or after whitespace by BEGIN on the same line keeps suppression active.
+        redactor.Redact("-----BEGIN CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("certShort", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("-----END CERTIFICATE----------BEGIN PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("keyShortAfterAdjacent", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("-----END PRIVATE KEY----- -----BEGIN EC PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("ecShortAfterSpaced", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeTrue();
+        redactor.Redact("-----end ec private key-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeFalse();
+        redactor.Redact("normal log after chained blocks", ref inPemBlock).ShouldBe("normal log after chained blocks");
+        inPemBlock.ShouldBeFalse();
+
+        // A five-dash non-PEM divider still redacts that single line without entering PEM block suppression.
+        redactor.Redact("----- section divider -----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
+        inPemBlock.ShouldBeFalse();
+        redactor.Redact("normal log after divider", ref inPemBlock).ShouldBe("normal log after divider");
+        inPemBlock.ShouldBeFalse();
+
+        // Single-line stateless Redact(string) behavior remains intact.
+        redactor.Redact("known-channel-value-123 https://example.invalid/private").ShouldBe("[redacted] [redacted endpoint]");
+        redactor.Redact("-----BEGIN PRIVATE KEY-----").ShouldBe("[redacted sensitive native log]");
+        redactor.Redact("plain status message").ShouldBe("plain status message");
+    }
+
     private static IDistributedApplicationBuilder Builder()
     {
         IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
@@ -385,6 +575,12 @@ public sealed class PlatformDaprDiagnosticsTests
 
     private static JsonElement[] StateRecords(string directory) => File.ReadAllLines(Path.Combine(directory, "memories-dapr-cli.state.jsonl"))
         .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).ToArray();
+
+    private static string[] ConsoleMessages(string consolePath) => File.ReadAllLines(consolePath)
+        .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+        .Where(record => record.GetProperty("Kind").GetString() == "native-console")
+        .Select(record => record.GetProperty("Message").GetString()!)
+        .ToArray();
 
     private static async Task WaitForAsync(Func<bool> condition)
     {

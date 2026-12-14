@@ -1733,6 +1733,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Suppress native diagnostic PEM blocks across independently emitted lines.
   evidence: R3-B8: concurrent PlatformDaprDiagnosticRedactor has no multiline state; short body lines below its opaque-value threshold survive after the PEM header is redacted. Define and test block suppression in the diagnostics change.
+  status: done 2026-12-14
+  resolution: Added stateful `PlatformDaprDiagnosticRedactor.Redact(string, ref bool inPemBlock)` using linear-time `PemMarker()` matching and per-resource, per-`(instance, isErrorMessage)` PEM suppression tracking in `PlatformDaprDiagnosticResource.RedactLine` so short PEM body lines across separate `LogLine` entries are redacted without cross-resource/stream state leakage; verified by 14 passing tests in `tests/Hexalith.Platform.Composition.Tests/PlatformDaprDiagnosticsTests.cs` (0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Bound aggregate checkpoint payload memory before reconstructing custody state.
@@ -1831,6 +1833,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Redact short PEM body lines across successive native console messages.
   evidence: R5-V3, medium: PlatformDaprDiagnosticResource.RecordLogs redacts each line separately; PlatformDaprDiagnosticRedactor is stateless and its opaque matcher starts at 40 characters. A short base64 body line after a redacted header survives. Existing coverage supplies the whole PEM block in one message. Independent Story 4.27 diagnostics redaction.
+  status: done 2026-12-14
+  resolution: Resolved alongside R3-B8 (L1733): `PlatformDaprDiagnosticRedactor.Redact(string, ref bool)` and per-resource/stream PEM suppression in `PlatformDaprDiagnosticResource` now redact short base64 PEM body lines across successive `LogLine` entries; verified by `PlatformDaprDiagnosticsTests` (`14/14` passed, 0 warnings); see `_bmad-output/initiative-platform/plan-dw-batch-7-high-priority.md`.
 
 ## Deferred from: code review of spec-2-3-make-local-composition-resources-run-scoped.md (2026-10-24)
 

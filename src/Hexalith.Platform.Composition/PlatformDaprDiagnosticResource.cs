@@ -13,6 +13,8 @@ internal sealed class PlatformDaprDiagnosticResource
     private readonly PlatformDaprDiagnosticFile _logs;
     private readonly PlatformDaprDiagnosticFile _states;
     private readonly PlatformDaprDiagnosticRedactor _redactor;
+    private readonly Dictionary<(string Instance, bool IsErrorMessage), bool> _pemSuppression = [];
+    private readonly object _pemGate = new();
     private readonly long _origin = Stopwatch.GetTimestamp();
     private int? _pid;
     private bool _captureFailed;
@@ -41,12 +43,26 @@ internal sealed class PlatformDaprDiagnosticResource
         foreach (LogLine line in lines)
         {
             if (line.LineNumber <= lastLine) continue;
+            string message = RedactLine(instance, line.IsErrorMessage, line.Content);
             _logs.Add(new { Kind = "native-console", Resource = Resource.Name, ResourceId = instance, ObservedUtc = DateTimeOffset.UtcNow,
                 ElapsedMilliseconds = Stopwatch.GetElapsedTime(_origin).TotalMilliseconds, line.LineNumber,
-                line.IsErrorMessage, Message = _redactor.Redact(line.Content) });
+                line.IsErrorMessage, Message = message });
             lastLine = line.LineNumber;
         }
         _logs.Flush();
+    }
+
+    private string RedactLine(string instance, bool isErrorMessage, string content)
+    {
+        lock (_pemGate)
+        {
+            (string Instance, bool IsErrorMessage) streamKey = (instance, isErrorMessage);
+            _pemSuppression.TryGetValue(streamKey, out bool inPemBlock);
+            string redacted = _redactor.Redact(content, ref inPemBlock);
+            if (inPemBlock) _pemSuppression[streamKey] = true;
+            else _pemSuppression.Remove(streamKey);
+            return redacted;
+        }
     }
 
     /// <summary>Copies only public state, integer PID/exit data and reported timestamps.</summary>
