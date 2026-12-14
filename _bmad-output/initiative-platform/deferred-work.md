@@ -1499,6 +1499,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Platform hardcodes each domain module's EventStore registration, so every domain enrollment needs Platform code.
   evidence: `src/Hexalith.Platform.Composition/PlatformAppModel.cs` sets `EventStore__DomainServices__Registrations__wildcard_party_v1__*`, `wildcard_tenants_v1__*` and `*|timesheets|v1__*` literally; the v2 declaration has no field for the EventStore domain name or method. The Parties project path is also duplicated in `PlatformServerBindings.ReferenceProjects` and `AgentsHostComposition.cs:20`. Owner-led Tenants/Folders/Projects enrollment through the Story 1.13 kit will need Platform edits that the enrollment guide does not mention. A fix needs a declaration-schema field.
   status: open
+  triage: skipped 2026-12-14 (blocked). Requires a cross-owner v2 module declaration-schema field owned by `Hexalith.Builds` and domain module manifests before Platform can stop hardcoding EventStore domain registrations.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-secrets-1-ext-host-1-shared-delivery.md`
   summary: Custody manifest build still signs a later target whose tenant differs from the authority tenant.
@@ -1516,6 +1517,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-1-retro-remediation.md`
   summary: Reconcile the accepted Platform tool release with the integrated Builds gitlink before release and enrollment qualification.
   evidence: Medium, pre-existing concurrent integration issue from verification review. Platform e02fa5bf43ba9c2561dc2da940264de1c9da3242 records Builds 2d653b611c8efcffb4d27bd8715d5dbf24eaebfd while the restored/pinned 4.35.2 tool and release tag identify 4248b8c70cb35ba79fdd7e4dd63049d4c73211a0. Three enabled DomainEnrollmentKitTests fail on that exact comparison; see evidence/epic-1-retro-remediation/composition-full.txt and README.md. Accountable owners: Platform/Builds release coordination maintainers. Preserve the integrated user revisions and fail-closed checks; this build does not publish or repin a tool.
+  status: superseded (2026-12-14)
+  resolution: The Epic 1 `4.35.2` vs `2d653b61` mismatch is superseded; `.config/dotnet-tools.json`, `eng/builds-tool.lock.json`, `eng/builds-tuple.json`, `hexalith-platform.json`, and `HEAD:references/Hexalith.Builds` are aligned at Builds `6.17.6` (`b29ee6fa`) and enforced in CI by `DomainEnrollmentKitTests.AcceptedToolPinEqualsSupportedRangeFloorAsync` in `eng/tuple-ci-current-suites.json`.
 
 ## Deferred from: Story 4.11 approved Option A (2026-10-22)
 
@@ -1526,22 +1529,30 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   prerequisites: Decide and implement authorization for declared run-scoped synthetic tenant lifecycle; decide positive administrator coverage without granting production administration; admit a safe read of an existing synthetic tenant. Preserve critical-flow declarations and authorization. Resolve source-to-check mappings and obtain matching hosted evidence through the trusted executor before closing 4.11.
   publication_gate: Builds reference coverage validation must refuse publication while any mapping is blocked; Story 4.12 must call it before publication.
   status: open
+  triage: skipped 2026-12-14 (blocked). Requires cross-owner synthetic-client authorization design and implementation with Tenants and EventStore maintainers plus hosted trusted-executor evidence; `checks/reference/registry.json` intentionally retains the three blocked mappings.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Bound candidate command output while reading in the separate reference-check runner.
   evidence: BH-6: checks/reference/runner.py communicates into memory before enforcing 1 MiB; concurrent story 4.11 code, independent of Helm qualification.
+  status: superseded (2026-12-14)
+  resolution: `Context.run_candidate` in `checks/reference/runner.py` already reads `process.stdout` incrementally via `selectors.DefaultSelector()` and bounded `os.read(..., min(65536, 1024 * 1024 + 1 - len(output)))`, killing the child immediately on >1 MiB overflow; verified by `test_mcpcli_runs_a_real_controlled_candidate_with_bounded_output` in `checks/reference/test_reference_suites.py`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Derive the Parties synthetic aggregate identifier from the complete invocation identity.
   evidence: BH-10: checks/reference/parties.py truncates invocationId to 110 characters, so distinct accepted suffixes collide; separate story 4.11 work.
+  status: superseded (2026-12-14)
+  resolution: `checks/reference/parties.py` already derives `party_id = 'check-party-' + hashlib.sha256(invocation['invocationId'].encode()).hexdigest()`; verified by `test_distinct_long_invocations_create_distinct_synthetic_parties` in `checks/reference/test_reference_suites.py`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Attempt cleanup of every concurrent live-test session even when an earlier teardown fails.
   evidence: EH-5: PlatformConcurrentRunTests.cs exits its finally loop on the first cleanup failure; concurrent story 2.3 code, unchanged by story 4.5.
+  status: superseded (2026-12-14)
+  resolution: `tests/Hexalith.Platform.Composition.Tests/PlatformConcurrentRunTests.cs` already delegates `finally` teardown to `CleanupAllAsync`, catching per-owner failures, writing per-owner cleanup receipts, and throwing `AggregateException` only after attempting every owner; verified by `FinalCleanupAttemptsEveryOwnerAndSavesReceiptsBeforeReportingErrorsAsync`.
 
 - source_spec: `spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Persist external issuer-child ownership for crash-safe runner lifecycle cleanup and leftover reporting.
   evidence: Story 2.3 creates a private child under an explicitly selected external certificate parent, with normal AppHost-disposal cleanup. Forced termination bypasses disposal and workspace-only runner cleanup cannot discover that external child. Verify by terminating an owned AppHost before disposal; resolve with the runner lifecycle retention/cleanup work without touching foreign parent contents.
+  triage: skipped 2026-12-14 (blocked). Crash-safe runner lifecycle discovery, teardown, and leftover reporting are owned by the external `Hexalith.Builds` repository (`CompositionEngine` / `Scanner`), which has no external-directory ownership schema yet.
 
 ## Deferred from: code review of spec-2-2-define-the-test-environment-descriptor-and-result-contract.md (2026-10-22)
 
@@ -1549,6 +1560,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Test the HXT105 refusal for non-seekable contract input.
   evidence: `TestEnvironmentContractReader.Read` refuses `!stream.CanSeek` with HXT105, but every test reads a regular temporary file. Without that check, `stream.Length` would throw `NotSupportedException` and the input would surface as HXT106, and no test would fail. Needs a platform-specific FIFO harness; the opening FIFO hang itself was rejected as low.
   status: open
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`TestEnvironmentContractReader.cs` and `TestEnvironmentContractReaderTests.cs`).
 
 - source_spec: `spec-2-2-define-the-test-environment-descriptor-and-result-contract.md`
   summary: Run the Platform canonical/Builds mirror schema parity unittest automatically.
@@ -1562,30 +1574,43 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Scope configuration inputs and secrets per server instead of per module.
   evidence: `runtime.extensions[].configurationInputs` is module-scoped, so `PlatformHostedPublishing.Describe` and `PlatformLocalProfile.Bind` give every enabled server the full list. Each of the three Memories workloads gets 48 inputs, including `Conversation:ProviderApiKey` and the JWT signing key; `tenants-api` gets every Tenants domain secret. This is pre-existing declaration shape, and story 4.5 forbids altering module declarations. It needs a declaration-contract change before real staging Secrets bind, for least-privilege exposure.
   status: open
+  triage: skipped 2026-12-14 (blocked). Requires a cross-owner v2 module declaration-contract schema change (`runtime.extensions[].configurationInputs`) before Platform can bind inputs per server.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Zero every owned custody binding secret buffer on both success and exceptions.
   evidence: BindingService decodes wrap input twice; its first RootKey is never cleared and exceptions bypass success-only byte-array clearing.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr/BindingService.cs` and `SemanticProvider.cs` already zero `data`, `responseBytes`, `decoded?.WrapInput?.RootKey`, and `result?.KeyDelivery?.RootKey` in `finally` blocks, and `CustodyBindingContract.ValidateDecoded` zeros rejected `WrapInput.RootKey`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Implement custody delivery completion before allowing deletion closure.
   evidence: KeyExchange records deliveries, ClosureRules requires Closed deliveries, and SemanticProvider does not implement advertised complete-key-use.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr/SemanticProvider.cs` already implements `complete-key-use` via `KeyExchange.CompleteAsync`, verifying observer `KeyCompletion` over all admitted holders before transitioning deliveries and native intents to `Closed`; verified by `Keys`, `Lifecycle`, and `DeliveryTuples` in `Hexalith.Platform.Custody.Dapr.Tests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Persist a value-free durable completion and recovery path for custody unwrap intents.
   evidence: Unwrap leaves its intent SendCommitted while CloseNativeIntentAsync requires ResultDurable, preventing native closure.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr/KeyExchange.cs` already persists value-free `Delivery` status (`Phase = ResultDurable`, no `RootKey`) via `PutCompletionImmutableAsync` and commits `NativeIntents`/`Deliveries` as `ResultDurable` before returning `KeyDelivery`, while `CompleteAsync` closes uncertain unwraps from value-free observer evidence; verified in `Hexalith.Platform.Custody.Dapr.Tests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Allow custody completion writes to consume reserved completion capacity.
   evidence: AwsAuthorityStore subtracts CompletionReserveBytes from the ceiling for admissions and completions alike, so the reserve cannot be used.
+  status: superseded (2026-12-14)
+  resolution: Both `AwsAuthorityStore.CommitAsync` and `NativeDaprAuthorityStore.CommitAsync` in `infrastructure/Hexalith.Platform.Custody.Dapr/` already subtract `profile.CompletionReserveBytes` from the 32 MiB ceiling only when `admission` is true, allowing completion writes to consume the reserve; verified by `NativePhysicalCapacityTests` and `NativeReservedWrapTests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Compare canonical public keys when enforcing independent custody signing roles.
   evidence: ComponentProfile checks PEM string inequality, allowing the same cryptographic key under distinct whitespace or encodings.
+  status: superseded (2026-12-14)
+  resolution: `ComponentProfile.Validate` in `infrastructure/Hexalith.Platform.Custody.Dapr/ComponentProfile.cs` already imports each PEM into P-256 `ECDsa`, hashes canonical `ExportSubjectPublicKeyInfo()` DER bytes, and requires distinct fingerprints across all trust keys and `ComponentPublicKeyPem`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Encode custody lease and delivery-attempt identifiers unambiguously.
   evidence: Colon concatenation maps (a:b,c) and (a,b:c) to the same delivery/native-intent identity; contract text validation allows both.
+  status: superseded (2026-12-14)
+  resolution: `CustodyJson.DeliveryId` and `IntentLocator` in `infrastructure/Hexalith.Platform.Custody.Dapr/AuthorityModel.cs` already hash `PlatformCanonicalBytes.Components(...)` tuples; verified with `("a:b","c")` vs `("a","b:c")` in `ReviewRegressionTests.DeliveryTuples`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Retain sanitized local composition failure diagnostics without retaining generated credential material.
@@ -1596,16 +1621,21 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Test the new custody Dapr binding exact-proof rejection boundary.
   evidence: Verification review found no tests of the new executable; older local-component tests do not execute SemanticProvider authorization.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/ServiceBoundaryTests.cs`, `Program.cs` (`Frames`), `PublicLifecycleTests.cs`, and `IndependentRoleReceiverTests.cs` already test `BindingService.Init`, `BindingService.Invoke`, exact-proof, profile-digest, operation-mismatch, and zero-mutation invariants (`passed=33 failed=0`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Test custody worker uncertainty and restart behavior across native I/O failures.
   evidence: Verification review found no RecoverableLifecycle test proving the durable SendCommitted intent survives a lost native acknowledgement and prevents resend.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/Program.cs` (`Lifecycle`, `SuccessorRetirement`, `LostWrap`), `NativeDurabilityOwnershipTests.cs`, and `RegistrationPublicationTests.cs` already inject `FailScheduleAck`, `FailIntentResultAck`, and `FailRegistrationCommit`, verifying durable `SendCommitted` survives lost acknowledgements without resending (`Schedules == 1`) and recovers cleanly.
 
 ## Deferred from: code review of spec-4-6-encode-release-attempt-qualification-and-administrator-records.md (2026-10-23)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-encode-release-attempt-qualification-and-administrator-records.md`
   summary: Define which attempt kinds may issue qualification and production-promoted records, and enforce it in `RecordTransitionValidator.ValidateIssuer`.
   evidence: `ValidateIssuer` (Builds `RecordTransitionValidator.cs:253`) accepts any `AttemptKind`, so a `rotation` or `in-place-restore` attempt can issue either record. The spine's Production profile rule legitimately lets release, environment-layer and shared-infrastructure attempts issue qualification (and renew production-promoted in production), so the allowed-kind matrix needs lifecycle design. Deferred to Story 4.7 or the lifecycle work by the Administrator decision of 2026-10-23 (review decision D2). Story 4.7 kept the matrix open and fail-closed under its Never rule, so the lifecycle work owns it.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`RecordTransitionValidator.ValidateIssuer`) and blocked on lifecycle design decision for the allowed `AttemptKind` matrix (Administrator decision D2).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Attest the selected native runtime version for direct file AppHost runs.
@@ -1616,22 +1646,30 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Reject FIFOs before opening test-environment contracts.
   evidence: R2-B7: independent Builds TestEnvironmentContractReader.Read uses File.OpenRead before CanSeek and cancellation checks, so opening a Unix FIFO can block; use the owner nonblocking-open primitive and add the refusal test.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`TestEnvironmentContractReader.cs` already uses `SelectedNativeTestReport.OpenWithoutBlocking`, while FIFO refusal test coverage belongs in Builds `TestEnvironmentContractReaderTests.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Allow Custody lifecycle workers while their component serves its existing socket.
   evidence: R2-B8: independent infrastructure/Hexalith.Platform.Custody.Dapr/Program.cs checks socket absence before branching to --worker, rejecting that invocation whenever --serve owns its UDS. Limit listener prerequisites to serving.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr/Program.cs` already delegates to `StartupGuard.Validate(args[0], profile.SocketPath)`, which returns immediately whenever `mode != "--serve"`; verified by `ReviewRegressionTests.StartupAndProfiles`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Zero Custody request, decoded key and delivery buffers on exceptional paths.
   evidence: R2-B9: independent BindingService.Invoke clears arrays only after successful decode/provider/serialization; a finally path must clear every produced key-bearing buffer.
+  status: superseded (2026-12-14)
+  resolution: `infrastructure/Hexalith.Platform.Custody.Dapr/BindingService.cs` and `SemanticProvider.cs` already zero `data`, `responseBytes`, `decoded?.WrapInput?.RootKey`, and `result?.KeyDelivery?.RootKey` inside `finally` blocks on both success and exception paths.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Bound independent EventStore qualification snapshots for future reviews.
   evidence: R2-B10: the all-baseline review artifact is 599335081 bytes across 9271 diff sections; repeated 20–61 MB EventStore source evidence snapshots dominate it. Preserve immutable existing evidence; consider bounded manifests for future owner receipts.
+  triage: skipped 2026-12-14 (blocked). Existing evidence artifacts are immutable and future EventStore receipt formatting is owned by external `Hexalith.EventStore` / cross-owner evidence conventions.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Record a cleanup outcome if releasing independent Builds resource claims fails.
   evidence: R2-E2: CompositionEngine.TearDownAsync calls Claims.ReleaseOwned outside its teardown catches; CompositionResourceClaimStore.OpenTransaction throws IOException after a lock remains held for two seconds. Introduced by independent test-environment commit db5abf96d730d82fd6c1ccfa20ffd9c2262b9838.
+  status: superseded (2026-12-14)
+  resolution: Already fixed in `Hexalith.Builds` (`CompositionEngine.TearDownAsync` wraps `StateStore.Claims.ReleaseOwned(runId)` in `try/catch (Exception exception) when (IsTeardownFailure(exception))` and records `failures.Add("claim-release")`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Verify startup acquires all persisted listener claims and teardown releases them.
@@ -1662,6 +1700,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Preserve a runner workspace when owned resource removal leaves survivors or cannot verify absence.
   evidence: R4-B2; CompositionEngine.TearDownAsync currently invokes workspace deletion after Scanner.RemoveAsync regardless of Remaining, risking bind-mounted data for surviving owned containers; lifecycle policy is excluded from Story 2.3.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`CompositionEngine.TearDownAsync`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Bound the reference check payload's local deadline against actual invocation time.
@@ -1672,6 +1711,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Require exactly one enrolled KEK for each tenant in the hosted Custody component profile.
   evidence: R4-B7; ComponentProfile.Validate permits two different protector ARNs attached to one tenant, while AwsKeyAccess.ReadTenantKekAsync later refuses the uncovered tenant; hosted Custody is excluded from Story 2.3.
+  status: superseded (2026-12-14)
+  resolution: `ComponentProfile.Validate` in `infrastructure/Hexalith.Platform.Custody.Dapr/ComponentProfile.cs` already enforces `Keks.Count(k => k.TenantId == tenant) == 1` for every tenant; verified in `ReviewRegressionTests.StartupAndProfiles`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Exercise the real AwsKeyAccess adapter's rejection of a mismatched KMS decrypt response ARN.
