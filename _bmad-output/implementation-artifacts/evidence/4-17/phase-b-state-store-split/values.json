@@ -1,0 +1,170 @@
+{
+  "bindings": {
+    "eventstore/admin": {
+      "apiToken": {
+        "key": "token",
+        "name": "fixture-eventstore-admin-api"
+      },
+      "appToken": {
+        "key": "token",
+        "name": "fixture-eventstore-admin-app"
+      },
+      "configuration": {}
+    },
+    "eventstore/gateway": {
+      "apiToken": {
+        "key": "token",
+        "name": "fixture-eventstore-api"
+      },
+      "appToken": {
+        "key": "token",
+        "name": "fixture-eventstore-app"
+      },
+      "configuration": {}
+    },
+    "tenants/api": {
+      "apiToken": {
+        "key": "token",
+        "name": "fixture-tenants-api-api"
+      },
+      "appToken": {
+        "key": "token",
+        "name": "fixture-tenants-api-app"
+      },
+      "configuration": {}
+    },
+    "tenants/domain": {
+      "apiToken": {
+        "key": "token",
+        "name": "fixture-tenants-api"
+      },
+      "appToken": {
+        "key": "token",
+        "name": "fixture-tenants-app"
+      },
+      "configuration": {}
+    }
+  },
+  "endpoints": {
+    "identity": "https://identity.fixture.invalid/realm",
+    "sentry": "https://dapr-sentry.dapr-system.svc.cluster.local:443"
+  },
+  "environment": {
+    "componentConfigMap": "fixture-components",
+    "components": {
+      "pubsub": {
+        "metadata": {
+          "consumerGroup": "fixture-phase-b"
+        },
+        "name": "pubsub",
+        "secretRefs": {
+          "brokers": {
+            "key": "brokers",
+            "name": "fixture-kafka"
+          },
+          "caCert": {
+            "key": "caCert",
+            "name": "fixture-kafka"
+          },
+          "clientCert": {
+            "key": "clientCert",
+            "name": "fixture-kafka"
+          },
+          "clientKey": {
+            "key": "clientKey",
+            "name": "fixture-kafka"
+          }
+        },
+        "type": "pubsub.kafka"
+      }
+    },
+    "controlPlaneTrustDomain": "cluster.local",
+    "phaseB": {
+      "environmentId": "fixture-phase-b",
+      "isolated": true,
+      "namespace": "fixture-phase-b",
+      "stores": {
+        "operational-statestore": {
+          "connectionStringRef": {
+            "key": "connectionString",
+            "name": "fixture-operational-statestore"
+          },
+          "database": "fixture_phase_b",
+          "grants": {
+            "eventstore": {
+              "access": "operational-dml",
+              "credentialRef": "fixture-operational-statestore-eventstore-credential",
+              "policyRef": "fixture-operational-statestore-eventstore-policy",
+              "principalRef": "fixture-operational-statestore-eventstore-principal"
+            },
+            "eventstore-admin": {
+              "access": "read-only",
+              "credentialRef": "fixture-operational-statestore-eventstore-admin-credential",
+              "policyRef": "fixture-operational-statestore-eventstore-admin-policy",
+              "principalRef": "fixture-operational-statestore-eventstore-admin-principal"
+            }
+          },
+          "host": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local",
+          "metadataTableName": "operational_state_metadata",
+          "port": 5432,
+          "tableName": "operational_state"
+        },
+        "statestore": {
+          "connectionStringRef": {
+            "key": "connectionString",
+            "name": "fixture-statestore"
+          },
+          "database": "fixture_phase_b",
+          "grants": {
+            "eventstore": {
+              "access": "actor-dml",
+              "credentialRef": "fixture-statestore-eventstore-credential",
+              "policyRef": "fixture-statestore-eventstore-policy",
+              "principalRef": "fixture-statestore-eventstore-principal"
+            }
+          },
+          "host": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local",
+          "metadataTableName": "actor_state_metadata",
+          "port": 5432,
+          "tableName": "actor_state"
+        },
+        "tenants-statestore": {
+          "connectionStringRef": {
+            "key": "connectionString",
+            "name": "fixture-tenants-statestore"
+          },
+          "database": "fixture_phase_b",
+          "grants": {
+            "tenants": {
+              "access": "tenant-dml",
+              "credentialRef": "fixture-tenants-statestore-tenants-credential",
+              "policyRef": "fixture-tenants-statestore-tenants-policy",
+              "principalRef": "fixture-tenants-statestore-tenants-principal"
+            }
+          },
+          "host": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local",
+          "metadataTableName": "tenant_state_metadata",
+          "port": 5432,
+          "tableName": "tenant_state"
+        }
+      }
+    },
+    "sentryEndpoint": "sentry",
+    "trustDomain": "fixture.invalid"
+  },
+  "gateway": {
+    "name": "fixture-gateway",
+    "namespace": "environment",
+    "sectionName": "https"
+  },
+  "hostnames": {},
+  "imagePullSecret": "fixture-registry",
+  "images": {
+    "eventstore/admin": "qualification.invalid/eventstore-admin@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "eventstore/gateway": "qualification.invalid/eventstore@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tenants/api": "qualification.invalid/tenants-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tenants/domain": "qualification.invalid/tenants@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "mode": "normal",
+  "stateStoreProfile": "eventstore-5.16-phase-b"
+}

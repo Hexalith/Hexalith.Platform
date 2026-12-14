@@ -21,8 +21,24 @@ PHASE_B_STORES = {
          ('tenants', 'EventStore:DataProtection:StateStoreName'))),
 }
 PHASE_B_IDENTITIES = {'eventstore': 'eventstore/gateway', 'eventstore-admin': 'eventstore/admin', 'tenants': 'tenants/domain'}
+PHASE_B_POLICIES = {
+    'retries': {'defaultRetry': {'policy': 'exponential', 'maxInterval': '15s', 'maxRetries': 10}},
+    'timeouts': {'daprSidecar': '5s'},
+    'circuitBreakers': {'defaultBreaker': {'maxRequests': 1, 'interval': '60s', 'timeout': '60s', 'trip': 'consecutiveFailures > 5'}},
+}
 STATE_SETTING = re.compile(r'(?:StateStore|StateStoreName|StateStoreComponentPath|ResiliencyConfigPath)(?:__|$)', re.I)
 SQL_IDENTIFIER = re.compile(r'[a-z_][a-z0-9_]{0,62}')
+# PostgreSQL 18 ColId excludes RESERVED_KEYWORD and TYPE_FUNC_NAME_KEYWORD (parser/gram.y and kwlist.h).
+SQL_DISALLOWED_RELATIONS = frozenset('''
+    all analyse analyze and any array as asc asymmetric authorization binary both case cast check
+    collate collation column concurrently constraint create cross current_catalog current_date
+    current_role current_schema current_time current_timestamp current_user default deferrable desc
+    distinct do else end except false fetch for foreign freeze from full grant group having ilike in
+    initially inner intersect into is isnull join lateral leading left like limit localtime
+    localtimestamp natural not notnull null offset on only or order outer overlaps placing primary
+    references returning right select session_user similar some symmetric system_user table tablesample
+    then to trailing true union unique user using variadic verbose when where window with
+'''.split())
 KAFKA_REFS = ('brokers', 'caCert', 'clientCert', 'clientKey')
 KAFKA_TLS = {'authType': 'mtls', 'disableTls': 'false', 'skipVerify': 'false'}
 
@@ -129,6 +145,7 @@ def _phase_b_graph(graph):
         for app, key in bindings:
             expected_environment[app][key.replace(':', '__')] = name
     expected_environment['eventstore']['EventStore__ResiliencyConfigPath'] = '/etc/hexalith/environment/resiliency.yaml'
+    expected_environment['tenants']['EventStore__DataProtection__PersistToStateStore'] = 'true'
     state = [c for c in graph['capabilities'] if c['kind'] == 'state']
     if len(state) != len(expected_capabilities) or {
             c['name']: (c['recovery'], c['consumers']) for c in state} != expected_capabilities:
@@ -145,11 +162,16 @@ def _phase_b_graph(graph):
             or resiliency['appId'] != 'eventstore' or resiliency['configurationKey'] != 'EventStore:ResiliencyConfigPath'
             or resiliency['targets'] != targets):
         raise ValueError('Phase B resiliency targets differ from the selected contract')
+    if json.dumps(resiliency['policies'], sort_keys=True) != json.dumps(PHASE_B_POLICIES, sort_keys=True):
+        raise ValueError('Phase B resiliency policy values differ from the selected contract')
     return {store['name']: store for store in stores}
 
 
 def _phase_b_specs(graph, values, namespace):
     stores = _phase_b_graph(graph)
+    if any(_has_state_setting(binding.get(field, {})) for binding in values.get('bindings', {}).values()
+           for field in ('configuration', 'credentials')):
+        raise ValueError('Phase B state settings must come from the selected graph')
     environment = values.get('environment', {})
     phase = environment.get('phaseB')
     if (not isinstance(phase, dict) or set(phase) != {'environmentId', 'namespace', 'isolated', 'stores'}
@@ -170,10 +192,11 @@ def _phase_b_specs(graph, values, namespace):
                 or not isinstance(db, str) or not SQL_IDENTIFIER.fullmatch(db)):
             raise ValueError('Phase B PostgreSQL target has an invalid authority or database')
         _endpoint(f'postgresql://{host}:{port}/{db}?sslmode=verify-full', 'url')
-        metadata = []
+        metadata = [{'name': field, 'value': str(target[field])} for field in ('host', 'port', 'database')]
         for field in ('tableName', 'metadataTableName'):
             table = target[field]
-            if not isinstance(table, str) or not SQL_IDENTIFIER.fullmatch(table):
+            if (not isinstance(table, str) or not SQL_IDENTIFIER.fullmatch(table)
+                    or table.startswith('pg_') or table in SQL_DISALLOWED_RELATIONS):
                 raise ValueError('Phase B PostgreSQL target requires explicit canonical table identifiers')
             # A DNS alias must not make a same-named relation in the same database appear independent.
             if (db, table) in relations:
@@ -185,9 +208,11 @@ def _phase_b_specs(graph, values, namespace):
         metadata.append({'name': 'connectionString', 'secretKeyRef': connection_ref})
         actor = stores[name]['actorStateStore']
         metadata.extend([{'name': 'actorStateStore', 'value': 'true' if actor else 'false'}, {'name': 'keyPrefix', 'value': 'none'}])
+        expected_grants = PHASE_B_STORES[name][3]
+        if 'read-only' in expected_grants.values():
+            metadata.append({'name': 'cleanupInterval', 'value': '0'})
         specs[name] = {'type': stores[name]['type'], 'version': stores[name]['version'], 'metadata': metadata}
         grants = target['grants']
-        expected_grants = PHASE_B_STORES[name][3]
         if not isinstance(grants, dict) or set(grants) != set(expected_grants):
             raise ValueError('Phase B grants must match the store app scopes')
         for app, grant in grants.items():
@@ -217,9 +242,23 @@ def _phase_b_specs(graph, values, namespace):
                 _add_distinct_ref(connection_refs, (reference['name'], reference['key']))
                 entries.append({'name': key, 'secretKeyRef': reference})
             entries.extend({'name': key, 'value': value} for key, value in KAFKA_TLS.items())
-            entries.extend(_metadata_entries(name, binding['metadata'], {key.lower() for key in (*KAFKA_REFS, *KAFKA_TLS)}))
+            for key, value in binding['metadata'].items():
+                if key != 'consumerGroup' or not isinstance(value, str) or not re.fullmatch(r'[A-Za-z0-9._-]{1,255}', value):
+                    raise ValueError('Phase B Kafka literal metadata accepts only a valid consumerGroup')
+                entries.append({'name': key, 'value': value})
             specs[name] = {'type': 'pubsub.kafka', 'version': 'v1', 'metadata': entries}
     return specs
+
+
+def _has_state_setting(value):
+    if isinstance(value, str) and value.lstrip().startswith(('{', '[')):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            return False
+    if isinstance(value, dict):
+        return any(STATE_SETTING.search(key.replace(':', '__')) or _has_state_setting(child) for key, child in value.items())
+    return isinstance(value, list) and any(_has_state_setting(child) for child in value)
 
 
 def _is_identifier(value):

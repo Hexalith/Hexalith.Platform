@@ -61,7 +61,14 @@
           {"role": "state", "capability": "state", "recoveryClass": "authoritative-restore", "configurationKey": "EventStore:DataProtection:StateStoreName", "servers": ["domain"]},
           {"role": "events", "capability": "pubsub", "recoveryClass": "rebuild-only", "configurationKey": "EventStore:ProjectionChanges:PubSubName", "servers": ["domain"]}
         ],
-        "extensions": [],
+        "extensions": [
+          {
+            "packageId": "Hexalith.Tenants.Aspire",
+            "configurationInputs": [
+              {"key": "EventStore:DataProtection:PersistToStateStore", "source": "configuration", "reference": "persisttostatestore"}
+            ]
+          }
+        ],
         "resources": []
       },
       "surfaces": {"interfaces": []},

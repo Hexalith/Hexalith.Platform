@@ -1,0 +1,586 @@
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: eventstore
+spec:
+  selector:
+    app.kubernetes.io/name: eventstore
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: eventstore-admin
+spec:
+  selector:
+    app.kubernetes.io/name: eventstore-admin
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: tenants
+spec:
+  selector:
+    app.kubernetes.io/name: tenants
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: tenants-api
+spec:
+  selector:
+    app.kubernetes.io/name: tenants-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eventstore
+  labels:
+    app.kubernetes.io/part-of: hexalith-reference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: eventstore
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eventstore
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "eventstore"
+        dapr.io/app-port: "8080"
+        dapr.io/app-protocol: http
+        dapr.io/config: "platform-eventstore"
+        dapr.io/app-token-secret: "fixture-eventstore-app"
+        dapr.io/api-token-secret: "fixture-eventstore-api"
+        dapr.io/sidecar-listen-addresses: "127.0.0.1"
+        dapr.io/enable-api-logging: "false"
+    spec:
+      automountServiceAccountToken: true
+      imagePullSecrets:
+        - name: fixture-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "qualification.invalid/eventstore@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1654
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: APP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-eventstore-app
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:8080
+            - name: DAPR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-eventstore-api
+            - name: Dapr__DeclarativeSubscriptions
+              value: "true"
+            - name: EventStore__CommandStatus__StateStoreName
+              value: operational-statestore
+            - name: EventStore__OperationalStateStoreComponentPath
+              value: /etc/hexalith/environment/operational-statestore.yaml
+            - name: EventStore__Projections__CheckpointStateStoreName
+              value: operational-statestore
+            - name: EventStore__Projections__ReadModelStateStoreName
+              value: operational-statestore
+            - name: EventStore__Publisher__PubSubName
+              value: pubsub
+            - name: EventStore__ResiliencyConfigPath
+              value: /etc/hexalith/environment/resiliency.yaml
+            - name: EventStore__StateStoreComponentPath
+              value: /etc/hexalith/environment/statestore.yaml
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: environment-components
+              mountPath: /etc/hexalith/environment
+              readOnly: true
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: environment-components
+          configMap:
+            name: fixture-components
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eventstore-admin
+  labels:
+    app.kubernetes.io/part-of: hexalith-reference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: eventstore-admin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eventstore-admin
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "eventstore-admin"
+        dapr.io/app-port: "8080"
+        dapr.io/app-protocol: http
+        dapr.io/config: "platform-eventstore-admin"
+        dapr.io/app-token-secret: "fixture-eventstore-admin-app"
+        dapr.io/api-token-secret: "fixture-eventstore-admin-api"
+        dapr.io/sidecar-listen-addresses: "127.0.0.1"
+        dapr.io/enable-api-logging: "false"
+    spec:
+      automountServiceAccountToken: true
+      imagePullSecrets:
+        - name: fixture-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "qualification.invalid/eventstore-admin@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: "/alive"
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1654
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: APP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-eventstore-admin-app
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:8080
+            - name: AdminServer__StateStoreName
+              value: operational-statestore
+            - name: DAPR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-eventstore-admin-api
+            - name: Dapr__DeclarativeSubscriptions
+              value: "true"
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: environment-components
+              mountPath: /etc/hexalith/environment
+              readOnly: true
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: environment-components
+          configMap:
+            name: fixture-components
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenants
+  labels:
+    app.kubernetes.io/part-of: hexalith-reference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenants
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tenants
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "tenants"
+        dapr.io/app-port: "8080"
+        dapr.io/app-protocol: http
+        dapr.io/config: "platform-tenants"
+        dapr.io/app-token-secret: "fixture-tenants-app"
+        dapr.io/api-token-secret: "fixture-tenants-api"
+        dapr.io/sidecar-listen-addresses: "127.0.0.1"
+        dapr.io/enable-api-logging: "false"
+    spec:
+      automountServiceAccountToken: true
+      imagePullSecrets:
+        - name: fixture-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "qualification.invalid/tenants@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1654
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: APP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-tenants-app
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:8080
+            - name: DAPR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-tenants-api
+            - name: Dapr__DeclarativeSubscriptions
+              value: "true"
+            - name: EventStore__DataProtection__PersistToStateStore
+              value: "true"
+            - name: EventStore__DataProtection__StateStoreName
+              value: tenants-statestore
+            - name: EventStore__ProjectionChanges__PubSubName
+              value: pubsub
+            - name: EventStore__Projections__ReadModelStateStoreName
+              value: tenants-statestore
+            - name: Tenants__StateStoreComponentPath
+              value: /etc/hexalith/environment/tenants-statestore.yaml
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: environment-components
+              mountPath: /etc/hexalith/environment
+              readOnly: true
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: environment-components
+          configMap:
+            name: fixture-components
+---
+# Source: hexalith-reference/templates/application.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenants-api
+  labels:
+    app.kubernetes.io/part-of: hexalith-reference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tenants-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tenants-api
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "tenants-api"
+        dapr.io/app-port: "8080"
+        dapr.io/app-protocol: http
+        dapr.io/config: "platform-tenants-api"
+        dapr.io/app-token-secret: "fixture-tenants-api-app"
+        dapr.io/api-token-secret: "fixture-tenants-api-api"
+        dapr.io/sidecar-listen-addresses: "127.0.0.1"
+        dapr.io/enable-api-logging: "false"
+    spec:
+      automountServiceAccountToken: true
+      imagePullSecrets:
+        - name: fixture-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "qualification.invalid/tenants-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1654
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: APP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-tenants-api-app
+            - name: ASPNETCORE_URLS
+              value: http://0.0.0.0:8080
+            - name: DAPR_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: fixture-tenants-api-api
+            - name: Dapr__DeclarativeSubscriptions
+              value: "true"
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: environment-components
+              mountPath: /etc/hexalith/environment
+              readOnly: true
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: environment-components
+          configMap:
+            name: fixture-components
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: platform-eventstore
+spec:
+  mtls:
+    enabled: true
+    controlPlaneTrustDomain: "cluster.local"
+    sentryAddress: "dapr-sentry.dapr-system.svc.cluster.local:443"
+  features:
+    - name: HotReload
+      enabled: false
+  accessControl:
+    defaultAction: deny
+    policies: []
+    trustDomain: fixture.invalid
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: platform-eventstore-admin
+spec:
+  mtls:
+    enabled: true
+    controlPlaneTrustDomain: "cluster.local"
+    sentryAddress: "dapr-sentry.dapr-system.svc.cluster.local:443"
+  features:
+    - name: HotReload
+      enabled: false
+  accessControl:
+    defaultAction: deny
+    policies: []
+    trustDomain: fixture.invalid
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: platform-tenants
+spec:
+  mtls:
+    enabled: true
+    controlPlaneTrustDomain: "cluster.local"
+    sentryAddress: "dapr-sentry.dapr-system.svc.cluster.local:443"
+  features:
+    - name: HotReload
+      enabled: false
+  accessControl:
+    defaultAction: deny
+    policies: []
+    trustDomain: fixture.invalid
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: platform-tenants-api
+spec:
+  mtls:
+    enabled: true
+    controlPlaneTrustDomain: "cluster.local"
+    sentryAddress: "dapr-sentry.dapr-system.svc.cluster.local:443"
+  features:
+    - name: HotReload
+      enabled: false
+  accessControl:
+    defaultAction: deny
+    policies: []
+    trustDomain: fixture.invalid
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: platform-state-eventstore
+  namespace: fixture-phase-b
+scopes: ["eventstore"]
+spec:
+  policies:
+    circuitBreakers:
+      defaultBreaker:
+        interval: 60s
+        maxRequests: 1
+        timeout: 60s
+        trip: consecutiveFailures > 5
+    retries:
+      defaultRetry:
+        maxInterval: 15s
+        maxRetries: 10
+        policy: exponential
+    timeouts:
+      daprSidecar: 5s
+  targets:
+    components:
+      operational-statestore:
+        outbound:
+          circuitBreaker: defaultBreaker
+          retry: defaultRetry
+          timeout: daprSidecar
+      statestore:
+        outbound:
+          circuitBreaker: defaultBreaker
+          retry: defaultRetry
+          timeout: daprSidecar
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: platform-state-eventstore-admin
+  namespace: fixture-phase-b
+scopes: ["eventstore-admin"]
+spec:
+  policies:
+    circuitBreakers:
+      defaultBreaker:
+        interval: 60s
+        maxRequests: 1
+        timeout: 60s
+        trip: consecutiveFailures > 5
+    retries:
+      defaultRetry:
+        maxInterval: 15s
+        maxRetries: 10
+        policy: exponential
+    timeouts:
+      daprSidecar: 5s
+  targets:
+    components:
+      operational-statestore:
+        outbound:
+          circuitBreaker: defaultBreaker
+          retry: defaultRetry
+          timeout: daprSidecar
+---
+# Source: hexalith-reference/templates/dapr.yaml
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: platform-state-tenants
+  namespace: fixture-phase-b
+scopes: ["tenants"]
+spec:
+  policies:
+    circuitBreakers:
+      defaultBreaker:
+        interval: 60s
+        maxRequests: 1
+        timeout: 60s
+        trip: consecutiveFailures > 5
+    retries:
+      defaultRetry:
+        maxInterval: 15s
+        maxRetries: 10
+        policy: exponential
+    timeouts:
+      daprSidecar: 5s
+  targets:
+    components:
+      tenants-statestore:
+        outbound:
+          circuitBreaker: defaultBreaker
+          retry: defaultRetry
+          timeout: daprSidecar

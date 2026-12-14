@@ -9,6 +9,7 @@ internal sealed class PlatformPhaseBState
     private const string EventStore = "eventstore";
     private const string Admin = "eventstore-admin";
     private const string Tenants = "tenants";
+    private const string TenantPersistenceKey = "EventStore:DataProtection:PersistToStateStore";
     private const string ResiliencyKey = "EventStore:ResiliencyConfigPath";
     private const string ComponentDirectory = "/etc/hexalith/environment/";
     private static readonly OutboundPolicy DefaultPolicy = new("defaultRetry", "daprSidecar", "defaultBreaker");
@@ -61,6 +62,7 @@ internal sealed class PlatformPhaseBState
             dapr.AddPhaseBSetting(WorkloadIdentities[store.ComponentPathAppId], store.ComponentPathKey, ComponentDirectory + store.Name + ".yaml");
         }
         dapr.AddPhaseBSetting(WorkloadIdentities[EventStore], ResiliencyKey, ComponentDirectory + "resiliency.yaml");
+        dapr.AddPhaseBSetting(WorkloadIdentities[Tenants], TenantPersistenceKey, "true");
     }
 
     internal static bool IsStateSetting(string key) => key.Replace("__", ":", StringComparison.Ordinal).Split(':').Any(segment =>
@@ -72,7 +74,8 @@ internal sealed class PlatformPhaseBState
     internal static bool OwnsInput(string module, string key) =>
         Stores.Any(store => (WorkloadIdentities[store.ComponentPathAppId].StartsWith(module + "/", StringComparison.Ordinal) && store.ComponentPathKey == key)
             || store.Bindings.Any(binding => WorkloadIdentities[binding.AppId].StartsWith(module + "/", StringComparison.Ordinal) && binding.ConfigurationKey == key))
-        || (module == EventStore && key == ResiliencyKey);
+        || (module == EventStore && key == ResiliencyKey)
+        || (module == Tenants && key == TenantPersistenceKey);
 
     internal static JsonElement Describe() => JsonSerializer.SerializeToElement(new
     {
