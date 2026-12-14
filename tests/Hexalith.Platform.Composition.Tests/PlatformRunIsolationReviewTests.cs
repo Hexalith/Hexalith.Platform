@@ -135,6 +135,36 @@ public sealed partial class PlatformAppModelTests
         Directory.Exists(target).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("git-directory")]
+    [InlineData("solution-file")]
+    [InlineData("outer-apphost-markers")]
+    public void WorksPreviewRefusesCertificateParentsInsideOuterCheckoutWhenAppHostIsSymlinked(string outerMarker)
+    {
+        using WorksIsolationFixture fixture = new(Root, outerMarker, includeNestedAppHostMarkers: true);
+        string symlinkedAppHost = Path.Combine(fixture.Root, "symlinked-apphost");
+        string symlinkedParent = Path.Combine(fixture.Root, "symlinked-platform");
+        Directory.CreateSymbolicLink(symlinkedAppHost, fixture.AppHostDirectory);
+        Directory.CreateSymbolicLink(symlinkedParent, fixture.PlatformRoot);
+        WorksPreviewModel.LocatePlatformRoot(symlinkedAppHost).ShouldBe(fixture.PlatformRoot);
+        WorksPreviewModel.LocatePlatformRoot(Path.Combine(symlinkedParent, "nested-apphost")).ShouldBe(fixture.PlatformRoot);
+
+        var builder = fixture.Builder(symlinkedAppHost);
+        string target = Path.Combine(fixture.PlatformRoot, "uncreated-credentials");
+        builder.Configuration["Dapr:Mtls:CertificateDirectory"] = target;
+        string tempRoot = Path.Combine(Path.GetTempPath(), "hexalith-works-preview");
+        string[] before = Directory.Exists(tempRoot) ? Directory.GetDirectories(tempRoot) : [];
+        int hostedServices = builder.Services.Count(service => service.ServiceType == typeof(IHostedService));
+        InvalidOperationException failure = Should.Throw<InvalidOperationException>(() => WorksPreviewModel.Compose(builder));
+        failure.Message.ShouldContain("must resolve outside the repository");
+        failure.Message.ShouldContain(target);
+        failure.Message.ShouldContain(fixture.PlatformRoot);
+        builder.Resources.ShouldBeEmpty();
+        builder.Services.Count(service => service.ServiceType == typeof(IHostedService)).ShouldBe(hostedServices);
+        (Directory.Exists(tempRoot) ? Directory.GetDirectories(tempRoot) : []).Order(StringComparer.Ordinal).ShouldBe(before.Order(StringComparer.Ordinal));
+        Directory.Exists(target).ShouldBeFalse();
+    }
+
     [Fact]
     public void WorksPreviewLocatePlatformRootResolvesCheckoutRootIndependentlyOfNestedMarkers()
     {
@@ -251,12 +281,12 @@ public sealed partial class PlatformAppModelTests
             }
         }
 
-        internal IDistributedApplicationBuilder Builder()
+        internal IDistributedApplicationBuilder Builder(string? projectDirectory = null)
         {
             var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
             {
                 Args = [], AssemblyName = typeof(PlatformAppModel).Assembly.GetName().Name,
-                ProjectDirectory = AppHostDirectory, DisableDashboard = true,
+                ProjectDirectory = projectDirectory ?? AppHostDirectory, DisableDashboard = true,
             });
             builder.Environment.EnvironmentName = Environments.Development;
             builder.Configuration["Platform:Works:SourceRoot"] = WorksRoot;

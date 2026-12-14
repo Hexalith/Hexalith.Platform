@@ -405,7 +405,7 @@ public static class WorksPreviewModel
     internal static string LocatePlatformRoot(string appHostDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appHostDirectory);
-        string fullDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appHostDirectory));
+        string fullDirectory = Path.TrimEndingDirectorySeparator(ResolveExistingLinks(appHostDirectory));
         string? solutionRoot = null;
         string? gitRoot = null;
         string? outermostAppHost = null;
@@ -430,6 +430,38 @@ public static class WorksPreviewModel
         }
 
         return solutionRoot ?? gitRoot ?? outermostAppHost ?? fullDirectory;
+    }
+
+    private static string ResolveExistingLinks(string path, int depth = 0)
+    {
+        if (depth > 40)
+            throw new InvalidOperationException($"Path '{path}' has too many nested symbolic links.");
+        string resolved = Path.GetFullPath(path);
+        string root = Path.GetPathRoot(resolved)
+            ?? throw new InvalidOperationException($"Path '{resolved}' has no filesystem root.");
+        string current = root;
+        string[] segments = resolved[root.Length..]
+            .Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (string segment in segments)
+        {
+            string candidate = Path.Combine(current, segment);
+            var entry = new DirectoryInfo(candidate);
+            if (entry.LinkTarget is not null)
+            {
+                FileSystemInfo target = entry.ResolveLinkTarget(returnFinalTarget: true)
+                    ?? throw new InvalidOperationException($"Could not resolve symbolic link '{candidate}'.");
+                current = ResolveExistingLinks(target.FullName, depth + 1);
+            }
+            else
+            {
+                current = candidate;
+            }
+        }
+
+        return Path.GetFullPath(current);
     }
 
     private static bool HasGitMarker(string directory)
