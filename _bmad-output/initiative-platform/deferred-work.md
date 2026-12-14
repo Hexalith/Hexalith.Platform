@@ -1742,6 +1742,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Bound aggregate checkpoint payload memory before reconstructing custody state.
   evidence: R3-B9: independent CheckpointArchive.DecodeAsync keeps every loaded byte array after bounded concurrent reads; 21,001 individually valid payloads can exceed process memory. Add an aggregate budget and exhaustion test in the custody owner.
+  status: done 2026-12-14
+  resolution: Added `CheckpointArchive.MaximumAggregatePayloadBytes` (256 MiB) checked preflight accounting for both distinct `ObjectVersion` bytes and expanded `Payloads` bytes in `CheckpointArchive.DecodeAsync` (failing closed with `AuthorityUnavailableException` before any `read` call) and `CheckpointArchive.Prepare` (failing before immutable writes), while preserving existing capacity bounds and legal manifest/transition fixtures; added distinct, expanded, invalid-size, exact-boundary, and `Prepare`/`EncodeAsync` exhaustion assertions in `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/CheckpointCapacityTests.cs` and verified with Release build (0 warnings) and full standalone runner (`passed=34 failed=0`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Verify whether native-result response streams can exceed advertised object length.

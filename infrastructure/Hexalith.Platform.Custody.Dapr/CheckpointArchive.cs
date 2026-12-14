@@ -15,6 +15,21 @@ internal static class CheckpointArchive
 {
     private const int MaximumPayloads = 21001;
     private const int Parallelism = 4;
+    internal const long MaximumAggregatePayloadBytes = 256L * 1024 * 1024;
+    private static void AccumulatePayloadBytes(
+        ObjectVersion version,
+        HashSet<ObjectVersion> uniqueVersions,
+        ref long uniquePayloadBytes,
+        ref long expandedPayloadBytes)
+    {
+        if (version.Bytes is <= 0 or > CustodyBindingContract.MaximumOriginalBytes)
+            throw new AuthorityUnavailableException("Invalid checkpoint payload size.");
+        expandedPayloadBytes = checked(expandedPayloadBytes + version.Bytes);
+        if (uniqueVersions.Add(version))
+            uniquePayloadBytes = checked(uniquePayloadBytes + version.Bytes);
+        if (uniquePayloadBytes > MaximumAggregatePayloadBytes || expandedPayloadBytes > MaximumAggregatePayloadBytes)
+            throw new AuthorityUnavailableException("Checkpoint aggregate payload bounds exceeded.");
+    }
     internal static CheckpointArchivePlan Prepare(Checkpoint checkpoint, CheckpointArchiveV1? predecessor, long maximumBytes)
     {
         var index = JsonSerializer.SerializeToNode(checkpoint, CustodyBindingContract.Json)!.AsObject();
@@ -22,21 +37,26 @@ internal static class CheckpointArchive
         var versions = (predecessor?.Payloads ?? []).Select(p => p.Object).Distinct()
             .GroupBy(v => v.Sha256, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var pending = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var uniqueVersions = new HashSet<ObjectVersion>();
+        long uniquePayloadBytes = 0;
+        long expandedPayloadBytes = 0;
         void Extract(JsonObject parent, string property, string kind, string? id)
         {
             if (parent[property] is not { } node) return;
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(node, CustodyBindingContract.Json);
             if (bytes.Length is 0 or > CustodyBindingContract.MaximumOriginalBytes) throw new AuthorityUnavailableException("Checkpoint payload bounds exceeded.");
             string digest = CustodyJson.Hash(bytes);
-            if (!versions.TryGetValue(digest, out var version))
+            bool isNew = !versions.TryGetValue(digest, out var version);
+            if (isNew)
             {
-                pending.TryAdd(digest, bytes);
                 // Journal keys are generated ASCII (105 chars). Native version IDs are bounded to
                 // 1024 UTF-8 bytes; NUL's JSON escaping conservatively reserves their full encoding.
                 version = new(new string('k', 105), new string('\0', 1024), digest, bytes.Length, DateTimeOffset.MaxValue);
             }
-            else if (version.Bytes != bytes.Length) throw new AuthorityUnavailableException("Predecessor payload length mismatch.");
-            payloads.Add(new(kind, id, version)); parent[property] = null;
+            else if (version!.Bytes != bytes.Length) throw new AuthorityUnavailableException("Predecessor payload length mismatch.");
+            AccumulatePayloadBytes(version!, uniqueVersions, ref uniquePayloadBytes, ref expandedPayloadBytes);
+            if (isNew) pending.TryAdd(digest, bytes);
+            payloads.Add(new(kind, id, version!)); parent[property] = null;
         }
         foreach (var pair in index["Originals"]!.AsObject()) Extract(pair.Value!.AsObject(), "Manifest", "original-manifest", pair.Key);
         if (index["Cycle"] is { } cycle) Extract(cycle.AsObject(), "Manifest", "cycle-manifest", null);
@@ -79,16 +99,22 @@ internal static class CheckpointArchive
     {
         if (bytes.Length > 32 * 1024 * 1024) throw new AuthorityUnavailableException("Oversized checkpoint index.");
         var archive = CustodyJson.Read<CheckpointArchiveV1>(bytes.Span);
-        if (archive.SchemaVersion != 1 || archive.Payloads.Length > MaximumPayloads)
+        if (archive.SchemaVersion != 1 || archive.Payloads is null || archive.Payloads.Length > MaximumPayloads)
             throw new AuthorityUnavailableException("Unsupported checkpoint index.");
-        var index = JsonNode.Parse(archive.Index.GetRawText())!.AsObject();
         var paths = new HashSet<(string, string?)>();
+        var uniqueVersions = new HashSet<ObjectVersion>();
+        long uniquePayloadBytes = 0;
+        long expandedPayloadBytes = 0;
         foreach (var payload in archive.Payloads)
+        {
+            if (payload is null || payload.Object is null) throw new AuthorityUnavailableException("Unsupported checkpoint index.");
             if (!paths.Add((payload.Kind, payload.Id))) throw new AuthorityUnavailableException("Duplicate checkpoint payload.");
+            AccumulatePayloadBytes(payload.Object, uniqueVersions, ref uniquePayloadBytes, ref expandedPayloadBytes);
+        }
+        var index = JsonNode.Parse(archive.Index.GetRawText())!.AsObject();
         // Unique versions load at bounded concurrency, rather than a serial thousand-read chain.
         using var gate = new SemaphoreSlim(Parallelism);
-        var loaded = (await Task.WhenAll(archive.Payloads.Select(p => p.Object).Distinct().Select(async version => {
-            if (version.Bytes is <= 0 or > CustodyBindingContract.MaximumOriginalBytes) throw new AuthorityUnavailableException("Invalid checkpoint payload size.");
+        var loaded = (await Task.WhenAll(uniqueVersions.Select(async version => {
             await gate.WaitAsync(token).ConfigureAwait(false);
             try {
                 byte[] exact = await read(version, token).ConfigureAwait(false);
