@@ -1725,10 +1725,13 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Confirm `RunEndpoints.Observe` cannot throw for a healthy resource with an unallocated endpoint.
   evidence: Unverified (maybe-false; medium if true). `RunReadiness.Observe` now calls `RunEndpoints.Observe` for every healthy resource on all run paths, including `CurrentUnready`, `ReportObservedFailureAsync` and progress writes; any unallocated endpoint throws `InvalidDataException`, which would suppress the failure document for run/debug/test. Settle by confirming whether Aspire 13.6 can report a resource `Healthy` before every endpoint is allocated (proxyless or sidecar endpoints); if it can, return only allocated endpoints from `Observe` and refuse unallocated ones only in `TestEnvironmentDescriptorWriter`.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Builds` repository (`references/Hexalith.Builds/src/hosts/Hexalith.Builds.Module.AppHost/RunEndpoints.cs` and `RunReadiness.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Reject special files before opening test-environment contracts.
   evidence: R3-B7: the independently delivered Story 2.2 TestEnvironmentContractReader.Read opens File.OpenRead before CanSeek/cancellation, so a Unix FIFO can block. Reuse its owner nonblocking primitive and add refusal coverage.
+  status: superseded (2026-12-14)
+  resolution: Already fixed in pinned external `Hexalith.Builds` `6.17.6` (`TestEnvironmentContractReader.Read` now opens via `SelectedNativeTestReport.OpenWithoutBlocking` before checking `CanSeek` and size, covered by `ResultReaderRejectsWriterlessFifoWithoutBlockingAsync`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Suppress native diagnostic PEM blocks across independently emitted lines.
@@ -1765,6 +1768,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Same open item as the round-2 `RunEndpoints.Observe` entry above (healthy resource with an unallocated endpoint); re-raised by three layers, not a new defect.
   evidence: Unverified (maybe-false; medium if true). New corroboration toward false: the Story 2.3 round-3 live check showed Aspire 13.6.3 `DcpExecutor.PrepareServices` allocates every proxyless endpoint port before resources start. Settle by observing reference-composition progress snapshots under run/debug, or by confirming no 13.6 resource type can report `Healthy` with an unallocated endpoint.
+  triage: skipped 2026-12-14 (blocked). Duplicate of round-2 `RunEndpoints.Observe` entry; owned by external `Hexalith.Builds` repository.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Avoid the inherited synchronous readiness.json open during terminal recording, which can hang on a child-created FIFO after stopping cancellation.
@@ -1793,10 +1797,12 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Same open item as the round-2 and round-3 `RunEndpoints.Observe` entries (healthy resource with an unallocated endpoint). Re-raised again; not a new defect.
   evidence: Unverified (maybe-false; medium if true). Blind Hunter, Edge Case Hunter and Verification Gap raised it again, naming progress (`RunReadiness.cs:314,343,352`) and failure-report (`:412`) call paths. The settling evidence is unchanged: observe reference-composition progress snapshots under run/debug, or confirm that no Aspire 13.6 resource type can report `Healthy` with an unallocated endpoint.
+  triage: skipped 2026-12-14 (blocked). Duplicate of round-2 `RunEndpoints.Observe` entry; owned by external `Hexalith.Builds` repository.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Add a regression for a healthy resource with an unallocated endpoint once the `RunEndpoints.Observe` behaviour is settled.
   evidence: Round-4 Verification Gap finding. `AppHostRunnerValidationTests.HealthyReadinessWritesMetadataAndFinalProgressAsync` covers only allocated endpoints, and no test reaches the `RunEndpoints.Observe` throw. If `Observe` is changed to return only allocated endpoints, the suite still passes. The descriptor would then silently omit that endpoint instead of refusing handoff. Assert no-launch at whichever layer the settled behaviour places the refusal: readiness, or `TestEnvironmentDescriptorWriter`.
+  triage: skipped 2026-12-14 (blocked). Depends on external `Hexalith.Builds` repository (`RunEndpoints.cs`, `TestEnvironmentDescriptorWriter`, `AppHostRunnerValidationTests`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md`
   summary: Same open item as the round-2 R3-V2 entry (retention `PlatformDaprDiagnostics` registration never asserted through `ComposeRun`). Re-raised; not a new defect.
@@ -1959,6 +1965,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-6 (high) — AuthorityHttp maps channel middleware before JWT auth and reads AdministratorChannelTokenFile with unbounded ReadAllTextAsync on every /admin request.
   evidence: AuthorityHttp maps channel middleware before JWT auth and reads AdministratorChannelTokenFile with unbounded ReadAllTextAsync on every /admin request. A stalled/special/oversized input can retain unauthenticated work. This is the independently delivered isolated HMAC HTTP server introduced at695b08853e726a1e8d95c51a0a59b7b4c25c89fe, not the changed independent qualification receiver; source22/source23 do not own or alter it.
+  status: superseded (2026-12-14)
+  resolution: Already fixed in `src/Hexalith.Platform.Secrets.Authority/AuthorityHttp.cs` (pre-auth middleware bypasses `/admin`, JWT auth + `"authority-administrator"` policy run before endpoint filter) and `AdministratorChannelTokenReader.cs` (bounded Linux `open(O_NONBLOCK|O_CLOEXEC)` + `statx` 8192-byte limit + non-queuing semaphore + timeout), covered by `tests/Hexalith.Platform.Secrets.Authority.Tests/AdministratorChannelTests.cs`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-7 (medium) — The separately delivered custody Program synchronously File.ReadAllText loads the public permitted-reference file before startup; there is no size/type/deadline gate.
@@ -1975,6 +1983,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-10 (high) — DaprSelfHostedMtls exports Sentry issuer.crt/issuer.key in each sidecar environment.
   evidence: DaprSelfHostedMtls exports Sentry issuer.crt/issuer.key in each sidecar environment. Possession of that intermediate-CA private key undermines isolation against a compromised sidecar. This follows documented self-hosted Dapr bootstrap, so a hardened replacement must assess its host trust boundary and supported independent workload enrollment. The wiring was separately introduced by story2.3 commitf187f346bb2a1136f4be7221af82136f779c2928, absent from source22 ownership and unchanged by this build; defer to that source owner. Primary source for the self-hosted bootstrap and intermediate issuer: https://docs.dapr.io/operations/security/mtls/ .
+  triage: skipped 2026-12-14 (blocked). Local-run-only self-hosted Dapr Sentry mTLS bootstrap (`DaprSelfHostedMtls.cs`; production K8s template already injects `DAPR_TRUST_ANCHORS` only); removing `DAPR_CERT_CHAIN`/`DAPR_CERT_KEY` requires a design decision on the local trust boundary and live verification against pinned Dapr 1.18 standalone `daprd` workload enrollment.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: Reconcile the four pre-existing CustodyRegistrationPublicationTests save/index-count failures without weakening original-publication or capacity assertions.
@@ -2066,6 +2075,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: Candidate CI trust root. The approved workflow must supply `HEXALITH_CANDIDATE_GATE_CONFIG` and the read-only token to selection and validation independently of consumer scripts (high).
   evidence: Decision 2026-10-30 adopts Builds-owned per-repository enrollment read at the approved workflow's own `job.workflow_sha`. It is deferred to live issuer enrollment because the candidate CI wiring was removed from `domain-ci.yml` (it broke `@main` callers). The new opt-in consumer workflow must also replace the hard-coded `/domain-ci.yml@` consumer proof reference in `CandidateGateClient.AuthenticateAsync`.
+  triage: skipped 2026-12-14 (blocked). Requires live GitHub Actions issuer enrollment and changes in external `Hexalith.Builds` (`domain-ci.yml` and `CandidateGateClient.AuthenticateAsync`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md`
   summary: The stalled-provisioning cleanup exit classifies a recorded bookkeeping failure (HXT008) as `TopologyOrLifecycle`, while its `IncompleteDown` sibling exit classifies the same failure as `EvidenceSchemaOrPolicy` (low).
   evidence: In `CompositionEngine.DownOwnedCoreAsync`, the provisioning-lock timeout exit (internal 5 s bound, outer bound still live) returns HXR023 with exit `TopologyOrLifecycle`, but the cancelled-bound exit derives `recordingFailed` from bookkeeping and exits `EvidenceSchemaOrPolicy`. This is pre-existing: Builds `184a79a` had the same split, and Story 2.7 only made HXT008 visible on the stalled exit.
@@ -2167,12 +2177,15 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Unissued replacement evidence may not match the outcome the guard stores.
   evidence: Unverified, high if true. Settle by reading `UnissuedReplacementProof` against the `UnissuedReplacementBlocked` reducer branch and one successful unissued commit.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.EventStore` repository (`references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Security/GovernanceScopeGuardReducer.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: The unissued authority branch may accept a refusal that is not Blocked or Stale.
   evidence: Unverified, high if true. Settle by reading the unissued return in `VerifyBlockedReplacementAsync` for refusal status and `VerifyCurrentBlockedReplacementAsync`.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.EventStore` repository (`references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Security/PublishedTrustDeletionConsumptionAuthority.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Registry restore may persist a snapshot and then return null.
   evidence: Unverified, high if true. Settle by reading `InteractionOccurrenceRegistryActor.ReadAsync` after `PersistTargetAsync` when post-write validation fails.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.EventStore` repository (`references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Security/InteractionOccurrenceRegistryActor.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Published-trust original reads may ignore the returned scope id.
   evidence: Unverified, medium if true. Settle by reading `ReadAdmittedOriginalAsync` and `ReadCurrentOriginalAsync` for a `ScopeId` comparison.
@@ -2200,6 +2213,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: An unissued proof with a nonzero issued revision may be accepted.
   evidence: Unverified, high if true. Settle by reading the unissued branch for `CommittedIssuedGuardRevision`.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.EventStore` repository (`references/Hexalith.EventStore/src/Hexalith.EventStore.Server/Security/PublishedTrustDeletionConsumptionAuthority.cs` and `GovernanceScopeGuardReducer.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Two OpenBao stores on one async flow may adopt each other's CA pin.
   evidence: Unverified, high if true. Settle by reading `ValidatePinnedCa` for an `AsyncLocal` handoff.
@@ -2488,6 +2502,7 @@ These entries retain or refine existing follow-ups; they do not claim a working 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-8-run-ci-integration-on-disposable-runners-with-guaranteed-cleanup.md`
   summary: ECH2-X20/ECH3-Y17 — Verify that the registry secrets mapped to v2 and the Parties lifecycle reader are pull-only (maybe-false; high if true, unverified).
   evidence: The workflows check only that the credentials are non-empty and that docker login succeeds. To settle it, inspect the registry.hexalith.com robot-account permissions for the mapped reader secrets, or add a read-only scope assertion.
+  triage: skipped 2026-12-14 (blocked). Requires live administrative inspection of `registry.hexalith.com` robot-account credentials/policies outside this repository.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-2-compose-the-eventstore-host-with-enrolled-extension-packages.md`
   summary: Verify output isolation for concurrent ordinary source compositions with different declared EventStore extensions (medium, unverified).
@@ -2567,6 +2582,7 @@ These entries retain or refine existing follow-ups; they do not claim a working 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-11-complete-the-parties-lifecycle-caller.md`
   summary: The owner-cancellation ordering proof may lose its polling race. After seeing the attached result, the controller re-derives the owner's running inventory with docker ps, docker inspect and /proc. Builds starts StopSessionAsync immediately after the drain. Unverified; high if confirmed.
   evidence: Parties `e35b8c1e` qualify-disposable-ci.py:1442-1452 and running_owner_inventory; Builds `bfda07ee` CompositionEngine.cs:1572-1585. To settle it, measure the interval from attached result publication to the first owner process or container change against one poll cycle in a real hosted run, or prove the order from terminal.recordedAt vs container State.FinishedAt.
+  triage: skipped 2026-12-14 (blocked). Owned by external `Hexalith.Parties` (`qualify-disposable-ci.py`) and `Hexalith.Builds` (`CompositionEngine.cs`) repositories and requires live hosted-run measurement.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-11-complete-the-parties-lifecycle-caller.md`
   summary: cancel-execution may exhaust the owner suite's 240 s bound before operator cancellation, now that an attached launch precedes readiness. Unverified; medium if confirmed.
