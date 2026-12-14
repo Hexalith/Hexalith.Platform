@@ -936,6 +936,7 @@ public static class PlatformAppModel
         if (plan is not { ResourceClaimStateDirectory: { } claims })
             return AllocateSecondaryPorts(count, plan?.Ports, allocator);
         CompositionResourceClaimStore store = new(claims);
+        CompositionResourceClaimConflictException? lastConflict = null;
         for (int attempt = 0; attempt < 64; attempt++)
         {
             CompositionRunPorts accepted = AllocateSecondaryPorts(count, plan.Ports, allocator ?? (slots => CompositionPortAllocator.Allocate(slots, includeSecondEventStore: false, excludedPorts: store.ClaimedPorts())));
@@ -944,9 +945,12 @@ public static class PlatformAppModel
                 store.Acquire(plan.RunId, accepted.ToList().Select(port => "tcp:127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture)));
                 return accepted;
             }
-            catch (CompositionResourceClaimConflictException) when (attempt < 63) { }
+            catch (CompositionResourceClaimConflictException conflict)
+            {
+                lastConflict = conflict;
+            }
         }
-        throw new InvalidOperationException("No independent secondary runner port allocation is available.");
+        throw new InvalidOperationException("No independent secondary runner port allocation is available.", lastConflict);
     }
 
     internal static CompositionRunPorts AllocateSecondaryPorts(int count, CompositionRunPorts? persisted, Func<int, CompositionRunPorts>? allocator = null)

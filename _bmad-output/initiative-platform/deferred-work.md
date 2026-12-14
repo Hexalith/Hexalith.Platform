@@ -1791,6 +1791,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Make `AllocateOwnedSecondaryPorts` exhaustion reachable or remove its dead throw.
   evidence: Story 2.4 resource-claim code (`1622516`). At `src/Hexalith.Platform.Composition/PlatformAppModel.cs:417` the `when (attempt < 63)` filter lets the 64th `CompositionResourceClaimConflictException` escape, so the "No independent secondary runner port allocation is available." throw is unreachable; no test exhausts the claim retries.
+  status: done 2026-12-14
+  resolution: Removed the `when (attempt < 63)` guard in `PlatformAppModel.AllocateOwnedSecondaryPorts` so all 64 claim-conflict attempts are caught, captured `lastConflict`, and wrapped it in `InvalidOperationException("No independent secondary runner port allocation is available.", lastConflict)` to preserve blocking-owner diagnostics; added 64-attempt exhaustion (`SecondaryAllocationExhaustionWrapsFinalClaimConflict`) and 64th-attempt recovery (`SecondaryAllocationSucceedsOnFinalRetryAttempt`) tests in `tests/Hexalith.Platform.Composition.Tests/PlatformRunIsolationTests.cs` (`5/5` secondary-port tests and `9/9` non-EventStore-manifest isolation tests passed); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Remove retention diagnostics written into the real Memories checkout by the retention composition test.
@@ -1841,6 +1843,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Resolve the final secondary-port claim conflict diagnostic and unreachable exhaustion throw.
   evidence: R5-B10, low: attempt 63 escapes the attempt < 63 catch filter in PlatformAppModel.AllocateOwnedSecondaryPorts. The following generic throw cannot execute, although the concrete blocking-owner exception remains useful. Independent Story 2.4 claim lifecycle policy.
+  status: done 2026-12-14
+  resolution: Duplicate of the `AllocateOwnedSecondaryPorts` exhaustion entry above (original L1783); fixed by catching all 64 `CompositionResourceClaimConflictException` attempts in `PlatformAppModel.AllocateOwnedSecondaryPorts` and wrapping the final conflict in `InvalidOperationException("No independent secondary runner port allocation is available.", lastConflict)`, verified by `SecondaryAllocationExhaustionWrapsFinalClaimConflict` and `SecondaryAllocationSucceedsOnFinalRetryAttempt` in `tests/Hexalith.Platform.Composition.Tests/PlatformRunIsolationTests.cs` (`5/5` secondary-port tests and `9/9` non-EventStore-manifest isolation tests passed); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Verify production ComposeRun diagnostics emit retained native console and final capture-stopped receipts.

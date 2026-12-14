@@ -271,6 +271,58 @@ public sealed partial class PlatformAppModelTests
     }
 
     [Fact]
+    public void SecondaryAllocationExhaustionWrapsFinalClaimConflict()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "platform-peer-exhaustion-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string owner = CompositionRunPlanFactory.NewRunId();
+            string firstPeer = CompositionRunPlanFactory.NewRunId();
+            string finalPeer = CompositionRunPlanFactory.NewRunId();
+            CompositionRunPorts primary = CompositionPortAllocator.AllocateOwned(1, owner, directory);
+            CompositionRunPorts firstHeld = CompositionPortAllocator.AllocateOwned(1, firstPeer, directory);
+            CompositionRunPorts finalHeld = CompositionPortAllocator.AllocateOwned(1, finalPeer, directory);
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(owner, Path.Combine(directory, "run"), directory, primary, [], [], platformDeclarationPaths: [Path.Combine(directory, "manifest.json")]) with { ResourceClaimStateDirectory = directory };
+            int attempts = 0;
+            InvalidOperationException failure = Should.Throw<InvalidOperationException>(() =>
+                PlatformAppModel.AllocateOwnedSecondaryPorts(1, plan, _ => ++attempts < 64 ? firstHeld : finalHeld));
+            attempts.ShouldBe(64);
+            failure.Message.ShouldBe("No independent secondary runner port allocation is available.");
+            CompositionResourceClaimConflictException conflict = failure.InnerException.ShouldBeOfType<CompositionResourceClaimConflictException>();
+            conflict.OwnerRunId.ShouldBe(finalPeer);
+            finalHeld.ToList()
+                .Select(port => "tcp:127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                .ShouldContain(conflict.ResourceId);
+            var claims = new CompositionResourceClaimStore(directory);
+            Should.Throw<CompositionResourceClaimConflictException>(() => claims.Acquire(owner, ["tcp:127.0.0.1:" + firstHeld.Redis])).OwnerRunId.ShouldBe(firstPeer);
+            Should.Throw<CompositionResourceClaimConflictException>(() => claims.Acquire(owner, ["tcp:127.0.0.1:" + finalHeld.Redis])).OwnerRunId.ShouldBe(finalPeer);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void SecondaryAllocationSucceedsOnFinalRetryAttempt()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "platform-peer-final-retry-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string owner = CompositionRunPlanFactory.NewRunId();
+            string peer = CompositionRunPlanFactory.NewRunId();
+            CompositionRunPorts primary = CompositionPortAllocator.AllocateOwned(1, owner, directory);
+            CompositionRunPorts held = CompositionPortAllocator.AllocateOwned(1, peer, directory);
+            var claims = new CompositionResourceClaimStore(directory);
+            CompositionRunPorts free = CompositionPortAllocator.Allocate(1, includeSecondEventStore: false, excludedPorts: claims.ClaimedPorts());
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(owner, Path.Combine(directory, "run"), directory, primary, [], [], platformDeclarationPaths: [Path.Combine(directory, "manifest.json")]) with { ResourceClaimStateDirectory = directory };
+            int attempts = 0;
+            PlatformAppModel.AllocateOwnedSecondaryPorts(1, plan, _ => ++attempts < 64 ? held : free).ShouldBe(free);
+            attempts.ShouldBe(64);
+            Should.Throw<CompositionResourceClaimConflictException>(() => claims.Acquire(owner, ["tcp:127.0.0.1:" + held.Redis])).OwnerRunId.ShouldBe(peer);
+            Should.Throw<CompositionResourceClaimConflictException>(() => claims.Acquire(peer, ["tcp:127.0.0.1:" + free.Redis])).OwnerRunId.ShouldBe(owner);
+        }
+        finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public async Task TechnicalSuiteAttributesInfrastructureToItsActualPlatformDeclarationAsync()
     {
         string workspace = Path.Combine(Path.GetTempPath(), "platform-explicit-owner-" + Guid.NewGuid().ToString("N"));
