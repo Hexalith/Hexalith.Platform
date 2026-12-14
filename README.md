@@ -741,9 +741,35 @@ From a clean clone of this repository:
 ./eng/verify-agents-host.sh
 ```
 
-Expected: Release build of the platform AppHost succeeds, and the repository
-declares itself as the Agents platform host without requiring any Agents-owned
-hosting projects.
+Default execution (`--mode Full` without `--profile`) verifies platform pins and
+host-ownership boundaries (including the absence of Agents-owned hosting
+projects), runs the `EXT-HOST-1` verifier suites (`Hexalith.Platform.Custody.Tests`,
+EventStore `GovernanceScopeGuardTests`, and persisted composed-host
+`Hexalith.Platform.Agents.Host.Tests`), and exits `1` with
+`DependencyNotAvailable: EXT-HOST-1`, recording no live effect. It does **not**
+run or expect a passing Release AppHost build, and it does not mark `EXT-HOST-1`
+Available.
+
+To run component and persisted composed-host qualification against a complete
+deployment profile (use a fresh `--artifacts-path` after input changes):
+
+```bash
+./eng/verify-agents-host.sh --mode Full --profile /path/to/agents-deployment-profile.json --artifacts-path /tmp/hexalith-agents54-host-artifacts
+```
+
+Component qualification still exits `1` with `dependencyAvailable:false` while the
+live `OQ-5.4-1` joint route remains gated.
+
+To explicitly run the local Debug scaffold build (`apphost.cs`) and ownership
+checks without marking `EXT-HOST-1` Available:
+
+```bash
+./eng/verify-agents-host.sh --mode LocalScaffold --artifacts-path /tmp/hexalith-agents54-host-artifacts
+```
+
+See [EXT-HOST-1 Agents composition](docs/ext-host-1-agents-composition.md) for
+the full verification modes, private owning-process bindings, and qualification
+boundaries.
 
 ## Local run
 

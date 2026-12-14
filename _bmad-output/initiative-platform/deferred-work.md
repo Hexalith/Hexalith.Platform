@@ -1261,6 +1261,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-host-1-full-qualification-verifier.md`
   summary: Correct the Platform README claim that the default Agents host script expects a successful Release AppHost build.
   evidence: `README.md` "Verify Agents host contract" still says `./eng/verify-agents-host.sh` succeeds as a Release build. Default Full already exited at the verifier before any build, and this story's composition doc states that refusal. The README section predates the qualification pass path.
+  status: done 2026-12-14
+  resolution: Updated `README.md` ("Verify Agents host contract (clean checkout)") to document default `--mode Full` refusal (`DependencyNotAvailable: EXT-HOST-1`, exit `1`, no live effect, no Release AppHost build), `--mode Full --profile <path>` component qualification (`dependencyAvailable:false`, exit `1`), explicit `--mode LocalScaffold --artifacts-path <dir>` Debug scaffold checks, and the link to `docs/ext-host-1-agents-composition.md`; added a regression test in `eng/ext-host-1/test_verify_full.py`.
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-5-4-ext-host-1-full-qualification-verifier.md`
   summary: Give the EXT-PROTECTION custody diagram an explicit wait for permanent deletion, cancellation, and missing CloudTrail evidence.

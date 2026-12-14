@@ -836,6 +836,22 @@ class QualificationMatrixTests(unittest.TestCase):
             self.assertEqual([omitted], blocked["coverageGaps"])
             self.assertIn("Hexalith.Platform.Agents.Host.Tests", json.loads((artifacts / "evidence" / "acl.json").read_text())["sources"])
 
+    def test_readme_documents_default_full_refusal_and_modes(self):
+        platform = Path(__file__).resolve().parents[2]
+        readme = (platform / "README.md").read_text(encoding="utf-8")
+        heading = "## Verify Agents host contract (clean checkout)"
+        start = readme.index(heading)
+        next_heading = readme.find("\n## ", start + len(heading))
+        section = readme[start:next_heading if next_heading != -1 else len(readme)]
+        self.assertNotIn("Release build of the platform AppHost succeeds", section)
+        self.assertIn("./eng/verify-agents-host.sh", section)
+        self.assertIn("DependencyNotAvailable: EXT-HOST-1", section)
+        self.assertIn("--mode Full --profile", section)
+        self.assertIn("dependencyAvailable:false", section)
+        self.assertIn("--mode LocalScaffold", section)
+        self.assertIn("docs/ext-host-1-agents-composition.md", section)
+        self.assertTrue((platform / "docs/ext-host-1-agents-composition.md").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
