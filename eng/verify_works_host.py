@@ -50,9 +50,19 @@ ROWS = {
 }
 
 
-def target_commands(commands):
-    """Attach every executed live and retained-readiness command to the row audit."""
-    names = {"retained-host-preflight", "platform-recovery", "platform-historical", "platform-ha", "platform-mtls", "platform-projection"}
+TARGET_COMMAND_NAMES = (
+    "retained-host-preflight",
+    "platform-recovery",
+    "platform-historical",
+    "platform-ha",
+    "platform-mtls",
+    "platform-projection",
+)
+
+
+def target_commands(commands, row=None):
+    """Return executed live and retained-readiness commands, optionally scoped to one proof row."""
+    names = set(TARGET_COMMAND_NAMES) if row is None else row_target_command_names(row)
     return [entry for entry in commands if entry["name"] in names]
 
 
@@ -959,6 +969,59 @@ def required_phases():
     return phases
 
 
+# Live commands that emit each persisted proof phase (plus cross-check phases).
+PHASE_COMMANDS = {
+    RESTORE_PHASE: "platform-recovery",
+    SNAPSHOT_PHASE: "platform-recovery",
+    HISTORICAL: "platform-historical",
+    HISTORICAL_RESTART: "platform-historical",
+    REFUSALS: "platform-historical",
+    REDELIVERY: "platform-recovery",
+    RESTART_CONVERGENCE: "platform-recovery",
+    FOCUSED_REBUILD: "platform-projection",
+    QUERY_REPLAY: "platform-recovery",
+    HA: "platform-ha",
+    CALLBACK: "platform-recovery",
+    DISPOSITION: "platform-recovery",
+    CALLBACK_DISPOSITION: "platform-recovery",
+    ALERT_CLEAR: "platform-recovery",
+    COVERAGE: "platform-recovery",
+    LEGACY_ROUTE: "platform-recovery",
+    QUARANTINE: "platform-recovery",
+    "periodic-writers-disabled-readiness-degraded": "platform-recovery",
+    "disabled-recovery-otlp-alert-export": "platform-recovery",
+    "cascade-expiry-restart-receipt-and-checkpoint": "platform-recovery",
+    "concurrent-sdk-reminder-reissue-after-lost-scheduler-wakeup": "platform-recovery",
+    "paged-process-candidates-pre-restart": "platform-recovery",
+    "canonical-related-child-creation-gap": "platform-recovery",
+    "paged-process-restart-and-shared-store-owner-fencing": "platform-recovery",
+    "child-resume-noop-restart-receipt-and-checkpoint": "platform-recovery",
+    "five-child-persisted-target-receipts": "platform-recovery",
+    "cascade-restart-receipt-and-checkpoint": "platform-recovery",
+}
+
+# Live commands whose qualifying proof is an explicit test lane without a persisted JSONL phase.
+ROW_EXTRA_TARGET_COMMANDS = {
+    "R10": ("platform-mtls",),
+}
+
+
+def row_target_command_names(row):
+    """Derive the live command names that supply evidence for one proof row."""
+    if row not in PROOFS:
+        raise ValueError("Unknown Works proof row: " + str(row))
+    phases = {phase for requirements in PROOFS[row].values() for phase, _ in requirements}
+    missing = sorted(phases - set(PHASE_COMMANDS))
+    if missing:
+        raise ValueError(f"Unmapped proof phases for {row}: {', '.join(missing)}")
+    names = {PHASE_COMMANDS[phase] for phase in phases}
+    names.update(ROW_EXTRA_TARGET_COMMANDS.get(row, ()))
+    invalid = sorted((names - set(TARGET_COMMAND_NAMES)) | (names & {"retained-host-preflight"}))
+    if invalid:
+        raise ValueError(f"Invalid row target commands for {row}: {', '.join(invalid)}")
+    return frozenset(names)
+
+
 def validate_persisted_prefix(path):
     """Validate every available envelope without requiring phases from later commands."""
     path = Path(path)
@@ -1343,7 +1406,7 @@ def require_unchanged_inputs(summary, works, platform, snapshot_manifest, epheme
     require_unchanged_fixture_sources(works, summary["fixtureSources"])
     retained_works_host.verify(summary["retainedHostSource"])
     if linked_fixture_snapshot(works, platform) != summary["linkedFixtureSources"]:
-        raise ValueError("Explicit linked test-only Identity or Parties fixture sources changed during execution")
+        raise ValueError("Explicit linked test-only fixture sources changed during execution")
     for name, baseline in summary["canonicalSources"].items():
         if name == "Platform" and snapshot_manifest:
             observed = works_host_snapshot.verify(snapshot_manifest, platform)
@@ -1689,8 +1752,8 @@ def run_verification(args):
             composition_literals=platform_composition_literals(platform / "src/Hexalith.Platform.Composition/WorksPreviewModel.cs"),
             control_plane_ports=control_plane_ports, retained_assembly=retained_assembly, managed_inventory=summary["managedRuntimeInventory"], proof_manifest=summary["proofRuntimeManifest"])
         summary["isolatedRuntimeEvidence"] = isolated_daprd.verify(isolated_runtime, summary["isolatedRuntime"], summary["actualStarts"])
-        for row in summary["rows"].values():
-            row["targetCommands"] = target_commands(summary["commands"])
+        for key, row in summary["rows"].items():
+            row["targetCommands"] = target_commands(summary["commands"], row=key)
         require_unchanged_inputs(summary, works, platform, snapshot_manifest, ephemeral_range, reserved_ranges)
         summary["rollback"] = bind_persisted_outcomes(artifacts / "persisted-states.jsonl", summary["rows"], summary["actualStarts"])
         summary["status"] = "passed-disposable-synthetic-parity-and-rollback"

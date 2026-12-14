@@ -67,10 +67,15 @@ class FinalInputClosureTests(unittest.TestCase):
         self.write(self.composition, "// composition")
         self.write(
             self.composition.parent / "Hexalith.Platform.Composition.csproj",
-            '<Project><ItemGroup><Compile Include="../../DaprSelfHostedMtls.cs" /></ItemGroup></Project>',
+            '<Project><ItemGroup>'
+            '<Compile Include="../../DaprSelfHostedMtls.cs" />'
+            '<EmbeddedResource Include="../../eng/ext-secrets-1/public-joint-plan.json" />'
+            '</ItemGroup></Project>',
         )
         self.linked = self.platform / "DaprSelfHostedMtls.cs"
         self.write(self.linked, "// linked input")
+        self.linked_resource = self.platform / "eng/ext-secrets-1/public-joint-plan.json"
+        self.write(self.linked_resource, '{"plan":"compiled"}')
 
         self.write(self.retained / "Program.cs", "// retained source")
         (self.retained / "references").mkdir()
@@ -330,22 +335,34 @@ class FinalInputClosureTests(unittest.TestCase):
             self.check()
 
     def test_linked_identity_parties_and_composition_inputs_are_rechecked(self):
-        for path in (self.identity, self.party, self.linked):
-            with (
-                self.subTest(path=path.name),
-                self.changed(path),
-                self.assertRaisesRegex(
-                    ValueError, "Explicit linked test-only Identity or Parties fixture sources changed"
-                ),
-            ):
-                self.check()
+        expected = r"^Explicit linked test-only fixture sources changed during execution$"
+        for path in (self.identity, self.party, self.linked, self.linked_resource):
+            with self.subTest(path=path.name), self.changed(path):
+                with self.assertRaisesRegex(ValueError, expected) as context:
+                    self.check()
+                self.assertNotIn("Identity or Parties", str(context.exception))
+        # Isolate Composition .cs drift in linkedFixtureSources from the earlier platformConsumerSources check.
+        baseline_platform_sources = self.summary["platformConsumerSources"]
+        with self.changed(self.composition):
+            self.summary["platformConsumerSources"] = gate.platform_consumer_sources(self.platform)
+            try:
+                with self.assertRaisesRegex(ValueError, expected) as context:
+                    self.check()
+                self.assertNotIn("Identity or Parties", str(context.exception))
+            finally:
+                self.summary["platformConsumerSources"] = baseline_platform_sources
 
     def test_linked_dependency_revision_is_rechecked(self):
-        self.revisions[str(self.party.parents[1])] = "b" * 40
-        with self.assertRaisesRegex(
-            ValueError, "Explicit linked test-only Identity or Parties fixture sources changed"
-        ):
-            self.check()
+        expected = r"^Explicit linked test-only fixture sources changed during execution$"
+        for root in (self.party.parents[1], self.identity.parents[2]):
+            with self.subTest(root=root.name):
+                self.revisions[str(root)] = "b" * 40
+                try:
+                    with self.assertRaisesRegex(ValueError, expected) as context:
+                        self.check()
+                    self.assertNotIn("Identity or Parties", str(context.exception))
+                finally:
+                    self.revisions.pop(str(root))
 
     def test_canonical_source_bytes_and_membership_are_rechecked_for_both_owners(self):
         for name, path in (("Works", self.canonical_works), ("Platform", self.canonical_platform)):

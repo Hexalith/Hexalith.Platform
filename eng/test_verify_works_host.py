@@ -231,6 +231,44 @@ class WorksEvidenceGateTests(unittest.TestCase):
         commands = [{'name': name, 'exitCode': 0} for name in names + ['build-only']]
         self.assertEqual(verify_works_host.target_commands(commands), commands[:-1])
 
+    def test_proof_rows_scope_target_commands_to_each_rows_actual_live_lanes(self):
+        self.assertEqual(verify_works_host.required_phases(), set(verify_works_host.PHASE_COMMANDS))
+        names = ['retained-host-preflight', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection']
+        commands = [{'name': name, 'exitCode': 0} for name in names + ['build-only']]
+        expected_by_row = {
+            'R1': ['platform-recovery', 'platform-historical'],
+            'R2': ['platform-recovery'],
+            'R3': ['platform-recovery', 'platform-historical'],
+            'R4': ['platform-recovery', 'platform-projection'],
+            'R5': ['platform-recovery', 'platform-historical'],
+            'R6': ['platform-recovery', 'platform-ha'],
+            'R7': ['platform-recovery'],
+            'R8': ['platform-recovery'],
+            'R9': ['platform-recovery'],
+            'R10': ['platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls'],
+            'R11': ['platform-recovery'],
+        }
+        self.assertEqual(set(expected_by_row), set(ROWS))
+        for row, expected_names in expected_by_row.items():
+            with self.subTest(row=row):
+                scoped = verify_works_host.target_commands(commands, row=row)
+                self.assertEqual([entry['name'] for entry in scoped], expected_names)
+                self.assertNotIn('retained-host-preflight', [entry['name'] for entry in scoped])
+                self.assertNotIn('build-only', [entry['name'] for entry in scoped])
+        self.assertEqual(
+            {name for expected_names in expected_by_row.values() for name in expected_names},
+            {'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection'},
+        )
+        with self.assertRaisesRegex(ValueError, r'^Unknown Works proof row: R99$'):
+            verify_works_host.target_commands(commands, row='R99')
+        trimmed = {phase: command for phase, command in verify_works_host.PHASE_COMMANDS.items() if phase != verify_works_host.FOCUSED_REBUILD}
+        with patch.object(verify_works_host, 'PHASE_COMMANDS', trimmed), \
+                self.assertRaisesRegex(ValueError, r'^Unmapped proof phases for R4: platform-focused-projection-rebuild$'):
+            verify_works_host.target_commands(commands, row='R4')
+        with patch.object(verify_works_host, 'ROW_EXTRA_TARGET_COMMANDS', {'R10': ('retained-host-preflight',)}), \
+                self.assertRaisesRegex(ValueError, r'^Invalid row target commands for R10: retained-host-preflight$'):
+            verify_works_host.target_commands(commands, row='R10')
+
     def test_linked_composition_source_exception_is_bound_from_the_compiled_root_and_detects_mutation(self):
         works = self.directory()
         platform = self.directory()
@@ -689,6 +727,26 @@ class WorksEvidenceGateTests(unittest.TestCase):
         self.assertEqual(ledger['status'], 'passed-disposable-synthetic-parity-and-rollback')
         self.assertEqual(ledger['rollback'], {'complete': True})
         self.assertNotIn('failure', ledger)
+        self.assertEqual(
+            [entry['name'] for entry in verify_works_host.target_commands(ledger['commands'])],
+            ['retained-host-preflight', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection'],
+        )
+        expected_by_row = {
+            'R1': ['platform-recovery', 'platform-historical'],
+            'R2': ['platform-recovery'],
+            'R3': ['platform-recovery', 'platform-historical'],
+            'R4': ['platform-recovery', 'platform-projection'],
+            'R5': ['platform-recovery', 'platform-historical'],
+            'R6': ['platform-recovery', 'platform-ha'],
+            'R7': ['platform-recovery'],
+            'R8': ['platform-recovery'],
+            'R9': ['platform-recovery'],
+            'R10': ['platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls'],
+            'R11': ['platform-recovery'],
+        }
+        for row, expected_names in expected_by_row.items():
+            with self.subTest(row=row):
+                self.assertEqual([entry['name'] for entry in ledger['rows'][row]['targetCommands']], expected_names)
 
     def test_final_input_refusal_prevents_pipeline_acceptance_and_persisted_evidence_binding(self):
         ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', finish=True,
