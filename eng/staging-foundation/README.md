@@ -6,13 +6,12 @@ Status: `BLOCKED_NOT_FOR_EXECUTION`. Story 4.14 stays in-progress and
 records the signed recovery attestation, overlapping operational certificates
 and unsigned four-object cluster RBAC proposal. Only 12 of 16 lookups support
 absence. The four ValidatingAdmissionPolicy absence claims are withdrawn.
-The pinned collector queries `validatingadmissionpolicys`. Before refreshing,
-correct and verify `validatingadmissionpolicies` in a separately reviewed
-successor. Stage 1 remains held. Any apply requires fresh evidence for all 16
-names, verified credential disposition and a separate signed decision. The
-[post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md) retains
-the recovery contract. The [successor inputs](inputs.post-428.candidate.json)
-preserve the expired target checkpoint.
+The pinned collector queries `validatingadmissionpolicys`. The
+[supplemental collision collector](staging_stage1_collision_inventory.py)
+uses the corrected resource path and verifies the 16 names with bounded
+list reads. Stage 1 remains held. Follow the [current collision and credential
+guidance](#stage-1-collision-inventory) for any successor. The [successor
+inputs](inputs.post-428.candidate.json) preserve the expired target checkpoint.
 The [October approval package](APPROVAL-PACKAGE.md) and
 [gate assessment](gates.assessed.json) are historical.
 
@@ -44,10 +43,11 @@ controller principals.
 | File | Purpose |
 |---|---|
 | `inputs.post-428.candidate.json` | December owner inputs with five accepted predecessor references and explicit remaining operational gaps. |
-| `POST-428-ADMINISTRATOR-HANDOFF.md` | Current target and qualifications checklist, exact Stage 1 scope and required Administrator decision bindings. |
+| `POST-428-ADMINISTRATOR-HANDOFF.md` | Pinned historical Administrator handoff and recovery contract. Use the current Stage 1 guidance below for collision and credential holds. |
 | `inputs.candidate.json` | Original approved storage/priority/budgets, explicit proposed temporary-storage and XFS quota defaults, decision provenance and unresolved real facts. |
 | `candidate.py` | Current additive stdlib-only `assess`, `render` and `plan`; exact source/input/manifest/target/identity binding, native admission, separated grants, per-service policies and blocked stage ownership. |
 | `candidate_probe.py` | Explicit public target/exact observer binding, per-attempt read-only observer grants, staging priority, fresh owned attempt, independent ingress/egress denial phases bracketed by both-peer positive controls, strict UID/phase consistency and unqualified finite cleanup proposal. |
+| `staging_stage1_collision_inventory.py` | Offline request scope and supplemental read-only collision inventory for the 16 Stage 1 names. |
 | `CONTINUATION-PACKAGE.md` | Selected values, precise missing facts, stage owners, provider TLS proof, operational authorization, enforcement limitations and forward recovery. |
 | `test_candidate.py` / `test_candidate_probe.py` | New positive/refusal and static-definition coverage; no live CEL, RBAC, CNI or TLS proof. |
 | `inputs.example.json` | Required-input schema, all `null`. The renderer refuses it. Provisioner, encryption attestation, custody holders, production StorageClass, deploy-identity names, quotas and DNS selectors are never defaulted. |
@@ -85,6 +85,43 @@ blocked even for complete synthetic inputs. It authenticates no local evidence.
 Native policy/binding ownership uses RBAC and the trusted shared workflow:
 Kubernetes excludes those two kinds from native policy self-matching. Read the
 continuation package for the exact qualification and recovery boundary.
+
+## Stage 1 collision inventory
+
+The scope command prints the exact requests for offline review.
+
+```sh
+python3 -B eng/staging-foundation/staging_stage1_collision_inventory.py scope
+```
+
+The collector uses `GET` on each Kubernetes collection with an exact
+`metadata.name` field selector and `limit=1`. All four policies use
+`/apis/admissionregistration.k8s.io/v1/validatingadmissionpolicies`. A successful
+response must have the expected list type, a resource version, zero items and
+no continuation. A missing route, access denial, incomplete list or any item
+stops collection without a receipt. The collector brackets the inventory with
+the native target and Administrator identity checks. The receipt expires
+15 minutes after collection starts.
+
+The pinned [post-4.28 Administrator handoff](POST-428-ADMINISTRATOR-HANDOFF.md)
+retains the recovery contract. Its `staging_stage1_prep.py observe-target`
+refresh and `execute-stage1` executor are superseded for collision checking.
+
+The live `observe` operation requires separate authorization. It produces
+supplemental collision evidence only. A complete successor must bind that
+evidence into a fresh full target receipt and enforce the corrected check again
+before submission. Every r4 operational certificate has expired. The earliest
+expiry was December 13 at `23:29:14Z`. Stage 1 requires fresh authorized
+operational issuance and readback. The successor must verify earlier certificates
+have expired or been effectively fenced, bind the current operational certificates
+to each stage, and revalidate the signed recovery evidence through the whole decision
+window. The r4 observation expired on December 13 at `19:44:30Z`. The retained
+recovery attestation expires on December 14 at `17:45:39Z`. A separate signed
+decision still covers the four cluster RBAC objects alone, with an independent
+observer readback. Story 4.14 stays `in-progress`, with namespace creation and
+application deployment authority withheld.
+
+## Candidate probe
 
 The additive probe entry point is `candidate_probe.py
 proposal|evaluate|cleanup-proposal --request <JSON>`. Every request requires the

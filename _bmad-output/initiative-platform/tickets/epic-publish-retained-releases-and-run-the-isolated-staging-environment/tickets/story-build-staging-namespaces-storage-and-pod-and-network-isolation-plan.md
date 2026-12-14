@@ -317,6 +317,41 @@ exit 2 for the expired target and created no manifest directory.
 The separate Timesheets regression suite passed 52 tests and skipped 24
 chart tests because the qualified Helm binary was unavailable.
 
+## December 14 offline collision collector correction
+
+The [supplemental collision collector](../../../../../eng/staging-foundation/staging_stage1_collision_inventory.py)
+includes the four policies at `validatingadmissionpolicies` and all twelve
+other names from the r4 inventory. For each name it requires a successful,
+complete, correctly typed and empty list from the exact `metadata.name`
+selector. An API error, including `NotFound` for an unavailable route,
+produces no receipt. The collector brackets the inventory with native
+target and identity checks. The receipt expires 15 minutes after collection
+starts. Its offline `scope` command prints the expected reads without opening
+a native client.
+
+Stage 1 remains **HELD**. The supplemental receipt has a distinct schema
+and grants no authority. A separately reviewed successor must bind fresh
+collision and full target evidence, repeat the corrected check before
+submission, verify the disposition of earlier credentials, bind the current
+operational certificates and require a current signed recovery attestation
+for the entire decision window. The r4 observation expired on December 13 at
+`19:44:30Z`. Every r4 operational certificate has expired, with the earliest
+expiry on December 13 at `23:29:14Z`. Stage 1 requires fresh authorized
+operational issuance and readback. The retained recovery attestation expires
+on December 14 at `17:45:39Z`. The separate signed Stage 1 decision still covers only the four
+cluster RBAC objects, with an independent observer readback. Story 4.14 stays
+`in-progress`, with namespace creation and application authority withheld.
+
+Offline verification passed 153 foundation and 48 staging-secrets tests.
+The preserved checkpoint still refused assessment, rendering and planning
+with exit 2 and created no manifest directory. The Timesheets suite passed
+52 tests and skipped 24 Helm-dependent tests. The retained r4 source and
+evidence bytes were preserved. No Kubernetes API contact, signing or
+execution occurred.
+
+- [x] Add the corrected supplemental collision collector and verify its offline refusal and expiry paths.
+- [ ] Integrate the corrected checks into a full successor Stage 1 packet and obtain fresh authorized target, issuance and recovery evidence before the separate Administrator decision and independent readback.
+
 ## Code Map
 
 All implementation paths below are under `eng/staging-foundation/`.
@@ -463,6 +498,15 @@ for a successor. Do not execute this packet.
 | Retention threshold | high | defer | The revised rehearsal requests 30 days plus five minutes but accepts a readback of 29 days and 12 hours. The signed decision specifies 30 days. |
 | Audit correlation | medium | defer | The rehearsal accepts a successful HTTP response even with an empty or unrelated event list. A future receipt needs events attributable to that exercise. |
 | Probe chronology | medium | defer | The accepted fixture measures phases 50 to 30 seconds before evaluation but observes the target only five seconds before evaluation. The evaluator bounds the phases by creation and cleanup alone. |
+
+December 14 quick review of the supplemental collision collector.
+
+| Finding | Verdict | Route | Evidence |
+|---|---|---|---|
+| Superseded refresh guidance | medium | patch | The signed handoff still references the legacy collector. The current guide marks its refresh and pre-submission check as superseded and preserves the signed source. |
+| Collision evidence expiry | medium | patch | The prior deadline could admit checks older than 15 minutes. Expiry now starts at collection, with a timed regression test. |
+| Expired operational certificates | medium | patch | The r4 batch expired on December 13. The successor handoff now requires fresh authorized issuance and readback. |
+| Read-only authorization input | false | rejected | The current procedure requires Administrator approval to run a read-only observation. The collector authenticates as the pinned Administrator and its evidence grants no execution authority. The separate signed execution decision applies to the four RBAC creates. |
 
 
 ## Verification
