@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -351,8 +352,178 @@ class ReferenceSuiteTests(unittest.TestCase):
         invocation = self.invocation(descriptor['checks'][1])
         invocation['startedAt'] = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=20)).isoformat()
         invocation['deadlineAt'] = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=10)).isoformat()
-        self.assertEqual(runner.execute(invocation, descriptor, TOKEN)['outcome'], 'timed-out')
+        result = runner.execute(invocation, descriptor, TOKEN)
+        self.assertEqual(result['outcome'], 'timed-out')
+        self.assertFalse(result['complete'])
+        self.assertEqual(result['diagnostics'], ['deadline-expired'])
         self.assertEqual(Endpoint.calls, [])
+
+    def test_future_started_at_does_not_enlarge_local_deadline_or_sigalrm(self):
+        descriptor = self.descriptor('memories')
+        check = descriptor['checks'][1]
+        now = dt.datetime.now(dt.timezone.utc)
+        future_start = now + dt.timedelta(seconds=10_000)
+        invocation = self.invocation(check)
+        invocation['startedAt'] = future_start.isoformat()
+        invocation['deadlineAt'] = (future_start + dt.timedelta(seconds=10)).isoformat()
+
+        armed_timers = []
+        observed = {}
+        real_setitimer = signal.setitimer
+
+        def spy_setitimer(which, seconds, interval=0.0):
+            if which == signal.ITIMER_REAL and seconds > 0:
+                armed_timers.append(seconds)
+            return real_setitimer(which, seconds, interval)
+
+        def capture_check(context, check_id):
+            observed['remaining'] = context.remaining()
+            observed['deadline'] = context.deadline
+            observed['executor_deadline'] = context.executor_deadline
+
+        with mock.patch('runner.signal.setitimer', side_effect=spy_setitimer), \
+                mock.patch('memories.check', side_effect=capture_check):
+            result = runner.execute(invocation, descriptor, TOKEN)
+        self.assertEqual(result['outcome'], 'passed')
+        self.assertEqual(len(armed_timers), 1)
+        self.assertGreater(armed_timers[0], 0)
+        self.assertLessEqual(armed_timers[0], 10.0)
+        self.assertGreater(observed['remaining'], 0)
+        self.assertLessEqual(observed['remaining'], 10.0)
+        self.assertEqual(observed['executor_deadline'], runner.timestamp(invocation['deadlineAt']))
+        self.assertLess(observed['deadline'], observed['executor_deadline'])
+
+        # HTTP check with future startedAt and short duration times out promptly instead of waiting 10,000s.
+        short_invocation = self.invocation(check)
+        short_start = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=10_000)
+        short_invocation['startedAt'] = short_start.isoformat()
+        short_invocation['deadlineAt'] = (short_start + dt.timedelta(seconds=0.15)).isoformat()
+        Endpoint.mode = 'timeout'
+        begin = time.monotonic()
+        result = runner.execute(short_invocation, descriptor, TOKEN)
+        elapsed = time.monotonic() - begin
+        self.assertEqual(result['outcome'], 'timed-out')
+        self.assertFalse(result['complete'])
+        self.assertEqual(result['diagnostics'], ['deadline-expired'])
+        self.assertLess(elapsed, 1.0)
+
+        # SIGALRM itself fires promptly for a blocking check under a future startedAt.
+        sigalrm_invocation = self.invocation(check)
+        sigalrm_start = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=10_000)
+        sigalrm_invocation['startedAt'] = sigalrm_start.isoformat()
+        sigalrm_invocation['deadlineAt'] = (sigalrm_start + dt.timedelta(seconds=0.15)).isoformat()
+        begin = time.monotonic()
+        with mock.patch('memories.check', side_effect=lambda *_: time.sleep(5)):
+            result = runner.execute(sigalrm_invocation, descriptor, TOKEN)
+        elapsed = time.monotonic() - begin
+        self.assertEqual(result['outcome'], 'timed-out')
+        self.assertFalse(result['complete'])
+        self.assertEqual(result['diagnostics'], ['deadline-expired'])
+        self.assertLess(elapsed, 1.0)
+
+    def test_past_started_at_retains_tighter_independent_executor_deadline(self):
+        descriptor = self.descriptor('memories')
+        check = descriptor['checks'][1]
+        now = dt.datetime.now(dt.timezone.utc)
+        invocation = self.invocation(check)
+        invocation['startedAt'] = (now - dt.timedelta(seconds=20)).isoformat()
+        invocation['deadlineAt'] = (now + dt.timedelta(seconds=5)).isoformat()
+
+        armed_timers = []
+        observed = {}
+        real_setitimer = signal.setitimer
+
+        def spy_setitimer(which, seconds, interval=0.0):
+            if which == signal.ITIMER_REAL and seconds > 0:
+                armed_timers.append(seconds)
+            return real_setitimer(which, seconds, interval)
+
+        def capture_check(context, check_id):
+            observed['remaining'] = context.remaining()
+            observed['deadline'] = context.deadline
+            observed['executor_deadline'] = context.executor_deadline
+
+        with mock.patch('runner.signal.setitimer', side_effect=spy_setitimer), \
+                mock.patch('memories.check', side_effect=capture_check):
+            result = runner.execute(invocation, descriptor, TOKEN)
+        self.assertEqual(result['outcome'], 'passed')
+        self.assertEqual(len(armed_timers), 1)
+        self.assertGreater(armed_timers[0], 0)
+        self.assertLessEqual(armed_timers[0], 5.5)
+        self.assertGreater(observed['remaining'], 0)
+        self.assertLessEqual(observed['remaining'], 5.5)
+        self.assertEqual(observed['deadline'], observed['executor_deadline'])
+
+    def test_direct_context_instantiation_bounds_local_deadline(self):
+        descriptor = self.descriptor('memories')
+        check = descriptor['checks'][1]
+
+        now = dt.datetime.now(dt.timezone.utc)
+        future = self.invocation(check)
+        future_start = now + dt.timedelta(seconds=10_000)
+        future['startedAt'] = future_start.isoformat()
+        future['deadlineAt'] = (future_start + dt.timedelta(seconds=10)).isoformat()
+        context = runner.Context(future, TOKEN)
+        self.assertGreater(context.remaining(), 0)
+        self.assertLessEqual(context.remaining(), 10.0)
+        self.assertEqual(context.executor_deadline, runner.timestamp(future['deadlineAt']))
+        self.assertLess(context.deadline, context.executor_deadline)
+
+        capped = runner.Context(future, TOKEN, max_budget=4)
+        self.assertGreater(capped.remaining(), 0)
+        self.assertLessEqual(capped.remaining(), 4.0)
+
+        tighter = self.invocation(check)
+        tighter['startedAt'] = (now - dt.timedelta(seconds=20)).isoformat()
+        tighter['deadlineAt'] = (now + dt.timedelta(seconds=5)).isoformat()
+        tighter_context = runner.Context(tighter, TOKEN)
+        self.assertGreater(tighter_context.remaining(), 0)
+        self.assertLessEqual(tighter_context.remaining(), 5.5)
+        self.assertEqual(tighter_context.deadline, tighter_context.executor_deadline)
+
+        expired = self.invocation(check)
+        expired['startedAt'] = (now - dt.timedelta(seconds=20)).isoformat()
+        expired['deadlineAt'] = (now - dt.timedelta(seconds=10)).isoformat()
+        expired_context = runner.Context(expired, TOKEN)
+        with self.assertRaises(TimeoutError):
+            expired_context.remaining()
+
+        for delta in (0, -5, 3601):
+            bad = self.invocation(check)
+            bad['startedAt'] = now.isoformat()
+            bad['deadlineAt'] = (now + dt.timedelta(seconds=delta)).isoformat()
+            with self.subTest(delta=delta), self.assertRaises(ValueError):
+                runner.Context(bad, TOKEN)
+
+        for bad_budget in (0, -1, 3601, True, '10'):
+            with self.subTest(max_budget=bad_budget), self.assertRaises(ValueError):
+                runner.Context(future, TOKEN, max_budget=bad_budget)
+            bad_descriptor = copy.deepcopy(descriptor)
+            bad_descriptor['checks'][1]['timeoutSeconds'] = bad_budget
+            with self.subTest(descriptor_timeout=bad_budget):
+                result = runner.execute(self.invocation(check), bad_descriptor, TOKEN)
+                self.assertEqual(result['diagnostics'], ['unsafe-context'])
+                self.assertEqual(Endpoint.calls, [])
+
+    def test_wall_clock_step_cannot_extend_local_budget_but_still_honors_deadline(self):
+        descriptor = self.descriptor('memories')
+        check = descriptor['checks'][1]
+        now = dt.datetime.now(dt.timezone.utc)
+
+        # Backward wall-clock step cannot extend monotonic local budget.
+        short = self.invocation(check, 0.15)
+        context = runner.Context(short, TOKEN)
+        time.sleep(0.2)
+        with mock.patch('runner.utc_now', return_value=now - dt.timedelta(seconds=1000)):
+            with self.assertRaises(TimeoutError):
+                context.remaining()
+
+        # Forward wall-clock step past executor deadline still triggers TimeoutError immediately.
+        normal = self.invocation(check, 10)
+        normal_context = runner.Context(normal, TOKEN)
+        with mock.patch('runner.utc_now', return_value=now + dt.timedelta(seconds=1000)):
+            with self.assertRaises(TimeoutError):
+                normal_context.remaining()
 
     def test_skip_and_runner_failure_preserve_nonpassing_outcomes(self):
         descriptor = self.descriptor('memories')

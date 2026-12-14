@@ -29,6 +29,7 @@ INVOCATION_FIELDS = {'schema', *IDENTITY, 'verificationEndpoint', 'syntheticTena
 ID = re.compile(r'[a-z][a-z0-9.-]{0,127}\Z')
 DIGEST = re.compile(r'sha256:[0-9a-f]{64}\Z')
 TIMESTAMP = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,7})?(?:Z|[+-][0-9]{2}:[0-9]{2})\Z')
+MAX_DURATION_SECONDS = 3600
 
 
 class Skipped(Exception):
@@ -44,8 +45,12 @@ def timestamp(value):
     return parsed
 
 
-def instant():
-    return dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z')
+def utc_now():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def instant(value=None):
+    return (utc_now() if value is None else value).isoformat().replace('+00:00', 'Z')
 
 
 def load_json(path):
@@ -89,7 +94,7 @@ def validate_invocation(invocation):
     if endpoint.scheme != 'https' and not (invocation['executionMode'] == 'controlled' and endpoint.scheme == 'http' and loopback):
         raise ValueError('https required')
     duration = (timestamp(invocation['deadlineAt']) - timestamp(invocation['startedAt'])).total_seconds()
-    if not 0 < duration <= 3600:
+    if not 0 < duration <= MAX_DURATION_SECONDS:
         raise ValueError('finite deadline required')
 
 
@@ -100,14 +105,32 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class Context:
     """Only the endpoint and in-memory synthetic token supply network authority."""
-    def __init__(self, invocation, token):
+    def __init__(self, invocation, token, max_budget=MAX_DURATION_SECONDS, invoked_at=None, invoked_monotonic=None):
         self.invocation = invocation
         self.token = token
-        self.deadline = timestamp(invocation['deadlineAt'])
+        started_at = timestamp(invocation['startedAt'])
+        executor_deadline = timestamp(invocation['deadlineAt'])
+        duration = (executor_deadline - started_at).total_seconds()
+        if not 0 < duration <= MAX_DURATION_SECONDS:
+            raise ValueError('finite deadline required')
+        if isinstance(max_budget, bool) or not isinstance(max_budget, (int, float)) or not 0 < max_budget <= MAX_DURATION_SECONDS:
+            raise ValueError('finite deadline required')
+        if invoked_at is None:
+            invoked_at = utc_now()
+            invoked_monotonic = time.monotonic()
+        elif invoked_monotonic is None:
+            invoked_monotonic = time.monotonic() - (utc_now() - invoked_at).total_seconds()
+        local_budget = min(duration, max_budget)
+        local_deadline = invoked_at + dt.timedelta(seconds=local_budget)
+        self.executor_deadline = executor_deadline
+        self.deadline = min(executor_deadline, local_deadline)
+        self._monotonic_deadline = invoked_monotonic + (self.deadline - invoked_at).total_seconds()
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
     def remaining(self):
-        remaining = (self.deadline - dt.datetime.now(dt.timezone.utc)).total_seconds()
+        wall_remaining = (self.deadline - utc_now()).total_seconds()
+        monotonic_remaining = self._monotonic_deadline - time.monotonic()
+        remaining = min(wall_remaining, monotonic_remaining)
         if remaining <= 0:
             raise TimeoutError()
         return remaining
@@ -174,7 +197,9 @@ def execute(invocation, descriptor, token):
     """Returns a self-report, which only executor-side trusted validation may admit as evidence."""
     validate_invocation(invocation)
     matches = [check for check in descriptor['checks'] if check['id'] == invocation['checkId']]
-    started = instant()
+    invoked_at = utc_now()
+    invoked_monotonic = time.monotonic()
+    started = instant(invoked_at)
     result = {'schema': 'hexalith.check-result.v1', **{key: invocation[key] for key in IDENTITY},
               'outcome': 'incomplete', 'complete': False, 'startedAt': started,
               'completedAt': started, 'diagnostics': ['runner-failure']}
@@ -183,8 +208,12 @@ def execute(invocation, descriptor, token):
             result['diagnostics'] = ['unsupported-check']
             return result
         check = matches[0]
+        timeout_seconds = check['timeoutSeconds']
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not 0 < timeout_seconds <= MAX_DURATION_SECONDS:
+            result['diagnostics'] = ['unsafe-context']
+            return result
         duration = (timestamp(invocation['deadlineAt']) - timestamp(invocation['startedAt'])).total_seconds()
-        if invocation['environment'] not in check['environments'] or invocation['syntheticTenantMode'] != check['tenancy'] or duration > check['timeoutSeconds']:
+        if invocation['environment'] not in check['environments'] or invocation['syntheticTenantMode'] != check['tenancy'] or duration > timeout_seconds:
             result['diagnostics'] = ['unsafe-context']
             return result
         if check['effect'] == 'synthetic-write' and invocation['syntheticTenantMode'] != 'run-scoped-synthetic':
@@ -196,7 +225,7 @@ def execute(invocation, descriptor, token):
         if not token or '\r' in token or '\n' in token:
             result['diagnostics'] = ['invalid-invocation']
             return result
-        context = Context(invocation, token)
+        context = Context(invocation, token, max_budget=timeout_seconds, invoked_at=invoked_at, invoked_monotonic=invoked_monotonic)
         context.remaining()
         module = descriptor['module']
         if module not in ('parties', 'eventstore', 'tenants', 'memories', 'mcpcli'):
@@ -204,8 +233,8 @@ def execute(invocation, descriptor, token):
         implementation = importlib.import_module(module)
         # The executor kills the sandbox at its own deadline; this is a local fail-fast aid.
         previous = signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError()))
-        signal.setitimer(signal.ITIMER_REAL, context.remaining())
         try:
+            signal.setitimer(signal.ITIMER_REAL, context.remaining())
             implementation.check(context, check['id'])
             context.remaining()
         finally:

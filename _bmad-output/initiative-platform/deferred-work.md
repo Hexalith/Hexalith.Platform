@@ -1666,6 +1666,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Bound the reference check payload's local deadline against actual invocation time.
   evidence: R4-B5; validate_invocation bounds deadlineAt minus startedAt but Context.remaining and SIGALRM use deadlineAt against current time, so a future startedAt enlarges the payload-local budget; retain the independent executor deadline.
+  status: done 2026-12-14
+  resolution: Bounded `Context` local deadline and `SIGALRM` budget in `checks/reference/runner.py` to `min(executor_deadline, invoked_at + min(duration, max_budget))` with monotonic tracking while retaining the independent executor `deadlineAt`, with 27 passing tests in `checks/reference/test_reference_suites.py`; see `_bmad-output/initiative-platform/plan-dw-1657-bound-reference-runner-local-deadline.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Require exactly one enrolled KEK for each tenant in the hosted Custody component profile.
