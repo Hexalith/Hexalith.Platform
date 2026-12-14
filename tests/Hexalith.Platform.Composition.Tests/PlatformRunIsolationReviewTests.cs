@@ -111,6 +111,72 @@ public sealed partial class PlatformAppModelTests
     }
 
     [Theory]
+    [InlineData("git-directory")]
+    [InlineData("git-file")]
+    [InlineData("solution-file")]
+    [InlineData("outer-apphost-markers")]
+    public void WorksPreviewRefusesCertificateParentsInsideOuterCheckoutWhenNestedAppHostHasMarkers(string outerMarker)
+    {
+        using WorksIsolationFixture fixture = new(Root, outerMarker, includeNestedAppHostMarkers: true);
+        WorksPreviewModel.LocatePlatformRoot(fixture.AppHostDirectory).ShouldBe(fixture.PlatformRoot);
+        var builder = fixture.Builder();
+        string target = Path.Combine(fixture.PlatformRoot, "uncreated-credentials");
+        builder.Configuration["Dapr:Mtls:CertificateDirectory"] = target;
+        string tempRoot = Path.Combine(Path.GetTempPath(), "hexalith-works-preview");
+        string[] before = Directory.Exists(tempRoot) ? Directory.GetDirectories(tempRoot) : [];
+        int hostedServices = builder.Services.Count(service => service.ServiceType == typeof(IHostedService));
+        InvalidOperationException failure = Should.Throw<InvalidOperationException>(() => WorksPreviewModel.Compose(builder));
+        failure.Message.ShouldContain("must resolve outside the repository");
+        failure.Message.ShouldContain(target);
+        failure.Message.ShouldContain(fixture.PlatformRoot);
+        builder.Resources.ShouldBeEmpty();
+        builder.Services.Count(service => service.ServiceType == typeof(IHostedService)).ShouldBe(hostedServices);
+        (Directory.Exists(tempRoot) ? Directory.GetDirectories(tempRoot) : []).Order(StringComparer.Ordinal).ShouldBe(before.Order(StringComparer.Ordinal));
+        Directory.Exists(target).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void WorksPreviewLocatePlatformRootResolvesCheckoutRootIndependentlyOfNestedMarkers()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "works-locate-root-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string solutionCheckout = Path.Combine(root, "solution-checkout");
+            string nestedWithGit = Path.Combine(solutionCheckout, "nested-apphost");
+            Directory.CreateDirectory(nestedWithGit);
+            File.WriteAllText(Path.Combine(solutionCheckout, "Hexalith.Platform.slnx"), "<Solution />");
+            File.WriteAllText(Path.Combine(nestedWithGit, "apphost.cs"), "// nested");
+            File.WriteAllText(Path.Combine(nestedWithGit, "aspire.config.json"), "{}");
+            Directory.CreateDirectory(Path.Combine(nestedWithGit, ".git"));
+            WorksPreviewModel.LocatePlatformRoot(nestedWithGit + Path.DirectorySeparatorChar).ShouldBe(solutionCheckout);
+
+            string multiLevelOuter = Path.Combine(root, "multi-level-outer");
+            string middle = Path.Combine(multiLevelOuter, "level1");
+            string inner = Path.Combine(middle, "nested-apphost");
+            Directory.CreateDirectory(inner);
+            foreach (string level in new[] { multiLevelOuter, middle, inner })
+            {
+                File.WriteAllText(Path.Combine(level, "apphost.cs"), "// fixture");
+                File.WriteAllText(Path.Combine(level, "aspire.config.json"), "{}");
+            }
+
+            WorksPreviewModel.LocatePlatformRoot(inner).ShouldBe(multiLevelOuter);
+
+            string bare = Path.Combine(root, "bare-apphost");
+            Directory.CreateDirectory(bare);
+            WorksPreviewModel.LocatePlatformRoot(bare + Path.DirectorySeparatorChar).ShouldBe(bare);
+
+            string expectedRealRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Root));
+            WorksPreviewModel.LocatePlatformRoot(Root).ShouldBe(expectedRealRoot);
+            WorksPreviewModel.LocatePlatformRoot(Path.Combine(Root, "src", "Hexalith.Platform.Composition")).ShouldBe(expectedRealRoot);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CertificateParentContainmentUsesThePlatformPathCaseRules(bool caseVariant)
@@ -134,13 +200,35 @@ public sealed partial class PlatformAppModelTests
         internal string PlatformRoot => Path.Combine(Root, "platform");
         internal string WorksRoot => Path.Combine(Root, "works");
         internal string EventStoreRoot => Path.Combine(Root, "eventstore");
-        private string AppHostDirectory => Path.Combine(PlatformRoot, "nested-apphost");
+        internal string AppHostDirectory => Path.Combine(PlatformRoot, "nested-apphost");
 
-        internal WorksIsolationFixture(string sourceRoot)
+        internal WorksIsolationFixture(string sourceRoot, string outerMarker = "outer-apphost-markers", bool includeNestedAppHostMarkers = false)
         {
             Directory.CreateDirectory(AppHostDirectory);
-            File.WriteAllText(Path.Combine(PlatformRoot, "apphost.cs"), "// fixture");
-            File.WriteAllText(Path.Combine(PlatformRoot, "aspire.config.json"), "{}");
+            switch (outerMarker)
+            {
+                case "git-directory":
+                    Directory.CreateDirectory(Path.Combine(PlatformRoot, ".git"));
+                    break;
+                case "git-file":
+                    File.WriteAllText(Path.Combine(PlatformRoot, ".git"), "gitdir: ../.git/worktrees/platform");
+                    break;
+                case "solution-file":
+                    File.WriteAllText(Path.Combine(PlatformRoot, "Hexalith.Platform.slnx"), "<Solution />");
+                    break;
+                case "outer-apphost-markers":
+                    File.WriteAllText(Path.Combine(PlatformRoot, "apphost.cs"), "// fixture");
+                    File.WriteAllText(Path.Combine(PlatformRoot, "aspire.config.json"), "{}");
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(outerMarker), outerMarker, "Unsupported outer marker mode.");
+            }
+
+            if (includeNestedAppHostMarkers)
+            {
+                File.WriteAllText(Path.Combine(AppHostDirectory, "apphost.cs"), "// nested fixture");
+                File.WriteAllText(Path.Combine(AppHostDirectory, "aspire.config.json"), "{}");
+            }
             foreach (string project in new[]
             {
                 Path.Combine(WorksRoot, "src/Hexalith.Works/Hexalith.Works.csproj"),

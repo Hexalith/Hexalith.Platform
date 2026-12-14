@@ -1768,6 +1768,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-recovery-execution-boundary.md`
   summary: Resolve the actual Platform checkout root when a nested Works AppHost also has normal AppHost markers.
   evidence: Pre-existing concurrent composition change, outside Story 4.27 driver implementation. WorksPreviewModel.LocatePlatformRoot chooses the nearest apphost.cs/aspire.config.json ancestor; nested markers can exclude only the nested host and permit certificate storage elsewhere inside the real checkout. Resolve checkout identity independently and cover the nested-marker case.
+  status: done 2026-12-14
+  resolution: Promoted `WorksPreviewModel.LocatePlatformRoot` to an `internal static` helper that walks the normalized ancestor chain to resolve the Platform checkout root independently of nested AppHost markers (`Hexalith.Platform.slnx` first, then `.git` directory/file, falling back to the outermost `apphost.cs` + `aspire.config.json` ancestor and finally the normalized `appHostDirectory`); added nested-marker refusal tests (`git-directory`, `git-file`, `solution-file`, `outer-apphost-markers`) and direct `LocatePlatformRoot` precedence/normalization tests in `tests/Hexalith.Platform.Composition.Tests/PlatformRunIsolationReviewTests.cs` (`10/10` passed, plus `Hexalith.Platform.Works.Tests` `193/193`, `PlatformAmbientDaprPreflightTests` `45/45`, and `eng/test_verify_works_host.py` `103/103`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue.md`.
 
 ## Deferred from: code review of spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md (2026-10-23, round 3)
 

@@ -388,18 +388,6 @@ public static class WorksPreviewModel
             throw;
         }
 
-        static string LocatePlatformRoot(string appHostDirectory)
-        {
-            for (DirectoryInfo? directory = new(appHostDirectory); directory is not null; directory = directory.Parent)
-            {
-                if (File.Exists(Path.Combine(directory.FullName, "apphost.cs"))
-                    && File.Exists(Path.Combine(directory.FullName, "aspire.config.json")))
-                    return directory.FullName;
-            }
-
-            return Path.GetFullPath(appHostDirectory);
-        }
-
         static IDaprSidecarResource? SidecarOf(ProjectResource project)
         {
             DaprSidecarAnnotation[] annotations = [.. project.Annotations.OfType<DaprSidecarAnnotation>()];
@@ -412,4 +400,45 @@ public static class WorksPreviewModel
             };
         }
     }
+
+    /// <summary>Resolves the outer Platform checkout root independently of nested AppHost markers.</summary>
+    internal static string LocatePlatformRoot(string appHostDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appHostDirectory);
+        string fullDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appHostDirectory));
+        string? solutionRoot = null;
+        string? gitRoot = null;
+        string? outermostAppHost = null;
+
+        for (DirectoryInfo? directory = new(fullDirectory); directory is not null; directory = directory.Parent)
+        {
+            string candidate = directory.FullName;
+            if (solutionRoot is null && File.Exists(Path.Combine(candidate, "Hexalith.Platform.slnx")))
+            {
+                solutionRoot = candidate;
+            }
+
+            if (gitRoot is null && HasGitMarker(candidate))
+            {
+                gitRoot = candidate;
+            }
+
+            if (HasAppHostMarkers(candidate))
+            {
+                outermostAppHost = candidate;
+            }
+        }
+
+        return solutionRoot ?? gitRoot ?? outermostAppHost ?? fullDirectory;
+    }
+
+    private static bool HasGitMarker(string directory)
+    {
+        string gitPath = Path.Combine(directory, ".git");
+        return Directory.Exists(gitPath) || File.Exists(gitPath);
+    }
+
+    private static bool HasAppHostMarkers(string directory)
+        => File.Exists(Path.Combine(directory, "apphost.cs"))
+            && File.Exists(Path.Combine(directory, "aspire.config.json"));
 }
