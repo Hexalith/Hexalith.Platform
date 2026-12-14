@@ -42,8 +42,10 @@ public sealed class PlatformAmbientDaprPreflightTests
         PlatformAmbientDaprPreflight.ResolveSelectedDaprHome("/pinned/run-plan").ShouldBe("/pinned/run-plan");
     }
 
-    [Fact]
-    public void ValidateIfAmbientSkipsProbesWhenSelectedDaprHomeIsPinned()
+    [Theory]
+    [InlineData("/pinned/dapr-home")]
+    [InlineData(null)]
+    public void ValidateIfAmbientSkipsProbesWhenRunnerOwned(string? selectedDaprHome)
     {
         int probes = 0;
         int existsCalls = 0;
@@ -51,7 +53,7 @@ public sealed class PlatformAmbientDaprPreflightTests
         PlatformAmbientDaprPreflight.ValidateIfAmbient(
             validateAmbientDaprTools: true,
             isRunMode: true,
-            selectedDaprHome: "/pinned/dapr-home",
+            selectedDaprHome: selectedDaprHome,
             ambientDaprHome: "/ambient/home",
             probeRunner: (_, _, _) =>
             {
@@ -62,10 +64,178 @@ public sealed class PlatformAmbientDaprPreflightTests
             {
                 existsCalls++;
                 return false;
-            });
+            },
+            isRunnerOwned: true);
 
         probes.ShouldBe(0);
         existsCalls.ShouldBe(0);
+    }
+
+    [Fact]
+    public void ValidateIfAmbientAttestsSelectedNativeRuntimeWhenDirectRunHasSelectedDaprHome()
+    {
+        string selectedHome = Path.Combine(Path.GetTempPath(), "selected-dapr-match-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(selectedHome, ".dapr", "bin", DaprdFileName);
+        List<(ProcessStartInfo Start, TimeSpan Timeout)> calls = [];
+        List<string> checkedFiles = [];
+
+        PlatformAmbientDaprPreflight.ValidateIfAmbient(
+            validateAmbientDaprTools: true,
+            isRunMode: true,
+            selectedDaprHome: selectedHome,
+            ambientDaprHome: "/ambient/home",
+            probeRunner: (start, timeout, _) =>
+            {
+                calls.Add((start, timeout));
+                return Task.FromResult(new CompositionProcessResult(true, 0, ExpectedRuntime + "\n", false));
+            },
+            fileExists: path =>
+            {
+                checkedFiles.Add(path);
+                return string.Equals(path, expectedDaprd, StringComparison.Ordinal);
+            },
+            isRunnerOwned: false);
+
+        checkedFiles.ShouldBe([expectedDaprd]);
+        calls.Count.ShouldBe(1);
+        calls[0].Start.FileName.ShouldBe(expectedDaprd);
+        calls[0].Start.ArgumentList.ShouldBe(["--version"]);
+        calls[0].Timeout.ShouldBe(TimeSpan.FromSeconds(20));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("mismatch")]
+    [InlineData("empty")]
+    [InlineData("unparseable")]
+    [InlineData("not-started")]
+    [InlineData("non-zero")]
+    [InlineData("timed-out")]
+    public void ValidateIfAmbientRefusesSelectedNativeRuntimeFailures(string mode)
+    {
+        string selectedHome = Path.Combine(Path.GetTempPath(), "selected-daprd-failure-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(selectedHome, ".dapr", "bin", DaprdFileName);
+        string wrongRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+        int daprdCalls = 0;
+
+        InvalidDataException failure = Should.Throw<InvalidDataException>(() =>
+            PlatformAmbientDaprPreflight.ValidateIfAmbient(
+                validateAmbientDaprTools: true,
+                isRunMode: true,
+                selectedDaprHome: selectedHome,
+                ambientDaprHome: "/ambient/home",
+                probeRunner: (start, _, _) =>
+                {
+                    start.FileName.ShouldBe(expectedDaprd);
+                    daprdCalls++;
+                    return Task.FromResult(mode switch
+                    {
+                        "mismatch" => new CompositionProcessResult(true, 0, wrongRuntime + "\n", false),
+                        "empty" => new CompositionProcessResult(true, 0, "   \n", false),
+                        "unparseable" => new CompositionProcessResult(true, 0, "not-a-semver-output\n", false),
+                        "not-started" => new CompositionProcessResult(false, -1, string.Empty, false)
+                        {
+                            StartFailure = new CompositionProcessStartFailure(CompositionProcessStartFailureKind.Win32, 13),
+                        },
+                        "non-zero" => new CompositionProcessResult(true, 5, string.Empty, false),
+                        _ => new CompositionProcessResult(true, -1, string.Empty, true),
+                    });
+                },
+                fileExists: _ => mode != "missing",
+                isRunnerOwned: false));
+
+        failure.Data.Contains(PlatformAmbientDaprPreflight.ExceptionMarker).ShouldBeTrue();
+        failure.Message.ShouldContain("Selected Dapr native runtime");
+        failure.Message.ShouldContain(expectedDaprd);
+        failure.Message.ShouldContain(ExpectedRuntime);
+        failure.Message.ShouldContain("HEXALITH_DAPR_HOME");
+
+        if (mode == "missing")
+        {
+            daprdCalls.ShouldBe(0);
+            failure.Message.ShouldContain("not found");
+        }
+        else
+        {
+            daprdCalls.ShouldBe(1);
+            if (mode == "mismatch")
+            {
+                failure.Message.ShouldContain(wrongRuntime);
+            }
+            else if (mode == "empty")
+            {
+                failure.Message.ShouldContain("<empty>");
+            }
+            else if (mode == "unparseable")
+            {
+                failure.Message.ShouldContain("not-a-semver-output");
+            }
+            else if (mode == "not-started")
+            {
+                failure.Message.ShouldContain("failed to start");
+            }
+            else if (mode == "non-zero")
+            {
+                failure.Message.ShouldContain("exited with code 5");
+            }
+            else
+            {
+                failure.Message.ShouldContain("timed out");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ValidateIfAmbientAttestsRealSelectedDaprdExecutableAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string selectedHome = Path.Combine(Path.GetTempPath(), "selected-daprd-real-" + Guid.NewGuid().ToString("N"));
+        string binDir = Path.Combine(selectedHome, ".dapr", "bin");
+        string daprdPath = Path.Combine(binDir, "daprd");
+        string wrongRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+
+        try
+        {
+            // Missing binary fails closed against the real filesystem.
+            InvalidDataException missing = Should.Throw<InvalidDataException>(() =>
+                PlatformAmbientDaprPreflight.ValidateIfAmbient(
+                    validateAmbientDaprTools: true,
+                    isRunMode: true,
+                    selectedDaprHome: selectedHome,
+                    isRunnerOwned: false));
+            missing.Message.ShouldContain(daprdPath);
+            missing.Message.ShouldContain("not found");
+
+            Directory.CreateDirectory(binDir);
+            File.WriteAllText(daprdPath, $"#!/bin/sh\nprintf '%s\\n' '{ExpectedRuntime}'\n");
+            File.SetUnixFileMode(daprdPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+            Should.NotThrow(() =>
+                PlatformAmbientDaprPreflight.ValidateIfAmbient(
+                    validateAmbientDaprTools: true,
+                    isRunMode: true,
+                    selectedDaprHome: selectedHome,
+                    isRunnerOwned: false));
+
+            File.WriteAllText(daprdPath, $"#!/bin/sh\nprintf '%s\\n' '{wrongRuntime}'\n");
+            InvalidDataException mismatch = Should.Throw<InvalidDataException>(() =>
+                PlatformAmbientDaprPreflight.ValidateIfAmbient(
+                    validateAmbientDaprTools: true,
+                    isRunMode: true,
+                    selectedDaprHome: selectedHome,
+                    isRunnerOwned: false));
+            mismatch.Message.ShouldContain(daprdPath);
+            mismatch.Message.ShouldContain(ExpectedRuntime);
+            mismatch.Message.ShouldContain(wrongRuntime);
+        }
+        finally
+        {
+            await CompositionWorkspace.TryDeleteAsync(selectedHome, CancellationToken.None);
+        }
     }
 
     [Theory]
@@ -305,29 +475,32 @@ public sealed class PlatformAmbientDaprPreflightTests
     }
 
     [Fact]
-    public async Task ComposeWithPinnedDaprHomeSkipsAmbientPreflightAsync()
+    public async Task ComposeWithSelectedDaprHomeAttestsNativeRuntimeAndComposesResourcesAsync()
     {
         string pinnedHome = Path.Combine(Path.GetTempPath(), "pinned-dapr-home-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(pinnedHome, ".dapr", "bin", DaprdFileName);
         using DaprHomeEnvScope envScope = new(pinnedHome);
-        int probes = 0;
+        List<ProcessStartInfo> calls = [];
 
         IDistributedApplicationBuilder builder = CreateBuilder();
         PlatformCompositionOptions options = CreateOptions(active: "eventstore") with
         {
             ValidateAmbientDaprTools = true,
-            AmbientDaprProbeRunner = (_, _, _) =>
+            AmbientDaprProbeRunner = (start, _, _) =>
             {
-                probes++;
-                return Task.FromResult(new CompositionProcessResult(false, -1, string.Empty, false));
+                calls.Add(start);
+                return Task.FromResult(new CompositionProcessResult(true, 0, ExpectedRuntime + "\n", false));
             },
-            AmbientDaprFileExists = _ => false,
+            AmbientDaprFileExists = path => string.Equals(path, expectedDaprd, StringComparison.Ordinal),
         };
 
         PlatformAppModel.Compose(builder, options);
         await using ServiceProvider services = builder.Services.BuildServiceProvider();
         _ = services.GetRequiredService<PlatformCompositionWorkspace>();
 
-        probes.ShouldBe(0);
+        calls.Count.ShouldBe(1);
+        calls[0].FileName.ShouldBe(expectedDaprd);
+        calls[0].ArgumentList.ShouldBe(["--version"]);
         IResource[] servers = builder.Resources.Where(static r => r.Annotations.OfType<PlatformServerAnnotation>().Any()).ToArray();
         servers.ShouldNotBeEmpty();
         foreach (IResource server in servers)
@@ -336,6 +509,65 @@ public sealed class PlatformAmbientDaprPreflightTests
                 .Sidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
             sidecar.RuntimePath.ShouldBe(pinnedHome, server.Name);
         }
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("mismatch")]
+    [InlineData("unparseable")]
+    [InlineData("non-zero")]
+    public void ComposeWithSelectedDaprHomeRefusesIncompatibleNativeRuntimeBeforeCreatingWorkspaceOrAddingResources(string mode)
+    {
+        string pinnedHome = Path.Combine(Path.GetTempPath(), "pinned-dapr-fail-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(pinnedHome, ".dapr", "bin", DaprdFileName);
+        string certParent = Path.Combine(Path.GetTempPath(), "selected-preflight-cert-" + Guid.NewGuid().ToString("N"), "certs");
+        string wrongRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+        using DaprHomeEnvScope envScope = new(pinnedHome);
+
+        IDistributedApplicationBuilder builder = CreateBuilder();
+        builder.Configuration["Dapr:Mtls:CertificateDirectory"] = certParent;
+        int hostedServicesBefore = builder.Services.Count(static s => s.ServiceType == typeof(IHostedService));
+        PlatformCompositionOptions options = CreateOptions(active: "tenants") with
+        {
+            ValidateAmbientDaprTools = true,
+            AmbientDaprProbeRunner = (start, _, _) =>
+            {
+                start.FileName.ShouldBe(expectedDaprd);
+                return Task.FromResult(mode switch
+                {
+                    "mismatch" => new CompositionProcessResult(true, 0, wrongRuntime + "\n", false),
+                    "unparseable" => new CompositionProcessResult(true, 0, "garbled-version\n", false),
+                    _ => new CompositionProcessResult(true, 2, string.Empty, false),
+                });
+            },
+            AmbientDaprFileExists = _ => mode != "missing",
+        };
+
+        InvalidDataException failure = Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(builder, options));
+        failure.Message.ShouldContain(expectedDaprd);
+        failure.Message.ShouldContain(ExpectedRuntime);
+        failure.Message.ShouldContain("HEXALITH_DAPR_HOME");
+        if (mode == "mismatch")
+        {
+            failure.Message.ShouldContain(wrongRuntime);
+        }
+        else if (mode == "unparseable")
+        {
+            failure.Message.ShouldContain("garbled-version");
+        }
+        else if (mode == "missing")
+        {
+            failure.Message.ShouldContain("not found");
+        }
+        else
+        {
+            failure.Message.ShouldContain("exited with code 2");
+        }
+
+        Directory.Exists(certParent).ShouldBeFalse();
+        builder.Resources.ShouldBeEmpty();
+        builder.Services.Count(static s => s.ServiceType == typeof(IHostedService)).ShouldBe(hostedServicesBefore);
+        builder.Services.Any(static s => s.ServiceType == typeof(PlatformCompositionWorkspace)).ShouldBeFalse();
     }
 
     [Fact]
@@ -718,9 +950,34 @@ public sealed class PlatformAmbientDaprPreflightTests
         builder.Services.Count(static s => s.ServiceType == typeof(IHostedService)).ShouldBe(hostedServicesBefore);
         builder.Services.Any(static s => s.ServiceType == typeof(PlatformCompositionWorkspace)).ShouldBeFalse();
 
-        // When HEXALITH_DAPR_HOME is explicitly pinned, ambient preflight is skipped (reaches DevelopmentCatalogProfile check).
-        Environment.SetEnvironmentVariable("HEXALITH_DAPR_HOME", Path.Combine(fixture.Root, "pinned-dapr"));
-        int probes = 0;
+        // When HEXALITH_DAPR_HOME is explicitly set, direct entry attests its native daprd binary before proceeding.
+        string pinnedHome = Path.Combine(fixture.Root, "pinned-dapr");
+        string expectedPinnedDaprd = Path.Combine(pinnedHome, ".dapr", "bin", DaprdFileName);
+        string wrongPinnedRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+        Environment.SetEnvironmentVariable("HEXALITH_DAPR_HOME", pinnedHome);
+
+        IDistributedApplicationBuilder mismatchPinnedBuilder = fixture.Builder();
+        mismatchPinnedBuilder.Configuration["Dapr:Mtls:CertificateDirectory"] = certParent;
+        mismatchPinnedBuilder.Configuration["Platform:Works:Enabled"] = "true";
+        InvalidDataException selectedFailure = Should.Throw<InvalidDataException>(() =>
+            PlatformAppModel.ComposeEntry(
+                mismatchPinnedBuilder,
+                validateAmbientDaprTools: true,
+                ambientDaprHome: ambientHome,
+                ambientDaprProbeRunner: (start, _, _) =>
+                {
+                    start.FileName.ShouldBe(expectedPinnedDaprd);
+                    return Task.FromResult(new CompositionProcessResult(true, 0, wrongPinnedRuntime + "\n", false));
+                },
+                ambientDaprFileExists: path => string.Equals(path, expectedPinnedDaprd, StringComparison.Ordinal)));
+        selectedFailure.Message.ShouldContain(expectedPinnedDaprd);
+        selectedFailure.Message.ShouldContain(ExpectedRuntime);
+        selectedFailure.Message.ShouldContain(wrongPinnedRuntime);
+        Directory.Exists(certParent).ShouldBeFalse();
+        mismatchPinnedBuilder.Resources.ShouldBeEmpty();
+
+        // When selected daprd matches the catalog, attestation succeeds (1 probe, no ambient CLI probe) and reaches DevelopmentCatalogProfile check.
+        List<ProcessStartInfo> matchingProbes = [];
         IDistributedApplicationBuilder pinnedBuilder = fixture.Builder();
         pinnedBuilder.Configuration["Platform:Works:Enabled"] = "true";
         Should.Throw<InvalidOperationException>(() =>
@@ -728,15 +985,189 @@ public sealed class PlatformAmbientDaprPreflightTests
                 pinnedBuilder,
                 validateAmbientDaprTools: true,
                 ambientDaprHome: ambientHome,
-                ambientDaprProbeRunner: (_, _, _) =>
+                ambientDaprProbeRunner: (start, _, _) =>
                 {
-                    probes++;
-                    return Task.FromResult(new CompositionProcessResult(false, -1, string.Empty, false));
+                    matchingProbes.Add(start);
+                    return Task.FromResult(new CompositionProcessResult(true, 0, ExpectedRuntime + "\n", false));
                 },
-                ambientDaprFileExists: _ => false))
+                ambientDaprFileExists: path => string.Equals(path, expectedPinnedDaprd, StringComparison.Ordinal)))
             .Message.ShouldContain("Platform:Works:DevelopmentCatalogProfile");
-        probes.ShouldBe(0);
+        matchingProbes.Count.ShouldBe(1);
+        matchingProbes[0].FileName.ShouldBe(expectedPinnedDaprd);
         pinnedBuilder.Resources.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ComposeEntryDefaultMappingAttestsSelectedDaprHomeAndRefusesDriftBeforeAddingResourcesAsync()
+    {
+        string pinnedHome = Path.Combine(Path.GetTempPath(), "selected-entry-home-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(pinnedHome, ".dapr", "bin", DaprdFileName);
+        using DaprHomeEnvScope envScope = new(pinnedHome);
+        string fixtureRoot = Path.Combine(Path.GetTempPath(), "platform-entry-selected-root-" + Guid.NewGuid().ToString("N"));
+        string mappingWorkspace = Path.Combine(Path.GetTempPath(), "platform-entry-selected-map-" + Guid.NewGuid().ToString("N"));
+        string certParent = Path.Combine(Path.GetTempPath(), "selected-preflight-cert-" + Guid.NewGuid().ToString("N"), "certs");
+        string wrongRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+
+        try
+        {
+            PrepareEntryPlatformRoot(fixtureRoot);
+            PlatformCompositionOptions baseOptions = CreateOptions(active: "eventstore");
+            await SourceMappingMaterializer.WriteAsync(baseOptions.Mapping, mappingWorkspace, TestContext.Current.CancellationToken);
+
+            IDistributedApplicationBuilder refusingBuilder = CreateBuilder(fixtureRoot);
+            refusingBuilder.Configuration["Dapr:Mtls:CertificateDirectory"] = certParent;
+            refusingBuilder.Configuration["Platform:ActiveModule"] = "eventstore";
+            refusingBuilder.Configuration["Platform:SourceMapping:Path"] = Path.Combine(mappingWorkspace, "source-mapping", "mapping.json");
+            refusingBuilder.Configuration["Platform:SourceMapping:Hash"] = baseOptions.Mapping.ContentHash;
+            int hostedServicesBefore = refusingBuilder.Services.Count(static s => s.ServiceType == typeof(IHostedService));
+
+            InvalidDataException failure = Should.Throw<InvalidDataException>(() =>
+                PlatformAppModel.ComposeEntry(
+                    refusingBuilder,
+                    validateAmbientDaprTools: true,
+                    ambientDaprHome: null,
+                    ambientDaprProbeRunner: (start, _, _) =>
+                    {
+                        start.FileName.ShouldBe(expectedDaprd);
+                        return Task.FromResult(new CompositionProcessResult(true, 0, wrongRuntime + "\n", false));
+                    },
+                    ambientDaprFileExists: path => string.Equals(path, expectedDaprd, StringComparison.Ordinal)));
+
+            failure.Message.ShouldContain(expectedDaprd);
+            failure.Message.ShouldContain(ExpectedRuntime);
+            failure.Message.ShouldContain(wrongRuntime);
+            Directory.Exists(certParent).ShouldBeFalse();
+            refusingBuilder.Resources.ShouldBeEmpty();
+            refusingBuilder.Services.Count(static s => s.ServiceType == typeof(IHostedService)).ShouldBe(hostedServicesBefore);
+            refusingBuilder.Services.Any(static s => s.ServiceType == typeof(PlatformCompositionWorkspace)).ShouldBeFalse();
+
+            List<ProcessStartInfo> matchingProbes = [];
+            IDistributedApplicationBuilder matchingBuilder = CreateBuilder(fixtureRoot);
+            matchingBuilder.Configuration["Platform:ActiveModule"] = "eventstore";
+            matchingBuilder.Configuration["Platform:SourceMapping:Path"] = Path.Combine(mappingWorkspace, "source-mapping", "mapping.json");
+            matchingBuilder.Configuration["Platform:SourceMapping:Hash"] = baseOptions.Mapping.ContentHash;
+
+            PlatformAppModel.ComposeEntry(
+                matchingBuilder,
+                validateAmbientDaprTools: true,
+                ambientDaprHome: null,
+                ambientDaprProbeRunner: (start, _, _) =>
+                {
+                    matchingProbes.Add(start);
+                    return Task.FromResult(new CompositionProcessResult(true, 0, ExpectedRuntime + "\n", false));
+                },
+                ambientDaprFileExists: path => string.Equals(path, expectedDaprd, StringComparison.Ordinal));
+            await using ServiceProvider services = matchingBuilder.Services.BuildServiceProvider();
+            _ = services.GetRequiredService<PlatformCompositionWorkspace>();
+
+            matchingProbes.Count.ShouldBe(1);
+            matchingProbes[0].FileName.ShouldBe(expectedDaprd);
+            IResource[] servers = matchingBuilder.Resources.Where(static r => r.Annotations.OfType<PlatformServerAnnotation>().Any()).ToArray();
+            servers.ShouldNotBeEmpty();
+            foreach (IResource server in servers)
+            {
+                DaprSidecarOptions sidecar = server.Annotations.OfType<DaprSidecarAnnotation>().Single()
+                    .Sidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
+                sidecar.RuntimePath.ShouldBe(pinnedHome, server.Name);
+            }
+        }
+        finally
+        {
+            await CompositionWorkspace.TryDeleteAsync(mappingWorkspace, CancellationToken.None);
+            await CompositionWorkspace.TryDeleteAsync(fixtureRoot, CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task ComposeEntryAgentsBranchAttestsSelectedDaprHomeAndPropagatesRefusalWithoutSwallowingAsync()
+    {
+        string pinnedHome = Path.Combine(Path.GetTempPath(), "selected-agents-home-" + Guid.NewGuid().ToString("N"));
+        string expectedDaprd = Path.Combine(pinnedHome, ".dapr", "bin", DaprdFileName);
+        using DaprHomeEnvScope envScope = new(pinnedHome);
+        string siblingRoot = Path.Combine(Path.GetTempPath(), "agents-selected-preflight-" + Guid.NewGuid().ToString("N"));
+        string profilePath = Path.GetTempFileName();
+        string certParent = Path.Combine(Path.GetTempPath(), "selected-preflight-cert-" + Guid.NewGuid().ToString("N"), "certs");
+        string wrongRuntime = MismatchedVersion(ExpectedRuntime, "1.19.3");
+
+        try
+        {
+            WriteDummyAgentsSiblings(siblingRoot);
+            File.WriteAllText(profilePath, CompleteAgentsProfile(siblingRoot).ToJsonString());
+
+            IDistributedApplicationBuilder refusingBuilder = CreateBuilder();
+            refusingBuilder.Configuration["Dapr:Mtls:CertificateDirectory"] = certParent;
+            refusingBuilder.Configuration["Platform:Agents:Enabled"] = "true";
+            refusingBuilder.Configuration[AgentsHostComposition.ProfilePathKey] = profilePath;
+            int hostedServicesBefore = refusingBuilder.Services.Count(static s => s.ServiceType == typeof(IHostedService));
+
+            InvalidDataException failure = Should.Throw<InvalidDataException>(() =>
+                PlatformAppModel.ComposeEntry(
+                    refusingBuilder,
+                    validateAmbientDaprTools: true,
+                    ambientDaprHome: null,
+                    ambientDaprProbeRunner: (start, _, _) =>
+                    {
+                        start.FileName.ShouldBe(expectedDaprd);
+                        return Task.FromResult(new CompositionProcessResult(true, 0, wrongRuntime + "\n", false));
+                    },
+                    ambientDaprFileExists: path => string.Equals(path, expectedDaprd, StringComparison.Ordinal)));
+
+            failure.Message.ShouldContain(expectedDaprd);
+            failure.Message.ShouldContain(ExpectedRuntime);
+            failure.Message.ShouldContain(wrongRuntime);
+            Directory.Exists(certParent).ShouldBeFalse();
+            refusingBuilder.Resources.ShouldBeEmpty();
+            refusingBuilder.Services.Count(static s => s.ServiceType == typeof(IHostedService)).ShouldBe(hostedServicesBefore);
+            refusingBuilder.Services.Any(static s => s.ServiceType == typeof(PlatformCompositionWorkspace)).ShouldBeFalse();
+
+            List<ProcessStartInfo> matchingProbes = [];
+            IDistributedApplicationBuilder matchingBuilder = CreateBuilder();
+            matchingBuilder.Configuration["Platform:Agents:Enabled"] = "true";
+            matchingBuilder.Configuration[AgentsHostComposition.ProfilePathKey] = profilePath;
+
+            PlatformAppModel.ComposeEntry(
+                matchingBuilder,
+                validateAmbientDaprTools: true,
+                ambientDaprHome: null,
+                ambientDaprProbeRunner: (start, _, _) =>
+                {
+                    matchingProbes.Add(start);
+                    return Task.FromResult(new CompositionProcessResult(true, 0, ExpectedRuntime + "\n", false));
+                },
+                ambientDaprFileExists: path => string.Equals(path, expectedDaprd, StringComparison.Ordinal));
+
+            matchingProbes.Count.ShouldBe(1);
+            matchingProbes[0].FileName.ShouldBe(expectedDaprd);
+            ProjectResource[] projects = matchingBuilder.Resources.OfType<ProjectResource>().ToArray();
+            projects.Length.ShouldBe(7);
+            string? agentsWorkspace = null;
+            try
+            {
+                foreach (ProjectResource project in projects)
+                {
+                    DaprSidecarOptions sidecar = project.Annotations.OfType<DaprSidecarAnnotation>().Single()
+                        .Sidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
+                    sidecar.RuntimePath.ShouldBe(pinnedHome, project.Name);
+                    agentsWorkspace ??= Path.GetDirectoryName(sidecar.Config);
+                }
+            }
+            finally
+            {
+                if (!string.IsNullOrWhiteSpace(agentsWorkspace))
+                {
+                    await CompositionWorkspace.TryDeleteAsync(agentsWorkspace, CancellationToken.None);
+                }
+            }
+        }
+        finally
+        {
+            if (File.Exists(profilePath))
+            {
+                File.Delete(profilePath);
+            }
+
+            await CompositionWorkspace.TryDeleteAsync(siblingRoot, CancellationToken.None);
+        }
     }
 
     [Fact]

@@ -458,7 +458,8 @@ public static class AgentsHostComposition
             selectedDaprHome,
             resolvedAmbientHome,
             ambientDaprProbeRunner,
-            ambientDaprFileExists);
+            ambientDaprFileExists,
+            isRunnerOwned: false);
 
         CompositionRunPorts ports = CompositionPortAllocator.Allocate(projects.Count);
         int redisPort = ports.Redis;

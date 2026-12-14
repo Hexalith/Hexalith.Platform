@@ -5,14 +5,22 @@ using System.Globalization;
 using Hexalith.Builds.Tooling.Runtime;
 
 /// <summary>
-/// Validates ambient global Dapr CLI and native runtime binaries against the Builds version catalog
-/// when the file AppHost launches without an explicit pinned Dapr home.
+/// Validates Dapr tooling against the Builds version catalog for direct file AppHost runs:
+/// attests the selected native <c>daprd</c> runtime when <c>HEXALITH_DAPR_HOME</c> is configured,
+/// and validates ambient global Dapr CLI and native runtime binaries when no explicit Dapr home is set.
 /// </summary>
 internal static class PlatformAmbientDaprPreflight
 {
     internal const string ExceptionMarker = "Hexalith.Platform.Composition.AmbientDaprPreflightRefusal";
 
     internal static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(20);
+
+    internal static string NativeRuntimePath(string daprHome)
+        => Path.Combine(
+            daprHome,
+            ".dapr",
+            "bin",
+            OperatingSystem.IsWindows() ? "daprd.exe" : "daprd");
 
     internal static string? ResolveSelectedDaprHome(string? runPlanDaprHome = null)
     {
@@ -31,15 +39,30 @@ internal static class PlatformAmbientDaprPreflight
         string? selectedDaprHome,
         string? ambientDaprHome = null,
         Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? probeRunner = null,
-        Func<string, bool>? fileExists = null)
+        Func<string, bool>? fileExists = null,
+        bool isRunnerOwned = false)
     {
-        if (!validateAmbientDaprTools || !isRunMode || !string.IsNullOrWhiteSpace(selectedDaprHome))
+        if (!validateAmbientDaprTools || !isRunMode || isRunnerOwned)
         {
             return;
         }
 
         string expectedCli = CompositionToolchainPins.DaprCliVersion;
         string expectedRuntime = CompositionToolchainPins.DaprRuntimeVersion;
+        Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>> runner = probeRunner ?? CompositionProcess.RunAsync;
+        Func<string, bool> exists = fileExists ?? File.Exists;
+
+        if (!string.IsNullOrWhiteSpace(selectedDaprHome))
+        {
+            ValidateNativeRuntime(
+                selectedDaprHome,
+                scopeLabel: "Selected",
+                expectedCli,
+                expectedRuntime,
+                runner,
+                exists);
+            return;
+        }
 
         string resolvedAmbientHome = ambientDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (string.IsNullOrWhiteSpace(resolvedAmbientHome))
@@ -48,9 +71,6 @@ internal static class PlatformAmbientDaprPreflight
                 $"Ambient Dapr home could not be resolved from the user profile. Expected catalog Dapr CLI '{expectedCli}' and runtime '{expectedRuntime}'. "
                 + Recommendation(expectedCli, expectedRuntime));
         }
-
-        Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>> runner = probeRunner ?? CompositionProcess.RunAsync;
-        Func<string, bool> exists = fileExists ?? File.Exists;
 
         Dictionary<string, string> cliEnvironment = new(StringComparer.Ordinal)
         {
@@ -89,15 +109,28 @@ internal static class PlatformAmbientDaprPreflight
                 + Recommendation(expectedCli, expectedRuntime));
         }
 
-        string daprdPath = Path.Combine(
+        ValidateNativeRuntime(
             resolvedAmbientHome,
-            ".dapr",
-            "bin",
-            OperatingSystem.IsWindows() ? "daprd.exe" : "daprd");
+            scopeLabel: "Ambient",
+            expectedCli,
+            expectedRuntime,
+            runner,
+            exists);
+    }
+
+    private static void ValidateNativeRuntime(
+        string daprHome,
+        string scopeLabel,
+        string expectedCli,
+        string expectedRuntime,
+        Func<ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>> runner,
+        Func<string, bool> exists)
+    {
+        string daprdPath = NativeRuntimePath(daprHome);
         if (!exists(daprdPath))
         {
             throw Refusal(
-                $"Ambient Dapr native runtime binary was not found at '{daprdPath}': expected runtime version '{expectedRuntime}', observed missing. "
+                $"{scopeLabel} Dapr native runtime binary was not found at '{daprdPath}': expected runtime version '{expectedRuntime}', observed missing. "
                 + Recommendation(expectedCli, expectedRuntime));
         }
 
@@ -110,7 +143,7 @@ internal static class PlatformAmbientDaprPreflight
         if (!daprdResult.Started || daprdResult.TimedOut || daprdResult.ExitCode != 0)
         {
             throw Refusal(
-                $"Ambient Dapr native runtime probe '{daprdPath} --version' {FormatProcessFailure(daprdResult)}. "
+                $"{scopeLabel} Dapr native runtime probe '{daprdPath} --version' {FormatProcessFailure(daprdResult)}. "
                 + $"Expected catalog runtime version '{expectedRuntime}'. "
                 + Recommendation(expectedCli, expectedRuntime));
         }
@@ -120,7 +153,7 @@ internal static class PlatformAmbientDaprPreflight
         {
             string displayDaprd = string.IsNullOrWhiteSpace(observedDaprd) ? "<empty>" : Truncate(observedDaprd);
             throw Refusal(
-                $"Ambient Dapr native runtime version mismatch at '{daprdPath}': expected runtime version '{expectedRuntime}', observed '{displayDaprd}'. "
+                $"{scopeLabel} Dapr native runtime version mismatch at '{daprdPath}': expected runtime version '{expectedRuntime}', observed '{displayDaprd}'. "
                 + Recommendation(expectedCli, expectedRuntime));
         }
     }

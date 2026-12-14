@@ -29,7 +29,7 @@ public static class PlatformAppModel
     public static void ComposeEntry(IDistributedApplicationBuilder builder)
         => ComposeEntry(builder, validateAmbientDaprTools: false);
 
-    /// <summary>Routes the thin file entry while refusing incompatible local topologies and optionally preflighting ambient global Dapr tools.</summary>
+    /// <summary>Routes the thin file entry while refusing incompatible local topologies and optionally preflighting selected native and ambient Dapr tools.</summary>
     public static void ComposeEntry(IDistributedApplicationBuilder builder, bool validateAmbientDaprTools)
         => ComposeEntry(builder, validateAmbientDaprTools, ambientDaprHome: null);
 
@@ -483,7 +483,8 @@ public static class PlatformAppModel
             selectedDaprHome,
             ambientDaprHome,
             options.AmbientDaprProbeRunner,
-            options.AmbientDaprFileExists);
+            options.AmbientDaprFileExists,
+            isRunnerOwned: options.RunPlan is not null);
         CompositionWorkspace.CreatePrivateDirectory(Path.GetDirectoryName(rendered)!);
         CompositionWorkspace.CreatePrivateDirectory(rendered);
         PlatformRoutingCatalogBootstrap? catalog = null;

@@ -1610,6 +1610,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Attest the selected native runtime version for direct file AppHost runs.
   evidence: R2-B4: direct entry historically selects the configured Dapr home without comparing native daprd --version to the catalog; the current local proof uses catalog-verified 1.18.7. Preserve existing source/package pins.
+  status: done 2026-12-14
+  resolution: Extended PlatformAmbientDaprPreflight to attest `{selectedDaprHome}/.dapr/bin/daprd[.exe] --version` against `CompositionToolchainPins.DaprRuntimeVersion` for direct file AppHost runs (`options.RunPlan is null`) across `PlatformAppModel`, `WorksPreviewModel`, and `AgentsHostComposition` before workspace, certificate, port, or resource creation while keeping runner-owned runs (`options.RunPlan is not null`) and all source/package pins unchanged; see `_bmad-output/initiative-platform/plan-dw-1603-attest-direct-apphost-native-runtime.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Reject FIFOs before opening test-environment contracts.

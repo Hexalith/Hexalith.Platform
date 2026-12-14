@@ -60,7 +60,7 @@ public sealed record PlatformCompositionOptions
     public PlatformRetentionProfile? RetentionProfile { get; init; }
     /// <summary>Gets the image-preflight process boundary, replaceable only by the composition tests.</summary>
     internal Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<Hexalith.Builds.Tooling.Runtime.CompositionProcessResult>> ImageProbeRunner { get; init; } = Hexalith.Builds.Tooling.Runtime.CompositionProcess.RunAsync;
-    /// <summary>Gets whether local runs without an explicit Dapr home must preflight ambient global Dapr tools against the Builds catalog.</summary>
+    /// <summary>Gets whether direct local runs (without a runner plan) must preflight Dapr tools against the Builds catalog (selected native daprd when HEXALITH_DAPR_HOME is set, or ambient global Dapr CLI and daprd otherwise).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool ValidateAmbientDaprTools { get; init; }
     /// <summary>Gets an optional ambient Dapr home override, replaceable only by composition tests.</summary>

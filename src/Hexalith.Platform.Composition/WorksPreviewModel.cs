@@ -116,7 +116,8 @@ public static class WorksPreviewModel
             selectedDaprHome,
             resolvedAmbientHome,
             ambientDaprProbeRunner,
-            ambientDaprFileExists);
+            ambientDaprFileExists,
+            isRunnerOwned: false);
         var developmentProfile = WorksDevelopmentCatalogProfile.Load(builder.Configuration, platformRoot, worksRoot, eventStoreRoot);
         WorksPreviewManagedRuntime.Require();
         CompositionRunPorts controlPorts = CompositionPortAllocator.Allocate(1);
