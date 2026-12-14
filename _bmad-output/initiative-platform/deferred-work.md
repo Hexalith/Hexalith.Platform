@@ -1448,7 +1448,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `spec-1-12-adopt-parties-as-the-reference-domain-module.md`
   summary: Platform's reference-declaration checker validates with `assert`, so its checks vanish under `python -O`.
   evidence: `scripts/test-reference-module-declarations.py` has 117 `assert` statements; Story 1.12 review finding B1 fixed only the Parties renderer copy (`references/Hexalith.Parties/scripts/render-platform-declaration.py`). This predates Story 1.12. Convert the checks to explicit raises with an optimized-process regression case, as Parties did.
-  status: open
+  status: done 2026-12-14
+  resolution: Replaced all 119 `assert` statements in `scripts/test-reference-module-declarations.py` with explicit `require(condition, detail)` checks raising `AssertionError` (preserving exact exception type, diagnostic payloads/args, and every check without weakening). Added `eng/test_reference_module_declarations.py` verifying zero `ast.Assert` nodes in `scripts/test-reference-module-declarations.py` and enforcing `require`, ACL mutation refusal, inventory/materialization/validated-document checks, and end-to-end `main()` pass/drift/build-failure/validator-bypass behavior under optimized Python (`python3 -O` and `python3 -OO`). Confirmed `python3 -B scripts/test-reference-module-declarations.py` and `python3 -O -B scripts/test-reference-module-declarations.py` now fail identically at `inspect_inventory` instead of `-O` silently skipping checks. See `_bmad-output/initiative-platform/plan-dw-1437-reference-declaration-checker-no-assert.md`.
 
 - source_spec: `spec-1-12-adopt-parties-as-the-reference-domain-module.md`
   summary: Platform hardcodes each domain module's EventStore registration, so every domain enrollment needs Platform code.

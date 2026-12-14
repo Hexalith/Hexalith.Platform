@@ -80,6 +80,17 @@ EXPECTED_SECURITY_INVENTORY = {
 }
 
 
+_NO_DETAIL = object()
+
+
+def require(condition: object, detail: object = _NO_DETAIL) -> None:
+    """Enforce a validation check even when Python runs with -O / -OO."""
+    if not condition:
+        if detail is _NO_DETAIL:
+            raise AssertionError()
+        raise AssertionError(detail)
+
+
 def exact_records(actual: list, expected: list[dict]) -> bool:
     """Compare complete records, retaining duplicate detection while ignoring order."""
     return (isinstance(actual, list) and
@@ -184,7 +195,7 @@ def materialize_declared_entries(root: Path, documents: list[dict]) -> None:
             for key, child in value.items():
                 if key in {"entry", "executable"} and isinstance(child, str):
                     path = (root / child).resolve()
-                    assert path.is_relative_to(root.resolve()), child
+                    require(path.is_relative_to(root.resolve()), child)
                     path.parent.mkdir(parents=True, exist_ok=True)
                     if not path.exists():
                         path.write_text("<Project />" if path.suffix == ".csproj"
@@ -202,7 +213,7 @@ def materialize_declared_entries(root: Path, documents: list[dict]) -> None:
 def validated_documents(paths: list[Path]) -> list[dict]:
     """Keep the public source/field report authoritative before owner JSON parsing."""
     accepted, diagnostics, _ = validate(paths)
-    assert accepted, diagnostics
+    require(accepted, diagnostics)
     return [json.loads(path.read_text(encoding="utf-8")) for path in paths]
 
 
@@ -221,7 +232,7 @@ def _acl_yaml_lines(content: str) -> list[tuple[int, str]]:
     """Tokenize the policy's supported YAML subset, ignoring comments outside quotes."""
     lines = []
     for raw in content.splitlines():
-        assert "\t" not in raw, "ACL YAML tabs are unsupported"
+        require("\t" not in raw, "ACL YAML tabs are unsupported")
         quote = None
         for position, character in enumerate(raw):
             if character in "\"'" and (position == 0 or raw[position - 1] != "\\"):
@@ -236,30 +247,30 @@ def _acl_yaml_lines(content: str) -> list[tuple[int, str]]:
 
 def _acl_pair(text: str) -> tuple[str, object]:
     key, separator, raw_value = text.partition(":")
-    assert separator and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", key), f"Unsupported ACL YAML field: {text}"
+    require(separator and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", key), f"Unsupported ACL YAML field: {text}")
     raw_value = raw_value.strip()
     if raw_value.startswith(("[", "'", '"')):
         value = ast.literal_eval(raw_value)
     else:
-        assert not raw_value.startswith(("&", "*", "!", "{", "}")), f"Unsupported ACL YAML value: {text}"
+        require(not raw_value.startswith(("&", "*", "!", "{", "}")), f"Unsupported ACL YAML value: {text}")
         value = raw_value
     return key, value
 
 
 def _acl_set(target: dict, key: str, value: object) -> None:
-    assert key not in target, f"Duplicate ACL YAML field: {key}"
+    require(key not in target, f"Duplicate ACL YAML field: {key}")
     target[key] = value
 
 
 def parse_effective_acl(content: str) -> dict:
     """Parse the ACL's map/list YAML shape without adding a checkout dependency."""
     lines = _acl_yaml_lines(content)
-    assert sum(indent == 0 and text.startswith("spec:") for indent, text in lines) == 1, "Duplicate or missing ACL spec"
-    assert sum(indent == 2 and text.startswith("accessControl:") for indent, text in lines) == 1, (
-        "Duplicate or missing spec.accessControl")
-    assert (0, "spec:") in lines, "Unsupported ACL spec mapping"
+    require(sum(indent == 0 and text.startswith("spec:") for indent, text in lines) == 1, "Duplicate or missing ACL spec")
+    require(sum(indent == 2 and text.startswith("accessControl:") for indent, text in lines) == 1,
+            "Duplicate or missing spec.accessControl")
+    require((0, "spec:") in lines, "Unsupported ACL spec mapping")
     spec_index = lines.index((0, "spec:"))
-    assert (2, "accessControl:") in lines[spec_index + 1:], "Missing spec.accessControl"
+    require((2, "accessControl:") in lines[spec_index + 1:], "Missing spec.accessControl")
     start = lines.index((2, "accessControl:"), spec_index + 1) + 1
     acl: dict = {}
     policy = None
@@ -270,33 +281,33 @@ def parse_effective_acl(content: str) -> dict:
         if indent == 4:
             key, value = _acl_pair(text)
             if key == "policies":
-                assert value == "", "ACL policies must be a sequence"
+                require(value == "", "ACL policies must be a sequence")
                 value = []
             _acl_set(acl, key, value)
             policy = operation = None
         elif indent == 6:
-            assert text.startswith("- ") and isinstance(acl.get("policies"), list)
+            require(text.startswith("- ") and isinstance(acl.get("policies"), list))
             key, value = _acl_pair(text[2:])
-            assert key == "appId"
+            require(key == "appId")
             policy = {key: value}
             acl["policies"].append(policy)
             operation = None
         elif indent == 8:
-            assert policy is not None
+            require(policy is not None)
             key, value = _acl_pair(text)
             if key == "operations":
-                assert value == "", "ACL operations must be a sequence"
+                require(value == "", "ACL operations must be a sequence")
                 value = []
             _acl_set(policy, key, value)
             operation = None
         elif indent == 10:
-            assert policy is not None and isinstance(policy.get("operations"), list) and text.startswith("- ")
+            require(policy is not None and isinstance(policy.get("operations"), list) and text.startswith("- "))
             key, value = _acl_pair(text[2:])
-            assert key == "name"
+            require(key == "name")
             operation = {key: value}
             policy["operations"].append(operation)
         elif indent == 12:
-            assert operation is not None
+            require(operation is not None)
             key, value = _acl_pair(text)
             _acl_set(operation, key, value)
         else:
@@ -309,25 +320,25 @@ def inspect_acl(content: str | None = None, expected_resource_name: str = "acces
     content = ACL.read_text() if content is None else content
     lines = _acl_yaml_lines(content)
     root_fields = [_acl_pair(value) for indent, value in lines if indent == 0]
-    assert [value for key, value in root_fields if key == "apiVersion"] == ["dapr.io/v1alpha1"]
-    assert [value for key, value in root_fields if key == "kind"] == ["Configuration"]
+    require([value for key, value in root_fields if key == "apiVersion"] == ["dapr.io/v1alpha1"])
+    require([value for key, value in root_fields if key == "kind"] == ["Configuration"])
     metadata_positions = [index for index, line in enumerate(lines) if line == (0, "metadata:")]
-    assert len(metadata_positions) == 1
+    require(len(metadata_positions) == 1)
     metadata_start = metadata_positions[0] + 1
     metadata_end = next((index for index in range(metadata_start, len(lines))
                          if lines[index][0] == 0), len(lines))
     metadata_names = [_acl_pair(value)[1] for indent, value in lines[metadata_start:metadata_end]
                       if indent == 2 and _acl_pair(value)[0] == "name"]
-    assert metadata_names == [expected_resource_name]
+    require(metadata_names == [expected_resource_name])
     acl = parse_effective_acl(content)
     trust_domain = "{env:DAPR_TRUST_DOMAIN|hexalith.io}"
     namespace = "{env:DAPR_NAMESPACE|hexalith}"
-    assert acl["defaultAction"] == "deny"
-    assert acl["trustDomain"] == trust_domain
+    require(acl["defaultAction"] == "deny")
+    require(acl["trustDomain"] == trust_domain)
     policies = acl["policies"]
-    assert len({item["appId"] for item in policies}) == len(policies)
+    require(len({item["appId"] for item in policies}) == len(policies))
     by_app = {item["appId"]: item for item in policies}
-    assert set(by_app) == {"eventstore-admin", "tenants-api", "tenants"}
+    require(set(by_app) == {"eventstore-admin", "tenants-api", "tenants"})
     for app_id, expected_operations in (
         ("eventstore-admin", {("/**", ("GET", "POST", "PUT"))}),
         ("tenants-api", {("/ready", ("GET",)), ("/api/v1/queries", ("POST",)),
@@ -335,55 +346,55 @@ def inspect_acl(content: str | None = None, expected_resource_name: str = "acces
         ("tenants", {("/api/v1/commands", ("POST",))}),
     ):
         caller = by_app[app_id]
-        assert caller["defaultAction"] == "deny", app_id
-        assert caller["trustDomain"] == trust_domain, app_id
-        assert caller["namespace"] == namespace, app_id
+        require(caller["defaultAction"] == "deny", app_id)
+        require(caller["trustDomain"] == trust_domain, app_id)
+        require(caller["namespace"] == namespace, app_id)
         operations = caller["operations"]
-        assert all(set(item) == {"name", "httpVerb", "action"} and item["action"] == "allow"
-                   and isinstance(item["httpVerb"], list) for item in operations), app_id
+        require(all(set(item) == {"name", "httpVerb", "action"} and item["action"] == "allow"
+                    and isinstance(item["httpVerb"], list) for item in operations), app_id)
         actual = [(item["name"], tuple(item["httpVerb"])) for item in operations]
-        assert len(actual) == len(expected_operations) and set(actual) == expected_operations, app_id
+        require(len(actual) == len(expected_operations) and set(actual) == expected_operations, app_id)
 
 
 def inspect_inventory(documents: list[dict]) -> None:
     modules = [document["modules"][0] for document in documents]
     by_name = {module["identity"]["moduleId"]: module for module in modules}
-    assert set(by_name) == {"eventstore", "memories", "tenants"}
-    assert len({server["appId"] for module in modules for server in module["identity"]["servers"]}) == 6
-    assert len({server["resourceId"] for module in modules for server in module["identity"]["servers"]}) == 6
-    assert by_name["eventstore"]["identity"]["dependencies"] == []
-    assert by_name["memories"]["identity"]["dependencies"] == ["eventstore"]
-    assert by_name["tenants"]["identity"]["dependencies"] == ["eventstore"]
+    require(set(by_name) == {"eventstore", "memories", "tenants"})
+    require(len({server["appId"] for module in modules for server in module["identity"]["servers"]}) == 6)
+    require(len({server["resourceId"] for module in modules for server in module["identity"]["servers"]}) == 6)
+    require(by_name["eventstore"]["identity"]["dependencies"] == [])
+    require(by_name["memories"]["identity"]["dependencies"] == ["eventstore"])
+    require(by_name["tenants"]["identity"]["dependencies"] == ["eventstore"])
     for module_id, module in by_name.items():
         for inventory, expected in EXPECTED_SECURITY_INVENTORY[module_id].items():
-            assert exact_records(module["integration"][inventory], expected), (module_id, inventory)
+            require(exact_records(module["integration"][inventory], expected), (module_id, inventory))
     for module in modules:
-        assert module["lifecycle"]["tasks"] == []
+        require(module["lifecycle"]["tasks"] == [])
         ready = {item["server"] for item in module["lifecycle"]["readiness"]
                  if item["kind"] == "http" and item["endpoint"] == "/ready"}
-        assert ready == {server["id"] for server in module["identity"]["servers"] if server["required"]}
-        assert all({"role", "capability", "recoveryClass", "configurationKey"} <= role.keys()
-                   for role in module["runtime"]["dapr"])
+        require(ready == {server["id"] for server in module["identity"]["servers"] if server["required"]})
+        require(all({"role", "capability", "recoveryClass", "configurationKey"} <= role.keys()
+                    for role in module["runtime"]["dapr"]))
         interface_names = [interface["name"] for interface in module["surfaces"]["interfaces"]]
-        assert len(interface_names) == len(set(interface_names)), interface_names
+        require(len(interface_names) == len(set(interface_names)), interface_names)
         for interface in module["surfaces"]["interfaces"]:
             operation_names = [operation["name"] for operation in interface["operations"]]
-            assert len(operation_names) == len(set(operation_names)), (interface["name"], operation_names)
+            require(len(operation_names) == len(set(operation_names)), (interface["name"], operation_names))
     eventstore = by_name["eventstore"]
-    assert {(server["appId"], server["resourceId"]) for server in eventstore["identity"]["servers"]} == {
-        ("eventstore", "eventstore")}
-    assert {"role": "rate-limit-configuration", "capability": "configuration",
-            "recoveryClass": "authoritative-restore",
-            "configurationKey": "EventStore:RateLimiting:ConfigurationStoreName", "servers": ["gateway"]} in eventstore["runtime"]["dapr"]
-    assert {"EventStore:PubSubComponentPath", "EventStore:AppChannelToken",
-            "Authentication:JwtBearer:Authority", "Authentication:JwtBearer:Issuer",
-            "Authentication:JwtBearer:Audience", "Authentication:JwtBearer:ValidAudiences",
-            "Authentication:JwtBearer:AllowedAlgorithms", "Authentication:JwtBearer:SigningKey",
-            "Authentication:JwtBearer:RequireHttpsMetadata",
-            "Authentication:JwtBearer:AllowInsecureSymmetricKey"} <= inputs(eventstore)
-    assert {"app-channel-token", "gateway-jwt-signing-key"} <= {
-        item["name"] for item in eventstore["integration"]["secrets"]}
-    assert input_details(eventstore)["EventStore:AppChannelToken"] == ("secret", "app-channel-token")
+    require({(server["appId"], server["resourceId"]) for server in eventstore["identity"]["servers"]} == {
+        ("eventstore", "eventstore")})
+    require({"role": "rate-limit-configuration", "capability": "configuration",
+             "recoveryClass": "authoritative-restore",
+             "configurationKey": "EventStore:RateLimiting:ConfigurationStoreName", "servers": ["gateway"]} in eventstore["runtime"]["dapr"])
+    require({"EventStore:PubSubComponentPath", "EventStore:AppChannelToken",
+             "Authentication:JwtBearer:Authority", "Authentication:JwtBearer:Issuer",
+             "Authentication:JwtBearer:Audience", "Authentication:JwtBearer:ValidAudiences",
+             "Authentication:JwtBearer:AllowedAlgorithms", "Authentication:JwtBearer:SigningKey",
+             "Authentication:JwtBearer:RequireHttpsMetadata",
+             "Authentication:JwtBearer:AllowInsecureSymmetricKey"} <= inputs(eventstore))
+    require({"app-channel-token", "gateway-jwt-signing-key"} <= {
+        item["name"] for item in eventstore["integration"]["secrets"]})
+    require(input_details(eventstore)["EventStore:AppChannelToken"] == ("secret", "app-channel-token"))
     for key in ("Authentication:DaprInternal", "Authentication:DaprInternal:Audience",
                 "Authentication:DaprInternal:AllowedCallers",
                 "Authentication:DaprInternal:MaximumLifetimeSeconds",
@@ -391,200 +402,200 @@ def inspect_inventory(documents: list[dict]) -> None:
                 "Authentication:WorkloadIssuer:LifetimeSeconds",
                 "Authentication:WorkloadIssuer:AudienceScopePrefix",
                 "Authentication:WorkloadIssuer:OperationScopePrefix"):
-        assert input_details(eventstore)[key][0] == "configuration", key
-    assert input_details(eventstore)["Authentication:WorkloadIssuer:ClientId"] == (
-        "configuration", "workloadissuerclientid")
-    assert input_details(eventstore)["Authentication:WorkloadIssuer:ClientSecret"] == (
-        "secret", "workload-issuer-client-secret")
-    assert input_details(eventstore)["Authentication:WorkloadIssuer:TokenEndpoint"] == (
-        "configuration", "workloadissuertokenendpoint")
-    assert {"name": "workload-issuer-client-secret",
-            "configurationKey": "Authentication:WorkloadIssuer:ClientSecret"} in eventstore["integration"]["secrets"]
-    assert {"workload-issuer-explicit-token":
-            "Authentication:WorkloadIssuer:TokenEndpoint (when configured)",
-            "workload-issuer-discovered-token":
-            "Authentication:JwtBearer:Authority -> metadata.token_endpoint (when TokenEndpoint omitted)"} == {
-                item["name"]: item["destination"] for item in eventstore["integration"]["egress"]
-                if item["name"].startswith("workload-issuer-")}
-    assert all(item["protocol"] == "https" for item in eventstore["integration"]["egress"]
-               if item["name"].startswith("workload-issuer-"))
-    assert {"EventStore:Projections", "EventStore:Projections:WorkersEnabled",
-            "EventStore:Projections:CheckpointStateStoreName",
-            "EventStore:Projections:ReadModelStateStoreName",
-            "EventStore:Projections:RebuildIndexCleanupCadenceSeconds",
-            "EventStore:ProjectionDispatch", "EventStore:ProjectionDispatch:MaxRetryAttempts",
-            "EventStore:ProjectionDispatch:RetryWorkerInterval",
-            "EventStore:ProjectionDeliveryIdempotency",
-            "EventStore:ProjectionDeliveryIdempotency:CompletedReceiptLimit",
-            "EventStore:DomainServices:ConfigStoreName"} <= inputs(eventstore)
-    assert {"projection-delivery-retry", "projection-activation", "projection-polling",
-            "projection-active-index-cleanup"} == {
-                worker["name"] for worker in eventstore["integration"]["workers"]}
-    assert all(worker == {"name": worker["name"], "kind": "external-effect",
-                          "disableControl": {"configurationKey": "EventStore:Projections:WorkersEnabled",
-                                             "disabledValue": False}}
-               for worker in eventstore["integration"]["workers"])
+        require(input_details(eventstore)[key][0] == "configuration", key)
+    require(input_details(eventstore)["Authentication:WorkloadIssuer:ClientId"] == (
+        "configuration", "workloadissuerclientid"))
+    require(input_details(eventstore)["Authentication:WorkloadIssuer:ClientSecret"] == (
+        "secret", "workload-issuer-client-secret"))
+    require(input_details(eventstore)["Authentication:WorkloadIssuer:TokenEndpoint"] == (
+        "configuration", "workloadissuertokenendpoint"))
+    require({"name": "workload-issuer-client-secret",
+             "configurationKey": "Authentication:WorkloadIssuer:ClientSecret"} in eventstore["integration"]["secrets"])
+    require({"workload-issuer-explicit-token":
+             "Authentication:WorkloadIssuer:TokenEndpoint (when configured)",
+             "workload-issuer-discovered-token":
+             "Authentication:JwtBearer:Authority -> metadata.token_endpoint (when TokenEndpoint omitted)"} == {
+                 item["name"]: item["destination"] for item in eventstore["integration"]["egress"]
+                 if item["name"].startswith("workload-issuer-")})
+    require(all(item["protocol"] == "https" for item in eventstore["integration"]["egress"]
+                if item["name"].startswith("workload-issuer-")))
+    require({"EventStore:Projections", "EventStore:Projections:WorkersEnabled",
+             "EventStore:Projections:CheckpointStateStoreName",
+             "EventStore:Projections:ReadModelStateStoreName",
+             "EventStore:Projections:RebuildIndexCleanupCadenceSeconds",
+             "EventStore:ProjectionDispatch", "EventStore:ProjectionDispatch:MaxRetryAttempts",
+             "EventStore:ProjectionDispatch:RetryWorkerInterval",
+             "EventStore:ProjectionDeliveryIdempotency",
+             "EventStore:ProjectionDeliveryIdempotency:CompletedReceiptLimit",
+             "EventStore:DomainServices:ConfigStoreName"} <= inputs(eventstore))
+    require({"projection-delivery-retry", "projection-activation", "projection-polling",
+             "projection-active-index-cleanup"} == {
+                 worker["name"] for worker in eventstore["integration"]["workers"]})
+    require(all(worker == {"name": worker["name"], "kind": "external-effect",
+                           "disableControl": {"configurationKey": "EventStore:Projections:WorkersEnabled",
+                                              "disabledValue": False}}
+                for worker in eventstore["integration"]["workers"]))
     memories = by_name["memories"]
-    assert {server["appId"] for server in memories["identity"]["servers"]} == {
-        "memories", "memories-access-telemetry", "memories-access-telemetry-clock"}
-    assert {"Memories:LlmComponentPath", "AccessTelemetryLifecycle:StateStoreComponentPath",
-            "AccessTelemetryLifecycle:ConfigurationStoreComponentPath", "Clock:SecretStoreName",
-            "Clock:SigningKeySecretName", "Clock:Sources", "Clock:AllowDevelopmentSources",
-            "AccessTelemetryLifecycle:MarkerKeyReference", "Embedding:CredentialNamespace",
-            "NaturalLanguage:RetryWorkerEnabled", "ConnectionStrings:redis",
-            "ConnectionStrings:falkordb", "AccessTelemetryLifecycle:DeploymentId",
-            "AccessTelemetryLifecycle:ConfigurationEpoch", "AccessTelemetryLifecycle:ComponentProfileHash",
-            "AccessTelemetryLifecycle:AttestationVerificationKey", "AccessTelemetryLifecycle:MarkerKeyGeneration",
-            "AccessTelemetryLifecycle:CapacityEvidenceId", "AccessTelemetryLifecycle:PhysicalReclamationEvidenceId",
-            "AccessTelemetryLifecycle:PhysicalReclamationReporterImageDigest",
-            "AccessTelemetryLifecycle:RetentionSource", "retentionSeconds",
-            "AccessTelemetryLifecycle:ClockSignerKeyEpoch", "Clock:SignerKeyEpoch",
-            "Clock:SourceAuthenticationTokens", "TenantEventRouting:AutoProvisionRoutedTenants",
-            "Conversation:ProviderApiKey", "AccessTelemetryLifecycle:Enabled"} <= inputs(memories)
-    assert {"EmbeddingProviders:Google:ApiBaseUrl", "EmbeddingProviders:Ollama:BaseUrl",
-            "EmbeddingProviders:Ollama:OidcTokenEndpoint",
-            "EmbeddingProviders:Ollama:OidcClientId", "EmbeddingProviders:Ollama:OidcScope"} <= inputs(memories)
-    assert input_details(memories)["EmbeddingProviders:Ollama:OidcClientId"] == (
-        "configuration", "oidcclientid")
-    assert input_details(memories)["EmbeddingProviders:Ollama:OidcScope"] == (
-        "configuration", "oidcscope")
-    assert {"embedding-google-provider": "EmbeddingProviders:Google:ApiBaseUrl",
-            "embedding-ollama-provider": "EmbeddingProviders:Ollama:BaseUrl",
-            "embedding-ollama-oidc-token":
-                "EmbeddingProviders:Ollama:OidcTokenEndpoint (OIDC client-credential mode only)"} == {
-                    item["name"]: item["destination"] for item in memories["integration"]["egress"]
-                    if item["name"].startswith("embedding-")}
+    require({server["appId"] for server in memories["identity"]["servers"]} == {
+        "memories", "memories-access-telemetry", "memories-access-telemetry-clock"})
+    require({"Memories:LlmComponentPath", "AccessTelemetryLifecycle:StateStoreComponentPath",
+             "AccessTelemetryLifecycle:ConfigurationStoreComponentPath", "Clock:SecretStoreName",
+             "Clock:SigningKeySecretName", "Clock:Sources", "Clock:AllowDevelopmentSources",
+             "AccessTelemetryLifecycle:MarkerKeyReference", "Embedding:CredentialNamespace",
+             "NaturalLanguage:RetryWorkerEnabled", "ConnectionStrings:redis",
+             "ConnectionStrings:falkordb", "AccessTelemetryLifecycle:DeploymentId",
+             "AccessTelemetryLifecycle:ConfigurationEpoch", "AccessTelemetryLifecycle:ComponentProfileHash",
+             "AccessTelemetryLifecycle:AttestationVerificationKey", "AccessTelemetryLifecycle:MarkerKeyGeneration",
+             "AccessTelemetryLifecycle:CapacityEvidenceId", "AccessTelemetryLifecycle:PhysicalReclamationEvidenceId",
+             "AccessTelemetryLifecycle:PhysicalReclamationReporterImageDigest",
+             "AccessTelemetryLifecycle:RetentionSource", "retentionSeconds",
+             "AccessTelemetryLifecycle:ClockSignerKeyEpoch", "Clock:SignerKeyEpoch",
+             "Clock:SourceAuthenticationTokens", "TenantEventRouting:AutoProvisionRoutedTenants",
+             "Conversation:ProviderApiKey", "AccessTelemetryLifecycle:Enabled"} <= inputs(memories))
+    require({"EmbeddingProviders:Google:ApiBaseUrl", "EmbeddingProviders:Ollama:BaseUrl",
+             "EmbeddingProviders:Ollama:OidcTokenEndpoint",
+             "EmbeddingProviders:Ollama:OidcClientId", "EmbeddingProviders:Ollama:OidcScope"} <= inputs(memories))
+    require(input_details(memories)["EmbeddingProviders:Ollama:OidcClientId"] == (
+        "configuration", "oidcclientid"))
+    require(input_details(memories)["EmbeddingProviders:Ollama:OidcScope"] == (
+        "configuration", "oidcscope"))
+    require({"embedding-google-provider": "EmbeddingProviders:Google:ApiBaseUrl",
+             "embedding-ollama-provider": "EmbeddingProviders:Ollama:BaseUrl",
+             "embedding-ollama-oidc-token":
+                 "EmbeddingProviders:Ollama:OidcTokenEndpoint (OIDC client-credential mode only)"} == {
+                     item["name"]: item["destination"] for item in memories["integration"]["egress"]
+                     if item["name"].startswith("embedding-")})
     embedding_protocols = {item["name"]: item["protocol"] for item in memories["integration"]["egress"]
                            if item["name"].startswith("embedding-")}
-    assert embedding_protocols == {"embedding-google-provider": "tcp",
-                                   "embedding-ollama-provider": "tcp",
-                                   "embedding-ollama-oidc-token": "https"}
-    assert input_details(memories)["retentionSeconds"] == ("configuration", "access-telemetry-config")
-    assert {"clock-signing-key", "telemetry-marker-key", "conversation-provider-api-key"} <= {
-        item["name"] for item in memories["integration"]["secrets"]}
-    assert {"embedding-credentials", "clock-source-authentication-tokens"} <= {
-        item["name"] for item in memories["integration"]["dynamicSecretNamespaces"]}
-    assert input_details(memories)["Clock:SourceAuthenticationTokens"] == (
-        "dynamic-secret", "clock-source-authentication-tokens")
-    assert input_details(memories)["Conversation:ProviderApiKey"] == (
-        "secret", "conversation-provider-api-key")
-    assert {"Authentication:JwtBearer:Authority", "Authentication:JwtBearer:SigningKey",
-            "Authentication:JwtBearer:Issuer", "Authentication:JwtBearer:Audience",
-            "Authentication:JwtBearer:RequireHttpsMetadata", "Authentication:JwtBearer:TenantClaimName",
-            "Authentication:JwtBearer:ValidAlgorithms", "Memories:AppChannelToken",
-            "Memories:DaprApiToken"} <= inputs(memories)
+    require(embedding_protocols == {"embedding-google-provider": "tcp",
+                                    "embedding-ollama-provider": "tcp",
+                                    "embedding-ollama-oidc-token": "https"})
+    require(input_details(memories)["retentionSeconds"] == ("configuration", "access-telemetry-config"))
+    require({"clock-signing-key", "telemetry-marker-key", "conversation-provider-api-key"} <= {
+        item["name"] for item in memories["integration"]["secrets"]})
+    require({"embedding-credentials", "clock-source-authentication-tokens"} <= {
+        item["name"] for item in memories["integration"]["dynamicSecretNamespaces"]})
+    require(input_details(memories)["Clock:SourceAuthenticationTokens"] == (
+        "dynamic-secret", "clock-source-authentication-tokens"))
+    require(input_details(memories)["Conversation:ProviderApiKey"] == (
+        "secret", "conversation-provider-api-key"))
+    require({"Authentication:JwtBearer:Authority", "Authentication:JwtBearer:SigningKey",
+             "Authentication:JwtBearer:Issuer", "Authentication:JwtBearer:Audience",
+             "Authentication:JwtBearer:RequireHttpsMetadata", "Authentication:JwtBearer:TenantClaimName",
+             "Authentication:JwtBearer:ValidAlgorithms", "Memories:AppChannelToken",
+             "Memories:DaprApiToken"} <= inputs(memories))
     for key, reference in (("Authentication:JwtBearer:SigningKey", "server-jwt-signing-key"),
                            ("Memories:AppChannelToken", "app-channel-token"),
                            ("Memories:DaprApiToken", "dapr-api-token")):
-        assert input_details(memories)[key] == ("secret", reference)
-        assert {"name": reference, "configurationKey": key} in memories["integration"]["secrets"]
+        require(input_details(memories)[key] == ("secret", reference))
+        require({"name": reference, "configurationKey": key} in memories["integration"]["secrets"])
     for key in ("Authentication:JwtBearer:Authority", "Authentication:JwtBearer:Issuer",
                 "Authentication:JwtBearer:Audience", "Authentication:JwtBearer:RequireHttpsMetadata",
                 "Authentication:JwtBearer:TenantClaimName", "Authentication:JwtBearer:ValidAlgorithms"):
-        assert input_details(memories)[key][0] == "configuration"
+        require(input_details(memories)[key][0] == "configuration")
     server_deployment = (ROOT / "references/Hexalith.Memories/deploy/kubernetes/base/server-deployment.yaml").read_text()
     telemetry_deployment = (ROOT / "references/Hexalith.Memories/deploy/kubernetes/base/access-telemetry-deployments.yaml").read_text()
     for token in ("APP_API_TOKEN", "DAPR_API_TOKEN"):
-        assert len(re.findall(rf"^\s+- name: {token}$", server_deployment, flags=re.MULTILINE)) == 1
-        assert len(re.findall(rf"^\s+- name: {token}$", telemetry_deployment, flags=re.MULTILINE)) == 2
+        require(len(re.findall(rf"^\s+- name: {token}$", server_deployment, flags=re.MULTILINE)) == 1)
+        require(len(re.findall(rf"^\s+- name: {token}$", telemetry_deployment, flags=re.MULTILINE)) == 2)
     for field in ("Authority", "Issuer", "Audience", "RequireHttpsMetadata",
                   "TenantClaimName", "ValidAlgorithms"):
-        assert f"Authentication__JwtBearer__{field}" in server_deployment
+        require(f"Authentication__JwtBearer__{field}" in server_deployment)
     conversation_component = (ROOT / "references/Hexalith.Memories/deploy/kubernetes/base/dapr/conversation-openai.yaml").read_text()
-    assert "type: conversation.openai" in conversation_component
-    assert "name: llm-secret" in conversation_component
-    assert "key: OPENAI_API_KEY" in conversation_component
-    assert any(item == {"name": "authenticated-utc", "protocol": "https",
-                        "destination": "Clock:Sources:<index>:Endpoint"}
-               for item in memories["integration"]["egress"])
-    assert {"name": "conversation-provider", "protocol": "https",
-            "destination": "Memories:LlmComponentPath -> conversation.openai provider endpoint"} in memories["integration"]["egress"]
-    assert {"embedding-retry", "telemetry-delivery", "telemetry-heartbeat",
-            "telemetry-retention", "telemetry-capability-probe",
-            "workflow-replay-safety", "routed-tenant-provisioning",
-            "orphan-semantic-index-reconciliation", "is-stub-backfill"} == {
-                item["name"] for item in memories["integration"]["workers"]}
-    assert {"name": "telemetry-capability-probe", "kind": "external-effect",
-            "disableControl": {"configurationKey": "AccessTelemetryLifecycle:Enabled",
-                               "disabledValue": False}} in memories["integration"]["workers"]
-    assert {"name": "workflow-replay-safety", "kind": "external-effect",
-            "disableControl": {"configurationKey": "WorkflowReplaySafety:Enabled",
-                               "disabledValue": False}} in memories["integration"]["workers"]
-    assert {"WorkflowReplaySafety:Enabled", "AccessTelemetryLifecycle:CapabilityEvidence",
-            "AccessTelemetryLifecycle:CapabilityEvidence:ExactVersionPinned",
-            "AccessTelemetryLifecycle:CapabilityEvidence:ValidUntilUtc"} <= inputs(memories)
+    require("type: conversation.openai" in conversation_component)
+    require("name: llm-secret" in conversation_component)
+    require("key: OPENAI_API_KEY" in conversation_component)
+    require(any(item == {"name": "authenticated-utc", "protocol": "https",
+                         "destination": "Clock:Sources:<index>:Endpoint"}
+                for item in memories["integration"]["egress"]))
+    require({"name": "conversation-provider", "protocol": "https",
+             "destination": "Memories:LlmComponentPath -> conversation.openai provider endpoint"} in memories["integration"]["egress"])
+    require({"embedding-retry", "telemetry-delivery", "telemetry-heartbeat",
+             "telemetry-retention", "telemetry-capability-probe",
+             "workflow-replay-safety", "routed-tenant-provisioning",
+             "orphan-semantic-index-reconciliation", "is-stub-backfill"} == {
+                 item["name"] for item in memories["integration"]["workers"]})
+    require({"name": "telemetry-capability-probe", "kind": "external-effect",
+             "disableControl": {"configurationKey": "AccessTelemetryLifecycle:Enabled",
+                                "disabledValue": False}} in memories["integration"]["workers"])
+    require({"name": "workflow-replay-safety", "kind": "external-effect",
+             "disableControl": {"configurationKey": "WorkflowReplaySafety:Enabled",
+                                "disabledValue": False}} in memories["integration"]["workers"])
+    require({"WorkflowReplaySafety:Enabled", "AccessTelemetryLifecycle:CapabilityEvidence",
+             "AccessTelemetryLifecycle:CapabilityEvidence:ExactVersionPinned",
+             "AccessTelemetryLifecycle:CapabilityEvidence:ValidUntilUtc"} <= inputs(memories))
     for key in ("WorkflowReplaySafety:Enabled", "AccessTelemetryLifecycle:CapabilityEvidence",
                 "AccessTelemetryLifecycle:CapabilityEvidence:ExactVersionPinned",
                 "AccessTelemetryLifecycle:CapabilityEvidence:ValidUntilUtc"):
-        assert input_details(memories)[key][0] == "configuration"
-    assert not any(interface["protocol"] == "mcp" for interface in memories["surfaces"]["interfaces"])
+        require(input_details(memories)[key][0] == "configuration")
+    require(not any(interface["protocol"] == "mcp" for interface in memories["surfaces"]["interfaces"]))
     # v2 callers apply to a whole interface, so each telemetry caller gets only its owner-ACL routes.
-    assert {interface["name"]: (interface["callers"], [operation["name"] for operation in interface["operations"]])
-            for interface in memories["surfaces"]["interfaces"]
-            if interface["server"] == "telemetry"} == {
-                "telemetry-lifecycle": (["memories"], ["write", "heartbeat", "validate"]),
-                "telemetry-inspection": (["memories-access-telemetry-inspector"], ["inspect"]),
-                "telemetry-reclamation-evidence": (["access-telemetry-adapter"], ["physical-reclamation-evidence"])}
+    require({interface["name"]: (interface["callers"], [operation["name"] for operation in interface["operations"]])
+             for interface in memories["surfaces"]["interfaces"]
+             if interface["server"] == "telemetry"} == {
+                 "telemetry-lifecycle": (["memories"], ["write", "heartbeat", "validate"]),
+                 "telemetry-inspection": (["memories-access-telemetry-inspector"], ["inspect"]),
+                 "telemetry-reclamation-evidence": (["access-telemetry-adapter"], ["physical-reclamation-evidence"])})
     tenants = by_name["tenants"]
-    assert {(server["appId"], server["resourceId"]) for server in tenants["identity"]["servers"]} == {
-        ("tenants", "tenants"), ("tenants-api", "tenants-api")}
+    require({(server["appId"], server["resourceId"]) for server in tenants["identity"]["servers"]} == {
+        ("tenants", "tenants"), ("tenants-api", "tenants-api")})
     tenant_operations = {interface["name"]: {operation["name"] for operation in interface["operations"]}
                          for interface in tenants["surfaces"]["interfaces"]}
-    assert tenant_operations["tenant-api"] == {
+    require(tenant_operations["tenant-api"] == {
         "create-tenant", "list-tenants", "get-tenant", "update-tenant", "enable-tenant", "disable-tenant",
         "add-user-to-tenant", "remove-user-from-tenant", "change-user-role", "get-tenant-users",
-        "set-tenant-configuration", "remove-tenant-configuration", "get-tenant-audit"}
-    assert tenant_operations["tenant-domain"] == {
-        "process", "query", "project", "replay-state", "admin-operational-index-metadata"}
-    assert {"Tenants:DaprConfigPath", "Oidc:Authority", "Jwt:SigningKey",
-            "Tenants:BootstrapGlobalAdminEnabled", "Tenants:BootstrapGlobalAdminUserId",
-            "EventStore:Authentication:Authority", "EventStore:Authentication:ClientId",
-            "EventStore:Authentication:Username", "EventStore:Authentication:Password",
-            "EventStore:DataProtection:PersistToStateStore", "Tenants:AppChannelToken",
-            "Authentication:JwtBearer:Authority", "Authentication:JwtBearer:Issuer",
-            "Authentication:JwtBearer:Audience", "Authentication:JwtBearer:SigningKey",
-            "Authentication:JwtBearer:ValidAudiences", "Authentication:JwtBearer:AllowedAlgorithms",
-            "Authentication:JwtBearer:RequireHttpsMetadata", "Authentication:JwtBearer:AllowInsecureSymmetricKey",
-            "Authentication:Workload:Audience", "Authentication:Workload:AllowedCallers",
-            "Authentication:Workload:MaximumLifetimeSeconds", "EventStore:Authentication:Issuer",
-            "EventStore:Authentication:Audience", "EventStore:Authentication:RequireHttpsMetadata"} <= inputs(tenants)
-    assert input_details(tenants)["Tenants:ApiDaprToken"] == ("secret", "api-dapr-token")
-    assert {"name": "api-dapr-token", "configurationKey": "Tenants:ApiDaprToken"} in tenants["integration"]["secrets"]
-    assert {"bootstrap-delegated-password", "domain-app-channel-token"} <= {
-        item["name"] for item in tenants["integration"]["secrets"]}
-    assert input_details(tenants)["EventStore:Authentication:Password"] == (
-        "secret", "bootstrap-delegated-password")
-    assert input_details(tenants)["Tenants:AppChannelToken"] == (
-        "secret", "domain-app-channel-token")
-    assert any(item == {"name": "bootstrap-oidc-token", "protocol": "oidc",
-                        "destination": "EventStore:Authentication:Authority/protocol/openid-connect/token"}
-               for item in tenants["integration"]["egress"])
+        "set-tenant-configuration", "remove-tenant-configuration", "get-tenant-audit"})
+    require(tenant_operations["tenant-domain"] == {
+        "process", "query", "project", "replay-state", "admin-operational-index-metadata"})
+    require({"Tenants:DaprConfigPath", "Oidc:Authority", "Jwt:SigningKey",
+             "Tenants:BootstrapGlobalAdminEnabled", "Tenants:BootstrapGlobalAdminUserId",
+             "EventStore:Authentication:Authority", "EventStore:Authentication:ClientId",
+             "EventStore:Authentication:Username", "EventStore:Authentication:Password",
+             "EventStore:DataProtection:PersistToStateStore", "Tenants:AppChannelToken",
+             "Authentication:JwtBearer:Authority", "Authentication:JwtBearer:Issuer",
+             "Authentication:JwtBearer:Audience", "Authentication:JwtBearer:SigningKey",
+             "Authentication:JwtBearer:ValidAudiences", "Authentication:JwtBearer:AllowedAlgorithms",
+             "Authentication:JwtBearer:RequireHttpsMetadata", "Authentication:JwtBearer:AllowInsecureSymmetricKey",
+             "Authentication:Workload:Audience", "Authentication:Workload:AllowedCallers",
+             "Authentication:Workload:MaximumLifetimeSeconds", "EventStore:Authentication:Issuer",
+             "EventStore:Authentication:Audience", "EventStore:Authentication:RequireHttpsMetadata"} <= inputs(tenants))
+    require(input_details(tenants)["Tenants:ApiDaprToken"] == ("secret", "api-dapr-token"))
+    require({"name": "api-dapr-token", "configurationKey": "Tenants:ApiDaprToken"} in tenants["integration"]["secrets"])
+    require({"bootstrap-delegated-password", "domain-app-channel-token"} <= {
+        item["name"] for item in tenants["integration"]["secrets"]})
+    require(input_details(tenants)["EventStore:Authentication:Password"] == (
+        "secret", "bootstrap-delegated-password"))
+    require(input_details(tenants)["Tenants:AppChannelToken"] == (
+        "secret", "domain-app-channel-token"))
+    require(any(item == {"name": "bootstrap-oidc-token", "protocol": "oidc",
+                         "destination": "EventStore:Authentication:Authority/protocol/openid-connect/token"}
+                for item in tenants["integration"]["egress"]))
     for module, authority in ((eventstore, "Authentication:JwtBearer:Authority"),
                               (memories, "Authentication:JwtBearer:Authority"),
                               (tenants, "Authentication:JwtBearer:Authority"),
                               (tenants, "Oidc:Authority"),
                               (tenants, "EventStore:Authentication:Authority")):
         egress = module["integration"]["egress"]
-        assert any(item["protocol"] == "https" and
-                   item["destination"] == authority + "/.well-known/openid-configuration"
-                   for item in egress)
-        assert any(item["protocol"] == "https" and
-                   item["destination"] == authority + " -> metadata.jwks_uri" for item in egress)
-    assert any(item == {"name": "global-administrator-bootstrap", "kind": "external-effect",
-                        "disableControl": {"configurationKey": "Tenants:BootstrapGlobalAdminEnabled",
-                                           "disabledValue": False}}
-               for item in tenants["integration"]["workers"])
-    assert {"/api/tenants", "/api/global-administrators", "/api/users/{userId}/tenants"} <= {
-        interface["routePrefix"] for interface in tenants["surfaces"]["interfaces"]}
-    assert {"process", "query", "project", "replay-state"} <= {
+        require(any(item["protocol"] == "https" and
+                    item["destination"] == authority + "/.well-known/openid-configuration"
+                    for item in egress))
+        require(any(item["protocol"] == "https" and
+                    item["destination"] == authority + " -> metadata.jwks_uri" for item in egress))
+    require(any(item == {"name": "global-administrator-bootstrap", "kind": "external-effect",
+                         "disableControl": {"configurationKey": "Tenants:BootstrapGlobalAdminEnabled",
+                                            "disabledValue": False}}
+                for item in tenants["integration"]["workers"]))
+    require({"/api/tenants", "/api/global-administrators", "/api/users/{userId}/tenants"} <= {
+        interface["routePrefix"] for interface in tenants["surfaces"]["interfaces"]})
+    require({"process", "query", "project", "replay-state"} <= {
         operation["name"] for interface in tenants["surfaces"]["interfaces"]
-        for operation in interface["operations"]}
+        for operation in interface["operations"]})
 
 
 def main() -> None:
     build = subprocess.run(["dotnet", "build", str(CLI)], cwd=BUILDS,
                            capture_output=True, text=True, check=False)
-    assert build.returncode == 0, f"Validator build failed: {build.stdout} {build.stderr}"
+    require(build.returncode == 0, f"Validator build failed: {build.stdout} {build.stderr}")
     documents = validated_documents(PATHS)
     inspect_inventory(documents)
     production_acl = ACL.read_text(encoding="utf-8")
@@ -592,9 +603,9 @@ def main() -> None:
     inspect_acl(production_acl)
     inspect_acl(tenants_acl, expected_resource_name="accesscontrol-eventstore")
     api_prefix, marker, after_api = production_acl.partition("      - appId: tenants-api\n")
-    assert marker
+    require(marker)
     api_body, domain_marker, domain_body = after_api.partition("      - appId: tenants\n")
-    assert domain_marker
+    require(domain_marker)
     acl_variants = {
         "comment-only deny": production_acl.replace(
             "defaultAction: deny  # Deny-by-default security posture (D4, AC #4)",
@@ -633,7 +644,7 @@ def main() -> None:
             "  name: accesscontrol\n", "  name: another-resource\n", 1),
     }
     for scenario, policy in acl_variants.items():
-        assert policy != production_acl, scenario
+        require(policy != production_acl, scenario)
         try:
             inspect_acl(policy)
         except AssertionError:
@@ -659,7 +670,7 @@ def main() -> None:
                     "          - name: /api/v1/commands\n            httpVerb: ['POST']\n            action: allow\n",
                     1))),
     ):
-        assert policy != tenants_acl, scenario
+        require(policy != tenants_acl, scenario)
         try:
             inspect_acl(policy, expected_resource_name="accesscontrol-eventstore")
         except AssertionError:
@@ -675,7 +686,7 @@ def main() -> None:
             path.write_text(json.dumps(document))
             baseline_paths.append(path)
         accepted, diagnostics, public_diagnostics = validate(baseline_paths)
-        assert accepted and not diagnostics and not public_diagnostics, diagnostics
+        require(accepted and not diagnostics and not public_diagnostics, diagnostics)
         print("PASS unmodified synthetic temporary set: declared entries and root prerequisites valid")
         for scenario, mutate, field in (
             ("duplicate identity", lambda docs: docs[2]["modules"][0]["identity"].update(moduleId="memories"), "identity.moduleId"),
@@ -702,17 +713,17 @@ def main() -> None:
                 path.write_text(json.dumps(document))
                 variant_paths.append(path)
             accepted, diagnostics, public_diagnostics = validate(variant_paths)
-            assert not accepted, f"{scenario} yielded a partial declaration set"
-            assert any(Path(item.get("source", "")).name in {path.name for path in variant_paths}
-                       and field in item.get("field", "")
-                       for item in diagnostics), f"{scenario}: {diagnostics}"
+            require(not accepted, f"{scenario} yielded a partial declaration set")
+            require(any(Path(item.get("source", "")).name in {path.name for path in variant_paths}
+                        and field in item.get("field", "")
+                        for item in diagnostics), f"{scenario}: {diagnostics}")
             if scenario in {"missing identity", "missing runtime", "null provider exception",
                             "scalar provider exception", "array exception name",
                             "object exception name"}:
-                assert any(Path(item.get("source", "")).name in {path.name for path in variant_paths}
-                           and field in item.get("field", "")
-                           for item in public_diagnostics), (
-                               f"{scenario} lost public validator diagnostics: {public_diagnostics}")
+                require(any(Path(item.get("source", "")).name in {path.name for path in variant_paths}
+                            and field in item.get("field", "")
+                            for item in public_diagnostics),
+                        f"{scenario} lost public validator diagnostics: {public_diagnostics}")
             print(f"PASS {scenario}: atomic refusal with source and field")
         for owner in range(3):
             for inventory, addition in (
@@ -728,10 +739,10 @@ def main() -> None:
                     path.write_text(json.dumps(document))
                     variant_paths.append(path)
                 accepted, diagnostics, public_diagnostics = validate(variant_paths)
-                assert not accepted and not public_diagnostics, (owner, inventory, diagnostics)
-                assert any(item.get("source") == str(variant_paths[owner]) and
-                           item.get("field") == f"modules[0].integration.{inventory}"
-                           for item in diagnostics), (owner, inventory, diagnostics)
+                require(not accepted and not public_diagnostics, (owner, inventory, diagnostics))
+                require(any(item.get("source") == str(variant_paths[owner]) and
+                            item.get("field") == f"modules[0].integration.{inventory}"
+                            for item in diagnostics), (owner, inventory, diagnostics))
                 print(f"PASS extra {inventory} in {owner}: atomic policy refusal")
         for scenario, malformed, field in (
             ("malformed json", "{", "$"),
@@ -745,16 +756,16 @@ def main() -> None:
                 path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
                 variant_paths.append(path)
             accepted, diagnostics, public_diagnostics = validate(variant_paths)
-            assert not accepted, f"{scenario} yielded a partial declaration set"
-            assert any(Path(item.get("source", "")).name == variant_paths[1].name
-                       and field in item.get("field", "") for item in public_diagnostics), (
-                           f"{scenario} lost public source/field diagnostics: {public_diagnostics}")
-            assert public_diagnostics == diagnostics, f"{scenario} altered validator diagnostics"
+            require(not accepted, f"{scenario} yielded a partial declaration set")
+            require(any(Path(item.get("source", "")).name == variant_paths[1].name
+                        and field in item.get("field", "") for item in public_diagnostics),
+                    f"{scenario} lost public source/field diagnostics: {public_diagnostics}")
+            require(public_diagnostics == diagnostics, f"{scenario} altered validator diagnostics")
             try:
                 validated_documents(variant_paths)
             except AssertionError as error:
-                assert any((BUILDS / item.get("source", "")).resolve() == variant_paths[1].resolve()
-                           and item.get("field") == field for item in error.args[0]), error
+                require(any((BUILDS / item.get("source", "")).resolve() == variant_paths[1].resolve()
+                            and item.get("field") == field for item in error.args[0]), error)
             else:
                 raise AssertionError(f"{scenario} reached canonical owner parsing")
             print(f"PASS {scenario}: atomic refusal with public source and field")
