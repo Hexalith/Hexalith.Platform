@@ -33,12 +33,13 @@ internal sealed class AwsKeyAccess(ComponentProfile profile, IAmazonKeyManagemen
         using var ciphertext = new MemoryStream(encrypted, writable: false);
         var decrypted = await kms.DecryptAsync(new DecryptRequest { KeyId = arn, CiphertextBlob = ciphertext,
             EncryptionContext = context, EncryptionAlgorithm = EncryptionAlgorithmSpec.SYMMETRIC_DEFAULT }, token).ConfigureAwait(false);
-        using var plaintext = decrypted.Plaintext;
+        using var plaintext = decrypted?.Plaintext;
         try
         {
-            if (decrypted.KeyId != arn || plaintext.Length != 32) throw new AuthorityUnavailableException("Invalid native key response.");
+            if (decrypted is null || !string.Equals(decrypted.KeyId, arn, StringComparison.Ordinal) || plaintext is null || plaintext.Length != 32)
+                throw new AuthorityUnavailableException("Invalid native key response.");
             return plaintext.ToArray();
         }
-        finally { if (plaintext.TryGetBuffer(out var buffer)) System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer.AsSpan()); }
+        finally { if (plaintext is not null && plaintext.TryGetBuffer(out var buffer)) System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer.AsSpan()); }
     }
 }

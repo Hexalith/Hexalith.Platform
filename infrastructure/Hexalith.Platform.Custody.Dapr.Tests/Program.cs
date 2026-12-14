@@ -341,6 +341,15 @@ sealed class Fixture : IDisposable {
         Exchange = new(Profile, Store, Native, Native, Verifier, publisher);
         Provider = new(Profile, Store, Verifier, response, Exchange);
     }
+    internal void UseNative(ComponentProfile profile, IEpochOperations epochs, IKeyAccess keys)
+    {
+        profile.Validate();
+        Profile = profile;
+        Store = new(Profile, Store.State.Checkpoint);
+        Verifier = new(Profile, TimeProvider.System);
+        Exchange = new(Profile, Store, epochs, keys, Verifier, Publisher);
+        Provider = new(Profile, Store, Verifier, response, Exchange);
+    }
     internal void Qualify() { var q = new QualificationClaim(Profile.ProfileDigest, Profile.Enrollment.ArtifactProfileDigest, Digest, Digest, Digest, Profile.CompletionReserveBytes, Digest, Digest);
         File.WriteAllBytes(qualification, CustodyJson.Bytes(Sign("independent-observer", Profile.ProfileDigest, q))); }
     internal SignedStatement Sign<T>(string purpose, string subject, T payload) {

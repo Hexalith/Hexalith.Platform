@@ -1676,6 +1676,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Exercise the real AwsKeyAccess adapter's rejection of a mismatched KMS decrypt response ARN.
   evidence: R4-V1; the verification review found only production wiring references the adapter and key tests use FakeNative, so deleting DecryptResponse.KeyId validation would pass the existing suite; use a native API double in the hosted provider's conformance harness.
+  status: done 2026-12-14
+  resolution: Extended `AwsKeyAdapterTests` (and added `Fixture.UseNative` in `infrastructure/Hexalith.Platform.Custody.Dapr.Tests/Program.cs`) to exercise the real `AwsKeyAccess` adapter directly and through the hosted `SemanticProvider`/`KeyExchange` conformance path over `ApiDouble<IAmazonKeyManagementService>` with valid `DescribeKeyAsync` metadata and mismatched/empty/null/case-variant/bare-id `DecryptResponse.KeyId` (plus null/short `Plaintext` guards in `AwsKeyAccess.cs` and plaintext buffer zeroing checks); verified by mutation check and full standalone runner (`passed=33 failed=0`); see `_bmad-output/initiative-platform/plan-dw-1665-aws-key-access-decrypt-arn-mismatch-test.md`.
 
 ## Deferred from: code review of spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md (2026-10-23, round 2)
 
