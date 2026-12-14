@@ -13,7 +13,7 @@ internal sealed class PlatformDaprDiagnosticResource
     private readonly PlatformDaprDiagnosticFile _logs;
     private readonly PlatformDaprDiagnosticFile _states;
     private readonly PlatformDaprDiagnosticRedactor _redactor;
-    private readonly Dictionary<(string Instance, bool IsErrorMessage), bool> _pemSuppression = [];
+    private readonly Dictionary<(string Instance, bool IsErrorMessage), string> _openPemLabels = [];
     private readonly object _pemGate = new();
     private readonly long _origin = Stopwatch.GetTimestamp();
     private int? _pid;
@@ -57,10 +57,10 @@ internal sealed class PlatformDaprDiagnosticResource
         lock (_pemGate)
         {
             (string Instance, bool IsErrorMessage) streamKey = (instance, isErrorMessage);
-            _pemSuppression.TryGetValue(streamKey, out bool inPemBlock);
-            string redacted = _redactor.Redact(content, ref inPemBlock);
-            if (inPemBlock) _pemSuppression[streamKey] = true;
-            else _pemSuppression.Remove(streamKey);
+            _openPemLabels.TryGetValue(streamKey, out string? openPemLabel);
+            string redacted = _redactor.Redact(content, ref openPemLabel);
+            if (openPemLabel is not null) _openPemLabels[streamKey] = openPemLabel;
+            else _openPemLabels.Remove(streamKey);
             return redacted;
         }
     }

@@ -493,50 +493,96 @@ public sealed class PlatformDaprDiagnosticsTests
     }
 
     [Fact]
+    public async Task MismatchedPemEndMarkerDoesNotCloseSuppressionBeforeMatchingEndAsync()
+    {
+        string root = TemporaryDirectory();
+        try
+        {
+            IDistributedApplicationBuilder builder = Builder();
+            ExecutableResource native = builder.AddExecutable("memories-dapr-cli", "daprd", root).Resource;
+            await using DistributedApplication app = builder.Build();
+            string directory = Path.Combine(root, "evidence");
+            PlatformDaprDiagnostics capture = new(directory, ["memories"], []);
+            await StartCaptureAsync(app, builder, capture);
+            ILogger logger = app.Services.GetRequiredService<ResourceLoggerService>().GetLogger(native);
+
+            logger.LogInformation("-----BEGIN PRIVATE KEY-----");
+            logger.LogInformation("shortKeyLine1");
+            logger.LogInformation("-----END CERTIFICATE-----");
+            logger.LogInformation("shortKeyLine2AfterMismatch");
+            logger.LogInformation("-----BEGIN PUBLIC KEY-----");
+            logger.LogInformation("-----END PUBLIC KEY-----");
+            logger.LogInformation("shortKeyLine3AfterNested");
+            logger.LogInformation("-----end   private key-----");
+            logger.LogInformation("normal line after matching end");
+
+            await capture.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            string consolePath = Path.Combine(directory, native.Name + ".console.jsonl");
+            string console = File.ReadAllText(consolePath);
+            console.ShouldContain("normal line after matching end");
+            foreach (string excluded in new[]
+            {
+                "PRIVATE KEY", "CERTIFICATE", "PUBLIC KEY",
+                "shortKeyLine1", "shortKeyLine2AfterMismatch", "shortKeyLine3AfterNested",
+            })
+            {
+                console.ShouldNotContain(excluded);
+            }
+
+            string[] messages = ConsoleMessages(consolePath);
+            messages.Length.ShouldBe(9);
+            for (int index = 0; index < 8; index++) messages[index].ShouldBe("[redacted sensitive native log]");
+            messages[8].ShouldContain("normal line after matching end");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
     public void BackToBackPemBlocksAndEndFollowedByBeginOnSameLineSuppressBothBlocks()
     {
         PlatformDaprDiagnosticRedactor redactor = new(["known-channel-value-123"]);
-        bool inPemBlock = false;
+        string? openPemLabel = null;
 
         // Back-to-back multiline PEM blocks on separate lines.
-        redactor.Redact("-----BEGIN CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("certBody1", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("-----END CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeFalse();
-        redactor.Redact("-----BEGIN PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("keyBody1", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("-----END PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeFalse();
-        redactor.Redact("after back-to-back blocks", ref inPemBlock).ShouldBe("after back-to-back blocks");
-        inPemBlock.ShouldBeFalse();
+        redactor.Redact("-----BEGIN CERTIFICATE-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("CERTIFICATE");
+        redactor.Redact("certBody1", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("CERTIFICATE");
+        redactor.Redact("-----END CERTIFICATE-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBeNull();
+        redactor.Redact("-----BEGIN PRIVATE KEY-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("PRIVATE KEY");
+        redactor.Redact("keyBody1", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("PRIVATE KEY");
+        redactor.Redact("-----END PRIVATE KEY-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBeNull();
+        redactor.Redact("after back-to-back blocks", ref openPemLabel).ShouldBe("after back-to-back blocks");
+        openPemLabel.ShouldBeNull();
 
         // END followed immediately or after whitespace by BEGIN on the same line keeps suppression active.
-        redactor.Redact("-----BEGIN CERTIFICATE-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("certShort", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("-----END CERTIFICATE----------BEGIN PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("keyShortAfterAdjacent", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("-----END PRIVATE KEY----- -----BEGIN EC PRIVATE KEY-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("ecShortAfterSpaced", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeTrue();
-        redactor.Redact("-----end ec private key-----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeFalse();
-        redactor.Redact("normal log after chained blocks", ref inPemBlock).ShouldBe("normal log after chained blocks");
-        inPemBlock.ShouldBeFalse();
+        redactor.Redact("-----BEGIN CERTIFICATE-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("CERTIFICATE");
+        redactor.Redact("certShort", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("CERTIFICATE");
+        redactor.Redact("-----END CERTIFICATE----------BEGIN PRIVATE KEY-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("PRIVATE KEY");
+        redactor.Redact("keyShortAfterAdjacent", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("PRIVATE KEY");
+        redactor.Redact("-----END PRIVATE KEY----- -----BEGIN EC PRIVATE KEY-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("EC PRIVATE KEY");
+        redactor.Redact("ecShortAfterSpaced", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBe("EC PRIVATE KEY");
+        redactor.Redact("-----end ec private key-----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBeNull();
+        redactor.Redact("normal log after chained blocks", ref openPemLabel).ShouldBe("normal log after chained blocks");
+        openPemLabel.ShouldBeNull();
 
         // A five-dash non-PEM divider still redacts that single line without entering PEM block suppression.
-        redactor.Redact("----- section divider -----", ref inPemBlock).ShouldBe("[redacted sensitive native log]");
-        inPemBlock.ShouldBeFalse();
-        redactor.Redact("normal log after divider", ref inPemBlock).ShouldBe("normal log after divider");
-        inPemBlock.ShouldBeFalse();
+        redactor.Redact("----- section divider -----", ref openPemLabel).ShouldBe("[redacted sensitive native log]");
+        openPemLabel.ShouldBeNull();
+        redactor.Redact("normal log after divider", ref openPemLabel).ShouldBe("normal log after divider");
+        openPemLabel.ShouldBeNull();
 
         // Single-line stateless Redact(string) behavior remains intact.
         redactor.Redact("known-channel-value-123 https://example.invalid/private").ShouldBe("[redacted] [redacted endpoint]");
