@@ -45,9 +45,7 @@ public sealed class PlatformLocalRunLifecycleTests
                 File.AppendAllText(Path.Combine(evidence, "revisions.txt"), repository + " " + revision.Output.Trim() + Environment.NewLine);
             }
             CompositionStartResult startedPeer = await new CompositionEngine(options).StartAsync(original, TestContext.Current.CancellationToken);
-            startedPeer.Result.Outcome.ExitCode.ShouldBe(ToolExitCode.Success, JsonSerializer.Serialize(startedPeer.Result));
-            peer = startedPeer.Session.ShouldNotBeNull();
-            owned.Add(peer.RunId);
+            peer = RequireStartedPeer(startedPeer, owned);
             CompositionRunResources peerBefore = await new CompositionEngine(options).Scanner.FindAsync(peer.RunId, TestContext.Current.CancellationToken);
             peerBefore.ContainerIds.ShouldNotBeEmpty();
             peerBefore.Unverified.ShouldBeFalse();
@@ -183,6 +181,57 @@ public sealed class PlatformLocalRunLifecycleTests
         attempted.Count(runId => runId == first).ShouldBe(2);
         failures.ShouldContain(item => item.StartsWith(first, StringComparison.Ordinal));
         failures.ShouldContain(item => item.StartsWith(second, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FailedPeerStartupTracksIssuedRunIdBeforeReadinessAssertion()
+    {
+        string runId = CompositionRunPlanFactory.NewRunId();
+        List<string> owned = [];
+        CompositionStartResult failed = new(
+            new ToolCommandResult("failed", new ToolOutcome(ToolExitCode.TopologyOrLifecycle, ToolPhase.Topology, ToolFailureCategory.TopologyOrLifecycle, "HXR001"), []),
+            runId,
+            null);
+
+        Should.Throw<ShouldAssertException>(() => RequireStartedPeer(failed, owned));
+
+        owned.ShouldBe([runId]);
+    }
+
+    [Fact]
+    public void PeerStartupTrackingIgnoresMissingRunIdAndTracksRunIdWhenSessionMissing()
+    {
+        List<string> withoutRunId = [];
+        CompositionStartResult failedWithoutRunId = new(
+            new ToolCommandResult("failed", new ToolOutcome(ToolExitCode.TopologyOrLifecycle, ToolPhase.Topology, ToolFailureCategory.TopologyOrLifecycle, "HXR001"), []),
+            "   ",
+            null);
+
+        Should.Throw<ShouldAssertException>(() => RequireStartedPeer(failedWithoutRunId, withoutRunId));
+
+        withoutRunId.ShouldBeEmpty();
+
+        string runId = CompositionRunPlanFactory.NewRunId();
+        List<string> missingSessionOwned = [];
+        CompositionStartResult missingSession = new(
+            new ToolCommandResult("completed", ToolOutcome.Passed(), []),
+            runId,
+            null);
+
+        Should.Throw<ShouldAssertException>(() => RequireStartedPeer(missingSession, missingSessionOwned));
+
+        missingSessionOwned.ShouldBe([runId]);
+    }
+
+    private static CompositionRunSession RequireStartedPeer(CompositionStartResult startedPeer, ICollection<string> owned)
+    {
+        if (!string.IsNullOrWhiteSpace(startedPeer.RunId))
+            owned.Add(startedPeer.RunId);
+        startedPeer.Result.Outcome.ExitCode.ShouldBe(ToolExitCode.Success, JsonSerializer.Serialize(startedPeer.Result));
+        CompositionRunSession peer = startedPeer.Session.ShouldNotBeNull();
+        if (!string.IsNullOrWhiteSpace(peer.RunId) && !owned.Contains(peer.RunId))
+            owned.Add(peer.RunId);
+        return peer;
     }
 
     private static async Task<IReadOnlyList<string>> CleanupOwnersAsync(IEnumerable<string> owners, Func<string, int, Task<CompositionDownResult>> cleanup, Action<string, int, CompositionDownResult> receipt)

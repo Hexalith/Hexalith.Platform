@@ -1884,6 +1884,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-native-client-certificate-delivery.md`
   summary: Register a failed peer startup RunId before readiness assertions in the Story 2.5 live lifecycle proof.
   evidence: PlatformLocalRunLifecycleTests.cs:47-50 asserts success before adding the returned run identity; incomplete startup teardown therefore misses the final cleanup retry. Observed in concurrent Story 2.5 work, not caused by certificate delivery.
+  status: done 2026-12-15
+  resolution: Extracted `PlatformLocalRunLifecycleTests.RequireStartedPeer` (`tests/Hexalith.Platform.Composition.Tests/PlatformLocalRunLifecycleTests.cs`) to record non-empty `startedPeer.RunId` in `owned` before asserting `ToolExitCode.Success` and non-null `Session` so `finally` cleanup retries incomplete peer startups; verified with offline tests `FailedPeerStartupTracksIssuedRunIdBeforeReadinessAssertion` and `PeerStartupTrackingIgnoresMissingRunIdAndTracksRunIdWhenSessionMissing` (`3` passed, `1` live test skipped without `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1`, build succeeded with `-p:TreatWarningsAsErrors=true`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-native-client-certificate-delivery.md`
   summary: Attempt final cleanup independently for every owned lifecycle-test run and aggregate failures afterward.
