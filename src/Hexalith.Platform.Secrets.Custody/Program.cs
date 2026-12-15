@@ -11,10 +11,8 @@ JsonArray permitted = [];
 builder.Services.AddSingleton<IHostedService>(new PermittedReferencesStartup(
     builder.Configuration["Custody:PermittedReferencesFile"], permitted, new PermittedReferencesFileReader()));
 var workload = new InventoryWorkloadToken(builder.Configuration);
-var transport = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
-    { BaseAddress = new Uri("http://127.0.0.1:3500/"), Timeout = TimeSpan.FromSeconds(30) };
+HttpClient transport = CustodyDaprEndpoint.AddDaprTransport(builder.Services, builder.Configuration);
 var invoker = new AuthenticatedSecretsInvoker(transport, workload, () => builder.Configuration["DAPR_API_TOKEN"]);
-builder.Services.AddSingleton(new Dapr.Client.DaprClientBuilder().Build());
 CustodyHttp.AddAuthentication(builder.Services, builder.Configuration);
 CustodyBinding binding = CustodyBinding.Compose(builder.Services, runtime, invoker,
     permitted, () => workload.Configured);
