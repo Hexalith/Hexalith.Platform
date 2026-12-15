@@ -32,6 +32,19 @@ internal static class PlatformSourceStateWorker
     {
         if (arguments is ["--prepare-native-companion", string planPath])
             return PlatformNativeBuildProducer.Run(planPath);
+        if (arguments is ["--describe-phase-b", .. var declarationPaths])
+        {
+            try
+            {
+                Console.WriteLine(PlatformHostedPublishing.DescribePhaseB(declarationPaths).GetRawText());
+                return 0;
+            }
+            catch (Exception exception) when (exception is InvalidDataException or IOException or ArgumentException)
+            {
+                Console.Error.WriteLine(exception.Message);
+                return 2;
+            }
+        }
         if (arguments is not ["--source-state-hash"]) return 1;
         try
         {

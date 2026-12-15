@@ -11,7 +11,11 @@ public sealed record PlatformApplicationGraph(IReadOnlyList<PlatformWorkload> Wo
     /// <summary>Resolves the same enabled server and dependency closure for every profile.</summary>
     public static PlatformApplicationGraph Resolve(PlatformCompositionOptions options) => Resolve(PlatformDeclarationSet.Load(options));
 
-    internal static PlatformApplicationGraph Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformDaprBindings? dapr = null)
+    /// <summary>Resolves the hosted Phase B state topology from explicitly selected owner declarations.</summary>
+    public static PlatformApplicationGraph ResolvePhaseB(IReadOnlyList<PlatformModuleDeclaration> declarations)
+        => Resolve(declarations, phaseB: true);
+
+    internal static PlatformApplicationGraph Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformDaprBindings? dapr = null, bool phaseB = false)
     {
         List<PlatformWorkload> workloads = [];
         foreach (PlatformModuleDeclaration module in declarations)
@@ -35,7 +39,8 @@ public sealed record PlatformApplicationGraph(IReadOnlyList<PlatformWorkload> Wo
             }
         }
         if (workloads.Count(w => w.ResourceId == "eventstore") > 1) throw new InvalidDataException("eventstore: identity.servers: exactly one gateway is permitted.");
-        return new(workloads, dapr ?? PlatformDaprBindings.Resolve(declarations));
+        return new(workloads, phaseB ? PlatformDaprBindings.ResolvePhaseB(declarations, new(workloads))
+            : dapr ?? PlatformDaprBindings.Resolve(declarations));
     }
 
     private static void ValidateNames(PlatformModuleDeclaration module, string moduleId, JsonElement lifecycle)
