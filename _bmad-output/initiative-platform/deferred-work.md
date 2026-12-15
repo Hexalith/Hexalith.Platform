@@ -1967,6 +1967,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs (2026-10-28)
 
 - Live lifecycle test and `suite.py` `lifecycle-*` profiles run only with `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1`; add a Python unit test for the profile branches or a scheduled live job.
+  status: done 2026-12-15
+  resolution: Added deterministic non-live `unittest` suite `eng/test-environment-provisioning/test_hooks.py` covering `suite.py` (`lifecycle-success`, `lifecycle-failure`, `lifecycle-timeout`, two-peer `descriptor-isolation` with isolated and shared fake RESP TCP servers, and invalid descriptor/run-ID/non-loopback refusals) and `startup-verify.sh` (valid/invalid `HEXALITH_G4_RUN_ID`, normal exit `0`, `--fail-after-readiness` exit `42`) without modifying `manifest.v2.json`, `suite.py`, or `startup-verify.sh`; verified via `python3 -B -m unittest discover -s eng/test-environment-provisioning -p 'test_*.py' -v` (`11/11` passed); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 - AC2 live proof does not resolve `diagnostics[].reference`/`contentIdentity` or scan for credentials; confirm Builds `TestResultWriterTests` cover it.
 - Unverified (medium if true): late `WriteStateAsync` resurrecting state after concurrent `down`; fabricated identities in `RecordTestOutcomeAsync` without owner state; `down` of an unknown run id leaving diagnostics dir + `cleanup.lock`; `onOutcome` failure skipping archival; removed archive-failure downgrade of a passing result; unscreened `justification`/leftover ids in `test-result.json`.
 
@@ -1978,6 +1980,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - `CompositionDurableFlush` fsync failure path and directory fsync after rename untested.
 - Platform edge cases unverified: macOS argv empty arg, Windows OpenProcess denial, Windows OpenWithoutBlocking absence, owner receipts never deleted, `Directory.Move` onto empty dir.
 - `suite.py` / `startup-verify.sh` lifecycle hooks have no non-live test.
+  status: done 2026-12-15
+  resolution: Covered by deterministic non-live `unittest` suite `eng/test-environment-provisioning/test_hooks.py` exercising all `suite.py` profile branches and `startup-verify.sh` exit paths (`11/11` passed via `python3 -B -m unittest discover -s eng/test-environment-provisioning -p 'test_*.py' -v`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-3 (medium) — AuthorityRepository writes its durable initialized marker before genesis Save; an interruption can leave a marker-only directory that conservatively refuses forever.
