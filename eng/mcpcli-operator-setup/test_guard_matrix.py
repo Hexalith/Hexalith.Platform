@@ -59,6 +59,8 @@ class GuardMatrixTests(unittest.TestCase):
             ('no-timezone',('expiresAt',),datetime.now().isoformat(),'expiry-must-be-within-24-hours'),
             ('tenant',('tenant',),'shared-tenant','task-tenant-required'),
             ('subject',('operatorSubject',),'','scoped-writer-role-required'),
+            ('subject-whitespace',('operatorSubject',),'   ','scoped-writer-role-required'),
+            ('subject-mismatch',('operatorSubject',),'different-operator','operator-subject-mismatch'),
             ('role',('operatorRole',),'TenantOwner','scoped-writer-role-required'),
             ('permissions',('operatorPermissions',),['query:read'],'operator-scope-invalid'),
             ('domains',('operatorDomains',),['party','global-administrators'],'operator-scope-invalid'),
@@ -242,6 +244,8 @@ class GuardMatrixTests(unittest.TestCase):
             ('memories-read-id',('steps',8,'assertions','id'),'another','persisted-memories-confirmation-required'),
             ('memories-read-active',('steps',8,'assertions','status'),'Provisioning','persisted-memories-confirmation-required')]
         seed.validate(plan(),TENANT,TENANT)
+        seed.validate(plan(),TENANT,TENANT,'operator-user')
+        self.assert_refusal('operator-subject-mismatch',lambda:seed.validate(plan(),TENANT,TENANT,'different-operator'))
         for name,path,value,code in cases:
             with self.subTest(case=name), Control() as c, patch.object(seed,'build_opener') as network, patch.object(prepare.subprocess,'run') as external:
                 document=plan();set_value(document,path,value)
@@ -251,15 +255,21 @@ class GuardMatrixTests(unittest.TestCase):
     def test_review_hash_scope_expiry_and_plan_changes_refuse_before_network(self):
         for kind,code in [('packet-hash','review-packet-hash-mismatch'),('schema','review-scope-mismatch'),
                           ('namespace','review-scope-mismatch'),('tenant','review-scope-mismatch'),
-                          ('expired','review-expired'),('no-timezone','review-expired'),('plan-hash','reviewed-seed-plan-changed')]:
+                          ('expired','review-expired'),('no-timezone','review-expired'),('plan-hash','reviewed-seed-plan-changed'),
+                          ('review-operator-subject','operator-subject-mismatch'),
+                          ('review-operator-subject-empty','operator-subject-mismatch')]:
             with self.subTest(case=kind), Control() as c, patch.object(seed,'build_opener') as network, patch.object(prepare.subprocess,'run') as external:
                 seed.verify_review(c.seed,c.review_path,c.review_sha,TENANT,TENANT)
+                c.review['operatorSubject']='operator-user';c.save_review()
+                seed.verify_review(c.seed,c.review_path,c.review_sha,TENANT,TENANT,'operator-user')
                 if kind=='packet-hash': c.review_sha='0'*64
                 elif kind=='schema': c.review['schema']='other';c.save_review()
                 elif kind=='namespace': c.review['target']['namespace']='another';c.save_review()
                 elif kind=='tenant': c.review['tenant']='another';c.save_review()
                 elif kind=='expired': c.review['expiresAt']=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat();c.save_review()
                 elif kind=='no-timezone': c.review['expiresAt']=datetime.now().isoformat();c.save_review()
+                elif kind=='review-operator-subject': c.review['operatorSubject']='different-operator';c.save_review()
+                elif kind=='review-operator-subject-empty': c.review['operatorSubject']='';c.save_review()
                 else: c.seed.write_text(json.dumps({**plan(),'operatorSubject':'changed-after-review'}))
                 self.assert_refusal(code,lambda:seed.verify_review(c.seed,c.review_path,c.review_sha,TENANT,TENANT))
                 network.assert_not_called();external.assert_not_called();self.assertFalse((c.directory/'journal').exists())
@@ -277,11 +287,12 @@ class GuardMatrixTests(unittest.TestCase):
                 self.assert_refusal('private-input-mode-must-be-0600',lambda:seed.private_json(target));network.assert_not_called()
 
     def test_representative_cli_refusals_preserve_exact_channels_and_do_no_work(self):
-        for kind in ('profile-schema','configmap-credential','seed-request','seed-private-file','missing-review','review-hash'):
+        for kind in ('profile-schema','profile-subject-mismatch','configmap-credential','seed-request','seed-private-file','seed-subject-mismatch','missing-review','review-hash','review-subject-mismatch'):
             with self.subTest(case=kind), Control() as c, patch.object(prepare,'subprocess_git_revision',return_value='a'*40), \
                  patch.object(prepare,'run') as runner, patch.object(prepare.subprocess,'run') as external, patch.object(seed,'build_opener') as network:
                 if kind.startswith('profile') or kind=='configmap-credential':
                     if kind=='profile-schema': c.profile['schema']='unknown';code='profile-schema-invalid'
+                    elif kind=='profile-subject-mismatch': c.profile['operatorSubject']='do-not-retain-subject';code='operator-subject-mismatch'
                     else: c.profile['environmentManifests'][0]['data']['SigningKey']='do-not-retain';code='configmap-credential-refused'
                     c.save_profile();main=prepare.main
                     argv=['prepare.py','--profile',str(c.profile_path),'--canonical-graph',str(c.graph),'--output',str(c.output),'--helm','helm']
@@ -291,7 +302,13 @@ class GuardMatrixTests(unittest.TestCase):
                     if kind=='seed-request':
                         document=plan();document['steps'][2]['body']['domain']='party';c.seed.write_text(json.dumps(document));code='seed-command-outside-task-tenant'
                     elif kind=='seed-private-file': c.seed.chmod(0o644);code='private-input-mode-must-be-0600'
+                    elif kind=='seed-subject-mismatch':
+                        argv+=['--operator-subject','do-not-retain-subject'];code='operator-subject-mismatch'
                     elif kind=='missing-review': argv+=['--execute-reviewed'];code='review-hash-private-authorities-and-fresh-journal-required'
+                    elif kind=='review-subject-mismatch':
+                        c.review['operatorSubject']='do-not-retain-subject';c.save_review()
+                        argv+=['--execute-reviewed','--review',str(c.review_path),'--review-sha256',c.review_sha,'--authorities',str(c.registry),'--journal',str(c.directory/'journal')]
+                        code='operator-subject-mismatch'
                     else:
                         argv+=['--execute-reviewed','--review',str(c.review_path),'--review-sha256','0'*64,'--authorities',str(c.registry),'--journal',str(c.directory/'journal')]
                         code='review-packet-hash-mismatch'

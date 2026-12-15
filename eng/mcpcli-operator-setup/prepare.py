@@ -91,7 +91,8 @@ def validate_profile(profile, root, canonical_graph):
     require(expiry.tzinfo is not None and 0 < (expiry - datetime.now(timezone.utc)).total_seconds() <= 86400,
             'expiry-must-be-within-24-hours')
     require(re.fullmatch(r'mcpcli-417-[a-zA-Z0-9-]+', profile['tenant'] or '') is not None, 'task-tenant-required')
-    require(profile['operatorSubject'] and profile['operatorRole'] == 'TenantContributor', 'scoped-writer-role-required')
+    require(isinstance(profile['operatorSubject'], str) and bool(profile['operatorSubject'].strip())
+            and profile['operatorRole'] == 'TenantContributor', 'scoped-writer-role-required')
     require(profile['operatorPermissions'] == ['command:submit', 'query:read']
             and set(profile['operatorDomains']) == {'tenants', 'party'}, 'operator-scope-invalid')
     require(set(profile['prerequisites']) == {'daprMtls', 'restrictedInjector', 'privateGateway', 'privateSecretCreation',
@@ -112,7 +113,7 @@ def validate_profile(profile, root, canonical_graph):
         require(not path.is_relative_to(root) and (path.stat().st_mode & 0o077) == 0, 'private-file-location-or-mode-invalid:' + key)
     require(profile['registryAuthFile'] != profile['privateSeedFile'], 'private-authorities-must-be-separated')
     from seed import private_json, validate
-    validate(private_json(profile['privateSeedFile']), target['namespace'], profile['tenant'])
+    validate(private_json(profile['privateSeedFile']), target['namespace'], profile['tenant'], profile['operatorSubject'])
     return graph
 
 

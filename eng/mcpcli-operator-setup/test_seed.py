@@ -118,6 +118,73 @@ class SeedTests(unittest.TestCase):
             else: value['steps'][7]['url'] = 'http://127.0.0.1:18171/tenants'
             with self.subTest(change=change), self.assertRaises(ValueError): seed.validate(value, TENANT, TENANT)
 
+    def test_validate_enforces_expected_operator_subject(self):
+        value = plan()
+        seed.validate(value, TENANT, TENANT)
+        seed.validate(value, TENANT, TENANT, 'operator-user')
+
+        other_plan = plan()
+        other_plan['operatorSubject'] = 'seed-other-subject'
+        other_plan['steps'][4]['body']['payload']['UserId'] = 'seed-other-subject'
+        seed.validate(other_plan, TENANT, TENANT, 'seed-other-subject')
+
+        for expected in ('profile-operator', '', '   '):
+            with self.subTest(expected=expected):
+                with self.assertRaises(ValueError) as caught:
+                    seed.validate(other_plan, TENANT, TENANT, expected)
+                self.assertEqual('operator-subject-mismatch', str(caught.exception))
+                self.assertNotIn('seed-other-subject', str(caught.exception))
+                self.assertNotIn('profile-operator', str(caught.exception))
+
+    def test_verify_review_enforces_operator_subject_alignment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            private_plan = directory / 'seed.json'
+            private_plan.write_text(json.dumps(plan()))
+            plan_sha = hashlib.sha256(private_plan.read_bytes()).hexdigest()
+
+            def write_review(name, review_doc):
+                packet = directory / name
+                packet.write_text(json.dumps(review_doc))
+                return packet, hashlib.sha256(packet.read_bytes()).hexdigest()
+
+            base_review = {
+                'schema': 'hexalith.mcpcli.operator-review/v1',
+                'target': {'namespace': TENANT},
+                'tenant': TENANT,
+                'expiresAt': (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+                'seed': {'privatePlanSha256': plan_sha},
+            }
+
+            matching_packet, matching_sha = write_review('review-matching.json', {**base_review, 'operatorSubject': 'operator-user'})
+            seed.verify_review(private_plan, matching_packet, matching_sha, TENANT, TENANT)
+            seed.verify_review(private_plan, matching_packet, matching_sha, TENANT, TENANT, 'operator-user')
+
+            for idx, bad_subject in enumerate(('different-reviewed-subject', '', '   ', None)):
+                with self.subTest(review_subject=bad_subject), patch.object(seed, 'build_opener') as network:
+                    packet, packet_sha = write_review(f'review-bad-{idx}.json', {**base_review, 'operatorSubject': bad_subject})
+                    with self.assertRaises(ValueError) as caught:
+                        seed.verify_review(private_plan, packet, packet_sha, TENANT, TENANT)
+                    self.assertEqual('operator-subject-mismatch', str(caught.exception))
+                    self.assertNotIn('different-reviewed-subject', str(caught.exception))
+                    self.assertNotIn('operator-user', str(caught.exception))
+                    network.assert_not_called()
+
+            with patch.object(seed, 'build_opener') as network:
+                with self.assertRaises(ValueError) as caught:
+                    seed.verify_review(private_plan, matching_packet, matching_sha, TENANT, TENANT, 'expected-other-subject')
+                self.assertEqual('operator-subject-mismatch', str(caught.exception))
+                self.assertNotIn('expected-other-subject', str(caught.exception))
+                network.assert_not_called()
+
+            omitted_packet, omitted_sha = write_review('review-omitted.json', base_review)
+            seed.verify_review(private_plan, omitted_packet, omitted_sha, TENANT, TENANT, 'operator-user')
+            with patch.object(seed, 'build_opener') as network:
+                with self.assertRaises(ValueError) as caught:
+                    seed.verify_review(private_plan, omitted_packet, omitted_sha, TENANT, TENANT, 'expected-other-subject')
+                self.assertEqual('operator-subject-mismatch', str(caught.exception))
+                network.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

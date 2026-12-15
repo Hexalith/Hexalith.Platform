@@ -93,6 +93,37 @@ class PreparationTests(unittest.TestCase):
     def test_deleted_imported_source_restore_and_targets_refuse(self):
         self.imported_build_input_change_refuses('deleted')
 
+    def test_profile_and_seed_operator_subject_mismatch_refused_before_tools_or_output(self):
+        from guard_fixtures import Control
+        from test_seed import plan as build_seed_plan
+        with Control() as control, patch.object(
+                prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                prepare, 'run') as run, patch.object(seed, 'build_opener') as network:
+            prepare.validate_profile(control.profile, control.root, control.graph)
+            control.profile['operatorSubject'] = 'reviewed-only-subject'
+            with self.assertRaises(ValueError) as caught:
+                prepare.validate_profile(control.profile, control.root, control.graph)
+            self.assertEqual('operator-subject-mismatch', str(caught.exception))
+            self.assertNotIn('reviewed-only-subject', str(caught.exception))
+            self.assertNotIn('operator-user', str(caught.exception))
+            run.assert_not_called(); network.assert_not_called()
+
+        with Control() as control, patch.object(
+                prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                prepare, 'run') as run, patch.object(seed, 'build_opener') as network:
+            mismatched_plan = build_seed_plan()
+            mismatched_plan['operatorSubject'] = 'seed-only-subject'
+            mismatched_plan['steps'][4]['body']['payload']['UserId'] = 'seed-only-subject'
+            control.seed.write_text(json.dumps(mismatched_plan))
+            control.save_profile()
+            with self.assertRaises(ValueError) as caught:
+                prepare.prepare(control.profile_path, control.graph, control.output, 'helm', 'skopeo', root=control.root)
+            self.assertEqual('operator-subject-mismatch', str(caught.exception))
+            self.assertNotIn('seed-only-subject', str(caught.exception))
+            self.assertNotIn('operator-user', str(caught.exception))
+            self.assertFalse(control.output.exists())
+            run.assert_not_called(); network.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

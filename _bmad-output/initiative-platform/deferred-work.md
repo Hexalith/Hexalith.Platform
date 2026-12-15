@@ -2291,6 +2291,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted McpCli setup can review a different operator subject from the private seed membership subject.
   evidence: B9: prepare.validate calls seed.validate with namespace/tenant only; the profile and seed subjects are never compared.
+  status: done 2026-12-15
+  resolution: Updated `eng/mcpcli-operator-setup/seed.py` (`validate`, `verify_review`, and CLI `--operator-subject`) and `eng/mcpcli-operator-setup/prepare.py` (`validate_profile`) to enforce `operatorSubject` alignment across profile, private seed plan, and review packet, refusing mismatches fail-closed with constant refusal code `operator-subject-mismatch` without interpolating untrusted values; added regression tests across `eng/mcpcli-operator-setup/test_prepare.py` (`11/11`), `test_seed.py` (`7/7`), and `test_guard_matrix.py` (`11/11`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted operator packets omit validation of environment secret dependencies.

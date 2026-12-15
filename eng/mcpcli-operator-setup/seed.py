@@ -26,11 +26,16 @@ def private_json(path):
     return json.loads(path.read_text())
 
 
-def validate(plan, namespace, tenant):
+def validate(plan, namespace, tenant, operator_subject=None):
     require(plan.get('namespace') == namespace and plan.get('tenant') == tenant
             and re.fullmatch(r'mcpcli-417-[a-z0-9-]+', namespace) is not None, 'seed-scope-mismatch')
     require([s.get('name') for s in plan.get('steps', [])] == STEPS, 'complete-ordered-owner-seed-required')
-    require(plan.get('operatorRole') == 'TenantContributor' and plan.get('operatorSubject'), 'writer-subject-and-role-required')
+    plan_subject = plan.get('operatorSubject')
+    require(plan.get('operatorRole') == 'TenantContributor'
+            and isinstance(plan_subject, str) and bool(plan_subject.strip()), 'writer-subject-and-role-required')
+    if operator_subject is not None:
+        require(isinstance(operator_subject, str) and bool(operator_subject.strip())
+                and plan_subject == operator_subject, 'operator-subject-mismatch')
     allowed_ports = plan.get('forwardedPorts')
     require(isinstance(allowed_ports, list) and len(allowed_ports) == 2
             and len(set(allowed_ports)) == 2 and all(type(p) is int and 1024 <= p <= 65535 for p in allowed_ports), 'private-forwarded-ports-required')
@@ -85,7 +90,7 @@ def validate(plan, namespace, tenant):
             and memories['assertions'].get('id') == tenant and memories['assertions'].get('status') == 'Active', 'persisted-memories-confirmation-required')
 
 
-def verify_review(plan_path, review_path, review_sha256, namespace, tenant):
+def verify_review(plan_path, review_path, review_sha256, namespace, tenant, operator_subject=None):
     raw = Path(review_path).read_bytes()
     require(hashlib.sha256(raw).hexdigest() == review_sha256, 'review-packet-hash-mismatch')
     review = json.loads(raw)
@@ -97,7 +102,20 @@ def verify_review(plan_path, review_path, review_sha256, namespace, tenant):
     plan_raw = Path(plan_path).read_bytes()
     require(hashlib.sha256(plan_raw).hexdigest() == review.get('seed', {}).get('privatePlanSha256'),
             'reviewed-seed-plan-changed')
-    return review, json.loads(plan_raw)
+    plan = json.loads(plan_raw)
+    plan_subject = plan.get('operatorSubject') if isinstance(plan, dict) else None
+    if 'operatorSubject' in review:
+        review_subject = review.get('operatorSubject')
+        require(isinstance(review_subject, str) and bool(review_subject.strip())
+                and isinstance(plan_subject, str) and bool(plan_subject.strip())
+                and review_subject == plan_subject, 'operator-subject-mismatch')
+    if operator_subject is not None:
+        require(isinstance(operator_subject, str) and bool(operator_subject.strip())
+                and isinstance(plan_subject, str) and bool(plan_subject.strip())
+                and plan_subject == operator_subject
+                and ('operatorSubject' not in review or review.get('operatorSubject') == operator_subject),
+                'operator-subject-mismatch')
+    return review, plan
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -161,16 +179,18 @@ def execute(plan, authorities, journal, timeout_seconds=45, clock=time.monotonic
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--plan', required=True); p.add_argument('--namespace', required=True); p.add_argument('--tenant', required=True)
+    p.add_argument('--operator-subject')
     p.add_argument('--authorities', help='Private owner-minted headers, separate from operator credentials')
     p.add_argument('--review'); p.add_argument('--review-sha256')
     p.add_argument('--journal'); p.add_argument('--execute-reviewed', action='store_true')
     args = p.parse_args()
     try:
-        plan = private_json(args.plan); validate(plan, args.namespace, args.tenant)
+        plan = private_json(args.plan); validate(plan, args.namespace, args.tenant, args.operator_subject)
         if args.execute_reviewed:
             require(args.authorities and args.journal and args.review and args.review_sha256, 'review-hash-private-authorities-and-fresh-journal-required')
-            _, plan = verify_review(args.plan, args.review, args.review_sha256, args.namespace, args.tenant)
-            validate(plan, args.namespace, args.tenant)
+            review, plan = verify_review(args.plan, args.review, args.review_sha256, args.namespace, args.tenant, args.operator_subject)
+            expected_subject = args.operator_subject if args.operator_subject is not None else review.get('operatorSubject')
+            validate(plan, args.namespace, args.tenant, expected_subject)
             execute(plan, private_json(args.authorities), args.journal)
         print('Seed plan validated.' if not args.execute_reviewed else 'Seed assertions confirmed.')
         return 0
