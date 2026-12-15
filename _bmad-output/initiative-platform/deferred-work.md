@@ -1808,6 +1808,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Prove the activated retention gate refuses access after `ExecutionDeadlineUtc` while the extended certificate is still valid.
   evidence: Unverified (maybe-false; medium if true). Story 2.4 `PlatformRetentionProfile.PreStartValidityCeiling` extends `AccessTelemetryLifecycle__CapabilityEvidence__ValidUntilUtc` and the server certificate past `ExecutionDeadlineUtc`; its comment relies on the gate deadline, but no Platform test exercises gate refusal with a still-valid certificate. Settle with a gate test past the execution deadline.
+  triage: skipped 2026-12-15 (blocked). Gate activation/renewal lives in internal `Hexalith.Builds` (`CompositionSelectedTestGate.cs`, already tested by `SelectedObservationTests.RenewalAdvancesCapsAndFailsClosedAsync`) and gate access enforcement lives in external `Hexalith.Memories` (`AccessTelemetryQualificationGateFile.cs`).
 
 ## Deferred from: code review of spec-2-4-provision-a-run-owned-environment-for-a-test-suite.md (2026-10-23, round 4)
 
@@ -1844,6 +1845,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Resolve hosted Dapr component version selection for accepted providers requiring versions beyond v1.
   evidence: R5-B4, unverified medium: the Helm validator permits capability-prefixed provider types but templates/dapr.yaml always emits version v1. Establish an accepted hosted provider/version fixture before deciding whether to expose a version field or constrain supported bindings. Independent Story 4.5 export, not local composition.
+  triage: skipped 2026-12-15 (blocked). Component rendering moved to `eng/helm-qualification/environment_components.py:_binding_spec`; still blocked on establishing an accepted hosted provider/version contract and fixture.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Assert composed retention diagnostics receive the intended retained directory and redaction inputs.
@@ -1880,6 +1882,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-make-local-composition-resources-run-scoped.md`
   summary: Confirm the file-entry smoke's path-targeted `aspire wait`/`aspire stop` cannot select a same-path developer AppHost.
   evidence: Unverified (maybe-false; medium if true). `PlatformAppModelTests` starts `aspire start --apphost apphost.cs --isolated` but waits/stops with `--apphost <path>` only. Recorded smokes had no same-path Platform AppHost running. Settle by running the stop command against one non-isolated developer instance plus one isolated instance of the same `apphost.cs`; if ambiguous, target the started instance by its reported PID/identity.
+  triage: skipped 2026-12-15 (blocked). Settling requires a live two-instance Docker/Aspire run (one non-isolated + one `--isolated`), and pinned Aspire CLI `17.0.0` exposes `--pid` only on `aspire stop`, not on `aspire wait`/`logs`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-native-client-certificate-delivery.md`
   summary: Register a failed peer startup RunId before readiness assertions in the Story 2.5 live lifecycle proof.
@@ -1890,79 +1893,102 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-native-client-certificate-delivery.md`
   summary: Attempt final cleanup independently for every owned lifecycle-test run and aggregate failures afterward.
   evidence: PlatformLocalRunLifecycleTests.cs:119-124 awaits down and asserts emptiness inside an unguarded foreach; the first exception or leftover assertion bypasses all later owners (B68 and E61). Concurrent Story 2.5 fixture, outside native certificate implementation.
+  status: superseded (2026-12-15)
+  resolution: Already fixed by commit `cfd8de08`: `PlatformLocalRunLifecycleTests.cs` delegates `finally` teardown to `CleanupOwnersAsync` with per-owner `try/catch` across up to 2 attempts, writes `cleanup-audit.json`, and asserts failures only afterward; verified by offline `FinalCleanupAttemptsEveryOwnerDespiteFailuresAsync`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-27-native-client-certificate-delivery.md`
   summary: Select the Redis peer by explicit resource identity in the Story 2.5 live lifecycle proof.
   evidence: PlatformLocalRunLifecycleTests.cs:53-54 calls redis-cli on peerBefore.ContainerIds.First(), while CompositionRunResourceScanner returns all containers bearing the run label; eng/test-environment-provisioning/suite.py already selects resourceId=redis. Concurrent Story 2.5 fixture, outside native certificate delivery.
+  status: superseded (2026-12-15)
+  resolution: Already fixed since initial commit `a7184d68`: `PlatformLocalRunLifecycleTests.cs` selects `peer.Plan.RedisContainerName` explicitly rather than `peerBefore.ContainerIds.First()`.
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md (2026-10-25)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Off-Linux process discovery is never marked unverified by a normal test.
   evidence: Pre-verified medium. `CompositionRunResourceScanner.FindAsync` sets `Unverified` and discovery failure `processes` when the OS is not Linux. The normal lane is Linux and there is no OS seam, so a Windows-only assertion would be skipped the same way the existing Windows skips are.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionRunResourceScanner.cs`), and non-Linux OS runtime is unqualified on Linux CI.
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: The post-initialize state read is null-forgiving.
   evidence: Unverified, medium if true. `CompositionEngine` line 301 assigns `TryReadAsync` with the null-forgiving operator immediately after `InitializeStateAsync`. Settle by confirming whether a null read is recorded as a startup failure or escapes as a null dereference.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in pinned `references/Hexalith.Builds` (`CompositionEngine.cs`): `InitializeStateAsync` returns `CompositionRunState` directly with no null-forgiving `TryReadAsync(...)!`.
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md (2026-10-25, committed-state review)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Keep claim transaction contention within the original cleanup stopping allowance (D1).
   evidence: Medium, pre-existing. `CompositionResourceClaimStore.OpenTransaction` synchronously waits up to two seconds for `transaction.lock` without a stopping token; `CompositionEngine.TearDownAsync` calls `ReleaseOwned` after runtime/workspace deletion. Both the call and implementation predate the reviewed Builds baseline `3052386abb54ff111f498a8f6424300ea7cdda93`, so this is deferred separately from the story's 13 patch findings.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionResourceClaimStore.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Make workspace tree deletion observe the stopping allowance throughout traversal.
   evidence: Final workflow review CB3 verified that synchronous recursive Directory.Delete can exceed cancellation; the exact deletion predates Story 2.5 at Builds baseline 3052386abb54ff111f498a8f6424300ea7cdda93.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Preserve Linux process-discovery uncertainty when a live owned process makes its environment unreadable.
   evidence: Final workflow review CE1 reproduced PR_SET_DUMPABLE=0 causing an owned tagged process to be omitted with verified emptiness; the Linux exception handling and scan behavior are unchanged from Builds baseline 3052386abb54ff111f498a8f6424300ea7cdda93.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionProcessEnvironmentReader.cs`).
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md (2026-10-25, full-story review)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Let Windows cleanup reach verified absence when same-user processes cannot be inspected (Q3).
   evidence: Medium, unverified on this Linux host. `CompositionProcessEnvironmentReader.ReadWindows` (Builds `b215213`, lines 91-95) treats an `OpenProcess(0x410)` denial as unverified unless the process has a foreign SID or has exited. On UAC hosts, an elevated process of the same user is likely unreadable from a medium-integrity runner, so `down` never completes, claims are never released, and tracking persists. Deferred by owner decision: Windows/macOS native runtime is explicitly unqualified, and the dev lane is Linux/WSL. Candidate fixes: exclude processes whose token integrity is higher than the runner's, or scope discovery to descendants or the job object of the recorded AppHost. Settle during Windows/macOS native qualification.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionProcessEnvironmentReader.cs`) and deferred to Windows/macOS native qualification (owner decision Q3).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Validate process creation identity before deleting discovered PIDs so PID reuse cannot terminate an independent peer.
   evidence: The baseline CompositionRunResourceScanner discovers bare PIDs and later reopens them in TryKill without creation-time or held-handle verification; the new unverified-observation merge can prolong the existing race. Workflow review B3/E3, 2026-10-25.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionRunResourceScanner.cs`).
 
 - source_spec: `/home/administrator/projects/hexalith/platform/_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Apply exact captured secret filtering or trusted snapshots to optional retained plan/readiness metadata.
   evidence: Baseline CopySelectedMetadataAsync already rereads child-writable JSON and relies only on ManifestSecretDetector; arbitrary captured token values under innocuous properties can pass SafeMetadata. Workflow review B4, 2026-10-25.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine.cs:CopySelectedMetadataAsync`).
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md (2026-10-25, delta review)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Run the Windows no-follow, shared-read metadata open path on Windows (W10).
   evidence: Medium, unverified on this Linux host. In Builds `7116b16`, `SelectedNativeTestReport.OpenWithoutBlocking` opens Windows files with `CreateFileW` (`FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OVERLAPPED`) and rejects any reparse point through `GetFileInformationByHandleEx(FileAttributeTagInfo)` (lines 203-221). Every workflow runs on `ubuntu-latest`, so `FinalComponentSymlinksRefuseAtomically`, `ExclusiveLocksRefuseUntilReleased` and every runner metadata read take only the Unix branch. Dropping the reparse check, or the overlapped flag while `isAsync: true` stays, would ship with CI green. CI workflow changes are out of scope for story 2.5, and Windows native runtime qualification is deferred by owner decision Q3. During that qualification, also check two Windows-only defects: non-link reparse tags (cloud placeholders, dedup) are refused, and the raw path has no `\\?\` prefix for paths of 260 or more characters.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`SelectedNativeTestReport.cs`) and requires Windows CI / Q3 qualification.
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md (2026-10-26)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: `ClaimedPorts` still opens every claim with `File.OpenRead`.
   evidence: Pre-existing. `CompositionResourceClaimStore.ClaimedPorts` (`CompositionResourceClaimStore.cs:148`) still uses `File.OpenRead` for every `*.json` claim, so one link, oversized file, or unreadable claim fails port discovery for every owner. The story's new receipt and owner reads use `OpenWithoutBlocking`. This method was not introduced by the five story commits.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionResourceClaimStore.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: One bad Windows session SID aborts owned-process discovery.
   evidence: Not actionable now. `CompositionProcessEnvironmentReader.ForeignWindowsProcesses` (`CompositionProcessEnvironmentReader.cs:213`) constructs `SecurityIdentifier` inside the WTS loop with no per-entry catch, so `ArgumentException` leaves `Find` and is not one of `RemoveAsync`'s teardown exceptions. Owner decision Q3 leaves Windows/macOS native qualification out of story 2.5, and the dev lane is Linux/WSL. Settle with that qualification.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionProcessEnvironmentReader.cs`) and deferred under owner decision Q3.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Windows metadata reads ignore `respectSharing`.
   evidence: Not actionable now. `SelectedNativeTestReport.OpenWithoutBlocking` (`SelectedNativeTestReport.cs:203`) returns on the Windows branch before the Unix `flock` check, so `respectSharing: true` does not refuse an exclusive writer. Same Q3/W10 boundary as the existing Windows open-path deferral. The Unix interruption bug is a separate patch.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`SelectedNativeTestReport.cs`) and deferred under owner decision Q3/W10.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-custody-current-inventory-binding.md`
   summary: B04 — KV2 metadata publication has no CAS in this path.
   evidence: KV2 metadata publication has no CAS in this path. Whether another authorized writer can interleave during the restricted provisioner window is unverified; before future publication the provider owner must establish exclusive writer authority or a native conditional-publication mechanism. Current exact original/readback metadata was independently verified.
+  status: superseded (2026-12-15)
+  resolution: Already hardened in `eng/ext-secrets-1/bind_isolated_custody.py:421-424` to fail closed with `provider-native-metadata-fence-required-no-publication` before any future write (already-completed publication still reconciles).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-custody-current-inventory-binding.md`
   summary: B07 — Earlier preload helper fails closed if cleanup succeeded before its completion marker was retained.
   evidence: Earlier preload helper fails closed if cleanup succeeded before its completion marker was retained. This pre-existing operational recovery gap repeats no key operation; retain exact original UID cleanup reconciliation as follow-up.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `eng/ext-secrets-1/preload_isolated_image.py` (`reconcile_completion` reconciles completed cleanup from retained create-response identities and confirmed pod/secret absence as `CompletedCleanupReconciled`), covered by `eng/ext-secrets-1/test_preload_isolated_image.py`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-secrets-1-custody-current-inventory-binding.md`
   summary: B09 — Earlier administration helper caps state reads at 1 MiB while repository capacity is 16 MiB.
   evidence: Earlier administration helper caps state reads at 1 MiB while repository capacity is 16 MiB. Current state is small and verified; align client bounds before retained audit reaches that cap.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `eng/ext-secrets-1/install_hmac_authority.py` (`ADMINISTRATION_RESPONSE_LIMIT = 16 * 1024 * 1024`, matching `AuthorityRepository.MaximumStateBytes`), verified by `eng/ext-secrets-1/test_install_hmac_authority.py`.
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs (2026-10-28)
 
@@ -1970,15 +1996,22 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   status: done 2026-12-15
   resolution: Added deterministic non-live `unittest` suite `eng/test-environment-provisioning/test_hooks.py` covering `suite.py` (`lifecycle-success`, `lifecycle-failure`, `lifecycle-timeout`, two-peer `descriptor-isolation` with isolated and shared fake RESP TCP servers, and invalid descriptor/run-ID/non-loopback refusals) and `startup-verify.sh` (valid/invalid `HEXALITH_G4_RUN_ID`, normal exit `0`, `--fail-after-readiness` exit `42`) without modifying `manifest.v2.json`, `suite.py`, or `startup-verify.sh`; verified via `python3 -B -m unittest discover -s eng/test-environment-provisioning -p 'test_*.py' -v` (`11/11` passed); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 - AC2 live proof does not resolve `diagnostics[].reference`/`contentIdentity` or scan for credentials; confirm Builds `TestResultWriterTests` cover it.
+  triage: skipped 2026-12-15 (blocked). Confirmed Builds `TestResultWriterTests.cs:250-296` covers `diagnostics[].reference`/`contentIdentity` and secret refusal; Platform live-proof assertions require `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1` Docker+Dapr execution.
 - Unverified (medium if true): late `WriteStateAsync` resurrecting state after concurrent `down`; fabricated identities in `RecordTestOutcomeAsync` without owner state; `down` of an unknown run id leaving diagnostics dir + `cleanup.lock`; `onOutcome` failure skipping archival; removed archive-failure downgrade of a passing result; unscreened `justification`/leftover ids in `test-result.json`.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine.cs`, `TestResultWriter.cs`).
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs (2026-10-28)
 
 - `down` on an unknown well-formed run ID may create diagnostics dir and locks (unverified, medium if true).
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine.cs:DownCoreAsync`).
 - `list` `FailureRunIds` vs `TestResultWriter` `failureRunIds` can disagree for unretained failures (unverified).
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`TestResultWriter.cs`, `CompositionRunListingEntry`).
 - Live lifecycle test lacks diagnostics-reference existence/hash assertions (AC2) and a cancellation scenario; skipped without `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1`.
+  triage: skipped 2026-12-15 (blocked). Requires `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1` live Docker+Dapr execution environment to verify.
 - `CompositionDurableFlush` fsync failure path and directory fsync after rename untested.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionDurableFlush.cs`).
 - Platform edge cases unverified: macOS argv empty arg, Windows OpenProcess denial, Windows OpenWithoutBlocking absence, owner receipts never deleted, `Directory.Move` onto empty dir.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` and unqualified macOS/Windows paths on Linux CI.
 - `suite.py` / `startup-verify.sh` lifecycle hooks have no non-live test.
   status: done 2026-12-15
   resolution: Covered by deterministic non-live `unittest` suite `eng/test-environment-provisioning/test_hooks.py` exercising all `suite.py` profile branches and `startup-verify.sh` exit paths (`11/11` passed via `python3 -B -m unittest discover -s eng/test-environment-provisioning -p 'test_*.py' -v`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
@@ -1998,6 +2031,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-5 (medium) — The separate operational authority repository creates an arbitrary directory, uses a permanent FileShare.None writer lock and fsync, and /ready reports local storage readiness without independently enrolled persistence/restore-domain/held-inode evidence.
   evidence: The separate operational authority repository creates an arbitrary directory, uses a permanent FileShare.None writer lock and fsync, and /ready reports local storage readiness without independently enrolled persistence/restore-domain/held-inode evidence. That does not qualify the full independent authority; all qualification flags remain false. Storage eligibility hardening belongs to the existing695b08853e726a1e8d95c51a0a59b7b4c25c89fe isolated authority delivery, unchanged by this build.
+  triage: skipped 2026-12-15 (blocked). Independently enrolled persistence/restore-domain evidence requires an approved deployment and enrollment contract decision beyond local single-replica PVC storage (`eng/ext-secrets-1/README.md:287`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-6 (high) — AuthorityHttp maps channel middleware before JWT auth and reads AdministratorChannelTokenFile with unbounded ReadAllTextAsync on every /admin request.
@@ -2008,6 +2042,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-7 (medium) — The separately delivered custody Program synchronously File.ReadAllText loads the public permitted-reference file before startup; there is no size/type/deadline gate.
   evidence: The separately delivered custody Program synchronously File.ReadAllText loads the public permitted-reference file before startup; there is no size/type/deadline gate. Source23 changes the shared runtime-reference loader but never invokes or changes this independent allowlist startup path. Existing custody source at695b08853e726a1e8d95c51a0a59b7b4c25c89fe needs bounded acquisition separately.
+  status: superseded (2026-12-15)
+  resolution: Already fixed by commit `30cb12bd`: `src/Hexalith.Platform.Secrets.Custody/Program.cs` registers `PermittedReferencesStartup` (`PermittedReferencesFileReader`: `O_NONBLOCK|O_CLOEXEC`, `statx` regular-file + 1 MiB bound, 2s deadline, non-queuing semaphore), verified by `PermittedReferencesStartupTests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: R23B-8 (medium) — The standalone custody AuthenticatedSecretsInvoker uses an explicit http://127.0.0.1:3500 base address although its DaprClientBuilder uses injected SDK settings.
@@ -2029,19 +2065,25 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: Reconcile the four pre-existing CustodyRegistrationPublicationTests save/index-count failures without weakening original-publication or capacity assertions.
   evidence: Current Runtime run843/847 and authenticated-before7-case reproduction both fail the identical4 named tests. None of these test or publication source files changed in source23. Exact names/assertions and retained source/binary/reference evidence are in /tmp/story54-round23-m5osbjqz/verification-summary-final.json and baseline-runtime-before/result.xml; diagnose accepted intended publication semantics before changing tests or production code.
+  status: superseded (2026-12-15)
+  resolution: Already fixed by commits `39c3337d` and `c4515587` (`CustodyRegistrationPublicationTests` asserts `fixture.MutationSaves`); verified `7/7` passing in `Hexalith.Platform.Secrets.Runtime.Tests`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-shared-target-completion.md`
   summary: Diagnose the pre-existing isolated provisioning cleanup test failure while preserving uncertain-issuance reconciliation and original credentials.
   evidence: Broad current Python466/467 and authenticated-before replay both fail test_review_provisioning.ReviewProvisioningTests.test_failed_secret_creation_revokes_only_new_token_and_policy with the same final native-call mismatch. Provisioning source/tests are unchanged by source23. Retained exact failure is /tmp/story54-round23-m5osbjqz/preexisting-provisioning-before.log; do not relabel the aggregate green or weaken safe cleanup.
+  status: superseded (2026-12-15)
+  resolution: Already fixed by commits `bfdead96` and `4a482885` in `eng/ext-secrets-1/test_review_provisioning.py`; verified `15/15` passing (`571/571` across `eng/ext-secrets-1/test_*.py`).
 
 ## Deferred from: code review of spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs (2026-10-28)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-apply-outcome-retention-and-cleanup-rules-to-local-runs.md`
   summary: Live lifecycle proof (`PlatformLocalRunLifecycleTests.cs:113`) does not assert failure retention, cleanup status or referenced reports after explicit `down`; read the written result first to learn the expected post-down values (medium, unverified).
+  triage: skipped 2026-12-15 (blocked). Requires `HEXALITH_PLATFORM_LIFECYCLE_LIVE=1` live Docker+Dapr proof execution to inspect and verify post-`down` report fields.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-attach-a-run-to-a-compatible-environment.md`
   summary: Artifact-identity compatibility for attach is refused as unverifiable until owners record expected/loaded identities.
   evidence: Owner run state records no artifact identities (Epic 3 populates reserved fields); any --artifact-identity in an attach request is refused.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` / Epic 3 owner artifact-identity recording.
 
 ## Deferred from: code review of spec-2-6-attach-a-run-to-a-compatible-environment (2026-10-29)
 
@@ -2056,20 +2098,25 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-attach-a-run-to-a-compatible-environment.md`
   summary: Corrupt `attachments.json` makes `TestResultWriter` throw `InvalidDataException` via `ReadContractBinding` (medium, unverified).
   evidence: Confirm the caller catches it and the first terminal result is still retained.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`TestResultWriter.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation.md`
   summary: Make data-service TLS NetworkPolicies per-service (pod labels and own tlsPort) and allow data-namespace peer traffic for replication.
   evidence: Current rules select all pods and union ports; per-service labels and topology are unknown inputs. Unverified for replication (medium if true).
+  triage: skipped 2026-12-15 (blocked). Depends on unresolved per-service pod labels and replication topology from Stories 4.15–4.16 (`eng/staging-foundation/MISSING-INPUTS.md`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation.md`
   summary: Add an admission policy (VAP/Kyverno) restricting staging PVCs to the staging StorageClass; quota only denies the production class.
   evidence: ResourceQuota cannot allow-list; an unencrypted other class remains claimable. Admission mechanism is not chosen.
+  triage: skipped 2026-12-15 (blocked). Admission mechanism (VAP vs Kyverno) is undecided; VAP claims are withdrawn in `eng/staging-foundation/README.md:8`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-14-build-staging-namespaces-storage-and-pod-and-network-isolation.md`
   summary: Verify the Timesheets boundary policy and workload egress (Gateway, Dapr, OpenBao) under default-deny with a real policy evaluation.
   evidence: Compatibility test only greps template text; workload allowances belong to 4.15, 4.16 and 4.18.
+  triage: skipped 2026-12-15 (blocked). Depends on Stories 4.15/4.16/4.18 workload definitions and live CNI policy evaluation.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-complete-coupled-secrets-host-delivery.md`
   summary: Bind separately approved recovery invocation to exact tested executor and helper hashes before any future application.
   evidence: B6; the pre-existing sealed metadata-correction commands invoke a mutable sibling-worktree executor, while this offline reconciliation hashes sealed tested-source copies. The executor records its own source hash at process start without comparing it to that sealed copy. Preserve historical command bytes; review and pin any future separately scoped invocation. No executor was adopted or invoked by this reconciliation.
+  triage: skipped 2026-12-15 (blocked). Governance gate for future separately approved recovery invocation; no executor invoked.
 
 ## Deferred from: implementation of spec-2-7-withdraw-attached-runs-and-keep-failure-retention (2026-10-30)
 
@@ -2077,15 +2124,18 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Stop attached-run owned work and end its environment access at expiry in Story 2.9.
   target_story: 2.9
   evidence: Approved 2026-10-30 decision limits Story 2.7 withdrawal to durable outcome recording. The runner currently owns no attached-run processes/tasks, so it does not terminate them. Environment teardown on cancellation or explicit down ends access; expiry records `withdrawn` without stopping independently owned attached work. Fixture migration must establish work/access ownership and preserve stopping failures without extending the hold.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` / Story 2.11 supervised attached execution.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md`
   summary: Harden pre-existing attachment timestamp consistency checks for externally edited metadata.
   evidence: Review B07: the baseline IsConsistent validator accepted terminal end times at/after expiry and expired end times differing from ExpiresAtUtc. Current EndAsync and ObservedAt writers enforce the correct exclusive boundary; stricter validation of forged/foreign records must preserve valid legacy records and immutable v1 reader semantics.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`IsConsistent` attachment timestamp validation).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-9-migrate-eventstore-and-parties-fixtures-to-the-environment-descriptor.md`
   summary: Implement supervised attached test execution and expiry enforcement in follow-up attached-test-execution-and-expiry-enforcement.
   target_story: 2.11 (user decision 2026-11-10; Story 2.10 qualification is blocked on it)
   evidence: User chose split on 2026-10-30. This reassigns the still-open work/access termination obligation previously targeted at Story 2.9 by Story 2.7; it does not resolve or waive it. Fixture migration can ship independently, while Builds currently rejects attached declared-suite execution. The follow-up must establish owned child work and per-attachment access, stop both at original hold expiry or withdrawal, preserve first outcomes and immutable expiry across retries, publish attached result/termination observations, and report stopping failures without extending holds or granting qualification to withdrawn runs.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` follow-up story.
 
 ## Deferred from: implementation of spec-5-1-decide-the-staging-evidence-policies (2026-10-30)
 
@@ -2093,6 +2143,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Complete the proposed service-surface eligibility matrix before Story 3.3 implementation approval.
   target_story: 3.3
   evidence: Blind review B7 verified that the independent evidence/3-3/investigation.md proposal names ui, agent and service but defines eligibility only for UI and agents. A service-gate implementer could diverge. This routing proposal is outside Story 5.1 and was not changed by it.
+  triage: skipped 2026-12-15 (blocked). Planning/governance decision required before Story 3.3 implementation approval.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Include the canonical Builds vulnerability policy and exact owner revision when recording or delivering Story 5.2 adoption.
@@ -2104,15 +2155,18 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Correct the independent protection delivery note's loop-6 coordinates and historical status labels.
   evidence: Blind review B10 verified that docs/implementation/ext-protection-1-erc-component-delivery-2026-10-29.md points to loop-6 isolated worktrees below without providing coordinates and retains adjacent superseded Current status labels. This is a pre-existing independent handoff, outside Story 5.1.
+  triage: skipped 2026-12-15 (blocked). Historical delivery note (`docs/implementation/ext-protection-1-erc-component-delivery-2026-10-29.md`) superseded by loop-7/review-8 escalation; requires owner disposition.
 
 ## Deferred from: code review of spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract (2026-10-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: `CandidatePolicyValidator.ValidateArtifacts` does not check non-candidate expected artifacts against Builds catalog pins (AD-4 "other modules remain pinned to the Builds catalog").
   evidence: references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/CandidatePolicy/CandidatePolicyValidator.cs:237 checks candidate-module items for Release, revision and repository, and checks expected/loaded set equality, but never checks dependency items against the catalog. Story 3.9 owns the loaded-artifact producers; the unconditional `tool-qualification-authentication-unavailable` refusal prevents acceptance meanwhile.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CandidatePolicyValidator.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: A candidate artifact loaded by only one consumer kind (for example only tests, never the composed host) still passes artifact validation (medium, unverified).
   evidence: v1 expected items carry no consumer binding, and `SameArtifact` ignores `consumerKind`. To settle it, Story 3.9 must define which consumers must load which candidate-module artifacts.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CandidatePolicyValidator.cs`).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: Candidate CI trust root. The approved workflow must supply `HEXALITH_CANDIDATE_GATE_CONFIG` and the read-only token to selection and validation independently of consumer scripts (high).
   evidence: Decision 2026-10-30 adopts Builds-owned per-repository enrollment read at the approved workflow's own `job.workflow_sha`. It is deferred to live issuer enrollment because the candidate CI wiring was removed from `domain-ci.yml` (it broke `@main` callers). The new opt-in consumer workflow must also replace the hard-coded `/domain-ci.yml@` consumer proof reference in `CandidateGateClient.AuthenticateAsync`.
@@ -2120,47 +2174,58 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md`
   summary: The stalled-provisioning cleanup exit classifies a recorded bookkeeping failure (HXT008) as `TopologyOrLifecycle`, while its `IncompleteDown` sibling exit classifies the same failure as `EvidenceSchemaOrPolicy` (low).
   evidence: In `CompositionEngine.DownOwnedCoreAsync`, the provisioning-lock timeout exit (internal 5 s bound, outer bound still live) returns HXR023 with exit `TopologyOrLifecycle`, but the cancelled-bound exit derives `recordingFailed` from bookkeeping and exits `EvidenceSchemaOrPolicy`. This is pre-existing: Builds `184a79a` had the same split, and Story 2.7 only made HXT008 visible on the stalled exit.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine.cs`).
 
 ## Deferred from: code review of spec-5-1-decide-the-staging-evidence-policies (2026-10-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Reconcile staging's own promotion-stop semantics with "a staging failure blocks only that candidate" (medium).
   evidence: The architecture's Promotion stop row sets each environment's stop on every non-working terminal outcome and every recovery entry, so read literally one failed candidate or any reset blocks all later staging work; the Staging gate row and policy L189-191 say a staging failure blocks only its candidate and resets affect only staging's stop. The policy restates the frozen Story 5.1 wording; define what staging's stop blocks, who clears it and whether a verified reset clears it in the architecture or Stories 5.6/5.10.
+  triage: skipped 2026-12-15 (blocked). Epic 5 planning/policy reconciliation decision required.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Define Administrator reservation of an earlier staging candidate (medium).
   target_story: 5.10
   evidence: Policy L156-157 and the architecture's Staging reset row let an Administrator record reserve an earlier candidate when a later attempt starts, but neither states whether the reserved candidate's incompatible writes are still reset before the later attempt, how long the reservation lasts, or whether its existing evidence stays admissible.
+  triage: skipped 2026-12-15 (blocked). Epic 5 planning/policy definition required.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Reconcile Story 5.7's "fresh-install proof serves only a first installation" with the architecture's empty/degraded fresh-install requirement (medium).
   evidence: The architecture's Empty or degraded production row says staging proves a fresh install plus the candidate for that approved path, with precondition 9 still applying to retained data; policy L205/L212 follow it. epics.md Story 5.7 says the proof serves only a first installation with no retained data, and no consumer story qualifies the degraded-branch rehearsal. Needs an epics.md correction (correct-course), not a policy change.
+  triage: skipped 2026-12-15 (blocked). Epic 5 planning/policy reconciliation decision required.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Reference `hexalith.platform.staging-evidence-policy.v1` from epics.md Stories 5.3 and 5.6 so the epic-context pointer survives regeneration (low).
   evidence: epic-5-context.md is compiled from planning artifacts; its hand-added policy paragraph will be lost on regeneration because epics.md cites only "the policy from Story 5.1".
+  triage: skipped 2026-12-15 (blocked). Planning artifact / Epic 5 context housekeeping (legacy `epics.md` archived under v6-to-v7 migration).
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md`
   summary: Module.Tests live-process tests share the fixed run id `CompositionTestFiles.RunId`, and run-process discovery is machine-wide. Any teardown for that id, from another test class or another checkout's test run, can stop a different test's live AppHost (medium).
   evidence: `CompositionRunResourceScanner` enumerates `/proc/*/environ` for the run-id variable. `AttachAdmissionTests.CancellationPublicationRefusalPreservesLiveAppHostAsync` failed in both Story 2.7 fourth-pass seven-class runs at the same position, but passed in 3 isolated reruns, with its class alone (121/121) and in three bisect combinations (Builds `evidence/2-7/fourth-pass-*.xml`). The fix is to give live-process fixtures unique run ids, or to scope discovery to the test's own process tree.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`Hexalith.Builds.Module.Tests`).
 
 ## Deferred from: resumed build review of spec-5-1-decide-the-staging-evidence-policies (2026-10-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Qualify the trusted latest-accepted declaration/mapping predecessor source and advancement authority in Story 5.3 (medium if divergent, unverified).
   evidence: Resumed review R1 questioned whether enrollment, staging success or production adoption advances the latest accepted predecessor. The policy requires an authoritative accepted predecessor plus a separate production-baseline comparison, but the future validator selection path is not implemented here. Inspect its trusted source, acceptance event and authority and qualify that callers cannot choose another predecessor before accepting removal/remap evidence.
+  triage: skipped 2026-12-15 (blocked). Story 5.3 planning/policy qualification decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Give the two pre-existing Story 2.7 ledger entries their own Story 2.7 headings (low).
   evidence: Resumed review R7 verified that the stalled-provisioning cleanup exit-classification entry sits below the Story 3.1 review heading and the fixed-run-id live-process-test entry sits below the Story 5.1 review heading. Both source_spec fields correctly identify Story 2.7; neither entry was introduced or moved by this resumed Story 5.1 implementation. Preserve their evidence while correcting ownership grouping in the owning ledger-maintenance work.
+  triage: skipped 2026-12-15 (blocked). Ledger heading cosmetic housekeeping only; skipped in favor of substantive defects.
 
 ## Deferred from: code review of spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract (2026-10-30, follow-up)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: The opt-in consumer workflow must also run `candidate_workspace.py`. This extends the candidate CI trust-root item (low).
   evidence: The `domain-ci.yml` revert removed the only step that called `Github/governed-provenance/candidate_workspace.py`, and `governed_provenance.py:427` maps the helper only when `domain-ci.yml` mentions it. The clean-checkout check still needs the workflow-owned output exclusion (B11) once the consumer workflow exists.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` / consumer workflow rollout.
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: "One candidate invocation per job attempt" is enforced only within one local state directory (medium).
   evidence: The producing RunId comes from the signed payload, and `CompositionEngine.InitializeStateAsync` reserves it through the local state and diagnostics directories only. Matrix legs share `GITHUB_JOB`, so they pass the `jobId`/`ConsumerJobName` checks. A second state directory on the same runner is not checked either. The opt-in consumer workflow must guarantee a single invocation or bind the numeric GitHub job.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`CompositionEngine` / candidate runner state).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: A setup timeout after candidate issuance may discard the issued RunId (medium, unverified).
   evidence: `CompositionEngine.ReportSetupTimeoutAsync` always passes a null run ID, and `ModuleCommandExecutionService` (around line 1260) sets `ownedRunId = expired.RunId`. To settle it, check whether `startupToken` can be cancelled while a session exists and `session.Plan.ExecutionTiming` is null (for example, batch entry two after the per-entry reset). If it can, the issued owner never gets a terminal result.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`ModuleCommandExecutionService`).
 
 ## Deferred from: code review of spec-5-1-decide-the-staging-evidence-policies (2026-10-30, fourth pass)
 
@@ -2168,38 +2233,46 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Define how staging unblocks when no usable pre-write recovery point exists, including the no-baseline reset (medium, partly unverified).
   target_story: 5.10
   evidence: Policy L176-185 require a reset for no-baseline or unproven-readability writes from the earliest pre-write point, and L230-231 keep later candidates blocked on missing points or failed restores, with no escape path. Without a production baseline that point is an empty pre-install state, which may not meet the architecture's usable-recovery-point definition (compatible release and configuration identity). Settle in Stories 5.7/5.10 whether an empty-state point is usable or a fresh-install rehearsal serves as the no-baseline reset, and which Administrator-authorized path re-establishes staging.
+  triage: skipped 2026-12-15 (blocked). Epic 5 staging policy decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Bind retained-data branch proof (named-recovery qualification) to the qualifying E2E attempt and its age (medium if true, unverified).
   target_story: 5.9
   evidence: Policy L62-79 age only E2E attempts, and L132-134 make named-recovery qualification separate recovery evidence with no stated age or binding to the latest E2E attempt. The architecture's precondition 9 and Release modes row refuse stale compatibility evidence. Settle in Stories 5.9/5.11 whether the named-recovery rehearsal must come from, or bind to, the qualifying attempt's recovery point and 24-hour age.
+  triage: skipped 2026-12-15 (blocked). Epic 5 staging policy decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Define when a staging candidate counts as adopted while its production attempt is running (medium).
   target_story: 5.10
   evidence: The architecture's Staging reset row, restated at policy L187-190, makes an earlier candidate non-adoptable once a later candidate's staging attempt starts. If that happens while the earlier candidate's production attempt runs, the policy would close its decision as superseded and could reset its staging writes behind production's new baseline. Stories 5.10/5.11 must define whether admission or an in-flight production attempt counts as adoption.
+  triage: skipped 2026-12-15 (blocked). Epic 5 staging policy decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Align epics.md Stories 5.4, 5.10 and 5.11 acceptance criteria with the staging evidence policy v1 (medium).
   evidence: epics.md Story 5.10 restores "the recovery point cut at the start of the unadopted candidate's attempt" and keeps only points a pending staging reset references. The policy restores the earliest pre-write point since the last verified reset, retains it while a reset may still be required, and adds same-candidate rerun resets. Story 5.11 lacks refusal of superseded decisions. Implementers working only from epics.md would build the narrower behavior. This extends the existing epics.md policy-reference deferral; needs correct-course.
+  triage: skipped 2026-12-15 (blocked). Epic 5 planning/ticket alignment decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Cover a reserved candidate's rerun after a later candidate has started in the Administrator reservation definition (medium).
   target_story: 5.10
   evidence: Extends the existing "Define Administrator reservation of an earlier staging candidate" entry. If reserved candidate A reruns after candidate B's staging attempt has started, policy L187-190 does not say whether A's rerun start supersedes B, or how a reservation expires or is revoked.
+  triage: skipped 2026-12-15 (blocked). Epic 5 staging policy decision required.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-withdraw-attached-runs-and-keep-failure-retention.md`
   summary: Release or cancel OwnerRun's native barrier during failure-path fixture disposal.
   evidence: Existing blockNative scenarios and the added ordering tests can fail before native-release; DisposeAsync ends the attachment and waits 20 seconds while the native child remains blocked until its execution timeout. This fixture behavior predates the fifth-pass change.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`references/Hexalith.Builds/test/Hexalith.Builds.Module.Tests/AttachAdmissionTests.cs`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Apply the Story 5.1 immutability fix to the candidate and attachment policy v1 (low).
   target_story: 2.1
   evidence: docs/contracts/candidate-and-attachment-policy-v1.md calls itself immutable, but `8b7a1fea` reached origin/main and `642b5bdb` then rewrote it under the same identifier (+77/−50) with no pinned revision. Story 5.1 adopted wording (decision 2026-10-30) stating when the text becomes fixed and requiring adopters to bind the exact Platform revision; apply the same wording in the owning story.
+  triage: skipped 2026-12-15 (blocked). Policy contract amendment to `docs/contracts/candidate-and-attachment-policy-v1.md` requires owner approval.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Qualify the evidence-freshness evaluation boundary for stable McpCli publication in Story 5.11.
   evidence: Unverified, medium if true (fourth-pass corrections build review F4). The policy requires all applicable staging validation before stable publication, but its freshness timestamp is the production attempt's precondition 4 admission. Story 5.11 forbids stable publication on stale evidence; no local publication/evaluator workflow exists to show whether that path can accept stale evidence. Establish the publication evaluation boundary and qualify refusal at the exclusive expiry without relying on a later production admission or an earlier reserved pass.
+  triage: skipped 2026-12-15 (blocked). Story 5.11 planning/policy qualification decision required.
 
 ## Deferred from: code review of spec-5-2-decide-the-image-and-dependency-vulnerability-policy (2026-10-30)
 
@@ -2207,10 +2280,12 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
   summary: Carry vulnerability-evidence and exception-lifecycle consumption into Story 5.11's planning ACs and the Epic 5 context (low).
   target_story: 5.11
   evidence: The Platform adoption record and canonical Builds policy v1 assign promotion acceptance of scan evidence and current exception state to Story 5.11. epics.md Story 5.11 (L2879-2905) names only staging evidence, and epic-5-context.md L29 says only that findings block promotion, so 5.11's evaluator could omit vulnerability evidence.
+  triage: skipped 2026-12-15 (blocked). Story 5.11 planning artifact / Epic 5 context decision required.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-2-decide-the-image-and-dependency-vulnerability-policy.md`
   summary: Decide vulnerability coverage for images that run in production but are not in the release inventory, such as injected sidecars and shared infrastructure (unverified, medium if true).
   target_story: 5.5
   evidence: Policy v1 scans "every included" release image and reconciles against the release inventory. Settle by confirming whether production pods for a release run images outside the release record (e.g. Dapr sidecar injection from the cluster installation) and whether Epic 6's shared-infrastructure procedure scans them.
+  triage: skipped 2026-12-15 (blocked). Security/release policy decision required.
 
 
 ## Deferred from: EXT-PROTECTION-1 review 11 (2026-10-30)
@@ -2230,6 +2305,7 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Published-trust original reads may ignore the returned scope id.
   evidence: Unverified, medium if true. Settle by reading `ReadAdmittedOriginalAsync` and `ReadCurrentOriginalAsync` for a `ScopeId` comparison.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.EventStore` (`PublishedTrustDeletionConsumptionAuthority.cs:367-377`); Platform's `ErasureRootTransitionAuthority.cs` already verifies `ScopeId`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: The evidence journal may accept a permitted proof for another tenant.
   evidence: Unverified, high if true. Settle by reading `DaprErasureRootEvidenceJournal.VerifyTransitionAsync` for `proof.TenantId`.
@@ -2248,9 +2324,13 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Null qualification bindings may throw instead of refusing a lifecycle or manifest check.
   evidence: Unverified, medium if true. Settle by reading the three `QualificationBindings` branches in `ErasureRootAuthorityOperationHandler`.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `src/Hexalith.Platform.Protection/ErasureRootAuthorityOperationHandler.cs`: all `QualificationBindings` accesses use null-safe pattern matching (`is { }` / `is not { }`) and fail closed.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: Head-config resume may post over an unreadable existing config.
   evidence: Unverified, medium if true. Settle by reading the bootstrap head-config branch when the existing response has no data.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `deploy/erasure-root/bootstrap.py` (`ensure_config` refuses pre-existing mount configs with missing/null `data` before any POST), covered by `PreexistingHeadConfigReadbackTests` in `eng/ext-protection-1/test_bootstrap.py`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-ext-protection-1-production-engine.md`
   summary: An unissued proof with a nonzero issued revision may be accepted.
   evidence: Unverified, high if true. Settle by reading the unissued branch for `CommittedIssuedGuardRevision`.
@@ -2266,27 +2346,33 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-apply-the-candidate-selection-policy-to-the-runner-contract.md`
   summary: The required full Builds Module.Tests Debug build fails with seven EventStoreHost API errors (medium). Story 3.1 is accepted on focused verification, by owner decision.
   evidence: Builds `b8d1952` ("materialize source-mapped platform catalogs for module hosts") added `UseRouting`/`UseEventStoreHttpHostSecurity`, `RequireEventStoreChannel` and `EventStoreActorCallbackEndpointMetadata` calls to `src/hosts/Hexalith.Builds.Module.EventStoreHost/Program.cs`. The pinned `HexalithEventStoreVersion` 3.128.4, unchanged on `origin/main`, does not provide them. Resolve this in the host/pin work: consume an EventStore release that ships those APIs, or adjust the host. Stories 2.7 and 3.1 both verified with `-p:BuildProjectReferences=false` in the meantime.
+  triage: skipped 2026-12-15 (blocked). Owned by external `Hexalith.Builds` (`Hexalith.Builds.Module.EventStoreHost/Program.cs`).
 
 ## Deferred from: fifth-pass corrections build review of spec-5-1-decide-the-staging-evidence-policies (2026-10-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-decide-the-staging-evidence-policies.md`
   summary: Settle whether a later candidate's environment-layer attempt removes objects declared only by an additive unadopted candidate that needed no reset (medium if true, unverified).
   evidence: Build review EC4. The architecture's Staging reset row and policy decision 5 skip resets for proven baseline-readable additive writes, and only a reset candidate's declared-only environment-layer objects are removed by the later candidate's environment-layer attempt. If an additive candidate's declared-only objects remain, a later candidate could pass staging while relying on objects production lacks. Settle in Story 5.10, or in the architecture, by confirming whether environment-layer application prunes objects the applied release does not declare.
+  triage: skipped 2026-12-15 (blocked). Staging promotion/environment-layer policy decision required.
 
 ## Deferred from: code review 5 of spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition (2026-10-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-qualify-the-aspire-to-helm-export-with-the-reference-composition.md`
   summary: Bound the post-kill `communicate()` in the Helm qualifier's command runner (medium if true, unverified).
   evidence: BH-13/EH-10. After a timeout or interruption, `eng/helm-qualification/qualify.py` `run()` calls `os.killpg(...)` and then `process.communicate()` with no timeout. A descendant that left the command's process group while still holding stdout/stderr would block the qualifier indefinitely, contradicting "Every wait is bounded". No such descendant has been observed (MSBuild node reuse is disabled; the passing run completed). Settle by timing out a native build under the qualifier and inspecting `ps -o pid,pgid,sid,comm` for out-of-group pipe holders; if found, bound the second `communicate` and close the pipes.
-  status: open
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `eng/helm-qualification/qualify.py` (`Qualification.run` replaced `process.communicate()` with `selectors.DefaultSelector`, non-blocking `os.read`, `PR_SET_CHILD_SUBREAPER`, `SIGKILL`, and bounded 1s `waitpid` reap loop), covered by `eng/helm-qualification/test_qualify.py`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Fresh hosted OpenBao bootstrap rejects a just-created KV mount default configuration.
   evidence: B7: ensure_config refuses existing defaults; distinguish a mount created in this invocation. Official API: https://openbao.org/docs/api/secret/kv/kv-v2/ . Concurrent hosted custody work, outside routing catalog activation.
+  status: superseded (2026-12-15)
+  resolution: Already fixed in `deploy/erasure-root/bootstrap.py` (`ensure_mount` returns `head_mount_created`; `ensure_config` accepts OpenBao KV-v2 native defaults when `newly_created=True`), covered by `eng/ext-protection-1/test_bootstrap.py`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted custody policy cannot complete a native trim beyond epoch 64.
   evidence: B8: render_policy enumerates 1..64 while ErasureRootCustody advances successor epochs. Add an owner-supported policy/admission solution before that boundary.
+  triage: skipped 2026-12-15 (blocked). OpenBao ACL `allowed_parameters` enumeration (`deploy/erasure-root/bootstrap.py:73-98`, paired with `TrimAsync` and `OpenBaoShippedPolicyRenderer.cs`) requires an owner-approved policy/admission design beyond epoch 64.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted McpCli setup can review a different operator subject from the private seed membership subject.
