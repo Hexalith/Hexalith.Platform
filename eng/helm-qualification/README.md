@@ -126,6 +126,53 @@ Deployments, Services and routes while retaining Dapr Configurations and Subscri
 Unknown modes fail. Dapr HotReload remains disabled in every mode. These modes do
 not implement data restoration.
 
+### Platform 4.17 Phase B offline state-store proposal
+
+The explicit `eventstore-5.16-phase-b` graph accepts the selected Phase B
+declarations. To export it with the Composition executable, pass
+`--describe-phase-b <manifest> [<manifest> ...]`. The publish-only hosted probe
+also accepts `Platform:Hosted:StateStoreProfile=eventstore-5.16-phase-b` with
+indexed `Platform:Hosted:DeclarationPaths`. The maintained chart reads the
+exported bytes as `phase-b-graph.json` in a private chart copy when
+`stateStoreProfile: eventstore-5.16-phase-b` is set in values. A chart render
+without that selection reads the retained reference graph.
+
+The Phase B environment input requires the same profile selector, an explicit
+isolated `environment.phaseB` with the exact namespace, three PostgreSQL
+targets, and value-free OpenBao references. A target records host, port, database,
+data and metadata tables, a logical connection string reference and distinct
+grant references per consuming app. The Component writer rejects a baseline
+union, catches relation names that could alias across DNS endpoints for the same
+database, and uses OpenBao for state connection strings and Kafka mTLS metadata.
+The application chart renders a scoped outbound Resiliency resource per state
+consumer. The environment owner supplies the component files mounted at the
+contract's configuration paths. [Synthetic values and grants](../../_bmad-output/implementation-artifacts/evidence/4-17/phase-b-state-store-split/values.json)
+
+Run the verifier with a Release Composition assembly built using the repository's
+.NET SDK and current pinned packages, Helm 4.2.0 from the SHA-256-verified 4.5
+linux/amd64 distribution, and a local EventStore Git repository containing the pinned
+contract. It executes the shared graph export, `helm template`, and the actual
+Component renderer. Use `--output` with a fresh directory to retain the raw
+renders and hash index.
+
+Build from the checkout being verified in Release with the SDK in `global.json`,
+the pinned Builds catalog and the package from `eng/builds-tool.lock.json`.
+Pass the DLL directly from that build together with its adjacent dependency and
+runtime descriptors. Retain the checkout and build inputs for source provenance.
+The verifier records the SHA-256 of those three producer files at export.
+`--compare` checks the reproducible render bytes and their input identities.
+Each run reports the producer digests for that run.
+
+```bash
+run-with-temp python3 -B eng/helm-qualification/verify_phase_b_state_stores.py \
+  --composition "$COMPOSITION_DLL" --eventstore-repo "$EVENTSTORE_REPO" --helm "$HELM_BIN" \
+  --compare _bmad-output/implementation-artifacts/evidence/4-17/phase-b-state-store-split
+```
+
+The synthetic proof remains `BLOCKED_NOT_FOR_EXECUTION`. The approval package
+owns the workload, security, database and staging decisions and the pending live
+and signed evidence. [Phase B approval package](../../docs/implementation/story-4-17-phase-b-approval-package.md)
+
 ### Dapr 1.19.2 candidate
 
 Run from the Platform root on Linux amd64 with Docker, kind, kubectl, Git, curl,

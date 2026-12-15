@@ -18,18 +18,75 @@ spec:
     {{- toJson .accessControl | replace "__APPLICATION_NAMESPACE__" $.Release.Namespace | replace "__TRUST_DOMAIN__" $.Values.environment.trustDomain | fromJson | toYaml | nindent 4 }}
 {{- end }}
 {{- if $graph.stateStoreProfile }}
-{{- $state := $graph.phaseBState }}
+{{- $state := required "Phase B state graph is missing" $graph.phaseBState }}
+{{- $resiliency := required "Phase B resiliency is missing" $state.resiliency }}
+{{- $policies := required "Phase B resiliency policies are missing" $resiliency.policies }}
+{{- $expectedPolicies := dict
+      "retries" (dict "defaultRetry" (dict "policy" "exponential" "maxInterval" "15s" "maxRetries" 10))
+      "timeouts" (dict "daprSidecar" "5s")
+      "circuitBreakers" (dict "defaultBreaker" (dict "maxRequests" 1 "interval" "60s" "timeout" "60s" "trip" "consecutiveFailures > 5")) }}
+{{- if or (ne $resiliency.appId "eventstore") (ne $resiliency.configurationKey "EventStore:ResiliencyConfigPath")
+          (ne (toJson $policies) (toJson $expectedPolicies)) }}
+{{- fail "Phase B resiliency policies differ from the selected contract" }}
+{{- end }}
+{{- if or (ne (len $state.stores) 3) (ne (len $resiliency.targets) 3) }}
+{{- fail "Phase B requires exactly three state stores and resiliency targets" }}
+{{- end }}
+{{- $expectedApps := dict "eventstore" "eventstore/gateway" "eventstore-admin" "eventstore/admin" "tenants" "tenants/domain" }}
+{{- $apps := dict }}
+{{- $persistenceKey := "EventStore__DataProtection__PersistToStateStore" }}
+{{- range $graph.workloads }}
+{{- if hasKey $apps .appId }}{{ fail "duplicate Phase B workload app ID" }}{{ end }}
+{{- $_ := set $apps .appId .identity }}
+{{- $appId := .appId }}
+{{- range $key, $value := .environment }}
+{{- $normalized := lower (replace ":" "__" $key) }}
+{{- if and (or (eq $normalized (lower $persistenceKey)) (hasPrefix (printf "%s__" (lower $persistenceKey)) $normalized))
+           (or (ne $appId "tenants") (ne $key $persistenceKey) (ne (toJson $value) (toJson "true"))) }}
+{{- fail "Phase B data protection persistence belongs only to the Tenants domain" }}
+{{- end }}
+{{- end }}
+{{- if and (eq .appId "tenants") (ne (toJson (get .environment $persistenceKey)) (toJson "true")) }}
+{{- fail "Phase B requires persisted Tenants data protection" }}
+{{- end }}
+{{- end }}
+{{- range $appId, $identity := $expectedApps }}
+{{- if ne (get $apps $appId) $identity }}{{ fail "Phase B state scope requires its selected workload" }}{{ end }}
+{{- end }}
+{{- $expectedScopes := dict "statestore" (list "eventstore") "operational-statestore" (list "eventstore" "eventstore-admin") "tenants-statestore" (list "tenants") }}
 {{- $stores := dict }}
 {{- range $state.stores }}
-{{- if hasKey $stores .name }}{{ fail "duplicate Phase B resiliency store" }}{{ end }}
+{{- if or (not (hasKey $expectedScopes .name)) (hasKey $stores .name) (ne (toJson .scopes) (toJson (get $expectedScopes .name))) }}
+{{- fail "Phase B state store scopes differ from the selected contract" }}
+{{- end }}
 {{- $_ := set $stores .name .scopes }}
+{{- end }}
+{{- $stateCapabilities := dict }}
+{{- range $graph.capabilities }}
+{{- if eq .kind "state" }}
+{{- if or (not (hasKey $stores .name)) (hasKey $stateCapabilities .name) (ne (toJson .consumers) (toJson (get $stores .name))) }}
+{{- fail "Phase B state capability scopes differ from the selected contract" }}
+{{- end }}
+{{- $_ := set $stateCapabilities .name true }}
+{{- end }}
+{{- end }}
+{{- if ne (len $stateCapabilities) (len $stores) }}{{ fail "Phase B state capability inventory is incomplete" }}{{ end }}
+{{- $targetNames := dict }}
+{{- $expectedTarget := dict "retry" "defaultRetry" "timeout" "daprSidecar" "circuitBreaker" "defaultBreaker" }}
+{{- range $resiliency.targets }}
+{{- if or (not (hasKey $stores .store)) (hasKey $targetNames .store) }}
+{{- fail "unknown or duplicate Phase B resiliency target" }}
+{{- end }}
+{{- if ne (toJson (omit . "store")) (toJson $expectedTarget) }}
+{{- fail "Phase B resiliency target policies differ from the selected contract" }}
+{{- end }}
+{{- $_ := set $targetNames .store true }}
 {{- end }}
 {{- range $graph.workloads }}
 {{- $appId := .appId }}
 {{- $targets := dict }}
-{{- range $state.resiliency.targets }}
+{{- range $resiliency.targets }}
 {{- if has $appId (index $stores .store) }}
-{{- if hasKey $targets .store }}{{ fail "duplicate Phase B resiliency target" }}{{ end }}
 {{- $_ := set $targets .store (dict "outbound" (omit . "store")) }}
 {{- end }}
 {{- end }}
@@ -39,10 +96,11 @@ apiVersion: dapr.io/v1alpha1
 kind: Resiliency
 metadata:
   name: platform-state-{{ $appId }}
+  namespace: {{ $.Release.Namespace }}
 scopes: [{{ $appId | quote }}]
 spec:
   policies:
-    {{- toYaml $state.resiliency.policies | nindent 4 }}
+    {{- toYaml $policies | nindent 4 }}
   targets:
     components:
       {{- toYaml $targets | nindent 6 }}

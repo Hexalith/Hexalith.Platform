@@ -1,0 +1,59 @@
+{
+  "eventStoreContract": {
+    "commit": "d66002db98ba5147decff3c10739f293bd16a240",
+    "path": "docs/architecture/candidates/eventstore-postgresql-state-stores.yaml",
+    "sha256": "167ac5257825661b00423738f2e3bc4f2fd3ffc36e4f5932cc412b7fe348c079"
+  },
+  "eventStoreHostedPolicyDefaults": {
+    "commit": "d66002db98ba5147decff3c10739f293bd16a240",
+    "path": "deploy/dapr/resiliency.yaml",
+    "sha256": "19949aeb4ca6e9974718da4bd941f0aa96117e870f804a93459907d5ce33d3fc"
+  },
+  "executionAuthorized": false,
+  "helm": {
+    "distributionSha256": "97dbeb971be4ac4b27e3839976d9564c0fb35c6f3b1da89dd1e292d236af4096",
+    "sha256": "bf1e2f933afaaab981b4dce6f0caea951635539336f463780ad479de5408f869",
+    "version": "v4.2.0"
+  },
+  "inputs": {
+    "Directory.Build.props": "66cd6d69549948840bd6e896f6a52f4390d6d0691f705b946042f8fd45a81df2",
+    "Directory.Build.targets": "4a2da9dcc5f66ca9e4ffc6f2627940c7fa4b754e248dce0f0d568a81394c6e9a",
+    "Directory.Packages.props": "b8c01d819e0561f562cd8d2149fea915c9017e53c81a53b56f12cfd7dbb89e76",
+    "docs/implementation/story-4-17-phase-b-attempt-manifest.draft.json": "bc6994fe8a2a2936d730a4e2ec79f724a9debedc2347405ff58a2a09e1bb83e5",
+    "eng/builds-tool.lock.json": "4d3fb0adbeed71f54681d2c95b9711af3b1a5fad2e608b769c0a4dc416d0e406",
+    "eng/helm-qualification/chart/Chart.yaml": "b5c7d2eb27d2ec237620088a13bd4c45a67a1ba424f0b9e0b01429aca9a8da7a",
+    "eng/helm-qualification/chart/reference-graph.json": "4a1441cd251cc7bc40beb5a5e44a11ce6fe190bb26590e68b9e70b41f61b5922",
+    "eng/helm-qualification/chart/templates/_helpers.tpl": "848ce21c7a4ac125d59cb5199dbf7a3223dc0b0720003ac0c822a743b8294056",
+    "eng/helm-qualification/chart/templates/application.yaml": "c6a8dd02775d064399baf7082da868f68bcc7124ac5e24710df4ba453f58348e",
+    "eng/helm-qualification/chart/templates/dapr.yaml": "00528ee60081ba97dfc4055aeb9f6ab85cc43af8f35d1957b491bc7f3501c307",
+    "eng/helm-qualification/chart/values.yaml": "e0ef9ab65b08bd990cad0939b41db494d92e457a93e781b7f6ad866e74ab498c",
+    "eng/helm-qualification/dapr-1.19.2.json": "4d245c228e0cab47e5f0df22bd1746daa83a0c8c79dbe802345dc26565981087",
+    "eng/helm-qualification/environment_components.py": "faf103fdf7b790389926ed147824ac787a7b7fd5b5783b09c0c27144ea47196a",
+    "eng/helm-qualification/fixtures/phase-b.synthetic.json": "d89b99d363b87ebe04a21b1ed9c0c05d099c2c9ff9675acc06e64b5ce1c9cd51",
+    "eng/helm-qualification/test_chart.py": "08283991104017a25ec9daa58be2e0880590311e26b54e55b0d6b28de71ee48c",
+    "eng/helm-qualification/verify_phase_b_state_stores.py": "14fe5901e3f87628442c0e53e855189212d0aa395a83a1f5fe003761e76452df",
+    "global.json": "5feaf50426a6c5554654e326bedd2f6c6273f13b948b1ec6e11e12cae68f9f05",
+    "nuget.config": "eae1b6dcb61e63c93b4146f0903414053f5bad17a6513de07ce63ada3382979c",
+    "src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj": "24073896f8c6b5c9938500d1ef7f24292f81a001f86b9a1e49f7dae672f5b734",
+    "src/Hexalith.Platform.Composition/PlatformApplicationGraph.cs": "a669eccca9bcece93a8d5efcfa63cbd6f2863615358a690bdbcf9133802a5845",
+    "src/Hexalith.Platform.Composition/PlatformDaprBindings.cs": "2b99d01fbde1605f8648c2753538e0d831b24fc81fbaf40bcda4d83ef484a4a9",
+    "src/Hexalith.Platform.Composition/PlatformHostedPublishing.cs": "72b6577497390b8170ba263f83d53ddb96bfb25e5421d1fa80c180b8a1fbc254",
+    "src/Hexalith.Platform.Composition/PlatformPhaseBState.cs": "4052dba9ba7fc8d42b8577849790a5496252d8efb17fce46768e1371682b93b8",
+    "src/Hexalith.Platform.Composition/PlatformSourceStateWorker.cs": "3ee693570fa83b50709d81ceb6fd3d4685d73f3674c0f8b2a11e3da4eb04001f"
+  },
+  "legacyReferenceComponentsCanonicalSha256": "83e35a4fc43eb2aea63ad356728f842c66aeaeb224a14f171e2d3351c068afae",
+  "outputs": {
+    "applications.yaml": "202c64701f751a4cce1217f0dda12bc586ee9fe2c39f6079d46a03ea7e1c1131",
+    "components.json": "c5c56b8caeae3ec251316208c99edd16020dfa49d09e0f99781bbc0b06d2f3d5",
+    "graph.json": "93701069364a33c0b012c956e7b0a12d913a47251f6ff7b64e4efce78f6b7384",
+    "values.json": "34a3ccf52ccd3113a9b80789a5d8c3fc8733798a45b20504b7c2025c7ce50f62"
+  },
+  "producer": {
+    "Hexalith.Platform.Composition.deps.json": "82dd352c8368fdffa8311fba408a66033162caebf3e81aa7946feaf213d00e76",
+    "Hexalith.Platform.Composition.dll": "58435da9652df44e26e98ca69a7b1240a12aa6fb73e1ae2d66fb7a4f1adb1f02",
+    "Hexalith.Platform.Composition.runtimeconfig.json": "1c1d530a0c5048f8086c8d8289aab7513c02a9f836e1c1ba733b312cda3122a6"
+  },
+  "schema": "hexalith.platform.phase-b-state-store-offline-proof.v1",
+  "status": "BLOCKED_NOT_FOR_EXECUTION",
+  "synthetic": true
+}

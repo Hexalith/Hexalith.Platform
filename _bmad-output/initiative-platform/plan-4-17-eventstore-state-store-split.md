@@ -3,14 +3,14 @@ title: 'Render the Platform 4.17 EventStore 5.16 state-store split'
 type: feature
 ticket: ''
 created: '2026-12-14'
-status: in-progress
+status: built
 baseline_revision: 'e9977146823422c270004ae594e18e1f207a38bb'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - docs/implementation/story-4-17-phase-b-approval-package.md
@@ -51,10 +51,10 @@ The retained 4.5 graph shares a single Redis state component. Platform 4.17 need
 
 **Execution**
 
-- [ ] Add Phase B selection to the shared graph and hosted export. Resolve only the declared/selected EventStore, Admin and Tenants state bindings; reject unrelated state access that lacks an approved disposition. Keep legacy selection available.
-- [ ] Make the environment writer render exact PostgreSQL v1 Components from value-free target and app grant references, with physical relation isolation and no baseline union. Render scoped, outbound default resiliency policies in the hosted chart using the graph. Use OpenBao for candidate state and Kafka metadata refs.
-- [ ] Add focused offline checks for the shared C# graph and real Helm and Component renders against pinned EventStore commit `d66002db98ba5147decff3c10739f293bd16a240`. Exercise unsafe targets, scopes and bindings. Retain the synthetic fixture evidence.
-- [ ] Record render hashes, workload dispositions, read-only Admin credential assumptions and the remaining workload, DBA, Lifecycle, Security, and staging decisions in the Phase B package. Keep signed and live evidence pending.
+- [x] Add Phase B selection to the shared graph and hosted export. Resolve only the declared/selected EventStore, Admin and Tenants state bindings; reject unrelated state access that lacks an approved disposition. Keep legacy selection available.
+- [x] Make the environment writer render exact PostgreSQL v1 Components from value-free target and app grant references, with physical relation isolation and no baseline union. Render scoped, outbound default resiliency policies in the hosted chart using the graph. Use OpenBao for candidate state and Kafka metadata refs.
+- [x] Add focused offline checks for the shared C# graph and real Helm and Component renders against pinned EventStore commit `d66002db98ba5147decff3c10739f293bd16a240`. Exercise unsafe targets, scopes and bindings. Retain the synthetic fixture evidence.
+- [x] Record render hashes, workload dispositions, read-only Admin credential assumptions and the remaining workload, DBA, Lifecycle, Security, and staging decisions in the Phase B package. Keep signed and live evidence pending.
 
 **Acceptance criteria**
 
@@ -65,9 +65,25 @@ The retained 4.5 graph shares a single Redis state component. Platform 4.17 need
 
 ## Implementation Notes
 
+- `eventstore-5.16-phase-b` selects the declared bindings in the hosted graph and chart. The synthetic workload set contains the gateway, Admin, Tenants domain and the invocation-only Tenants API.
+- The operational PostgreSQL Component disables background TTL cleanup for both consumers. Startup on pre-provisioned tables, per-app OpenBao credential resolution, Admin read-only access and ownership of expired-row cleanup remain pending.
+- The offline verifier reproduces the retained graph, values, application manifests and environment Components from local contract bytes. The proof index binds their hashes and source inputs. [Offline proof](../implementation-artifacts/evidence/4-17/phase-b-state-store-split/proof.json)
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Review found two high-risk defects, four medium-risk defects and one low-risk defect. All have a focused correction.
+
+| Finding | Verdict and route | Evidence |
+| --- | --- | --- |
+| Tenants persistence switch | Medium, patch | The retained owner declares `PersistToStateStore` and the pinned owner defaults to ephemeral protection without it. Supply the switch only to the Tenants domain. |
+| Admin startup writes | High, patch | Stock PostgreSQL v1 locks and writes the metadata relation during init. Clarify why read-only startup remains blocked and require an approved reconciliation. |
+| SQL relation keywords | Medium, patch | The state provider uses unquoted relation names and the identifier regex permits PostgreSQL keywords such as `select`. Reject unsupported identifiers. |
+| Kafka literal credentials | High, patch | The provider accepts credential metadata outside the generic denylist. Close the Phase B literal metadata set. |
+| Resiliency graph drift | Medium, patch | Neither standalone render verifies exact policy values, and Helm can omit orphaned targets. Validate both. |
+| Duplicate rendered YAML keys | Medium, patch | PyYAML discards repeated mapping keys in the default loader. Use duplicate-refusing parsing for the evidence check. |
+| Composition producer identity | Low, patch | The source inventory records checkout bytes independently of the executed assembly. Record the observed producer identity and state the attribution limit. |
 
 ## Design Notes
 
@@ -78,3 +94,10 @@ Use an explicit Phase B graph so historical Redis behavior and the 4.5 graph dig
 - Run the focused Composition tests with .NET 11 and pinned packages in a disposable artifacts directory.
 - Run the Phase B offline verifier and existing Helm tests with pinned Helm 4.2.0 using local contract bytes.
 - Verify raw-byte digests and the unchanged attempt authorization boundary, then run `git diff --check`.
+
+**Final result**
+
+- The Release Composition and Dapr binding tests passed with .NET 11 and pinned Builds 6.17.6.
+- Pinned Helm 4.2.0 reproduced the application, Component, graph and values bytes. All 40 Helm and Python regression checks passed.
+- The raw evidence hashes match the approval package. The attempt draft and retained 4.5 graph match the baseline bytes. All review rows were addressed within this slice.
+- The Admin startup conflict and the unresolved owner, staging and signing decisions remain recorded in the approval package. The render boundary remains `BLOCKED_NOT_FOR_EXECUTION`.

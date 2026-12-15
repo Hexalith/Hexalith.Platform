@@ -1,0 +1,237 @@
+[
+  {
+    "apiVersion": "dapr.io/v1alpha1",
+    "auth": {
+      "secretStore": "openbao"
+    },
+    "kind": "Component",
+    "metadata": {
+      "name": "operational-statestore",
+      "namespace": "fixture-phase-b"
+    },
+    "scopes": [
+      "eventstore",
+      "eventstore-admin"
+    ],
+    "spec": {
+      "metadata": [
+        {
+          "name": "host",
+          "value": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local"
+        },
+        {
+          "name": "port",
+          "value": "5432"
+        },
+        {
+          "name": "database",
+          "value": "fixture_phase_b"
+        },
+        {
+          "name": "tableName",
+          "value": "operational_state"
+        },
+        {
+          "name": "metadataTableName",
+          "value": "operational_state_metadata"
+        },
+        {
+          "name": "connectionString",
+          "secretKeyRef": {
+            "key": "connectionString",
+            "name": "fixture-operational-statestore"
+          }
+        },
+        {
+          "name": "actorStateStore",
+          "value": "false"
+        },
+        {
+          "name": "keyPrefix",
+          "value": "none"
+        },
+        {
+          "name": "cleanupInterval",
+          "value": "0"
+        }
+      ],
+      "type": "state.postgresql",
+      "version": "v1"
+    }
+  },
+  {
+    "apiVersion": "dapr.io/v1alpha1",
+    "auth": {
+      "secretStore": "openbao"
+    },
+    "kind": "Component",
+    "metadata": {
+      "name": "pubsub",
+      "namespace": "fixture-phase-b"
+    },
+    "scopes": [
+      "eventstore",
+      "tenants"
+    ],
+    "spec": {
+      "metadata": [
+        {
+          "name": "brokers",
+          "secretKeyRef": {
+            "key": "brokers",
+            "name": "fixture-kafka"
+          }
+        },
+        {
+          "name": "caCert",
+          "secretKeyRef": {
+            "key": "caCert",
+            "name": "fixture-kafka"
+          }
+        },
+        {
+          "name": "clientCert",
+          "secretKeyRef": {
+            "key": "clientCert",
+            "name": "fixture-kafka"
+          }
+        },
+        {
+          "name": "clientKey",
+          "secretKeyRef": {
+            "key": "clientKey",
+            "name": "fixture-kafka"
+          }
+        },
+        {
+          "name": "authType",
+          "value": "mtls"
+        },
+        {
+          "name": "disableTls",
+          "value": "false"
+        },
+        {
+          "name": "skipVerify",
+          "value": "false"
+        },
+        {
+          "name": "consumerGroup",
+          "value": "fixture-phase-b"
+        }
+      ],
+      "type": "pubsub.kafka",
+      "version": "v1"
+    }
+  },
+  {
+    "apiVersion": "dapr.io/v1alpha1",
+    "auth": {
+      "secretStore": "openbao"
+    },
+    "kind": "Component",
+    "metadata": {
+      "name": "statestore",
+      "namespace": "fixture-phase-b"
+    },
+    "scopes": [
+      "eventstore"
+    ],
+    "spec": {
+      "metadata": [
+        {
+          "name": "host",
+          "value": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local"
+        },
+        {
+          "name": "port",
+          "value": "5432"
+        },
+        {
+          "name": "database",
+          "value": "fixture_phase_b"
+        },
+        {
+          "name": "tableName",
+          "value": "actor_state"
+        },
+        {
+          "name": "metadataTableName",
+          "value": "actor_state_metadata"
+        },
+        {
+          "name": "connectionString",
+          "secretKeyRef": {
+            "key": "connectionString",
+            "name": "fixture-statestore"
+          }
+        },
+        {
+          "name": "actorStateStore",
+          "value": "true"
+        },
+        {
+          "name": "keyPrefix",
+          "value": "none"
+        }
+      ],
+      "type": "state.postgresql",
+      "version": "v1"
+    }
+  },
+  {
+    "apiVersion": "dapr.io/v1alpha1",
+    "auth": {
+      "secretStore": "openbao"
+    },
+    "kind": "Component",
+    "metadata": {
+      "name": "tenants-statestore",
+      "namespace": "fixture-phase-b"
+    },
+    "scopes": [
+      "tenants"
+    ],
+    "spec": {
+      "metadata": [
+        {
+          "name": "host",
+          "value": "fixture-postgresql.fixture-phase-b-data.svc.cluster.local"
+        },
+        {
+          "name": "port",
+          "value": "5432"
+        },
+        {
+          "name": "database",
+          "value": "fixture_phase_b"
+        },
+        {
+          "name": "tableName",
+          "value": "tenant_state"
+        },
+        {
+          "name": "metadataTableName",
+          "value": "tenant_state_metadata"
+        },
+        {
+          "name": "connectionString",
+          "secretKeyRef": {
+            "key": "connectionString",
+            "name": "fixture-tenants-statestore"
+          }
+        },
+        {
+          "name": "actorStateStore",
+          "value": "false"
+        },
+        {
+          "name": "keyPrefix",
+          "value": "none"
+        }
+      ],
+      "type": "state.postgresql",
+      "version": "v1"
+    }
+  }
+]

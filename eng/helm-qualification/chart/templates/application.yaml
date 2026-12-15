@@ -44,7 +44,11 @@ spec:
           securityContext:
             {{- include "reference.security" $ | nindent 12 }}
           env:
-            {{- include "reference.environment" (dict "workload" . "binding" $binding "root" $) | nindent 12 }}
+            {{- $environment := include "reference.environment" (dict "workload" . "binding" $binding "root" $) }}
+            {{- if $graph.stateStoreProfile }}
+            {{- $environment = trim $environment }}
+            {{- end }}
+            {{- $environment | nindent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
