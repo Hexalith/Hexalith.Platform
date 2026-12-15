@@ -523,6 +523,179 @@ public sealed class AuthorityRepositoryTests
         restartedState.KeyStatuses.Single(item => item.Version == fixture.Key.Version).Revoked.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task GenesisInterruptionBeforeSaveLeavesNoInitializedMarkerAndReinitializesCleanly()
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        using var interrupted = new FaultingWriteRepository(fixture.DirectoryPath, failFileName: "authority.json");
+        await Should.ThrowAsync<IOException>(() => interrupted.ReadAsync(TestContext.Current.CancellationToken));
+
+        File.Exists(authorityPath).ShouldBeFalse();
+        File.Exists(markerPath).ShouldBeFalse();
+
+        using var reopened = new AuthorityRepository(fixture.DirectoryPath);
+        AuthorityState genesis = await reopened.ReadAsync(TestContext.Current.CancellationToken);
+        genesis.Generation.ShouldBe(0);
+        genesis.Audit.ShouldBeEmpty();
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeTrue();
+
+        AuthorityReceipt receipt = await ApplyAsync(reopened, fixture.Clock, "post-recovery-profile", "PublishProfile", profile: fixture.Profile);
+        receipt.Outcome.ShouldBe("Applied");
+        (await reopened.ReadAsync(TestContext.Current.CancellationToken)).Generation.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task GenesisInterruptionAfterSaveBeforeInitializedMarkerSelfHealsOnNextRead()
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        using var interrupted = new FaultingWriteRepository(fixture.DirectoryPath, failFileName: "initialized");
+        await Should.ThrowAsync<IOException>(() => interrupted.ReadAsync(TestContext.Current.CancellationToken));
+
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeFalse();
+
+        string persistedInstanceId = JsonNode.Parse(await File.ReadAllTextAsync(authorityPath, TestContext.Current.CancellationToken))!
+            ["state"]!["instanceId"]!.GetValue<string>();
+
+        using var reopened = new AuthorityRepository(fixture.DirectoryPath);
+        AuthorityState recovered = await reopened.ReadAsync(TestContext.Current.CancellationToken);
+        recovered.InstanceId.ShouldBe(persistedInstanceId);
+        recovered.Generation.ShouldBe(0);
+        File.Exists(markerPath).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task GenesisDirectoryFlushFailureDoesNotWedgeDirectoryAndSelfHealsOnRestart()
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        using var failing = new FailingFlushRepository(fixture.DirectoryPath);
+        await Should.ThrowAsync<IOException>(() => failing.ReadAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<IOException>(() => failing.ReadAsync(TestContext.Current.CancellationToken));
+
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeFalse();
+
+        string persistedInstanceId = JsonNode.Parse(await File.ReadAllTextAsync(authorityPath, TestContext.Current.CancellationToken))!
+            ["state"]!["instanceId"]!.GetValue<string>();
+
+        using var restarted = new AuthorityRepository(fixture.DirectoryPath);
+        AuthorityState recovered = await restarted.ReadAsync(TestContext.Current.CancellationToken);
+        recovered.InstanceId.ShouldBe(persistedInstanceId);
+        File.Exists(markerPath).ShouldBeTrue();
+
+        AuthorityReceipt receipt = await ApplyAsync(restarted, fixture.Clock, "after-genesis-flush-recovery", "PublishProfile", profile: fixture.Profile);
+        receipt.Outcome.ShouldBe("Applied");
+    }
+
+    [Fact]
+    public async Task GenesisInterruptionAfterSaveSelfHealsInitializedMarkerBeforeAdministerMutation()
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        using var interrupted = new FaultingWriteRepository(fixture.DirectoryPath, failFileName: "initialized");
+        await Should.ThrowAsync<IOException>(() => interrupted.ReadAsync(TestContext.Current.CancellationToken));
+
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeFalse();
+
+        using var reopened = new AuthorityRepository(fixture.DirectoryPath);
+        await Should.ThrowAsync<ArgumentException>(() => reopened.AdministerAsync(
+            AuthorityTestState.Administrator,
+            new AuthorityAdministration("invalid-op", "invalid-revision", "UnknownKind"),
+            fixture.Clock.Now,
+            TestContext.Current.CancellationToken));
+
+        File.Exists(markerPath).ShouldBeTrue();
+
+        AuthorityReceipt receipt = await ApplyAsync(reopened, fixture.Clock, "valid-op-after-heal", "PublishProfile", profile: fixture.Profile);
+        receipt.Outcome.ShouldBe("Applied");
+    }
+
+    [Fact]
+    public async Task InitializedMarkerFlushFailureWithholdsUncertainInstanceUntilRestart()
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        using var interrupted = new FaultingWriteRepository(fixture.DirectoryPath, failFileName: "initialized");
+        await Should.ThrowAsync<IOException>(() => interrupted.ReadAsync(TestContext.Current.CancellationToken));
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeFalse();
+
+        using var failingHeal = new FailingFlushRepository(fixture.DirectoryPath);
+        await Should.ThrowAsync<IOException>(() => failingHeal.ReadAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<IOException>(() => failingHeal.ReadAsync(TestContext.Current.CancellationToken));
+
+        // Simulate power loss dropping the unflushed initialized dentry before restart.
+        if (File.Exists(markerPath)) { File.Delete(markerPath); }
+
+        using var restarted = new AuthorityRepository(fixture.DirectoryPath);
+        AuthorityState recovered = await restarted.ReadAsync(TestContext.Current.CancellationToken);
+        recovered.Generation.ShouldBe(0);
+        File.Exists(markerPath).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeletingAuthorityAfterInitializedMarkerCommittedFailsClosed(bool selfHealed)
+    {
+        using var fixture = new AuthorityTestState();
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+
+        if (selfHealed)
+        {
+            using var interrupted = new FaultingWriteRepository(fixture.DirectoryPath, failFileName: "initialized");
+            await Should.ThrowAsync<IOException>(() => interrupted.ReadAsync(TestContext.Current.CancellationToken));
+            File.Exists(authorityPath).ShouldBeTrue();
+            File.Exists(markerPath).ShouldBeFalse();
+        }
+
+        AuthorityState initial = await fixture.Repository.ReadAsync(TestContext.Current.CancellationToken);
+        File.Exists(authorityPath).ShouldBeTrue();
+        File.Exists(markerPath).ShouldBeTrue();
+
+        File.Delete(authorityPath);
+
+        var op = new AuthorityAdministration("after-delete", initial.Revision, "PublishProfile", Profile: fixture.Profile);
+        await Should.ThrowAsync<IOException>(() => fixture.Repository.ReadAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<IOException>(() => fixture.Repository.AdministerAsync(
+            AuthorityTestState.Administrator, op, fixture.Clock.Now, TestContext.Current.CancellationToken));
+
+        using var restarted = new AuthorityRepository(fixture.DirectoryPath);
+        await Should.ThrowAsync<IOException>(() => restarted.ReadAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<IOException>(() => restarted.AdministerAsync(
+            AuthorityTestState.Administrator, op, fixture.Clock.Now, TestContext.Current.CancellationToken));
+        File.Exists(authorityPath).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task CorruptAuthorityWithoutInitializedMarkerFailsClosedWithoutWritingMarker()
+    {
+        using var fixture = new AuthorityTestState();
+        Directory.CreateDirectory(fixture.DirectoryPath);
+        string authorityPath = Path.Combine(fixture.DirectoryPath, "authority.json");
+        string markerPath = Path.Combine(fixture.DirectoryPath, "initialized");
+        await File.WriteAllTextAsync(authorityPath, "{}", TestContext.Current.CancellationToken);
+
+        await Should.ThrowAsync<IOException>(() => fixture.Repository.ReadAsync(TestContext.Current.CancellationToken));
+        File.Exists(markerPath).ShouldBeFalse();
+    }
+
     private static async Task<AuthorityReceipt> ApplyAsync(
         AuthorityRepository repository,
         TestClock clock,
@@ -553,4 +726,17 @@ public sealed class AuthorityRepositoryTests
     private sealed class FailingRolloverFlushRepository(string directory, int rolloverThresholdBytes)
         : AuthorityRepository(directory, rolloverThresholdBytes)
     { protected override void FlushDirectory() => throw new IOException("Offline injected rollover flush failure."); }
+
+    private sealed class FaultingWriteRepository(string directory, string failFileName) : AuthorityRepository(directory)
+    {
+        internal override void WriteAtomicFile(string destinationPath, byte[] bytes, bool overwrite)
+        {
+            if (string.Equals(Path.GetFileName(destinationPath), failFileName, StringComparison.Ordinal))
+            {
+                throw new IOException($"Offline injected write failure before committing {failFileName}.");
+            }
+
+            base.WriteAtomicFile(destinationPath, bytes, overwrite);
+        }
+    }
 }

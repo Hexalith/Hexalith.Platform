@@ -106,20 +106,24 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
             // The lock inode is permanent. Never unlink it: another process could otherwise lock a different inode.
             using FileStream lease = await LeaseAsync(cancellationToken).ConfigureAwait(false);
             string path = Path.Combine(_directory, "authority.json");
+            string markerPath = Path.Combine(_directory, "initialized");
             LoadedStore loaded;
             if (File.Exists(path))
             {
                 loaded = LoadStore(path);
+                if (!File.Exists(markerPath))
+                {
+                    WriteAtomicFile(markerPath, [], overwrite: false);
+                }
             }
             else
             {
                 // A lost/deleted snapshot must never silently reset a formerly initialized store.
-                if (File.Exists(Path.Combine(_directory, "initialized"))) { throw new IOException("Authority state is missing."); }
+                if (File.Exists(markerPath)) { throw new IOException("Authority state is missing."); }
                 AuthorityState state = AuthorityState.Empty();
-                using var marker = new FileStream(Path.Combine(_directory, "initialized"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                marker.Flush(flushToDisk: true);
-                FlushDirectory();
+                // Commit genesis state before the initialized marker so an interruption prior to Save leaves the directory re-initializable.
                 Save(path, state, latestArchive: null);
+                WriteAtomicFile(markerPath, [], overwrite: false);
                 loaded = new LoadedStore(state, null, []);
             }
 
@@ -353,7 +357,7 @@ public partial class AuthorityRepository : IAuthorityRepository, IDisposable
         return segments;
     }
 
-    private void WriteAtomicFile(string destinationPath, byte[] bytes, bool overwrite)
+    internal virtual void WriteAtomicFile(string destinationPath, byte[] bytes, bool overwrite)
     {
         string temporary = Path.Combine(_directory, "transaction-" + Guid.NewGuid().ToString("N") + ".tmp");
         bool renamed = false;
