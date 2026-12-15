@@ -3792,3 +3792,7 @@ triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr releas
 - source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-build-staging-namespaces-storage-and-pod-and-network-isolation-plan.md`
   summary: Reject probe phase timestamps that predate their target observation when revising the candidate probe.
   evidence: `eng/staging-foundation/candidate_probe.py:221` checks target freshness and phase order separately. The positive test fixture observes the target after all five phase measurements and still returns offline consistency.
+
+- source_plan: `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`
+  summary: Bound lingering underlying tasks in `IDaprPlatformHmacAuthority.GetCurrentProfileAsync` and `SecretsDaprSession.CallCoreAsync` when `WaitAsync` cancels early.
+  evidence: Pre-existing `src/Hexalith.Platform.Custody/DaprPlatformHmacBinding.cs:56-62` spawns `Task.Run(() => GetCurrentProfile(...), CancellationToken.None)` and returns `pending.WaitAsync(cancellationToken)`, and `src/Hexalith.Platform.Secrets.Runtime/SecretsDapr.cs:186-190` returns `call.WaitAsync(budget.Token)`, so on synchronous fallback authorities or non-cancelling invokers the outer task completes as Canceled while underlying work still runs and `CustodyBinding.ReadyAsync` releases its admission slot early (production `AuthenticatedSecretsInvoker` honors `budget.Token` natively in `HttpClient.SendAsync`).
