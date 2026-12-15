@@ -222,6 +222,191 @@ public sealed class CustodyTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void Readiness_RejectsNonPositiveMaxConcurrentReadyProbes(int maxConcurrent)
+    {
+        SecretsRuntimeConfiguration runtime = Runtime();
+        JsonArray allowed = FullAllowed();
+        var authority = new ProofAuthority(runtime.ExpectedProfile!, "current");
+        Should.Throw<ArgumentOutOfRangeException>(() => new CustodyBinding(runtime, authority, allowed, null, () => true, maxConcurrent));
+
+        var services = new ServiceCollection();
+        Should.Throw<ArgumentOutOfRangeException>(() => CustodyBinding.Compose(services, runtime, new DenyingInvoker(), allowed, () => true, maxConcurrent));
+        services.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true, CustodyBinding.DefaultMaxConcurrentReadyProbes)]
+    [InlineData(true, 2)]
+    [InlineData(false, 2)]
+    public async Task Readiness_FailsFastWhenInFlightProbesSaturateAdmissionBound(bool hangOnProfile, int maxConcurrent)
+    {
+        SecretsRuntimeConfiguration runtime = Runtime() with { CallTimeout = TimeSpan.FromSeconds(30) };
+        JsonArray allowed = FullAllowed();
+        var authority = new HangingCustodyAuthority(runtime.ExpectedProfile!, hangOnProfile, expectedHangs: maxConcurrent, returnValidInventoryOnRelease: true);
+        var binding = new CustodyBinding(runtime, authority, allowed, null, () => true, maxConcurrent);
+        await using Fixture fixture = await Fixture.Start(bindingOverride: binding);
+
+        Task<bool>[] inFlight = Enumerable.Range(0, maxConcurrent)
+            .Select(_ => binding.ReadyAsync(TestContext.Current.CancellationToken))
+            .ToArray();
+        try
+        {
+            await authority.AllEntered.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            for (int i = 0; i < 4; i++)
+            {
+                Task<bool> excess = binding.ReadyAsync(TestContext.Current.CancellationToken);
+                excess.IsCompletedSuccessfully.ShouldBeTrue();
+                (await excess).ShouldBeFalse();
+
+                using HttpResponseMessage response = await fixture.Client.GetAsync("/ready", TestContext.Current.CancellationToken)
+                    .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+                response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            }
+
+            authority.ProfileCalls.ShouldBe(maxConcurrent);
+            authority.ResolveCalls.ShouldBe(hangOnProfile ? 0 : maxConcurrent);
+        }
+        finally
+        {
+            authority.StopHanging();
+            authority.Release();
+        }
+
+        bool[] results = await Task.WhenAll(inFlight).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        results.ShouldAllBe(ready => ready);
+
+        using HttpResponseMessage recovered = await fixture.Client.GetAsync("/ready", TestContext.Current.CancellationToken);
+        recovered.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Readiness_RetainsAdmissionSlotsAfterCallerTimeoutOrCancellationUntilUnderlyingWorkCompletes(bool hangOnProfile, bool cancelCaller)
+    {
+        const int maxConcurrent = 2;
+        SecretsRuntimeConfiguration runtime = Runtime() with { CallTimeout = cancelCaller ? TimeSpan.FromSeconds(30) : TimeSpan.FromMilliseconds(100) };
+        JsonArray allowed = FullAllowed();
+        var authority = new HangingCustodyAuthority(runtime.ExpectedProfile!, hangOnProfile, expectedHangs: maxConcurrent, returnValidInventoryOnRelease: true);
+        int releasedSlots = 0;
+        var allInitialSlotsReleased = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var binding = new CustodyBinding(runtime, authority, allowed, null, () => true, maxConcurrent,
+            onSlotReleased: () =>
+            {
+                if (Interlocked.Increment(ref releasedSlots) == maxConcurrent) { allInitialSlotsReleased.TrySetResult(); }
+            },
+            onLateFaultObserved: null);
+        await using Fixture fixture = await Fixture.Start(bindingOverride: binding);
+        using var callerCts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        Task<bool>[] initialProbes = Enumerable.Range(0, maxConcurrent)
+            .Select(_ => binding.ReadyAsync(callerCts.Token))
+            .ToArray();
+        try
+        {
+            await authority.AllEntered.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            if (cancelCaller)
+            {
+                callerCts.Cancel();
+                foreach (Task<bool> probe in initialProbes)
+                {
+                    await Should.ThrowAsync<OperationCanceledException>(() => probe.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+                }
+            }
+            else
+            {
+                bool[] timedOut = await Task.WhenAll(initialProbes).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                timedOut.ShouldAllBe(ready => !ready);
+            }
+
+            // Underlying authority tasks are still hanging, so all slots must remain occupied.
+            Volatile.Read(ref releasedSlots).ShouldBe(0);
+            for (int i = 0; i < 4; i++)
+            {
+                Task<bool> saturated = binding.ReadyAsync(TestContext.Current.CancellationToken);
+                saturated.IsCompletedSuccessfully.ShouldBeTrue();
+                (await saturated).ShouldBeFalse();
+
+                using HttpResponseMessage httpSaturated = await fixture.Client.GetAsync("/ready", TestContext.Current.CancellationToken)
+                    .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+                httpSaturated.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            }
+
+            authority.ProfileCalls.ShouldBe(maxConcurrent);
+            authority.ResolveCalls.ShouldBe(hangOnProfile ? 0 : maxConcurrent);
+        }
+        finally
+        {
+            authority.StopHanging();
+            authority.Release();
+        }
+
+        await allInitialSlotsReleased.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Volatile.Read(ref releasedSlots).ShouldBe(maxConcurrent);
+
+        (await binding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
+        using HttpResponseMessage recovered = await fixture.Client.GetAsync("/ready", TestContext.Current.CancellationToken);
+        recovered.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData("sync-profile")]
+    [InlineData("sync-resolve")]
+    [InlineData("faulted-profile")]
+    [InlineData("faulted-resolve")]
+    [InlineData("late-fault-profile")]
+    [InlineData("late-fault-resolve")]
+    public async Task Readiness_ReleasesSlotOnSynchronousFailureFaultedTaskAndLateFault(string mode)
+    {
+        bool isLateFault = mode.StartsWith("late-fault-", StringComparison.Ordinal);
+        SecretsRuntimeConfiguration runtime = Runtime() with { CallTimeout = isLateFault ? TimeSpan.FromMilliseconds(100) : TimeSpan.FromSeconds(5) };
+        JsonArray allowed = FullAllowed();
+        var authority = new FailingOnceAuthority(runtime.ExpectedProfile!, mode);
+        int releasedSlots = 0;
+        var firstSlotReleased = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lateFaultObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var binding = new CustodyBinding(runtime, authority, allowed, null, () => true, maxConcurrentReadyProbes: 1,
+            onSlotReleased: () =>
+            {
+                if (Interlocked.Increment(ref releasedSlots) == 1) { firstSlotReleased.TrySetResult(); }
+            },
+            onLateFaultObserved: () => lateFaultObserved.TrySetResult());
+
+        try
+        {
+            (await binding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+            if (isLateFault)
+            {
+                Volatile.Read(ref releasedSlots).ShouldBe(0);
+                Task<bool> saturated = binding.ReadyAsync(TestContext.Current.CancellationToken);
+                saturated.IsCompletedSuccessfully.ShouldBeTrue();
+                (await saturated).ShouldBeFalse();
+                authority.ProfileCalls.ShouldBe(1);
+
+                authority.FailPending(new InvalidOperationException("late-authority-fault"));
+                await lateFaultObserved.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                await firstSlotReleased.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            }
+            else
+            {
+                Volatile.Read(ref releasedSlots).ShouldBe(1);
+            }
+        }
+        finally
+        {
+            authority.FailPending(new InvalidOperationException("cleanup"));
+        }
+
+        (await binding.ReadyAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
+        Volatile.Read(ref releasedSlots).ShouldBe(2);
+    }
+
     private static JsonArray FullAllowed()
     {
         JsonArray allowed = [];
@@ -231,29 +416,46 @@ public sealed class CustodyTests
         return allowed;
     }
 
-    private sealed class HangingCustodyAuthority(PlatformSigningProfile profile, bool hangOnProfile) : IDaprPlatformHmacAuthority
+    private sealed class HangingCustodyAuthority(PlatformSigningProfile profile, bool hangOnProfile, int expectedHangs = 1, bool returnValidInventoryOnRelease = false) : IDaprPlatformHmacAuthority
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _allEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource<CancellationToken> _observed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _calls;
+        private int _profileCalls;
+        private int _resolveCalls;
+        private int _enteredHangs;
+        private volatile bool _stopHanging;
 
-        public int Calls { get; private set; }
+        public int Calls => Volatile.Read(ref _calls);
+
+        public int ProfileCalls => Volatile.Read(ref _profileCalls);
+
+        public int ResolveCalls => Volatile.Read(ref _resolveCalls);
+
+        public Task AllEntered => _allEntered.Task;
 
         public Task<CancellationToken> ObservedToken => _observed.Task;
+
+        public void StopHanging() => _stopHanging = true;
 
         public void Release() => _gate.TrySetResult();
 
         public PlatformSigningProfile? GetCurrentProfile(string profileReference)
         {
-            Calls++;
+            Interlocked.Increment(ref _calls);
+            Interlocked.Increment(ref _profileCalls);
             return profile;
         }
 
         public async ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
         {
-            Calls++;
-            if (hangOnProfile)
+            Interlocked.Increment(ref _calls);
+            Interlocked.Increment(ref _profileCalls);
+            if (hangOnProfile && !_stopHanging)
             {
                 _observed.TrySetResult(cancellationToken);
+                if (Interlocked.Increment(ref _enteredHangs) >= expectedHangs) { _allEntered.TrySetResult(); }
                 await _gate.Task.ConfigureAwait(false);
             }
 
@@ -262,11 +464,83 @@ public sealed class CustodyTests
 
         public async ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
         {
-            Calls++;
-            _observed.TrySetResult(cancellationToken);
-            await _gate.Task.ConfigureAwait(false);
-            return null;
+            Interlocked.Increment(ref _calls);
+            Interlocked.Increment(ref _resolveCalls);
+            if (!hangOnProfile && !_stopHanging)
+            {
+                _observed.TrySetResult(cancellationToken);
+                if (Interlocked.Increment(ref _enteredHangs) >= expectedHangs) { _allEntered.TrySetResult(); }
+                await _gate.Task.ConfigureAwait(false);
+            }
+
+            return returnValidInventoryOnRelease ? ValidInventory(authorityReference, scope) : null;
         }
+    }
+
+    private sealed class FailingOnceAuthority(PlatformSigningProfile profile, string mode) : IDaprPlatformHmacAuthority
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _profileCalls;
+        private int _injected;
+
+        public int ProfileCalls => Volatile.Read(ref _profileCalls);
+
+        public void FailPending(Exception error) => _gate.TrySetException(error);
+
+        public PlatformSigningProfile? GetCurrentProfile(string profileReference) => profile;
+
+        public ValueTask<PlatformSigningProfile?> GetCurrentProfileAsync(string profileReference, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _profileCalls);
+            if (mode.EndsWith("-profile", StringComparison.Ordinal) && Interlocked.Exchange(ref _injected, 1) == 0)
+            {
+                return mode switch
+                {
+                    "sync-profile" => throw new InvalidOperationException("sync-profile-failure"),
+                    "faulted-profile" => ValueTask.FromException<PlatformSigningProfile?>(new InvalidOperationException("faulted-profile-failure")),
+                    "late-fault-profile" => new ValueTask<PlatformSigningProfile?>(AwaitGateProfileAsync()),
+                    _ => ValueTask.FromResult<PlatformSigningProfile?>(profile),
+                };
+            }
+
+            return ValueTask.FromResult<PlatformSigningProfile?>(profile);
+        }
+
+        public ValueTask<DaprPlatformHmacInventory?> ResolveAsync(string authorityReference, PlatformHmacScope scope, string? version, CancellationToken cancellationToken)
+        {
+            if (mode.EndsWith("-resolve", StringComparison.Ordinal) && Interlocked.Exchange(ref _injected, 1) == 0)
+            {
+                return mode switch
+                {
+                    "sync-resolve" => throw new InvalidOperationException("sync-resolve-failure"),
+                    "faulted-resolve" => ValueTask.FromException<DaprPlatformHmacInventory?>(new InvalidOperationException("faulted-resolve-failure")),
+                    "late-fault-resolve" => new ValueTask<DaprPlatformHmacInventory?>(AwaitGateResolveAsync(authorityReference, scope)),
+                    _ => ValueTask.FromResult<DaprPlatformHmacInventory?>(ValidInventory(authorityReference, scope)),
+                };
+            }
+
+            return ValueTask.FromResult<DaprPlatformHmacInventory?>(ValidInventory(authorityReference, scope));
+        }
+
+        private async Task<PlatformSigningProfile?> AwaitGateProfileAsync()
+        {
+            await _gate.Task.ConfigureAwait(false);
+            return profile;
+        }
+
+        private async Task<DaprPlatformHmacInventory?> AwaitGateResolveAsync(string authorityReference, PlatformHmacScope scope)
+        {
+            await _gate.Task.ConfigureAwait(false);
+            return ValidInventory(authorityReference, scope);
+        }
+    }
+
+    private static DaprPlatformHmacInventory ValidInventory(string authorityReference, PlatformHmacScope scope)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        return new(authorityReference, "stable-revision", scope,
+            new("offline-v1", PlatformHmacKeyState.Active, now.AddHours(-1), now.AddHours(1), null),
+            "store", "credential", "exact-reference", "2", "hmacKey", now.AddSeconds(-1), now.AddSeconds(20));
     }
 
     private sealed class DenyingInvoker : ISecretsDaprInvoker
@@ -316,7 +590,7 @@ public sealed class CustodyTests
                 DateTime.UtcNow.AddMinutes(-2), scenario == "expired" ? DateTime.UtcNow.AddMinutes(-1) : DateTime.UtcNow.AddMinutes(1),
                 new SigningCredentials(new RsaSecurityKey(scenario == "wrong-signature" ? other : signing), SecurityAlgorithms.RsaSha256)));
         }
-        public static async Task<Fixture> Start(bool bound = false)
+        public static async Task<Fixture> Start(bool bound = false, CustodyBinding? bindingOverride = null)
         {
             var builder = WebApplication.CreateBuilder();
             builder.Logging.ClearProviders();
@@ -331,7 +605,7 @@ public sealed class CustodyTests
                 configuration.SigningKeys.Add(new RsaSecurityKey(signing));
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
             });
-            CustodyBinding binding = CustodyBinding.Compose(builder.Services, new(), new DenyingInvoker(), Allowed(), () => false);
+            CustodyBinding binding = bindingOverride ?? CustodyBinding.Compose(builder.Services, new(), new DenyingInvoker(), Allowed(), () => false);
             if (bound)
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPlatformHmacKeyProvider>(new FixtureKeys()));
