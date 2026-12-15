@@ -77,7 +77,8 @@ internal static class CustodyDaprEndpoint
             || !string.IsNullOrEmpty(endpoint.Query)
             || !string.IsNullOrEmpty(endpoint.Fragment)
             || endpoint.GetComponents(UriComponents.UserInfo | UriComponents.Query | UriComponents.Fragment | UriComponents.KeepDelimiter, UriFormat.Unescaped).Length > 0
-            || !string.Equals(endpoint.AbsolutePath, "/", StringComparison.Ordinal))
+            || !string.Equals(endpoint.AbsolutePath, "/", StringComparison.Ordinal)
+            || !HasNoRawPathSegment(endpoint.OriginalString))
         {
             throw new InvalidOperationException(InvalidEndpointMessage);
         }
@@ -158,5 +159,17 @@ internal static class CustodyDaprEndpoint
 
         return afterScheme.Length == localhost.Length
             || afterScheme[localhost.Length] is ':' or '/';
+    }
+
+    private static bool HasNoRawPathSegment(string originalString)
+    {
+        int schemeSeparator = originalString.IndexOf("://", StringComparison.Ordinal);
+        if (schemeSeparator < 0)
+        {
+            return false;
+        }
+
+        int pathStart = originalString.IndexOf('/', schemeSeparator + 3);
+        return pathStart < 0 || pathStart == originalString.Length - 1;
     }
 }

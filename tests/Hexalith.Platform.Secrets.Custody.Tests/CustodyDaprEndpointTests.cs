@@ -120,6 +120,11 @@ public sealed class CustodyDaprEndpointTests
     [InlineData("http://127.0.0.1:3500/extra")]
     [InlineData("http://127.0.0.1:3500/v1.0/")]
     [InlineData("http://127.0.0.1:3500//")]
+    [InlineData("http://127.0.0.1:3500/.")]
+    [InlineData("http://127.0.0.1:3500/..")]
+    [InlineData("http://127.0.0.1:3500/./")]
+    [InlineData("http://127.0.0.1:3500/extra/..")]
+    [InlineData("http://127.0.0.1:3500/extra/../")]
     [InlineData("not-a-uri")]
     [InlineData("/relative/path")]
     [InlineData("127.0.0.1:3500")]
@@ -162,6 +167,9 @@ public sealed class CustodyDaprEndpointTests
         Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("/relative", UriKind.Relative)));
         Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("https://127.0.0.1:3500/")));
         Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("http://example.com:3500/")));
+        Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("http://127.0.0.1:3500/.")));
+        Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("http://127.0.0.1:3500/..")));
+        Should.Throw<InvalidOperationException>(() => CustodyDaprEndpoint.Validate(new Uri("http://127.0.0.1:3500/extra/..")));
     }
 
     [Theory]
