@@ -183,9 +183,9 @@ def _record_secret_volume(secret_refs, secret, name_field):
             _record_secret_ref(secret_refs, secret.get(name_field), item.get('key'), require_key=True)
 
 
-def _collect_secret_references(node, secret_refs):
+def _collect_secret_references(node, secret_refs, *, top_level=False):
     if isinstance(node, dict):
-        is_configmap = node.get('kind') == 'ConfigMap'
+        skip_configmap_data = top_level and node.get('kind') == 'ConfigMap'
         if 'secretKeyRef' in node:
             ref = node['secretKeyRef']
             require(isinstance(ref, dict), 'undeclared-secret-reference')
@@ -194,7 +194,7 @@ def _collect_secret_references(node, secret_refs):
             ref = node['secretRef']
             require(isinstance(ref, dict), 'undeclared-secret-reference')
             _record_secret_ref(secret_refs, ref.get('name'))
-        if 'volumes' in node and not is_configmap:
+        if 'volumes' in node:
             volumes = node['volumes']
             require(volumes is None or isinstance(volumes, list), 'undeclared-secret-reference')
             for volume in volumes or []:
@@ -211,7 +211,7 @@ def _collect_secret_references(node, secret_refs):
                             require(isinstance(source, dict), 'undeclared-secret-reference')
                             if 'secret' in source:
                                 _record_secret_volume(secret_refs, source['secret'], 'name')
-        if 'envFrom' in node and not is_configmap:
+        if 'envFrom' in node:
             env_from = node['envFrom']
             require(env_from is None or isinstance(env_from, list), 'undeclared-secret-reference')
             for entry in env_from or []:
@@ -220,14 +220,14 @@ def _collect_secret_references(node, secret_refs):
                     ref = entry['secretRef']
                     require(isinstance(ref, dict), 'undeclared-secret-reference')
                     _record_secret_ref(secret_refs, ref.get('name'))
-        if 'imagePullSecrets' in node and not is_configmap:
+        if 'imagePullSecrets' in node:
             pull_secrets = node['imagePullSecrets']
             require(pull_secrets is None or isinstance(pull_secrets, list), 'undeclared-secret-reference')
             for entry in pull_secrets or []:
                 require(isinstance(entry, dict), 'undeclared-secret-reference')
                 _record_secret_ref(secret_refs, entry.get('name'))
         for key, child in node.items():
-            if is_configmap and key in ('data', 'binaryData'):
+            if skip_configmap_data and key in ('data', 'binaryData'):
                 continue
             _collect_secret_references(child, secret_refs)
     elif isinstance(node, list):
@@ -254,9 +254,8 @@ def _declared_external_secrets(environment):
 
 def validate_secret_references(docs, components, environment, profile, *, include_image_pull_secret=True):
     secret_refs = {}
-    _collect_secret_references(docs, secret_refs)
-    _collect_secret_references(components, secret_refs)
-    _collect_secret_references(environment, secret_refs)
+    for doc in (*docs, *components, *environment):
+        _collect_secret_references(doc, secret_refs, top_level=True)
     if include_image_pull_secret:
         _record_secret_ref(secret_refs, profile.get('values', {}).get('imagePullSecret'), '.dockerconfigjson', require_key=True)
     external_secrets = _declared_external_secrets(environment)

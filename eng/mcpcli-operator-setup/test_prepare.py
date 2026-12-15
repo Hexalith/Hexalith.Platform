@@ -273,6 +273,52 @@ class PreparationTests(unittest.TestCase):
                     prepare.validate_secret_references(docs, components, environment, profile)
                 self.assertEqual('undeclared-secret-reference', str(caught.exception))
 
+    def test_nested_kind_configmap_cannot_bypass_secret_validation(self):
+        from guard_fixtures import Control
+        cases = [
+            ('volume-secret', lambda pod: (
+                pod.__setitem__('kind', 'ConfigMap'),
+                pod['volumes'].append({'name': 's', 'secret': {'secretName': 'bypass-secret'}}),
+            )),
+            ('projected-secret', lambda pod: (
+                pod.__setitem__('kind', 'ConfigMap'),
+                pod['volumes'].append({'name': 'p', 'projected': {'sources': [{'secret': {'name': 'bypass-projected'}}]}}),
+            )),
+            ('envFrom-secretRef', lambda pod: (
+                pod.__setitem__('kind', 'ConfigMap'),
+                pod['containers'][0].__setitem__('kind', 'ConfigMap'),
+                pod['containers'][0].setdefault('envFrom', []).append({'secretRef': {'name': 'bypass-envfrom'}}),
+            )),
+            ('imagePullSecrets', lambda pod: (
+                pod.__setitem__('kind', 'ConfigMap'),
+                pod.setdefault('imagePullSecrets', []).append({'name': 'bypass-pull'}),
+            )),
+        ]
+        for label, mutate in cases:
+            with self.subTest(case=label), Control() as control, patch.object(
+                    prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                    prepare, 'run') as run, patch.object(seed, 'build_opener') as network:
+                pod = control.profile['environmentManifests'][3]['spec']['template']['spec']
+                mutate(pod)
+                control.save_profile()
+                with self.assertRaises(ValueError) as caught:
+                    prepare.prepare(control.profile_path, control.graph, control.output, 'helm', 'skopeo', root=control.root)
+                self.assertEqual('undeclared-secret-reference', str(caught.exception))
+                self.assertNotIn('bypass-', str(caught.exception))
+                self.assertFalse(control.output.exists())
+                run.assert_not_called(); network.assert_not_called()
+
+        # Real top-level ConfigMap data/binaryData with keys named volumes/envFrom/imagePullSecrets still pass.
+        profile = {'values': {'imagePullSecret': 'pull'}, 'privateSecretFiles': {'pull': {'.dockerconfigjson': '/x'}}}
+        prepare.validate_secret_references(
+            [],
+            [],
+            [{'kind': 'ConfigMap', 'metadata': {'name': 'cm'},
+              'data': {'volumes': 'text', 'envFrom': 'text', 'imagePullSecrets': 'text'},
+              'binaryData': {'volumes': 'dGV4dA==', 'envFrom': 'dGV4dA=='}}],
+            profile,
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
