@@ -124,6 +124,155 @@ class PreparationTests(unittest.TestCase):
             self.assertFalse(control.output.exists())
             run.assert_not_called(); network.assert_not_called()
 
+    def test_environment_undeclared_secret_references_refused_across_all_shapes(self):
+        from guard_fixtures import Control
+        cases = [
+            ('secretKeyRef-undeclared-name', lambda pod: pod['containers'][0]['env'].append(
+                {'name': 'DB_PASS', 'valueFrom': {'secretKeyRef': {'name': 'secret-leaked-name', 'key': 'password'}}})),
+            ('secretKeyRef-missing-key', lambda pod: pod['containers'][0]['env'].append(
+                {'name': 'DB_PASS', 'valueFrom': {'secretKeyRef': {'name': 'task-channel', 'key': 'missing-key'}}})),
+            ('secretKeyRef-invalid-shape', lambda pod: pod['containers'][0]['env'].append(
+                {'name': 'DB_PASS', 'valueFrom': {'secretKeyRef': {'name': 'task-channel'}}})),
+            ('volume-secret-undeclared-name', lambda pod: pod['volumes'].append(
+                {'name': 'tls', 'secret': {'secretName': 'secret-leaked-volume'}})),
+            ('volume-secret-missing-key', lambda pod: pod['volumes'].append(
+                {'name': 'tls', 'secret': {'secretName': 'task-channel', 'items': [{'key': 'missing-item-key', 'path': 't'}]}})),
+            ('volume-secret-missing-secretName', lambda pod: pod['volumes'].append(
+                {'name': 'tls', 'secret': {'items': [{'key': 'token', 'path': 't'}]}})),
+            ('volume-secret-missing-item-key', lambda pod: pod['volumes'].append(
+                {'name': 'tls', 'secret': {'secretName': 'task-channel', 'items': [{'path': 't'}]}})),
+            ('projected-secret-undeclared-name', lambda pod: pod['volumes'].append(
+                {'name': 'proj', 'projected': {'sources': [{'secret': {'name': 'secret-leaked-projected'}}]}})),
+            ('projected-secret-missing-key', lambda pod: pod['volumes'].append(
+                {'name': 'proj', 'projected': {'sources': [
+                    {'secret': {'name': 'task-channel', 'items': [{'key': 'missing-proj-key', 'path': 't'}]}}
+                ]}})),
+            ('projected-secret-missing-name', lambda pod: pod['volumes'].append(
+                {'name': 'proj', 'projected': {'sources': [{'secret': {'secretName': 'task-channel'}}]}})),
+            ('envFrom-secretRef-undeclared-name', lambda pod: pod['containers'][0].setdefault('envFrom', []).append(
+                {'secretRef': {'name': 'secret-leaked-envfrom'}})),
+            ('envFrom-secretRef-missing-name', lambda pod: pod['containers'][0].setdefault('envFrom', []).append(
+                {'secretRef': {}})),
+            ('imagePullSecrets-undeclared-name', lambda pod: pod.setdefault('imagePullSecrets', []).append(
+                {'name': 'secret-leaked-pull'})),
+            ('imagePullSecrets-empty-name', lambda pod: pod.setdefault('imagePullSecrets', []).append(
+                {'name': '   '})),
+        ]
+        for label, mutate in cases:
+            with self.subTest(case=label), Control() as control, patch.object(
+                    prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                    prepare, 'run') as run, patch.object(seed, 'build_opener') as network:
+                pod = control.profile['environmentManifests'][3]['spec']['template']['spec']
+                mutate(pod)
+                control.save_profile()
+                with self.assertRaises(ValueError) as caught:
+                    prepare.prepare(control.profile_path, control.graph, control.output, 'helm', 'skopeo', root=control.root)
+                self.assertEqual('undeclared-secret-reference', str(caught.exception))
+                self.assertNotIn('secret-leaked', str(caught.exception))
+                self.assertNotIn('missing-', str(caught.exception))
+                self.assertFalse(control.output.exists())
+                run.assert_not_called(); network.assert_not_called()
+
+    def test_service_account_undeclared_image_pull_secret_refused(self):
+        from guard_fixtures import Control
+        with Control() as control, patch.object(
+                prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                prepare, 'run') as run, patch.object(seed, 'build_opener') as network:
+            control.profile['environmentManifests'].append(
+                control.document('ServiceAccount', 'task-sa', imagePullSecrets=[{'name': 'undeclared-sa-pull'}]))
+            control.save_profile()
+            with self.assertRaises(ValueError) as caught:
+                prepare.prepare(control.profile_path, control.graph, control.output, 'helm', 'skopeo', root=control.root)
+            self.assertEqual('undeclared-secret-reference', str(caught.exception))
+            self.assertNotIn('undeclared-sa-pull', str(caught.exception))
+            self.assertFalse(control.output.exists())
+            run.assert_not_called(); network.assert_not_called()
+
+    def test_declared_environment_secret_references_succeed_for_private_and_external_secrets(self):
+        from guard_fixtures import Control
+        with Control() as control, patch.object(
+                prepare, 'subprocess_git_revision', return_value='a' * 40), patch.object(
+                prepare, 'run', side_effect=control.fake_run), patch.object(
+                prepare.subprocess, 'run') as external, patch.object(seed, 'build_opener') as network:
+            control.profile['privateSecretFiles']['task-data-tls'] = {
+                'tls.crt': str(control.secret),
+                'tls.key': str(control.secret),
+            }
+            control.profile['environmentManifests'].extend([
+                control.document('ExternalSecret', 'ext-target-obj', spec={'target': {'name': 'ext-rendered-secret'}}),
+                control.document('ExternalSecret', 'ext-default-secret', spec={}),
+                control.document('ServiceAccount', 'task-sa', imagePullSecrets=[{'name': 'task-registry'}]),
+            ])
+            # ConfigMap data with keys resembling K8s spec fields must not trigger false refusals.
+            control.profile['environmentManifests'][0]['data']['volumes'] = 'non-secret-text'
+            control.profile['environmentManifests'][0]['data']['envFrom'] = 'non-secret-text'
+            pod = control.profile['environmentManifests'][3]['spec']['template']['spec']
+            pod['imagePullSecrets'] = [{'name': 'task-registry'}, {'name': 'ext-default-secret'}]
+            pod['containers'][0]['env'].extend([
+                {'name': 'CHANNEL_TOKEN', 'valueFrom': {'secretKeyRef': {'name': 'task-channel', 'key': 'token'}}},
+                {'name': 'EXT_VALUE', 'valueFrom': {'secretKeyRef': {'name': 'ext-rendered-secret', 'key': 'any-key'}}},
+            ])
+            pod['containers'][0]['envFrom'] = [
+                {'secretRef': {'name': 'task-channel'}},
+                {'secretRef': {'name': 'ext-rendered-secret'}},
+                {'configMapRef': {'name': 'task-components'}},
+            ]
+            pod['volumes'].extend([
+                {'name': 'whole-private', 'secret': {'secretName': 'task-data-tls'}},
+                {'name': 'keyed-private', 'secret': {'secretName': 'task-data-tls', 'items': [{'key': 'tls.crt', 'path': 'tls.crt'}]}},
+                {'name': 'whole-external', 'secret': {'secretName': 'ext-default-secret'}},
+                {'name': 'projected-refs', 'projected': {'sources': [
+                    {'secret': {'name': 'task-data-tls', 'items': [{'key': 'tls.key', 'path': 'tls.key'}]}},
+                    {'secret': {'name': 'ext-rendered-secret'}},
+                    {'configMap': {'name': 'task-components'}},
+                ]}},
+            ])
+            control.save_profile()
+            packet = prepare.prepare(control.profile_path, control.graph, control.output, 'helm', 'skopeo', root=control.root)
+            self.assertEqual('review-required', packet['status'])
+            self.assertFalse(packet['applyAuthorized'])
+            self.assertTrue((control.output / 'review.json').is_file())
+            external.assert_not_called(); network.assert_not_called()
+
+    def test_validate_secret_references_checks_docs_components_and_malformed_shapes(self):
+        profile = {'values': {'imagePullSecret': 'pull'}, 'privateSecretFiles': {'pull': {'.dockerconfigjson': '/x'}, 'app': {'token': '/x'}}}
+        prepare.validate_secret_references(
+            [{'kind': 'Deployment', 'spec': {'template': {'spec': {
+                'imagePullSecrets': [{'name': 'pull'}],
+                'volumes': [{'name': 'v', 'secret': {'secretName': 'app', 'items': [{'key': 'token', 'path': 't'}]}}],
+                'containers': [{'envFrom': [{'secretRef': {'name': 'app'}}]}],
+            }}}}],
+            [{'kind': 'Component', 'spec': {'metadata': [{'name': 'auth', 'secretKeyRef': {'name': 'app', 'key': 'token'}}]}}],
+            [{'kind': 'ExternalSecret', 'metadata': {'name': 'ext-obj'}, 'spec': {'target': {'name': 'ext-target'}}},
+             {'kind': 'StatefulSet', 'spec': {'template': {'spec': {
+                 'volumes': [{'name': 'p', 'projected': {'sources': [{'secret': {'name': 'ext-target', 'items': [{'key': 'k', 'path': 'k'}]}}]}}]
+             }}}}],
+            profile,
+        )
+        malformed_cases = [
+            ('doc-undeclared-volume', [{'volumes': [{'secret': {'secretName': 'undeclared'}}]}], [], []),
+            ('doc-undeclared-projected', [{'volumes': [{'projected': {'sources': [{'secret': {'name': 'undeclared'}}]}}]}], [], []),
+            ('doc-undeclared-envfrom', [{'envFrom': [{'secretRef': {'name': 'undeclared'}}]}], [], []),
+            ('doc-undeclared-pull', [{'imagePullSecrets': [{'name': 'undeclared'}]}], [], []),
+            ('component-missing-key', [], [{'spec': {'metadata': [{'secretKeyRef': {'name': 'app', 'key': 'wrong'}}]}}], []),
+            ('external-secret-target-overrides-metadata', [], [], [
+                {'kind': 'ExternalSecret', 'metadata': {'name': 'ext-obj'}, 'spec': {'target': {'name': 'ext-target'}}},
+                {'envFrom': [{'secretRef': {'name': 'ext-obj'}}]},
+            ]),
+            ('non-dict-secretKeyRef', [{'secretKeyRef': 'bad'}], [], []),
+            ('non-list-volumes', [{'volumes': 'bad'}], [], []),
+            ('non-dict-volume-secret', [{'volumes': [{'secret': None}]}], [], []),
+            ('non-list-volume-items', [{'volumes': [{'secret': {'secretName': 'app', 'items': 'bad'}}]}], [], []),
+            ('non-list-projected-sources', [{'volumes': [{'projected': {'sources': 'bad'}}]}], [], []),
+            ('non-list-envFrom', [{'envFrom': 'bad'}], [], []),
+            ('non-list-imagePullSecrets', [{'imagePullSecrets': 'bad'}], [], []),
+        ]
+        for label, docs, components, environment in malformed_cases:
+            with self.subTest(case=label):
+                with self.assertRaises(ValueError) as caught:
+                    prepare.validate_secret_references(docs, components, environment, profile)
+                self.assertEqual('undeclared-secret-reference', str(caught.exception))
+
 
 if __name__ == '__main__':
     unittest.main()

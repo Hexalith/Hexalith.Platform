@@ -2297,6 +2297,8 @@ resolution: Drain rejects invalid counts before touching the store and surfaces 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted operator packets omit validation of environment secret dependencies.
   evidence: B10: prepare references(docs) excludes environment documents and only handles secretKeyRef, leaving volumes and envFrom references unresolved.
+  status: done 2026-12-15
+  resolution: Updated `eng/mcpcli-operator-setup/prepare.py` (`validate_secret_references`) to traverse `docs`, `components`, and `environment` documents across `secretKeyRef`, `volumes[].secret`, `volumes[].projected.sources[].secret`, `envFrom[].secretRef`, and `imagePullSecrets[]`, failing closed with constant refusal code `undeclared-secret-reference` (without interpolating secret names/keys) on undeclared secrets, missing required keys, or malformed reference shapes; added regression tests across `eng/mcpcli-operator-setup/test_prepare.py` (`15/15`), `test_seed.py` (`7/7`), and `test_guard_matrix.py` (`12/12`); see `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-generate-the-run-scoped-routing-catalog.md`
   summary: Hosted operator environment ConfigMaps can expose credential values under generic keys.

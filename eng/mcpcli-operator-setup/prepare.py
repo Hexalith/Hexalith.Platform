@@ -160,6 +160,118 @@ def environment_documents(profile):
     return documents
 
 
+def _valid_secret_token(value):
+    return isinstance(value, str) and bool(value) and value == value.strip()
+
+
+def _record_secret_ref(secret_refs, name, key=None, *, require_key=False):
+    require(_valid_secret_token(name), 'undeclared-secret-reference')
+    keys = secret_refs.setdefault(name, set())
+    if require_key:
+        require(_valid_secret_token(key), 'undeclared-secret-reference')
+        keys.add(key)
+
+
+def _record_secret_volume(secret_refs, secret, name_field):
+    require(isinstance(secret, dict), 'undeclared-secret-reference')
+    _record_secret_ref(secret_refs, secret.get(name_field))
+    if 'items' in secret and secret['items'] is not None:
+        items = secret['items']
+        require(isinstance(items, list), 'undeclared-secret-reference')
+        for item in items:
+            require(isinstance(item, dict), 'undeclared-secret-reference')
+            _record_secret_ref(secret_refs, secret.get(name_field), item.get('key'), require_key=True)
+
+
+def _collect_secret_references(node, secret_refs):
+    if isinstance(node, dict):
+        is_configmap = node.get('kind') == 'ConfigMap'
+        if 'secretKeyRef' in node:
+            ref = node['secretKeyRef']
+            require(isinstance(ref, dict), 'undeclared-secret-reference')
+            _record_secret_ref(secret_refs, ref.get('name'), ref.get('key'), require_key=True)
+        if 'secretRef' in node:
+            ref = node['secretRef']
+            require(isinstance(ref, dict), 'undeclared-secret-reference')
+            _record_secret_ref(secret_refs, ref.get('name'))
+        if 'volumes' in node and not is_configmap:
+            volumes = node['volumes']
+            require(volumes is None or isinstance(volumes, list), 'undeclared-secret-reference')
+            for volume in volumes or []:
+                require(isinstance(volume, dict), 'undeclared-secret-reference')
+                if 'secret' in volume:
+                    _record_secret_volume(secret_refs, volume['secret'], 'secretName')
+                if 'projected' in volume and volume['projected'] is not None:
+                    projected = volume['projected']
+                    require(isinstance(projected, dict), 'undeclared-secret-reference')
+                    if 'sources' in projected and projected['sources'] is not None:
+                        sources = projected['sources']
+                        require(isinstance(sources, list), 'undeclared-secret-reference')
+                        for source in sources:
+                            require(isinstance(source, dict), 'undeclared-secret-reference')
+                            if 'secret' in source:
+                                _record_secret_volume(secret_refs, source['secret'], 'name')
+        if 'envFrom' in node and not is_configmap:
+            env_from = node['envFrom']
+            require(env_from is None or isinstance(env_from, list), 'undeclared-secret-reference')
+            for entry in env_from or []:
+                require(isinstance(entry, dict), 'undeclared-secret-reference')
+                if 'secretRef' in entry:
+                    ref = entry['secretRef']
+                    require(isinstance(ref, dict), 'undeclared-secret-reference')
+                    _record_secret_ref(secret_refs, ref.get('name'))
+        if 'imagePullSecrets' in node and not is_configmap:
+            pull_secrets = node['imagePullSecrets']
+            require(pull_secrets is None or isinstance(pull_secrets, list), 'undeclared-secret-reference')
+            for entry in pull_secrets or []:
+                require(isinstance(entry, dict), 'undeclared-secret-reference')
+                _record_secret_ref(secret_refs, entry.get('name'))
+        for key, child in node.items():
+            if is_configmap and key in ('data', 'binaryData'):
+                continue
+            _collect_secret_references(child, secret_refs)
+    elif isinstance(node, list):
+        for child in node:
+            _collect_secret_references(child, secret_refs)
+
+
+def _declared_external_secrets(environment):
+    declared = set()
+    for doc in environment:
+        if not isinstance(doc, dict) or doc.get('kind') != 'ExternalSecret':
+            continue
+        spec = doc.get('spec')
+        target = spec.get('target') if isinstance(spec, dict) else None
+        if isinstance(target, dict) and 'name' in target:
+            name = target.get('name')
+        else:
+            metadata = doc.get('metadata')
+            name = metadata.get('name') if isinstance(metadata, dict) else None
+        if _valid_secret_token(name):
+            declared.add(name)
+    return declared
+
+
+def validate_secret_references(docs, components, environment, profile, *, include_image_pull_secret=True):
+    secret_refs = {}
+    _collect_secret_references(docs, secret_refs)
+    _collect_secret_references(components, secret_refs)
+    _collect_secret_references(environment, secret_refs)
+    if include_image_pull_secret:
+        _record_secret_ref(secret_refs, profile.get('values', {}).get('imagePullSecret'), '.dockerconfigjson', require_key=True)
+    external_secrets = _declared_external_secrets(environment)
+    private_secrets = profile.get('privateSecretFiles') or {}
+    for name, keys in secret_refs.items():
+        declared_private = (
+            name in private_secrets
+            and isinstance(private_secrets[name], dict)
+            and bool(private_secrets[name])
+            and keys <= set(private_secrets[name])
+        )
+        require(name in external_secrets or declared_private, 'undeclared-secret-reference')
+    return secret_refs
+
+
 def prepare(profile_path, canonical_graph, output, helm, skopeo, root=ROOT):
     output = Path(output).absolute()
     require(not output.exists() and not output.is_symlink(), 'output-already-exists')
@@ -172,6 +284,7 @@ def prepare(profile_path, canonical_graph, output, helm, skopeo, root=ROOT):
             path = Path(location)
             require(re.fullmatch(r'[-a-zA-Z0-9._]+', key) is not None and path.is_absolute() and path.is_file() and not path.is_symlink()
                     and not path.is_relative_to(root) and (path.stat().st_mode & 0o077) == 0, 'private-secret-file-unavailable-or-public')
+    validate_secret_references([], [], environment, profile, include_image_pull_secret=False)
     source_before = source_inputs(root)
     images = sorted(set(profile['values']['images'].values()) | {c['image'] for d in environment if d['kind'] in ('Deployment', 'StatefulSet')
                      for c in d['spec']['template']['spec'].get('containers', []) + d['spec']['template']['spec'].get('initContainers', [])})
@@ -197,22 +310,7 @@ def prepare(profile_path, canonical_graph, output, helm, skopeo, root=ROOT):
         component['metadata'].setdefault('labels', {})['hexalith.com/operator-task'] = namespace_name
     environment = [*environment, *components]
     # The declared public surfaces remain graph-bound; this task publishes none of their routes.
-    secret_refs = {}
-    def references(node):
-        if isinstance(node, dict):
-            if isinstance(node.get('secretKeyRef'), dict):
-                ref = node['secretKeyRef']; secret_refs.setdefault(ref['name'], set()).add(ref['key'])
-            for child in node.values(): references(child)
-        elif isinstance(node, list):
-            for child in node: references(child)
-    references(docs)
-    references(components)
-    secret_refs.setdefault(profile['values']['imagePullSecret'], set()).add('.dockerconfigjson')
-    external_secrets = {d['spec'].get('target', {}).get('name', d['metadata']['name'])
-                        for d in environment if d['kind'] == 'ExternalSecret'}
-    for name, keys in secret_refs.items():
-        require(name in external_secrets or keys <= set(profile['privateSecretFiles'].get(name, {})),
-                'unresolved-private-secret-reference:' + name)
+    validate_secret_references(docs, components, environment, profile)
     routes = [d for d in docs if d['kind'] == 'HTTPRoute']
     docs = [d for d in docs if d['kind'] != 'HTTPRoute']
     for doc in docs:

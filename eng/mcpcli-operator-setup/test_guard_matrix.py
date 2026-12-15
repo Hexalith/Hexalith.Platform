@@ -151,7 +151,15 @@ class GuardMatrixTests(unittest.TestCase):
             ('secret-key',lambda c:c.profile['privateSecretFiles'].update({'other':{'bad/key':str(c.secret)}}),'private-secret-file-unavailable-or-public'),
             ('secret-missing',lambda c:c.profile['privateSecretFiles']['task-channel'].update(token=str(c.directory/'missing')),'private-secret-file-unavailable-or-public'),
             ('secret-relative',lambda c:c.profile['privateSecretFiles']['task-channel'].update(token='relative-token'),'private-secret-file-unavailable-or-public'),
-            ('secret-public',lambda c:c.secret.chmod(0o644),'private-secret-file-unavailable-or-public')]
+            ('secret-public',lambda c:c.secret.chmod(0o644),'private-secret-file-unavailable-or-public'),
+            ('env-secret-key-ref',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['containers'][0]['env'].append({'name':'CRED','valueFrom':{'secretKeyRef':{'name':'undeclared-env','key':'token'}}}),'undeclared-secret-reference'),
+            ('env-secret-key-missing',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['containers'][0]['env'].append({'name':'CRED','valueFrom':{'secretKeyRef':{'name':'task-channel','key':'missing'}}}),'undeclared-secret-reference'),
+            ('env-volume-secret',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['volumes'].append({'name':'s','secret':{'secretName':'undeclared-vol'}}),'undeclared-secret-reference'),
+            ('env-volume-secret-item-key',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['volumes'].append({'name':'s','secret':{'secretName':'task-channel','items':[{'key':'missing','path':'m'}]}}),'undeclared-secret-reference'),
+            ('env-projected-secret',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['volumes'].append({'name':'p','projected':{'sources':[{'secret':{'name':'undeclared-proj'}}]}}),'undeclared-secret-reference'),
+            ('env-projected-secret-item-key',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['volumes'].append({'name':'p','projected':{'sources':[{'secret':{'name':'task-channel','items':[{'key':'missing','path':'m'}]}}]}},),'undeclared-secret-reference'),
+            ('env-envfrom-secret',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec']['containers'][0].setdefault('envFrom',[]).append({'secretRef':{'name':'undeclared-envfrom'}}),'undeclared-secret-reference'),
+            ('env-image-pull-secret',lambda c:c.profile['environmentManifests'][3]['spec']['template']['spec'].setdefault('imagePullSecrets',[]).append({'name':'undeclared-pull'}),'undeclared-secret-reference')]
         for key in ('password','SigningKey','PrivateKey','token','credential'):
             cases.append(('configmap-'+key,lambda c,key=key:c.profile['environmentManifests'][0]['data'].update({key:'do-not-retain'}),'configmap-credential-refused'))
         for name,mutate,code in cases:
@@ -161,15 +169,22 @@ class GuardMatrixTests(unittest.TestCase):
                 runner.assert_not_called();external.assert_not_called();network.assert_not_called();self.assertFalse(c.output.exists())
 
     def test_late_preparation_refusals_emit_no_success_receipt_and_no_external_calls(self):
-        cases=['existing-output','wrong-helm','wrong-image-digest','unresolved-secret','source-changed','inventory-conflict']
+        cases=['existing-output','wrong-helm','wrong-image-digest','unresolved-secret','rendered-volume-secret',
+               'rendered-projected-secret','rendered-envfrom-secret','rendered-image-pull-secret','source-changed','inventory-conflict']
         for case in cases:
             with self.subTest(case=case), Control() as c, patch.object(prepare,'subprocess_git_revision',return_value='a'*40), \
                  patch.object(prepare.subprocess,'run') as external, patch.object(seed,'build_opener') as network:
                 expected={'existing-output':'output-already-exists','wrong-helm':'pinned-helm-4.2.0-required','wrong-image-digest':'registry-manifest-digest-mismatch',
-                    'unresolved-secret':'unresolved-private-secret-reference:task-channel','source-changed':'source-changed-during-preparation',
+                    'unresolved-secret':'undeclared-secret-reference','rendered-volume-secret':'undeclared-secret-reference',
+                    'rendered-projected-secret':'undeclared-secret-reference','rendered-envfrom-secret':'undeclared-secret-reference',
+                    'rendered-image-pull-secret':'undeclared-secret-reference','source-changed':'source-changed-during-preparation',
                     'inventory-conflict':'resource-identity-conflict'}[case]
                 if case=='existing-output': c.output.mkdir();(c.output/'prior').write_text('preserve')
                 if case=='unresolved-secret': c.profile['privateSecretFiles'].pop('task-channel')
+                if case=='rendered-volume-secret': c.rendered[0]['spec']['template']['spec']['volumes'].append({'name':'s','secret':{'secretName':'undeclared-doc-vol'}})
+                if case=='rendered-projected-secret': c.rendered[0]['spec']['template']['spec']['volumes'].append({'name':'p','projected':{'sources':[{'secret':{'name':'undeclared-doc-proj'}}]}})
+                if case=='rendered-envfrom-secret': c.rendered[0]['spec']['template']['spec']['containers'][0]['envFrom']=[{'secretRef':{'name':'undeclared-doc-envfrom'}}]
+                if case=='rendered-image-pull-secret': c.rendered[0]['spec']['template']['spec']['imagePullSecrets']=[{'name':'undeclared-doc-pull'}]
                 if case=='inventory-conflict': c.profile['environmentManifests'].append(c.document('Deployment',c.rendered[0]['metadata']['name'],spec=copy.deepcopy(c.profile['environmentManifests'][3]['spec'])))
                 original_source=prepare.source_inputs;source_calls=[]
                 def sources(root):
@@ -182,8 +197,29 @@ class GuardMatrixTests(unittest.TestCase):
                 with patch.object(prepare,'run',side_effect=runner), patch.object(prepare,'source_inputs',side_effect=sources):
                     self.assert_refusal(expected,lambda:self.run_prepare(c))
                 external.assert_not_called();network.assert_not_called();self.assertFalse((c.output/'review.json').exists())
-                if case in ('wrong-helm','wrong-image-digest','unresolved-secret'): self.assertFalse(c.output.exists())
+                if case in ('wrong-helm','wrong-image-digest','unresolved-secret','rendered-volume-secret',
+                            'rendered-projected-secret','rendered-envfrom-secret','rendered-image-pull-secret'):
+                    self.assertFalse(c.output.exists())
                 if case=='existing-output': self.assertEqual('preserve',(c.output/'prior').read_text())
+
+    def test_declared_environment_secret_references_pass_prepare(self):
+        with Control() as c, patch.object(prepare,'subprocess_git_revision',return_value='a'*40), \
+             patch.object(prepare,'run',side_effect=c.fake_run), patch.object(prepare.subprocess,'run') as external, \
+             patch.object(seed,'build_opener') as network:
+            c.profile['environmentManifests'].append(
+                c.document('ExternalSecret','ext-data-secret',spec={'target':{'name':'ext-data-target'}}))
+            pod=c.profile['environmentManifests'][3]['spec']['template']['spec']
+            pod['imagePullSecrets']=[{'name':'task-registry'}]
+            pod['containers'][0]['env'].append({'name':'TOKEN','valueFrom':{'secretKeyRef':{'name':'task-channel','key':'token'}}})
+            pod['containers'][0]['envFrom']=[{'secretRef':{'name':'ext-data-target'}}]
+            pod['volumes'].extend([
+                {'name':'priv','secret':{'secretName':'task-channel','items':[{'key':'token','path':'token'}]}},
+                {'name':'ext','projected':{'sources':[{'secret':{'name':'ext-data-target','items':[{'key':'ca','path':'ca'}]}}]}},
+            ])
+            result=self.run_prepare(c)
+            self.assertEqual('review-required',result['status']);self.assertFalse(result['applyAuthorized'])
+            self.assertTrue((c.output/'review.json').is_file())
+            external.assert_not_called();network.assert_not_called()
 
     def test_malformed_owner_seed_requests_refuse_without_network_or_journal(self):
         cases=[
@@ -287,12 +323,15 @@ class GuardMatrixTests(unittest.TestCase):
                 self.assert_refusal('private-input-mode-must-be-0600',lambda:seed.private_json(target));network.assert_not_called()
 
     def test_representative_cli_refusals_preserve_exact_channels_and_do_no_work(self):
-        for kind in ('profile-schema','profile-subject-mismatch','configmap-credential','seed-request','seed-private-file','seed-subject-mismatch','missing-review','review-hash','review-subject-mismatch'):
+        for kind in ('profile-schema','profile-subject-mismatch','configmap-credential','undeclared-env-secret','seed-request','seed-private-file','seed-subject-mismatch','missing-review','review-hash','review-subject-mismatch'):
             with self.subTest(case=kind), Control() as c, patch.object(prepare,'subprocess_git_revision',return_value='a'*40), \
                  patch.object(prepare,'run') as runner, patch.object(prepare.subprocess,'run') as external, patch.object(seed,'build_opener') as network:
-                if kind.startswith('profile') or kind=='configmap-credential':
+                if kind.startswith('profile') or kind in ('configmap-credential','undeclared-env-secret'):
                     if kind=='profile-schema': c.profile['schema']='unknown';code='profile-schema-invalid'
                     elif kind=='profile-subject-mismatch': c.profile['operatorSubject']='do-not-retain-subject';code='operator-subject-mismatch'
+                    elif kind=='undeclared-env-secret':
+                        c.profile['environmentManifests'][3]['spec']['template']['spec']['volumes'].append({'name':'s','secret':{'secretName':'do-not-retain-secret'}})
+                        code='undeclared-secret-reference'
                     else: c.profile['environmentManifests'][0]['data']['SigningKey']='do-not-retain';code='configmap-credential-refused'
                     c.save_profile();main=prepare.main
                     argv=['prepare.py','--profile',str(c.profile_path),'--canonical-graph',str(c.graph),'--output',str(c.output),'--helm','helm']
