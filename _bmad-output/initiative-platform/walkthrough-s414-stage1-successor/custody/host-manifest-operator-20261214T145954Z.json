@@ -1,0 +1,20 @@
+{
+  "story": "4.14",
+  "scope": "Administrator-reported manifest checksum only",
+  "source": "Administrator interactive terminal report",
+  "observedAtUtc": "2026-12-14T14:59:54Z",
+  "recordedAtUtc": "2026-12-14T15:00:53Z",
+  "host": "node1",
+  "manifestPath": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+  "manifestSha256": "d21b1d6573b0260b24795d21b82fca37137d17c1fb7b430f14d1a7e501bab1a8",
+  "priorPathObservation": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/host-path-metadata-20261214.json",
+    "sha256": "af4fccd2d4457626d1a056e7bf8afd35a738065105a8c925f17993932f2abc95"
+  },
+  "independentlyRecomputed": false,
+  "contemporaneousMetadataVerified": false,
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false
+}

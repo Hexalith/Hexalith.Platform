@@ -1,0 +1,26 @@
+{
+  "story": "4.14",
+  "scope": "Unsigned Administrator report for prior credentials",
+  "recordedAtUtc": "2026-12-14T15:03:52Z",
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "originalInventory": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/local-inventory.json",
+    "sha256": "0823c1b8f8c91054dccf6d6d49fdc3e2c6556a0c95975f1f67bce27148c2a214"
+  },
+  "retainedInventory": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/prior-custody.draft.json",
+    "sha256": "37972787784ab76a44305748185a5ccece96b121b1a4c32ce624d6118b9c391b"
+  },
+  "administratorReport": {
+    "december8KeysAndCopiesIncludingBackupsAccountedFor": true,
+    "december8AccessRoles": [
+      "Administrator"
+    ],
+    "additionalAttemptsBeyondRecordedBatchesReported": false,
+    "observerSeparation": "unverified"
+  },
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "issuanceAuthorized": false,
+  "stage1Released": false
+}

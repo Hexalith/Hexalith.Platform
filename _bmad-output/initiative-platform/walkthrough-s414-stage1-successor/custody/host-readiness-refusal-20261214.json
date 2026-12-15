@@ -1,0 +1,18 @@
+{
+  "story": "4.14",
+  "recordedAtUtc": "2026-12-14T13:54:41Z",
+  "scope": "Authorization 8, one read-only SSH readiness attempt",
+  "expectedHost": "node1",
+  "signedHostPinMatchedLocally": true,
+  "status": "ssh-authentication-refused",
+  "sshExitCode": 255,
+  "hostSessionOpened": false,
+  "remoteCommandExecuted": false,
+  "hostnameVerified": null,
+  "kubeletActive": null,
+  "apiServerManifest": null,
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false
+}

@@ -137,3 +137,117 @@ explicit boolean outcome and no evaluation error for each permission review.
 Bind the readback to the decision, plan, apply receipt and observation time.
 Keep later stages held on any failed or missing independent readback. Any
 recovery mutation needs a separate forward-only decision.
+
+## Offline permission review validation
+
+Run this check on a local JSON file containing the complete matrix. It opens
+no native client and supplies no authority to submit requests.
+
+```sh
+python3 -B eng/staging-foundation/staging_stage1_successor.py validate-permissions \
+  --reviews <reviews.json>
+```
+
+Use an object with exactly `kind: s414-stage1-permission-reviews-v1` and
+`reviews`. The latter is an array of 257 distinct rows in any order. Each
+row pairs the original SubjectAccessReview request's `spec` with its response
+`status`. Preserve the request's empty strings and the response's explicit
+booleans. Never reconstruct responses from the historical executor's result
+rows, which could substitute `false` for a missing `allowed` field.
+
+Example of one synthetic row from the matrix
+
+```json
+{
+  "spec": {
+    "user": "hexalith-staging-observer-20261212",
+    "groups": ["system:authenticated"],
+    "resourceAttributes": {
+      "verb": "create", "group": "", "resource": "namespaces", "namespace": "", "name": ""
+    }
+  },
+  "status": {"allowed": false}
+}
+```
+
+The [successor checker](staging_stage1_successor.py) requires exactly three
+positive controls and 254 negative results for the expected subjects and
+attributes. A status may also include a boolean `denied`, an empty string
+`evaluationError` and a string `reason`. Omit reasons from public evidence.
+Any conflicting decision, evaluation error, missing or duplicate review,
+unexpected field or malformed value stops the check with exit code 2.
+
+Success reports counts, the SHA-256 of the supplied bytes and the existing
+holds. It establishes only that the supplied matrix matches expectations.
+The observer still has to authenticate independently and bind the observations
+to the target, signed decision, plan, apply receipt and window.
+
+## Offline observer receipt validation
+
+The proposed successor receipt format supports a local consistency check
+within the active decision window. The [validator](staging_stage1_successor.py)
+checks the Administrator's detached decision signature, rebuilds the packet
+and rechecks each referenced artifact. It opens no native client. Supply
+regular repository files from the reviewed checkout. The historical executor's
+receipts lack the required evidence.
+
+```sh
+python3 -B eng/staging-foundation/staging_stage1_successor.py validate-readback \
+  --packet <packet.json> --decision <decision.json> \
+  --decision-signature <decision.json.sig> --readback <observer-readback.json>
+```
+
+### Shared fields
+
+Both receipts are JSON objects with the following fields plus their own
+fields below. Use the existing repository-relative path and SHA-256 reference
+format for linked evidence. Supply UTC times in whole seconds ending in `Z`.
+
+| Fields | Required source |
+|---|---|
+| `packetSha256`, `decisionSha256`, `manifestSha256` | SHA-256 of each exact file, including the original manifest delimiters and whitespace |
+| `planSha256`, `windowStartUtc`, `windowEndUtc` | Validated packet and signed window |
+| `targetAttemptId`, `server`, `caPemSha256` | Attempt ID, endpoint and CA digest from the packet's target observation |
+| `startedAtUtc`, `observedAtUtc` | Start and completion of the respective job |
+| `before`, `after` | Bracketing identities with the target's `kubeSystemUid`, `tls` and the job's `selfSubjectReview` containing username, groups and credential fingerprint |
+| `objects` | Four observed grants in exact manifest order, with the projection below |
+
+For each grant retain the manifest document fields, adding only `uid` and
+`resourceVersion` to `metadata` and a top-level `fieldOwners` map. Derive
+ownership from observed managed fields. Map `metadata.labels` and either
+`rules` or both `roleRef` and `subjects` to `s414-stage1-access-bootstrap`.
+Stop if ownership is incomplete or ambiguous. Preserve labels, rules and
+subjects exactly. Require distinct object UIDs and identical observations
+from both jobs. Use rendered document order even when the decision's scope
+list groups objects by kind.
+
+### Apply receipt
+
+Use `kind: s414-stage1-apply-receipt-v1` and the target's Administrator identity.
+
+- `preDryRun` and `preCreate` reference the two full `pre-submit` results.
+  Supply distinct evidence bytes. Each result must bind the same decision
+  and packet and show all 16 required absences.
+- `dryRunCompletedAtUtc` falls between the first check's completion and
+  the second check's start.
+- `dryRunDocumentSha256` and `createdDocumentSha256` list the four SHA-256
+  values in file order for successful operations. Include the leading
+  `---` line and original line endings in every document digest.
+
+### Observer readback
+
+Use `kind: s414-stage1-observer-readback-v1` and the exact observer identity
+from the fresh issuance. Include `observerNotAfterUtc` from that certificate
+and `builtinClusterRoleRulesSha256` matching the target's inherited rule
+inventory. The `applyReceipt` reference binds the original apply receipt.
+The `permissionReviews` reference binds the full [permission review file](#offline-permission-review-validation).
+The validator repeats all 257 checks. A summary cannot replace the rows.
+
+The observer must start after or at apply completion. Both jobs and the
+validation must finish before the signed window closes. An unsuccessful
+check returns exit code 2 and no validation result. Success returns digests,
+time, counts and holds. The receipt bytes alone cannot prove who produced
+them, establish job isolation or prove live execution. Verify the independent
+signer, protected execution and retained evidence separately before considering
+acceptance. `receiptProvenanceVerified`, `independentObserverCustody` and
+`stage1Released` remain false.

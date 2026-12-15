@@ -1,0 +1,110 @@
+{
+  "kind": "s414-stage1-prior-credential-disposition-v1",
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "operationalIssuance": null,
+  "verifiedAtUtc": null,
+  "expiresAtUtc": null,
+  "inventoryComplete": false,
+  "custodyVerified": false,
+  "independentObserverCustody": false,
+  "credentials": [
+    {
+      "username": "hexalith-staging-shared",
+      "credentialPublicIdentitySha256": "68d2e9603f21a0ff16a4e17ac235a00381ab4013f9f425d1b3fea78f6ba94609",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "disposition": null,
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-env",
+      "credentialPublicIdentitySha256": "bf5876211c5c2fb24401f4925593742bd8c26fbc327081a14028c95a7d6cfc65",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "disposition": null,
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-app",
+      "credentialPublicIdentitySha256": "c3d079f5b330c0395679695091c1994a9e5074dd9a746f32e0e1a0925fefb79d",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "disposition": null,
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-observer",
+      "credentialPublicIdentitySha256": "4cf18f19216133318a2dc3bd7c555510d5018a084871b8c266ad64e63e39bcfc",
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "disposition": null,
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-shared-20261212",
+      "credentialPublicIdentitySha256": "5aeab2eadc089342083ae11f0506af644c910a288fd1cb6a9c687484d01cd442",
+      "notAfterUtc": "2026-12-12T20:20:14Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-env-20261212",
+      "credentialPublicIdentitySha256": "e1222c10928c6a73c0c3a24ddab5251dbe0d6921dec886c790dea2822047fd4e",
+      "notAfterUtc": "2026-12-12T20:20:15Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-app-20261212",
+      "credentialPublicIdentitySha256": "c24adbb114e15e4f56c759795b690f0bed346e282d0e5b93471405579ce730c4",
+      "notAfterUtc": "2026-12-12T20:20:15Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-observer-20261212",
+      "credentialPublicIdentitySha256": "7dcf85f06a7ea228e45edfbe749f0268ac7823cfb208243a09fb4275285dfd78",
+      "notAfterUtc": "2026-12-12T20:20:16Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-shared-20261212",
+      "credentialPublicIdentitySha256": "9d1ca786dc9063db2f88fd9d067cc3d970a06e857c194c1f6f471690904092c8",
+      "notAfterUtc": "2026-12-13T20:30:15Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-env-20261212",
+      "credentialPublicIdentitySha256": "a9fbf1908398f0a7d29227f64a5166388cceb2bd318d53a3ccbb2da47fd6bf1e",
+      "notAfterUtc": "2026-12-13T20:30:16Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-observer-20261212",
+      "credentialPublicIdentitySha256": "fef6f68d3a47c2702966f4f6dafddd3192cfb5c06d4253235bf30231dd70a260",
+      "notAfterUtc": "2026-12-13T20:30:16Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-shared-20261212",
+      "credentialPublicIdentitySha256": "5014fe27541ecd93b7f1b0265a0f93bc172a0c387bb8df925cb8aa35a4bc4158",
+      "notAfterUtc": "2026-12-13T23:29:14Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-env-20261212",
+      "credentialPublicIdentitySha256": "fa9978dfddc12f41c8dfc1ac6bb4e11d14ed71e0946192b026314921dbb7e1f6",
+      "notAfterUtc": "2026-12-13T23:29:15Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    },
+    {
+      "username": "hexalith-staging-observer-20261212",
+      "credentialPublicIdentitySha256": "94b17f89a8ad66f84dd5a344d1dac07499e7a7558c9ab0668d48cd783b93c494",
+      "notAfterUtc": "2026-12-13T23:29:15Z",
+      "disposition": "expired",
+      "fenceEvidence": null
+    }
+  ]
+}

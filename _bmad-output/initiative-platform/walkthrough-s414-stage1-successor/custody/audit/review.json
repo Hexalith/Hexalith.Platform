@@ -1,0 +1,83 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "dateUtc": "2026-12-15",
+  "review": "Authorization 23",
+  "classification": "unsigned synthetic audit rehearsal only",
+  "status": "held",
+  "inputs": [
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit/README.md",
+      "sha256": "38780e08faf9e3e85be12a35f9fc72f4d2bf33ab94f1429c7445b404ab6f55e1"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit/audit_model.py",
+      "sha256": "950569da360b7b3e3c6090c917b3d953cf134e652ce0636e43254be785e8bb4f"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit/test_audit_model.py",
+      "sha256": "7081ef7c7ebd30f3fc88e2de4f606949740913bac25b66357d547f9b0e854eca"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/PROVIDER-PREFLIGHT-20261215.md",
+      "sha256": "3304d88439add0eca25121db89186043a0fa5dfa13198f03571bbf3fcbbff777"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provider-preflight-20261215.json",
+      "sha256": "25bcffea16a0470433d8d4777fc5099884f583a92974e2cc2f91fc1c77ac379c"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/review-index.json",
+      "sha256": "769ea34571d653f3cf2849ee9de3d520588c2de0cb51594f02b6dc8b5d1ef9d2"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-role-review-20261214.json",
+      "sha256": "b56a17774c62ee35ac50e70229faf1e7de56896cdb87c6850cb1ebc1fe0d15b5"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-configuration-review-20261214.json",
+      "sha256": "7d9a6c8118213638a111120b2ebf3b382fbb328cf55169ef7535c97ea2077789"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/RECEIPT-TRUST.draft.md",
+      "sha256": "bc55b9f4dad94dba9121d46b7523b09ad5bad41e43032c2232d342d3867bb3bc"
+    },
+    {
+      "path": "eng/staging-foundation/STAGE-1-RECEIPT-TRUST.md",
+      "sha256": "efc020b09b316dcd9cd4c5b117b4e6e97f2c3abae8bcfc00adced08e4422b74e"
+    },
+    {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_receipt_trust.py",
+      "sha256": "8cce7be155c8b9c0b5a3fd53ee5ccfa470f8d30c1419700954af78808c1766e1"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_successor.py",
+      "sha256": "5bc383350e93e616d7275fd39988eeab0dfdf859164eaef5d164a90e89851027"
+    }
+  ],
+  "syntheticTestsPassed": 16,
+  "rehearsal": {
+    "syntheticConsistency": true,
+    "transactions": 24,
+    "bindingSha256": "78a70374cd69aac5f9869802079b6a33b0a6e439cb49f11b87286f0e454c7234",
+    "independentAuditCoverageVerified": false,
+    "administratorSeparationVerified": false,
+    "storageChangesAuthorized": false,
+    "issuanceAuthorized": false,
+    "stage1Released": false
+  },
+  "liveChecksRun": 0,
+  "signingPerformed": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "issuanceAuthorized": false,
+  "applicationDeploymentAuthority": "withheld"
+}

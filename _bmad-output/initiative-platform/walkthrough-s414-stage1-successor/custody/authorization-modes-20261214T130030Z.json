@@ -1,0 +1,32 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "approvalGranted": false,
+  "authorizationGranted": false,
+  "clusterMutationPerformed": false,
+  "effectiveFenceVerified": false,
+  "finishedAtUtc": "2026-12-14T13:00:30Z",
+  "liveAcceptance": false,
+  "namespace": "kube-system",
+  "namespaceCreationQualified": false,
+  "podName": "kube-apiserver-node1",
+  "priorTargetReference": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/retired-access-20261214T093331Z.json",
+    "sha256": "0b7f3cc17bbb5b962b5bab6667a616429e401be94fbca9c1a7d90adbd7e6ac48"
+  },
+  "scope": "Authorization 4. One read of the named API server mirror Pod with target and Administrator checks.",
+  "secretsQueried": false,
+  "sessionDeadlineUtc": "2026-12-14T13:05:30Z",
+  "settings": {
+    "authorizationConfigFlagPresent": false,
+    "authorizationWebhookConfigFileFlagPresent": false,
+    "clientCaFileFlagPresent": true,
+    "explicitAuthorizationModes": [
+      "Node",
+      "RBAC"
+    ]
+  },
+  "stage1Released": false,
+  "startedAtUtc": "2026-12-14T13:00:30Z",
+  "targetAndActorMatchedBeforeAndAfter": true,
+  "targetUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557"
+}

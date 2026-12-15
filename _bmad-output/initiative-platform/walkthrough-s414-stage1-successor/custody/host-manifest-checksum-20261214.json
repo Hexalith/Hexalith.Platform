@@ -1,0 +1,24 @@
+{
+  "story": "4.14",
+  "scope": "Authorization 13, single conditional read-only checksum",
+  "expectedHost": "node1",
+  "pinSource": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+    "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+  },
+  "previousObservation": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/host-path-metadata-20261214.json",
+    "sha256": "af4fccd2d4457626d1a056e7bf8afd35a738065105a8c925f17993932f2abc95"
+  },
+  "probeSha256": "4d1f021cd12be617c2d8be304dbec3380501cad1b288e8f4c77b4fa447ae5819",
+  "manifestPath": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+  "manifestSha256": null,
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "startedAtUtc": "2026-12-14T14:53:11.544Z",
+  "endedAtUtc": "2026-12-14T14:53:12.806Z",
+  "sshExitCode": 0,
+  "status": "checksum-refused-or-failed"
+}

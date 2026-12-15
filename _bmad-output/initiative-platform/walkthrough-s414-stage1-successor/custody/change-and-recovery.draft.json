@@ -1,0 +1,79 @@
+{
+  "story": "4.14",
+  "status": "unsigned-held",
+  "scope": "Administrator review of proposed certificate fencing and recovery",
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "authorizationGranted": false,
+  "restartAuthorized": false,
+  "issuanceAuthorized": false,
+  "stage1Released": false,
+  "liveAcceptance": false,
+  "effectiveFenceVerified": false,
+  "applicationDeploymentAuthority": "withheld",
+  "reviewInputs": [
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/CHANGE-AND-RECOVERY.draft.md",
+      "sha256": "b3ebb483b2f252b2cb15d83ef4045b65fa1dac67a45dbc36246c0b60d3bca2a6"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/local-inventory.json",
+      "sha256": "0823c1b8f8c91054dccf6d6d49fdc3e2c6556a0c95975f1f67bce27148c2a214"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/retired-access-20261214T093331Z.json",
+      "sha256": "0b7f3cc17bbb5b962b5bab6667a616429e401be94fbca9c1a7d90adbd7e6ac48"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authorization-modes-20261214T130030Z.json",
+      "sha256": "289ec5e2f51c8fe9297c74a3ff5ae093d93fb95065b2fa50c1db5b8369dc6e86"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/prior-custody.draft.json",
+      "sha256": "37972787784ab76a44305748185a5ccece96b121b1a4c32ce624d6118b9c391b"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/result.json",
+      "sha256": "7f6b5ccd0a90edfcfbf68e54ee83e43399fd6bfc7481ee30618162c9ae4a089e"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/rehearsal-result.json",
+      "sha256": "547c82ed696122f7a94632f578f2d1410a456b23dac57c8facd632f90cd48c8c"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/preflight-result.json",
+      "sha256": "7dd6a68ea6a13a763889071ab07ceb3e753ef135ba189a2bb83a09afc829bedb"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/authorization.template.json",
+      "sha256": "8ec4b6d50f2bb24f3baf20995418f23ce58d0cec7c3bf892137873932c74d5e4"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/preflight.py",
+      "sha256": "78574840dad9599e728f5d3bc8a555611bc77ee4d7512a56c566444037a3e86e"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/lab/test_preflight.py",
+      "sha256": "b2fab88cff31667d90d43c036502d61307aae156fe9fafa96f0b27cba6a7459c"
+    }
+  ],
+  "unresolvedLiveInputs": {
+    "operator": null,
+    "independentVerifier": null,
+    "targetReadback": null,
+    "apiServerInventory": null,
+    "hostRecoveryVerification": null,
+    "dependentServiceHealth": null,
+    "currentConfigSha256": null,
+    "proposedConfigSha256": null,
+    "recoveryConfigSha256": null,
+    "exactCandidatePreflight": null,
+    "enforcementEvidenceByFingerprint": null,
+    "currentRecoveryPoint": null,
+    "interruptionBudgetSeconds": null,
+    "recoveryDeadlineUtc": null,
+    "windowStartUtc": null,
+    "windowEndUtc": null,
+    "changeAuthorization": null,
+    "recoveryAuthorization": null
+  }
+}

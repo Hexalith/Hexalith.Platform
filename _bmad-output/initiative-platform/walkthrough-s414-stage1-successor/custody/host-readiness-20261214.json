@@ -1,0 +1,31 @@
+{
+  "story": "4.14",
+  "scope": "Authorization 9, one read-only SSH attempt with matching profile",
+  "expectedHost": "node1",
+  "pinSource": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+    "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+  },
+  "signedHostPinMatchedLocally": true,
+  "probeSha256": "0ddf346ad6153a814c0fea5818d2931bfe38e3cd4bb781b8752645577b8115b4",
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "startedAtUtc": "2026-12-14T14:28:46.158Z",
+  "endedAtUtc": "2026-12-14T14:28:47.819Z",
+  "sshExitCode": 0,
+  "hostSessionOpened": true,
+  "remoteCommandExecuted": true,
+  "hostnameVerified": true,
+  "accountVerified": true,
+  "kubeletActive": true,
+  "apiServerManifest": {
+    "present": true,
+    "ownerUid": 0,
+    "ownerGid": 0,
+    "mode": "0600",
+    "sha256": null
+  },
+  "status": "manifest-permission-denied"
+}

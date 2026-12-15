@@ -1,0 +1,100 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "status": "unsigned-held",
+  "scope": "Administrator review of independent receipt signing and protected retention only",
+  "reviewInputs": [
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/RECEIPT-TRUST.draft.md",
+      "sha256": "bc55b9f4dad94dba9121d46b7523b09ad5bad41e43032c2232d342d3867bb3bc"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/SEPARATE-JOBS.draft.md",
+      "sha256": "9bcac5073e06c6b8027fdc3beb821accf9753141495856655564487c310a725d"
+    },
+    {
+      "path": "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+      "sha256": "a477e8bec762f832cd672ad7eba7f772ea71df6e7f00c92d231a00b4869c549f"
+    },
+    {
+      "path": "eng/staging-foundation/STAGE-1-SUCCESSOR-HANDOFF.md",
+      "sha256": "ea2e057e4b83c0fcba17cc92ebca141d9c02004d67c66d3dff1165eceb58e4b8"
+    },
+    {
+      "path": "eng/staging-foundation/stage1-successor.template.json",
+      "sha256": "8676ef5c24f680ed5bf06cfcb59076a26dc9978f14fef01f28aad954223568af"
+    },
+    {
+      "path": "eng/staging-foundation/stage1-successor-decision.template.json",
+      "sha256": "0b70baa7278dd92d6800ad23efefeffbc1f21cec79017a825f9b7be5e9c08134"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_successor.py",
+      "sha256": "5bc383350e93e616d7275fd39988eeab0dfdf859164eaef5d164a90e89851027"
+    }
+  ],
+  "proposedSignerRoles": [
+    {
+      "role": "apply",
+      "namespace": "hexalith-s414-stage1-apply-evidence-v1",
+      "trustedPrincipal": null,
+      "publicKeyFingerprint": null,
+      "trustedKeyReference": null,
+      "validFromUtc": null,
+      "validUntilUtc": null,
+      "revocationAuthority": null
+    },
+    {
+      "role": "observer",
+      "namespace": "hexalith-s414-stage1-observer-evidence-v1",
+      "trustedPrincipal": null,
+      "publicKeyFingerprint": null,
+      "trustedKeyReference": null,
+      "validFromUtc": null,
+      "validUntilUtc": null,
+      "revocationAuthority": null
+    },
+    {
+      "role": "retentionWitness",
+      "namespace": "hexalith-s414-stage1-retention-evidence-v1",
+      "trustedPrincipal": null,
+      "publicKeyFingerprint": null,
+      "trustedKeyReference": null,
+      "validFromUtc": null,
+      "validUntilUtc": null,
+      "revocationAuthority": null
+    }
+  ],
+  "unresolvedInputs": {
+    "policyAuthority": null,
+    "trustPolicyVersion": null,
+    "trustPolicySha256": null,
+    "trustedClock": null,
+    "protectedRunRegistry": null,
+    "applyJobDefinition": null,
+    "observerJobDefinition": null,
+    "workloadAttestationTrust": null,
+    "jobIsolationEvidence": null,
+    "storageAuthority": null,
+    "storeIdentity": null,
+    "retentionPolicyVersion": null,
+    "retentionStartEvent": null,
+    "minimumRetentionSeconds": null,
+    "auditAuthority": null,
+    "witnessReadbackEvidence": null
+  },
+  "approvalGranted": false,
+  "authorizationGranted": false,
+  "liveAcceptance": false,
+  "stage1Released": false,
+  "receiptProvenanceVerified": false,
+  "independentObserverCustody": false,
+  "effectiveFenceVerified": false,
+  "issuanceAuthorized": false,
+  "namespaceCreationQualified": false,
+  "applicationDeploymentAuthority": "withheld"
+}

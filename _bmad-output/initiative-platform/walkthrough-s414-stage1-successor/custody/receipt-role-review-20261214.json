@@ -1,0 +1,39 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "scope": "Administrator review of evidence role assignments only",
+  "status": "design-approved-operationally-held",
+  "recordedAtUtc": "2026-12-14T17:08:14Z",
+  "source": "Unsigned Administrator confirmation in review",
+  "proposal": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/RECEIPT-TRUST.draft.md",
+    "sha256": "bc55b9f4dad94dba9121d46b7523b09ad5bad41e43032c2232d342d3867bb3bc"
+  },
+  "reviewIndex": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-trust.draft.json",
+    "sha256": "d34b9180ad0376758a1b27e538e6c090ed5d0fcc0955e753392cb84a287a59f1"
+  },
+  "roleAssignments": [
+    {
+      "role": "apply",
+      "namespace": "hexalith-s414-stage1-apply-evidence-v1"
+    },
+    {
+      "role": "observer",
+      "namespace": "hexalith-s414-stage1-observer-evidence-v1"
+    },
+    {
+      "role": "retentionWitness",
+      "namespace": "hexalith-s414-stage1-retention-evidence-v1"
+    }
+  ],
+  "operationalSignerEnrollment": false,
+  "authorizationGranted": false,
+  "storageChangesAuthorized": false,
+  "issuanceAuthorized": false,
+  "receiptProvenanceVerified": false,
+  "independentObserverCustody": false,
+  "effectiveFenceVerified": false,
+  "stage1Released": false,
+  "applicationDeploymentAuthority": "withheld"
+}

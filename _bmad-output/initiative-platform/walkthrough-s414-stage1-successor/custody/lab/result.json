@@ -1,0 +1,201 @@
+{
+  "results": {
+    "baseline": {
+      "admin": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "unrelated": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "replacement": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-shared": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-env": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-app": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-observer": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-shared": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-env": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-observer": {
+        "selfReview": 201,
+        "readControl": 200
+      }
+    },
+    "restricted": {
+      "admin": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "unrelated": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "replacement": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-shared": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-env": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-app": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-observer": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "fresh-shared": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-env": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-observer": {
+        "selfReview": 201,
+        "readControl": 200
+      }
+    },
+    "outage": {
+      "admin": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "unrelated": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "replacement": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-shared": {
+        "selfReview": 500,
+        "readControl": 500
+      },
+      "old-env": {
+        "selfReview": 500,
+        "readControl": 500
+      },
+      "old-app": {
+        "selfReview": 500,
+        "readControl": 500
+      },
+      "old-observer": {
+        "selfReview": 500,
+        "readControl": 500
+      },
+      "fresh-shared": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-env": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-observer": {
+        "selfReview": 201,
+        "readControl": 200
+      }
+    },
+    "restored": {
+      "admin": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "unrelated": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "replacement": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "old-shared": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-env": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-app": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "old-observer": {
+        "selfReview": 403,
+        "readControl": 403
+      },
+      "fresh-shared": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-env": {
+        "selfReview": 201,
+        "readControl": 200
+      },
+      "fresh-observer": {
+        "selfReview": 201,
+        "readControl": 200
+      }
+    }
+  },
+  "matchedWebhookCallsPerHealthyPhase": {
+    "old-shared": 2,
+    "old-env": 2,
+    "old-app": 2,
+    "old-observer": 2
+  },
+  "outageExplicitDenialVerified": false,
+  "outageOutcome": "inconclusive-internal-error-stop",
+  "outageWebhookConnectionErrors": 8,
+  "effectiveFenceVerified": false,
+  "images": {
+    "api": "sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+    "store": "sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5",
+    "python": "sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2"
+  },
+  "version": "v1.36.7",
+  "network": "loopback-only",
+  "cleanupVerified": true,
+  "completedAtUtc": "2026-12-14T13:06:14.125862+00:00",
+  "syntheticOnly": true,
+  "liveClusterContacted": false,
+  "stage1Released": false,
+  "liveAcceptance": false,
+  "authorizationGranted": false,
+  "sources": {
+    "run.py": "6ac2108058c7ad601bf40a32476e62753f8f51ad4abcbff06a1c28467cd16d63",
+    "probe.py": "cfecfbf0aa578336338fb4649763399be409abddb3ecad9f2f604be7921bb405",
+    "deny.py": "c839a9e428640e7cad6df3f22813dc11b5d4bef00947a73c30a14de7cb740b5c"
+  }
+}

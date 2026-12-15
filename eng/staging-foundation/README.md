@@ -49,7 +49,9 @@ controller principals.
 | `candidate.py` | Current additive stdlib-only `assess`, `render` and `plan`; exact source/input/manifest/target/identity binding, native admission, separated grants, per-service policies and blocked stage ownership. |
 | `candidate_probe.py` | Explicit public target/exact observer binding, per-attempt read-only observer grants, staging priority, fresh owned attempt, independent ingress/egress denial phases bracketed by both-peer positive controls, strict UID/phase consistency and unqualified finite cleanup proposal. |
 | `staging_stage1_collision_inventory.py` | Offline request scope and supplemental read-only collision inventory for the 16 Stage 1 names. |
-| `staging_stage1_successor.py` | Full target observation, offline packet validation and read-only pre-submission check for the four-object Stage 1 scope. |
+| `staging_stage1_custody.py` | Offline inventory of the four December 8 originals. Defaults to signed public records. Only with separate permission, `--check-local-keys` compares local public-key fingerprints and checks certificate file presence. |
+| `staging_stage1_successor.py` | Full target observation, offline packet validation, read-only pre-submission check, [permission reviews](STAGE-1-SUCCESSOR-HANDOFF.md#offline-permission-review-validation) and [offline observer receipt validation](STAGE-1-SUCCESSOR-HANDOFF.md#offline-observer-receipt-validation) for the four-object Stage 1 scope. |
+| `staging_stage1_receipt_trust.py` | [Offline receipt signing and retention checks](STAGE-1-RECEIPT-TRUST.md) against separate policy and protected run digests. Every operational hold remains in place. |
 | `CONTINUATION-PACKAGE.md` | Selected values, precise missing facts, stage owners, provider TLS proof, operational authorization, enforcement limitations and forward recovery. |
 | `test_candidate.py` / `test_candidate_probe.py` | New positive/refusal and static-definition coverage; no live CEL, RBAC, CNI or TLS proof. |
 | `inputs.example.json` | Required-input schema, all `null`. The renderer refuses it. Provisioner, encryption attestation, custody holders, production StorageClass, deploy-identity names, quotas and DNS selectors are never defaulted. |
@@ -122,6 +124,18 @@ recovery attestation expires on December 14 at `17:45:39Z`. A separate signed
 decision still covers the four cluster RBAC objects alone, with an independent
 observer readback. Story 4.14 stays `in-progress`, with namespace creation and
 application deployment authority withheld.
+
+The [original credential inventory](staging_stage1_custody.py) checks the
+signed December 8 request set and pinned issuance readback. Its optional
+Linux file check uses only the four original key names and corresponding
+certificate filenames in the recorded external directory. A missing key,
+unsafe owner, mode or link, or mismatched public key stops the check without
+a partial report. Keep private material outside the checkout.
+
+The result records local possession at one point in time. It cannot establish
+who has other copies, continuous custody, revocation or effective fencing.
+Keep the [Administrator disposition](STAGE-1-SUCCESSOR-HANDOFF.md#prerequisites-for-a-new-packet)
+separate. Neither inventory mode authorizes issuance, native access or Stage 1.
 
 ## Candidate probe
 

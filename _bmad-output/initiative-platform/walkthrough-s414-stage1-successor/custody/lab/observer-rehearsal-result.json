@@ -1,0 +1,142 @@
+{
+  "story": "4.14",
+  "scope": "Offline synthetic marker reads only",
+  "completedAtUtc": "2026-12-14T16:15:44Z",
+  "scriptSha256": "5f3081ff3b8eeb87afb2cbff04ed68832659a7e1a783d162f8f42a838c5a2ec5",
+  "cases": [
+    {
+      "case": "separate",
+      "outcome": "isolated",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "denied"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    },
+    {
+      "case": "shared",
+      "outcome": "shared-access",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        },
+        "observer": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    },
+    {
+      "case": "key-only",
+      "outcome": "shared-access",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "read",
+          "observer/config.marker": "denied"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    },
+    {
+      "case": "config-only",
+      "outcome": "shared-access",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "read"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    },
+    {
+      "case": "reverse",
+      "outcome": "shared-access",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "denied"
+        },
+        "observer": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    },
+    {
+      "case": "missing-config",
+      "outcome": "inconclusive",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "missing"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "read",
+          "observer/config.marker": "missing"
+        }
+      }
+    },
+    {
+      "case": "observer-blocked",
+      "outcome": "inconclusive",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "read",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "denied"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "denied"
+        }
+      }
+    },
+    {
+      "case": "apply-blocked",
+      "outcome": "inconclusive",
+      "observations": {
+        "apply": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "denied",
+          "observer/config.marker": "denied"
+        },
+        "observer": {
+          "apply/control.marker": "denied",
+          "observer/key.marker": "read",
+          "observer/config.marker": "read"
+        }
+      }
+    }
+  ],
+  "fixtureTreeRemoved": true,
+  "independentObserverCustody": false,
+  "effectiveFenceVerified": false,
+  "liveAcceptance": false,
+  "authorizationGranted": false,
+  "stage1Released": false
+}

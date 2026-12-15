@@ -1,0 +1,90 @@
+{
+  "offlinePreflightPassed": true,
+  "syntheticOnly": true,
+  "network": "loopback-only",
+  "templateSha256": "8ec4b6d50f2bb24f3baf20995418f23ce58d0cec7c3bf892137873932c74d5e4",
+  "renderedLabConfigSha256": "5f78b654100c571f99319a2b73290f1baa6523ec371001ca4264b3b9a5cb3e2c",
+  "webhookClientConfigSha256": "e1362d064750cc22e5d8fa6364f5c308eef7a0177446a7af849f121b69b6e7c5",
+  "sources": {
+    "run.py": "6ac2108058c7ad601bf40a32476e62753f8f51ad4abcbff06a1c28467cd16d63",
+    "probe.py": "cfecfbf0aa578336338fb4649763399be409abddb3ecad9f2f604be7921bb405",
+    "deny.py": "c839a9e428640e7cad6df3f22813dc11b5d4bef00947a73c30a14de7cb740b5c",
+    "rehearse.py": "856b17099655beb552994b3ee57519edcdfbb95b86bb5d7084ef8b351bda907a",
+    "recovery_probe.py": "fb0ff31383cf6fceb5f4a8cc6d3f4f9f513b71443cd7db0f50b79241cbcb6c38",
+    "preflight.py": "78574840dad9599e728f5d3bc8a555611bc77ee4d7512a56c566444037a3e86e"
+  },
+  "images": {
+    "api": "sha256:159ce7303f983e007c3b34bba0ffba1ab9d021c85a332e8b05e5e096763dec36",
+    "store": "sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5",
+    "python": "sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2"
+  },
+  "version": "v1.36.7",
+  "matrix": {
+    "admin": {
+      "selfReview": 201,
+      "readControl": 200
+    },
+    "unrelated": {
+      "selfReview": 201,
+      "readControl": 200
+    },
+    "replacement": {
+      "selfReview": 201,
+      "readControl": 200
+    },
+    "old-shared": {
+      "selfReview": 403,
+      "readControl": 403
+    },
+    "old-env": {
+      "selfReview": 403,
+      "readControl": 403
+    },
+    "old-app": {
+      "selfReview": 403,
+      "readControl": 403
+    },
+    "old-observer": {
+      "selfReview": 403,
+      "readControl": 403
+    },
+    "fresh-shared": {
+      "selfReview": 201,
+      "readControl": 200
+    },
+    "fresh-env": {
+      "selfReview": 201,
+      "readControl": 200
+    },
+    "fresh-observer": {
+      "selfReview": 201,
+      "readControl": 200
+    }
+  },
+  "independentControl": {
+    "independentAdmin": "verified",
+    "bootstrapGroupAbsent": true,
+    "bindingUid": "7ba20bc8-c70d-4830-bd99-399e1bd5e972",
+    "roleUid": "3744f6de-070c-421f-ac20-70f67192593a",
+    "rulesSha256": "ba90ee3919225439e26a9797c444f24e08f304bbbbed4a163c1aac02178b9b01"
+  },
+  "matchedFingerprintRequests": 8,
+  "selfTest": {
+    "invalidStartup": {
+      "startupExitCode": 1,
+      "injectedErrorConfirmed": true,
+      "independentAdmin": "connection-refused"
+    },
+    "baselineAccessibleAfterRefusal": true,
+    "baselineUnrestarted": true
+  },
+  "liveClusterContacted": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "liveAcceptance": false,
+  "restartAuthorized": false,
+  "stage1Released": false,
+  "applicationDeploymentAuthority": "withheld",
+  "cleanupVerified": true,
+  "completedAtUtc": "2026-12-14T13:48:19.387269+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "story": "4.14",
+  "scope": "Authorization 11, metadata diagnostic and conditional noninteractive checksum",
+  "expectedHost": "node1",
+  "pinSource": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+    "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+  },
+  "previousObservation": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/host-readiness-20261214.json",
+    "sha256": "2d4350bd117a8a87db10a133a3d20527a36aa08c7c3e418b0ab44190359ffa98"
+  },
+  "probeSha256": "d85312badb55ac22b3d3a81d138e023939244e6fc9cef8954c9b313c8764dea8",
+  "manifestPath": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+  "manifestSha256": null,
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "startedAtUtc": "2026-12-14T14:39:26.018Z",
+  "endedAtUtc": "2026-12-14T14:39:27.271Z",
+  "sshExitCode": 0,
+  "differences": [
+    "kubernetes-owner"
+  ],
+  "checksumAttempted": false,
+  "status": "metadata-refusal"
+}

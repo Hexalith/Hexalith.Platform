@@ -19,6 +19,100 @@ import staging_stage1_successor as successor
 from test_staging_stage1_prep import FakeNativeClient, repo_refs
 
 
+def synthetic_permission_reviews():
+    reviews = []
+
+    def synthetic_response(argv, body, **kwargs):
+        spec = prep.object_json(body)["spec"]
+        status = {"allowed": len(reviews) < 3}
+        reviews.append({"spec": spec, "status": status})
+        return candidate.encoded({"status": status})
+
+    # Capture only the historical requests. Never consume its defaulted result rows.
+    client = mock.Mock()
+    client.run.side_effect = synthetic_response
+    prep.permission_readback(client, prep.utcnow() + timedelta(minutes=1))
+    return {"kind": "s414-stage1-permission-reviews-v1", "reviews": reviews}
+
+
+class PermissionReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(mock.patch.object(prep, "NativeClient", side_effect=AssertionError("offline only")))
+        self.enterContext(mock.patch.object(subprocess, "run", side_effect=AssertionError("offline only")))
+        self.document = synthetic_permission_reviews()
+        self.reviews = self.document["reviews"]
+
+    def check_cli(self, raw):
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), redirect_stderr(err):
+            path = Path(folder) / "reviews.json"
+            path.write_bytes(raw)
+            code = successor.main(["validate-permissions", "--reviews", str(path)])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_exact_historical_requests_in_any_order_and_held_summary(self):
+        self.assertEqual(len(self.reviews), 257)
+        self.reviews[0]["status"].update(denied=False, evaluationError="", reason="RESPONSE_SENTINEL")
+        self.reviews[3]["status"]["denied"] = True
+        self.reviews.reverse()
+        raw = candidate.encoded(self.document)
+        code, out, err = self.check_cli(raw)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(prep.object_json(out), {
+            **successor.FLAGS, "kind": "s414-stage1-permission-check-v1",
+            "permissionChecksPassed": True, "independentObserverCustody": False,
+            "reviewsSha256": prep.sha(raw), "reviewCount": 257, "allowedCount": 3, "deniedCount": 254,
+        })
+
+    def test_missing_fourth_boolean_is_never_a_denial(self):
+        self.reviews[3]["status"] = {"reason": "RESPONSE_SENTINEL"}
+        code, out, err = self.check_cli(candidate.encoded(self.document))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("permission result", err)
+        self.assertNotIn("RESPONSE_SENTINEL", err)
+
+    def test_results_require_explicit_matching_booleans_and_no_error(self):
+        for index, expected in ((0, True), (3, False)):
+            invalid = [None, [], {}, {"denied": True}, {"allowed": not expected},
+                       {"allowed": None}, {"allowed": int(expected)}, {"allowed": str(expected).lower()},
+                       {"allowed": expected, "evaluationError": "incomplete"},
+                       {"allowed": expected, "evaluationError": False},
+                       {"allowed": expected, "denied": 0}, {"allowed": expected, "reason": []},
+                       {"allowed": expected, "extra": False}]
+            if expected:
+                invalid.append({"allowed": True, "denied": True})
+            for status in invalid:
+                with self.subTest(index=index, status=status):
+                    self.reviews[index]["status"] = status
+                    with self.assertRaisesRegex(prep.Refusal, "permission result"):
+                        successor.validate_permissions(candidate.encoded(self.document))
+            self.reviews[index]["status"] = {"allowed": expected}
+
+    def test_missing_extra_duplicate_and_unexpected_reviews(self):
+        for rows in (self.reviews[:-1], self.reviews + [self.reviews[0]],
+                     self.reviews[:-1] + [self.reviews[3]], None, {}, []):
+            with self.assertRaises(prep.Refusal):
+                successor.validate_permissions(candidate.encoded({**self.document, "reviews": rows}))
+        spec = self.reviews[0]["spec"]
+        for target, change in (
+                (self.document, {"kind": "other"}), (self.document, {"authorizationGranted": True}),
+                (self.reviews[0], {"extra": 0}), (self.reviews[0], {"spec": None}),
+                (spec, {"groups": []}), (spec, {"user": "other"}), (spec, {"extra": {}}),
+                (spec["resourceAttributes"], {"verb": "other"}), (spec["resourceAttributes"], {"name": []}),
+                (spec["resourceAttributes"], {"subresource": "other"})):
+            with self.subTest(change=change), mock.patch.dict(target, change), self.assertRaises(prep.Refusal):
+                successor.validate_permissions(candidate.encoded(self.document))
+
+    def test_duplicate_json_keys_and_malformed_input_fail_without_echo(self):
+        raw = candidate.encoded(self.document)
+        duplicate = raw.replace(b'"allowed": false', b'"allowed": true, "allowed": false', 1)
+        self.assertNotEqual(duplicate, raw)
+        for data in (duplicate, b'{"RESPONSE_SENTINEL":1,"RESPONSE_SENTINEL":2}', b'{', b'[]'):
+            code, out, err = self.check_cli(data)
+            self.assertEqual((code, out), (2, ""))
+            self.assertNotIn("RESPONSE_SENTINEL", err)
+
+
 class SuccessorNativeClient(FakeNativeClient):
     raw_get = prep.NativeClient.get
 
@@ -237,6 +331,174 @@ class Stage1SuccessorTests(unittest.TestCase):
     def assert_held(self, receipt):
         for key, value in successor.FLAGS.items():
             self.assertEqual(receipt[key], value, key)
+
+    def receipt_pair(self):
+        packet, target = self.packet()
+        self.signed = self.decision(packet)
+        first = self.pre_submit(self.signed)
+        self.clock.return_value = self.now + timedelta(seconds=2)
+        second = self.pre_submit(self.signed)
+        self.clock.return_value = self.now + timedelta(seconds=10)
+        self.native.reset_mock()
+        self.client.calls.clear()
+        self.enterContext(mock.patch.object(successor, "DeadlineNativeClient", side_effect=AssertionError("offline only")))
+        self.enterContext(mock.patch.object(subprocess, "run", side_effect=AssertionError("offline only")))
+        manifest = (self.folder / "manifests" / candidate.FILES[0]).read_bytes()
+        digests = [prep.sha(b"---\n" + part) for part in manifest.split(b"---\n")[1:]]
+        objects = prep.stage1_documents(manifest)
+        for i, doc in enumerate(objects):
+            doc["metadata"].update(uid=str(uuid4()), resourceVersion=str(400 + i))
+            fields = ["metadata.labels", "rules"] if "rules" in doc else ["metadata.labels", "roleRef", "subjects"]
+            doc["fieldOwners"] = dict.fromkeys(fields, "s414-stage1-access-bootstrap")
+        shared = {"packetSha256": first["packetSha256"], "decisionSha256": self.signed["attestation"]["sha256"],
+                  "planSha256": packet["planSha256"], "manifestSha256": prep.sha(manifest),
+                  "windowStartUtc": packet["windowStartUtc"], "windowEndUtc": packet["windowEndUtc"],
+                  "targetAttemptId": target["attemptId"], "server": target["server"], "caPemSha256": target["caPemSha256"]}
+        applied = {
+            **shared, "kind": "s414-stage1-apply-receipt-v1", "objects": objects,
+            "before": target["before"], "after": target["after"], "startedAtUtc": prep.utc(self.now),
+            "observedAtUtc": prep.utc(self.now + timedelta(seconds=3)),
+            "preDryRun": self.write("first.json", first), "preCreate": self.write("second.json", second),
+            "dryRunCompletedAtUtc": prep.utc(self.now + timedelta(seconds=1)),
+            "dryRunDocumentSha256": digests, "createdDocumentSha256": digests,
+        }
+        cert = self.certs["observer"]
+        actor = {k: cert[k] for k in ("username", "groups", "credentialPublicIdentitySha256")}
+        identity = {**target["before"], "selfSubjectReview": actor}
+        readback = {
+            **shared, "kind": "s414-stage1-observer-readback-v1", "objects": copy.deepcopy(objects),
+            "before": identity, "after": copy.deepcopy(identity), "observerNotAfterUtc": cert["notAfterUtc"],
+            "startedAtUtc": prep.utc(self.now + timedelta(seconds=4)),
+            "observedAtUtc": prep.utc(self.now + timedelta(seconds=9)),
+            "builtinClusterRoleRulesSha256": target["builtinClusterRoleRulesSha256"],
+            "applyReceipt": self.write("apply.json", applied),
+            "permissionReviews": self.write("permissions.json", synthetic_permission_reviews()),
+        }
+        return applied, readback
+
+    def validate_readback(self, receipt, applied=None):
+        if applied is not None:
+            receipt = {**receipt, "applyReceipt": self.write("apply.json", applied)}
+        self.write("readback.json", receipt)
+        return successor.validate_readback(self.folder / "packet.json", self.signed, self.folder / "readback.json",
+                                           root=self.root)
+
+    def test_validate_readback_cli_checks_complete_receipts_offline_and_stays_held(self):
+        applied, receipt = self.receipt_pair()
+        readback = self.write("readback.json", receipt)
+        args = ("validate-readback", "--packet", str(self.folder / "packet.json"),
+                "--decision", str(self.folder / "stage1-decision.json"),
+                "--decision-signature", str(self.folder / "stage1-decision.json.sig"),
+                "--readback", str(self.folder / "readback.json"))
+        code, out, err = self.cli(*args)
+        self.assertEqual((code, err), (0, ""))
+        result = prep.object_json(out)
+        self.assert_held(result)
+        self.assertIs(result["receiptProvenanceVerified"], False)
+        self.assertIs(result["independentObserverCustody"], False)
+        self.assertIs(result["offlineValidationPassed"], True)
+        self.assertEqual(result["readbackSha256"], readback["sha256"])
+        self.assertEqual(result["applyReceiptSha256"], prep.sha(candidate.encoded(applied)))
+        self.assertEqual(result["reviewsSha256"], receipt["permissionReviews"]["sha256"])
+        self.assertEqual(result["reviewCount"], 257)
+        self.write("stage1-decision.json.sig", b"INVALID_SENTINEL")
+        code, out, err = self.cli(*args)
+        self.assertEqual((code, out), (2, ""))
+        self.assertNotIn("INVALID_SENTINEL", err)
+        self.native.assert_not_called()
+        self.assertEqual(self.client.calls, [])
+
+    def test_readback_refuses_identity_target_and_binding_drift(self):
+        applied, receipt = self.receipt_pair()
+        for subject, field, value in (
+                (receipt, "decisionSha256", "0" * 64), (applied, "planSha256", "0" * 64),
+                (receipt, "packetSha256", "0" * 64), (receipt, "manifestSha256", "0" * 64),
+                (applied, "targetAttemptId", "other"), (receipt, "caPemSha256", "0" * 64),
+                (receipt, "observerNotAfterUtc", prep.utc(self.now)), (receipt, "builtinClusterRoleRulesSha256", {}),
+                (receipt, "authorizationGranted", True), (applied, "before", receipt["before"]),
+                (receipt["before"], "kubeSystemUid", str(uuid4())),
+                (receipt["after"]["tls"], "ipSans", []),
+                (receipt["before"]["tls"], "serverCertificateDerSha256", "0" * 64),
+                (receipt["after"]["selfSubjectReview"], "credentialPublicIdentitySha256", "0" * 64),
+                (receipt["before"]["selfSubjectReview"], "username", prep.ADMIN)):
+            with self.subTest(field=field), mock.patch.dict(subject, {field: value}), self.assertRaises(prep.Refusal):
+                self.validate_readback(receipt, applied)
+
+    def test_readback_checks_manifest_even_when_both_jobs_agree(self):
+        applied, receipt = self.receipt_pair()
+        objects = applied["objects"]
+        for subject, field, value in (
+                (objects[0], "rules", []), (objects[0]["metadata"], "labels", {}),
+                (objects[1], "subjects", []), (objects[1], "roleRef", {}),
+                (objects[1]["fieldOwners"], "subjects", "other"),
+                (objects[2]["metadata"], "uid", objects[0]["metadata"]["uid"]),
+                (objects[3]["metadata"], "resourceVersion", "invalid")):
+            with self.subTest(field=field), mock.patch.dict(subject, {field: value}), self.assertRaises(prep.Refusal):
+                self.validate_readback({**receipt, "objects": objects}, applied)
+        for altered in (objects[:-1], list(reversed(objects))):
+            with self.assertRaises(prep.Refusal):
+                self.validate_readback({**receipt, "objects": altered}, {**applied, "objects": altered})
+        for field, value in (("uid", str(uuid4())), ("resourceVersion", "999")):
+            with mock.patch.dict(objects[0]["metadata"], {field: value}), self.assertRaises(prep.Refusal):
+                self.validate_readback(receipt, applied)
+
+    def test_readback_checks_both_preflights_order_and_time(self):
+        applied, receipt = self.receipt_pair()
+        for field, value in (("preCreate", applied["preDryRun"]),
+                             ("dryRunDocumentSha256", applied["dryRunDocumentSha256"][:-1]),
+                             ("createdDocumentSha256", list(reversed(applied["createdDocumentSha256"]))),
+                             ("dryRunCompletedAtUtc", applied["observedAtUtc"]),
+                             ("startedAtUtc", prep.utc(self.now - timedelta(seconds=1)))):
+            with self.subTest(field=field), self.assertRaises(prep.Refusal):
+                self.validate_readback(receipt, {**applied, field: value})
+        for field in ("preDryRun", "preCreate"):
+            check = successor.load_ref(applied[field], self.root)
+            next(iter(check["collisions"].values()))["present"] = True
+            with self.assertRaisesRegex(prep.Refusal, "absence"):
+                self.validate_readback(receipt, {**applied, field: self.write("altered.json", check)})
+        for field, value in (("startedAtUtc", applied["startedAtUtc"]),
+                             ("observedAtUtc", prep.utc(self.now + timedelta(seconds=11)))):
+            with self.assertRaises(prep.Refusal):
+                self.validate_readback({**receipt, field: value}, applied)
+        self.clock.return_value = self.now + timedelta(minutes=5)
+        with self.assertRaises(prep.Refusal):
+            self.validate_readback(receipt, applied)
+
+    def test_readback_revalidates_bound_reviews_and_raw_receipt_bytes(self):
+        applied, receipt = self.receipt_pair()
+        self.write("apply.json", candidate.encoded(applied) + b"\n")
+        with self.assertRaisesRegex(prep.Refusal, "digest mismatch"):
+            self.validate_readback(receipt)
+        reviews = synthetic_permission_reviews()
+        reviews["reviews"][3]["status"] = {}
+        ref = self.write("permissions.json", reviews)
+        with self.assertRaisesRegex(prep.Refusal, "digest mismatch"):
+            self.validate_readback(receipt, applied)
+        with self.assertRaisesRegex(prep.Refusal, "permission result"):
+            self.validate_readback({**receipt, "permissionReviews": ref}, applied)
+        self.native.assert_not_called()
+
+    def test_readback_refuses_expiry_during_offline_validation(self):
+        applied, receipt = self.receipt_pair()
+        original = successor.validate_permissions
+
+        def finish_at_deadline(raw):
+            self.clock.return_value = prep.parse_utc(receipt["windowEndUtc"])
+            return original(raw)
+
+        with mock.patch.object(successor, "validate_permissions", side_effect=finish_at_deadline):
+            with self.assertRaisesRegex(prep.Refusal, "expired during readback"):
+                self.validate_readback(receipt, applied)
+
+    def test_readback_rejects_rebound_preflight_with_wrong_decision_or_flags(self):
+        applied, receipt = self.receipt_pair()
+        check = successor.load_ref(applied["preCreate"], self.root)
+        for field, value in (("decision", applied["preDryRun"]), ("packetSha256", "d" * 64),
+                             ("preSubmissionChecksPassed", 1), ("clusterMutationPerformed", 0),
+                             ("stage1Released", True)):
+            ref = self.write("altered.json", {**check, field: value})
+            with self.subTest(field=field), self.assertRaisesRegex(prep.Refusal, "pre-submission receipt"):
+                self.validate_readback(receipt, {**applied, "preCreate": ref})
 
     def test_full_observation_offline_packet_and_pre_submission_at_new_resource_versions(self):
         gateway = "/apis/apiextensions.k8s.io/v1/customresourcedefinitions/" + prep.GATEWAY_CRDS[0]

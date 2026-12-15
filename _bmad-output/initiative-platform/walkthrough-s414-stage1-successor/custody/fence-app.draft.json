@@ -1,0 +1,9 @@
+{
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "username": "hexalith-staging-app",
+  "credentialPublicIdentitySha256": "c3d079f5b330c0395679695091c1994a9e5074dd9a746f32e0e1a0925fefb79d",
+  "effectiveFenceVerified": false,
+  "verifiedAtUtc": null,
+  "expiresAtUtc": null,
+  "enforcementEvidence": null
+}

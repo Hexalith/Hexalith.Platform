@@ -1,0 +1,91 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "scope": "Offline review of a dedicated receipt archive only",
+  "status": "unsigned-held",
+  "authorizationGranted": false,
+  "storageChangesAuthorized": false,
+  "stage1Released": false,
+  "inputs": [
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/README.md",
+      "sha256": "1b229797cfe0762c005ef3c28376b796881ec59ee201285beceffd0b199bbb2b"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/store-plan.draft.json",
+      "sha256": "3565238dde6cac09d73c0beded8458367e2bf845ee0cf0d87ddf164eee486c84"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/access-policy.draft.json",
+      "sha256": "64bbe2cf37cffa6e9b51a4e007a4af89b745cfcd6a4cacbeee105fe686cf3bda"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json",
+      "sha256": "9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/check_package.py",
+      "sha256": "f6be7caaabcbca7dde1d4b85d379f0adb53dc025445cf495669bb1998b2ba8af"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/test_package.py",
+      "sha256": "d039fd594d0f60e8a14bbf61f5310654162c87996ec379b9589b1ffa864cdf8d"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-configuration-review-20261214.json",
+      "sha256": "7d9a6c8118213638a111120b2ebf3b382fbb328cf55169ef7535c97ea2077789"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-role-review-20261214.json",
+      "sha256": "b56a17774c62ee35ac50e70229faf1e7de56896cdb87c6850cb1ebc1fe0d15b5"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-trust.draft.json",
+      "sha256": "d34b9180ad0376758a1b27e538e6c090ed5d0fcc0955e753392cb84a287a59f1"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/RECEIPT-TRUST.draft.md",
+      "sha256": "bc55b9f4dad94dba9121d46b7523b09ad5bad41e43032c2232d342d3867bb3bc"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/SEPARATE-JOBS.draft.md",
+      "sha256": "9bcac5073e06c6b8027fdc3beb821accf9753141495856655564487c310a725d"
+    },
+    {
+      "path": "eng/staging-foundation/STAGE-1-RECEIPT-TRUST.md",
+      "sha256": "efc020b09b316dcd9cd4c5b117b4e6e97f2c3abae8bcfc00adced08e4422b74e"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_receipt_trust.py",
+      "sha256": "8cce7be155c8b9c0b5a3fd53ee5ccfa470f8d30c1419700954af78808c1766e1"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_prep.py",
+      "sha256": "0034fb0cc4aed1c075bfad6eb59eb96edc37c5af353e162357fb48e381e01bc8"
+    },
+    {
+      "path": "eng/staging-foundation/staging_stage1_successor.py",
+      "sha256": "5bc383350e93e616d7275fd39988eeab0dfdf859164eaef5d164a90e89851027"
+    },
+    {
+      "path": "eng/staging-foundation/candidate.py",
+      "sha256": "4ffd42509b1c135e27dd1932b9220ea59ed97af3c6313ef0c7f069c2b921db4d"
+    },
+    {
+      "path": "eng/staging-foundation/CONTINUATION-PACKAGE.md",
+      "sha256": "a477e8bec762f832cd672ad7eba7f772ea71df6e7f00c92d231a00b4869c549f"
+    },
+    {
+      "path": "eng/staging-foundation/POST-428-ADMINISTRATOR-HANDOFF.md",
+      "sha256": "736df10487b951f71f412db072ff9b8280c2ff9d23ef425b0ea0145c90cbf896"
+    },
+    {
+      "path": "docs/contracts/attempt-store-v1.md",
+      "sha256": "6eb580eb7d49a1aa255d0849d9901414a4e5664aa7fda02a9a33ff5963454aef"
+    },
+    {
+      "path": "_bmad-output/implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md",
+      "sha256": "0e26383837f5775b9f58bab538b8729b8a762e36f7ceaa0e20045ffdfcafc5bf"
+    }
+  ]
+}

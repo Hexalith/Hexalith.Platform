@@ -1,0 +1,78 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "review": "Authorization 22",
+  "classification": "unsigned sanitized read-only preflight",
+  "dateUtc": "2026-12-15",
+  "reviewIndexSha256": "769ea34571d653f3cf2849ee9de3d520588c2de0cb51594f02b6dc8b5d1ef9d2",
+  "organizationId": "473492ff-94c0-44dc-bc87-4f0bb3a463b7",
+  "region": "fr-par",
+  "endpoint": "https://s3.fr-par.scw.cloud",
+  "proposedProject": "hexalith-s414-receipts",
+  "proposedBucket": "hexalith-s414-receipts-fr-par",
+  "publicHead": {
+    "regionalRootHttp": 200,
+    "proposedBucketHttp": 404,
+    "availabilityConfirmed": false
+  },
+  "accountMetadata": {
+    "startUtc": "2026-12-15T05:45:53Z",
+    "organizationConfirmed": true,
+    "statuses": {
+      "projects": 200,
+      "auditExports": 200,
+      "auditProducts": 200
+    },
+    "visibleProjectCount": 4,
+    "completeProjectPage": true,
+    "proposedProjectMatchesOnPage": 0,
+    "exportCount": 0,
+    "completeExportPage": true,
+    "endUtc": "2026-12-15T05:45:53Z"
+  },
+  "auditMethodReview": {
+    "catalogHttp": 200,
+    "products": 27,
+    "allProducts": true,
+    "publishedMethods": 603,
+    "methodNameMatchesAcrossProducts": {
+      "PutObject": 0,
+      "GetObject": 0,
+      "GetObjectRetention": 0,
+      "PutBucketPolicy": 0,
+      "PutObjectLockConfiguration": 0,
+      "GetObjectVersion": 0,
+      "Bucket": 0,
+      "PutBucket": 0,
+      "DeleteBucket": 0
+    },
+    "relatedServiceNames": 0,
+    "observedUtc": "2026-12-15T05:46:16Z"
+  },
+  "quota": {
+    "publishedProjectsPerOrganization": 25,
+    "publishedDefaultBucketsPerProject": 100,
+    "accountSpecificHeadroom": null
+  },
+  "illustrativeStorageCost": {
+    "class": "Standard Multi-AZ",
+    "eurPerBillableGBHour": "0.000022",
+    "hours": 720,
+    "eurBeforeTaxByConstantBillableGB": {
+      "1": "0.015840",
+      "10": "0.158400",
+      "100": "1.584000"
+    },
+    "approvedSpendingLimit": null
+  },
+  "protectedAuditDestination": null,
+  "independentAuditCoverageVerified": false,
+  "liveQualificationCasesRun": 0,
+  "providerChangesMade": false,
+  "clusterContacted": false,
+  "storageChangesAuthorized": false,
+  "signerEnrollmentAuthorized": false,
+  "issuanceAuthorized": false,
+  "stage1Released": false,
+  "applicationDeploymentAuthority": "withheld"
+}

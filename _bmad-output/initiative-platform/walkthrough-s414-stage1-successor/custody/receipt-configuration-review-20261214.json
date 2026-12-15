@@ -1,0 +1,50 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "archive": {
+    "dedicatedBucketRequired": true,
+    "dedicatedProjectRequired": true,
+    "independentAuditRequired": true,
+    "independentVersionReadbackRequired": true,
+    "minimumRetentionSeconds": 2592000,
+    "mode": "COMPLIANCE",
+    "provider": "Scaleway Object Storage",
+    "region": "fr-par",
+    "retentionStartEvent": "writtenAtUtc"
+  },
+  "authorizationGranted": false,
+  "effectiveFenceVerified": false,
+  "independentObserverCustody": false,
+  "issuanceAuthorized": false,
+  "operationalSignerEnrollment": false,
+  "policyAuthority": {
+    "independentOfApplyRequired": true,
+    "ownerRole": "Administrator",
+    "protectedRunRegistryRequired": true,
+    "separateOffClusterIdentityRequired": true
+  },
+  "receiptProvenanceVerified": false,
+  "recordedAtUtc": "2026-12-14T17:54:04Z",
+  "roleReview": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-role-review-20261214.json",
+    "sha256": "b56a17774c62ee35ac50e70229faf1e7de56896cdb87c6850cb1ebc1fe0d15b5"
+  },
+  "source": "Unsigned Administrator confirmation in review",
+  "stage1Released": false,
+  "stageId": "access-bootstrap",
+  "status": "design-confirmed-operationally-held",
+  "storageChangesAuthorized": false,
+  "story": "4.14",
+  "unresolved": {
+    "auditAuthority": null,
+    "bucketIdentity": null,
+    "independentReadbackEvidence": null,
+    "jobSeparationEvidence": null,
+    "policyDigestPin": null,
+    "policyPrincipal": null,
+    "projectId": null,
+    "protectedRunDigestPin": null,
+    "registryIdentity": null,
+    "retentionWitnessIdentity": null,
+    "signerEnrollment": null
+  }
+}

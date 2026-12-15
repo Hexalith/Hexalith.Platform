@@ -1,0 +1,24 @@
+{
+  "story": "4.14",
+  "scope": "Authorization 10, single noninteractive manifest checksum",
+  "expectedHost": "node1",
+  "pinSource": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-node1-mount-guard-20261213/authorization.json",
+    "sha256": "7ac6b83850c2f452eb518f06513754f313438290da968d31a6e678819faae64b"
+  },
+  "previousObservation": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/host-readiness-20261214.json",
+    "sha256": "2d4350bd117a8a87db10a133a3d20527a36aa08c7c3e418b0ab44190359ffa98"
+  },
+  "probeSha256": "eea91c418f948b58bb871492998d3c823756cf5f469221e70e6ac74d2b1882b0",
+  "manifestPath": "/etc/kubernetes/manifests/kube-apiserver.yaml",
+  "manifestSha256": null,
+  "hostRecoveryVerified": false,
+  "effectiveFenceVerified": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "startedAtUtc": "2026-12-14T14:37:44.085Z",
+  "endedAtUtc": "2026-12-14T14:37:45.329Z",
+  "sshExitCode": 0,
+  "status": "metadata-mismatch"
+}

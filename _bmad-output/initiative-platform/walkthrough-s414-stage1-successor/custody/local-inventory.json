@@ -1,0 +1,58 @@
+{
+  "applicationDeploymentAuthority": "withheld",
+  "approvalGranted": false,
+  "authorizationGranted": false,
+  "clusterUid": "b5860674-1d1e-4a3b-b413-e1bb3b9a4557",
+  "credentials": [
+    {
+      "authorizedCertificateFilePresent": false,
+      "credentialPublicIdentitySha256": "68d2e9603f21a0ff16a4e17ac235a00381ab4013f9f425d1b3fea78f6ba94609",
+      "keyPublicDigestMatchesOriginalRequest": true,
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "publicKeySpkiDerSha256": "7bde7ab70ce1f6960fe45964da73e0bffebb5d0b400cfceb7f55bd10e6b25c2e",
+      "username": "hexalith-staging-shared"
+    },
+    {
+      "authorizedCertificateFilePresent": false,
+      "credentialPublicIdentitySha256": "bf5876211c5c2fb24401f4925593742bd8c26fbc327081a14028c95a7d6cfc65",
+      "keyPublicDigestMatchesOriginalRequest": true,
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "publicKeySpkiDerSha256": "9f17908802aaa0b355f8e4b63d551eaed9f218623f6958c1b8c9f77ed7ee1203",
+      "username": "hexalith-staging-env"
+    },
+    {
+      "authorizedCertificateFilePresent": false,
+      "credentialPublicIdentitySha256": "c3d079f5b330c0395679695091c1994a9e5074dd9a746f32e0e1a0925fefb79d",
+      "keyPublicDigestMatchesOriginalRequest": true,
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "publicKeySpkiDerSha256": "3da2a19e202cd1db647ea699a765fb31f5319b622e1751a896fad8c8d399edcf",
+      "username": "hexalith-staging-app"
+    },
+    {
+      "authorizedCertificateFilePresent": false,
+      "credentialPublicIdentitySha256": "4cf18f19216133318a2dc3bd7c555510d5018a084871b8c266ad64e63e39bcfc",
+      "keyPublicDigestMatchesOriginalRequest": true,
+      "notAfterUtc": "2027-12-08T20:21:46Z",
+      "publicKeySpkiDerSha256": "2e3a0c6ad09a543ed52160dd37a9fa0fe29d1f6c88ebdb1988ed05f8cc3a6311",
+      "username": "hexalith-staging-observer"
+    }
+  ],
+  "custodyVerified": false,
+  "effectiveFenceVerified": false,
+  "independentObserverCustody": false,
+  "inventoryComplete": false,
+  "issuanceDecision": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-20261208t201910z/authorization.json",
+    "sha256": "49976cd78c4115ee389ce4831c65604530bfc59898a21fff42f334180ded00bb"
+  },
+  "issuanceReadback": {
+    "path": "_bmad-output/implementation-artifacts/evidence/epic-4/4-14/s414-issuance-readback-20261208t203133z/observation.json",
+    "sha256": "e10bef9194229d915ee887d55da9249889381add4b08ee09fcdfc362e37df901"
+  },
+  "kind": "s414-original-credential-inventory-v1",
+  "liveAcceptance": false,
+  "localFilesChecked": true,
+  "namespaceCreationQualified": false,
+  "observedAtUtc": "2026-12-14T09:29:39Z",
+  "stage1Released": false
+}

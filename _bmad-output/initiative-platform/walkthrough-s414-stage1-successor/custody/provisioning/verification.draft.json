@@ -1,0 +1,50 @@
+{
+  "kind": "s414-receipt-store-verification-plan-v1",
+  "status": "uncollected",
+  "liveTestsAuthorized": false,
+  "fixture": "public synthetic marker bytes under a fresh qualification run only",
+  "conditions": [
+    ["dedication", "Match approved organization, new project, bucket, region, endpoint and effective policy digests. Both existing stores remain outside scope."],
+    ["independence", "Verify distinct policy, registry, intake, witness, seal and audit authorities outside apply control. Temporary provisioning access has ended."],
+    ["configuration", "Read back private access, TLS, versioning, encryption, immutable defaults, no expiry rules and external audit delivery before the first marker."],
+    ["create", "Intake conditionally creates each approved marker once. Record a nonempty immutable version and its protected write time."],
+    ["conflict", "A repeat conditional write must conflict, with no second version. A policy denial does not demonstrate conditional conflict handling."],
+    ["denials", "Verify each prohibited operation against effective permissions and independently approved safe fixture checks. Missing targets, timeouts and generic errors are inconclusive."],
+    ["independentRead", "Witness reader retrieves the exact original versions. Check full byte count, SHA-256, encryption, mode and retain-until for each version."],
+    ["audit", "Independent audit records bind the run, exact resource, version, actor, event time and outcome to the reviewed policy."],
+    ["seal", "Seal reader independently verifies the inventory, audit record, witness statement and detached signature versions after deposit."],
+    ["disposition", "Retain the protected evidence and controller digest externally. No store observation grants Stage 1 authority."]
+  ],
+  "versionFields": ["version", "readbackVersion", "sha256", "readbackSha256", "bytes", "writtenAtUtc", "retainUntilUtc", "mode", "encrypted"],
+  "negativeCases": [
+    ["apply", "write-archive"],
+    ["apply", "read-archive"],
+    ["apply", "invoke-observer-signer"],
+    ["apply", "change-observer-trigger"],
+    ["observer", "write-archive"],
+    ["observer", "invoke-apply-signer"],
+    ["intake", "write-unregistered-key"],
+    ["intake", "write-without-create-condition"],
+    ["intake", "supply-retention-override"],
+    ["intake", "overwrite-or-delete-version"],
+    ["witnessReader", "write-archive"],
+    ["witnessReader", "change-retention"],
+    ["sealReader", "write-archive"],
+    ["sealReader", "change-audit"],
+    ["routineAdministrator", "change-archive-policy"],
+    ["attemptStoreWriter", "write-archive"],
+    ["recoveryPrincipal", "read-archive"]
+  ],
+  "requiredPublicReferences": {
+    "signedScope": null,
+    "resourceIdentity": null,
+    "effectivePolicies": null,
+    "configurationReadback": null,
+    "versionInventory": null,
+    "controlAndDenialResults": null,
+    "protectedAuditEvents": null,
+    "sealReadback": null,
+    "reviewerDisposition": null
+  },
+  "result": null
+}

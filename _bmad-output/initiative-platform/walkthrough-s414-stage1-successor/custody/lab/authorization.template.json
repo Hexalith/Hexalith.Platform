@@ -1,0 +1,30 @@
+{
+  "apiVersion": "apiserver.config.k8s.io/v1",
+  "kind": "AuthorizationConfiguration",
+  "authorizers": [
+    {
+      "type": "Webhook",
+      "name": "lab-deny",
+      "webhook": {
+        "authorizedTTL": "0s",
+        "unauthorizedTTL": "0s",
+        "cacheAuthorizedRequests": false,
+        "cacheUnauthorizedRequests": false,
+        "timeout": "1s",
+        "subjectAccessReviewVersion": "v1",
+        "matchConditionSubjectAccessReviewVersion": "v1",
+        "failurePolicy": "Deny",
+        "connectionInfo": {
+          "type": "KubeConfigFile",
+          "kubeConfigFile": "/lab/hook.json"
+        },
+        "matchConditions": [
+          {"expression": "request.user in {{LAB_USERS}}"},
+          {"expression": "!has(request.extra) || !(\"authentication.kubernetes.io/credential-id\" in request.extra) || size(request.extra[\"authentication.kubernetes.io/credential-id\"]) != 1 || request.extra[\"authentication.kubernetes.io/credential-id\"][0] in {{LAB_IDS}}"}
+        ]
+      }
+    },
+    {"type": "Node", "name": "node"},
+    {"type": "RBAC", "name": "rbac"}
+  ]
+}

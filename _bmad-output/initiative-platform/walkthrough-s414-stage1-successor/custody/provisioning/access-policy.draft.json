@@ -1,0 +1,50 @@
+{
+  "kind": "s414-receipt-store-access-intent-v1",
+  "status": "review-only",
+  "default": "deny",
+  "scope": "dedicated-project-and-bucket-only",
+  "policyFormat": "logical requirements pending provider mapping",
+  "controlPlane": {
+    "policyAdministrator": ["approve-policy-digest", "review-run-registry"],
+    "provisioner": ["create-dedicated-resources", "configure-reviewed-controls", "read-back-configuration"],
+    "runRegistry": ["register-unique-run", "pin-authorized-inputs", "record-immutable-version-references"],
+    "auditAuthority": ["read-protected-events", "verify-correlation", "publish-audit-reference"]
+  },
+  "workflow": {
+    "apply": ["submit-apply-evidence-to-intake"],
+    "observer": ["receive-protected-apply-bundle", "submit-observer-evidence-to-intake"],
+    "applySigner": ["sign-apply-statement"],
+    "observerSigner": ["sign-observer-statement"],
+    "retentionWitness": ["sign-retention-statement"]
+  },
+  "archive": {
+    "intake": {
+      "actions": ["s3:PutObject"],
+      "classes": ["inputs", "apply", "observer", "validation", "inventory", "audit", "witness"],
+      "conditions": {"registeredRun": true, "exactObjectKey": true, "ifNoneMatch": "*", "retentionOverride": false}
+    },
+    "witnessReader": {
+      "actions": ["s3:GetObjectVersion", "s3:GetObjectRetention"],
+      "classes": ["inputs", "apply", "observer", "validation"],
+      "conditions": {"registeredRun": true, "exactObjectKey": true, "exactVersionId": true}
+    },
+    "sealReader": {
+      "actions": ["s3:GetObjectVersion", "s3:GetObjectRetention"],
+      "classes": ["inventory", "audit", "witness"],
+      "conditions": {"registeredRun": true, "exactObjectKey": true, "exactVersionId": true}
+    }
+  },
+  "archiveNoDirectAccess": [
+    "apply", "observer", "applySigner", "observerSigner", "retentionWitness",
+    "routineAdministrator", "policyAdministrator", "runRegistry", "auditAuthority",
+    "node", "controller", "workload", "deployment", "attemptStoreWriter", "recoveryPrincipal"
+  ],
+  "runtimeProhibitions": [
+    "delete-object-or-version", "create-delete-marker", "replace-existing-key",
+    "change-retention", "bypass-retention", "disable-versioning", "change-policy",
+    "change-encryption", "change-lifecycle", "change-audit", "change-registry-authority",
+    "change-signer-trust", "public-access", "cross-project-access"
+  ],
+  "bootstrapAccessEndsBeforeQualification": true,
+  "qualificationAndRealRunsDisjoint": true
+}

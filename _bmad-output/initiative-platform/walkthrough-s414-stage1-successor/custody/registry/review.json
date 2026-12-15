@@ -1,0 +1,77 @@
+{
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "dateUtc": "2026-12-15",
+  "review": "Authorization 25",
+  "classification": "unsigned synthetic registry rehearsal only",
+  "status": "held",
+  "inputs": [
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry/README.md",
+      "sha256": "9419f8a2805be9885d6a18277e2e81e17eb288cbb66de363a582643b5e212c94"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry/registry.py",
+      "sha256": "878039d723d3017988507e24f48c76e9b87e33adb2e0f4e0d8524cd53589ddf4"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry/test_registry.py",
+      "sha256": "e93d8ffdf674f384051d230ada52e212ce2fda25183a8df2bd7fa42bc8b6183f"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit/review.json",
+      "sha256": "313717bfe1fe5176640579e78917b00516f0c13f8110a73dc108cd217b894d10"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/AUDIT-FEASIBILITY-20261215.md",
+      "sha256": "8d5993f98399e35a4b6da64c048fd55d153085533183d0882d435c6824b02f41"
+    },
+    {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/review-index.json",
+      "sha256": "769ea34571d653f3cf2849ee9de3d520588c2de0cb51594f02b6dc8b5d1ef9d2"
+    }
+  ],
+  "registryTestsPassed": 22,
+  "tests": [
+    "test_ack_loss_survives_reopen_and_blocks_replay",
+    "test_atomic_disposition_rollback",
+    "test_duplicate_or_out_of_order_delivery_does_not_invoke_worker",
+    "test_effect_without_receipt_quarantines_run",
+    "test_identical_visible_traces_without_independent_guarantee_stay_held",
+    "test_intent_rollback_prevents_operation",
+    "test_interrupted_result_rolls_back_atomically",
+    "test_late_operation_cannot_start",
+    "test_lost_final_ack_cannot_replace_disposition",
+    "test_partial_late_or_wrong_source_evidence",
+    "test_primary_checkpoint_must_arrive_before_seal",
+    "test_primary_must_close_before_seal",
+    "test_privileged_change_during_operation_blocks_commit",
+    "test_provider_transaction_reuse_blocks_progress",
+    "test_reader_detects_altered_content",
+    "test_reader_requires_exact_committed_bytes_and_version",
+    "test_reconcile_lost_result_ack_without_repeating_creation",
+    "test_record_tampering_blocks_next_intent",
+    "test_reversed_policy_change_before_final_transaction_still_blocks",
+    "test_second_writer_cannot_change_generation_inside_commit",
+    "test_synthetic_positive_control_still_withholds_authority",
+    "test_wrong_ack_prevents_operation"
+  ],
+  "auditTestsPassed": 16,
+  "packageTestsPassed": 6,
+  "rehearsal": {
+    "syntheticOutcome": "held-missing-coverage",
+    "recordedOperations": 24,
+    "independentAuditCoverageVerified": false,
+    "privilegedActivityVerified": false,
+    "authorizationGranted": false,
+    "storageChangesAuthorized": false,
+    "issuanceAuthorized": false,
+    "stage1Released": false
+  },
+  "liveChecksRun": 0,
+  "signingPerformed": false,
+  "authorizationGranted": false,
+  "stage1Released": false,
+  "issuanceAuthorized": false,
+  "applicationDeploymentAuthority": "withheld"
+}

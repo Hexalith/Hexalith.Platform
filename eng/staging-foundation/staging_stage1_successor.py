@@ -415,8 +415,7 @@ def validation_result(packet, packet_sha, observation, certs):
             "targetAttemptId": observation["attemptId"], "operationalPrincipalEvidence": certs, **FLAGS}
 
 
-def pre_submit(path, decision_ref, *, root=ROOT, client_factory=None):
-    packet, packet_sha, observation, certs, accounted, qualification, start, end = validate_packet(path, prep.utcnow(), root)
+def verify_stage1_decision(decision_ref, packet, packet_sha, root):
     decision = signed_evidence(decision_ref, DECISION_NAMESPACE, root)
     prep.require(decision.get("authorizationGranted") is True
                  and decision == {"kind": "s414-stage1-successor-decision-v1", "story": "4.14", "stageId": "access-bootstrap",
@@ -424,6 +423,11 @@ def pre_submit(path, decision_ref, *, root=ROOT, client_factory=None):
                               "windowStartUtc": packet["windowStartUtc"], "windowEndUtc": packet["windowEndUtc"],
                               "operations": prep.manifest_operations(), "stage1Objects": STAGE1_OBJECTS},
                  "separate signed Stage 1 decision differs from the checked packet")
+
+
+def pre_submit(path, decision_ref, *, root=ROOT, client_factory=None):
+    packet, packet_sha, observation, certs, accounted, qualification, start, end = validate_packet(path, prep.utcnow(), root)
+    verify_stage1_decision(decision_ref, packet, packet_sha, root)
     started = prep.utcnow()
     prep.require(start <= started < end, "Stage 1 decision window is inactive")
     client = client_factory(prep.ADMIN_CONFIG) if client_factory else DeadlineNativeClient(prep.ADMIN_CONFIG, end)
@@ -453,21 +457,190 @@ def pre_submit(path, decision_ref, *, root=ROOT, client_factory=None):
             "clusterMutationPerformed": False, "secretsQueried": False}
 
 
+PERMISSIONS_KIND = "s414-stage1-permission-reviews-v1"
+PERMISSION_ATTRIBUTES = ("verb", "group", "resource", "namespace", "name")
+
+
+def permission_matrix():
+    """Expected Stage 1 reviews, keyed by principal and exact request attributes.
+
+    The historical issuer is pinned by signed decisions. Keep this offline
+    specification aligned with its request set via the parity test.
+    """
+    shared, observer = prep.PRINCIPALS["shared"], prep.PRINCIPALS["observer"]
+    rbac = "rbac.authorization.k8s.io"
+    expected = {
+        (shared, "create", "", "namespaces", "", ""): True,
+        (observer, "get", rbac, "clusterroles", "", "staging-shared-deploy"): True,
+        (observer, "create", "authorization.k8s.io", "subjectaccessreviews", "", ""): True,
+        (shared, "create", rbac, "clusterrolebindings", "", ""): False,
+        (observer, "create", "", "namespaces", "", ""): False,
+    }
+    workloads = {
+        "": ("pods",),
+        "apps": ("deployments", "statefulsets", "daemonsets", "replicasets"),
+        "batch": ("jobs", "cronjobs"),
+    }
+    for user in prep.PRINCIPALS.values():
+        expected[user, "impersonate", "", "users", "", prep.ADMIN] = False
+        for namespace in (candidate.APP, candidate.DATA):
+            for verb in ("get", "list", "watch"):
+                name = "s414-readback" if verb == "get" else ""
+                expected[user, verb, "", "secrets", namespace, name] = False
+            for group, resources in workloads.items():
+                for resource in resources:
+                    for verb in ("create", "update", "patch", "delete"):
+                        name = "" if verb == "create" else "s414-readback"
+                        expected[user, verb, group, resource, namespace, name] = False
+    return expected
+
+
+def validate_permissions(raw):
+    """Check a complete offline matrix. No observer identity or live state is inferred."""
+    document = prep.object_json(raw)
+    remaining = permission_matrix()
+    reviews = document.get("reviews")
+    prep.require(set(document) == {"kind", "reviews"} and document["kind"] == PERMISSIONS_KIND
+                 and isinstance(reviews, list) and len(reviews) == len(remaining),
+                 "complete Stage 1 permission reviews required")
+    allowed_count = 0
+    for review in reviews:
+        prep.require(isinstance(review, dict) and set(review) == {"spec", "status"},
+                     "permission review requires request spec and response status")
+        spec, status = review["spec"], review["status"]
+        prep.require(isinstance(spec, dict) and set(spec) == {"user", "groups", "resourceAttributes"}
+                     and isinstance(spec["user"], str) and spec["groups"] == prep.GROUPS,
+                     "invalid permission review subject")
+        attrs = spec["resourceAttributes"]
+        prep.require(isinstance(attrs, dict) and set(attrs) == set(PERMISSION_ATTRIBUTES)
+                     and all(isinstance(value, str) for value in attrs.values()),
+                     "invalid permission review attributes")
+        key = (spec["user"], *(attrs[field] for field in PERMISSION_ATTRIBUTES))
+        prep.require(key in remaining, "duplicate or unexpected permission review")
+        expected = remaining.pop(key)
+        # Identity comparisons exclude JSON numbers and missing booleans, even for denials.
+        prep.require(isinstance(status, dict) and set(status) <= {"allowed", "denied", "evaluationError", "reason"}
+                     and status.get("allowed") is expected and status.get("evaluationError", "") == ""
+                     and isinstance(status.get("reason", ""), str)
+                     and type(status.get("denied", False)) is bool and not (expected and status.get("denied")),
+                     "invalid or unexpected permission result")
+        allowed_count += int(expected)
+    return {**FLAGS, "kind": "s414-stage1-permission-check-v1", "reviewsSha256": prep.sha(raw),
+            "reviewCount": len(reviews), "allowedCount": allowed_count, "deniedCount": len(reviews) - allowed_count,
+            "permissionChecksPassed": True, "independentObserverCustody": False}
+
+
+def check_receipt_fields(receipt, expected, variable, label):
+    """Compare exact fields with JSON type fidelity, including false versus zero."""
+    prep.require(set(receipt) == set(expected) | set(variable)
+                 and all(candidate.encoded(receipt[k]) == candidate.encoded(v) for k, v in expected.items()), label)
+
+
+def check_submission_receipt(ref, expected, root):
+    check = load_ref(ref, root)
+    check_receipt_fields(check, expected, ("startedAtUtc", "checkedAtUtc", "collisions"),
+                         "pre-submission receipt differs from the signed scope or target")
+    check_collisions(check["collisions"])
+    return prep.parse_utc(check["startedAtUtc"]), prep.parse_utc(check["checkedAtUtc"])
+
+
+def check_grant_receipts(objects, manifest):
+    """Validate the shared object projection independently of the apply job's claims."""
+    documents = prep.stage1_documents(manifest)
+    prep.require(isinstance(objects, list) and len(objects) == len(documents), "four grant observations required")
+    uids = set()
+    for grant, doc in zip(objects, documents, strict=True):
+        prep.require(isinstance(grant, dict) and isinstance(grant.get("metadata"), dict),
+                     "invalid grant observation")
+        meta = prep.metadata(grant, doc["metadata"]["name"])
+        prep.require(meta["uid"] not in uids and meta["resourceVersion"].isascii(),
+                     "duplicate grant UID or invalid resource version")
+        uids.add(meta["uid"])
+        fields = ("rules",) if doc["kind"] == "ClusterRole" else ("roleRef", "subjects")
+        owners = {key: "s414-stage1-access-bootstrap" for key in ("metadata.labels", *fields)}
+        expected = {**doc, "metadata": {**doc["metadata"], **meta}, "fieldOwners": owners}
+        prep.require(candidate.encoded(grant) == candidate.encoded(expected),
+                     "grant content, order or field ownership differs from the manifest")
+
+
+def validate_readback(path, decision_ref, readback_path, *, root=ROOT):
+    """Validate reported evidence offline. Receipt provenance remains a separate check."""
+    now = prep.utcnow()
+    packet, packet_sha, target, certs, _, _, start, end = validate_packet(path, now, root)
+    verify_stage1_decision(decision_ref, packet, packet_sha, root)
+    manifest_ref = packet["evidence"]["accessBootstrapManifest"]
+    _, manifest = prep.verified_ref(manifest_ref, root)
+    readback_raw = prep.regular(prep.repo_path(readback_path, root)).read_bytes()
+    readback = prep.object_json(readback_raw)
+    shared = {
+        "packetSha256": packet_sha, "decisionSha256": decision_ref["attestation"]["sha256"],
+        "planSha256": packet["planSha256"], "manifestSha256": manifest_ref["sha256"],
+        "windowStartUtc": packet["windowStartUtc"], "windowEndUtc": packet["windowEndUtc"],
+        "targetAttemptId": target["attemptId"], "server": target["server"], "caPemSha256": target["caPemSha256"],
+    }
+    observer = certs["observer"]
+    actor = {key: observer[key] for key in ("username", "groups", "credentialPublicIdentitySha256")}
+    identity = {**target["before"], "selfSubjectReview": actor}
+    common = ("startedAtUtc", "observedAtUtc", "objects")
+    check_receipt_fields(readback, {
+        **shared, "kind": "s414-stage1-observer-readback-v1", "before": identity, "after": identity,
+        "observerNotAfterUtc": observer["notAfterUtc"],
+        "builtinClusterRoleRulesSha256": target["builtinClusterRoleRulesSha256"],
+    }, (*common, "applyReceipt", "permissionReviews"), "observer identity, target or readback binding mismatch")
+
+    applied = load_ref(readback["applyReceipt"], root)
+    # Hash the original document bytes with their delimiters, as sent by stage1_phase.
+    digests = [prep.sha(b"---\n" + part) for part in manifest.split(b"---\n")[1:]]
+    check_receipt_fields(applied, {
+        **shared, "kind": "s414-stage1-apply-receipt-v1", "before": target["before"], "after": target["after"],
+        "dryRunDocumentSha256": digests, "createdDocumentSha256": digests,
+    }, (*common, "preDryRun", "dryRunCompletedAtUtc", "preCreate"), "apply receipt or document sequence mismatch")
+
+    submission = {
+        **validation_result(packet, packet_sha, target, certs), "kind": "s414-stage1-pre-submission-v1",
+        "preSubmissionChecksPassed": True, "expiresAtUtc": packet["windowEndUtc"], "decision": decision_ref,
+        "before": target["before"], "after": target["after"], "clusterMutationPerformed": False, "secretsQueried": False,
+    }
+    dry_start, dry_checked = check_submission_receipt(applied["preDryRun"], submission, root)
+    create_start, create_checked = check_submission_receipt(applied["preCreate"], submission, root)
+    prep.require(applied["preDryRun"]["sha256"] != applied["preCreate"]["sha256"],
+                 "distinct pre-submission checks required")
+    observed = prep.parse_utc(readback["observedAtUtc"])
+    prep.require(start <= prep.parse_utc(applied["startedAtUtc"]) <= dry_start <= dry_checked
+                 <= prep.parse_utc(applied["dryRunCompletedAtUtc"]) <= create_start <= create_checked
+                 <= prep.parse_utc(applied["observedAtUtc"]) <= prep.parse_utc(readback["startedAtUtc"])
+                 <= observed <= now < end, "apply and observer evidence outside decision window or out of order")
+    check_grant_receipts(readback["objects"], manifest)
+    prep.require(candidate.encoded(applied["objects"]) == candidate.encoded(readback["objects"]),
+                 "observer grant observations differ from apply receipt")
+    _, reviews = prep.verified_ref(readback["permissionReviews"], root)
+    result = validate_permissions(reviews)
+    prep.require(prep.utcnow() < end, "decision window expired during readback validation")
+    return {**result, **shared, "kind": "s414-stage1-readback-validation-v1",
+            "applyReceiptSha256": readback["applyReceipt"]["sha256"], "readbackSha256": prep.sha(readback_raw),
+            "observedAtUtc": readback["observedAtUtc"], "offlineValidationPassed": True,
+            "receiptProvenanceVerified": False}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="operation", required=True)
-    for op in ("observe-target", "render-inputs", "validate", "pre-submit"):
+    for op in ("observe-target", "render-inputs", "validate", "validate-permissions", "validate-readback", "pre-submit"):
         sub = subparsers.add_parser(op)
         if op == "observe-target":
             for arg in ("issuance", "disposition"):
                 sub.add_argument("--" + arg, required=True, type=Path)
         elif op == "render-inputs":
             sub.add_argument("--target-observation", required=True, type=Path)
+        elif op == "validate-permissions":
+            sub.add_argument("--reviews", required=True, type=Path)
         else:
             sub.add_argument("--packet", required=True, type=Path)
-            if op == "pre-submit":
+            if op in ("pre-submit", "validate-readback"):
                 for arg in ("decision", "decision-signature"):
                     sub.add_argument("--" + arg, required=True, type=Path)
+            if op == "validate-readback":
+                sub.add_argument("--readback", required=True, type=Path)
     args = parser.parse_args(argv)
     try:
         if args.operation == "observe-target":
@@ -477,9 +650,15 @@ def main(argv=None):
         elif args.operation == "validate":
             packet, packet_sha, observation, certs, *_ = validate_packet(args.packet, prep.utcnow(), ROOT)
             result = validation_result(packet, packet_sha, observation, certs)
+        elif args.operation == "validate-permissions":
+            result = validate_permissions(prep.regular(args.reviews).read_bytes())
         else:
-            result = pre_submit(args.packet, {"attestation": prep.repo_ref(args.decision),
-                                              "signature": prep.repo_ref(args.decision_signature)})
+            decision = {"attestation": prep.repo_ref(args.decision, ROOT),
+                        "signature": prep.repo_ref(args.decision_signature, ROOT)}
+            if args.operation == "validate-readback":
+                result = validate_readback(args.packet, decision, args.readback, root=ROOT)
+            else:
+                result = pre_submit(args.packet, decision, root=ROOT)
         sys.stdout.write(candidate.encoded(result).decode("utf-8"))
         return 0
     except prep.Refusal as error:
