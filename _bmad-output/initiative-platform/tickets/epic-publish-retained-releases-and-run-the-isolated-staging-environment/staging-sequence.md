@@ -4,6 +4,30 @@
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
+## Story 4.14 archive qualification
+
+**2026-12-16 · HOLD for provisioning, live qualification and Stage 1.** The staging foundation stays in progress. The December 12 observations below are historical. No dependent work is released.
+
+The [Stage 1 successor log](../../walkthrough-s414-stage1-successor/walkthrough-s414-stage1-successor-log.md) records the archive design in §34, the evidence review and registry experiment in §§36–39, and the original inquiry in §40. Scaleway’s December 15 notification for ticket #1646762 points to the console. The reply text was unavailable for this review. Both blockers remain unverified, with no finding of unavailability. The [follow-up to Support](scaleway-1646762-follow-up.draft.md) is unsent.
+
+| Blocker in `fr-par` | Evidence needed for review |
+| --- | --- |
+| Independent change history | A supported source outside the control of the actors it monitors must account for every effective owner and delegated change, including reversals. The [registry experiment](../../walkthrough-s414-stage1-successor/custody/registry/README.md) produced identical records for a clean run and an omitted owner change followed by a reversal. A final settings check cannot distinguish them. |
+| Complete delivery through a cutoff | Require independent proof that all request and control events through a specified cutoff have arrived, even when zero events occurred. A query returning no rows could also mean delayed delivery. Require a delivery bound and visible gaps, resets or outages. |
+
+The [feasibility review](../../walkthrough-s414-stage1-successor/custody/AUDIT-FEASIBILITY-20261215.md#decision-deadline) allows **at most 15 minutes from the start of target observation** for the entire decision. Earlier expiries still apply. Under the [proposed audit sequence](../../walkthrough-s414-stage1-successor/custody/audit/README.md#order-and-refusal-rules), primary evidence must be complete before audit deposit and witnessing. Final evidence must arrive before disposition, with policy coverage through that decision. A cutoff never restarts the clock.
+
+### Two requirements remain open
+
+- **Actor and version binding.** For each conditional creation, exact-version read and retention read, require a documented one-to-one match between the logged transaction and a protected request or response identifier. Independently bind the authenticated actor and exact immutable version to each operation. Time and path alone are ambiguous.
+- **Independent retention.** Require separately controlled audit evidence and independent version readback. Verify [COMPLIANCE protection](../../walkthrough-s414-stage1-successor/custody/receipt-configuration-review-20261214.json) for at least 30 days (2,592,000 seconds) from each version’s actual write, with equivalent protection for the audit proof. Archive administrators must be unable to silently redirect or interrupt delivery.
+
+### Decision after engineering review
+
+An incomplete or ambiguous answer leaves the HOLD in place. If engineering documents both capabilities, review the evidence against all four requirements before considering any separately authorized qualification. All [17 planned access checks](../../walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json) remain outstanding. Prior credential fencing or expiry, separate observer custody, fresh issuance and authenticated readback, current recovery and target evidence, and a [separate Administrator decision for Stage 1](../../../../eng/staging-foundation/STAGE-1-SUCCESSOR-HANDOFF.md#prerequisites-for-a-new-packet) remain required.
+
+**Conditional architecture handoff to Winston (`bmad-agent-architect`).** Only if Scaleway explicitly confirms either blocker is unsupported in `fr-par`, take that finding and this section to a fresh architecture review for Story 4.14. Propose an alternative evidence design. Identify who can independently attest to all effective changes and who can prove complete delivery through disposition within the same deadline. Preserve both open requirements above. Show how the verifier handles a hidden reversal, a genuinely quiet interval and a delayed event. Return the trust boundaries, evidence needed and conditions that keep the decision on HOLD. No provider change, implementation or live work is authorized.
+
 ## Dependencies that need more than a board status
 
 BMad treats a story in review as meeting an `after` edge and keeps active plans in progress. For hosted work, use the exact accepted evidence and scoped approvals described here.
