@@ -976,3 +976,29 @@ Independent context-free review returned all findings before triage. Each correc
 **Commands:**
 - `python3 -B -m unittest discover -s eng/staging-foundation -v` -- expected: all pass
 - `python3 -B -m unittest discover -s eng/timesheets-deployment -v` -- expected: unchanged pass
+
+## December 16 offline archive feasibility continuation
+
+The current build slice is limited to the offline evidence in [Next offline action](../staging-sequence.md#next-offline-action) and the [verification plan](../solution-design-s414-alternative-audit-evidence.md#offline-verification-plan-and-hold-rules). Earlier sections record built work and existing operational prerequisites. Preserve the story's in-progress status, acceptance criteria, order, and all HOLD boundaries. Use repository evidence only.
+
+- [x] Extend the existing audit model and tests in `_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit/`. Preserve the legacy rehearsal and reuse its fixture inventory, object correlation and retention helpers. Exercise independent fixture Ed25519 keys with pinned verification roles, fresh signed source cutoff and matching independently signed durable custody acknowledgement, and a controlled clock. Bind each cutoff to its stream/partition, nonce, epoch, starting and ending positions/heads, event digest and count, run/target/policy scope, generation and timing. Require contiguous complete delivery even for signed zero-event intervals. Exercise the gap, delay, reversal, actor, exact immutable version, bytes and both retention-domain failures in the design. Keep all signing material under wrapper-owned scratch, using only generated fixture keys.
+- [x] Extend the existing SQLite rehearsal and tests in `_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry/`. Exercise the signed evidence through the controlled clock and the guarded decision at the local transaction boundary. Demonstrate an unchanged registry trace and ending configuration without qualified coverage, rollback, exact outcome recovery after lost acknowledgement with no reissued effect, and at most one protected disposition. Exercise changes before, during and after disposition, missing or insufficient guard and clock or signer expiry. Preserve the legacy rehearsal as a comparison. Keep every operational authorization field false.
+- [x] Put the Administrator package in `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s414-offline-feasibility.md` and link it from the staging sequence. Record the fr-par evidence, gaps and affected authorities for all four requirements, the executed case results, the assumed trust boundaries, and a proposed qualification plan under separate signed scope with both proof phases and the exact 17 prohibited operations from `custody/provisioning/verification.draft.json`. Include the conditional conflict with no second version and the separate prerequisite and approval boundary for Stage 1. Ask the Administrator to decide whether to commission a replacement evaluation because the current proposal lacks an independently verifiable path on the evidence on file.
+
+### Offline feasibility verification
+
+Run the audit and registry unittest discovery suites with `run-with-temp` and `python3 -B` using their custody subdirectories. Record the commands, totals and results in the package. Verify the package carries all 17 exact access cases and leaves all flags false. This slice changes no live entry point, provisioning draft or operational approval.
+
+The [Administrator review package](../administrator-review-s414-offline-feasibility.md) records the completed offline slice. The final rerun passed 30 audit, 37 registry, six provisioning-package, 193 staging foundation and 48 staging secrets tests. The 17 outstanding access checks match the original draft and the historical audit and registry input hashes still match.
+
+### Offline feasibility review
+
+| Quick review finding | Verdict | Resolution |
+| --- | --- | --- |
+| The exact read after reopening failed because the simulated object inventory was lost. | Medium · patched | The mock effect commits separately from the journal outcome. The recovery test closes the original connection and reads the same version after reopening. |
+| A replacement clock could rewind a deadline refusal. | Medium · patched | The registry binds the original fixture clock and refuses further progress on a replacement. |
+| The acknowledgement check missed a guard expiring during commit. | Medium · patched | Acknowledgement must meet the guard deadline. A commit crossing it stays held with one exact result available for incident review. |
+| Substituting both audit-proof version fields bypassed the readback check. | Medium · patched | An independent reader signs the version metadata and the verifier checks the pinned immutable version. |
+| A conflicting signed control interval was lost when verification refused. | Medium · patched | The registry retains the exact signed interval and refusal reason, and a later quiet submission stays held. |
+| Malformed nested evidence raised runtime errors. | Medium · patched | The verifier checks the shape before joining transaction records and returns an evidence refusal for malformed rows. |
+| The original audit suite breakdown miscounted legacy and signed tests. | Low · patched | The package records final discovery as 16 legacy and 14 signed audit tests. |

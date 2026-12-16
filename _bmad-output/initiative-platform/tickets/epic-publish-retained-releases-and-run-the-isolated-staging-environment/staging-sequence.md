@@ -30,6 +30,8 @@ The [feasibility review](../../walkthrough-s414-stage1-successor/custody/AUDIT-F
 
 The **Platform maintainer for Story 4.14** owns the offline feasibility package. Compare the current `fr-par` proposal with the four requirements below, citing the evidence and gaps for each. Adapt the existing synthetic audit and registry fixtures with independent test signers and a controlled clock. Record results for a complete run and a signed quiet interval, hidden privileged reversal, delivery gap or delay, uncertain commit or replay, incorrect actor or object evidence, a control change during disposition, and ordering or expiry failures. Keep all authorization flags false. The evidence-source owner and audit custodian substantiate coverage, guard and custody claims. The independent verifier reviews cutoff, actor and exact-version binding, and timing. [Offline verification plan](solution-design-s414-alternative-audit-evidence.md#offline-verification-plan-and-hold-rules)
 
+The [Administrator review package](administrator-review-s414-offline-feasibility.md) records the completed offline experiment, the unresolved `fr-par` evidence and all 17 outstanding access checks. The Administrator is asked to decide whether to commission a replacement evaluation. Provisioning, live qualification and Stage 1 remain on HOLD.
+
 ### Evidence for the Administrator's decision
 
 | Requirement | Evidence to bring to review |
