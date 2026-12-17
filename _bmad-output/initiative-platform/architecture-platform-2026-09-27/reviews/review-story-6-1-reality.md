@@ -1,0 +1,11 @@
+# Story 6.1 offline reality check
+
+**Pass for the architecture decision.** The [amendment](../decision-record-story-6-1-rehearsal-fault-injection.md) and [spine](../architecture-platform-2026-09-27.md) agree with [Story 6.1](../../tickets/epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/tickets/tickets.toml), [CAP-7 and CAP-8](../../spec-platform/spec-platform.md), [SM-5](../../spec-platform/success-measures.md) and [FR-7 and FR-8](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#production-verification-and-recovery).
+
+- Each of the four faults changes candidate observations while preserving the verifier’s timing, the staged package, image and suite digests, and AD-2 invariants. Simulated observations cannot establish real service-boundary detection.
+- The signed approval applies to one deployment. The executor records use under its epoch. A missed injection cannot promote. Takeover and the single eligible recovery use genuine observations and retain the original timing and allowance.
+- Story 6.13 and the spine limit the deputy-mention exception to proven planned events and verified successful recovery. Both recipients acknowledge each labelled issue. Genuine and uncertain events retain separate incident delivery. Story 6.4 still requires actual delivery evidence.
+
+**Implementation dependency.** The current Builds [AttemptRecord](../../../../references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/AttemptRecord.cs#L34-L60) has no rehearsal marker, approval or observation receipts. Its [transition validator](../../../../references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/RecordTransitionValidator.cs#L31-L33) requires the same schema throughout an attempt. [Platform](../../../../src/Hexalith.Platform.AttemptStore/AttemptStore.Attempts.cs#L34-L47) checks that typed contract. Builds and Platform must support a versioned extension from acquisition, preserve existing record interpretation and qualify conditional consumption and crash recovery before harness use.
+
+This review used local files only. It establishes no runtime qualification or execution authority. Story 4.14 provisioning, live qualification, credential issuance and Stage 1 remain on HOLD.
