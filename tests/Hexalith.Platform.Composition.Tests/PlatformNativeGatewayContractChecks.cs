@@ -4,7 +4,6 @@ namespace Hexalith.Platform.Composition.Tests;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.EventStore.Authentication;
@@ -61,6 +60,7 @@ internal static class PlatformNativeGatewayContractChecks
         string jwt = CompositionTokenFactory.Create(key, identity, DateTimeOffset.UtcNow);
         ClaimsPrincipal principal = await ValidateAsync(jwt, key);
         principal.FindAll("sub").ShouldHaveSingleItem().Value.ShouldBe(subject);
+        GlobalAdministratorHelper.IsGlobalAdministrator(principal).ShouldBeTrue();
         TenantCanonicalizer.TryCanonicalizeGrants(principal.FindAll("eventstore:tenant").Select(claim => claim.Value), out var grants).ShouldBeTrue();
         grants.ShouldBe([tenant]);
         RouteContractDeclaration[] commands = [PlatformNativeGatewayContract.Command<BootstrapGlobalAdmin>(catalog), PlatformNativeGatewayContract.Command<CreateSyntheticTenant>(catalog), PlatformNativeGatewayContract.Command<AddUserToTenant>(catalog)];
@@ -105,6 +105,7 @@ internal static class PlatformNativeGatewayContractChecks
         native.FindAll("eventstore:tenant").Select(claim => claim.Value).ShouldBe([tenant]);
         native.FindAll("eventstore:permission").Select(claim => claim.Value).ShouldBe(["command:submit", "query:read"]);
         native.IsInRole("GlobalAdministrator").ShouldBeFalse();
+        GlobalAdministratorHelper.IsGlobalAdministrator(native).ShouldBeFalse();
         foreach (RouteContractDeclaration command in commands)
             LegacyTenantStorageScopeAdapter.TryMapPlatform(command, command.PlatformAdmission!.Namespace, native, out _).ShouldBeFalse();
     }
@@ -200,16 +201,31 @@ internal static class PlatformNativeGatewayContractChecks
 
     private static async Task<ClaimsPrincipal> ValidateAsync(string jwt, string key)
     {
-        TokenValidationResult validation = await new JsonWebTokenHandler { MapInboundClaims = false }.ValidateTokenAsync(jwt, new TokenValidationParameters
+        var options = new JwtBearerOptions();
+        var authOptions = Options.Create(new EventStoreAuthenticationOptions
         {
-            ValidateIssuer = true, ValidIssuer = CompositionEnvironment.TokenIssuer,
-            ValidateAudience = true, ValidAudience = CompositionEnvironment.TokenAudience,
-            ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
-            ValidateLifetime = true, RequireSignedTokens = true, ValidAlgorithms = [SecurityAlgorithms.HmacSha256], ClockSkew = TimeSpan.Zero,
+            Issuer = CompositionEnvironment.TokenIssuer,
+            Audience = CompositionEnvironment.TokenAudience,
+            SigningKey = key,
+            AllowedAlgorithms = [SecurityAlgorithms.HmacSha256],
+            AllowInsecureSymmetricKey = true,
+            RequireHttpsMetadata = false,
         });
+        new ConfigureJwtBearerOptions(authOptions, NullLoggerFactory.Instance).Configure(JwtBearerDefaults.AuthenticationScheme, options);
+        options.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
+        TokenValidationResult validation = await new JsonWebTokenHandler { MapInboundClaims = options.MapInboundClaims }
+            .ValidateTokenAsync(jwt, options.TokenValidationParameters);
         validation.IsValid.ShouldBeTrue();
+        var scheme = new AuthenticationScheme(JwtBearerDefaults.AuthenticationScheme, "component", typeof(JwtBearerHandler));
+        var context = new TokenValidatedContext(new DefaultHttpContext(), scheme, options)
+        {
+            Principal = new ClaimsPrincipal(validation.ClaimsIdentity),
+            SecurityToken = validation.SecurityToken,
+        };
+        await options.Events.TokenValidated(context);
+        context.Result?.Failure.ShouldBeNull();
         return await new EventStoreClaimsTransformation(NullLogger<EventStoreClaimsTransformation>.Instance)
-            .TransformAsync(new ClaimsPrincipal(validation.ClaimsIdentity));
+            .TransformAsync(context.Principal.ShouldNotBeNull());
     }
 
     private static HeaderDictionary Headers(HttpRequestHeaders headers) => new(headers.ToDictionary(pair => pair.Key,
