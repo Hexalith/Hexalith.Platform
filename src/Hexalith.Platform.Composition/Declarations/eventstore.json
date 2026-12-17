@@ -54,15 +54,6 @@
             ]
           },
           {
-            "role": "events",
-            "capability": "pubsub",
-            "recoveryClass": "rebuild-only",
-            "configurationKey": "EventStore:ProjectionChanges:PubSubName",
-            "servers": [
-              "gateway"
-            ]
-          },
-          {
             "role": "rate-limit-configuration",
             "capability": "configuration",
             "recoveryClass": "authoritative-restore",
@@ -87,9 +78,19 @@
                 "reference": "statestorecomponentpath"
               },
               {
+                "key": "EventStore:OperationalStateStoreComponentPath",
+                "source": "configuration",
+                "reference": "operationalstatestorecomponentpath"
+              },
+              {
                 "key": "EventStore:PubSubComponentPath",
                 "source": "configuration",
                 "reference": "pubsubcomponentpath"
+              },
+              {
+                "key": "EventStore:ResiliencyConfigPath",
+                "source": "configuration",
+                "reference": "resiliencyconfigpath"
               },
               {
                 "key": "Authentication:JwtBearer:Authority",
@@ -468,18 +469,6 @@
             "role": "events",
             "deadLetter": {
               "strategy": "none"
-            }
-          },
-          {
-            "name": "projection-notifications",
-            "role": "events",
-            "deadLetter": {
-              "strategy": "none"
-            },
-            "subscription": {
-              "server": "gateway",
-              "route": "/projections/changed",
-              "topic": "*.*.projection-changed"
             }
           }
         ],
