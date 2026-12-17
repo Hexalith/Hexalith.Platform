@@ -3,6 +3,8 @@ id: SPEC-identity-event-capture-lag-measurement
 companions:
   - execution-plan.md
   - measurement-evidence.md
+  - attempt-manifest.template.json
+  - synthetic-evidence.json
   - ../../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
   - ../../../docs/contracts/realm-contract-v1.md
   - ../../../docs/contracts/recovery-point-v1.md
@@ -12,9 +14,9 @@ sources:
 
 # Story 4.19 · Isolated identity-event capture-lag measurement
 
-**Administrator review draft · 2026-12-17 · Offline only · Maximum unset**
+**Revised methodology for Administrator review · Offline only · Maximum unset**
 
-Review the [execution plan](execution-plan.md) and [proof and decision criteria](measurement-evidence.md) together. The requested decision is whether to retain or revise this method. Execution requires a separately authorized, fully specified run. No measurement has taken place.
+Review the [execution plan](execution-plan.md), [proof and decision criteria](measurement-evidence.md), and [value-free attempt manifest](attempt-manifest.template.json) together. The requested decision concerns the method. An isolated attempt requires every manifest binding and its own authorization. The [synthetic evidence packet](synthetic-evidence.json) exercises the refusal and reconciliation rules. Its values describe fixtures. Measurement remains pending.
 
 ## Why
 
@@ -24,13 +26,13 @@ Platform and Administrator need evidence of how long a Keycloak access removal c
 
 - **CAP-1**
   - **intent:** Administrator can judge whether an isolated trial represents the intended staging export path.
-  - **success:** The review identifies each required source, exporter, sink, access boundary and budget. Any unbound input prevents execution.
+  - **success:** Each required binding has an accountable role, evidence requirement and refusal. The maintainer binds the actual candidate to the intended staging design and narrows claims wherever equivalence remains unproved. Any unresolved prerequisite prevents execution.
 - **CAP-2**
   - **intent:** An independent observer can account for every relevant admin and user event.
-  - **success:** Each expected event matches durable contents and a persisted checkpoint. A missing older event blocks advancement even if a newer one arrives.
+  - **success:** Independent effect evidence accounts for each declared operation. Each expected event joins a closed source cut, an independently enumerated durable version and a persisted checkpoint at the common horizon. An unproved older event blocks advancement even if a newer one arrives.
 - **CAP-3**
   - **intent:** Platform can distinguish conservative elapsed times from observation gaps under load and interruption.
-  - **success:** All five cases preserve original event age and yield reproducible intervals or explicit failures or inconclusive results.
+  - **success:** All five cases preserve original event age and yield reproducible intervals or explicit failures or inconclusive results. Each claimed regime satisfies pre-registered achieved-load and fault coverage. The intended monitor reproduces cut closure and timing at its declared cadence.
 - **CAP-4**
   - **intent:** Administrator can assess whether Story 4.9 has enough evidence to decide a maximum.
   - **success:** A reviewer can reconstruct the worst supported interval, its fault envelope, all exceptions and cleanup, or identify exactly why ratification must wait.
@@ -43,17 +45,17 @@ Platform and Administrator need evidence of how long a Keycloak access removal c
 
 ## Non-goals
 
-- No infrastructure work, implementation, credential handling, policy issuance, numeric compliance claim or new clock service.
+- This revision covers offline methodology and synthetic verification fixtures. Infrastructure, exporter deployment, credential handling, policy issuance, numeric compliance and clock service changes are outside its scope.
 - No changes to AD-26, inventory, release authority, revocation rules or promotion stops. No exporter, staging, recovery drill, currency check or story acceptance.
 
 ## Success signal
 
-Administrator can trace a synthetic removal from request through independent proof and explain why a newer successful delivery cannot hide it. The review identifies every missing execution input and leaves Story 4.9’s decision open.
+Administrator can trace a synthetic removal from independent effect evidence through the common source cut and exact durable version, and reproduce the verdict from sanitized evidence. An absent exporter, source closure, staging-equivalence proof or monitor binding keeps the attempt blocked and Story 4.9’s decision open.
 
 ## Assumptions
 
 - A fresh realm per attempt, bounded source rescans and versioned event and checkpoint records are proposed for review. Their availability and staging equivalence remain unverified.
-- Synthetic group changes and user sessions can represent the intended workload if the owner validates event coverage and load. A continuous observer can bracket requests when source commit time is unavailable.
+- A group-removal fixture exercises that operation only. The identity owner must inventory the intended non-admission removal paths and bind each claimed path to the exact effect and event evidence. A continuous observer can bracket controlled requests when the effect time is unavailable. The applicability of that timing method remains a separate decision.
 
 ## Open Questions
 

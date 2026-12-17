@@ -1,0 +1,98 @@
+{
+  "schema": "hexalith.story-419.attempt-manifest-template.v1",
+  "runId": null,
+  "attemptId": null,
+  "runReady": false,
+  "ratifiedMaximumMs": null,
+  "story414": {
+    "status": "in-progress",
+    "provisioning": "HOLD",
+    "liveQualification": "HOLD",
+    "credentialIssuance": "HOLD",
+    "stage1": "HOLD",
+    "outstandingAccessChecks": 17,
+    "scalewayFrPar": "HOLD",
+    "replacementApproved": false,
+    "downstreamGatesOpen": false
+  },
+  "bindings": [
+    {
+      "refusal": "attempt-unbound",
+      "ownerRole": "Platform maintainer",
+      "requires": ["run and attempt identities", "operator, independent observer and cleanup principals", "reviewed command and tool digests", "evidence destination"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "isolated-source-unbound",
+      "ownerRole": "Keycloak source owner",
+      "requires": ["instance, issuer and realm", "server image and store/provider versions", "contract and effective configuration digests", "retention, topology and source inventory"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "exporter-or-staging-equivalence-unproven",
+      "ownerRole": "Story 4.19 exporter owner",
+      "requires": ["exact exporter revision and artifact digest", "versioned staging baseline", "equivalence matrix and excluded regimes", "filters, pagination, queue, batch, retry and replay settings"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "effect-coverage-unproven",
+      "ownerRole": "Identity policy and effect-evidence owner",
+      "requires": ["enabled non-admission removal paths", "outcome-to-event map including errors and secondary events", "independent effect, rollback and absence evidence", "unambiguous correlation and canonical fields"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "common-cut-unproven",
+      "ownerRole": "Keycloak source owner",
+      "requires": ["provider-specific closed baseline and stream identity", "stable keys and tie-safe paging", "closed horizon and late-arrival or truncation rules", "common-cut mapping and empty-cut proof"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "checkpoint-lineage-unproven",
+      "ownerRole": "Story 4.19 exporter owner",
+      "requires": ["immutable generations and authoritative head", "atomic publication or fencing and predecessor rules", "recovery across lost acknowledgements and stale writers", "exact record-version membership evidence"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "durable-inventory-unproven",
+      "ownerRole": "Sink and checkpoint service owners",
+      "requires": ["exact services, versions, domains and resource scope", "durable commit condition and service-issued exact-version receipts", "independent version inventory, readback and content binding"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "failure-domain-independence-unproven",
+      "ownerRole": "Independent recovery observer",
+      "requires": ["transitive placement, identity, network, DNS and key map", "independent custody and exact-version read/decrypt route", "separately scoped survival evidence for claims about primary loss"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "access-scope-unproven",
+      "ownerRole": "Access owner",
+      "requires": ["exact actor, credential references, permitted actions and expiry", "fixture and namespace enforcement", "independent observer and cleanup access", "negative scope checks"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "workload-or-fault-envelope-unbound",
+      "ownerRole": "Staging workload and fault owners",
+      "requires": ["owner-backed staging workload and background activity", "achieved-load bands, repetitions and required coverage", "fault boundaries and budgets", "runtime, catch-up, stop and teardown budgets", "timeout, rerun and coverage rules"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "monitor-or-clock-unproven",
+      "ownerRole": "Independent monitor owner",
+      "requires": ["pinned monitor tool and verdict boundary", "rolling cut and reconciliation cadence", "effect start and separate pre-submit method", "trusted clocks, uncertainty, discontinuity and unavailable verdict evidence"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "disposal-or-evidence-unbound",
+      "ownerRole": "Cleanup owner and evidence custodian",
+      "requires": ["allowed synthetic field projections and sanitized ledger contract", "provider-side copy and version inventory", "compatible retention and access expiry", "per-copy deletion or expiry and independent closeout", "sanitized evidence retention and replay"],
+      "owner": null, "binding": null, "evidence": null
+    },
+    {
+      "refusal": "separate-authorization-absent",
+      "ownerRole": "Administrator",
+      "requires": ["separate authorization bound to the reviewed manifest digest", "permitted principals, resources, actions, faults and validity window"],
+      "owner": null, "binding": null, "evidence": null
+    }
+  ]
+}
