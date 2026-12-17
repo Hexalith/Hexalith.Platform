@@ -47,7 +47,7 @@ Works replicas share the Works principal because they serve the same
 calling surface.
 
 Works can request bound stream reads, command submission and command status
-for the configured synthetic tenant and the `work` domain. Trusted-effect
+for the configured synthetic tenant and the `work` and `work-tree` domains. Trusted-effect
 submission uses an unbound workload assertion and separate delegation.
 The Works credential refuses an unbound request for any of its three
 resource-bound operations, and has token exchange disabled.

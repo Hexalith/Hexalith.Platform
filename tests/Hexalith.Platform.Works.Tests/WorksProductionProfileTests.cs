@@ -3,6 +3,7 @@ namespace Hexalith.Platform.Works.Tests;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hexalith.Platform.Composition;
+using Json.Schema;
 using Shouldly;
 
 /// <summary>Production admission refuses incomplete or foreign provider manifests.</summary>
@@ -141,6 +142,46 @@ public sealed class WorksProductionProfileTests
         validatorAdmits.ShouldBe(schemaAdmits, "validator daprRuntimeVersion " + runtime);
     }
 
+    /// <summary>The checked-in JSON schema and startup validator agree on every workTreeMaxDepth boundary.</summary>
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("32", true)]
+    [InlineData("32.0", true)]
+    [InlineData("1e2", true)]
+    [InlineData("2147483647", true)]
+    [InlineData("0", false)]
+    [InlineData("-1", false)]
+    [InlineData("2147483648", false)]
+    [InlineData("32.5", false)]
+    [InlineData("\"32\"", false)]
+    [InlineData("true", false)]
+    [InlineData("null", false)]
+    public void SchemaWorkTreeMaxDepthAgreesWithTheValidator(string rawJsonValue, bool expectedAdmissible)
+    {
+        JsonSchema schema = JsonSchema.FromText(
+            File.ReadAllText(Path.Combine(Root, "config", "works-production-profile.schema.json")),
+            new BuildOptions { SchemaRegistry = new SchemaRegistry() });
+        JsonObject candidate = Candidate();
+        candidate["workTreeMaxDepth"] = JsonNode.Parse(rawJsonValue);
+        string payload = candidate.ToJsonString();
+
+        using JsonDocument document = JsonDocument.Parse(payload);
+        EvaluationResults schemaEvaluation = schema.Evaluate(document.RootElement);
+        schemaEvaluation.IsValid.ShouldBe(expectedAdmissible, "schema workTreeMaxDepth " + rawJsonValue);
+
+        bool validatorAdmits = true;
+        try
+        {
+            WorksProductionProfile.Validate(payload);
+        }
+        catch (InvalidDataException)
+        {
+            validatorAdmits = false;
+        }
+
+        validatorAdmits.ShouldBe(schemaEvaluation.IsValid, "validator workTreeMaxDepth " + rawJsonValue);
+    }
+
     /// <summary>Both mandatory transport protections must remain enabled.</summary>
     [Theory]
     [InlineData("mtlsEnabled")]
@@ -184,5 +225,6 @@ public sealed class WorksProductionProfileTests
         ["delegationProvider"] = "delegation-v1", ["secretsProvider"] = "secrets-v1", ["schedulerProvider"] = "scheduler-v1",
         ["stateProvider"] = "state-v1", ["auditProvider"] = "audit-v1", ["backupSet"] = "fleet-v1",
         ["retentionPolicy"] = "retention-v1", ["telemetryEndpoint"] = "https://collector.example",
+        ["workTreeMaxDepth"] = 32, ["workTreeTenantQuotaPolicy"] = "work-tree-quota-policy-v1",
     };
 }

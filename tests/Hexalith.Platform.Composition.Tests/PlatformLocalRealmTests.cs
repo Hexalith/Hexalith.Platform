@@ -504,7 +504,7 @@ public sealed class PlatformLocalRealmTests
         bound.GetProperty("bindings").GetProperty("eventstore:bound-tenant").EnumerateArray().Select(value => value.GetString())
             .ShouldBe([SyntheticTenant]);
         bound.GetProperty("bindings").GetProperty("eventstore:bound-domain").EnumerateArray().Select(value => value.GetString())
-            .ShouldBe(["work"]);
+            .ShouldBe(["work", "work-tree"]);
         JsonElement trustedEffect = grants.RootElement[1];
         trustedEffect.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString())
             .ShouldBe(["eventstore:trusted-effect"]);

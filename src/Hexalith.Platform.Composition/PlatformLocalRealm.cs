@@ -646,7 +646,7 @@ internal static class PlatformLocalRealm
                 if (client.Id == "works")
                 {
                     string gateway = client.Audiences.Single();
-                    grants.Add(Grant(client.Id, "works-bound-gateway", gateway, boundOperations, Bindings(["work"], syntheticTenantId), allowUnbound: false));
+                    grants.Add(Grant(client.Id, "works-bound-gateway", gateway, boundOperations, Bindings(["work", "work-tree"], syntheticTenantId), allowUnbound: false));
                     grants.Add(Grant(client.Id, "works-trusted-effect", gateway, [EventStoreWorkloadOperations.TrustedEffect], new JsonObject(), allowUnbound: true));
                 }
                 else if (client.Id is "folders" or "folders-workers")

@@ -1,0 +1,87 @@
+name: Works Story 6.1 Registry qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      eventstore-version:
+        description: Official stable EventStore NuGet version (>= 7.2.0)
+        required: true
+        type: string
+      eventstore-commit:
+        description: Full 40-character EventStore commit SHA named by v<eventstore-version>
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  works-registry-qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONOPTIMIZE: '0'
+      EVENTSTORE_VERSION: ${{ inputs.eventstore-version }}
+      EVENTSTORE_COMMIT: ${{ inputs.eventstore-commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
+      - name: Initialize pinned Builds reference without nested submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c submodule.recurse=false submodule update --init references/Hexalith.Builds
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        with:
+          global-json-file: global.json
+
+      - name: Read qualified Dapr toolchain pins from pinned Builds catalog
+        id: dapr-pins
+        shell: bash
+        env:
+          HexalithBuildsRoot: ${{ github.workspace }}/references/Hexalith.Builds
+        run: |
+          set -euo pipefail
+          python3 -B eng/works_toolchain.py --github-output "$GITHUB_OUTPUT"
+
+      - name: Install and qualify Platform Dapr runtime
+        shell: bash
+        env:
+          HexalithBuildsRoot: ${{ github.workspace }}/references/Hexalith.Builds
+          DAPR_CLI_VERSION: ${{ steps.dapr-pins.outputs.dapr-cli }}
+          DAPR_RUNTIME_VERSION: ${{ steps.dapr-pins.outputs.dapr-runtime }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/dapr/cli/master/install/install.sh | /bin/bash -s "$DAPR_CLI_VERSION"
+          dapr init --slim --runtime-version "$DAPR_RUNTIME_VERSION"
+          python3 -B -c "import pathlib, sys; sys.path.insert(0, 'eng'); import works_toolchain; works_toolchain.qualify(pathlib.Path('.'), pathlib.Path.home() / '.dapr/bin/daprd')"
+
+      - name: Run official hosted Works Registry qualification
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACTS_PATH: ${{ runner.temp }}/works-registry-qualification
+        run: |
+          set -euo pipefail
+          python3 -B eng/verify_works_registry.py \
+            --eventstore-version "$EVENTSTORE_VERSION" \
+            --eventstore-commit "$EVENTSTORE_COMMIT" \
+            --artifacts-path "$ARTIFACTS_PATH"
+
+      - name: Upload qualification evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: works-registry-qualification-${{ inputs.eventstore-version }}
+          path: |
+            ${{ runner.temp }}/works-registry-qualification/gate/platform-recovery.xml
+            ${{ runner.temp }}/works-registry-qualification/effective-routing-and-tenant-policy.json
+            ${{ runner.temp }}/works-registry-qualification/registry-stream-evidence.json
+            ${{ runner.temp }}/works-registry-qualification/ledger.json
+          if-no-files-found: error

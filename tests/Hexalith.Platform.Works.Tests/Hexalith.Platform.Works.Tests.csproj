@@ -1,9 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><IsPackable>false</IsPackable><OutputType>Exe</OutputType><RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion></PropertyGroup>
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion>
+  </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/Hexalith.Platform.Works.Runtime/Hexalith.Platform.Works.Runtime.csproj" /></ItemGroup>
   <ItemGroup Condition="'$(BuildsToolingAssemblyPath)' != ''"><Reference Include="Hexalith.Builds.Tooling" HintPath="$(BuildsToolingAssemblyPath)" /></ItemGroup>
   <ItemGroup><PackageReference Include="xunit.v3" /><PackageReference Include="xunit.runner.visualstudio" /><PackageReference Include="Microsoft.NET.Test.Sdk" /><PackageReference Include="Shouldly" /></ItemGroup>
   <ItemGroup><PackageReference Include="YamlDotNet" /></ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <ItemGroup Condition="'$(HexalithWorksRegistryQualification)' != 'true'">
+    <Compile Remove="WorksRegistryLiveQualificationTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HexalithWorksRegistryQualification)' == 'true'">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Hexalith.EventStore.Server" />
+    <PackageReference Include="Hexalith.EventStore.Gateway" />
+    <PackageReference Include="Dapr.Actors" />
+    <PackageReference Include="Dapr.Actors.AspNetCore" />
+    <PackageReference Include="Dapr.AspNetCore" />
+    <PackageReference Include="Dapr.Client" />
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
 </Project>

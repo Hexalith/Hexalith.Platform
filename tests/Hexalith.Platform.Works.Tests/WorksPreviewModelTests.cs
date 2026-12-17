@@ -101,6 +101,17 @@ public sealed class WorksPreviewModelTests : IDisposable
         await CaptureModelEnvironmentAsync(builder, gateway, gatewayEnvironment);
         gatewayEnvironment["Dapr__DeclarativeSubscriptions"].ShouldBe("true");
         gatewayEnvironment["EventStore__ProjectionChanges__Transport"].ShouldBe("Direct");
+        gatewayEnvironment["EventStore__DomainServices__Registrations__wildcard_work-tree_v1__AppId"].ShouldBe("works");
+        gatewayEnvironment["EventStore__DomainServices__Registrations__wildcard_work-tree_v1__MethodName"].ShouldBe("process");
+        gatewayEnvironment["EventStore__DomainServices__Registrations__wildcard_work-tree_v1__TenantId"].ShouldBe("*");
+        gatewayEnvironment["EventStore__DomainServices__Registrations__wildcard_work-tree_v1__Domain"].ShouldBe("work-tree");
+        gatewayEnvironment["EventStore__DomainServices__Registrations__wildcard_work-tree_v1__Version"].ShouldBe("v1");
+        gatewayEnvironment["EventStore__Publisher__TopicOverrides__work-tree"].ShouldBe("work-tree.events");
+        string workTreeSubscription = File.ReadAllText(Path.Combine(options.ResourcesPaths!.Single(), "subscription.work-tree.events.yaml"));
+        workTreeSubscription.ShouldContain("topic: work-tree.events");
+        workTreeSubscription.ShouldContain("default: /work-tree/events");
+        workTreeSubscription.ShouldContain("deadLetterTopic: deadletter.work-tree.events");
+        workTreeSubscription.ShouldContain("  - works");
         gateway.Annotations.OfType<HealthCheckAnnotation>().Single().Key.ShouldBe("eventstore/ready");
         // Both names resolve to Platform's SDK readiness check, which keeps Degraded distinct; a plain HTTP probe would not.
         await using ServiceProvider services = builder.Services.BuildServiceProvider();
@@ -163,7 +174,8 @@ public sealed class WorksPreviewModelTests : IDisposable
         using var grants = JsonDocument.Parse(JsonSerializer.Deserialize<string>('"' + encodedGrants + '"').ShouldNotBeNull());
         JsonElement bound = grants.RootElement.EnumerateArray().Single(grant => !grant.GetProperty("allowUnbound").GetBoolean());
         bound.GetProperty("bindings").GetProperty("eventstore:bound-tenant")[0].GetString().ShouldBe("selected-preview-tenant");
-        bound.GetProperty("bindings").GetProperty("eventstore:bound-domain")[0].GetString().ShouldBe("work");
+        bound.GetProperty("bindings").GetProperty("eventstore:bound-domain").EnumerateArray().Select(value => value.GetString())
+            .ShouldBe(["work", "work-tree"]);
         JsonElement unbound = grants.RootElement.EnumerateArray().Single(grant => grant.GetProperty("allowUnbound").GetBoolean());
         unbound.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString()).ShouldBe(["eventstore:trusted-effect"]);
         unbound.GetProperty("bindings").EnumerateObject().ShouldBeEmpty();
@@ -397,6 +409,54 @@ public sealed class WorksPreviewModelTests : IDisposable
                 project.GetProjectMetadata().ProjectPath.ShouldStartWith(root + Path.DirectorySeparatorChar);
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    /// <summary>EventStore composes all ten closed trusted-effect rules and Works projects per-tenant Work-Tree policy.</summary>
+    [Fact]
+    public async Task WorksPreviewComposesWorkTreeRoutingTrustedRulesAndTenantPolicy()
+    {
+        IDistributedApplicationBuilder builder = Builder("Development", replicas: 2);
+        builder.Configuration["Platform:Works:WorkTree:DefaultMaxDepth"] = "24";
+        builder.Configuration["Platform:Works:WorkTree:Tenants:tenant-a:TopologyQuota"] = "50";
+        builder.Configuration["Platform:Works:WorkTree:Tenants:tenant-a:MaxDepth"] = "16";
+        builder.Configuration["Platform:Works:WorkTree:Tenants:tenant-b:TopologyQuota"] = "10";
+
+        WorksPreviewModel.Compose(builder);
+
+        ProjectResource gateway = builder.Resources.OfType<ProjectResource>().Single(resource => resource.Name == "eventstore");
+        Dictionary<string, object> gatewayEnvironment = new(StringComparer.Ordinal);
+        await CaptureModelEnvironmentAsync(builder, gateway, gatewayEnvironment);
+
+        foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
+            gatewayEnvironment[key].ShouldBe(value, key);
+
+        gatewayEnvironment.Keys.Where(key => key.StartsWith(WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix, StringComparison.Ordinal))
+            .Count().ShouldBe(WorksTrustedEffectPolicy.Rules.Count * 4);
+
+        foreach (string worksName in new[] { "works", "works-ha" })
+        {
+            ProjectResource host = builder.Resources.OfType<ProjectResource>().Single(resource => resource.Name == worksName);
+            Dictionary<string, object> hostEnvironment = new(StringComparer.Ordinal);
+            await CaptureModelEnvironmentAsync(builder, host, hostEnvironment);
+            hostEnvironment["Works__WorkTree__DefaultMaxDepth"].ShouldBe("24", worksName);
+            hostEnvironment["Works__WorkTree__Tenants__tenant-a__TopologyQuota"].ShouldBe("50", worksName);
+            hostEnvironment["Works__WorkTree__Tenants__tenant-a__MaxDepth"].ShouldBe("16", worksName);
+            hostEnvironment["Works__WorkTree__Tenants__tenant-b__TopologyQuota"].ShouldBe("10", worksName);
+            hostEnvironment.ShouldNotContainKey("Works__WorkTree__Tenants__tenant-b__MaxDepth");
+        }
+    }
+
+    /// <summary>Invalid Work-Tree policy settings refuse composition before any resources are created.</summary>
+    [Theory]
+    [InlineData("Platform:Works:WorkTree:DefaultMaxDepth", "0")]
+    [InlineData("Platform:Works:WorkTree:Tenants:tenant-a:TopologyQuota", "0")]
+    [InlineData("Platform:Works:WorkTree:Tenants:bad__tenant:TopologyQuota", "10")]
+    public void InvalidWorkTreePolicyRefusesBeforeComposingResources(string key, string value)
+    {
+        IDistributedApplicationBuilder builder = Builder("Development");
+        builder.Configuration[key] = value;
+        Should.Throw<InvalidDataException>(() => WorksPreviewModel.Compose(builder));
+        builder.Resources.ShouldBeEmpty();
     }
 
     /// <summary>A missing explicit producer cannot silently fall back to the sibling checkout.</summary>

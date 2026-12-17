@@ -1333,6 +1333,7 @@ public sealed class PlatformAmbientDaprPreflightTests
                 "configstore.yaml",
                 "sentry.yaml",
                 "works/subscription.work.events.yaml",
+                "works/subscription.work-tree.events.yaml",
             })
             {
                 string target = Path.Combine(AppHostDirectory, "DaprComponents", relative);

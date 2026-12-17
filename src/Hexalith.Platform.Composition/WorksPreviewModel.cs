@@ -73,6 +73,8 @@ public static class WorksPreviewModel
                 "Works Dapr hosting is a development-only preview. A Maintainer time-bounded exception and qualified production providers are unavailable.");
         }
 
+        WorksWorkTreePolicy workTreePolicy = WorksWorkTreePolicy.FromConfiguration(builder.Configuration);
+
         string components = Path.Combine(builder.AppHostDirectory, "DaprComponents");
         string Component(string relativePath)
         {
@@ -92,6 +94,7 @@ public static class WorksPreviewModel
         string configStorePath;
         string sentryPath = Component("sentry.yaml");
         _ = Component(Path.Combine("works", "subscription.work.events.yaml"));
+        _ = Component(Path.Combine("works", "subscription.work-tree.events.yaml"));
 
         string? configuredPlacement = builder.Configuration[AspireDaprLocalServiceEndpoints.PlacementHostAddressKey];
         string? configuredScheduler = builder.Configuration[AspireDaprLocalServiceEndpoints.SchedulerHostAddressKey];
@@ -183,7 +186,13 @@ public static class WorksPreviewModel
             .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work_v1__TenantId", "*")
             .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work_v1__Domain", "work")
             .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work_v1__Version", "v1")
+            .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work-tree_v1__AppId", "works")
+            .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work-tree_v1__MethodName", "process")
+            .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work-tree_v1__TenantId", "*")
+            .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work-tree_v1__Domain", "work-tree")
+            .WithEnvironment("EventStore__DomainServices__Registrations__wildcard_work-tree_v1__Version", "v1")
             .WithEnvironment("EventStore__Publisher__TopicOverrides__work", "work.events")
+            .WithEnvironment("EventStore__Publisher__TopicOverrides__work-tree", "work-tree.events")
             .WithEnvironment("EventStore__Publisher__DeadLetterTopicPrefix", "commanddeadletter")
             // Projection freshness keeps the SDK's direct ETag/SignalR transport. The broker owns
             // only the declared Works event/DLQ topics; do not advertise an unused wildcard subscription.
@@ -197,6 +206,9 @@ public static class WorksPreviewModel
         // carry the twelve-source parity load while keeping both SDK limiters finite. Production admission
         // is refused above and must size its own limits.
         foreach ((string key, string value) in DevelopmentRateLimits)
+            _ = eventStore.WithEnvironment(key, value);
+
+        foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
             _ = eventStore.WithEnvironment(key, value);
 
         var admin = builder.AddProject("eventstore-admin", adminProject)
@@ -215,27 +227,35 @@ public static class WorksPreviewModel
             daprSchedulerHostAddress: schedulerAddress,
             pubSubComponentPath: pubSubPath);
 
-        IResourceBuilder<ProjectResource> AddWorks(string resourceName) => builder.AddProject(resourceName, worksProject)
-            .WithHttpEndpoint()
-            .WithEnvironment("Dapr__DeclarativeSubscriptions", "true")
-            .WithEnvironment("Works__Projection__UseSdkDelivery", "true")
-            .WithEnvironment("Works__Recovery__UseSdkRuntime", "true")
-            .WithEnvironment("EventStore__SubscriberDelivery__DevelopmentOperationsAppId", "eventstore-operations")
-            .WithEnvironment("EventStore__Authentication__Authority", string.Empty)
-            .WithEnvironment("Works__Query__GatewayWorkloadId", "eventstore")
-            .WithEnvironment("Authentication__Workload__Audience", "works")
-            .WithEnvironment("Authentication__Workload__AllowedCallers__0", "eventstore")
-            .WithEnvironment("Authentication__Workload__AllowedCallers__1", "eventstore-admin")
-            .WithEnvironment("WORKS_PLATFORM_RUNTIME", "1")
-            .WithEnvironment("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", typeof(WorksRecoveryHostingStartup).Assembly.GetName().Name!)
-            .AddEventStoreDomainModule(
-                eventStoreResources,
-                "works",
-                worksAcl,
-                daprPlacementHostAddress: placementAddress,
-                daprSchedulerHostAddress: schedulerAddress)
-            .WithEnvironment("EventStore__CommandGateway__BaseAddress", eventStore.GetEndpoint("http"))
-            .WaitFor(eventStoreResources.StateStore);
+        IResourceBuilder<ProjectResource> AddWorks(string resourceName)
+        {
+            IResourceBuilder<ProjectResource> worksHost = builder.AddProject(resourceName, worksProject)
+                .WithHttpEndpoint()
+                .WithEnvironment("Dapr__DeclarativeSubscriptions", "true")
+                .WithEnvironment("Works__Projection__UseSdkDelivery", "true")
+                .WithEnvironment("Works__Recovery__UseSdkRuntime", "true")
+                .WithEnvironment("EventStore__SubscriberDelivery__DevelopmentOperationsAppId", "eventstore-operations")
+                .WithEnvironment("EventStore__Authentication__Authority", string.Empty)
+                .WithEnvironment("Works__Query__GatewayWorkloadId", "eventstore")
+                .WithEnvironment("Authentication__Workload__Audience", "works")
+                .WithEnvironment("Authentication__Workload__AllowedCallers__0", "eventstore")
+                .WithEnvironment("Authentication__Workload__AllowedCallers__1", "eventstore-admin")
+                .WithEnvironment("WORKS_PLATFORM_RUNTIME", "1")
+                .WithEnvironment("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", typeof(WorksRecoveryHostingStartup).Assembly.GetName().Name!)
+                .AddEventStoreDomainModule(
+                    eventStoreResources,
+                    "works",
+                    worksAcl,
+                    daprPlacementHostAddress: placementAddress,
+                    daprSchedulerHostAddress: schedulerAddress)
+                .WithEnvironment("EventStore__CommandGateway__BaseAddress", eventStore.GetEndpoint("http"))
+                .WaitFor(eventStoreResources.StateStore);
+
+            foreach ((string key, string value) in workTreePolicy.ToWorksEnvironmentVariables())
+                _ = worksHost.WithEnvironment(key, value);
+
+            return worksHost;
+        }
 
         var works = AddWorks("works");
         IResourceBuilder<ProjectResource>[] worksHosts = developmentProfile.Replicas == 2 ? [works, AddWorks("works-ha")] : [works];
