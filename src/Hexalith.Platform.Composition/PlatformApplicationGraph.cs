@@ -13,7 +13,10 @@ public sealed record PlatformApplicationGraph(IReadOnlyList<PlatformWorkload> Wo
 
     /// <summary>Resolves the hosted Phase B state topology from explicitly selected owner declarations.</summary>
     public static PlatformApplicationGraph ResolvePhaseB(IReadOnlyList<PlatformModuleDeclaration> declarations)
-        => Resolve(declarations, phaseB: true);
+    {
+        ArgumentNullException.ThrowIfNull(declarations);
+        return Resolve(declarations, phaseB: true);
+    }
 
     internal static PlatformApplicationGraph Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformDaprBindings? dapr = null, bool phaseB = false)
     {
