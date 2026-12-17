@@ -1,0 +1,799 @@
+{
+  "schema": "hexalith.story-430.attempt-manifest-preflight.v1",
+  "templateSchema": "hexalith.story-419.attempt-manifest-template.v1",
+  "story": "4.30",
+  "freezeStatus": "WITHHELD_INCOMPLETE_EVIDENCE",
+  "frozenManifestSha256": null,
+  "runId": null,
+  "attemptId": null,
+  "runReady": false,
+  "ratifiedMaximumMs": null,
+  "story414": {
+    "status": "in-progress",
+    "provisioning": "HOLD",
+    "liveQualification": "HOLD",
+    "credentialIssuance": "HOLD",
+    "stage1": "HOLD",
+    "outstandingAccessChecks": 17,
+    "scalewayFrPar": "HOLD",
+    "replacementApproved": false,
+    "downstreamGatesOpen": false
+  },
+  "story429Candidate": {
+    "acceptedCandidateRevision": "40e35a7a196b9178d38d519f34d9391cd03f052d",
+    "landedCommit": "622e08f957717e986a6c0f5659419ab8ef4e84bb",
+    "baselineRevision": "8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0",
+    "sourceSha256": "sha256:13485650ba370d18b239d2047957c9e8cf9b3a1e474d61bf0317b08267239743",
+    "buildSha256": "sha256:5c3937b8857b753773e68deac3d769d554e29972dc3e270e118c360d8ec739b3",
+    "artifact": {
+      "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+      "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+      "size": 63927
+    },
+    "keycloakImage": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+    "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+    "realmContractDeclarationSha256": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea"
+  },
+  "pinnedInputs": {
+    "infrastructure/identity-event-exporter/evidence/build-receipt.json": "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946",
+    "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+    "infrastructure/identity-event-exporter/evidence/isolated-offline.json": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+    "infrastructure/identity-event-exporter/evidence/staging-intended.json": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+    "infrastructure/identity-event-exporter/evidence/observations.json": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+    "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json": "sha256:e8df0abe16512ec393b6f71188c9d2629e278565cd6157b262f61f6413a668e3",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/synthetic-evidence.json": "sha256:69c53db60947de7a82612ee4a2ab20d883bfaf865bbd6f922b4bcf08f1ec37a1",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py": "sha256:809a7e20da5853100b481b81d19f15c2e83bf6f078af86f489baf5c2794f0332",
+    "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json": "sha256:9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b"
+  },
+  "monitorAppointment": {
+    "requestPath": "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json",
+    "status": "PENDING_ADMINISTRATOR_APPOINTMENT",
+    "appointedOwner": null,
+    "scopedPrincipal": null,
+    "roleSeparationRequired": [
+      "exporter",
+      "checkpointPublisher",
+      "sourceOperator",
+      "cleanupOwner"
+    ]
+  },
+  "principals": {
+    "operator": {
+      "owner": null,
+      "principal": null
+    },
+    "exporter": {
+      "owner": null,
+      "principal": null
+    },
+    "checkpointPublisher": {
+      "owner": null,
+      "principal": null
+    },
+    "independentMonitor": {
+      "owner": null,
+      "principal": null
+    },
+    "cleanupOwner": {
+      "owner": null,
+      "principal": null
+    }
+  },
+  "providerIdentities": {
+    "source": null,
+    "exporter": null,
+    "sink": null,
+    "observer": null
+  },
+  "evidenceDestinationAndPlacement": {
+    "reconciliationStatus": "UNRESOLVED_PLACEMENT_PENDING",
+    "primaryLossClaimScope": "healthy-path-only-until-isolated-read-decrypt-proof",
+    "disposablePrimaryDomain": {
+      "clusterId": null,
+      "hosts": [],
+      "storageDomains": [],
+      "networkZones": [],
+      "dnsZones": [],
+      "tlsTrustRoots": [],
+      "identityDomains": [],
+      "kmsKeyArnsOrRefs": [],
+      "adminDomains": []
+    },
+    "evidenceDestination": {
+      "proposedFuturePath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-19/<run>/<attempt>/",
+      "custodianRole": "Evidence custodian",
+      "destinationId": null,
+      "clusterId": null,
+      "hosts": [],
+      "storageDomains": [],
+      "networkZones": [],
+      "dnsZones": [],
+      "tlsTrustRoots": [],
+      "identityDomains": [],
+      "kmsKeyArnsOrRefs": [],
+      "adminDomains": []
+    },
+    "sinkAndCheckpointPlacement": {
+      "sinkStoreId": null,
+      "checkpointStoreId": null,
+      "clusterId": null,
+      "hosts": [],
+      "storageDomains": [],
+      "networkZones": [],
+      "dnsZones": [],
+      "tlsTrustRoots": [],
+      "identityDomains": [],
+      "kmsKeyArnsOrRefs": [],
+      "adminDomains": []
+    },
+    "independentObserverPlacement": {
+      "observerRuntimeId": null,
+      "clusterId": null,
+      "hosts": [],
+      "storageDomains": [],
+      "networkZones": [],
+      "dnsZones": [],
+      "tlsTrustRoots": [],
+      "identityDomains": [],
+      "kmsKeyArnsOrRefs": [],
+      "adminDomains": []
+    },
+    "notes": "Evidence destination placement reconciliation is withheld until the Independent recovery observer and Storage/key custodian provide the transitive dependency map proving zero shared dependency on the disposable primary across cluster, hosts, storage, network, DNS, TLS trust roots, identity, KMS keys, and administrative domains."
+  },
+  "excludedStagingRegimes": [
+    "shared-server and shared PostgreSQL contention, topology, failover and resource capacity",
+    "live issuer, tenant lifecycle, admission paths and removal paths beyond direct fixture membership",
+    "unmapped secondary, error, async, federated and external identity producers",
+    "owner-selected retention, workload, backlog, clock uncertainty, faults and capture-lag envelope",
+    "S3 production adapter, account and region, access, KMS custody and primary-loss independence",
+    "source hook deployment, managed failover and all staging or live qualification"
+  ],
+  "downstreamGates": {
+    "story49Ratification": "HELD_PENDING_ISOLATED_EVIDENCE_AND_DECISION",
+    "story419FinalStagingQualification": "HELD_BY_STORY_3_4_STORY_4_9_AND_EVENTSTORE_ADMISSION",
+    "story34RealmGeneration": "OUT_OF_SCOPE_FOR_STORY_4_30",
+    "eventStoreAdmissionPredicate": "REQUIRED_FOR_FINAL_STAGING_QUALIFICATION_WITH_TENANT_LIFECYCLE_CLAUSE"
+  },
+  "bindings": [
+    {
+      "refusal": "attempt-unbound",
+      "ownerRole": "Platform maintainer",
+      "requires": [
+        "run and attempt identities",
+        "operator, independent observer and cleanup principals",
+        "reviewed command and tool digests",
+        "evidence destination"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Platform maintainer",
+        "Administrator",
+        "Evidence custodian"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/build-receipt.json",
+          "sha256": "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946",
+          "proves": "Deterministic Story 4.29 build provenance pinning sourceSha256, buildSha256, inputs, and executable digest."
+        },
+        {
+          "path": "_bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json",
+          "sha256": "sha256:e8df0abe16512ec393b6f71188c9d2629e278565cd6157b262f61f6413a668e3",
+          "proves": "Authoritative 13-row checklist and Story 4.14 hold baseline."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json",
+          "sha256": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
+          "proves": "Pending Administrator monitor appointment request and read-only permissions matrix."
+        }
+      ],
+      "offlineLimits": [
+        "No live runId or attemptId is assigned in the offline draft.",
+        "No accountable operator, observer, or cleanup principals are bound.",
+        "No independent sanitized evidence destination is provisioned or reconciled against primary placement."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Unique run and attempt IDs plus reviewed value-free execution commands and tool digests",
+          "responsibleRole": "Platform maintainer"
+        },
+        {
+          "item": "Named operator, appointed read-only observer, and cleanup principals",
+          "responsibleRole": "Platform maintainer and Administrator"
+        },
+        {
+          "item": "Independent destination for sanitized evidence reconciled against the placement map",
+          "responsibleRole": "Evidence custodian and Independent recovery observer"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Pre-write collision check confirming empty run-owned resource inventory.",
+        "Value-free command execution transcript matching reviewed command and tool digests.",
+        "Independent receipt of sanitized attempt evidence in the approved external destination."
+      ]
+    },
+    {
+      "refusal": "isolated-source-unbound",
+      "ownerRole": "Keycloak source owner",
+      "requires": [
+        "instance, issuer and realm",
+        "server image and store/provider versions",
+        "contract and effective configuration digests",
+        "retention, topology and source inventory"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Keycloak/PostgreSQL operator (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/isolated-offline.json",
+          "sha256": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+          "proves": "Pins Keycloak 26.6.4 and PostgreSQL 15.15 historical image digests and realm-contract.v1.json event storage booleans."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
+          "sha256": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+          "proves": "Records intended Keycloak 26.6.4 / PostgreSQL 15.15 runtime contract and explicitly marks loadedProviderDigest, instance, retention, and verifiedServerSettings null."
+        }
+      ],
+      "offlineLimits": [
+        "Story 4.29 exercises a local SQLite producer/effect model rather than a live isolated Keycloak 26.6.4 and PostgreSQL 15.15 deployment.",
+        "Historical image digests originate from baseline 8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0 inventory and do not prove a loaded isolated instance or custom provider JAR.",
+        "No PostgreSQL contention, connection pooling, or failover parameters are verified offline."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Disposable isolated Keycloak instance, issuer, and fresh realm hx419-<run>-<attempt> generated configuration digest",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Digest-bound Keycloak provider/hook artifacts and verified PostgreSQL 15.15 effective server settings",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Event retention window, replica topology, source inventory, and contention/failover assumptions",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Verified image, provider artifact, and effective realm configuration readback across every isolated replica.",
+        "Live PostgreSQL retention and isolation settings check before timed writes.",
+        "Independently closed baseline inventory of the disposable realm before traffic generation."
+      ]
+    },
+    {
+      "refusal": "exporter-or-staging-equivalence-unproven",
+      "ownerRole": "Story 4.19 exporter owner",
+      "requires": [
+        "exact exporter revision and artifact digest",
+        "versioned staging baseline",
+        "equivalence matrix and excluded regimes",
+        "filters, pagination, queue, batch, retry and replay settings"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Platform exporter owner",
+        "Staging workload owner"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+          "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+          "proves": "Deterministic Story 4.29 offline candidate archive embedding baseline, sourceSha256, and buildSha256."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/build-receipt.json",
+          "sha256": "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946",
+          "proves": "Reproducible source file manifest, build recipe digest, and matching isolated-offline and staging-intended profile digests."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
+          "sha256": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+          "proves": "Binds shared protocol settings (pageSize=2, batchSize=1, sdkWriteRetries=0, exact-readback-or-stop) and enumerates all six excluded staging regimes."
+        }
+      ],
+      "offlineLimits": [
+        "Offline .pyz lacks live Keycloak/PostgreSQL and Amazon S3 runtime adapters.",
+        "stagingReleaseDigest is null because no versioned staging release baseline is bound.",
+        "Small 256-record cumulative offline envelope does not establish staging throughput equivalence."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Integrated exporter candidate revision and executable digest incorporating owner-supplied source and S3 adapters",
+          "responsibleRole": "Platform exporter owner"
+        },
+        {
+          "item": "Versioned, value-free staging baseline declaration and stagingReleaseDigest",
+          "responsibleRole": "Platform exporter owner and Staging workload owner"
+        },
+        {
+          "item": "Owner-reviewed equivalence matrix justifying each parity gap or narrowing the claimed measurement regime",
+          "responsibleRole": "Platform exporter owner and Staging workload owner"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Verification that the isolated run executes the exact pinned integrated exporter digest and reviewed settings.",
+        "Observed queue, batch, pagination, retry, and replay telemetry carried forward to final Story 4.19 staging qualification."
+      ]
+    },
+    {
+      "refusal": "effect-coverage-unproven",
+      "ownerRole": "Identity policy and effect-evidence owner",
+      "requires": [
+        "enabled non-admission removal paths",
+        "outcome-to-event map including errors and secondary events",
+        "independent effect, rollback and absence evidence",
+        "unambiguous correlation and canonical fields"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Identity policy and effect-evidence owner (Administrator)",
+        "Keycloak/PostgreSQL operator (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Synthetic two-stream projection for remove, restore, login, and logout with witnessed removal and independent effect outcomes."
+        },
+        {
+          "path": "_bmad-output/specs/spec-identity-event-capture-lag-measurement/synthetic-evidence.json",
+          "sha256": "sha256:69c53db60947de7a82612ee4a2ab20d883bfaf865bbd6f922b4bcf08f1ec37a1",
+          "proves": "30 synthetic verdict fixtures covering missing events, unresolved effects, rollbacks, and content mismatches."
+        }
+      ],
+      "offlineLimits": [
+        "Only four synthetic fixture actions (direct group removal/restore and fresh OIDC browser login/logout) are modeled offline.",
+        "Enabled staging non-admission removal paths beyond direct fixture group membership are uninventoried.",
+        "Real Keycloak secondary, error, asynchronous, and federated event multiplicities are not proved against live provider code."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Signed owner inventory of all enabled non-admission removal paths",
+          "responsibleRole": "Identity policy and effect-evidence owner (Administrator)"
+        },
+        {
+          "item": "Signed canonical outcome-to-event mapping including no-effect, rollback, error, and secondary event multiplicities",
+          "responsibleRole": "Identity policy and effect-evidence owner (Administrator) and Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Proof of unambiguous correlation key and independent authoritative effect/rollback/absence witness path",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Independent authoritative commit, reversal, rollback, and absence evidence for every exercised operation in the isolated attempt.",
+        "Field-by-field private scratch comparison of source and sink canonical projections across all covered paths."
+      ]
+    },
+    {
+      "refusal": "common-cut-unproven",
+      "ownerRole": "Keycloak source owner",
+      "requires": [
+        "provider-specific closed baseline and stream identity",
+        "stable keys and tie-safe paging",
+        "closed horizon and late-arrival or truncation rules",
+        "common-cut mapping and empty-cut proof"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Keycloak/PostgreSQL operator (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+          "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+          "proves": "Offline realm-generation-barrier-v1 model with (timestamp, nativeId) tie-safe keyset paging, quiet cuts, delayed-event blocking, and reset/retention refusal."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Deterministic synthetic common-cut sealing across admin and user streams in local SQLite."
+        }
+      ],
+      "offlineLimits": [
+        "SQLite BEGIN IMMEDIATE single-file locking substitutes for PostgreSQL row-level fencing and repeatable-read snapshots.",
+        "Keycloak 26.6.4 query APIs inspected offline expose time ordering and offset pagination, not a verified closed-horizon primitive.",
+        "Pre-effect hooks for UserResource, AuthenticationProcessor, LogoutEndpoint, AdminEventBuilder, EventBuilder, and JpaEventStoreProvider are design handoffs only."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Digest-bound Keycloak/PostgreSQL integration implementing pre-effect generation enrollment, retained JPA keyset reader by native ID, and separate effect read path",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Offline PostgreSQL integration proof for request continuations, tied pages, pending/late writers, async/error transactions, concurrent commits, quiet/empty cuts, reset, and retention loss",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Explicit list of any unproved producer paths with corresponding regime exclusions",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Verified closed baseline epoch and stream identities on the isolated Keycloak/PostgreSQL instance.",
+        "Demonstrated closed empty interval and rolling tied-timestamp cuts under isolated load using the exact production-intended reader."
+      ]
+    },
+    {
+      "refusal": "checkpoint-lineage-unproven",
+      "ownerRole": "Story 4.19 exporter owner",
+      "requires": [
+        "immutable generations and authoritative head",
+        "atomic publication or fencing and predecessor rules",
+        "recovery across lost acknowledgements and stale writers",
+        "exact record-version membership evidence"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Platform exporter owner",
+        "Checkpoint publisher owner"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+          "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+          "proves": "Offline immutable generation chain, predecessor/cut/version membership binding, fenced epoch/ETag CAS takeover, lost-ack reconciliation, and stale-writer refusal."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Synthetic recovery across lost event ack, lost head ack, and fenced writer takeover while preserving original pending ages."
+        }
+      ],
+      "offlineLimits": [
+        "Checkpoint publication and ETag compare-and-swap are modeled on local SQLite tables rather than Amazon S3 conditional writes.",
+        "Empty-local-state restart and concurrent takeover tests have not yet been executed against an S3 adapter."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Digest-bound checkpoint publisher binding immutable generations, authoritative head, and fenced ETag CAS to the S3 adapter",
+          "responsibleRole": "Platform exporter owner and Checkpoint publisher owner"
+        },
+        {
+          "item": "Offline adapter integration tests for event/head acknowledgement loss, restart with empty local state, stale writers, wrong versions, and fenced takeover",
+          "responsibleRole": "Platform exporter owner and Checkpoint publisher owner"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Service-issued generation and head version lineage verified during isolated retry, lost-ack, and restart fault trials.",
+        "Independent observer reconstruction of the authoritative head ancestry from exact version history."
+      ]
+    },
+    {
+      "refusal": "durable-inventory-unproven",
+      "ownerRole": "Sink and checkpoint service owners",
+      "requires": [
+        "exact services, versions, domains and resource scope",
+        "durable commit condition and service-issued exact-version receipts",
+        "independent version inventory, readback and content binding"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Sink and checkpoint service owners",
+        "Storage/key custodian (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
+          "sha256": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+          "proves": "Declares target Amazon S3 general-purpose bucket protocol (STANDARD, versioning Enabled, If-None-Match: *, If-Match ETag CAS, SSE-KMS pending)."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Synthetic version inventory, exact-version readback, and content digest checks on local SQLite."
+        }
+      ],
+      "offlineLimits": [
+        "No S3 provider adapter or AWS account/region/bucket/endpoint/KMS key binding exists in Story 4.29.",
+        "SQLite versions table cannot prove S3 durable-commit receipts, SSE-KMS encryption, or real ListObjectVersions continuation and delete-marker behavior."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Digest-bound S3 provider adapter supporting checksum-bound conditional creates, exact-version readback, paginated version/delete-marker inventory, and ETag CAS",
+          "responsibleRole": "Sink and checkpoint service owners"
+        },
+        {
+          "item": "Pinned S3 account, region, endpoint, bucket, prefix hx419/<run>/<attempt>/, SSE-KMS key policy, retention, and documented durable-commit receipt contract",
+          "responsibleRole": "Storage/key custodian (Administrator) and Sink and checkpoint service owners"
+        },
+        {
+          "item": "Offline adapter tests covering conditional conflicts, uncertain writes, and delete-marker interactions",
+          "responsibleRole": "Sink and checkpoint service owners"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Actual service-issued PutObject version IDs and SHA-256 checksums bound to exact bytes.",
+        "Independent ListObjectVersions and GetObject(versionId) readback verifying content, encryption, and absence of unexplained versions or delete markers."
+      ]
+    },
+    {
+      "refusal": "failure-domain-independence-unproven",
+      "ownerRole": "Independent recovery observer",
+      "requires": [
+        "transitive placement, identity, network, DNS and key map",
+        "independent custody and exact-version read/decrypt route",
+        "separately scoped survival evidence for claims about primary loss"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Independent recovery observer",
+        "Storage/key custodian (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/isolated-offline.json",
+          "sha256": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+          "proves": "Explicitly discloses that offline storage uses separate local SQLite databases in one disposable workspace."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
+          "sha256": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+          "proves": "Records independent S3/monitor placement and primary-loss independence as pending excluded regimes."
+        }
+      ],
+      "offlineLimits": [
+        "Local SQLite files in a single workspace share host, storage, power, network, and OS failure domains.",
+        "No transitive placement map exists yet to reconcile sink, checkpoint store, observer, or evidence destination against the disposable primary."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Transitive placement and dependency map covering cluster, hosts, storage, network, DNS, TLS, identity, administration, and KMS keys for primary, sink, checkpoint, monitor, and evidence destination",
+          "responsibleRole": "Independent recovery observer and Storage/key custodian (Administrator)"
+        },
+        {
+          "item": "Reconciliation proving the evidence destination and independent observer/sink have no dependency on the disposable primary",
+          "responsibleRole": "Independent recovery observer and Evidence custodian"
+        },
+        {
+          "item": "Bound independent read/decrypt route and isolated primary-loss exercise procedure",
+          "responsibleRole": "Independent recovery observer and Storage/key custodian (Administrator)"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Separately authorized isolated read/decrypt exercise after isolating the observer from the disposable primary's source, identity, DNS, network, trust, and key paths.",
+        "Without that proof, isolated attempt findings remain restricted to healthy-path claims only."
+      ]
+    },
+    {
+      "refusal": "access-scope-unproven",
+      "ownerRole": "Access owner",
+      "requires": [
+        "exact actor, credential references, permitted actions and expiry",
+        "fixture and namespace enforcement",
+        "independent observer and cleanup access",
+        "negative scope checks"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Access owner",
+        "Keycloak/PostgreSQL operator (Administrator)",
+        "Storage/key custodian (Administrator)"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json",
+          "sha256": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
+          "proves": "Defines the read-only monitor permissions matrix and explicit prohibitions against export, checkpoint publication, mutation, and deletion."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+          "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+          "proves": "Offline local scope enforcement rejecting out-of-prefix reads and immutable-writer head mutations."
+        }
+      ],
+      "offlineLimits": [
+        "Local Python API separation cannot verify live Keycloak realm/client scopes, IAM policies, S3 bucket policies, or KMS key grants.",
+        "No real credential references, expiry windows, or provider negative scope checks exist offline."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Exact named principals, value-free credential references, permitted actions, resource scopes, and expiry windows separating management writer, exporter, sole head publisher, read-only monitor, and cleanup owner",
+          "responsibleRole": "Access owner, Keycloak/PostgreSQL operator (Administrator), and Storage/key custodian (Administrator)"
+        },
+        {
+          "item": "Reviewed Keycloak, IAM, bucket, and KMS policy digests enforcing fixture/namespace boundaries and excluding master, cross-realm, staging, production, and Story 4.14 resources",
+          "responsibleRole": "Access owner and Storage/key custodian (Administrator)"
+        },
+        {
+          "item": "Negative scope check plan covering cross-realm reads/writes, cross-prefix access, exporter deletion, and observer mutation",
+          "responsibleRole": "Access owner"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Effective permission readback against the isolated realm, fixture resources, sink prefix, and KMS key before timed writes.",
+        "Executed negative scope checks proving enforced denials for cross-realm, cross-prefix, exporter-delete, and observer-mutation attempts."
+      ]
+    },
+    {
+      "refusal": "workload-or-fault-envelope-unbound",
+      "ownerRole": "Staging workload and fault owners",
+      "requires": [
+        "owner-backed staging workload and background activity",
+        "achieved-load bands, repetitions and required coverage",
+        "fault boundaries and budgets",
+        "runtime, catch-up, stop and teardown budgets",
+        "timeout, rerun and coverage rules"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Staging workload and fault owners"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Synthetic 7-tick scenario exercising normal events, lost event/head acks, writer takeover, and blackout recovery."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/isolated-offline.json",
+          "sha256": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+          "proves": "Records synthetic offline budgets (recordBudget=256, pageSize=2, syntheticCadenceMs=10) while keeping stagingCadenceMs null."
+        }
+      ],
+      "offlineLimits": [
+        "Synthetic 7-tick scenario has no staging workload basis, achieved-load bands, background contention, or cost/resource ceilings.",
+        "No UTC start, hard stop, case/catch-up/teardown budgets, or rerun/timeout rules are set."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Owner-backed staging workload and background contention evidence, achieved-load bands, payload sizes, concurrency, burst/backlog targets, repetitions, and mandatory path coverage",
+          "responsibleRole": "Staging workload and fault owners"
+        },
+        {
+          "item": "Per-case attributable fault injection points, variants, and limits for normal, backlog, retry, restart, and unavailable cases",
+          "responsibleRole": "Staging workload and fault owners"
+        },
+        {
+          "item": "Finite UTC start/hard-stop, setup/case/catch-up/teardown deadlines, and pre-registered timeout, rerun, and coverage rules",
+          "responsibleRole": "Staging workload and fault owners"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Measured achieved-load rates, backlog formation and drain history, and oldest-pending age under rolling cuts.",
+        "Attributable fault onset/release receipts and complete timelines retaining any timed-out, unexercised, or inconclusive cases."
+      ]
+    },
+    {
+      "refusal": "monitor-or-clock-unproven",
+      "ownerRole": "Independent monitor owner",
+      "requires": [
+        "pinned monitor tool and verdict boundary",
+        "rolling cut and reconciliation cadence",
+        "effect start and separate pre-submit method",
+        "trusted clocks, uncertainty, discontinuity and unavailable verdict evidence"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Independent monitor owner (Pending Administrator appointment)",
+        "Administrator"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+          "sha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+          "proves": "Offline observer replay enforcing E = D = C, original pending age preservation, gap retention, and unavailable verdicts."
+        },
+        {
+          "path": "_bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py",
+          "sha256": "sha256:809a7e20da5853100b481b81d19f15c2e83bf6f078af86f489baf5c2794f0332",
+          "proves": "Offline conservative interval calculation ceil((f + uf) - (s - us)), clock discontinuity refusal, and 30 synthetic verdict checks."
+        },
+        {
+          "path": "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json",
+          "sha256": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
+          "proves": "Pending Administrator appointment record and read-only verdict boundary."
+        }
+      ],
+      "offlineLimits": [
+        "Independent monitor owner is not yet appointed by Administrator.",
+        "Offline candidate uses synthetic integer timestamps with zero clock synchronization, drift, or uncertainty measurement.",
+        "stagingCadenceMs is null and live rolling verdict timing is untested."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Administrator appointment naming an independent read-only monitor owner and scoped principal distinct from exporter and checkpoint publisher",
+          "responsibleRole": "Administrator"
+        },
+        {
+          "item": "Pinned monitor tool artifact, verdict boundary, rolling cut cadence, and authoritative effect vs separately labelled pre-submit timing method",
+          "responsibleRole": "Independent monitor owner"
+        },
+        {
+          "item": "Trusted UTC/monotonic clock source, synchronization, maximum uncertainty envelope, discontinuity handling, and unavailable-verdict test evidence",
+          "responsibleRole": "Independent monitor owner"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Endpoint UTC synchronization, offset/drift/uncertainty logs, and monotonic continuity evidence during the isolated attempt.",
+        "Live rolling-cut verdicts proving E = D = C, unavailable verdicts during planned observation gaps, and independent replay."
+      ]
+    },
+    {
+      "refusal": "disposal-or-evidence-unbound",
+      "ownerRole": "Cleanup owner and evidence custodian",
+      "requires": [
+        "allowed synthetic field projections and sanitized ledger contract",
+        "provider-side copy and version inventory",
+        "compatible retention and access expiry",
+        "per-copy deletion or expiry and independent closeout",
+        "sanitized evidence retention and replay"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "responsibleRoles": [
+        "Cleanup owner and evidence custodian",
+        "Platform maintainer"
+      ],
+      "availableOfflineEvidence": [
+        {
+          "path": "infrastructure/identity-event-exporter/evidence/observations.json",
+          "sha256": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+          "proves": "Sanitized synthetic observation ledger containing no secrets, tokens, private keys, or personal data."
+        }
+      ],
+      "offlineLimits": [
+        "No live provider-side copies, object versions, delete markers, logs, traces, or backups exist offline.",
+        "No cleanup owner, evidence custodian, retention schedule, or access-expiry sequence is bound."
+      ],
+      "missingOfflineOwnerEvidence": [
+        {
+          "item": "Named cleanup owner and evidence custodian plus frozen allowed synthetic field projection and sanitized ledger contract",
+          "responsibleRole": "Cleanup owner and evidence custodian"
+        },
+        {
+          "item": "Complete provider-side copy and version inventory (source, sink, versions, delete markers, logs, traces, backups) with compatible retention and access-expiry schedule",
+          "responsibleRole": "Cleanup owner and evidence custodian"
+        },
+        {
+          "item": "Independent procedure for verifying deletion or expiry, ordered access revocation, and sanitized evidence retention/replay",
+          "responsibleRole": "Cleanup owner and evidence custodian"
+        }
+      ],
+      "deferredIsolatedAttemptProof": [
+        "Child process exit records and private run-with-temp scratch cleanup.",
+        "Independent provider deletion/expiry receipts for every copy, version, and delete marker plus ordered access revocation receipts.",
+        "Retained sanitized evidence packet and replay verification in the external evidence destination."
+      ]
+    },
+    {
+      "refusal": "separate-authorization-absent",
+      "ownerRole": "Administrator",
+      "detached": true,
+      "requires": [
+        "separate authorization bound to the reviewed manifest digest",
+        "permitted principals, resources, actions, faults and validity window"
+      ],
+      "owner": null,
+      "binding": null,
+      "evidence": null,
+      "note": "Detached authorization row must remain unset (owner, binding, evidence all null) in both draft and frozen preflight manifests. Any future isolated execution requires a separate Administrator decision bound to the exact frozenManifestSha256."
+    }
+  ]
+}

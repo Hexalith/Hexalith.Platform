@@ -3,14 +3,14 @@ title: "Story 4.30 · Prepare the isolated identity-event measurement preflight 
 type: feature
 ticket: 30
 created: '2026-12-17'
-status: in-progress
+status: built
 baseline_revision: 'a94857b37ccad292e7431a18a104dd5ac0501fab'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - _bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json
@@ -60,12 +60,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json` -- Define the pending Administrator monitor appointment record and read-only permissions matrix -- Establishes R3 role separation and appointment request.
-- [ ] `infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json` -- Author the withheld 12-binding + detached row #13 preflight draft pinning Story 4.29 digests, template, Story 4.14 holds, available offline evidence, missing owner/provider evidence with roles, deferred isolated checks, excluded regimes, and placement-reconciliation status -- Satisfies R15 binding trace and R3 gap/withholding record.
-- [ ] `infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- Build stdlib-only offline verifier and canonical freezer/rehasher enforcing duplicate-key refusal, pinned-input digests, monitor independence, 12-binding completeness/withholding, placement-map independence, Story 4.14 holds, canonical freeze digest, and changed-input invalidation -- Enforces R3, R15, and C2 offline.
-- [ ] `infrastructure/identity-event-exporter/preflight/test_preflight.py` -- Add `unittest` suite covering all six I/O matrix rows on synthetic fixtures plus the checked-in repo draft -- Proves all five Story 4.30 verification checks deterministically.
-- [ ] `infrastructure/identity-event-exporter/preflight/README.md` -- Document packet structure, withheld status, freeze/rehash usage, and verification commands -- Provides reproducible maintainer entry point.
-- [ ] `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md` -- Write the Administrator review brief summarizing the Story 4.29 candidate, all 12 bindings (offline evidence vs missing owner evidence vs isolated-attempt proof), monitor appointment request, evidence-destination placement check, and held gates -- Delivers human-readable Administrator review artifact.
+- [x] `infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json` -- Define the pending Administrator monitor appointment record and read-only permissions matrix -- Establishes R3 role separation and appointment request.
+- [x] `infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json` -- Author the withheld 12-binding + detached row #13 preflight draft pinning Story 4.29 digests, template, Story 4.14 holds, available offline evidence, missing owner/provider evidence with roles, deferred isolated checks, excluded regimes, and placement-reconciliation status -- Satisfies R15 binding trace and R3 gap/withholding record.
+- [x] `infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- Build stdlib-only offline verifier and canonical freezer/rehasher enforcing duplicate-key refusal, pinned-input digests, monitor independence, 12-binding completeness/withholding, placement-map independence, Story 4.14 holds, canonical freeze digest, and changed-input invalidation -- Enforces R3, R15, and C2 offline.
+- [x] `infrastructure/identity-event-exporter/preflight/test_preflight.py` -- Add `unittest` suite covering all six I/O matrix rows on synthetic fixtures plus the checked-in repo draft -- Proves all five Story 4.30 verification checks deterministically.
+- [x] `infrastructure/identity-event-exporter/preflight/README.md` -- Document packet structure, withheld status, freeze/rehash usage, and verification commands -- Provides reproducible maintainer entry point.
+- [x] `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md` -- Write the Administrator review brief summarizing the Story 4.29 candidate, all 12 bindings (offline evidence vs missing owner evidence vs isolated-attempt proof), monitor appointment request, evidence-destination placement check, and held gates -- Delivers human-readable Administrator review artifact.
 
 **Acceptance Criteria:**
 - R3: WHEN `verify_preflight.py` checks the repo preflight packet, it shall report `WITHHELD_INCOMPLETE_EVIDENCE`, list all 12 unresolved bindings with responsible owners, confirm monitor appointment pending, and verify `runReady=false`, `ratifiedMaximumMs=null`, detached row #13 unset, and Story 4.14 holds intact.
@@ -75,9 +75,24 @@ context:
 
 ## Implementation Notes
 
+Assembled the withheld Story 4.30 offline preflight packet (`WITHHELD_INCOMPLETE_EVIDENCE`, `frozenManifestSha256: null`, `runReady: false`, `ratifiedMaximumMs: null`, detached row #13 unset) under [preflight](../../../../../infrastructure/identity-event-exporter/preflight/README.md) with the [Administrator review brief](../administrator-review-s430-measurement-preflight.md). All 10 pinned Story 4.29, spec-template, monitor-request, and Story 4.14 input digests verified; `unittest discover` passed 43 tests (27 Story 4.29 + 16 Story 4.30) with 0 skips; Story 4.29 build/demo/replay matched byte for byte; Story 4.19 synthetic replay matched 30 verdicts with 13 unresolved template bindings; and Story 4.14 `check_package.py` confirmed 17 planned denials, 0 live checks, and Stage 1 held.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick review (pass 1) classified 6 high, 2 medium, 0 low, 0 false, and 0 maybe-false findings.
+
+| Verdict | Route | Evidence and action |
+| --- | --- | --- |
+| High | Patch | `verify_preflight.py` never required `manifest["principals"]` to be populated for freeze and skipped separation checks when entries were `null` or missing. Require all five named principal entries (`operator`, `exporter`, `checkpointPublisher`, `independentMonitor`, `cleanupOwner`) before freeze and always enforce monitor owner/principal distinctness and registry match. |
+| High | Patch | `_validate_evidence_entries`, `verify_monitor_appointment`, and `evaluate_bindings_and_providers` allowed unpinned `evidence` references/paths, unpinned `appointmentEvidence`, and omitted `providerIdentities.*.artifactPath`, weakening R15 trace and R3 tamper detection. Require every owner evidence path/reference, monitor `appointmentEvidence`, and all four `providerIdentities.*.artifactPath` values to be pinned in `pinnedInputs` with matching digests. |
+| High | Patch | `verify_manifest` ignored `frozenManifestSha256` on `FROZEN_FOR_REVIEW`, and `freeze_manifest` did not validate incoming `freezeStatus`/`frozenManifestSha256`. Require `frozenManifestSha256 is None` on `FROZEN_FOR_REVIEW` in `verify_manifest` and validate incoming freeze header fields in `freeze_manifest`. |
+| High | Patch | `_is_readonly_operation` used a prefix check plus partial token blocklist that accepted unlisted mutating verbs/inflections (e.g., `read-and-overwrite-head`). Replace it with a closed domain-keyed allowlist of exact permitted read-only operations. |
+| Medium | Patch | `row["binding"]` completeness only rejected `None`, empty strings/dicts, and top-level `None` dict values, letting empty lists, empty nested strings, or nested `null` placeholders pass. Validate `row["binding"]` recursively to reject `None`, blank strings, and empty lists/dicts at any depth. |
+| High | Patch | `verify_story429_and_template` and `verify_monitor_appointment` omitted `build-receipt.json` `renderedSettingsSha256` checks, profile `candidate`/`stagingQualified` checks, monitor `verdictBoundary.offlineCandidateSha256`, and `manifest["downstreamGates"]` hold checks. Enforce all four cross-checks fail-closed. |
+| Medium | Patch | Unchecked dict/list indexing, string concatenation, and `set()`/`tuple()` conversions on malformed JSON inputs could raise raw `KeyError`/`TypeError`/`AttributeError` instead of `PreflightRefusal`. Validate types before indexing/iterating so malformed or tampered inputs always return structured refusals. |
+| High | Patch | Placement reconciliation omitted TLS/trust-root dependencies (`tlsTrustRoots`), silently dropped malformed items in `_extract_placement_sets`, and skipped sink/observer schema and overlap checks when `UNRESOLVED_PLACEMENT_PENDING`. Add `tlsTrustRoots` across draft, verifier, tests, and review brief; refuse malformed list items; and validate all four placement blocks in both states. |
 
 ## Design Notes
 
