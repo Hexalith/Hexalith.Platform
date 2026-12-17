@@ -3,7 +3,7 @@ title: "Story 4.29 · Prepare the two-stream identity-event exporter candidate o
 type: feature
 ticket: 29
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: '8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0'
 route: full
 route_source: auto
@@ -87,6 +87,9 @@ For the I/O matrix, the test suite covers effect joins and stable keys, witnesse
 | 5. Evidence and holds | Seven rolling observations replay, preserving first verified ages, prior frontier and pending age through gaps. Twenty-seven component tests and thirty legacy-fixture verdicts matched. The Story 4.14 verifier reported 17 outstanding access checks and zero live checks. |
 
 ## Plan Change Log
+
+- The Administrator accepted the offline evidence in `40e35a7a196b9178d38d519f34d9391cd03f052d` after exact-commit replay reproduced the artifact, settings, build receipt and observation ledger. The replay matched seven observations and 30 fixture verdicts, and all 27 component tests passed.
+- [Story 4.30, offline measurement preflight](story-prepare-the-isolated-identity-event-measurement-preflight-offline.md) takes the accepted candidate forward. The monitor appointment, provider integration evidence and separate authorization over the frozen manifest remain pending.
 
 ## Review Triage Log
 

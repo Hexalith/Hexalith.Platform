@@ -120,6 +120,18 @@ risk = "medium"
 references = ["Approved offline slice — _bmad-output/specs/spec-identity-event-capture-lag-measurement/solution-design-story-4-19.md"]
 
 [[entry]]
+id = 30
+type = "story"
+title = "Prepare the isolated identity-event measurement preflight offline"
+description = "Assemble one owner-reviewed preflight packet for Story 4.19 from the Story 4.29 offline candidate. Appoint the independent monitor and bind the provider integrations and evidence needed to freeze an exact manifest for Administrator review."
+verify = "Review all twelve technical bindings with their named owners. Withhold the frozen manifest if any binding lacks evidence. Verify the digest and held state with the detached authorization row unset."
+covers = ["R3", "R15"]
+after = [29]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
 id = 9
 type = "story"
 title = "Ratify the hosted runtime and identity-event contracts"
