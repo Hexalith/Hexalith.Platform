@@ -1,0 +1,92 @@
+{
+  "schema": "hexalith.story-430.monitor-appointment-request.v1",
+  "story": "4.30",
+  "status": "PENDING_ADMINISTRATOR_APPOINTMENT",
+  "appointingAuthority": "Administrator",
+  "role": "Independent monitor owner",
+  "appointedOwner": null,
+  "scopedPrincipal": null,
+  "credentialReference": null,
+  "appointmentEvidence": null,
+  "distinctFrom": {
+    "roles": [
+      "exporter",
+      "checkpointPublisher",
+      "sourceOperator",
+      "cleanupOwner"
+    ],
+    "disallowedOwners": [],
+    "disallowedPrincipals": []
+  },
+  "permissionsMatrix": {
+    "mode": "read-only",
+    "allowedOperations": {
+      "source": [
+        "read-retained-events",
+        "read-sealed-cuts",
+        "read-effect-witness"
+      ],
+      "sink": [
+        "list-object-versions-in-prefix",
+        "get-exact-object-version-in-prefix"
+      ],
+      "checkpoint": [
+        "read-authoritative-head",
+        "read-head-version-history",
+        "read-generation-objects"
+      ],
+      "kms": [
+        "decrypt-scoped-prefix-objects"
+      ],
+      "verdict": [
+        "emit-read-only-observation-verdict",
+        "replay-sanitized-evidence"
+      ]
+    },
+    "prohibitedOperations": [
+      "write-source-events",
+      "mutate-realm-or-fixtures",
+      "put-sink-object",
+      "publish-checkpoint-generation",
+      "update-authoritative-head",
+      "takeover-exporter-fence",
+      "delete-object-or-version",
+      "create-delete-marker",
+      "modify-bucket-or-key-policy",
+      "grant-or-revoke-access",
+      "authorize-isolated-run"
+    ]
+  },
+  "resourceScope": {
+    "realmPattern": "hx419-<run>-<attempt>",
+    "sinkPrefixPattern": "hx419/<run>/<attempt>/",
+    "excludedScopes": [
+      "production",
+      "staging",
+      "shared-keycloak",
+      "existing-local-realms",
+      "story-414-archive-and-stage1"
+    ]
+  },
+  "verdictBoundary": {
+    "offlineCandidateArtifact": "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz",
+    "offlineCandidateSha256": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+    "reads": [
+      "source",
+      "effects",
+      "version-inventory",
+      "exact-versions",
+      "head"
+    ],
+    "invariant": "E = D = C"
+  },
+  "authorityBoundaries": {
+    "canExportEvents": false,
+    "canPublishCheckpoint": false,
+    "canMutateSourceOrSink": false,
+    "canDeleteCopies": false,
+    "runReady": false,
+    "ratifiedMaximumMs": null
+  },
+  "notes": "Administrator appoints a named read-only independent monitor owner and scoped principal distinct from the exporter and checkpoint publisher before any Story 4.30 preflight manifest can freeze."
+}
