@@ -33,6 +33,12 @@ using Shouldly;
 [Collection("Platform file entry")]
 public sealed class GatewaySeedSubscriptionTests
 {
+    private const string ProjectionCallbackPath = "/projections/changed";
+    private const string ProjectionTopic = "*.*.projection-changed";
+
+    private static bool ProjectionCallbackRetired =>
+        Version.Parse(PlatformTestPins.CatalogVersion("EventStore").Split('-', '+')[0]).Major >= 7;
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -47,8 +53,9 @@ public sealed class GatewaySeedSubscriptionTests
     public async Task PlatformSeedEnforcesRequestBodyBoundaryWithKestrelAsync()
     {
         using var installation = new GatewaySeedProtectionInstallation();
-        WebApplicationFactory<platformseed::Program> factory = CreateFactory<platformseed::Program>(installation, true, "Production");
-        await using var factoryLifetime = factory.ConfigureAwait(true);
+        await using var seed = CreateFactory<platformseed::Program>(installation, true, "Production");
+        await using var factory = seed.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddControllers().AddApplicationPart(typeof(GatewaySeedRequestBodyProbeController).Assembly)));
         factory.UseKestrel(0);
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("dapr-api-token", "seed-channel-token");
@@ -57,9 +64,9 @@ public sealed class GatewaySeedSubscriptionTests
         using var acceptedByTransport = new StringContent("{}", Encoding.UTF8, "application/json");
         using var exactlyAtLimit = new StringContent("{" + new string(' ', limit - 2) + "}", Encoding.UTF8, "application/json");
         using var overLimit = new StringContent("{" + new string(' ', limit - 1) + "}", Encoding.UTF8, "application/json");
-        using HttpResponseMessage small = await client.PostAsync("/projections/changed", acceptedByTransport, token);
-        using HttpResponseMessage boundary = await client.PostAsync("/projections/changed", exactlyAtLimit, token);
-        using HttpResponseMessage over = await client.PostAsync("/projections/changed", overLimit, token);
+        using HttpResponseMessage small = await client.PostAsync(GatewaySeedRequestBodyProbeController.Path, acceptedByTransport, token);
+        using HttpResponseMessage boundary = await client.PostAsync(GatewaySeedRequestBodyProbeController.Path, exactlyAtLimit, token);
+        using HttpResponseMessage over = await client.PostAsync(GatewaySeedRequestBodyProbeController.Path, overLimit, token);
         small.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         boundary.StatusCode.ShouldBe(small.StatusCode);
         over.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
@@ -141,23 +148,51 @@ public sealed class GatewaySeedSubscriptionTests
         WebApplicationFactory<TEntryPoint> factory = CreateFactory<TEntryPoint>(installation, declarative, "Development");
         await using var factoryLifetime = factory.ConfigureAwait(true);
         using HttpClient client = factory.CreateClient();
-        using var anonymous = await client.GetAsync("/dapr/subscribe", TestContext.Current.CancellationToken).ConfigureAwait(false);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        bool projectionCallbackRetired = ProjectionCallbackRetired;
+        using var anonymous = await client.GetAsync("/dapr/subscribe", cancellationToken).ConfigureAwait(false);
         anonymous.StatusCode.ShouldBe(declarative ? HttpStatusCode.NotFound : HttpStatusCode.Unauthorized);
+        if (projectionCallbackRetired)
+        {
+            using var body = new StringContent("{", Encoding.UTF8, "application/json");
+            using var anonymousCallback = await client.PostAsync(ProjectionCallbackPath, body, cancellationToken).ConfigureAwait(true);
+            anonymousCallback.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
         client.DefaultRequestHeaders.Add("dapr-api-token", "seed-channel-token");
-        using HttpResponseMessage response = await client.GetAsync("/dapr/subscribe", TestContext.Current.CancellationToken).ConfigureAwait(true);
-        RouteEndpoint receiver = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().Single(endpoint => endpoint.RoutePattern.RawText == "projections/changed");
+        using HttpResponseMessage response = await client.GetAsync("/dapr/subscribe", cancellationToken).ConfigureAwait(true);
+        RouteEndpoint receiver = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Single(endpoint => endpoint.RoutePattern.RawText == ProjectionCallbackPath.TrimStart('/'));
         if (declarative)
         {
             response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-            receiver.Metadata.GetMetadata<ITopicMetadata>().ShouldBeNull();
         }
         else
         {
             response.StatusCode.ShouldBe(HttpStatusCode.OK);
-            using JsonDocument subscriptions = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(true));
-            JsonElement projection = subscriptions.RootElement.EnumerateArray().Single(subscription => subscription.GetProperty("topic").GetString() == "*.*.projection-changed");
-            projection.EnumerateObject().Single(property => property.Name.Equals("pubsubname", StringComparison.OrdinalIgnoreCase)).Value.GetString().ShouldBe("configured-seed-events");
-            receiver.Metadata.GetMetadata<ITopicMetadata>()!.PubsubName.ShouldBe("configured-seed-events");
+            using JsonDocument subscriptions = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(true));
+            var projectionSubscriptions = subscriptions.RootElement.EnumerateArray()
+                .Where(subscription => subscription.GetProperty("topic").GetString() == ProjectionTopic);
+            if (projectionCallbackRetired)
+            {
+                projectionSubscriptions.ShouldBeEmpty();
+            }
+            else
+            {
+                projectionSubscriptions.Single().EnumerateObject().Single(property => property.Name.Equals("pubsubname", StringComparison.OrdinalIgnoreCase))
+                    .Value.GetString().ShouldBe("configured-seed-events");
+                receiver.Metadata.GetMetadata<ITopicMetadata>()!.PubsubName.ShouldBe("configured-seed-events");
+            }
+        }
+        if (declarative || projectionCallbackRetired)
+        {
+            receiver.Metadata.GetMetadata<ITopicMetadata>().ShouldBeNull();
+        }
+        if (projectionCallbackRetired)
+        {
+            using var malformedBody = new StringContent("{", Encoding.UTF8, "application/json");
+            using var retired = await client.PostAsync(ProjectionCallbackPath, malformedBody, cancellationToken).ConfigureAwait(true);
+            retired.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await retired.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(true)).ShouldBeEmpty();
         }
         client.DefaultRequestHeaders.Remove("dapr-api-token");
         using var anonymousSwagger = await client.GetAsync("/swagger/index.html", TestContext.Current.CancellationToken).ConfigureAwait(false);

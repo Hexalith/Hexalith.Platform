@@ -65,7 +65,7 @@ public sealed class PlatformCurrentPackageArtifactTests
         PlatformPartiesPackageFixture.AssertCatalogSelectedDependencies(bound);
         int probes = 0;
         var builder = PlatformPartiesPackageFixture.Builder();
-        Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(builder, options with
+        InvalidDataException refusal = Should.Throw<InvalidDataException>(() => PlatformAppModel.Compose(builder, options with
         {
             ImageProbeRunner = (_, _, _) =>
             {
@@ -73,7 +73,7 @@ public sealed class PlatformCurrentPackageArtifactTests
                 return Task.FromResult(new CompositionProcessResult(true, 83, "", false));
             },
         }));
-        probes.ShouldBe(1, "Admitted current owner images reach the first probe; a failed probe still refuses before rendering.");
+        probes.ShouldBe(1, $"Admitted current owner images reach the first probe before rendering. Refusal: {refusal.Message}");
         fixture.AssertNoEffects(builder);
         string catalog = await AssertComposedWorkloadsAsync(options, proof, bound).ConfigureAwait(true);
         string reader = Path.Combine(fixture.Workspace, "platform-components", "catalog-reader");
