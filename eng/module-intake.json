@@ -1125,6 +1125,67 @@
             "changeClass": "additive",
             "declarationSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
           }
+        },
+        {
+          "version": "2.7.0",
+          "commit": "600dadc3ec943e3e604011e8f30e10313a5a5ab6",
+          "packages": [
+            {
+              "id": "Hexalith.Folders",
+              "sha256": "bcb21da0fce926bf97e5207db52cc6a0f91cdda173022bcc8c1bf389ca0b18c0"
+            },
+            {
+              "id": "Hexalith.Folders.Aspire",
+              "sha256": "76ebdb5687e522026eb2f4744909531840b555d193482a64e8dad1da40699f29"
+            },
+            {
+              "id": "Hexalith.Folders.Cli",
+              "sha256": "5469958243a31cbac23ff6d0baf7c3e0193f214794cd586398b9e440c5f75e42"
+            },
+            {
+              "id": "Hexalith.Folders.Client",
+              "sha256": "748cc0be1f014b1d6ae600b9c4dea2ac953a8aef6aa8da960e0d721b8e566be5"
+            },
+            {
+              "id": "Hexalith.Folders.Contracts",
+              "sha256": "b1c8ea52686f7e8e1ba5170a52cfdccee8898914b9c9c9fbb6134819bf496276"
+            },
+            {
+              "id": "Hexalith.Folders.EventStoreExtensions",
+              "sha256": "31f3b43a04e8e92da2eb20d1769a93c4c23afa53171458c825e99be22170d350"
+            },
+            {
+              "id": "Hexalith.Folders.ServiceDefaults",
+              "sha256": "4a80abad23e0652ac90cbcca6b070b7dca32a185c7fb36a26a1ed29befefab36"
+            },
+            {
+              "id": "Hexalith.Folders.Testing",
+              "sha256": "ff59e55649c2e7899d57205940f67bba9c2e56aafb4dc53d1380770868856479"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/hexalith-folders-server",
+              "digest": "sha256:645cd0b4ff63d550f091c095e275c7c8d573b4aa40c6908e931df14a0066e2c1"
+            },
+            {
+              "name": "registry.hexalith.com/hexalith-folders-ui",
+              "digest": "sha256:ac87944ab2f48ed5fd0cc78e796e666c541e253c16987a141236d3bacbcbb0e8"
+            },
+            {
+              "name": "registry.hexalith.com/hexalith-folders-workers",
+              "digest": "sha256:8b908d4365d9ff2e42d7e1f8d6545594267cedb7044735d84fa91f476793a878"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Folders/releases/tag/v2.7.0",
+            "https://github.com/Hexalith/Hexalith.Folders/actions/runs/49343202082"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
+          }
         }
       ]
     },
@@ -1421,6 +1482,11 @@
       {
         "module": "folders",
         "version": "2.6.2",
+        "changeClass": "additive"
+      },
+      {
+        "module": "folders",
+        "version": "2.7.0",
         "changeClass": "additive"
       },
       {
