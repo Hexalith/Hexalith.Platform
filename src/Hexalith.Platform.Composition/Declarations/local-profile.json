@@ -1,7 +1,9 @@
 {
   "eventstore/gateway/EventStore:DaprConfigPath": "",
   "eventstore/gateway/EventStore:StateStoreComponentPath": "",
+  "eventstore/gateway/EventStore:OperationalStateStoreComponentPath": "",
   "eventstore/gateway/EventStore:PubSubComponentPath": "",
+  "eventstore/gateway/EventStore:ResiliencyConfigPath": "",
   "eventstore/gateway/EventStore:Publisher:TopicOverrides:folders": "folders.events",
   "eventstore/gateway/Authentication:JwtBearer:Authority": "",
   "eventstore/gateway/Authentication:JwtBearer:Issuer": "hexalith-g4-runner",
