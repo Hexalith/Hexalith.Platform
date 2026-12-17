@@ -108,6 +108,18 @@ risk = "low"
 v6_key = "4-8-maintain-the-module-intake-manifest"
 
 [[entry]]
+id = 29
+type = "story"
+title = "Prepare the two-stream identity-event exporter candidate offline"
+description = "Prepare one staging-intended Keycloak user and admin event exporter candidate with a versioned baseline and replayable offline evidence for Story 4.19."
+verify = "Review the retained candidate identities and replay the five offline component and synthetic fixture checks in the story."
+covers = ["R3", "R15"]
+after = []
+hitl = true
+risk = "medium"
+references = ["Approved offline slice — _bmad-output/specs/spec-identity-event-capture-lag-measurement/solution-design-story-4-19.md"]
+
+[[entry]]
 id = 9
 type = "story"
 title = "Ratify the hosted runtime and identity-event contracts"

@@ -128,12 +128,13 @@ def prove_checkpoint(checkpoint, horizon, cuts, versions):
             "checkpoint-coverage-mismatch", "failed")
     # A missing acknowledgement is recovery evidence only if its effect was independently resolved.
     for lost in checkpoint["lostAcks"]:
+        require(lost["kind"] in {"event", "checkpoint"}, "unknown-acknowledgement-kind")
         actual = versions.get(lost["key"]) if lost["kind"] == "event" else head["id"]
         require(actual is not None and lost["resolvedVersion"] == actual,
                 "lost-ack-unresolved", "inconclusive")
 
 
-def measure(entries, monitor, clock):
+def measure(entries, effects, monitor, clock):
     start_error = clock["startErrorMs"]
     end_error = clock["endErrorMs"]
     require(clock["comparable"] and not clock["discontinuity"] and min(start_error, end_error) >= 0,
@@ -144,16 +145,24 @@ def measure(entries, monitor, clock):
     end = monitor["verdictAtMs"]
     require(proof_times["reconcile"] >= max(proof_times.values())
             and proof_times["reconcile"] <= end, "endpoint-backdated", "failed")
+    starts = effects["startMsByOperation"]
+    require({entry["operation"] for entry in entries.values()} <= starts.keys(),
+            "effect-start-unproven", "inconclusive")
+    by_event = {key: starts[entry["operation"]] for key, entry in entries.items()}
     for gap in monitor["gaps"]:
-        entry = entries.get(gap["pending"])
-        require(entry is not None and entry["startMs"] <= gap["fromMs"]
-                < gap["throughMs"] < end, "blackout-coverage-unproven", "inconclusive")
+        start = by_event.get(gap["pending"])
+        channel = gap["channel"]
+        require(channel in {"source", "readback", "checkpoint"}, "blackout-channel-unknown")
+        require(start is not None and start <= gap["fromMs"]
+                < gap["throughMs"] <= proof_times[channel], "blackout-coverage-unproven", "inconclusive")
         require(gap["verdict"] == "unavailable" and gap["frontier"] is None,
                 "blackout-stale-success", "failed")
     require(not monitor["gaps"], "observation-unavailable", "inconclusive")
     require(monitor["verdict"] == "verified", "endpoint-unproven", "inconclusive")
-    require(all(end >= entry["startMs"] for entry in entries.values()), "negative-elapsed", "failed")
-    return {key: end + end_error - entry["startMs"] + start_error for key, entry in entries.items()}
+    require(all(end >= start for start in by_event.values()), "negative-elapsed", "failed")
+    require(all(start - start_error <= proof_times["effect"] + end_error for start in starts.values()),
+            "effect-proof-predates-effect", "failed")
+    return {key: end + end_error - start + start_error for key, start in by_event.items()}
 
 
 def review(scope, ledgers):
@@ -170,7 +179,7 @@ def review(scope, ledgers):
         versions = prove_versions(entries, data["inventory"], data["receipts"], data["readback"])
         prove_checkpoint(data["checkpoint"], horizon, cuts, versions)
         require(data["monitor"]["horizon"] == horizon, "monitor-cut-unproven", "inconclusive")
-        intervals = measure(entries, data["monitor"], data["clock"])
+        intervals = measure(entries, data["effects"], data["monitor"], data["clock"])
         return {"verdict": "verified-fixture", "upperMsByEvent": intervals}
     except Refusal as refusal:
         return {"verdict": refusal.verdict, "reason": refusal.reason}
@@ -212,16 +221,28 @@ def replay(packet):
     for case in packet["cases"]:
         name = case["name"]
         require(name not in results, "fixture-name-reused")
-        observed = review(packet["scope"], variant(packet["scope"], packet["ledgers"], case))
+        scope = packet["scope"] | case.get("scopeOverride", {})
+        observed = review(scope, variant(scope, packet["ledgers"], case))
         results[name] = {"matched": observed == case["expected"], **observed}
     require(bool(results), "fixture-cases-missing")
     return results
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate-json-field")
+    return fields
+
+
+def load_json(name):
+    return json.loads((ROOT / name).read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+
+
 def main():
-    packet = json.loads((ROOT / "synthetic-evidence.json").read_text(encoding="utf-8"))
+    packet = load_json("synthetic-evidence.json")
     results = replay(packet)
-    manifest = json.loads((ROOT / "attempt-manifest.template.json").read_text(encoding="utf-8"))
+    manifest = load_json("attempt-manifest.template.json")
     blockers = [item["refusal"] for item in manifest["bindings"]
                 if any(item[field] is None for field in ("owner", "binding", "evidence"))]
     require(len(blockers) == len(manifest["bindings"]) > 0 and manifest["runReady"] is False

@@ -91,6 +91,7 @@
     {
       "refusal": "separate-authorization-absent",
       "ownerRole": "Administrator",
+      "detached": true,
       "requires": ["separate authorization bound to the reviewed manifest digest", "permitted principals, resources, actions, faults and validity window"],
       "owner": null, "binding": null, "evidence": null
     }

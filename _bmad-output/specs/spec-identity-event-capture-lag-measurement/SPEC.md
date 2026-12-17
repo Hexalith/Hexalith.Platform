@@ -5,6 +5,7 @@ companions:
   - measurement-evidence.md
   - attempt-manifest.template.json
   - synthetic-evidence.json
+  - verify_synthetic_evidence.py
   - ../../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
   - ../../../docs/contracts/realm-contract-v1.md
   - ../../../docs/contracts/recovery-point-v1.md

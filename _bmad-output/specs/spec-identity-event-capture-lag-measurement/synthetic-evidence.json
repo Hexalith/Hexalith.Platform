@@ -1,0 +1,535 @@
+{
+  "schema": "hexalith.story-419.synthetic-evidence.v1",
+  "scope": {
+    "kind": "synthetic-only",
+    "run": "fixture-run",
+    "attempt": "fixture-attempt",
+    "horizon": 10,
+    "ratifiedMaximumMs": null
+  },
+  "ledgers": {
+    "requests": {
+      "issuer": "fixture-driver",
+      "data": {
+        "grant": {
+          "stream": "admin",
+          "subject": "subject-a",
+          "outcomes": {
+            "committed": [
+              "add"
+            ],
+            "rolled-back": [],
+            "failed-with-error": [
+              "add-error"
+            ]
+          }
+        },
+        "remove": {
+          "stream": "admin",
+          "subject": "subject-a",
+          "outcomes": {
+            "committed": [
+              "remove"
+            ],
+            "rolled-back": [],
+            "failed-with-error": [
+              "remove-error"
+            ]
+          }
+        },
+        "login": {
+          "stream": "user",
+          "subject": "subject-b",
+          "outcomes": {
+            "committed": [
+              "login"
+            ],
+            "rolled-back": [],
+            "failed-with-error": [
+              "login-error"
+            ]
+          }
+        }
+      },
+      "digest": "sha256:2823ccea81c69110d1a814ee39a639d6558510a248ec277878d5275327a5b0f0"
+    },
+    "effects": {
+      "issuer": "fixture-effect-witness",
+      "data": {
+        "horizon": 10,
+        "operations": {
+          "grant": "committed",
+          "remove": "committed",
+          "login": "committed"
+        },
+        "startMsByOperation": {
+          "grant": 1000,
+          "remove": 1000,
+          "login": 1020
+        }
+      },
+      "digest": "sha256:7fda7918b6ca556f6334539b9495918ec7a0dd191bcf67615491068fbd4ff298"
+    },
+    "source": {
+      "issuer": "fixture-source-observer",
+      "data": {
+        "streams": {
+          "admin": {
+            "horizon": 10,
+            "end": 2,
+            "pages": [
+              [
+                "a1"
+              ],
+              [
+                "a2"
+              ]
+            ],
+            "lateBeforeHorizon": false
+          },
+          "user": {
+            "horizon": 10,
+            "end": 1,
+            "pages": [
+              [
+                "u1"
+              ]
+            ],
+            "lateBeforeHorizon": false
+          }
+        },
+        "entries": {
+          "a1": {
+            "stream": "admin",
+            "position": 1,
+            "operation": "grant",
+            "type": "add",
+            "subject": "subject-a",
+            "sourceTimeMs": 1000
+          },
+          "a2": {
+            "stream": "admin",
+            "position": 2,
+            "operation": "remove",
+            "type": "remove",
+            "subject": "subject-a",
+            "sourceTimeMs": 1000
+          },
+          "u1": {
+            "stream": "user",
+            "position": 1,
+            "operation": "login",
+            "type": "login",
+            "subject": "subject-b",
+            "sourceTimeMs": 1020
+          }
+        }
+      },
+      "digest": "sha256:1e53f4c836f220d0058237563cf7da3aff01166ff6221093b6535285de4c3c49"
+    },
+    "inventory": {
+      "issuer": "fixture-inventory-observer",
+      "data": {
+        "a1": [
+          {
+            "id": "version-a1",
+            "kind": "record"
+          }
+        ],
+        "a2": [
+          {
+            "id": "version-a2",
+            "kind": "record"
+          }
+        ],
+        "u1": [
+          {
+            "id": "version-u1",
+            "kind": "record"
+          }
+        ]
+      },
+      "digest": "sha256:39e99aa34a233d667dc8cf458db009ca09da4969ff84c72bc3a033bb294c7d64"
+    },
+    "receipts": {
+      "issuer": "fixture-durable-service",
+      "data": {
+        "a1": {
+          "version": "version-a1",
+          "content": "sha256:bf2405cd2e8f065e4da1ab13fcbeff62ed7648ff49afc9d4b3500d225de04094"
+        },
+        "a2": {
+          "version": "version-a2",
+          "content": "sha256:b53994a8612f9255095092b2180e8235900d1df2f993c0aaf73352475ad5645b"
+        },
+        "u1": {
+          "version": "version-u1",
+          "content": "sha256:98c61efce53df3f74ace4b447063f0c7e92ace4e817f4575715352344557c138"
+        }
+      },
+      "digest": "sha256:2cba7f04d342fe09961e59fa9ec855ed4e4474f599a350629c921ecc36321c85"
+    },
+    "readback": {
+      "issuer": "fixture-version-reader",
+      "data": {
+        "a1": {
+          "version": "version-a1",
+          "entry": {
+            "stream": "admin",
+            "position": 1,
+            "operation": "grant",
+            "type": "add",
+            "subject": "subject-a",
+            "sourceTimeMs": 1000
+          }
+        },
+        "a2": {
+          "version": "version-a2",
+          "entry": {
+            "stream": "admin",
+            "position": 2,
+            "operation": "remove",
+            "type": "remove",
+            "subject": "subject-a",
+            "sourceTimeMs": 1000
+          }
+        },
+        "u1": {
+          "version": "version-u1",
+          "entry": {
+            "stream": "user",
+            "position": 1,
+            "operation": "login",
+            "type": "login",
+            "subject": "subject-b",
+            "sourceTimeMs": 1020
+          }
+        }
+      },
+      "digest": "sha256:aade121839ef866304dc5283eb057a6a767c590c49d4e7f97dd9b5398448f515"
+    },
+    "checkpoint": {
+      "issuer": "fixture-checkpoint-observer",
+      "data": {
+        "head": "g1",
+        "currentFence": 2,
+        "generations": [
+          {
+            "id": "g0",
+            "previous": null,
+            "fence": 1,
+            "horizon": 0,
+            "cuts": {
+              "admin": 0,
+              "user": 0
+            },
+            "versions": {}
+          },
+          {
+            "id": "g1",
+            "previous": "g0",
+            "fence": 2,
+            "horizon": 10,
+            "cuts": {
+              "admin": 2,
+              "user": 1
+            },
+            "versions": {
+              "a1": "version-a1",
+              "a2": "version-a2",
+              "u1": "version-u1"
+            }
+          }
+        ],
+        "lostAcks": []
+      },
+      "digest": "sha256:0e1c43549ae21f10f15c29be7e5d7d87c5cd38f9a4a53df8ec1fd9edf6584744"
+    },
+    "clock": {
+      "issuer": "fixture-clock-observer",
+      "data": {
+        "comparable": true,
+        "discontinuity": false,
+        "startErrorMs": 2,
+        "endErrorMs": 1
+      },
+      "digest": "sha256:f09810a84e09dd35f319bcf9990e16bcf87d8356687bbdfabe39f3a6b7197b2f"
+    },
+    "monitor": {
+      "issuer": "fixture-verdict-observer",
+      "data": {
+        "horizon": 10,
+        "verdict": "verified",
+        "verdictAtMs": 1080,
+        "gaps": [],
+        "proofAtMs": {
+          "effect": 1055,
+          "source": 1060,
+          "commit": 1050,
+          "readback": 1065,
+          "checkpoint": 1070,
+          "reconcile": 1075
+        }
+      },
+      "digest": "sha256:74778aa908e518984b5b422351864f6ac108bf912910c1f85689ae421ce5306c"
+    }
+  },
+  "cases": [
+    {
+      "name": "valid-common-cut-with-tied-source-times",
+      "changes": [
+      ],
+      "reseal": [],
+      "expected": {"verdict": "verified-fixture", "upperMsByEvent": {"a1": 83, "a2": 83, "u1": 63}}
+    },
+    {
+      "name": "removal-effect-precedes-source-timestamp",
+      "changes": [
+        {"action": "replace", "path": ["effects", "startMsByOperation", "remove"], "value": 995}
+      ],
+      "reseal": ["effects"],
+      "expected": {"verdict": "verified-fixture", "upperMsByEvent": {"a1": 83, "a2": 88, "u1": 63}}
+    },
+    {
+      "name": "authoritative-effect-start-missing",
+      "changes": [
+        {"action": "delete", "path": ["effects", "startMsByOperation", "remove"]}
+      ],
+      "reseal": ["effects"],
+      "expected": {"verdict": "inconclusive", "reason": "effect-start-unproven"}
+    },
+    {
+      "name": "effect-proof-predates-effect",
+      "changes": [
+        {"action": "replace", "path": ["effects", "startMsByOperation", "remove"], "value": 1079}
+      ],
+      "reseal": ["effects"],
+      "expected": {"verdict": "failed", "reason": "effect-proof-predates-effect"}
+    },
+    {
+      "name": "proved-quiet-cut",
+      "changes": [
+        {"action": "replace", "path": ["requests"], "value": {}},
+        {"action": "replace", "path": ["effects", "operations"], "value": {}},
+        {"action": "replace", "path": ["effects", "startMsByOperation"], "value": {}},
+        {"action": "replace", "path": ["source", "streams"], "value": {"admin": {"horizon": 10, "end": 0, "pages": [], "lateBeforeHorizon": false}, "user": {"horizon": 10, "end": 0, "pages": [], "lateBeforeHorizon": false}}},
+        {"action": "replace", "path": ["source", "entries"], "value": {}},
+        {"action": "replace", "path": ["inventory"], "value": {}},
+        {"action": "replace", "path": ["receipts"], "value": {}},
+        {"action": "replace", "path": ["readback"], "value": {}},
+        {"action": "replace", "path": ["checkpoint", "generations", 1], "value": {"id": "g1", "previous": "g0", "fence": 2, "horizon": 10, "cuts": {"admin": 0, "user": 0}, "versions": {}}}
+      ],
+      "reseal": ["checkpoint", "effects", "inventory", "readback", "receipts", "requests", "source"],
+      "expected": {"verdict": "verified-fixture", "upperMsByEvent": {}}
+    },
+    {
+      "name": "failed-request-with-expected-error-event",
+      "changes": [
+        {"action": "replace", "path": ["effects", "operations", "remove"], "value": "failed-with-error"},
+        {"action": "replace", "path": ["source", "entries", "a2"], "value": {"stream": "admin", "position": 2, "operation": "remove", "type": "remove-error", "subject": "subject-a", "sourceTimeMs": 1000}},
+        {"action": "replace", "path": ["readback", "a2", "entry"], "value": {"stream": "admin", "position": 2, "operation": "remove", "type": "remove-error", "subject": "subject-a", "sourceTimeMs": 1000}},
+        {"action": "replace", "path": ["receipts", "a2", "content"], "value": "sha256:7b5c033dbd450e404390fb93f2934a689343102a797d8664b2af2675ba6ea776"}
+      ],
+      "reseal": ["effects", "readback", "receipts", "source"],
+      "expected": {"verdict": "verified-fixture", "upperMsByEvent": {"a1": 83, "a2": 83, "u1": 63}}
+    },
+    {
+      "name": "committed-removal-with-no-event",
+      "changes": [
+        {"action": "replace", "path": ["source", "streams", "admin"], "value": {"horizon": 10, "end": 1, "pages": [["a1"]], "lateBeforeHorizon": false}},
+        {"action": "delete", "path": ["source", "entries", "a2"]}
+      ],
+      "reseal": ["source"],
+      "expected": {"verdict": "failed", "reason": "event-coverage-mismatch"}
+    },
+    {
+      "name": "hidden-reversal",
+      "changes": [
+        {"action": "replace", "path": ["source", "streams"], "value": {"admin": {"horizon": 10, "end": 0, "pages": [], "lateBeforeHorizon": false}, "user": {"horizon": 10, "end": 0, "pages": [], "lateBeforeHorizon": false}}},
+        {"action": "replace", "path": ["source", "entries"], "value": {}},
+        {"action": "replace", "path": ["inventory"], "value": {}},
+        {"action": "replace", "path": ["receipts"], "value": {}},
+        {"action": "replace", "path": ["readback"], "value": {}},
+        {"action": "replace", "path": ["checkpoint", "generations", 1], "value": {"id": "g1", "previous": "g0", "fence": 2, "horizon": 10, "cuts": {"admin": 0, "user": 0}, "versions": {}}}
+      ],
+      "reseal": ["checkpoint", "inventory", "readback", "receipts", "source"],
+      "expected": {"verdict": "failed", "reason": "event-coverage-mismatch"}
+    },
+    {
+      "name": "unknown-effect-after-timeout",
+      "changes": [
+        {"action": "replace", "path": ["effects", "operations", "remove"], "value": "unknown"}
+      ],
+      "reseal": ["effects"],
+      "expected": {"verdict": "inconclusive", "reason": "effect-outcome-unresolved"}
+    },
+    {
+      "name": "timestamp-tie-skipped-page",
+      "changes": [
+        {"action": "replace", "path": ["source", "streams", "admin", "pages"], "value": [["a1"]]}
+      ],
+      "reseal": ["source"],
+      "expected": {"verdict": "inconclusive", "reason": "source-pages-unproven"}
+    },
+    {
+      "name": "late-record-before-cutoff",
+      "changes": [
+        {"action": "replace", "path": ["source", "streams", "admin", "lateBeforeHorizon"], "value": true}
+      ],
+      "reseal": ["source"],
+      "expected": {"verdict": "inconclusive", "reason": "late-source-record"}
+    },
+    {
+      "name": "stream-horizons-mismatch",
+      "changes": [
+        {"action": "replace", "path": ["source", "streams", "admin", "horizon"], "value": 9}
+      ],
+      "reseal": ["source"],
+      "expected": {"verdict": "inconclusive", "reason": "source-horizons-differ"}
+    },
+    {
+      "name": "orphan-sink-version",
+      "changes": [
+        {"action": "replace", "path": ["inventory", "orphan"], "value": [{"id": "unreferenced-version", "kind": "record"}]}
+      ],
+      "reseal": ["inventory"],
+      "expected": {"verdict": "failed", "reason": "sink-inventory-mismatch"}
+    },
+    {
+      "name": "conflicting-sink-version",
+      "changes": [
+        {"action": "append", "path": ["inventory", "a2"], "value": {"id": "version-a2-conflict", "kind": "record"}}
+      ],
+      "reseal": ["inventory"],
+      "expected": {"verdict": "failed", "reason": "conflicting-sink-versions"}
+    },
+    {
+      "name": "sink-delete-marker",
+      "changes": [
+        {"action": "replace", "path": ["inventory", "a2", 0, "kind"], "value": "delete-marker"}
+      ],
+      "reseal": ["inventory"],
+      "expected": {"verdict": "failed", "reason": "sink-delete-marker"}
+    },
+    {
+      "name": "wrong-version-readback",
+      "changes": [
+        {"action": "replace", "path": ["readback", "a2", "version"], "value": "version-a1"}
+      ],
+      "reseal": ["readback"],
+      "expected": {"verdict": "failed", "reason": "readback-mismatch"}
+    },
+    {
+      "name": "checkpoint-omits-older-removal",
+      "changes": [
+        {"action": "delete", "path": ["checkpoint", "generations", 1, "versions", "a2"]}
+      ],
+      "reseal": ["checkpoint"],
+      "expected": {"verdict": "failed", "reason": "checkpoint-coverage-mismatch"}
+    },
+    {
+      "name": "lost-event-and-checkpoint-acks-resolved",
+      "changes": [
+        {"action": "replace", "path": ["checkpoint", "lostAcks"], "value": [{"kind": "event", "key": "a2", "resolvedVersion": "version-a2"}, {"kind": "checkpoint", "resolvedVersion": "g1"}]}
+      ],
+      "reseal": ["checkpoint"],
+      "expected": {"verdict": "verified-fixture", "upperMsByEvent": {"a1": 83, "a2": 83, "u1": 63}}
+    },
+    {
+      "name": "lost-checkpoint-ack-unresolved",
+      "changes": [
+        {"action": "replace", "path": ["checkpoint", "lostAcks"], "value": [{"kind": "event", "key": "a2", "resolvedVersion": "version-a2"}, {"kind": "checkpoint", "resolvedVersion": null}]}
+      ],
+      "reseal": ["checkpoint"],
+      "expected": {"verdict": "inconclusive", "reason": "lost-ack-unresolved"}
+    },
+    {
+      "name": "stale-checkpoint-writer",
+      "changes": [
+        {"action": "replace", "path": ["checkpoint", "generations", 1, "fence"], "value": 1}
+      ],
+      "reseal": ["checkpoint"],
+      "expected": {"verdict": "failed", "reason": "checkpoint-stale-writer"}
+    },
+    {
+      "name": "forked-checkpoint",
+      "changes": [
+        {"action": "append", "path": ["checkpoint", "generations"], "value": {"id": "g2", "previous": "g0", "fence": 2, "horizon": 10, "cuts": {"admin": 2, "user": 1}, "versions": {"a1": "version-a1", "a2": "version-a2", "u1": "version-u1"}}}
+      ],
+      "reseal": ["checkpoint"],
+      "expected": {"verdict": "failed", "reason": "checkpoint-fork"}
+    },
+    {
+      "name": "pending-during-source-blackout-with-later-catchup",
+      "changes": [
+        {"action": "replace", "path": ["monitor", "gaps"], "value": [{"channel": "source", "pending": "a2", "fromMs": 1030, "throughMs": 1040, "verdict": "unavailable", "frontier": null}]}
+      ],
+      "reseal": ["monitor"],
+      "expected": {"verdict": "inconclusive", "reason": "observation-unavailable"}
+    },
+    {
+      "name": "pending-during-checkpoint-blackout-with-later-catchup",
+      "changes": [
+        {"action": "replace", "path": ["monitor", "gaps"], "value": [{"channel": "checkpoint", "pending": "a2", "fromMs": 1067, "throughMs": 1070, "verdict": "unavailable", "frontier": null}]}
+      ],
+      "reseal": ["monitor"],
+      "expected": {"verdict": "inconclusive", "reason": "observation-unavailable"}
+    },
+    {
+      "name": "pending-during-readback-blackout-with-later-catchup",
+      "changes": [
+        {"action": "replace", "path": ["monitor", "gaps"], "value": [{"channel": "readback", "pending": "a2", "fromMs": 1063, "throughMs": 1065, "verdict": "unavailable", "frontier": null}]}
+      ],
+      "reseal": ["monitor"],
+      "expected": {"verdict": "inconclusive", "reason": "observation-unavailable"}
+    },
+    {
+      "name": "blackout-returns-stale-success",
+      "changes": [
+        {"action": "replace", "path": ["monitor", "gaps"], "value": [{"channel": "source", "pending": "a2", "fromMs": 1030, "throughMs": 1040, "verdict": "verified", "frontier": 10}]}
+      ],
+      "reseal": ["monitor"],
+      "expected": {"verdict": "failed", "reason": "blackout-stale-success"}
+    },
+    {
+      "name": "clock-discontinuity",
+      "changes": [
+        {"action": "replace", "path": ["clock", "discontinuity"], "value": true}
+      ],
+      "reseal": ["clock"],
+      "expected": {"verdict": "inconclusive", "reason": "clock-unproven"}
+    },
+    {
+      "name": "backdated-verdict",
+      "changes": [
+        {"action": "replace", "path": ["monitor", "verdictAtMs"], "value": 1074}
+      ],
+      "reseal": ["monitor"],
+      "expected": {"verdict": "failed", "reason": "endpoint-backdated"}
+    },
+    {
+      "name": "missing-ledger",
+      "changes": [
+        {"action": "delete", "path": ["readback"]}
+      ],
+      "reseal": [],
+      "expected": {"verdict": "refused", "reason": "ledger-inventory-mismatch"}
+    },
+    {
+      "name": "tampered-ledger",
+      "changes": [
+        {"action": "replace", "path": ["source", "entries", "a2", "sourceTimeMs"], "value": 1005}
+      ],
+      "reseal": [],
+      "expected": {"verdict": "refused", "reason": "ledger-digest-mismatch"}
+    },
+    {
+      "name": "ledger-from-different-attempt",
+      "scopeOverride": {"attempt": "fixture-attempt-other"},
+      "changes": [
+      ],
+      "reseal": [],
+      "expected": {"verdict": "refused", "reason": "ledger-digest-mismatch"}
+    }
+  ]
+}

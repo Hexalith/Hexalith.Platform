@@ -1,0 +1,120 @@
+{
+  "binding": {
+    "instance": null,
+    "loadedProviderDigest": null,
+    "placement": "shared Keycloak/PostgreSQL intent and independent S3/monitor placement pending",
+    "realm": "<staging-realm>",
+    "retention": null,
+    "sinkRuntime": "versioned S3 adapter and independent custody pending",
+    "sourceDatabase": {
+      "contention": "shared pool, CPU, I/O and write load across realms",
+      "engine": "PostgreSQL 15.15",
+      "reader": "read-only repeatable-read snapshot and stable keyset pages",
+      "verifiedServerSettings": null,
+      "writer": "serialize registration and generation rotation on the realm fence row"
+    },
+    "sourceRuntime": "Keycloak 26.6.4 with a realm-scoped retained JPA reader and producer barrier"
+  },
+  "candidate": {
+    "artifact": {
+      "file": "identity-event-exporter.pyz",
+      "sha256": "81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+      "size": 63927
+    },
+    "baselineRevision": "8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0",
+    "buildSha256": "5c3937b8857b753773e68deac3d769d554e29972dc3e270e118c360d8ec739b3",
+    "sourceSha256": "13485650ba370d18b239d2047957c9e8cf9b3a1e474d61bf0317b08267239743"
+  },
+  "excludedStagingRegimes": [
+    "shared-server and shared PostgreSQL contention, topology, failover and resource capacity",
+    "live issuer, tenant lifecycle, admission paths and removal paths beyond direct fixture membership",
+    "unmapped secondary, error, async, federated and external identity producers",
+    "owner-selected retention, workload, backlog, clock uncertainty, faults and capture-lag envelope",
+    "S3 production adapter, account and region, access, KMS custody and primary-loss independence",
+    "source hook deployment, managed failover and all staging or live qualification"
+  ],
+  "export": {
+    "batchSize": 1,
+    "buffer": "one bounded cumulative cut",
+    "namespace": "hx419/<run>/<attempt>/",
+    "replay": "retained-source-and-authoritative-versioned-head",
+    "retry": "exact-readback-or-stop",
+    "sdkWriteRetries": 0
+  },
+  "independentMonitorOwner": null,
+  "keycloakImage": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+  "observer": {
+    "reads": [
+      "source",
+      "effects",
+      "version-inventory",
+      "exact-versions",
+      "head"
+    ],
+    "stagingCadenceMs": null,
+    "syntheticCadenceMs": 10
+  },
+  "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+  "profile": "staging-intended",
+  "ratifiedMaximumMs": null,
+  "realmContract": {
+    "declarationSha256": "cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+    "schema": "hexalith.realm-contract.v1"
+  },
+  "realmEventSettings": {
+    "adminEventsDetailsEnabled": true,
+    "adminEventsEnabled": true,
+    "eventsEnabled": true,
+    "eventsListeners": []
+  },
+  "release": {
+    "candidateRevision": "13485650ba370d18b239d2047957c9e8cf9b3a1e474d61bf0317b08267239743",
+    "stagingReleaseDigest": null
+  },
+  "retainedSource": {
+    "adapter": "realm-generation-barrier-v1",
+    "cursor": [
+      "timestamp",
+      "nativeId"
+    ],
+    "pageSize": 2,
+    "projectedActions": {
+      "login": [
+        "user",
+        "LOGIN"
+      ],
+      "logout": [
+        "user",
+        "LOGOUT"
+      ],
+      "remove": [
+        "admin",
+        "GROUP_MEMBERSHIP_DELETE"
+      ],
+      "restore": [
+        "admin",
+        "GROUP_MEMBERSHIP_CREATE"
+      ]
+    },
+    "projection": "synthetic-identity-event-v1",
+    "recordBudget": 256,
+    "requestedGenerationsBudget": 256,
+    "retentionPolicy": "retain operation, effect and event rows through exact checkpoint replay and evidence closeout",
+    "streams": [
+      "admin",
+      "user"
+    ]
+  },
+  "runReady": false,
+  "schema": "hexalith.story-429.offline-settings.v1",
+  "sinkProtocol": {
+    "encryption": "SSE-KMS owner and key pending",
+    "eventAndGenerationCreate": "If-None-Match: *",
+    "headCreate": "If-None-Match: * (initial provisioning)",
+    "headTakeoverAndPublication": "If-Match: current ETag",
+    "service": "Amazon S3 general-purpose bucket",
+    "storageClass": "STANDARD",
+    "versioning": "Enabled"
+  },
+  "stagingQualified": false
+}

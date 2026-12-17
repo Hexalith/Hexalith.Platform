@@ -50,6 +50,8 @@ Proposed future location is `_bmad-output/implementation-artifacts/evidence/epic
 
 Run `run-with-temp python3 -B _bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py` from the repository root. The [fixture packet](synthetic-evidence.json) contains a baseline ledger, declared variants and expected outcomes. The check recomputes integrity bindings, joins, closed cuts, exact versions, checkpoint lineage, monitoring status and synthetic interval calculations. It includes refused, failed and inconclusive outcomes. Fixture digests model an integrity check using already trusted references. Provider authenticity, source closure, off-primary durability, monitor deployment and operational readiness require their separately enrolled evidence.
 
+The checked-in packet replay matched all 30 expected verdicts. Five fixtures verified, 12 demonstrated a failure, 10 remained inconclusive, and three were refused for integrity or scope. The 13 [attempt bindings](attempt-manifest.template.json) remain unresolved.
+
 ### Ratification remains a separate decision
 
 1. Platform checks representativeness, required versus achieved coverage, clocks, fault recovery and cleanup. Require the intended monitor to reproduce the same cut, age, interval and unavailable verdict using its pinned tool and cadence. Resolve failures and obtain complete replacement evidence for affected claims. Missing evidence cannot be offset by a larger number. Finite trials describe the exercised conditions and cannot guarantee an absolute maximum.

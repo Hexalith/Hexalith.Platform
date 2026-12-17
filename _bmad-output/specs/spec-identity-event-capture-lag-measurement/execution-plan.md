@@ -4,7 +4,7 @@
 
 ## 1. Bind one attempt before requesting execution
 
-The Platform maintainer fills the [attempt manifest](attempt-manifest.template.json) with unique run and attempt IDs, named accountable principals, reviewed commands, immutable evidence references and an evidence destination. For each binding, replace the unresolved fields with a named owner, an exact value-free binding and independently reviewable evidence. Return incomplete or changed manifests for review. Before execution, check separate authorization for the exact manifest digest, principals, actions, resources, faults and validity window. Stop while any binding, proof or authorization is absent, expired, changed or outside scope.
+The Platform maintainer fills the [attempt manifest](attempt-manifest.template.json) with unique run and attempt IDs, named accountable principals, reviewed commands, immutable evidence references and an evidence destination. For each execution binding, replace the unresolved fields with a named owner, an exact value-free binding and independently reviewable evidence. Return incomplete or changed manifests for review. Freeze and hash the exact reviewed manifest bytes with the detached authorization row still unset. The separate decision records the manifest digest, permitted principals, actions, resources, faults and validity window. Include its evidence reference alongside the frozen manifest in the run packet. Derive run readiness from both records. Stop while any binding, proof or detached authorization is absent, expired, changed or outside scope.
 
 | Subject | Proposed shape | Required binding and proof |
 | --- | --- | --- |

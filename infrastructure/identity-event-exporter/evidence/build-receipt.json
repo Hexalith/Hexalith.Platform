@@ -1,0 +1,37 @@
+{
+  "artifact": {
+    "file": "identity-event-exporter.pyz",
+    "sha256": "81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+    "size": 63927
+  },
+  "baselineRevision": "8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0",
+  "buildRecipe": {
+    "baselineRevision": "8d274cf97b9d87156cfb9a122f0bb70ebe6d90e0",
+    "builderSha256": "3d4e7c3df7ce045c09df3e00fa02a4aff2bc1a37e11556ab6d81a05c45e30e15",
+    "format": "shebang-zip-stored-fixed-timestamp-v1",
+    "inputs": {
+      "_bmad-output/implementation-artifacts/evidence/epic-4/4-1/20261130t1955z-hop2-preparation/live-inventory.json": "072548a6db8084a89af3c8e36e07bdd1ea3c429d1ab866023839692d6c54837b",
+      "docs/contracts/realm-contract-v1.md": "441f694f67d47512c2c681b325a2c6a62f928a7cadb2b2b5b584449c9c4bff7a",
+      "src/Hexalith.Platform.Composition/Declarations/realm-contract.v1.json": "cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+      "src/Hexalith.Platform.Composition/PlatformLocalRealm.cs": "9527cf8304af1a10ff253eaa976087d65ff1fbe2ab644ba4b8204a9b76b6cd8c"
+    },
+    "python": "CPython >= 3.11",
+    "sourceSha256": "13485650ba370d18b239d2047957c9e8cf9b3a1e474d61bf0317b08267239743"
+  },
+  "buildSha256": "5c3937b8857b753773e68deac3d769d554e29972dc3e270e118c360d8ec739b3",
+  "renderedSettingsSha256": {
+    "isolated-offline.json": "e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+    "staging-intended.json": "aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb"
+  },
+  "schema": "hexalith.story-429.offline-build.v1",
+  "sourceFiles": {
+    "__main__.py": "719c7525adbd779d04a17b60cd9dee27fd33c958906067ff7aec66c85eba6ffe",
+    "common.py": "a586dd33aea45d203a2a90c6f18d364e4cf8481854a7ec296bbcb419e393f31c",
+    "exporter.py": "e5071fb923de6eb1ffb23fa555cf3092a12c9ac29927d146b09234cdf4b66a06",
+    "harness.py": "67e8fb9e8463dec5e94ecc7ec0556f4ce97fab461dfbf3f4732a3276c7194f78",
+    "observer.py": "48691114902f426db35154de493ef06097bf9bb1c697129dc114674500711087",
+    "source.py": "80d7a011f3176b5699056db4fd72c5124df3da2a7434c60945eb4e5b095e78c2",
+    "storage.py": "c77afc0631b8709fc962ca2c12817e745b295260cc9a69c4a670191b143bed00"
+  },
+  "sourceSha256": "13485650ba370d18b239d2047957c9e8cf9b3a1e474d61bf0317b08267239743"
+}
