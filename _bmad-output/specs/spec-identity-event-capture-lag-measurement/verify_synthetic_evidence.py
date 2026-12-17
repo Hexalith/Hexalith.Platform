@@ -174,17 +174,23 @@ def review(scope, ledgers):
         return {"verdict": "verified-fixture", "upperMsByEvent": intervals}
     except Refusal as refusal:
         return {"verdict": refusal.verdict, "reason": refusal.reason}
-    except (KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError):
         return {"verdict": "refused", "reason": "malformed-ledger"}
 
 
 def variant(scope, baseline, case):
     ledgers = deepcopy(baseline)
     for change in case["changes"]:
-        name, *path, key = change["path"]
-        parent = ledgers if not path and key == name else ledgers[name]["data"]
-        for step in path:
-            parent = parent[step]
+        name, *path = change["path"]
+        if path:
+            parent = ledgers[name]["data"]
+            for step in path[:-1]:
+                parent = parent[step]
+            key = path[-1]
+        elif change["action"] == "delete":
+            parent, key = ledgers, name
+        else:
+            parent, key = ledgers[name], "data"
         if change["action"] == "delete":
             del parent[key]
         elif change["action"] == "append":
@@ -220,6 +226,17 @@ def main():
                 if any(item[field] is None for field in ("owner", "binding", "evidence"))]
     require(len(blockers) == len(manifest["bindings"]) > 0 and manifest["runReady"] is False
             and manifest["ratifiedMaximumMs"] is None, "template-execution-state-invalid")
+    require(manifest["story414"] == {
+        "status": "in-progress",
+        "provisioning": "HOLD",
+        "liveQualification": "HOLD",
+        "credentialIssuance": "HOLD",
+        "stage1": "HOLD",
+        "outstandingAccessChecks": 17,
+        "scalewayFrPar": "HOLD",
+        "replacementApproved": False,
+        "downstreamGatesOpen": False,
+    }, "story-414-hold-changed")
     print(json.dumps({"scope": "synthetic-only", "runReady": False, "cases": results,
                       "unresolvedAttemptPrerequisites": blockers}, indent=2))
     return 0 if all(result["matched"] for result in results.values()) else 1
