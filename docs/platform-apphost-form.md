@@ -119,15 +119,12 @@ store requires EventStore's existing operator writer-protocol activation: the
 file model runs that bounded operation concurrently with startup, while signed
 Builds plans retain the runner's operation. Neither path bypasses `/ready`.
 
-The reference owner declarations explicitly retain Memories `memories-events` delivery
-at `/events/ingest` and EventStore projection notification pattern
-`*.*.projection-changed` at `/projections/changed`. The EventStore gateway grants
+The reference owner declarations retain Memories `memories-events` delivery
+at `/events/ingest`. EventStore 7 uses direct projection notifications. Its compatibility
+route at `/projections/changed` refuses authenticated deliveries with HTTP 404,
+and the gateway publishes no Dapr subscription for that route. The EventStore gateway grants
 `tenants-api` POST access to `/api/v1/commands` and `/api/v1/queries`, as used by the
-owner gateway client. It grants no readiness invocation permission. The existing
-projection pattern does not establish Redis wildcard fan-out: the pinned Redis
-component reads a stream using the requested topic value, so concrete projection
-notification delivery is a separate provider limitation, not a qualified result of
-this story's rendering or startup tests.
+owner gateway client. It grants no readiness invocation permission.
 
 Local reference runs use run-owned ports, private issuer credentials, SQLite name
 resolution, secrets, Redis data, scheduler data, and Memories vector/graph data.
