@@ -1,8 +1,8 @@
 # Story 4.14 archive evidence for Administrator review
 
-**December 16, 2026 · Story 4.14 in progress · Provisioning, live qualification and Stage 1 HOLD**
+**December 16, 2026 offline review · Story 4.14 in progress**
 
-**Administrator decision requested.** Decide whether to commission a separate replacement evaluation against all four evidence requirements. The confirmed Scaleway `fr-par` proposal remains held. The evidence on file supplies no independently verifiable path across the four requirements. This review grants no provisioning, qualification, credential issuance, Stage 1 or application deployment authority. [Staging sequence](staging-sequence.md#story-414-archive-qualification) · [Confirmed archive configuration](../../walkthrough-s414-stage1-successor/custody/receipt-configuration-review-20261214.json)
+**December 17 handoff.** The replacement evaluation is complete. Scaleway `fr-par` remains held, and the evaluation found no candidate ready for live qualification. The Administrator now decides whether to commission a bounded offline design for an independently operated archive authority, with a named evidence-source owner and separate audit custodian, or keep the work on HOLD. Provisioning, live qualification, credential issuance, Stage 1 and application deployment remain on HOLD under either decision. [Current decision brief](staging-sequence.md#administrator-decision) · [Final replacement archive evaluation](tech-evaluation-s414-replacement-archive.md) · [Confirmed archive configuration](../../walkthrough-s414-stage1-successor/custody/receipt-configuration-review-20261214.json)
 
 ## Evidence on file for `fr-par`
 
