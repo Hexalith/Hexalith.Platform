@@ -31,7 +31,7 @@ The completed synthetic rehearsal passed 30 audit and 37 registry tests with zer
 ### Administrator decision
 
 - **Commission a bounded offline design** for an independently operated archive authority. Name the evidence-source owner and the separate audit custodian when commissioning it. The evidence-source owner accounts for every request and privileged effect path and owns the cutoff and guard claims. The audit custodian owns independent delivery acknowledgements, custody keys, retention and recovery. The Platform maintainer for Story 4.14 coordinates the design handoff and independent verifier review.
-- **Keep the archive work on HOLD.** Keep the completed evaluation on file and defer the design. The recommended fallback is Story 6.1, the offline architecture decision on rehearsal fault injection. The board lists it as ready to start with no dependency on Story 4.14. [Story 6.1](../epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/tickets/tickets.toml)
+- **Keep the archive work on HOLD.** Keep the completed evaluation on file and defer the design. The [Story 6.1 rehearsal fault injection decision](../epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/tickets/story-decide-how-rehearsal-faults-are-injected-plan.md) closed on 2026-12-17. [Story 6.2 monitor and admission-check bounds](../epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/epic-deploy-to-production-with-verification-and-one-shot-recovery-g1.md#next-offline-work) is next for offline preparation only. Acceptance still requires the identity-event capture-lag bound ratified in Story 4.9.
 
 ### Next offline action
 

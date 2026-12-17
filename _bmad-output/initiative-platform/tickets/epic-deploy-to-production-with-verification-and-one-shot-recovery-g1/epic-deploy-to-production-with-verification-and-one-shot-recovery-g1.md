@@ -6,6 +6,7 @@ covers: ["R7", "R8", "R10", "R13"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
 after: []
 risk: "medium"
+status: "in-progress"
 ---
 
 # Deploy to production with verification and one-shot recovery (G1)
@@ -68,5 +69,15 @@ The G1 path demonstrates verification, approved modes and exactly one safe recov
 - retained evidence — [timesheets-6-8](../../../implementation-artifacts/evidence/timesheets-6-8)
 
 ## Notes
+
+- 2026-12-17 · [Story 6.1 rehearsal fault injection](tickets/story-decide-how-rehearsal-faults-are-injected-plan.md) is done for the architecture decision. Harness implementation, delivery verification and rehearsals remain open.
+
+### Next offline work
+
+**Story 6.2 — Decide the monitor and admission-check bounds** is planned and available for offline preparation. Platform and Administrator can draft the probe failure bound that sets the promotion stop, how failures count during a locked attempt and the cadence for comparing live admission with signed records in both directions. Keep independent monitoring on live signals. Distinguish the [production verification thresholds](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#fr-7-verify-production-deployment-and-detect-failure) from the off-site probe schedule.
+
+**Acceptance depends on Story 4.9’s ratified identity-event capture-lag bound.** The [measurement proposal](../../../../docs/implementation/identity-event-capture-lag-measurement-proposal.md) supplies no approved value. Story 4.19 provides the isolated export measurement first. Story 4.9 records the finite maximum, measurement point, owner and revisit condition. The [Story 6.2 decision record required by the ticket](tickets/tickets.toml) must use that bound before acceptance. This dependency gates completion while leaving drafting open. [Staging evidence gates](../epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#dependencies-that-need-more-than-a-board-status) · [G1 ordering](../../spec-platform/sequencing.md#other-ordering-rules)
+
+### G1 sequencing
 
 - Sequencing: The G1 gate needs first-install evidence, not completed Epic 5 baseline-dependent rehearsal. If an approved attempt would retain data, require the applicable Epic 8 recovery point before any mutation.
