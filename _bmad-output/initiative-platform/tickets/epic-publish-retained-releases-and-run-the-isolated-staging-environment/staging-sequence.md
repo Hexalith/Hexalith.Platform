@@ -35,7 +35,7 @@ The completed synthetic rehearsal passed 30 audit and 37 registry tests with zer
 
 ### Next offline action
 
-If commissioned, return one independently reviewable design package for a dedicated evidence scope. Use repository evidence and synthetic fixtures. For each requirement below, identify the enforcement point, responsible authority, evidence contract, and gaps that keep the archive on HOLD. The independent verifier reviews cutoff completeness, guard coverage, exact actor and version binding, retention, and timing before the package returns to the Administrator. Keep all operational authorization and live acceptance fields false. [Alternative audit evidence design](solution-design-s414-alternative-audit-evidence.md#proposed-solution)
+The [independent archive authority design](design-s414-independent-archive-authority.md) records the proposed enforcement boundaries, proof contract, synthetic results and remaining operational evidence. The Administrator names the evidence-source owner and separate audit custodian. The independent verifier reviews cutoff completeness, guard coverage, exact actor and version binding, retention and timing before the package returns to the Administrator. All operational authorization and live acceptance remain false.
 
 ### Evidence for the Administrator's decision
 
