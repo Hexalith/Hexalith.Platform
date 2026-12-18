@@ -132,6 +132,19 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 31
+type = "story"
+title = "Prove a common cut for Keycloak identity events offline"
+description = "Use the accepted Story 4.29 source contract to reconcile retained admin and user events with independent evidence of membership and session changes on disposable Keycloak and PostgreSQL components. Use the existing Story 4.30 verifier to check the handoff while owner review stays open."
+verify = "Replay a delayed removal followed by a newer login. Confirm that neither stream advances past the gap until both streams and the effect witness agree, then reproduce the same cut from sanitized evidence."
+covers = ["R3", "R15"]
+after = [29, 30]
+hitl = false
+risk = "high"
+refine = true
+references = ["Source owner handoff — infrastructure/identity-event-exporter/README.md#source-owner-handoff", "Preflight evidence — _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md"]
+
+[[entry]]
 id = 9
 type = "story"
 title = "Ratify the hosted runtime and identity-event contracts"

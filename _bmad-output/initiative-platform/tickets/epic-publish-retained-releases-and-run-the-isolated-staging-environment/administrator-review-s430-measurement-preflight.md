@@ -1,6 +1,31 @@
 # Story 4.30 isolated identity-event measurement preflight for Administrator review
 
-**December 17, 2026 offline preflight · Freeze withheld (`WITHHELD_INCOMPLETE_EVIDENCE`)**
+**December 18, 2026 · Offline checks acknowledged · Story in review · Freeze withheld (`WITHHELD_INCOMPLETE_EVIDENCE`)**
+
+## Administrator review on December 18
+
+**Decision recorded on 2026-12-18.** The Administrator acknowledged only the offline checks and kept [Story 4.30 measurement preflight](tickets/story-prepare-the-isolated-identity-event-measurement-preflight-offline.md#requirements) in review. The independent read-only monitor appointment remains pending. No monitor owner, principal, credential, signature or permission was supplied. The [pending request](../../../../infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json) remains historical evidence.
+
+The five [offline checks](../../../../infrastructure/identity-event-exporter/preflight/README.md#usage-and-verification) were rerun at `e0a3abea4c15b0995b9116b9157e4de12730282b`. They reproduce the [final verification](tickets/story-prepare-the-isolated-identity-event-measurement-preflight-offline-plan.md#2026-12-18-final-offline-verification). All 61 tests passed with zero skips, including 27 exporter and 34 preflight tests. All eight outstanding review patches were completed before that verification. The earlier totals of 43 and 45 were intermediate results.
+
+| Story requirement | Evidence reviewed | Disposition |
+| --- | --- | --- |
+| Independent appointment | Synthetic appointments exercise signature, exact scope and separation. A pending appointment alone prevents freeze. | **Open.** No appointed owner or scoped principal. |
+| Source integration | All five retained Story 4.29 artifacts reproduced byte for byte and seven observations reconciled. The candidate uses SQLite. | **Open.** Keycloak/PostgreSQL producer, independent effect and common-cut reports are missing. |
+| Sink integration | Local versions, receipts and fenced head changes exercise the proposed protocol. | **Open.** S3 adapter, exact-version delivery and publisher integration reports are missing. |
+| Binding evidence | All ten historical digests match. Every row distinguishes existing evidence, limits, missing proof and later checks. | **Open.** All twelve technical rows still lack an owner, binding and current evidence. The four provider identities and independent placement remain unresolved. |
+| Missing proof and gap record | The checked-in draft withheld freeze and named the responsible roles on every unresolved row. | **Met for this draft.** A successful check confirms correct withholding. |
+| Freeze and review digest | Only complete disposable fixtures produced canonical bytes and a reproducible digest. | **Conditional, unexercised on the real packet.** No real frozen bytes or review digest exist. |
+| Changed input | Altering a frozen fixture or any pinned input required fresh review. | **Verified offline.** Repeat against the exact packet if it ever qualifies for review. |
+
+All 30 measurement fixtures returned the expected verdicts. The template's 13 unresolved prerequisites comprise twelve technical bindings plus separate authorization. The Story 4.14 package check verified 20 inputs and eight synthetic version cases. It ran zero live tests. All [holds](#held-gates-and-preserved-boundaries) remain in force.
+
+### Remaining decisions in order
+
+1. **Collect owner reports.** The Administrator retains the source operator, identity policy and storage/key custody roles from [Story 4.29](tickets/story-prepare-the-two-stream-identity-event-exporter-candidate-offline.md#confirmed-offline-build-inputs). Use the [twelve-row handoff](#reconciliation-of-all-twelve-technical-bindings). For each row, a reviewer must read the actual report and check its accountable owner, run and attempt, binding digest, immutable report path and digest, covered claims and exclusions. Historical pins and synthetic reports cannot clear a row.
+2. **Revisit appointment when scope exists.** The current source operator cannot also own the monitor. Giving the same person another principal does not establish independence. Without a distinct owner and principal, keep the request pending. The [appointment procedure](#independent-monitor-appointment) gives no execution authority.
+3. **Review a complete packet.** Require the appointment, all twelve reviewed bindings and [independent placement](#evidence-destination-placement-reconciliation). The Platform maintainer can then freeze exact bytes with row 13 empty and independently rehash the packet and every pin. Any change requires fresh review.
+4. **Reserve execution for a separate decision.** Only a later Administrator authorization covering the exact digest, principals, actions, resources, faults and validity window can permit an isolated attempt. Loaded identities, effective access, service receipts, rolling load and clock observations, separately scoped primary-loss proof and cleanup receipts belong to that later work. Ratification and final staging qualification remain separate.
 
 **Summary.** This brief reconciles all twelve technical bindings of the Story 4.19 [attempt manifest template](../../../specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json) against the accepted Story 4.29 offline exporter candidate, records the pending independent read-only monitor appointment, and mechanically withholds freeze while owner and provider evidence remain incomplete. **`runReady` is `false`, `ratifiedMaximumMs` is `null`, `frozenManifestSha256` is `null`, and detached row #13 (`separate-authorization-absent`) remains unset.** No live infrastructure, hosted services, real identities, credentials, or Story 4.14 resources were touched. [Preflight draft manifest](../../../../infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json) · [Monitor appointment request](../../../../infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json) · [Preflight verifier](../../../../infrastructure/identity-event-exporter/preflight/verify_preflight.py)
 
@@ -44,9 +69,13 @@ Every technical binding below remains unresolved (`owner`, `binding`, and `evide
 
 Row #13 (`separate-authorization-absent`, owner role `Administrator`, `detached: true`) remains **unset** (`owner`, `binding`, and `evidence` all `null`). `verify_preflight.py` refuses both draft checks and canonical freeze if any field on row #13 is populated. Any future isolated execution requires a separate Administrator decision bound to the exact `frozenManifestSha256`, permitted principals, actions, resources, faults, and validity window.
 
-## Independent monitor appointment request (Action requested from Administrator)
+## Independent monitor appointment
 
-For a future freeze, the Administrator signs a separate appointment naming the independent monitor owner, scoped principal, exact run and attempt, and read-only resources. Keep the pending request for the draft’s evidence history. The verifier checks the detached OpenSSH signature against the independently approved Administrator public key for the appointment namespace. The appointment names a distinct owner and principal and keeps execution authority in the separate authorization decision. [Pending request](../../../../infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json) · [Appointment procedure](../../../../infrastructure/identity-event-exporter/preflight/README.md#preparing-binding-evidence-and-the-appointment)
+**Pending by Administrator decision.** For a future appointment, use the [procedure](../../../../infrastructure/identity-event-exporter/preflight/README.md#preparing-binding-evidence-and-the-appointment) on a separate record. Keep the original request unchanged.
+
+1. Check both the named owner and scoped principal against the operator, exporter, checkpoint publisher and cleanup owner. Neither may overlap any of those owners or principals. Match the monitor registry entry and the monitor evidence owner.
+2. Bind the exact run and attempt, a value-free `ref:` credential reference, source ID, issuer, realm, sink and checkpoint store IDs, endpoint, bucket, prefix and KMS key reference. Preserve the excluded scopes and full read-only matrix. Reconcile source records with independently witnessed effects, exact durable versions and authoritative checkpoint membership (`E = D = C`).
+3. The Administrator signs the exact appointment bytes in the OpenSSH namespace `hexalith-s430-monitor-appointment`. Pin the separate record and detached signature in the attempt packet. Verify with the independently approved Ed25519 public key from outside the packet repository. This appointment confers no right to issue credentials or run the measurement.
 
 - **Permitted mode:** `read-only` observation only (`read-retained-events`, `read-sealed-cuts`, `read-effect-witness`, `list-object-versions-in-prefix`, `get-exact-object-version-in-prefix`, `read-authoritative-head`, `read-head-version-history`, `read-generation-objects`, `decrypt-scoped-prefix-objects`, `emit-read-only-observation-verdict`, `replay-sanitized-evidence`).
 - **Explicitly prohibited:** Any source/realm write or mutation, sink `PutObject`, checkpoint generation publication, authoritative head update, exporter fence takeover, object/version deletion or delete-marker creation, bucket/key policy modification, access grant/revocation, or run authorization.
