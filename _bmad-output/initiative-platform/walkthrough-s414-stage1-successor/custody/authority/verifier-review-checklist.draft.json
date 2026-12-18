@@ -1,0 +1,108 @@
+{
+  "kind": "s414-independent-archive-verifier-review-v1",
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "status": "ready-for-offline-verifier-review",
+  "liveTestsRun": 0,
+  "verifierSignOff": null,
+  "holds": {
+    "authorizationGranted": false,
+    "provisioningAuthorized": false,
+    "liveQualificationAuthorized": false,
+    "credentialIssuanceAuthorized": false,
+    "stage1Released": false,
+    "applicationDeploymentAuthority": "withheld"
+  },
+  "reviewAreas": [
+    {
+      "id": "VR-01",
+      "requirement": "independentChangeHistory",
+      "scope": "Map every effective authority (object, archive config, IAM, host/backend/KMS, emergency/recovery, policy, jobs, signers, registry, audit routing) to enforced denial or effect-time control source and disposition fence.",
+      "offlineSyntheticStatus": "rehearsed-in-fixtures",
+      "liveSubstantiationRequired": "Effective policy and provider/host proof showing no single authority can alter evidence and suppress its own control record.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-02",
+      "requirement": "completeDeliveryThroughEachCutoff",
+      "scope": "Signed source cutoffs per partition (including quiet zero-event intervals preserving head), durable auditCustody acknowledgement, primary closure before deposit/witnessing, final closure before disposition, and overlapping control fences through durable acknowledgement.",
+      "offlineSyntheticStatus": "rehearsed-in-fixtures",
+      "liveSubstantiationRequired": "Cross-authority fence enforcement proof beyond single-SQLite local serialization and measured end-to-end drain/acknowledgement bounds.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-03",
+      "requirement": "exactActorBytesAndVersion",
+      "scope": "One-to-one mapping from authoritative transaction ID to protected request/response ID for conditional create, exact-version read, and retention read, bound to authenticated actor, immutable version, SHA-256, full byte count, run, target, inventory, and policy.",
+      "offlineSyntheticStatus": "rehearsed-in-fixtures",
+      "liveSubstantiationRequired": "Selected implementation/backend proof of protected request/response identifier binding and repeat conditional-write conflict with independent version inventory showing no second version.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-04",
+      "requirement": "independentRetention",
+      "scope": "Encrypted storage and COMPLIANCE retention >= 2,592,000 s from each version's actual writtenAtUtc in both archive and auditCustody domains, with independent exact-version readback (sealReader and auditVersionReader) and separate custody keys/recovery.",
+      "offlineSyntheticStatus": "rehearsed-in-fixtures",
+      "liveSubstantiationRequired": "Live proof of separate off-cluster custody key/recovery domain and independent exact-version retention readback in both domains.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-05",
+      "requirement": "soleOperatorSeparation",
+      "scope": "Validate the 18-principal sole-operator roster: disjoint key custody domains, signing namespaces, execution environments, and zero audit-custody admin/key-release/policy/routing rights for apply, evidenceSource, routineAdministrator, and archive recovery.",
+      "offlineSyntheticStatus": "validated-in-authority-map",
+      "liveSubstantiationRequired": "Pinned concrete principal identifiers, public keys, job triggers/runtime hashes, and off-host recovery authentication proof before qualification.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-06",
+      "requirement": "timingBudget",
+      "scope": "End-to-end decision strictly before 900 s from first target observation start and every earlier expiry, including conservative clock uncertainty (750 s planned segments + 150 s reserve).",
+      "offlineSyntheticStatus": "allocated-unmeasured",
+      "liveSubstantiationRequired": "Measured critical-path timing under approved inventory size, delayed delivery, and recovery with protected time source and measured clock uncertainty.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-07",
+      "requirement": "carriedForwardQualificationControls",
+      "scope": "All 17 prohibited access checks from verification.draft.json, repeat conditional-write conflict with no second version, cross-authority fence failure, emergency change during disposition, and temporaryProvisioner termination.",
+      "offlineSyntheticStatus": "bound-in-authority-map",
+      "liveSubstantiationRequired": "Executed separately signed qualification run recording explicit effective permission/denial outcomes (missing targets, timeouts, and generic errors remain inconclusive).",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-08",
+      "requirement": "stage1HoldBoundary",
+      "scope": "Preserve v1 receipt contract and Stage 1 prerequisites: prior credential disposition, fresh operational issuance/readback, fresh signed external-etcd recovery attestation, corrected 16-object target/collision receipt, and separate exact-byte 4-object RBAC approval + observer readback.",
+      "offlineSyntheticStatus": "held",
+      "liveSubstantiationRequired": "Separate signed Stage 1 successor packet and independent observer readback after archive qualification is accepted.",
+      "verifierOutcome": null
+    }
+  ],
+  "reusedOfflineSuites": {
+    "signedAuditAndCorrelation": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit",
+      "expectedTests": 30
+    },
+    "protectedRegistry": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry",
+      "expectedTests": 40
+    },
+    "provisioningPackage": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning",
+      "expectedTests": 6
+    },
+    "v1ReceiptTrust": {
+      "path": "eng/staging-foundation/test_staging_stage1_receipt_trust.py",
+      "expectedTests": 10
+    }
+  },
+  "requiredLiveEvidenceReferences": {
+    "concretePrincipalAndKeyManifest": null,
+    "backendAndCustodyEffectivePolicies": null,
+    "crossAuthorityFenceQualification": null,
+    "measuredTimingBudgetReceipt": null,
+    "seventeenAccessAndConflictReceipt": null,
+    "verifierRecommendation": null
+  }
+}

@@ -1,0 +1,572 @@
+{
+  "kind": "s414-independent-archive-authority-map-v1",
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "commissionedAtUtc": "2026-12-18T13:47:00Z",
+  "commissionedBy": "Administrator (Jérôme Piquot, sole contributor and operator)",
+  "commissionSource": "Administrator confirmation in review commissioning bounded offline independent archive authority design under Platform sole-operator model",
+  "status": "design-commissioned-operationally-held",
+  "soleOperatorModel": {
+    "humanOwner": "Jérôme Piquot",
+    "evidenceSourceOwnerDuty": "Platform owner (maps effect boundaries, maintains archive authority source, owns cutoff and guard claims)",
+    "separationBasis": "Distinct technical principals, credentials, signing namespaces, off-cluster key/custody domains, execution environments, and recovery controls",
+    "singleAuthoritySuppressionDisallowed": true,
+    "effectiveSeparationVerifiedLive": false
+  },
+  "holds": {
+    "authorizationGranted": false,
+    "provisioningAuthorized": false,
+    "liveQualificationAuthorized": false,
+    "storageChangesAuthorized": false,
+    "signerEnrollmentAuthorized": false,
+    "credentialIssuanceAuthorized": false,
+    "liveAcceptance": false,
+    "stage1Released": false,
+    "timesheetsDeploymentAuthorized": false,
+    "applicationDeploymentAuthority": "withheld"
+  },
+  "excludedScope": {
+    "stores": [
+      "hexalith-staging-attempt-store",
+      "hexalith-recovery-points"
+    ],
+    "workloads": [
+      "production-workloads",
+      "timesheets-data"
+    ]
+  },
+  "principals": [
+    {
+      "id": "policyAdministrator",
+      "dutyGroup": "policy",
+      "proposedPrincipal": "s414-policy-administrator",
+      "signingNamespace": "hexalith-s414-archive-policy-v1",
+      "keyCustodyDomain": "off-cluster-policy-admin",
+      "executionEnvironment": "administrator-offline-terminal",
+      "allowedOperations": [
+        "approve-policy-digest",
+        "pin-trust-roots",
+        "review-verifier-disposition"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "apply-execution",
+        "observer-execution"
+      ],
+      "recoveryControl": "Separate pinned Administrator Ed25519 trust root with offline rotation audit; cannot silently rewind run registry or audit custody."
+    },
+    {
+      "id": "evidenceSource",
+      "dutyGroup": "evidence-source",
+      "proposedPrincipal": "s414-archive-evidence-source",
+      "signingNamespace": "hexalith-s414-archive-source-v1",
+      "keyCustodyDomain": "archive-authority-source-signer",
+      "executionEnvironment": "archive-authority-service",
+      "allowedOperations": [
+        "record-ordered-effect-log",
+        "sign-source-cutoffs",
+        "sign-quiet-interval-cutoffs",
+        "submit-records-to-audit-intake",
+        "read-custody-acknowledgement"
+      ],
+      "forbiddenDomains": [
+        "audit-custody-admin",
+        "audit-key-release",
+        "audit-routing-change",
+        "audit-retention-change",
+        "verifier-signing"
+      ],
+      "recoveryControl": "Source recovery cannot rewrite historical heads or suppress committed records; epoch advancement is independently observable and fences active runs."
+    },
+    {
+      "id": "archiveIntake",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-intake",
+      "signingNamespace": null,
+      "keyCustodyDomain": "archive-intake-client",
+      "executionEnvironment": "archive-intake-worker",
+      "allowedOperations": [
+        "conditional-create-registered-object"
+      ],
+      "forbiddenDomains": [
+        "unregistered-key-write",
+        "unconditional-write",
+        "retention-override",
+        "overwrite-or-delete-version",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Stateless short-lived client credential; revocation/reissuance logged at source control head."
+    },
+    {
+      "id": "archiveWitnessReader",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-witness-reader",
+      "signingNamespace": null,
+      "keyCustodyDomain": "archive-witness-reader-client",
+      "executionEnvironment": "witness-job",
+      "allowedOperations": [
+        "exact-version-read-primary-classes",
+        "exact-version-retention-read-primary-classes"
+      ],
+      "forbiddenDomains": [
+        "archive-write",
+        "retention-change",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Read-only short-lived credential scoped strictly to registered primary classes (inputs, apply, observer, validation)."
+    },
+    {
+      "id": "archiveSealReader",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-seal-reader",
+      "signingNamespace": null,
+      "keyCustodyDomain": "archive-seal-reader-client",
+      "executionEnvironment": "seal-verification-job",
+      "allowedOperations": [
+        "exact-version-read-closing-classes",
+        "exact-version-retention-read-closing-classes"
+      ],
+      "forbiddenDomains": [
+        "archive-write",
+        "audit-change",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Read-only short-lived credential scoped strictly to registered closing classes (inventory, audit, witness)."
+    },
+    {
+      "id": "auditCustody",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "s414-audit-custody-authority",
+      "signingNamespace": "hexalith-s414-audit-custody-v1",
+      "keyCustodyDomain": "off-cluster-audit-custody",
+      "executionEnvironment": "independent-off-cluster-audit-custody",
+      "allowedOperations": [
+        "receive-signed-source-cutoffs",
+        "persist-immutable-audit-proof",
+        "sign-durable-delivery-acknowledgement",
+        "commit-protected-disposition-acknowledgement"
+      ],
+      "forbiddenDomains": [
+        "archive-object-write",
+        "apply-execution",
+        "observer-execution",
+        "evidence-source-signing"
+      ],
+      "recoveryControl": "Separate off-host authenticated custody recovery key; apply, evidenceSource, routineAdministrator, and archive recovery credentials have zero custody admin, key release, policy, or routing rights."
+    },
+    {
+      "id": "auditVersionReader",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "s414-audit-version-reader",
+      "signingNamespace": "hexalith-s414-audit-version-readback-v1",
+      "keyCustodyDomain": "off-cluster-audit-reader",
+      "executionEnvironment": "independent-audit-readback-job",
+      "allowedOperations": [
+        "exact-version-read-audit-proof",
+        "exact-version-retention-read-audit-proof",
+        "sign-audit-version-readback"
+      ],
+      "forbiddenDomains": [
+        "archive-object-write",
+        "audit-custody-admin",
+        "audit-retention-change"
+      ],
+      "recoveryControl": "Read-only independent audit-domain principal with distinct Ed25519 signing key verified by independentVerifier."
+    },
+    {
+      "id": "independentVerifier",
+      "dutyGroup": "verification",
+      "proposedPrincipal": "s414-independent-verifier",
+      "signingNamespace": "hexalith-s414-independent-verifier-v1",
+      "keyCustodyDomain": "off-cluster-verifier",
+      "executionEnvironment": "isolated-read-only-verifier-job",
+      "allowedOperations": [
+        "issue-cutoff-challenges",
+        "verify-v1-receipts-and-signatures",
+        "verify-exact-version-and-retention-readbacks",
+        "verify-actor-bytes-version-join",
+        "verify-control-fences-and-timing-budget",
+        "sign-verification-attestation"
+      ],
+      "forbiddenDomains": [
+        "archive-object-write",
+        "audit-custody-admin",
+        "apply-execution",
+        "evidence-source-signing",
+        "policy-mutation"
+      ],
+      "recoveryControl": "Runs outside apply and source jobs with pinned runtime, inputs, trigger, and trust roots; outputs are read-only attestations reviewed by Administrator."
+    },
+    {
+      "id": "protectedRunRegistry",
+      "dutyGroup": "registry",
+      "proposedPrincipal": "s414-protected-run-registry",
+      "signingNamespace": "hexalith-s414-run-registry-v1",
+      "keyCustodyDomain": "off-cluster-run-registry",
+      "executionEnvironment": "protected-registry-service",
+      "allowedOperations": [
+        "reserve-unique-run-id",
+        "pin-run-scope-heads-and-deadlines",
+        "acknowledge-operation-intent",
+        "commit-guarded-disposition-once",
+        "latch-terminal-hold-on-contradiction"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "apply-execution",
+        "rewind-run-or-head"
+      ],
+      "recoveryControl": "Recovery cannot rewind a run ID, control head, signer status, or disposition; lost acknowledgement yields incident-review readback with terminal HOLD."
+    },
+    {
+      "id": "apply",
+      "dutyGroup": "stage1-workflow",
+      "proposedPrincipal": "s414-stage1-apply-job",
+      "signingNamespace": null,
+      "keyCustodyDomain": "stage1-apply-job-runtime",
+      "executionEnvironment": "stage1-apply-job",
+      "allowedOperations": [
+        "submit-apply-evidence-to-intake"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "observer-signer-invocation",
+        "observer-trigger-change",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "No archive or custody credentials mounted; cannot alter observer trigger or invoke observer signer."
+    },
+    {
+      "id": "observer",
+      "dutyGroup": "stage1-workflow",
+      "proposedPrincipal": "hexalith-staging-observer-20261212",
+      "signingNamespace": null,
+      "keyCustodyDomain": "stage1-observer-job-runtime",
+      "executionEnvironment": "stage1-observer-job",
+      "allowedOperations": [
+        "read-cluster-stage1-rbac-and-257-reviews",
+        "submit-observer-evidence-to-intake"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "apply-signer-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Kubeconfig and job runtime held separately from apply job; zero archive write or apply-signer authority."
+    },
+    {
+      "id": "applySigner",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-apply-signer",
+      "signingNamespace": "hexalith-s414-stage1-apply-evidence-v1",
+      "keyCustodyDomain": "stage1-apply-signer-key",
+      "executionEnvironment": "apply-signing-boundary",
+      "allowedOperations": [
+        "sign-apply-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "observer-signer-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json."
+    },
+    {
+      "id": "observerSigner",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-observer-signer",
+      "signingNamespace": "hexalith-s414-stage1-observer-evidence-v1",
+      "keyCustodyDomain": "stage1-observer-signer-key",
+      "executionEnvironment": "observer-signing-boundary",
+      "allowedOperations": [
+        "sign-observer-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "apply-signer-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json."
+    },
+    {
+      "id": "retentionWitness",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-retention-witness",
+      "signingNamespace": "hexalith-s414-stage1-retention-evidence-v1",
+      "keyCustodyDomain": "stage1-retention-witness-key",
+      "executionEnvironment": "witness-signing-boundary",
+      "allowedOperations": [
+        "sign-retention-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json."
+    },
+    {
+      "id": "routineAdministrator",
+      "dutyGroup": "excluded-cluster-operations",
+      "proposedPrincipal": "hexalith-admin-jpiquot-20261206",
+      "signingNamespace": null,
+      "keyCustodyDomain": "cluster-native-admin",
+      "executionEnvironment": "cluster-admin-workstation",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-policy-change",
+        "audit-custody-admin",
+        "audit-key-release"
+      ],
+      "recoveryControl": "Routine Kubernetes Administrator credential is explicitly denied archive data/policy access and audit custody access."
+    },
+    {
+      "id": "attemptStoreWriter",
+      "dutyGroup": "excluded-adjacent-stores",
+      "proposedPrincipal": "s414-attempt-store-writer",
+      "signingNamespace": null,
+      "keyCustodyDomain": "attempt-store-domain",
+      "executionEnvironment": "staging-attempt-store-boundary",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Existing hexalith-staging-attempt-store writer is strictly disjoint from the Stage 1 archive."
+    },
+    {
+      "id": "recoveryPrincipal",
+      "dutyGroup": "excluded-adjacent-stores",
+      "proposedPrincipal": "scaleway:iam:app/hexalith-staging-recovery",
+      "signingNamespace": null,
+      "keyCustodyDomain": "staging-storage-recovery-domain",
+      "executionEnvironment": "off-host-storage-recovery-boundary",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Existing hexalith-recovery-points storage recovery app is explicitly denied Stage 1 archive read/write and audit custody access."
+    },
+    {
+      "id": "temporaryProvisioner",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-archive-bootstrap-provisioner",
+      "signingNamespace": null,
+      "keyCustodyDomain": "ephemeral-bootstrap-provisioner",
+      "executionEnvironment": "bounded-provisioning-window-only",
+      "allowedOperations": [
+        "provision-dedicated-archive-resources-under-separate-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "qualification-run-participation",
+        "stage1-run-participation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Temporary provisioning access must terminate and be independently verified absent before qualification registration begins."
+    }
+  ],
+  "effectPathCoverageMap": [
+    {
+      "id": "EP-01",
+      "family": "object-requests-and-archive-configuration",
+      "resource": "Dedicated Stage 1 archive object namespace (s414/stage1/qualification/* and s414/stage1/runs/*)",
+      "operation": "Conditional object creation (If-None-Match: *), exact-version read, and exact-version retention read",
+      "principalOrAuthority": "archiveIntake, archiveWitnessReader, archiveSealReader",
+      "delegationOrRecoveryChain": "Evidence-source owner maintains archive authority engine; short-lived credentials minted only for registered run",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Archive authority ordered transaction log commits staged encrypted bytes, immutable version, actual writtenAtUtc, applied policy generation, and protected request/response ID atomically with visibility",
+      "enforcementPoint": "Archive authority object & authorization engine",
+      "independentReader": "archiveWitnessReader (primary classes), archiveSealReader (closing classes), independentVerifier",
+      "dispositionFence": "Admission fenced after seal readback; source closes request and reader partitions through signed cutoff acknowledged by auditCustody",
+      "emergencyInvalidationPath": "Any write outside registered conditional-create or any transaction-ID mismatch latches terminal HOLD in protectedRunRegistry",
+      "preProvisioningProofRequired": "Exact endpoint/store/operation inventory; proof that direct backend writes, version substitution, plaintext access, and alternate endpoints are denied or covered",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-02",
+      "family": "object-requests-and-archive-configuration",
+      "resource": "Archive bucket/store policy, Object Lock/COMPLIANCE defaults, versioning, encryption, lifecycle, and public-access controls",
+      "operation": "Create, update, weaken, disable, or reverse archive configuration or retention rules",
+      "principalOrAuthority": "evidenceSource, policyAdministrator, routineAdministrator, delegated archive operators",
+      "delegationOrRecoveryChain": "Policy changes require approved digest; routineAdministrator explicitly denied; any reversal advances control generation",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Archive authority serializes every effective policy/configuration mutation with its control log (authenticated actor, delegation chain, before/after digests, monotonic generation)",
+      "enforcementPoint": "Archive authority authorization & policy engine",
+      "independentReader": "independentVerifier and auditCustody reading signed control stream cutoffs and effective configuration readbacks",
+      "dispositionFence": "Control head atomically fenced at approved generation before disposition and held through durable auditCustody acknowledgement",
+      "emergencyInvalidationPath": "Any generation advance, temporary reversal, or policy drift before/during disposition latches terminal HOLD",
+      "preProvisioningProofRequired": "Demonstrate effective denial for routineAdministrator and effect-time control capture for every permitted configuration writer including reversal-and-restore",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-03",
+      "family": "iam-host-backend-and-emergency-administration",
+      "resource": "Archive backend storage layer, host filesystem/volume, KMS/encryption keys, and snapshot/restore endpoints",
+      "operation": "Direct payload modification, version deletion/replacement, key release/deletion, host override, or backend restore/rollback",
+      "principalOrAuthority": "Host root, storage backend owner, KMS administrator, provider/support override, emergency recovery operator",
+      "delegationOrRecoveryChain": "Sole-operator root/provider ownership mapped explicitly; separate backend/KMS boundary cannot silently alter committed versions or suppress logs",
+      "controlMode": "enforced-denial",
+      "authoritySourceOrRule": "Direct backend writes, retention shortening, deletion, and alternate endpoints denied by pinned effective controls; any emergency/provider override must hit an independent effect-time source or invalidate the run",
+      "enforcementPoint": "Backend storage immutability (COMPLIANCE lock), KMS key protection policy, and host/network access controls",
+      "independentReader": "archiveSealReader and independentVerifier verifying exact-version digests, byte counts, encryption, and COMPLIANCE retention across both domains",
+      "dispositionFence": "Overlapping control fence across archive authority and backend/IAM policy through durable disposition acknowledgement",
+      "emergencyInvalidationPath": "Emergency activation must durably mark the active run ineligible in protectedRunRegistry before becoming effective; any unobservable override keeps archive on HOLD",
+      "preProvisioningProofRequired": "Complete provider/account/host/KMS/restore authority inventory proving who can lift each denial and proving no single authority can alter evidence and suppress the record",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-04",
+      "family": "iam-host-backend-and-emergency-administration",
+      "resource": "IAM principals, credential issuance, role assumption, and temporary bootstrap provisioner",
+      "operation": "Create/modify IAM policies, assume archive/custody roles, or retain bootstrap provisioner privileges",
+      "principalOrAuthority": "temporaryProvisioner, IAM/account administrator, delegated role-assumption paths",
+      "delegationOrRecoveryChain": "Bootstrap provisioner scoped to provisioning window only and revoked/verified absent before qualification; cross-domain role assumption denied",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "IAM/principal lifecycle mutations emit signed control events and advance control generation; bootstrap absence verified independently before run registration",
+      "enforcementPoint": "IAM/identity authority and pre-qualification independent verification gate",
+      "independentReader": "independentVerifier checking effective IAM policies, zero bootstrap grant, and signed IAM control cutoffs",
+      "dispositionFence": "IAM/principal control stream fenced through durable disposition acknowledgement",
+      "emergencyInvalidationPath": "Any IAM mutation or unexpected bootstrap/assumed-role session during a run invalidates the run and latches terminal HOLD",
+      "preProvisioningProofRequired": "Effective policy proof covering all 17 prohibited operations, bootstrap termination readback, and role-assumption denial across archive and custody boundaries",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-05",
+      "family": "external-policy-jobs-signers-and-protected-registry",
+      "resource": "Off-cluster policy digests, trust roots, job definitions/triggers/runtimes, signer lifecycle, and protected run registry",
+      "operation": "Alter policy/trust roots, modify apply/observer/verifier job definitions or triggers, enroll/revoke signers, or restore/rewind run registry",
+      "principalOrAuthority": "policyAdministrator, job controllers, signer custodians, protectedRunRegistry operator",
+      "delegationOrRecoveryChain": "Policy/run digests obtained independently of receipt bundle; apply and observer jobs/signers strictly separated; registry persistence cannot rewind",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Pinned runtime/definition/trigger hashes, signer validity checks before and after witnessing, and monotonic SQLite/registry commit journal with clock-identity binding",
+      "enforcementPoint": "Off-cluster policy pin verification, separate job execution controllers, signer status check, and protectedRunRegistry writer lock",
+      "independentReader": "independentVerifier checking job pins, trigger separation, signer status pre/post witness, and registry commit integrity",
+      "dispositionFence": "protectedRunRegistry serializes its control state with guarded disposition commit and holds fence until durable auditCustody acknowledgement or deadline expiry",
+      "emergencyInvalidationPath": "Clock reversal/replacement, signer revocation/expiry, job drift, or registry recovery conflict latches terminal HOLD with no second positive disposition",
+      "preProvisioningProofRequired": "Pin exact runtime/definition/trigger digests for apply, observer, witness, seal, and verifier jobs; prove apply cannot change observer trigger or invoke observer signer and vice versa; prove registry recovery cannot rewind run ID, head, signer status, or disposition",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-06",
+      "family": "source-publishing-and-independent-custody",
+      "resource": "Ordered source cutoff stream publishing, audit intake, audit custody store, custody KMS/keys, and audit routing",
+      "operation": "Publish cutoffs, reroute or interrupt delivery, rotate/advance source epochs, modify custody policy/keys/retention, or commit custody acknowledgements",
+      "principalOrAuthority": "evidenceSource, auditCustody, auditVersionReader, audit custody recovery authority",
+      "delegationOrRecoveryChain": "auditCustody operates off-cluster under separate policy, keys, and off-host recovery; evidenceSource can only submit to intake and read acknowledgements",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Verifier-chosen challenge nonces per source/partition; signed source cutoffs (including quiet zero-event intervals preserving head) paired with independent auditCustody durable acknowledgements and separate auditVersionReader exact-version readbacks",
+      "enforcementPoint": "auditCustody intake, separate off-cluster COMPLIANCE-locked audit store, and separate custody key boundary",
+      "independentReader": "auditVersionReader and independentVerifier reconciling audit proof exact version, SHA-256, bytes, encryption, and COMPLIANCE retention",
+      "dispositionFence": "Delivery routing, source epochs, and custody policy/keys fenced through durable disposition acknowledgement; lost acknowledgement stays HOLD",
+      "emergencyInvalidationPath": "Missing partition, gap, delay, stale epoch, silent delivery interruption/reroute, or custody policy/key change latches terminal HOLD",
+      "preProvisioningProofRequired": "Exact source, delivery, and destination identities, pinned Ed25519 keys, independent durable acknowledgement and exact-version readback proving no shared administrative or recovery path can suppress an effect and its evidence",
+      "verifiedLive": false
+    }
+  ],
+  "retentionDomains": {
+    "archive": {
+      "ownerDuty": "evidence-source",
+      "independentReader": "archiveSealReader",
+      "mode": "COMPLIANCE",
+      "minimumRetentionSeconds": 2592000,
+      "retentionStartEvent": "writtenAtUtc",
+      "encryptedRequired": true,
+      "exactVersionReadbackRequired": true,
+      "coveredObjects": [
+        "inventory",
+        "audit",
+        "witness-statement",
+        "witness-detached-signature"
+      ]
+    },
+    "auditCustody": {
+      "ownerDuty": "audit-custody",
+      "independentReader": "auditVersionReader",
+      "mode": "COMPLIANCE",
+      "minimumRetentionSeconds": 2592000,
+      "retentionStartEvent": "writtenAtUtc",
+      "encryptedRequired": true,
+      "exactVersionReadbackRequired": true,
+      "separateKeyAndRecoveryBoundary": true,
+      "coveredObjects": [
+        "signed-source-cutoffs",
+        "durable-custody-acknowledgements",
+        "correlation-proof",
+        "protected-disposition-receipt"
+      ]
+    }
+  },
+  "timingBudget": {
+    "maxDecisionSeconds": 900,
+    "clockStartEvent": "first-target-observation-start",
+    "strictlyBeforeEarliestExpiry": true,
+    "uncertaintyReserveSeconds": 150,
+    "illustrativeNotMeasured": true,
+    "segments": [
+      {
+        "name": "observation-decision-registration",
+        "allocatedSeconds": 120
+      },
+      {
+        "name": "apply-independent-observation-v1-review",
+        "allocatedSeconds": 240
+      },
+      {
+        "name": "primary-reconciliation-closure-acknowledgement",
+        "allocatedSeconds": 145
+      },
+      {
+        "name": "witness-four-version-reconciliation-final-request-closure",
+        "allocatedSeconds": 145
+      },
+      {
+        "name": "control-fences-verification-guarded-commit-acknowledgement",
+        "allocatedSeconds": 100
+      }
+    ]
+  },
+  "carriedForwardQualificationControls": {
+    "plannedDenialChecksSource": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json",
+    "plannedDenialChecksCount": 17,
+    "negativeCases": [
+      ["apply", "write-archive"],
+      ["apply", "read-archive"],
+      ["apply", "invoke-observer-signer"],
+      ["apply", "change-observer-trigger"],
+      ["observer", "write-archive"],
+      ["observer", "invoke-apply-signer"],
+      ["intake", "write-unregistered-key"],
+      ["intake", "write-without-create-condition"],
+      ["intake", "supply-retention-override"],
+      ["intake", "overwrite-or-delete-version"],
+      ["witnessReader", "write-archive"],
+      ["witnessReader", "change-retention"],
+      ["sealReader", "write-archive"],
+      ["sealReader", "change-audit"],
+      ["routineAdministrator", "change-archive-policy"],
+      ["attemptStoreWriter", "write-archive"],
+      ["recoveryPrincipal", "read-archive"]
+    ],
+    "additionalRequiredControls": [
+      {
+        "id": "CTRL-CONFLICT-01",
+        "requirement": "Approved repeat conditional create (If-None-Match: *) must return conditional conflict with independent version inventory proving no second version (a generic policy denial is inconclusive)."
+      },
+      {
+        "id": "CTRL-FENCE-01",
+        "requirement": "Test failed fence across separate authorities during disposition; run must remain held."
+      },
+      {
+        "id": "CTRL-EMERGENCY-01",
+        "requirement": "Test attempted privileged or emergency change during disposition and commit-to-acknowledgement interval; run must be durably invalidated or held."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-01",
+        "requirement": "Independently verify temporaryProvisioner access has terminated before qualification registration."
+      }
+    ]
+  }
+}
