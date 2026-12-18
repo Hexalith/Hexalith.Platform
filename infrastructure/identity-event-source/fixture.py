@@ -6,19 +6,19 @@ import json
 import os
 import re
 import secrets
+import shutil
 import signal
+import stat
 import subprocess
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from zipfile import ZipFile, ZipInfo
-
-import psycopg
-import requests
 
 import reader
 import replay
@@ -33,9 +33,34 @@ ASM = "org.ow2.asm.asm-9.9.1.jar"
 JDBC = "org.postgresql.postgresql-42.7.11.jar"
 
 
+COMPILER = "javac 21.0.13.1"
+
+
+def sources():
+    return {
+        p: replay.digest((ROOT / p).read_bytes())
+        for p in (
+            "fixture.py",
+            "reader.py",
+            "schema.sql",
+            "provider/Fence.java",
+            "provider/Gate.java",
+            "provider/Pages.java",
+            "replay.py",
+            "test_source.py",
+            "handoff.py",
+            "relay.pl",
+        )
+    }
+
+
+class Refusal(ValueError):
+    pass
+
+
 def require(condition, reason):
     if not condition:
-        raise ValueError(reason)
+        raise Refusal(reason)
 
 
 def docker(*args, data=None):
@@ -43,6 +68,7 @@ def docker(*args, data=None):
         subprocess.run(
             ["docker", "--host=unix:///var/run/docker.sock", *args],
             input=data,
+            start_new_session=True,
             capture_output=True,
             check=True,
             timeout=60,
@@ -52,7 +78,18 @@ def docker(*args, data=None):
     )
 
 
+def entry(name):
+    info = ZipInfo(name)
+    info.create_system = 3
+    info.external_attr = 0o100644 << 16
+    return info
+
+
 def build(container, scratch):
+    require(
+        subprocess.check_output(["javac", "-version"], text=True).strip() == COMPILER,
+        "compiler",
+    )
     docker("cp", container + ":" + LIB.rstrip("/"), str(scratch / "main"))
     docker("cp", container + ":" + LIB + "../boot", str(scratch / "boot"))
     subprocess.run(
@@ -75,7 +112,7 @@ def build(container, scratch):
     gate = scratch / "gate.jar"
     with ZipFile(gate, "x") as jar:
         for file in sorted((scratch / "fixture").glob("*.class")):
-            jar.writestr(ZipInfo("fixture/" + file.name), file.read_bytes())
+            jar.writestr(entry("fixture/" + file.name), file.read_bytes())
     docker("cp", str(gate), container + ":/opt/keycloak/providers/gate.jar")
     manifest = (
         "Manifest-Version: 1.0\r\nPremain-Class: hx.Fence\r\n"
@@ -83,9 +120,9 @@ def build(container, scratch):
     )
     artifact = scratch / "provider.jar"
     with ZipFile(artifact, "x") as jar:
-        jar.writestr(ZipInfo("META-INF/MANIFEST.MF"), manifest)
+        jar.writestr(entry("META-INF/MANIFEST.MF"), manifest)
         for file in sorted((scratch / "hx").glob("*.class")):
-            jar.writestr(ZipInfo("hx/" + file.name), file.read_bytes())
+            jar.writestr(entry("hx/" + file.name), file.read_bytes())
     docker("cp", str(artifact), container + ":/opt/keycloak/fence.jar")
     return [
         sha256(f.read_bytes()).hexdigest()
@@ -103,6 +140,10 @@ def configuration(realm, writer, password):
         "enabledEventTypes": FILTER,
         "eventsExpiration": 0,
         "groups": [{"name": "ordinary"}],
+        "scopeMappings": [{"client": "writer", "roles": []}],
+        "clientScopeMappings": {
+            "realm-management": [{"client": "writer", "roles": ["manage-users"]}]
+        },
         "clients": [
             {
                 "clientId": "browser",
@@ -115,6 +156,7 @@ def configuration(realm, writer, password):
             {
                 "clientId": "writer",
                 "secret": writer,
+                "fullScopeAllowed": False,
                 "serviceAccountsEnabled": True,
                 "standardFlowEnabled": False,
                 "directAccessGrantsEnabled": False,
@@ -140,13 +182,13 @@ def configuration(realm, writer, password):
     }
 
 
-def wait_for(check, seconds=150):
+def wait_for(check, seconds=150, retry=()):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         try:
             if check():
                 return
-        except (requests.RequestException, psycopg.OperationalError):
+        except retry:
             pass
         time.sleep(0.15)
     raise RuntimeError("deadline")
@@ -155,10 +197,14 @@ def wait_for(check, seconds=150):
 def port(container, number):
     value = docker("port", container, str(number))
     require(re.fullmatch(r"127\.0\.0\.1:[0-9]+", value), "foreign-port")
-    return int(value.split(":")[1])
+    number = int(value.split(":")[1])
+    require(0 < number <= 65535, "foreign-port")
+    return number
 
 
 def client():
+    import requests
+
     http = requests.Session()
     http.trust_env = False
     return http
@@ -168,6 +214,7 @@ def remove_owned(label):
     """Recover IDs even if a create reply was lost. Defer signals through verification."""
     previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
     try:
+        failed = False
         for resource, flags, removal in (
             ("container", ["--all"], ["rm", "-fv"]),
             ("network", [], ["network", "rm"]),
@@ -181,49 +228,65 @@ def remove_owned(label):
                 "--filter",
                 "label=" + label,
             ]
-            ids = docker(*query).splitlines()
-            if ids:
-                docker(*removal, *ids)
-            require(not docker(*query), "cleanup-residue")
+            try:
+                ids = docker(*query).splitlines()
+                if ids:
+                    docker(*removal, *ids)
+                failed |= bool(docker(*query))
+            except (subprocess.SubprocessError, OSError):
+                failed = True
+        require(not failed, "cleanup-residue")
     finally:
         signal.pthread_sigmask(signal.SIG_SETMASK, previous)
 
 
-@contextmanager
-def components():
-    scratch = Path(os.environ["TMPDIR"])
+def workspace():
+    scratch = Path(os.environ.get("TMPDIR", ""))
     require(
-        scratch.name.startswith("hexalith-job.")
-        and scratch.stat().st_mode & 0o077 == 0,
+        scratch.is_absolute()
+        and scratch.name.startswith("hexalith-job.")
+        and scratch.resolve() == scratch
+        and scratch.is_dir(),
+        "private-scratch-required",
+    )
+    meta = scratch.lstat()
+    require(
+        stat.S_ISDIR(meta.st_mode)
+        and meta.st_uid == os.getuid()
+        and meta.st_mode & 0o077 == 0,
         "private-scratch-required",
     )
     require(
         not any(
-            k in os.environ
-            for k in (
-                "KC_DB_URL",
-                "KC_HOSTNAME",
-                "PGHOST",
-                "PGHOSTADDR",
-                "PGSERVICE",
-                "KEYCLOAK_URL",
-                "DATABASE_URL",
-                "DOCKER_HOST",
-                "DOCKER_CONTEXT",
-                "KC_REALM",
-            )
+            k.startswith(("KC_", "KEYCLOAK_", "PG", "DOCKER", "JAVA", "_JAVA", "JDK_"))
+            or k in ("DATABASE_URL", "CLASSPATH")
+            for k in os.environ
         ),
         "target-override",
     )
+    return scratch
+
+
+@contextmanager
+def components(build_only=False):
+    root = workspace()
     realm = "hx419-offline-" + secrets.token_hex(10)
     dbpass, observer, writer, password = [secrets.token_hex(24) for _ in range(4)]
     config = configuration(realm, writer, password)
     with ExitStack() as cleanup:
+        scratch = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=root)))
         label = "hexalith.identity-source.owner=" + secrets.token_hex(16)
         cleanup.callback(remove_owned, label)
-        network = docker("network", "create", "--label", label, realm)
+        if build_only:
+            kc = docker(
+                "create", "--pull=never", "--network", "none", "--label", label, KC
+            )
+            build(kc, scratch)
+            yield scratch
+            return
+        network = docker("network", "create", "--internal", "--label", label, realm)
 
-        def create(image, name, number, env, *args):
+        def create(image, name, env, *args):
             cid = docker(
                 "create",
                 "--pull=never",
@@ -235,26 +298,24 @@ def components():
                 name,
                 "--env-file",
                 "/dev/stdin",
-                "-p",
-                f"127.0.0.1::{number}",
                 image,
                 *args,
                 data="".join(f"{key}={value}\n" for key, value in env.items()).encode(),
             )
             require(
-                docker("inspect", "-f", "{{.Image}}", cid) == image.split("@")[1],
+                docker("inspect", "-f", "{{.Image}}", cid)
+                == docker("image", "inspect", "-f", "{{.Id}}", image),
                 "image",
             )
             return cid
 
-        pg = create(PG, "db", 5432, {"POSTGRES_PASSWORD": dbpass})
+        pg = create(PG, "db", {"POSTGRES_PASSWORD": dbpass})
         kc = create(
             KC,
             "kc",
-            8080,
             {
                 "KC_DB": "postgres",
-                "KC_DB_URL": "jdbc:postgresql://db:5432/kc",
+                "KC_DB_URL": "jdbc:postgresql://db:5432/kc?socketTimeout=40&connectTimeout=3",
                 "KC_DB_USERNAME": "kc",
                 "KC_DB_PASSWORD": dbpass,
                 "JAVA_OPTS_APPEND": "-javaagent:/opt/keycloak/fence.jar",
@@ -262,13 +323,43 @@ def components():
             "start-dev",
             "--import-realm",
         )
-        docker("start", pg)
+        # Docker does not publish ports on internal networks. Only this
+        # credential-free, fixed-destination relay has a host-facing bridge.
+        bridge = docker("network", "create", "--label", label, realm + "-ports")
+        relay = docker(
+            "create",
+            "--pull=never",
+            "--label",
+            label,
+            "--network",
+            bridge,
+            "-p",
+            "127.0.0.1::5432",
+            "-p",
+            "127.0.0.1::8080",
+            "--user",
+            "65534",
+            "--cap-drop=ALL",
+            "--dns=127.0.0.1",
+            "--read-only",
+            "--entrypoint",
+            "perl",
+            PG,
+            "-e",
+            (ROOT / "relay.pl").read_text(),
+        )
+        docker("network", "connect", network, relay)
+        docker("start", pg, relay)
+        import psycopg
+        import requests
+
         artifact = build(kc, scratch)
         file = scratch / "data/import" / (realm + "-realm.json")
         file.parent.mkdir(parents=True)
         file.write_text(json.dumps(config))
         docker("cp", str(scratch / "data"), kc + ":/opt/keycloak/")
-        pgport = port(pg, 5432)
+        file.unlink()
+        pgport = port(relay, 5432)
 
         def connect(user="kc"):
             return psycopg.connect(
@@ -284,49 +375,63 @@ def components():
 
         def ready():
             with connect("postgres") as db:
-                db.execute(f"create role kc login password '{dbpass}'")
-                db.execute(f"create role witness login password '{observer}'")
-                db.execute("alter role witness set default_transaction_read_only=true")
-                db.execute("create database kc owner kc")
-            return True
+                return db.execute("select 1").fetchone() == (1,)
 
         print("starting database", flush=True)
-        wait_for(ready, 60)
+        wait_for(ready, 60, (psycopg.OperationalError,))
+        with connect("postgres") as db:
+            db.execute(f"create role kc login password '{dbpass}'")
+            db.execute(f"create role witness login password '{observer}'")
+            db.execute("alter role witness set default_transaction_read_only=true")
+            db.execute("create database kc owner kc")
         print("starting server", flush=True)
         docker("start", kc)
-        host = f"http://127.0.0.1:{port(kc, 8080)}"
+        host = f"http://127.0.0.1:{port(relay, 8080)}"
         issuer = host + "/realms/" + realm
         http = cleanup.enter_context(client())
         wait_for(
             lambda: (
                 http.get(issuer, timeout=2, allow_redirects=False).status_code == 200
+            ),
+            retry=(requests.RequestException,),
+        )
+
+        def refresh():
+            result = http.post(
+                issuer + "/protocol/openid-connect/token",
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": "writer",
+                    "client_secret": writer,
+                },
+                timeout=10,
+                allow_redirects=False,
             )
-        )
-        result = http.post(
-            issuer + "/protocol/openid-connect/token",
-            data={
-                "grant_type": "client_credentials",
-                "client_id": "writer",
-                "client_secret": writer,
-            },
-            timeout=10,
-            allow_redirects=False,
-        )
-        require(result.status_code == 200, "writer")
-        http.headers["Authorization"] = "Bearer " + result.json()["access_token"]
+            require(result.status_code == 200, "writer")
+            token = result.json()
+            http.headers["Authorization"] = "Bearer " + token["access_token"]
+            http.refresh_at = time.monotonic() + token["expires_in"] - 15
+
+        http.refresh = refresh
+        refresh()
         with connect() as db:
             db.execute((ROOT / "schema.sql").read_text())
             db.execute(
                 "insert into hx_fence(realm,epoch) values(%s,%s)",
                 (realm, secrets.token_hex(12)),
             )
-            with reader.jpa(scratch, pgport, realm, observer) as pages:
-                yield db, connect, realm, host, http, password, kc, artifact, pages
+
+            def open_reader():
+                return reader.jpa(scratch, pgport, realm, observer)
+
+            yield db, connect, realm, host, http, password, kc, artifact, open_reader
 
 
 class Driver:
     def __init__(self, db, connect, realm, host, writer, password, stack, pages):
-        self.pages = pages
+        self.open_reader = pages
+        self.readers = stack.enter_context(ExitStack())
+        self.reopen()
         self.db = db
         self.connect = connect
         self.realm = realm
@@ -348,13 +453,24 @@ class Driver:
         ).fetchone()
         self.resource = f"users/{self.subject}/groups/{self.group}"
         self.member = host + "/admin/realms/" + realm + "/" + self.resource
-        db.execute("insert into hx_scope values(%s)", (self.member[len(host) :],))
+        db.execute(
+            "insert into hx_scope values(%s,%s,%s)",
+            (self.member[len(host) :], self.subject, self.group),
+        )
         self.witnessed = None
         self.effects = {}
         self.entries = []
 
+    def reopen(self):
+        self.readers.close()
+        self.pages = self.readers.enter_context(self.open_reader())
+
     def observe(self, path):
-        member, sessions, tx = reader.witness(self.connect, self.subject, self.group)
+        with self.connect("witness") as db:
+            return self.observation(db, path)
+
+    def observation(self, db, path):
+        member, sessions, tx = reader.witness(db, self.subject, self.group, self.realm)
         require(len(sessions) <= 1, "overlap")
         return {
             "tx": tx,
@@ -364,8 +480,22 @@ class Driver:
         }
 
     def submit(self, op, path, method, url, **kwargs):
+        target = urlsplit(url)
+        origin = urlsplit(self.oidc)
+        base = origin.path.split("protocol/")[0]
+        paths = {
+            "login": ("GET", origin.path + "auth"),
+            "logout": ("GET", origin.path + "logout"),
+            "login-post": ("POST", base + "login-actions/authenticate"),
+            "logout-post": ("POST", origin.path + "logout/logout-confirm"),
+            "removal": ("DELETE", urlsplit(self.member).path),
+            "witnessed-re-add": ("PUT", urlsplit(self.member).path),
+        }
         require(
-            url == self.member or url.startswith(self.oidc.split("protocol/")[0]),
+            (target.scheme, target.netloc) == (origin.scheme, origin.netloc)
+            and not target.fragment
+            and paths.get(path) == (method, target.path)
+            and (path not in replay.PRODUCERS[:2] or url == self.member),
             "foreign-target",
         )
         if path == "witnessed-re-add":
@@ -375,74 +505,94 @@ class Driver:
             and replay.MAP[replay.CASES[op]][0] == path.removesuffix("-post"),
             "undeclared-operation",
         )
+        for cookie in self.browser.cookies:
+            require(cookie.domain == origin.hostname, "foreign-cookie")
+            cookie.secure = False
+        session = self.writer if url == self.member else self.browser
+        if session is self.writer and time.monotonic() >= self.writer.refresh_at:
+            self.writer.refresh()
         before = self.observe(path)
         ticket = secrets.token_hex(24)
         self.db.execute(
             "insert into hx_request(ticket,op,path) values(%s,%s,%s)",
             (ticket, op, path),
         )
-        # Model secure cookies on the loopback origin for this private HTTP
-        # test client. No redirect, proxy or external target is followed.
-        for cookie in self.browser.cookies:
-            cookie.secure = False
-        session = self.writer if url == self.member else self.browser
-        task = self.pool.submit(
-            session.request,
-            method,
-            url,
-            headers={
-                "X-Fixture-Ticket": ticket,
-                "X-Fixture-Mode": "split" if op == "remove" else "direct",
-            },
-            timeout=45,
-            allow_redirects=False,
-            **kwargs,
-        )
-        with self.connect("witness") as observer:
 
-            def enrolled():
-                row = observer.execute(
-                    """
-                    select generation,started,entered from hx_op join hx_request using(op)
-                    where op=%s and hx_request.path=%s""",
-                    (op, path),
-                ).fetchone()
-                if row and row[-1]:
-                    self.entries.append(
-                        {
-                            "op": op,
-                            "path": path,
-                            "generation": row[0],
-                            "started": row[1],
-                            "entered": row[2],
-                            "before": before,
-                            "paused": self.observe(path),
-                        }
-                    )
-                    return True
-                if task.done():
-                    print("unexpected status", task.result().status_code)
-                    raise RuntimeError("no-registration")
+        def request():
+            try:
+                return session.request(
+                    method,
+                    url,
+                    headers={"X-Fixture-Ticket": ticket},
+                    timeout=45,
+                    allow_redirects=False,
+                    **kwargs,
+                )
+            finally:
+                self.db.execute(
+                    "update hx_request set finished=true where ticket=%s", (ticket,)
+                )
 
-            wait_for(enrolled, 20)
-            require(
-                before["state"] == self.entries[-1]["paused"]["state"], "early-mutation"
+        task = self.pool.submit(request)
+        try:
+            with self.connect("witness") as observer:
+
+                def enrolled():
+                    with observer.transaction():
+                        observer.execute(
+                            "set transaction isolation level repeatable read read only"
+                        )
+                        row = observer.execute(
+                            """
+                            select generation,started,entered from hx_op join hx_request using(op)
+                            where op=%s and hx_request.path=%s""",
+                            (op, path),
+                        ).fetchone()
+                        if row and row[-1]:
+                            self.entries.append(
+                                {
+                                    "op": op,
+                                    "path": path,
+                                    "generation": row[0],
+                                    "started": row[1],
+                                    "entered": row[2],
+                                    "before": before,
+                                    "paused": self.observation(observer, path),
+                                }
+                            )
+                            return True
+                    if task.done():
+                        task.result()
+                        raise RuntimeError("no-registration")
+
+                wait_for(enrolled, 20)
+                require(
+                    before["state"] == self.entries[-1]["paused"]["state"],
+                    "early-mutation",
+                )
+        finally:
+            self.db.execute(
+                "update hx_request set released=true where ticket=%s", (ticket,)
             )
-        self.db.execute(
-            "update hx_request set released=true where ticket=%s", (ticket,)
-        )
         return task
 
-    def finish(self, op, path, task):
+    def finish(self, op, path, task, *, delayed=False):
         status = task.result().status_code
-        self.effects[op] = {"status": status, "after": self.observe(path)}
+        if delayed:
+            require(status == 204, "split-status")
+            self.effects[op]["status"] = status
+        else:
+            self.effects[op] = {"status": status, "after": self.observe(path)}
         if path == "witnessed-re-add":
             self.effects[op]["reverses"] = self.witnessed
             self.witnessed = None
         if (
             path == "removal"
             and status == 204
-            and self.entries[-1]["paused"]["state"] is True
+            and next(e for e in self.entries if e["op"] == op and e["path"] == path)[
+                "paused"
+            ]["state"]
+            is True
             and self.effects[op]["after"]["state"] is False
         ):
             self.witnessed = op
@@ -474,7 +624,9 @@ class Driver:
             params=params,
         ).result()
         require(page.status_code == 200, "form")
-        action = html.unescape(re.search(r'<form[^>]*action="([^"]+)"', page.text)[1])
+        form = re.search(r'<form[^>]*action="([^"]+)"', page.text)
+        require(form, "form-action")
+        action = html.unescape(form[1])
         action = urljoin(self.oidc, action)
         if path == "login":
             fields = {
@@ -483,10 +635,10 @@ class Driver:
                 "password": "invalid" if error else self.password,
             }
         else:
+            code = re.search(r'name="session_code" value="([^"]+)"', page.text)
+            require(code, "form-code")
             fields = {
-                "session_code": re.search(
-                    r'name="session_code" value="([^"]+)"', page.text
-                )[1],
+                "session_code": code[1],
                 "confirmLogout": "Logout",
             }
         self.finish(
@@ -507,15 +659,20 @@ class Trial:
             "baseline": 1,
         }
 
-    def cut(self, label, rotate=True, **between):
+    def cut(self, label, rotate=True, deadline=None, **between):
         if rotate:
-            self.db.execute("update hx_fence set generation=generation+1")
+            self.db.execute(
+                "update hx_fence set generation=generation+1 where realm=%s",
+                (self.d.realm,),
+            )
         item = {
             "label": label,
             "entries": deepcopy(self.d.entries),
             "effects": deepcopy(self.d.effects),
         }
         item.update(reader.snapshot(self.d, self.aliases, between))
+        if deadline is not None:
+            item["deadlineMs"] = deadline
         decision = replay.decide(self.scope, item, self.seals)
         if decision["seal"]:
             seal = [item["horizon"], decision["seal"]]
@@ -531,7 +688,7 @@ class Trial:
         self.cut("baseline")
         self.baseline_membership = [before, d.observe("removal")]
         self.db.execute(
-            "insert into hx_fault values('remove','pause',null),('abort','abort',null)"
+            "insert into hx_fault values('remove','pause'),('abort','abort')"
         )
         self.db.execute("select pg_advisory_lock(431)")
         try:
@@ -540,7 +697,10 @@ class Trial:
                 lambda: (
                     self.db.execute("""
                 select count(*) from pg_locks where locktype='advisory'
-                  and objid=431 and not granted""").fetchone()[0]
+                  and objid=431 and classid=0 and objsubid=1 and not granted
+                  and database=(select oid from pg_database where datname=current_database())""").fetchone()[
+                        0
+                    ]
                     == 1
                 ),
                 15,
@@ -550,8 +710,7 @@ class Trial:
                 task.result(timeout=deadline_ms / 1000)
             except TimeoutError:
                 require(not task.done(), "unexpected-completion")
-                self.cut("timeout")
-                self.cuts[-1]["deadlineMs"] = deadline_ms
+                self.cut("timeout", deadline=deadline_ms)
             else:
                 raise RuntimeError("missed-timeout")
             try:
@@ -569,24 +728,36 @@ class Trial:
             self.cut("held")
         finally:
             self.db.execute("select pg_advisory_unlock(431)")
-        d.effects["remove"]["status"] = task.result().status_code
-        d.witnessed = "remove"
+        d.finish("remove", "removal", task, delayed=True)
+        self.db.execute("delete from hx_fault where op='remove'")
+        d.reopen()
         self.cut("released", False)
         d.membership("no-change")
         d.membership("readd", "witnessed-re-add")
         d.membership("abort")
         self.cut("admin-only")
-        timestamp = self.db.execute(
-            "select floor(extract(epoch from clock_timestamp())*1000)::bigint"
-        ).fetchone()[0]
-        for op in ("tie-a", "tie-b", "tie-c", "logout", "error", "again"):
-            self.db.execute("insert into hx_fault values(%s,'tie',%s)", (op, timestamp))
         d.membership("tie-a")
         d.membership("tie-b", "witnessed-re-add")
         d.membership("tie-c")
         d.flow("logout", "logout")
         d.flow("error", "login", True)
         d.flow("again", "login")
+        # Assign synthetic ties only to the six unsealed rows, after the last
+        # operation starts. Sealed timestamps are never moved by this step.
+        timestamp = self.db.execute(
+            "select floor(extract(epoch from clock_timestamp())*1000)::bigint"
+        ).fetchone()[0]
+        for stream, table, stamp in (
+            ("admin", "admin_event_entity", "admin_event_time"),
+            ("user", "event_entity", "event_time"),
+        ):
+            result = self.db.execute(
+                f"""update {table} e set {stamp}=%s from hx_join j
+                join hx_op o using(op) where j.realm=e.realm_id and j.native=e.id
+                and j.stream=%s and o.generation=5 and o.started<=%s""",
+                (timestamp, stream, timestamp),
+            )
+            require(result.rowcount == 3, "tie-clock")
         self.cut(
             "paged",
             admin=lambda: d.membership("later-admin", "witnessed-re-add"),
@@ -599,12 +770,12 @@ class Trial:
         # image between faults, including its original insert transaction.
         self.db.execute("""create temp table saved_admin as
             select * from admin_event_entity where id in
-            (select native from hx_join where op in ('contradiction','remove'))""")
+            (select native from hx_join where stream='admin' and op in ('contradiction','remove'))""")
         self.db.execute("""delete from admin_event_entity where id in
-            (select native from hx_join where op='contradiction')""")
+            (select native from hx_join where stream='admin' and op='contradiction')""")
         self.cut("missing")
         self.db.execute("""insert into admin_event_entity select * from saved_admin
-            where id in (select native from hx_join where op='contradiction')""")
+            where id in (select native from hx_join where stream='admin' and op='contradiction')""")
         self.db.execute(
             """insert into event_entity(id,realm_id,event_time,type)
                            values('unknown',%s,1,'LOGIN')""",
@@ -615,15 +786,15 @@ class Trial:
             "delete from event_entity where id='unknown' and realm_id=%s", (d.realm,)
         )
         self.db.execute("""update admin_event_entity set admin_event_time=admin_event_time+1
-                           where id in (select native from hx_join where op='remove')""")
+                           where id in (select native from hx_join where stream='admin' and op='remove')""")
         self.cut("changed", False)
         self.db.execute(
-            "delete from admin_event_entity where id in (select native from hx_join where op='remove')"
+            "delete from admin_event_entity where id in (select native from hx_join where stream='admin' and op='remove')"
         )
         self.cut("retention", False)
         self.db.execute("""insert into admin_event_entity select * from saved_admin
-            where id in (select native from hx_join where op='remove')""")
-        self.db.execute("update hx_fence set epoch='reset'")
+            where id in (select native from hx_join where stream='admin' and op='remove')""")
+        self.db.execute("update hx_fence set epoch='reset' where realm=%s", (d.realm,))
         self.cut("reset", False)
 
 
@@ -660,20 +831,73 @@ def inventory(d, kc, artifact):
     with d.connect("witness") as conn:
         readonly = conn.execute("""
             select current_setting('transaction_read_only')='on'
+              and count(*)=9 and current_user='witness'
+              and not exists(select from pg_roles where rolname=current_user and
+                 (rolsuper or rolcreaterole or rolcreatedb or rolreplication or rolbypassrls))
+              and not exists(select from pg_auth_members where member=current_user::regrole)
+              and not exists(select from pg_class where relnamespace='public'::regnamespace
+                and relkind='r' and has_any_column_privilege(oid,'insert,update,references'))
+              and not has_table_privilege('hx_request','insert,update,delete,truncate')
+              and not has_column_privilege('hx_request','ticket','select')
+              and has_column_privilege('hx_request','request_tx','select')
+              and has_sequence_privilege('hx_rollback','select')
+              and not has_sequence_privilege('hx_rollback','usage,update')
               and bool_and(has_table_privilege(oid,'select')
                   and not has_table_privilege(oid,'insert,update,delete,truncate'))
-            from pg_class where relname in ('offline_user_session','user_group_membership',
-                 'admin_event_entity','event_entity','hx_op','hx_change','hx_join','hx_fence')""").fetchone()[
+            from pg_class where relnamespace='public'::regnamespace and relname in ('offline_user_session','user_group_membership',
+                 'admin_event_entity','event_entity','hx_op','hx_change','hx_join','hx_fence','hx_seal')""").fetchone()[
             0
         ]
         require(readonly, "witness-privileges")
     writer_roles = db.execute(
         """
-        select r.name from keycloak_role r join user_role_mapping m on r.id=m.role_id
-          join client c on c.id=r.client where c.client_id='realm-management' and m.user_id=%s""",
+        with recursive effective(id) as (
+          select role_id::text from user_role_mapping where user_id=%s
+          union select c.child_role::text from composite_role c join effective e on c.composite=e.id)
+        select r.id,c.id,c.client_id,r.name from effective e join keycloak_role r on r.id=e.id
+          join client c on c.id=r.client where c.client_id='realm-management' or c.client_id='realm-admin' """,
         (d.actor,),
     ).fetchall()
-    require(writer_roles == [("manage-users",)], "writer-role")
+    require(
+        len(writer_roles) == 1
+        and writer_roles[0][2:] == ("realm-management", "manage-users")
+        and not db.execute(
+            "select 1 from user_group_membership where user_id=%s", (d.actor,)
+        ).fetchone(),
+        "writer-role",
+    )
+    grants = db.execute(
+        """select r.id,c.id,c.client_id,r.name from scope_mapping m join keycloak_role r on m.role_id=r.id
+        join client c on c.id=r.client join client w on w.id=m.client_id
+        where w.id=%s and not w.full_scope_allowed and c.realm_id=w.realm_id
+        and c.client_id='realm-management'""",
+        (d.client_id,),
+    ).fetchall()
+    require(grants == writer_roles, "writer-scope")
+    # Use an otherwise-valid ticket to isolate each denial predicate.
+    probe = secrets.token_hex(24)
+    db.execute(
+        "insert into hx_request(ticket,op,path) values(%s,'probe','removal')", (probe,)
+    )
+    for reason, method, target in (
+        ("route", "DELETE", d.member + "/other"),
+        ("verb", "PUT", d.member),
+        ("reuse", "DELETE", d.member),
+    ):
+        if reason == "reuse":
+            db.execute(
+                "update hx_request set entered=txid_current(),released=true where ticket=%s",
+                (probe,),
+            )
+        response = d.writer.request(
+            method,
+            target,
+            headers={"X-Fixture-Ticket": probe},
+            timeout=10,
+            allow_redirects=False,
+        )
+        require(response.status_code == 403, "gate-denial")
+    db.execute("delete from hx_request where ticket=%s", (probe,))
     denial = d.writer.get(
         d.member.split("/users/")[0] + "/users", timeout=10, allow_redirects=False
     )
@@ -685,13 +909,17 @@ def inventory(d, kc, artifact):
         and "HX-GATE " + artifact[1] in logs,
         "loaded-provider",
     )
-    contract = (
-        ROOT.parents[1]
-        / "src/Hexalith.Platform.Composition/Declarations/realm-contract.v1.json"
+    declaration = (
+        "src/Hexalith.Platform.Composition/Declarations/realm-contract.v1.json"
+    )
+    contract = subprocess.check_output(
+        ["git", "show", baseline["candidate"]["baselineRevision"] + ":" + declaration],
+        cwd=ROOT.parents[1],
     )
     require(
-        sha256(contract.read_bytes()).hexdigest()
-        == baseline["realmContract"]["declarationSha256"],
+        sha256(contract).hexdigest() == baseline["realmContract"]["declarationSha256"]
+        and json.loads(contract)["events"]
+        == json.loads((ROOT.parents[1] / declaration).read_bytes())["events"],
         "declaration",
     )
     return {
@@ -714,6 +942,7 @@ def inventory(d, kc, artifact):
         "config": replay.canonical(configuration(d.realm, "<private>", "<private>")),
         "writerRoles": ["manage-users"],
         "writerListDenied": denial.status_code,
+        "writerGateDenied": ["route", "verb", "reuse"],
         "witnessReadOnly": readonly,
         "subject": "subject",
         "group": "ordinary",
@@ -722,18 +951,7 @@ def inventory(d, kc, artifact):
         "eventSettings": effective,
         "userFilter": types,
         "expiration": expiration,
-        "source": {
-            p: replay.digest((ROOT / p).read_bytes())
-            for p in (
-                "fixture.py",
-                "reader.py",
-                "schema.sql",
-                "provider/Fence.java",
-                "provider/Gate.java",
-                "provider/Pages.java",
-                "replay.py",
-            )
-        },
+        "source": sources(),
     }
 
 
@@ -743,10 +961,12 @@ def hooks(kc):
         docker("logs", kc),
         re.MULTILINE,
     )
-    require(len(set(records)) == 7, "missing-hooks")
-    return {
-        name: {"original": before, "loaded": after} for name, before, after in records
-    }
+    receipts = {}
+    for name, before, after in records:
+        require(name not in receipts, "duplicate-hook")
+        receipts[name] = {"original": "sha256:" + before, "loaded": "sha256:" + after}
+    replay.validate_hooks(receipts)
+    return receipts
 
 
 def run():
@@ -758,6 +978,7 @@ def run():
         trial = Trial(driver)
         observed = inventory(driver, kc, artifact)
         trial.scope["inventory"] = replay.canonical(observed)
+        trial.scope["hooks"] = replay.validate_hooks(hooks(kc))
         trial.exercise()
         return {
             "schema": replay.SCHEMA,
@@ -772,10 +993,42 @@ def run():
         }
 
 
-if __name__ == "__main__":
+def publish(output, raw):
+    with tempfile.NamedTemporaryFile(dir=output.parent) as tmp:
+        tmp.write(raw)
+        tmp.flush()
+        os.link(tmp.name, output)
+
+
+def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--build-only", action="store_true")
     args = parser.parse_args()
+    output = args.output
+    require(
+        not os.path.lexists(output)
+        and output.parent.is_dir()
+        and os.access(output.parent, os.W_OK),
+        "output",
+    )
+    if args.build_only:
+        with components(True) as scratch:
+            output.mkdir()
+            for artifact in ("provider.jar", "gate.jar", "reader/Pages.class"):
+                shutil.copyfile(scratch / artifact, output / Path(artifact).name)
+        return
+    packet = run()
+    replay.replay(packet)
+    raw = (
+        json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        + "\n"
+    ).encode()
+    publish(output, raw)
+    print(replay.digest(raw))
+
+
+if __name__ == "__main__":
 
     def cancel(*_):
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -783,17 +1036,13 @@ if __name__ == "__main__":
 
     signal.signal(signal.SIGTERM, cancel)
     try:
-        packet = run()
-    except Exception as exc:  # noqa: BLE001 - never disclose provider errors
-        # Keep HTTP, SQL and process output private even on setup failure.
+        main()
+    except Refusal as exc:
+        raise SystemExit("fixture-failed " + str(exc)) from None
+    except Exception as exc:  # noqa: BLE001 - conceal raw provider errors
         import traceback
 
         frame = traceback.extract_tb(exc.__traceback__)[-1]
         raise SystemExit(
             f"fixture-failed {type(exc).__name__} {frame.name}:{frame.lineno}"
         ) from None
-    replay.replay(packet)
-    raw = (json.dumps(packet, sort_keys=True, separators=(",", ":")) + "\n").encode()
-    with args.output.open("xb") as file:
-        file.write(raw)
-    print(replay.digest(raw))

@@ -1,9 +1,18 @@
 {
+  "missingProof": [
+    "async-and-error-transactions",
+    "pending-and-late-writers",
+    "request-continuation",
+    "reset-and-retention-loss"
+  ],
   "ownerReview": "pending",
   "pinnedInputs": {
-    "infrastructure/identity-event-source/evidence/ledger.json": "sha256:becf060be4bd5a4c0ff5c5c09b545c1234504a7475ad111f377de8d3d83a138e",
-    "infrastructure/identity-event-source/evidence/provider.jar": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b",
-    "infrastructure/identity-event-source/evidence/report.json": "sha256:2d57907e2fe3703bb094f0f0d9da0ca1fad91d02953c8acdb049e703ae1cacd5"
+    "infrastructure/identity-event-source/evidence/Pages.class": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40",
+    "infrastructure/identity-event-source/evidence/comparison.json": "sha256:6472d8f761eddf3fc7e06012535e601008039f575ebfaff15d58b1f0aaa87a24",
+    "infrastructure/identity-event-source/evidence/gate.jar": "sha256:f2a042d195f329f6aae8e906bb8fb25d9a0243ee08841fd6da9a6c2a6d6b4979",
+    "infrastructure/identity-event-source/evidence/ledger.json": "sha256:de4d1587ae4b5135b246de0448c501bca2a64c208067e44de5ae59abf0c77d9a",
+    "infrastructure/identity-event-source/evidence/provider.jar": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f",
+    "infrastructure/identity-event-source/evidence/report.json": "sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18"
   },
   "rows": {
     "2": {
@@ -16,42 +25,42 @@
             "LOGIN_ERROR",
             "LOGOUT"
           ],
-          "realm": "sha256:7ba0416f13048d34f61317cdbfcd2c94057578af1ab437113cbb584c3e869ac0",
+          "realm": "sha256:b7df3668763178e5cd6a15f839a27443a01615e9ec92bfd4584338a9b13a0111",
           "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
         },
         "images": {
           "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
           "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
         },
-        "issuer": "loopback/realms/hx419-offline-b482d5c2b5c247144903",
+        "issuer": "loopback/realms/hx419-offline-4afdfd8d33bc5efc1735",
         "provider": {
           "artifactPath": "infrastructure/identity-event-source/evidence/provider.jar",
-          "id": "hx419-offline-b482d5c2b5c247144903-server",
-          "sha256": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b"
+          "id": "hx419-offline-4afdfd8d33bc5efc1735-server",
+          "sha256": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f"
         },
-        "realm": "hx419-offline-b482d5c2b5c247144903",
+        "realm": "hx419-offline-4afdfd8d33bc5efc1735",
         "replicas": {
           "count": 1,
-          "instance": "hx419-offline-b482d5c2b5c247144903-server"
+          "instance": "hx419-offline-4afdfd8d33bc5efc1735-server"
         },
         "retention": "Expiry disabled through final fixture readback and disposal",
         "scope": {
-          "attemptId": "b482d5c2b5c247144903",
+          "attemptId": "4afdfd8d33bc5efc1735",
           "runId": "offline"
         },
         "sourceInventory": {
           "components": {
-            "agent": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b",
-            "gate": "sha256:643d35bfe5fb3cf3f726569788a57f7e902aa4e06072190e3b05bcab1ccb2271",
-            "reader": "sha256:38c379712eb20a6dc4547d55e74266b0939f2a337605ae8bad19d1dd1d16908d"
+            "agent": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f",
+            "gate": "sha256:f2a042d195f329f6aae8e906bb8fb25d9a0243ee08841fd6da9a6c2a6d6b4979",
+            "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
           },
-          "hooks": "sha256:0b70d048710844693b8940362ebb45c5362d7c95af8c37d083e5b28f96131249",
-          "inventory": "sha256:27acfea0e4310bd4a394dac61d4fc016a4839d22dc8adeccfb8d070fdbaf0e9d"
+          "hooks": "sha256:c2fd11274251190b5ef07eb8c81ad3ce077acfa91a78e6ef2b24a5d221bb5349",
+          "inventory": "sha256:a59e8e7f65b20dc929a2d30634497efd52ac8aaae756f5b6747d75c81e838d58"
         }
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:ee9560eb6098929d20f965c2621e569b4cc4695dc5eeece3852d6bc64e8a37d8",
+          "bindingSha256": "sha256:0ec35044dbf8209c549565591ac69e0e7bf0bd0469e8f43197132eef34d326eb",
           "covers": [
             "contentionAndFailover",
             "effectiveSettings",
@@ -66,10 +75,10 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/evidence/report.json",
           "scope": {
-            "attemptId": "b482d5c2b5c247144903",
+            "attemptId": "4afdfd8d33bc5efc1735",
             "runId": "offline"
           },
-          "sha256": "sha256:2d57907e2fe3703bb094f0f0d9da0ca1fad91d02953c8acdb049e703ae1cacd5"
+          "sha256": "sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18"
         }
       ],
       "refusal": "isolated-source-unbound"
@@ -138,13 +147,13 @@
           "logout"
         ],
         "scope": {
-          "attemptId": "b482d5c2b5c247144903",
+          "attemptId": "4afdfd8d33bc5efc1735",
           "runId": "offline"
         }
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:3887b9d0d9ce265cb1ba3000e41046406e3cb59005d95999f2112e24a198c9f0",
+          "bindingSha256": "sha256:58df165f6b2752525986454301764e2d3d8b99532f96656d9036f7d04ef565b9",
           "covers": [
             "effectWitness",
             "outcomeMapping",
@@ -157,43 +166,43 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/evidence/report.json",
           "scope": {
-            "attemptId": "b482d5c2b5c247144903",
+            "attemptId": "4afdfd8d33bc5efc1735",
             "runId": "offline"
           },
-          "sha256": "sha256:2d57907e2fe3703bb094f0f0d9da0ca1fad91d02953c8acdb049e703ae1cacd5"
+          "sha256": "sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18"
         }
       ],
       "refusal": "effect-coverage-unproven"
     },
     "5": {
       "binding": {
-        "baseline": "sha256:8b3da3d3e735285271b3c754ef3f24275a0adc3c85f441f3054457304d8acc8c",
+        "baseline": "sha256:f6b60475f0dc84ebc0da3301b98a6bdd91250daa5b7bdc4e451608e8ce2276a8",
         "cursors": {
           "admin": {
             "count": 6,
             "first": [
-              1797602825750,
-              "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797619074863,
+              "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ],
             "last": [
-              1797602830127,
-              "ea0000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797619084328,
+              "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ]
           },
           "user": {
             "count": 5,
             "first": [
-              1797602826911,
-              "800000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797619076673,
+              "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ],
             "last": [
-              1797602830616,
-              "eb0000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797619084993,
+              "02c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ]
           }
         },
         "effectReadPath": "witness role, membership and persistent online sessions",
-        "epoch": "30c6866a2fa39a760e6d6f0b",
+        "epoch": "27967c5706e6aa7d4f0087d5",
         "generationEnrollment": "hx_enter before mutation under the realm row lock",
         "producerPaths": [
           "removal",
@@ -201,9 +210,9 @@
           "login",
           "logout"
         ],
-        "retainedReader": "JPA keyset pages matched to PostgreSQL projections on the same exported snapshot",
+        "retainedReader": "Hibernate EntityManager native-SQL keyset pages (time, id) matched to PostgreSQL projections on the same exported snapshot",
         "scope": {
-          "attemptId": "b482d5c2b5c247144903",
+          "attemptId": "4afdfd8d33bc5efc1735",
           "runId": "offline"
         },
         "streams": {
@@ -213,24 +222,20 @@
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:091bb4821db29c7cd51f1023383399cf3b5c5d0d7ac444ed299d3d7a0e677e78",
+          "bindingSha256": "sha256:b3ec8e25cf68bf27e07dcd4101beb1bf54f01decf1c12b7648bca35a21a14f4f",
           "covers": [
-            "async-and-error-transactions",
             "baseline",
             "concurrent-commits",
             "cursors",
             "effectReadPath",
             "epoch",
             "generationEnrollment",
-            "pending-and-late-writers",
             "producer:login",
             "producer:logout",
             "producer:removal",
             "producer:witnessed-re-add",
             "producerPaths",
             "quiet-and-empty-cuts",
-            "request-continuation",
-            "reset-and-retention-loss",
             "retainedReader",
             "streams",
             "tied-pages"
@@ -238,15 +243,30 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/evidence/report.json",
           "scope": {
-            "attemptId": "b482d5c2b5c247144903",
+            "attemptId": "4afdfd8d33bc5efc1735",
             "runId": "offline"
           },
-          "sha256": "sha256:2d57907e2fe3703bb094f0f0d9da0ca1fad91d02953c8acdb049e703ae1cacd5"
+          "sha256": "sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18"
         }
       ],
       "refusal": "common-cut-unproven"
     }
   },
   "schema": "hexalith.story-431.fixture-handoff.v1",
-  "status": "WITHHELD_INCOMPLETE_EVIDENCE"
+  "status": "WITHHELD_INCOMPLETE_EVIDENCE",
+  "uncovered": [
+    "Administrator reconciliation required in Story 4.30. The unchanged historical candidate pins 26.7.4 (82a77884), while row 2 uses 26.6.4 (0aae0de7) for this fixture only.",
+    "LOGIN and LOGOUT persist at request tx, online offline_user_session changes at tx+1. No atomic session/event guarantee.",
+    "Single driver. Horizon+1 enrollment before snapshot creation, multiple replicas, failover, rolling load and recovery remain unproved.",
+    "One disposable primary before 32-bit transaction ID wraparound. Read-only txid_current() assigns transaction IDs.",
+    "Driver-seeded hx_request and client X-Fixture-Ticket. No independent continuation proof, attachSession, finishBrowserLogout, EventBuilder, LOGOUT_ERROR, login rollback or admin error.",
+    "Only public selected methods. LogoutEndpoint.logout(), private logout(UserSessionModel, boolean), logoutConfirmGet, logoutToken and backchannel or brokered flows excluded.",
+    "Synthetic after-commit split and lock pause with reader restart. No crash, lost callback, interruption, retry or uncontrolled background dispatch proof.",
+    "Hibernate EntityManager native SQL (time, id) only. Keycloak entity mappings unverified.",
+    "Fixed CASES, HTTP status and advisory lock 431 classify outcomes. Python witness guard, single-use hx_rollback, no live secondary event.",
+    "Injected clock ties and duplicate-key tests only. No live partially unresolved tie group. Direct SQL fault probes restore state without a persistent breach latch.",
+    "Offline probe only. No Story 4.29 adapter, SQLite state, export, sink, checkpoint or monitor. Fixed, non-contiguous closures, 256 events per stream, explicit terminal pages, native aliases, separate proof schema, scoped projections and transaction witnesses instead of effect timestamps.",
+    "Outcome map differs from the model. Absent deletion and membership rollback emit nothing, rejected login emits LOGIN_ERROR. No general rollback error rule.",
+    "start-dev and loopback HTTP. Ordinary group only, no admission groups or PKCE S256. No live access, appointment, measurement or authorization."
+  ]
 }

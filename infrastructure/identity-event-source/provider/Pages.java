@@ -54,7 +54,8 @@ public final class Pages {
                 Object[] values = (Object[]) row;
                 time = ((Number) values[0]).longValue();
                 id = (String) values[1];
-                keys.append(' ').append(time).append('/').append(id);
+                keys.append(' ').append(time).append(':').append(java.util.Base64.getEncoder().encodeToString(
+                    id.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             }
             System.out.println(keys);
             if (rows.isEmpty()) return;

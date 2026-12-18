@@ -1,6 +1,7 @@
 {
   "authorization": null,
-  "baseRevision": "f8e0c1393922c20573c31a0280ad416b3ba24df6",
+  "baseRevision": "fa4daf9260dec90721a64889d56fa4e27bee9a60",
+  "buildSha256": "sha256:6f50e7dad0ac91ed6a2b5e5f2dab7a6113d182d64ccf28ceea9f1468fb222868",
   "cases": {
     "async-and-error-transactions": [
       "held",
@@ -29,6 +30,8 @@
       "deferred"
     ],
     "reset-and-retention-loss": [
+      "missing",
+      "bypass",
       "changed",
       "retention",
       "reset"
@@ -39,17 +42,17 @@
     ]
   },
   "freshRebuild": {
-    "disposableComparisonDigest": "sha256:78669d019509541e33acd1a7db937b4f2e196e3de102fc414ec0b6a33c489b43",
+    "disposableComparisonDigest": "sha256:6472d8f761eddf3fc7e06012535e601008039f575ebfaff15d58b1f0aaa87a24",
     "distinctRealm": true,
     "membershipControl": {
       "after": {
         "state": true,
-        "tx": 1081
+        "tx": 1086
       },
-      "baselineSeal": "sha256:c30aa81292a50eff865b837e24218b1c111caf229271404f8a73d3d68e7a5165",
+      "baselineSeal": "sha256:4d085427aebb42cf2f875a838f8ac72116f8eb6f638e7e0995512e9d579b4f98",
       "before": {
         "state": true,
-        "tx": 1077
+        "tx": 1082
       },
       "changes": []
     },
@@ -59,39 +62,39 @@
   },
   "hooks": {
     "org/keycloak/events/jpa/JpaEventStoreProvider": {
-      "loaded": "bdb065c459c89edd72c790bc402f5187b6e91bce26f8425c8abf7f7058cc6b96",
-      "original": "8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+      "loaded": "sha256:0aecc5172b805fac0ec61017b54eefbb03a6d7f59d1949c9e897f1145ff015fb",
+      "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
     },
     "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
-      "loaded": "e2ac3d0d7bbb38823a32a89ee07633c27061ebe9ea53bc16b4b35b885d736908",
-      "original": "6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+      "loaded": "sha256:0bc26610642d3ab03799a95a3dd0e96fbf5b3ed692e0635146395a71cb18e017",
+      "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
     },
     "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
-      "loaded": "6cd1f9afb806a085a2b5c9bc8e125f947d6b4c6c1d1d64edf7089acc5810488c",
-      "original": "f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+      "loaded": "sha256:6f88f01d9aa9c3cbf83ca6326a266f7b6c10421c91062e9097952255cedbf30f",
+      "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
     },
     "org/keycloak/services/resources/LoginActionsService": {
-      "loaded": "542e059b4fb03266a2b4e80ec7d294605db1342716cb4bc2772f957f39bec56b",
-      "original": "6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+      "loaded": "sha256:c9cc725741dda4dd309397ac82cbac84e00919424025721f46482065eaada595",
+      "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
     },
     "org/keycloak/services/resources/admin/AdminEventBuilder": {
-      "loaded": "c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
-      "original": "5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+      "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+      "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
     },
     "org/keycloak/services/resources/admin/AdminRoot": {
-      "loaded": "f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
-      "original": "449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+      "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+      "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
     },
     "org/keycloak/services/resources/admin/UserResource": {
-      "loaded": "c595d446277eb6934fc7bb6aee6191d331fa651b7a47efd7fea2a706b94d1fc7",
-      "original": "431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+      "loaded": "sha256:e991b14a2c8504f648d9ad56db66606ee046b2319db9da0c762d60081cb30dc3",
+      "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
     }
   },
   "inventory": {
     "actor": "service-account-writer",
     "client": "browser",
     "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-    "config": "sha256:7ba0416f13048d34f61317cdbfcd2c94057578af1ab437113cbb584c3e869ac0",
+    "config": "sha256:b7df3668763178e5cd6a15f839a27443a01615e9ec92bfd4584338a9b13a0111",
     "eventSettings": {
       "adminEventsDetailsEnabled": true,
       "adminEventsEnabled": true,
@@ -101,9 +104,9 @@
     "expiration": 0,
     "group": "ordinary",
     "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-    "instance": "hx419-offline-b482d5c2b5c247144903-server",
-    "issuer": "loopback/realms/hx419-offline-b482d5c2b5c247144903",
-    "javac": "javac 25.0.5.1",
+    "instance": "hx419-offline-4afdfd8d33bc5efc1735-server",
+    "issuer": "loopback/realms/hx419-offline-4afdfd8d33bc5efc1735",
+    "javac": "javac 21.0.13.1",
     "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
     "postgres": [
       "150015",
@@ -112,20 +115,23 @@
     ],
     "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
     "provider": {
-      "agent": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b",
-      "gate": "sha256:643d35bfe5fb3cf3f726569788a57f7e902aa4e06072190e3b05bcab1ccb2271",
-      "reader": "sha256:38c379712eb20a6dc4547d55e74266b0939f2a337605ae8bad19d1dd1d16908d"
+      "agent": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f",
+      "gate": "sha256:f2a042d195f329f6aae8e906bb8fb25d9a0243ee08841fd6da9a6c2a6d6b4979",
+      "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
     },
-    "realm": "hx419-offline-b482d5c2b5c247144903",
+    "realm": "hx419-offline-4afdfd8d33bc5efc1735",
     "replicas": 1,
     "source": {
-      "fixture.py": "sha256:3f2be5bf2f2bcadbec45c32e71a68077268d668997ad71d98ee0497f60cf7f2e",
-      "provider/Fence.java": "sha256:d3a46fef5c673102d1cf0c900be8f853a4403194318f5581e21d3a8dd9d1218c",
-      "provider/Gate.java": "sha256:f46a6fb60155c1eb9b95fa0e1c7fc907d9915bb65b40d84427590d1786ee0d42",
-      "provider/Pages.java": "sha256:b8ba8e1dc7eb6f26036a27b732c56f0ac62926e3da54beda53e78e7edb2eafe1",
-      "reader.py": "sha256:cbc82c21292da2a13fcf3337055be6178255348ce9f7ebb8d55fc975e941a93e",
-      "replay.py": "sha256:35dd8cf1c0bdeb1053b5d3c20d330442029ddfcc25daa5024342f7a417e54572",
-      "schema.sql": "sha256:b2bc106c3bb0a6e08339c012bcba1d6a88cece72b20ebbc00d2c6ff8d4a08b83"
+      "fixture.py": "sha256:6f50e7dad0ac91ed6a2b5e5f2dab7a6113d182d64ccf28ceea9f1468fb222868",
+      "handoff.py": "sha256:d3e8deb763db1db37e4a0dd82ff25d267f74590a100392b379c65cbec2f35432",
+      "provider/Fence.java": "sha256:486702e9480b3cc697598de9da0ba00ceeaf4e98e836704319ecbdd45fdc8387",
+      "provider/Gate.java": "sha256:6fdeb6c331cb148a6d2ec4ce9be61b3b82fa7901084a2ea5cbc64f6ad5be9a46",
+      "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+      "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+      "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+      "replay.py": "sha256:4680cfb6830e39c776c240556568730a31bab8e6e5081fd4c26de793f8fcb64b",
+      "schema.sql": "sha256:795c21cb94af0d6a14c08e29b83bb1734605eab3b64676cd5f51fd95d9db71b4",
+      "test_source.py": "sha256:ea346d0e91e33134ea6e2093ef0b27d38380b3082fbe0489ab8c25ed3ee652bb"
     },
     "subject": "subject",
     "userFilter": [
@@ -135,18 +141,155 @@
     ],
     "version": "26.6.4",
     "witnessReadOnly": true,
+    "writerGateDenied": [
+      "route",
+      "verb",
+      "reuse"
+    ],
     "writerListDenied": 403,
     "writerRoles": [
       "manage-users"
     ]
   },
   "ledger": "ledger.json",
-  "ledgerDigest": "sha256:becf060be4bd5a4c0ff5c5c09b545c1234504a7475ad111f377de8d3d83a138e",
+  "ledgerDigest": "sha256:de4d1587ae4b5135b246de0448c501bca2a64c208067e44de5ae59abf0c77d9a",
+  "observed": {
+    "login": [
+      {
+        "eventKinds": [
+          "LOGIN"
+        ],
+        "generation": 3,
+        "http": 302,
+        "operation": "login",
+        "outcome": "login"
+      },
+      {
+        "eventKinds": [
+          "LOGIN_ERROR"
+        ],
+        "generation": 5,
+        "http": 200,
+        "operation": "error",
+        "outcome": "error"
+      },
+      {
+        "eventKinds": [
+          "LOGIN"
+        ],
+        "generation": 5,
+        "http": 302,
+        "operation": "again",
+        "outcome": "login"
+      }
+    ],
+    "logout": [
+      {
+        "eventKinds": [
+          "LOGOUT"
+        ],
+        "generation": 5,
+        "http": 200,
+        "operation": "logout",
+        "outcome": "logout"
+      },
+      {
+        "eventKinds": [
+          "LOGOUT"
+        ],
+        "generation": 6,
+        "http": 200,
+        "operation": "later-user",
+        "outcome": "logout"
+      }
+    ],
+    "removal": [
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_DELETE"
+        ],
+        "generation": 2,
+        "http": 204,
+        "operation": "remove",
+        "outcome": "removed"
+      },
+      {
+        "eventKinds": [],
+        "generation": 4,
+        "http": 204,
+        "operation": "no-change",
+        "outcome": "absent"
+      },
+      {
+        "eventKinds": [],
+        "generation": 4,
+        "http": 500,
+        "operation": "abort",
+        "outcome": "rollback"
+      },
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_DELETE"
+        ],
+        "generation": 5,
+        "http": 204,
+        "operation": "tie-a",
+        "outcome": "removed"
+      },
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_DELETE"
+        ],
+        "generation": 5,
+        "http": 204,
+        "operation": "tie-c",
+        "outcome": "removed"
+      },
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_DELETE"
+        ],
+        "generation": 8,
+        "http": 204,
+        "operation": "contradiction",
+        "outcome": "removed"
+      }
+    ],
+    "witnessed-re-add": [
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_CREATE"
+        ],
+        "generation": 4,
+        "http": 204,
+        "operation": "readd",
+        "outcome": "restored"
+      },
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_CREATE"
+        ],
+        "generation": 5,
+        "http": 204,
+        "operation": "tie-b",
+        "outcome": "restored"
+      },
+      {
+        "eventKinds": [
+          "GROUP_MEMBERSHIP_CREATE"
+        ],
+        "generation": 6,
+        "http": 204,
+        "operation": "later-admin",
+        "outcome": "restored"
+      }
+    ]
+  },
   "ownerReview": "Administrator pending",
   "ratifiedMaximumMs": null,
   "recipe": {
     "path": "infrastructure/identity-event-source/README.md",
-    "sha256": "sha256:04e1a4643fdb5e137d4fb6d8e525416eca27a5704b7f3cacfa69fdae1e7b19ab"
+    "sha256": "sha256:64a3d3d7ed5391b0b0d50ee8118d4ad29bf2a8199d3a91461d371800276a42c9"
   },
   "results": [
     {
@@ -168,7 +311,7 @@
           "last": null
         }
       },
-      "seal": "sha256:8b3da3d3e735285271b3c754ef3f24275a0adc3c85f441f3054457304d8acc8c",
+      "seal": "sha256:f6b60475f0dc84ebc0da3301b98a6bdd91250daa5b7bdc4e451608e8ce2276a8",
       "status": "closed"
     },
     {
@@ -202,27 +345,27 @@
         "admin": {
           "count": 1,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 1,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
-      "seal": "sha256:ec6c94d3faec7225680d3e051933e1d1e29b14a27dd4fdb57784abe216902138",
+      "seal": "sha256:4ac7bf65b0b7df8a5cbc4d8dd62efbc63b036757a513cf2da0c9cd1854ece633",
       "status": "closed"
     },
     {
@@ -236,27 +379,27 @@
         "admin": {
           "count": 2,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602827477,
-            "e00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619080941,
+            "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 1,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
-      "seal": "sha256:01d74c47031ca233e654e1da7d2c61d27df69f7d306c813a05232912e67e7977",
+      "seal": "sha256:9bcde37c6887abc77f2e193273abf6de04683d39f3c660adc8ac5cb67f196489",
       "status": "closed"
     },
     {
@@ -270,27 +413,27 @@
         "admin": {
           "count": 5,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602827767,
-            "f00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619083986,
+            "140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 4,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602827767,
-            "ec0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619083986,
+            "0c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
-      "seal": "sha256:8c92758a16418d35e1e6bf22f861fc00d024268b51c7c0da9fb5397f468bcefb",
+      "seal": "sha256:0060bb76cde71016a7fb8e1389e2cbfe5109087deba33da2ddedccac7c601a55",
       "status": "closed"
     },
     {
@@ -304,27 +447,27 @@
         "admin": {
           "count": 6,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830127,
-            "ea0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084328,
+            "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 5,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830616,
-            "eb0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084993,
+            "02c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
-      "seal": "sha256:7e376785cb1e1ed47a049b0f13402b8c9ca67ef8f408ad6d464eb00d7a1989a0",
+      "seal": "sha256:7b6a7bcf829cd95a0908e161fb443e446d187fd200b15a74a6d4e039d167f0d6",
       "status": "closed"
     },
     {
@@ -338,27 +481,27 @@
         "admin": {
           "count": 6,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830127,
-            "ea0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084328,
+            "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 5,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830616,
-            "eb0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084993,
+            "02c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
-      "seal": "sha256:741ad1210823c6ed8e121cc88f76b8b0d72f4c6a5f1a0f184cf7b81e2f18f9d7",
+      "seal": "sha256:7292cd606be6bd8f19ddd46669e681ba320d6327b976e0522bbfde995c75eb65",
       "status": "closed"
     },
     {
@@ -422,33 +565,33 @@
           "LOGIN_ERROR",
           "LOGOUT"
         ],
-        "realm": "sha256:7ba0416f13048d34f61317cdbfcd2c94057578af1ab437113cbb584c3e869ac0",
+        "realm": "sha256:b7df3668763178e5cd6a15f839a27443a01615e9ec92bfd4584338a9b13a0111",
         "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
       },
       "images": {
         "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
         "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
       },
-      "issuer": "loopback/realms/hx419-offline-b482d5c2b5c247144903",
+      "issuer": "loopback/realms/hx419-offline-4afdfd8d33bc5efc1735",
       "provider": {
         "artifactPath": "infrastructure/identity-event-source/evidence/provider.jar",
-        "id": "hx419-offline-b482d5c2b5c247144903-server",
-        "sha256": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b"
+        "id": "hx419-offline-4afdfd8d33bc5efc1735-server",
+        "sha256": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f"
       },
-      "realm": "hx419-offline-b482d5c2b5c247144903",
+      "realm": "hx419-offline-4afdfd8d33bc5efc1735",
       "replicas": {
         "count": 1,
-        "instance": "hx419-offline-b482d5c2b5c247144903-server"
+        "instance": "hx419-offline-4afdfd8d33bc5efc1735-server"
       },
       "retention": "Expiry disabled through final fixture readback and disposal",
       "sourceInventory": {
         "components": {
-          "agent": "sha256:eb81749be577faad07129f652b9aa62d7a1afce48f81208cc465f021816d8d5b",
-          "gate": "sha256:643d35bfe5fb3cf3f726569788a57f7e902aa4e06072190e3b05bcab1ccb2271",
-          "reader": "sha256:38c379712eb20a6dc4547d55e74266b0939f2a337605ae8bad19d1dd1d16908d"
+          "agent": "sha256:50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f",
+          "gate": "sha256:f2a042d195f329f6aae8e906bb8fb25d9a0243ee08841fd6da9a6c2a6d6b4979",
+          "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
         },
-        "hooks": "sha256:0b70d048710844693b8940362ebb45c5362d7c95af8c37d083e5b28f96131249",
-        "inventory": "sha256:27acfea0e4310bd4a394dac61d4fc016a4839d22dc8adeccfb8d070fdbaf0e9d"
+        "hooks": "sha256:c2fd11274251190b5ef07eb8c81ad3ce077acfa91a78e6ef2b24a5d221bb5349",
+        "inventory": "sha256:a59e8e7f65b20dc929a2d30634497efd52ac8aaae756f5b6747d75c81e838d58"
       }
     },
     "4": {
@@ -515,33 +658,33 @@
       ]
     },
     "5": {
-      "baseline": "sha256:8b3da3d3e735285271b3c754ef3f24275a0adc3c85f441f3054457304d8acc8c",
+      "baseline": "sha256:f6b60475f0dc84ebc0da3301b98a6bdd91250daa5b7bdc4e451608e8ce2276a8",
       "cursors": {
         "admin": {
           "count": 6,
           "first": [
-            1797602825750,
-            "c00000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619074863,
+            "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830127,
-            "ea0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084328,
+            "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 5,
           "first": [
-            1797602826911,
-            "800000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619076673,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797602830616,
-            "eb0000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797619084993,
+            "02c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
       "effectReadPath": "witness role, membership and persistent online sessions",
-      "epoch": "30c6866a2fa39a760e6d6f0b",
+      "epoch": "27967c5706e6aa7d4f0087d5",
       "generationEnrollment": "hx_enter before mutation under the realm row lock",
       "producerPaths": [
         "removal",
@@ -549,7 +692,7 @@
         "login",
         "logout"
       ],
-      "retainedReader": "JPA keyset pages matched to PostgreSQL projections on the same exported snapshot",
+      "retainedReader": "Hibernate EntityManager native-SQL keyset pages (time, id) matched to PostgreSQL projections on the same exported snapshot",
       "streams": {
         "admin": "admin_event_entity",
         "user": "event_entity"
@@ -557,13 +700,21 @@
     }
   },
   "runReady": false,
-  "schema": "hexalith.identity-source.review.v1",
+  "schema": "hexalith.identity-source.review.v2",
   "scope": "Offline single-realm component only, with fixture dispatch and timestamp injection",
   "uncovered": [
-    "Uncontrolled background jobs, process loss and retries",
-    "additional clients, producers, federation or brokers",
-    "failover, replicas, restart recovery and sustained load",
-    "live access and independent monitor",
-    "export, sink, checkpoints and measurement"
+    "Administrator reconciliation required in Story 4.30. The unchanged historical candidate pins 26.7.4 (82a77884), while row 2 uses 26.6.4 (0aae0de7) for this fixture only.",
+    "LOGIN and LOGOUT persist at request tx, online offline_user_session changes at tx+1. No atomic session/event guarantee.",
+    "Single driver. Horizon+1 enrollment before snapshot creation, multiple replicas, failover, rolling load and recovery remain unproved.",
+    "One disposable primary before 32-bit transaction ID wraparound. Read-only txid_current() assigns transaction IDs.",
+    "Driver-seeded hx_request and client X-Fixture-Ticket. No independent continuation proof, attachSession, finishBrowserLogout, EventBuilder, LOGOUT_ERROR, login rollback or admin error.",
+    "Only public selected methods. LogoutEndpoint.logout(), private logout(UserSessionModel, boolean), logoutConfirmGet, logoutToken and backchannel or brokered flows excluded.",
+    "Synthetic after-commit split and lock pause with reader restart. No crash, lost callback, interruption, retry or uncontrolled background dispatch proof.",
+    "Hibernate EntityManager native SQL (time, id) only. Keycloak entity mappings unverified.",
+    "Fixed CASES, HTTP status and advisory lock 431 classify outcomes. Python witness guard, single-use hx_rollback, no live secondary event.",
+    "Injected clock ties and duplicate-key tests only. No live partially unresolved tie group. Direct SQL fault probes restore state without a persistent breach latch.",
+    "Offline probe only. No Story 4.29 adapter, SQLite state, export, sink, checkpoint or monitor. Fixed, non-contiguous closures, 256 events per stream, explicit terminal pages, native aliases, separate proof schema, scoped projections and transaction witnesses instead of effect timestamps.",
+    "Outcome map differs from the model. Absent deletion and membership rollback emit nothing, rejected login emits LOGIN_ERROR. No general rollback error rule.",
+    "start-dev and loopback HTTP. Ordinary group only, no admission groups or PKCE S256. No live access, appointment, measurement or authorization."
   ]
 }
