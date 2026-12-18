@@ -27,19 +27,23 @@ run-with-temp bash -eu -c '
 '
 ```
 
-The two current captures reused the original Java 21 binaries from `d09ea65259fdbcdf3cf314a2d91026b4afd15845`. The reader ran on OpenJDK 25.0.5.1. The `--reuse-build` option checks the original report against its pinned SHA-256, then checks the image, compiler, all Java source files and all three binaries. The report records `compiledDuringCapture: false`. Use the following command to compare a fresh capture with the retained one on that runtime.
+Both retained runs compiled from source and ran the reader on OpenJDK 21.0.13.1. The report records `compiledDuringCapture: true`. For the review build, the Ubuntu 26.04 amd64 headless JDK and JRE packages (`21.0.13.1+2-1~26.04.1`) were verified against the package index and extracted under `$TMPDIR` with `dpkg-deb -x`. Within that tree, redirect absolute links into `/etc/java-21-openjdk/` to the extracted configuration. Prepend the extracted JDK's `bin` to PATH for the job only. Check both `javac -version` and `java --version` before capture. The fixture refuses environment overrides such as `JAVA_HOME`.
+
+Use the following command to compare a fresh source build with the retained run.
 
 ```bash
 run-with-temp bash -eu -c '
   export SECOND_LEDGER="$TMPDIR/second.json"
-  uv run --offline --no-project --with "psycopg[binary]==3.2.12" --with requests==2.34.2 python -B fixture.py --reuse-build --output "$SECOND_LEDGER"
+  uv run --offline --no-project --with "psycopg[binary]==3.2.12" --with requests==2.34.2 python -B fixture.py --output "$SECOND_LEDGER"
   python3 -B -m unittest -v test_source
 '
 ```
 
 For offline perturbations against both retained runs use `SECOND_LEDGER=evidence/comparison.json run-with-temp python3 -B -m unittest -v test_source`. Without a comparison path the optional fresh-run test skips. Different identities, transaction IDs, clocks, row digests and seals are expected. Both builds, hooks, decision statuses and frontiers must agree.
 
-To regenerate from source, rebuild into fresh scratch and copy the three binaries to `evidence/`. Run the `uv` capture command twice without `--reuse-build` in independent `run-with-temp` workspaces. Save their sanitized output as `evidence/ledger.json` and `evidence/comparison.json` before running the comparison tests. Use the same build mode and reader runtime for both captures. Then run `run-with-temp python3 -B handoff.py --generate` and record the new digests separately for review. The generation mode replaces both generated review documents. It grants no authority.
+To regenerate the evidence from source, first confirm the three byte comparisons above. Run the `uv` capture command twice in independent `run-with-temp` workspaces, using the same build mode and reader runtime. Save the two sanitized outputs as `evidence/ledger.json` and `evidence/comparison.json` before scratch cleanup. Run `run-with-temp python3 -B handoff.py --generate` to replace the report and preflight index. Then run the comparison suite against the regenerated report and record the new digests separately for review. Generation grants no authority.
+
+The optional `--reuse-build` mode checks the original report at `f93c0d159bb63543dc2cd1ab5b9ea0f72e9c4a95` against its pinned SHA-256, then checks the image, compiler identity, Java sources and all three binaries. It records `compiledDuringCapture: false`. Compare reused builds only with other reused builds.
 
 ## Row 2 · source identity and scope
 

@@ -3,7 +3,7 @@ title: Prove a common cut for Keycloak identity events offline
 type: feature
 ticket: 31
 created: 2026-12-18
-status: in-review
+status: built
 baseline_revision: fa4daf9260dec90721a64889d56fa4e27bee9a60
 route: full
 route_source: auto
@@ -87,15 +87,17 @@ The [review guide](../../../../../infrastructure/identity-event-source/README.md
 
 Obtain these values from a trusted copy of the plan for the corresponding CLI checks.
 
-- Ledger `sha256:ea3b974b478fd77d6fe6361991b4c1c5b4c141ff5982c06439a9f1cd8cc3ade0`
-- Report `sha256:6448e00d8efbf12de28b80795554db20b0c7f0a5109fde24e98b99bbb679ccc6`
-- Comparison `sha256:ea3fde4148846f46240d07b1afbdaee0714633716d04bf3cf9797b1a23458597`
+- Ledger `sha256:f8a11f96f43eb5af09a5ff28e401449e62a91679442a54e3c75fb2c68338a860`
+- Report `sha256:2e47fda46a62e588c2975bf8682a582109bae16579b2982b350d0be2a6c542bf`
+- Comparison `sha256:cb627eeb5ba1fbe21bbe9f5b25835ca34a9e07df06e0ac259b4a8c9b8e8901d8`
 
 ## Plan Change Log
 
 Resumed patch scope on 2026-12-18 covers F1–F87, including all 17 recorded decisions. The baseline is the reachable checkout revision at resumption. The exporter baseline supplies the exact historical declaration and the current checkout must agree on event settings. Docker suppresses direct publication for internal networks, so a separate disposable relay exposes only the two loopback ports. A logout GET can refresh an online session. Replay checks any observed refresh against the same identity and request interval. No deployment, measurement, appointment, custody or acceptance change follows.
 
-The follow-up review checked all 9 high, 66 medium and 12 low patches against the original list. The four previous lenses and the 17 recorded decisions remain in the history below. The quick lens found three further defects, Q1–Q3. All three are corrected and covered by regression tests. Two new captures used the retained Java 21 artifacts from `d09ea65259fdbcdf3cf314a2d91026b4afd15845`. The [recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) distinguishes a source build from verified reuse.
+The follow-up review checked all 9 high, 66 medium and 12 low patches against the original list. The four previous lenses and the 17 recorded decisions remain in the history below. The quick lens found three further defects, Q1–Q3. All three are corrected and covered by regression tests. The intermediate captures reused the retained Java 21 artifacts from `d09ea65259fdbcdf3cf314a2d91026b4afd15845`. The [recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) distinguishes a source build from verified reuse.
+
+The final offline review addressed Q4–Q6. A concurrent rebase moved the original build to `f93c0d159bb63543dc2cd1ab5b9ea0f72e9c4a95`. The source tree and original report bytes match the earlier build. The optional reuse check now resolves that reachable revision and retains the original report digest.
 
 ## Review Triage Log
 
@@ -180,6 +182,14 @@ The following rows record each lens independently. B denotes blind review, E edg
 | Q2 session effect without event or join | High, patch | Losing both records skipped the session transaction check. Require the authoritative transition at request transaction plus one before diagnosing missing coverage. |
 | Q3 ledger read consistency | High, patch | Reading a ledger again to hash it could bind a different file to a replay. Parse and hash one buffer per ledger and give the verifier those exact pins. |
 
+### Java 21 rebuild review
+
+| Finding | Verdict and route | Evidence |
+| --- | --- | --- |
+| Q4 disposable realm overrides | High, patch | The profile could replace the generated realm or ID before import. Configuration now requires the exact four event settings before any Docker call. Tests inject both override keys and assert zero calls. |
+| Q5 contradictory effect order | High, patch | Moving the absence witness past the successful re-add still sealed generation 4. Replay now requires each witness to precede the next operation's first observation. Tests cover reversed membership evidence and a session transaction tie. |
+| Q6 regeneration order | Medium, patch | The suite read the previous report digest after both ledgers had changed. The recipe now generates the report and index before running the comparison suite. |
+
 ## Design Notes
 
 Use separate connections for registration, target mutation, effect observation and snapshot reads. Keep stable native-ID aliases in database sort order for tied timestamps. A replay verifies range completion and evidence provenance before computing the shared frontier.
@@ -192,7 +202,7 @@ Run the new fixture and component tests under `run-with-temp`. Rebuild and repla
 
 ### Current verification on 2026-12-18
 
-All 49 source tests and 61 exporter and preflight tests passed without skips. The five offline checks passed, including byte parity for the accepted exporter and its observations. All 30 synthetic verdicts matched. No work was deferred in this pass.
+All 51 source tests and 61 exporter and preflight tests passed without skips. The five offline checks passed, including byte parity for the accepted exporter and its observations. All 30 synthetic verdicts matched. No work was deferred in this pass.
 
 | Story check | Result and evidence |
 | --- | --- |
@@ -203,7 +213,15 @@ All 49 source tests and 61 exporter and preflight tests passed without skips. Th
 | R3 and R15 replay and handoff | Separate scratch replay reproduced all 13 decisions identically. Removal, modification, cross-fixture swap and digest checks passed. The report binds both buffers, ten source files, three binaries and seven hook pairs. Only rows 2, 4 and 5 receive fixture evidence. Four integration claims remain unproved. |
 | R3 boundaries | The real draft retains ten pins, twelve gaps, pending appointment and placement, null freeze digest and maximum, false readiness and empty authorization. Story 4.14 stays on HOLD with 17 access checks outstanding and zero live checks. No change to owner review, downstream gates or the two deferred archive items. |
 
-**Remaining verification.** Repeat the byte-for-byte Java rebuild in the [recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) with local `javac 21.0.13.1`. From `infrastructure/identity-event-source`, `run-with-temp bash -eu -c 'python3 -B fixture.py --build-only --output "$TMPDIR/classes"'` exited 1 with `fixture-failed compiler` on javac 25.0.5.1. The default capture refused the same compiler. A diagnostic compile with Java 25 targeting release 21 produced different nested classes. Neither capture used those outputs. Both verified the prior report digest, Java inputs and all three existing artifacts before use. The reader ran on OpenJDK 25.0.5.1. Both runs matched the prior transformed hooks. The fresh compilation check remains open, so this pass stays in review.
+**Java rebuild verified on 2026-12-18.** The earlier Java 25 compiler refusal was resolved by extracting the Ubuntu 26.04 amd64 headless JDK and JRE packages `21.0.13.1+2-1~26.04.1` under `run-with-temp` after verifying both SHA-256 values against the package index. The [build-only recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) ran with `javac 21.0.13.1` and the pinned Keycloak libraries. All three `cmp` checks passed against the unchanged retained files.
+
+| Artifact | SHA-256 of both copies |
+| --- | --- |
+| `provider.jar` | `50e7d4959b6f82e98a406037f924cec99ff61d01c7c8c1a370355dcdda557c9f` |
+| `gate.jar` | `f2a042d195f329f6aae8e906bb8fb25d9a0243ee08841fd6da9a6c2a6d6b4979` |
+| `Pages.class` | `269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40` |
+
+Both retained captures compiled from source in separate disposable workspaces and ran the reader on OpenJDK 21.0.13.1. The regenerated report records `compiledDuringCapture: true`. Independent CLI replay against the pinned ledger and comparison digests produced identical statuses and frontiers for all 13 decisions. Handoff verified the report and preflight index. Story 4.30 still requires Administrator review, including the historical image discrepancy. Story 6.2's completed offline review still awaits the ratified capture-lag policy.
 
 ### Earlier offline patch verification on 2026-12-18
 
