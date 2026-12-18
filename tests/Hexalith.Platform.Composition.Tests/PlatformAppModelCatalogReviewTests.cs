@@ -6,7 +6,9 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
+using Hexalith.EventStore.Client.Gateway;
 using Hexalith.EventStore.Contracts.Routing;
+using Hexalith.EventStore.Contracts.Streams;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
@@ -154,6 +156,38 @@ public sealed partial class PlatformAppModelTests
                     .Select(declaration => declaration.Domain).Distinct().Order();
                 ((string)gateway[allowedPrefix + appId]).Split(',').Order().ShouldBe(domains);
             }
+            string[] readDomains = ["memories-cases", "memories-memory-units", "memories-tenants"];
+            ((string)gateway["Authentication__BoundStreamRead__AllowedDomains__memories"]).Split(',').ShouldBe(readDomains);
+            gateway.ContainsKey("Authentication__BoundStreamRead__MetadataOnlyCallers__memories").ShouldBeFalse();
+            var invocations = JsonSerializer.Deserialize<RouteCatalogDeclaredInvocation[]>((string)gateway[prefix + "DeclaredInvocations"])!;
+            invocations.Where(rule => rule.CallerAppId == "memories").Select(rule => rule.Method).Order(StringComparer.Ordinal)
+                .ShouldBe(["/api/v1/commands/bound/workload", "/api/v1/streams/read/workload"]);
+            invocations.Where(rule => rule.CallerAppId == "memories").ShouldAllBe(rule => rule.HttpMethods.SequenceEqual(new[] { "POST" }));
+            foreach (string missing in readDomains)
+            {
+                var incomplete = envelope with { Declarations = envelope.Declarations.Where(d => d.Domain != missing).ToArray() };
+                Should.Throw<InvalidDataException>(() => PlatformRoutingCatalogBootstrap.ResolveMemoriesBoundStreamReadDomains(incomplete))
+                    .Message.ShouldContain(missing);
+            }
+            string readKey = (string)environments["memories"]["Authentication__BoundStreamRead__PrivateKey"];
+            string publicKey = (string)gateway["Authentication__BoundStreamRead__PublicKeys__memories"];
+            foreach (string domain in readDomains)
+            {
+                var request = new StreamReadRequest("tenant", domain, "aggregate") { RequireNativeProof = true };
+                string proof = BoundStreamReadProof.Issue(request, "memories", readKey, now);
+                BoundStreamReadProof.Verify(proof, request, "memories", publicKey, now).ShouldBeTrue();
+                BoundStreamReadProof.Verify(proof, request with { Tenant = "other" }, "memories", publicKey, now).ShouldBeFalse();
+            }
+            foreach (var other in environments.Where(pair => pair.Key.StartsWith("memories-", StringComparison.Ordinal)))
+            {
+                other.Value.ContainsKey("Authentication__BoundStreamRead__PrivateKey").ShouldBeFalse();
+            }
+            var realm = PlatformLocalRealm.PrepareDevelopment(PlatformDeclarationSet.Load(Options(active: "memories")),
+                plan.Ports.EventStoreHttp, plan.TenantNamespace);
+            using var import = JsonDocument.Parse(realm.Import);
+            var client = import.RootElement.GetProperty("clients").EnumerateArray().Single(item => item.GetProperty("clientId").GetString() == "memories");
+            client.GetProperty("optionalClientScopes").EnumerateArray().Select(scope => scope.GetString())
+                .ShouldContain("eventstore-operation.eventstore.stream-read");
             // Native preparation submits only the bootstrap and the run's synthetic tenant through the bound Tenants channel.
             gateway["Authentication__BoundCommand__AllowedDomains__tenants"].ShouldBe("global-administrators,tenants");
             var scope = JsonSerializer.Deserialize<CompositionNativeTestScope>(File.ReadAllBytes(Path.Combine(catalogDirectory, "native-scope.json")))!;

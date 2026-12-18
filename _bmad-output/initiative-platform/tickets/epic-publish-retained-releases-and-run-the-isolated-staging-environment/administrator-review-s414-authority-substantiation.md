@@ -5,7 +5,11 @@ created: "2026-12-18"
 updated: "2026-12-18"
 status: final
 scope: offline-architecture-assessment-only
-administratorDecision: null
+administratorDecision:
+  DEC-01: B
+  DEC-02: D
+  outcome: negative-feasibility
+  record: decision-record-s414-archive-negative-feasibility.md
 verifierSignOff: null
 liveTestsRun: 0
 authorizationGranted: false
@@ -50,21 +54,18 @@ sources:
 
 # Story 4.14 · Archive authority substantiation
 
-**18 December 2026 · HOLD. Recommend closing the four-service AWS and Google Cloud proposal as infeasible on the evidence available.** The design can order changes made through participating services. It cannot establish that every privileged path must participate, or that a common recovery authority cannot change evidence and suppress the record. Either gap defeats the [commissioned design](design-s414-independent-archive-authority.md). No live qualification or prototype is recommended.
+**18 December 2026 · Profile rejected · HOLD.** The Administrator adopted [DEC-01 B and DEC-02 D](decision-record-s414-archive-negative-feasibility.md) under the existing acceptance requirements. The assessment below remains the evidence for that decision.
 
-## Administrator decision pending
+## Administrator decision
 
-Decide the [two feasibility questions](solution-design-s414-independent-archive-authority/solution-design-s414-independent-archive-authority.md#open-administrator-decision-gates) together, before spending effort on the proposed services.
-
-| Choice | Consequence |
+| [Decision in the proposal](solution-design-s414-independent-archive-authority/solution-design-s414-independent-archive-authority.md#open-administrator-decision-gates) | Administrator disposition |
 | --- | --- |
-| **Recommend DEC-01 B and DEC-02 D** | Reject this profile under the existing external-control and sole-operator independence requirements. Preserve the reusable proof and timing criteria below. Reopen only for a materially different enforcement design or new evidence covering both gaps. |
-| Defer both decisions | Keep the profile on file without approving it. Require the missing authority and recovery evidence below before reconsideration. |
-| Consider a narrower threat model | Trusting unguarded provider actions or limiting protection to one compromised credential changes the acceptance criteria. That needs explicit replanning. It cannot pass the current review. No such change is proposed here. |
+| **DEC-01 B · External controls** | Reject the four-service AWS and Google Cloud profile. The participating services cannot establish that every privileged path obeys the fence. |
+| **DEC-02 D · Sole operator** | Reject the same profile without narrowing the threat model. The design cannot rule out a common recovery authority that can change evidence and suppress the record. |
 
-**Suggested record, unsigned and unadopted.** “I retain the existing change-history, independence and 900-second requirements. I decline the proposed four-service profile on the current evidence. Keep Story 4.14 in progress and every operational gate closed.”
+The Administrator retains the [commissioned evidence requirements](design-s414-independent-archive-authority.md#evidence-contract) and has deferred archive implementation and provider changes. Story 4.14 remains in progress. The [conditions for reopening offline review](decision-record-s414-archive-negative-feasibility.md#conditions-for-reopening-offline-review) require new evidence of both complete fencing and independent recovery. This decision grants no prototype or operational authority and supplies no verifier sign-off.
 
-Only the Administrator can make that decision. Keep signing choices (DEC-03), apply identity and decision-key separation (DEC-04), any clock change (DEC-05), provider replacement and cost ceiling (DEC-06) open. No fallback to Scaleway `fr-par`. Its [audit and cutoff blockers](staging-sequence.md#story-414-archive-qualification) stand. No outside operator, contributor or contact is required for this decision.
+Signing choices (DEC-03), apply identity and decision-key separation (DEC-04), any clock change (DEC-05), provider replacement and cost ceiling (DEC-06) remain open. The 900-second ceiling stands. Scaleway `fr-par` remains on [HOLD](staging-sequence.md#story-414-archive-qualification). The proposal and its v2 checklist reflect the earlier review state.
 
 ## What the repository establishes
 

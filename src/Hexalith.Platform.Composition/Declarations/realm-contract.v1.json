@@ -178,6 +178,7 @@
         "invoker"
       ],
       "operations": [
+        "eventstore:stream-read",
         "eventstore:command-submit",
         "eventstore:command-status",
         "eventstore:trusted-effect"

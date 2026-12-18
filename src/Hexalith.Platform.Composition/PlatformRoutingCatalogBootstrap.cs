@@ -29,7 +29,8 @@ internal sealed class PlatformRoutingCatalogBootstrap
     internal PlatformOperatorTaskBinding? OperatorTask { get; }
 
     private PlatformRoutingCatalogBootstrap(PlatformCompositionOptions options, IReadOnlyList<PlatformServerBinding> participants,
-        PlatformRoutingCatalog catalog, string rendered, PlatformDaprBindings dapr, IReadOnlyList<PlatformServerBinding> servers)
+        PlatformRoutingCatalog catalog, string rendered, PlatformDaprBindings dapr, IReadOnlyList<PlatformServerBinding> servers,
+        IReadOnlyList<string> memoriesReadDomains)
     {
         Directory = catalog.Directory;
         OperatorTask = PlatformOperatorTaskBinding.Resolve(catalog.Envelope, catalog.Directory, catalog.RootDigest);
@@ -112,13 +113,23 @@ internal sealed class PlatformRoutingCatalogBootstrap
         foreach (var participant in participants.Where(server => server.AppId is "tenants" or "memories"))
         {
             using var proofKey = RSA.Create(2048);
-            _environment[participant.ResourceId][participant.AppId == "tenants" ? "Authentication__BoundStreamRead__PrivateKey"
-                : "EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64"] = Convert.ToBase64String(proofKey.ExportPkcs8PrivateKey());
+            // EventStore verifies both proof purposes against the workload's single run-owned public key.
+            string privateKey = Convert.ToBase64String(proofKey.ExportPkcs8PrivateKey());
+            _environment[participant.ResourceId]["Authentication__BoundStreamRead__PrivateKey"] = privateKey;
             gateway["Authentication__BoundStreamRead__PublicKeys__" + participant.AppId] = Convert.ToBase64String(proofKey.ExportSubjectPublicKeyInfo());
             var domains = catalog.Envelope.Declarations.Where(declaration => catalog.Envelope.Routes.Any(route => route.RouteId == declaration.RouteId
                 && (route.AppId == participant.AppId || participant.AppId == "memories" && route.AppId.StartsWith("memories-", StringComparison.Ordinal))))
                 .Select(declaration => declaration.Domain).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
-            gateway[(participant.AppId == "tenants" ? "Authentication__BoundStreamRead__AllowedDomains__" : "Authentication__BoundCommand__AllowedDomains__") + participant.AppId] = string.Join(',', domains);
+            if (participant.AppId == "memories")
+            {
+                _environment[participant.ResourceId]["EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64"] = privateKey;
+                gateway["Authentication__BoundCommand__AllowedDomains__memories"] = string.Join(',', domains);
+                gateway["Authentication__BoundStreamRead__AllowedDomains__memories"] = string.Join(',', memoriesReadDomains);
+            }
+            else
+            {
+                gateway["Authentication__BoundStreamRead__AllowedDomains__tenants"] = string.Join(',', domains);
+            }
             bool partiesTest = options.RunPlan?.SelectedTest?.ModuleId == "parties";
             if (participant.AppId == "tenants" && (partiesTest || operatorRelay))
             {
@@ -217,8 +228,32 @@ internal sealed class PlatformRoutingCatalogBootstrap
         var participants = ResolveParticipants(options, servers, dapr);
         if (participants.Count == 0) return null;
         var catalog = PlatformRoutingCatalog.Generate(options, servers, rendered, completePackageLock);
+        string[] memoriesReadDomains = [];
+        if (participants.Any(server => server.AppId == "memories"))
+        {
+            memoriesReadDomains = ResolveMemoriesBoundStreamReadDomains(catalog.Envelope);
+            dapr.BindMemoriesStreamReads();
+        }
         dapr.BindRoutingCatalog(AuthorityName(catalog.InstanceId), participants.Select(server => server.AppId).ToArray());
-        return new(options, participants, catalog, rendered, dapr, servers);
+        return new(options, participants, catalog, rendered, dapr, servers, memoriesReadDomains);
+    }
+
+    /// <summary>Requires the three native recovery streams without granting access to other command domains.</summary>
+    internal static string[] ResolveMemoriesBoundStreamReadDomains(RouteCatalogEnvelope catalog)
+    {
+        string[] required = ["memories-cases", "memories-memory-units", "memories-tenants"];
+        var owned = (from declaration in catalog.Declarations
+            join route in catalog.Routes on declaration.RouteId equals route.RouteId
+            where route.AppId == "memories-domain-service"
+            select declaration.Domain).ToHashSet(StringComparer.Ordinal);
+        foreach (string domain in required)
+        {
+            if (!owned.Contains(domain))
+            {
+                throw new InvalidDataException($"Memories requires the catalog domain '{domain}' routed to 'memories-domain-service'.");
+            }
+        }
+        return required;
     }
 
     internal static string[] ResolveProjectsAllowedOwnerQueries(RouteCatalogEnvelope catalog, IReadOnlySet<string> enrolledResources)

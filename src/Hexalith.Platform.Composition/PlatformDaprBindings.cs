@@ -205,10 +205,14 @@ public sealed class PlatformDaprBindings
         _components.Add(name, ("state", "live-authority-only", "routing-catalog.yaml", new(appIds, StringComparer.Ordinal)));
     }
 
-    /// <summary>Returns callers from the independently loaded owner transport declarations.</summary>
+    /// <summary>Enables workload reads only for the local Memories server enrolled by the catalog bootstrap.</summary>
+    internal void BindMemoriesStreamReads()
+        => _rules["eventstore"].Add(("memories", "/api/v1/streams/read/workload", ["POST"]));
+
+    /// <summary>Returns callers from the effective transport rules.</summary>
     internal IReadOnlyList<string> DeclaredCallers(string appId) => _rules[appId].Select(rule => rule.Caller).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
-    /// <summary>Returns the effective grants rendered from the existing owner declarations, before any catalog binding.</summary>
+    /// <summary>Returns the effective grants rendered into the receiver ACL.</summary>
     internal IReadOnlyList<RouteCatalogDeclaredInvocation> DeclaredInvocations(string appId) => AccessControl(appId, "default", "public")
         .GetProperty("policies").EnumerateArray().SelectMany(policy => policy.GetProperty("operations").EnumerateArray()
             .Select(operation => new RouteCatalogDeclaredInvocation(policy.GetProperty("appId").GetString()!, operation.GetProperty("name").GetString()!,
