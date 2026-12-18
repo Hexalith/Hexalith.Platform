@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 import shutil
@@ -17,6 +18,7 @@ if str(ENG_DIR) not in sys.path:
     sys.path.insert(0, str(ENG_DIR))
 
 import verify_works_registry
+import works_registry_evidence as evidence
 
 REPO_ROOT = ENG_DIR.parent
 SAMPLE_COMMIT = "3e30a833d585ff4e54e6a8c163b3e813679e6e9a"
@@ -72,6 +74,7 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             "GITHUB_SHA": SAMPLE_COMMIT,
             "GITHUB_REF": "refs/heads/main",
             "GITHUB_WORKFLOW": "Works Registry qualification",
+            "GITHUB_JOB": "works-registry-qualification",
         }
         ci = verify_works_registry.require_github_hosted_ci(valid_env)
         self.assertEqual(ci["runnerEnvironment"], "github-hosted")
@@ -103,6 +106,11 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             mutated[key] = "   "
             with self.assertRaises(ValueError, msg=f"empty {key}"):
                 verify_works_registry.require_github_hosted_ci(mutated)
+
+        for key, value in (("GITHUB_JOB", "foreign"), ("GITHUB_RUN_ID", "0"),
+                           ("GITHUB_RUN_ATTEMPT", "1.5"), ("GITHUB_REPOSITORY", "foreign/repo")):
+            with self.assertRaises(ValueError):
+                verify_works_registry.require_github_hosted_ci({**valid_env, key: value})
 
         bad_sha = dict(valid_env)
         bad_sha["GITHUB_SHA"] = "not-a-sha"
@@ -290,7 +298,7 @@ class VerifyWorksRegistryTests(unittest.TestCase):
         self.assertIn("wildcard_work-tree_v1", live["routing"]["domainServiceRegistrations"])
         self.assertEqual(live["routing"]["domainServiceRegistrations"]["wildcard_work-tree_v1"]["AppId"], "works")
         self.assertEqual(live["routing"]["topicOverrides"]["work-tree"], "work-tree.events")
-        self.assertEqual(len(live["trustedEffectRules"]), 10)
+        self.assertEqual(len(live["trustedEffectRules"]), 11)
         self.assertEqual(live["workTreeTenantPolicy"]["defaultMaxDepth"], 32)
         self.assertEqual(live["workTreeTenantPolicy"]["realmBoundDomains"], ["work", "work-tree"])
         self.assertEqual(
@@ -335,15 +343,105 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                 "DaprComponents/works/subscription.work-tree.events.yaml",
             )
 
+    def test_fixture_requires_bound_policy_persisted_outcomes_and_current_run(self):
+        rules = verify_works_registry._parse_trusted_effect_rules(REPO_ROOT)
+        cases = {
+            "GH88-01": dict(resolvedWorkTreeAppId="works", resolvedWorkTreeMethod="process",
+                            resolvedWorkTreeDomain="work-tree", registryStream="tenant-a:work-tree:registry",
+                            reserveSequence=1, authorizeSequence=2, subscriberDeliveredEvents=["EdgeReserved", "ChildCreateAuthorized"],
+                            subscriberRoute="/work-tree/events", daprAclWorksToEventStoreDeniedStatus=403,
+                            daprAclEventStoreToWorksDeniedStatus=403, unlistedPublishStatus=403),
+            "GH88-02": dict(goldenVectorsVerified=True, missingAdapterStatus=503, duplicateAdapterStatus=503,
+                            unreadableHistoryStatus=503, initialDisposition="Success", replayedAfterAttachAndRestart=True,
+                            childInvocationCount=1, childHeadAfterReplay=1, sixFieldMismatchDisposition="Denied",
+                            sixFieldMismatchChildSequence=0, effectId="A"*51+"0", receiptSha256="a"*64,
+                            replayedReceiptSha256="a"*64, auditRecordCount=1),
+            "GH88-03": dict(missingAssertionStatus=401, wrongPurposeStatus=403, crossTenantStatus=403,
+                            targetChildSequence=0, targetChildInvocations=0, disallowedWorkloadStatus=403,
+                            callerConflictStatus=401, auditedDenialsRecorded=2),
+            "GH88-04": dict(sharedChildId="shared-child-gh88-04", tenantAStream="tenant-iso-a:work:shared-child-gh88-04",
+                            tenantBStream="tenant-iso-b:work:shared-child-gh88-04", crossTenantReferenceDisposition="Denied",
+                            crossTenantChildInvocations=0, tenantAEffectId="B"*51+"0", tenantBEffectId="C"*51+"0"),
+            "GH88-05": dict(defaultMaxDepthExceededAccepted=False, defaultMaxDepthEdgeReservedCount=0,
+                            customMaxDepthExceededAccepted=False, customMaxDepthEdgeReservedCount=0,
+                            missingQuotaAccepted=False, missingQuotaEdgeReservedCount=0,
+                            exhaustedQuotaAccepted=False, exhaustedQuotaEdgeReservedCount=2),
+        }
+        report = dict(kind="gh88-fixture", runId="run-1", rules=rules, daprdPath="/daprd", scenarios=cases)
+        evidence.verify_fixture(report, "run-1", rules, "/daprd")
+        for key, value in (("runId", "old"), ("rules", rules[:-1]), ("kind", "deployment"),
+                           ("scenarios", dict.fromkeys(cases, {})), ("daprdPath", "/other")):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_fixture({**report, key: value}, "run-1", rules, "/daprd")
+        for case, key, value in (("GH88-01", "authorizeSequence", 1), ("GH88-02", "childInvocationCount", 2),
+                                 ("GH88-02", "childHeadAfterReplay", True), ("GH88-02", "duplicateAdapterStatus", 200),
+                                 ("GH88-02", "replayedReceiptSha256", "b"*64), ("GH88-03", "targetChildSequence", 1),
+                                 ("GH88-04", "tenantBEffectId", "B"*51+"0"), ("GH88-05", "missingQuotaAccepted", True)):
+            bad = copy.deepcopy(report)
+            bad["scenarios"][case][key] = value
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_fixture(bad, "run-1", rules, "/daprd")
+
+    def test_delivery_binds_rendered_config_release_and_both_links(self):
+        sources = dict.fromkeys(("Works", "CiCd", "Builds", "EventStore"), SAMPLE_COMMIT)
+        tag = evidence.load_report(REPO_ROOT / "eng/builds-tuple.json")["releaseTag"]
+        config = json.dumps({"buildsTag": tag}).encode()
+        good = [config, config, tag.encode(), SAMPLE_COMMIT, SAMPLE_COMMIT]
+        for index, replacement in ((None, None), (0, b'{}'), (1, b'{}'), (2, b'v6.17.6'), (3, '0'*40), (4, '0'*40)):
+            responses = good.copy()
+            if index is not None:
+                responses[index] = replacement
+            with mock.patch.object(subprocess, "check_output", side_effect=responses):
+                result = verify_works_registry.works_delivery(REPO_ROOT, REPO_ROOT, REPO_ROOT, sources)
+                self.assertEqual(bool(result["gaps"]), index is not None)
+
+    def test_owner_diagnostics_are_bound_to_actual_outcomes_and_never_qualify(self):
+        common = dict(platformRevision=SAMPLE_COMMIT, worksRevision="a"*40, runId="run-1",
+                      candidateAcceptance=False, registryDeploymentQualified=False)
+        actor = dict(**common, kind="actor-startup-diagnostic", actorSha256="a"*64, worksSha256="b"*64,
+                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=15,
+                     missing="DependencyNotAvailable: Works live intent work/AdmitChild.")
+        owner = dict(**common, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
+                     sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
+                     admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
+                     child="child-001", authorizationSequence=3, created="WorkItemCreated", childHead=1, creations=1,
+                     attached="EdgeAttached", replayHead=1, replayed=True, effectId="A"*51+"0", receiptSha256="a"*64,
+                     replayedReceiptSha256="a"*64,
+                     refusals=dict.fromkeys(("otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"), 403))
+        args = ("run-1", SAMPLE_COMMIT, "a"*40)
+        evidence.verify_owner_diagnostics(actor, owner, *args)
+        for key, value in (("otherParentHead", 5), ("creations", 2), ("refusals", {}), ("registryDeploymentQualified", True),
+                           ("replayHead", True), ("replayedReceiptSha256", "d"*64), ("runId", "old"), ("adapterStatuses", {})):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_owner_diagnostics(actor, {**owner, key: value}, *args)
+        for key in ("actorSha256", "catalogRoot", "worksRevision", "missing", "instance", "intentCount"):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_owner_diagnostics({**actor, key: None}, owner, *args)
+
+    def test_absent_owner_and_duplicate_proof_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertIn("RegistryChildCreationEvidenceAdapter", evidence.owner_gaps(root))
+            self.assertIn("works.registry-admit delegation", evidence.owner_gaps(root))
+            proof = root / "proof.json"
+            proof.write_text('{"runId": "old", "runId": "new"}')
+            with self.assertRaises(ValueError):
+                evidence.load_report(proof)
+
     def test_verify_gate_xml_rejects_skips_failures_and_wrong_counts(self):
         with tempfile.TemporaryDirectory(prefix="works-reg-xml-") as tmp:
             xml_path = Path(tmp) / "platform-recovery.xml"
-            xml_path.write_text(
-                '<assemblies><assembly total="5" passed="5" failed="0" skipped="0" errors="0" /></assemblies>',
-                encoding="utf-8",
-            )
+            methods = "".join(f'<test type="{verify_works_registry.FIXTURE_CLASS}" method="{name}" result="Pass" />'
+                              for name in verify_works_registry.FIXTURE_METHODS)
+            valid = '<assemblies><assembly total="5" passed="5" failed="0" skipped="0" errors="0">' + methods + '</assembly></assemblies>'
+            xml_path.write_text(valid, encoding="utf-8")
             summary = verify_works_registry.verify_gate_xml(xml_path, expected_total=5)
             self.assertEqual(summary["passed"], 5)
+
+            for mutated in (valid.replace("GH88_01", "foreign"), valid.replace("Pass", "Skip"), valid.replace(methods, "")):
+                xml_path.write_text(mutated, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    verify_works_registry.verify_gate_xml(xml_path)
 
             for bad_attrs in (
                 'total="5" passed="4" failed="0" skipped="1" errors="0"',
@@ -352,7 +450,7 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                 'total="5" passed="5" failed="0" skipped="0" errors="1"',
             ):
                 xml_path.write_text(
-                    f"<assemblies><assembly {bad_attrs} /></assemblies>",
+                    f"<assemblies><assembly {bad_attrs}>{methods}</assembly></assemblies>",
                     encoding="utf-8",
                 )
                 with self.assertRaises(ValueError, msg=bad_attrs):

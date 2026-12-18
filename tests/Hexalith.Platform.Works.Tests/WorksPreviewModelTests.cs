@@ -23,6 +23,20 @@ public sealed class WorksPreviewModelTests : IDisposable
 {
     private string? _profileRoot;
 
+    /// <summary>Neither a second writer nor preview settings grant unconfirmed Registry capabilities.</summary>
+    [Theory]
+    [InlineData(2, "one Works writer")]
+    [InlineData(1, "DependencyNotAvailable: Works Registry")]
+    public void RegistryAdmissionRequiresConfirmedSingleWriter(int replicas, string reason)
+    {
+        IDistributedApplicationBuilder builder = Builder("Development", replicas: replicas);
+        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+        builder.Configuration["Platform:Works:SourceRoot"] = Path.GetFullPath(Path.Combine(WorksProductionProfileTests.Root, "..", "works"));
+        builder.Configuration["Platform:Works:EventStoreSourceRoot"] = Path.Combine(WorksProductionProfileTests.Root, "references", "Hexalith.EventStore");
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.Compose(builder)).Message.ShouldContain(reason);
+        builder.Resources.ShouldBeEmpty();
+    }
+
     /// <summary>A manifest cannot grant a production preview exception or fabricate qualified providers.</summary>
     [Fact]
     public void ProductionIsRefusedBeforeComposingAnyResource()
@@ -430,6 +444,11 @@ public sealed class WorksPreviewModelTests : IDisposable
         foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
             gatewayEnvironment[key].ShouldBe(value, key);
 
+        const string admission = "EventStore__TrustedEffects__Authority__Rules__10__";
+        gatewayEnvironment[admission + "Workload"].ShouldBe("works");
+        gatewayEnvironment[admission + "Purpose"].ShouldBe("works.registry-admit");
+        gatewayEnvironment[admission + "TargetDomain"].ShouldBe("work");
+        gatewayEnvironment[admission + "CommandType"].ShouldBe("AdmitChild");
         gatewayEnvironment.Keys.Where(key => key.StartsWith(WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix, StringComparison.Ordinal))
             .Count().ShouldBe(WorksTrustedEffectPolicy.Rules.Count * 4);
 

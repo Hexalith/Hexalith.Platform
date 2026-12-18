@@ -550,6 +550,77 @@ Platform's Works preview (`WorksPreviewModel`) composes tenant-partitioned `work
 
 - **Domain-service registration:** `EventStore__DomainServices__Registrations__wildcard_work-tree_v1` (exact hyphenated key matching EventStore's `DomainServiceResolver.CreateSanitizedWildcardKey("work-tree", "v1")`) routes `work-tree` v1 commands to `works`/`process`.
 - **Pub/sub & ACLs:** `EventStore__Publisher__TopicOverrides__work-tree` publishes to `work-tree.events` (`commanddeadletter.work-tree.events` for command dead letters). `DaprComponents/works/subscription.work-tree.events.yaml` binds `work-tree.events` -> `/work-tree/events` (`deadLetterTopic: deadletter.work-tree.events`, `scopes: [works]`). `DaprComponents/pubsub.yaml` keeps all publish, subscribe, allowed, and protected topics explicit without wildcards, and `DaprComponents/accesscontrol.works.yaml` grants `eventstore-operations` replay on `POST /work-tree/events` alongside `POST /work/events`.
-- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects ten closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), and the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`). `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
+- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects eleven closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`), and `works.registry-admit` (`work`/`AdmitChild`) at index 10. `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
 - **Per-tenant depth & quota policy:** `WorksWorkTreePolicy` binds `Platform:Works:WorkTree` (`DefaultMaxDepth = 32`, required positive per-tenant `TopologyQuota`, rejecting `__` and `:` in `TenantId` for lossless env round-trip), projects `Works__WorkTree__*` onto Works hosts, and fails closed before `EdgeReserved`. `WorksProductionProfile` and `config/works-production-profile.schema.json` require `workTreeMaxDepth` (`1..2147483647`) and `workTreeTenantQuotaPolicy`.
-- **Official hosted qualification vs local development feed:** `.github/workflows/works-registry-qualification.yml` invokes `eng/verify_works_registry.py` on GitHub-hosted Linux X64 runners, enforcing a stable EventStore `v7.2.0+` release tag, `nuget.org` provenance on every restored `Hexalith.EventStore.*` package, pinned `references/Hexalith.Builds`, and qualified Dapr runtime hashes. Local `--development-feed` runs against unpublished candidate feeds (`7.2.0-works61.*`) are explicitly marked `officialRelease: false` and `development-feed-non-qualifying` and never satisfy hosted candidate acceptance.
+- **Official hosted qualification vs local development feed:** `.github/workflows/works-registry-qualification.yml` invokes `eng/verify_works_registry.py` on GitHub-hosted Linux X64 runners, enforcing the exact stable EventStore release tag and commit selected by the lock and gitlink, `nuget.org` provenance on every restored `Hexalith.EventStore.*` package, pinned `references/Hexalith.Builds`, and qualified Dapr runtime hashes. Local `--development-feed` runs against unpublished candidate feeds (`7.2.0-works61.*`) are explicitly marked `officialRelease: false` and `development-feed-non-qualifying` and never satisfy hosted candidate acceptance.
+
+### Registry parent admission and child creation
+
+The grant at rule 10 permits only the attested `works` workload to submit
+`AdmitChild` to `work` for `works.registry-admit`. Works must authenticate the
+exact committed `ChildRequested` on the same tenant's `work-tree/registry`
+stream and delegate ordinal zero to the requested parent, binding its message,
+sequence, request and target. The grant alone cannot establish that relationship.
+
+`Platform:Works:RegistryAdmission=true` selects the Platform EventStore actor
+host for a single Development writer. It requires the private profile, a clean
+direct Works checkout at the committed gitlink, compiled live command declarations
+and the owner evidence adapter. The ordinary preview keeps its existing gateway
+selection. The Registry path rejects fixture runtime injection, a second writer
+and production startup. Its private generated MSBuild import references the owner
+server and Platform Works runtime. The host checks the compiled owner revision
+against composition and uses the SDK's declared intents, JWT delegation,
+actor-backed source floor and joint retention. Audit appends metadata to the
+run-private workspace and flushes before mutation. The workspace is disposable.
+The EventStore actor checks receipts first. On a miss, the Works adapter reads
+the exact authorization and current Creating state. EventStore compares tenant,
+parent, child, reservation ID, fence and reserved payload digest. Missing,
+duplicate or unreadable evidence must leave no terminal receipt or child append.
+
+### Joint owner handoff
+
+The direct Works revision `4b6fd48e5a1b866329f4afc7e584fa9e0a0bcd94` contains
+the command and evidence adapter. Its delivered CI configuration matches the
+rendered Works configuration from CiCd `8bfe7833fc32108c68dc4441bc362bda9b6949d9`.
+CiCd's `builds-version`, the rendered `buildsTag` and Platform agree on v6.22.0.
+Works and Platform select the same Builds and EventStore gitlinks. The separate
+Works module CLI and its release evidence remain at 6.17.6. Platform authenticates
+its own 6.22.0 publication and compares the tooling bytes from Works' preparation.
+
+Registry enrollment stays closed. Works must expose the Registry command intents
+through its live declarations and adapter factory. Its current `RegistryIntents()`
+is offline, `WorksEffectPurposes.ForCommand` omits admission, and
+`WorksProcessDelegationProvider` refuses the Registry family. Works must bind
+the same committed request, occurrence, tenant and target when issuing delegation.
+EventStore owns the receipt-first execution and creation fence. Platform must
+recheck the joint owner revision and run its actual actor host and Works producer
+together before accepting deployment evidence.
+
+### Repeating the supporting checks
+
+Use a clean Platform snapshot with direct references and a fresh evidence
+directory. Docker and the qualified local Dapr runtime are needed for the
+optional `--live-diagnostic` phase.
+
+```bash
+run-with-temp bash eng/check-works-registry-owner.sh \
+  references/Hexalith.Works ../platform-works-61-evidence/owner-check --live-diagnostic
+```
+
+The check clones the committed owner into temporary storage and retains the
+tuple audit, publication identity, SDK preparation and owner diagnostic xUnit
+results. `actor-startup.json` identifies the actual Platform actor binary,
+compiled Works owner and SDK-generated catalog. The actor resolves its service
+graph, then refuses the missing live intent. Changing the grant or catalog
+receipt triggers separate refusals. `owner-diagnostic.json` records synthetic
+admission, refusals, evidence availability, persisted stream heads, dispatch
+counts and receipt hashes after attachment and restart. This separate Dapr and
+Redis exercise uses owner bytes, seeded history and synthetic delegation.
+
+The hosted workflow's `transport` scope runs just the five GH88 diagnostics.
+The default `deployment` scope additionally checks the published SDK and the
+owner handoff, records missing dependencies and exits unsuccessfully while the
+joint proof is unavailable. Neither a green transport job nor these local
+diagnostics supply [candidate evidence](contracts/candidate-and-attachment-policy-v1.md).
+A new same-source hosted run must demonstrate A1–C3 with the live producer,
+including a different valid parent as a negative control.

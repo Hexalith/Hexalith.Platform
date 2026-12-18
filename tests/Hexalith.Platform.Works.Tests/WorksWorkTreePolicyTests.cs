@@ -4,7 +4,7 @@ using Hexalith.Platform.Works.Runtime;
 using Microsoft.Extensions.Configuration;
 using Shouldly;
 
-/// <summary>Unit tests for Work-Tree per-tenant depth/quota policy and the 10 closed trusted-effect rules.</summary>
+/// <summary>Unit tests for Work-Tree per-tenant depth/quota policy and the 11 closed trusted-effect rules.</summary>
 public sealed class WorksWorkTreePolicyTests
 {
     /// <summary>Default max depth is 32 and configured tenants admit reservations within depth and quota bounds.</summary>
@@ -160,11 +160,11 @@ public sealed class WorksWorkTreePolicyTests
         roundTripped.Tenants["tenant-b"].ShouldBe(new WorksWorkTreeTenantPolicy("tenant-b", 25, null));
     }
 
-    /// <summary>The trusted-effect authority policy contains exactly the 10 closed Works and Registry rules.</summary>
+    /// <summary>The trusted-effect authority policy contains exactly the 11 closed Works and Registry rules.</summary>
     [Fact]
-    public void TrustedEffectPolicyDeclaresExactlyTenClosedRulesAndDeniesAllOthers()
+    public void TrustedEffectPolicyDeclaresExactlyElevenClosedRulesAndDeniesAllOthers()
     {
-        WorksTrustedEffectPolicy.Rules.Count.ShouldBe(10);
+        WorksTrustedEffectPolicy.Rules.Count.ShouldBe(11);
 
         WorksTrustedEffectRule[] expected =
         [
@@ -178,12 +178,19 @@ public sealed class WorksWorkTreePolicyTests
             new("works", "works.registry-authorize", "work-tree", "AuthorizeChildCreation"),
             new("works", "works.registry-attach", "work-tree", "AttachWorkTreeEdge"),
             new("works", "works.registry-bookkeeping", "work", "SpawnChild"),
+            new("works", "works.registry-admit", "work", "AdmitChild"),
         ];
 
         WorksTrustedEffectPolicy.Rules.ShouldBe(expected);
 
         foreach (WorksTrustedEffectRule rule in expected)
             WorksTrustedEffectPolicy.IsAllowed(rule.Workload, rule.Purpose, rule.TargetDomain, rule.CommandType).ShouldBeTrue();
+
+        WorksTrustedEffectPolicy.IsAllowed("works-ha", "works.registry-admit", "work", "AdmitChild").ShouldBeFalse();
+        WorksTrustedEffectPolicy.IsAllowed("works", "works.registry-reserve", "work", "AdmitChild").ShouldBeFalse();
+        WorksTrustedEffectPolicy.IsAllowed("works", "works.registry-admit", "work-tree", "AdmitChild").ShouldBeFalse();
+        WorksTrustedEffectPolicy.IsAllowed("works", "works.registry-admit", "work", "CreateWorkItem").ShouldBeFalse();
+        WorksTrustedEffectPolicy.IsAllowed("works", "works.registry-admit", "work", "admitchild").ShouldBeFalse();
 
         // Wrong workload, wrong purpose, wrong target domain, wrong command type all fail closed.
         WorksTrustedEffectPolicy.IsAllowed("eventstore-admin", "works.registry-child-create", "work", "CreateWorkItem").ShouldBeFalse();

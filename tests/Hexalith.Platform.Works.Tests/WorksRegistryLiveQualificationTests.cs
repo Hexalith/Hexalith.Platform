@@ -183,7 +183,7 @@ public sealed class WorksRegistryLiveQualificationTests(WorksRegistryLiveFixture
         TrustedEffectSubmission submission = CreateChildSubmission(identity, coordinates, childPayload);
 
         // 3. Missing adapter -> HTTP 503, zero terminal receipt, zero child append.
-        await fixture.RestartEventStoreAsync(includeRegistryAdapter: false, ct);
+        await fixture.RestartEventStoreAsync(registryAdapterCount: 0, ct);
         HttpResponseMessage missingAdapterResp = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(
             submission, authMsgId, WorksTrustedEffectPolicy.WorksWorkload, WorksTrustedEffectPolicy.RegistryChildCreatePurpose, ct);
         missingAdapterResp.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
@@ -192,8 +192,18 @@ public sealed class WorksRegistryLiveQualificationTests(WorksRegistryLiveFixture
             .ShouldBeNull();
         fixture.ChildInvocationCount(tenant, coordinates.Child).ShouldBe(0);
 
+        (await fixture.Actor(childAggregate).GetCurrentSequenceAsync()).ShouldBe(0);
+        await fixture.RestartEventStoreAsync(registryAdapterCount: 2, ct);
+        using HttpResponseMessage duplicateAdapterResp = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(
+            submission, authMsgId, WorksTrustedEffectPolicy.WorksWorkload, WorksTrustedEffectPolicy.RegistryChildCreatePurpose, ct);
+        duplicateAdapterResp.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await fixture.ReadActorStateJsonAsync(childAggregate.ActorId, "effect_receipt_" + EffectIdentityCodec.ComputeEffectId(identity)))
+            .ShouldBeNull();
+        (await fixture.Actor(childAggregate).GetCurrentSequenceAsync()).ShouldBe(0);
+        fixture.ChildInvocationCount(tenant, coordinates.Child).ShouldBe(0);
+
         // Restore adapter so subsequent retry can proceed.
-        await fixture.RestartEventStoreAsync(includeRegistryAdapter: true, ct);
+        await fixture.RestartEventStoreAsync(registryAdapterCount: 1, ct);
 
         // 4. Unreadable Registry history (corrupt event payload on separate tenant) -> HTTP 503, zero receipt, zero child append.
         const string unreadableTenant = "tenant-gh88-02-unreadable";
@@ -233,7 +243,7 @@ public sealed class WorksRegistryLiveQualificationTests(WorksRegistryLiveFixture
 
         // 6. Attach edge in Registry AND restart eventstore host + sidecar -> replay returns exact outcome without re-invoking child!
         _ = await fixture.AttachEdgeAsync(coordinates, ct);
-        await fixture.RestartEventStoreAsync(includeRegistryAdapter: true, ct);
+        await fixture.RestartEventStoreAsync(registryAdapterCount: 1, ct);
 
         HttpResponseMessage replayResp = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(
             submission, authMsgId, WorksTrustedEffectPolicy.WorksWorkload, WorksTrustedEffectPolicy.RegistryChildCreatePurpose, ct);
@@ -241,7 +251,12 @@ public sealed class WorksRegistryLiveQualificationTests(WorksRegistryLiveFixture
         TrustedEffectResult replayed = (await replayResp.Content.ReadFromJsonAsync<TrustedEffectResult>(WebJson, ct)).ShouldNotBeNull();
         replayed.Disposition.ShouldBe(TrustedEffectDisposition.Success);
         replayed.Replayed.ShouldBeTrue();
-        replayed.EffectId.ShouldBe(created.EffectId);
+        replayed.ShouldBe(created with { Replayed = true });
+        string? replayReceipt = await fixture.ReadActorStateJsonAsync(childAggregate.ActorId, "effect_receipt_" + created.EffectId);
+        replayReceipt.ShouldBe(receiptJson);
+        long replayHead = await fixture.Actor(childAggregate).GetCurrentSequenceAsync();
+        replayHead.ShouldBe(1);
+        (await fixture.CountEventTypeAsync(childAggregate, "WorkItemCreated")).ShouldBe(1);
         fixture.ChildInvocationCount(tenant, coordinates.Child).ShouldBe(1);
 
         // 7. 6-field mismatch (wrong fencing token) -> Denied durable receipt, zero child append.
@@ -269,6 +284,10 @@ public sealed class WorksRegistryLiveQualificationTests(WorksRegistryLiveFixture
         fixture.RecordEvidence("GH88-02", new JsonObject
         {
             ["goldenVectorsVerified"] = true,
+            ["duplicateAdapterStatus"] = (int)duplicateAdapterResp.StatusCode,
+            ["childHeadAfterReplay"] = replayHead,
+            ["receiptSha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(receiptJson!))),
+            ["replayedReceiptSha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(replayReceipt!))),
             ["missingAdapterStatus"] = (int)missingAdapterResp.StatusCode,
             ["unreadableHistoryStatus"] = (int)unreadableResp.StatusCode,
             ["effectId"] = created.EffectId,
@@ -563,6 +582,9 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
     private const string WorksAppId = "works";
     private const string AggregateActorType = "AggregateActor";
 
+    internal IRegistryChildCreationEvidenceAdapter? OwnerAdapter { get; init; }
+    internal Func<LiveDomainInvokeRequest, LiveDomainInvokeResponse>? OwnerDispatch { get; init; }
+
     private readonly string _workspace = Path.Combine(Path.GetTempPath(), "works-registry-live-" + Guid.NewGuid().ToString("N"));
     private readonly RsaSecurityKey _signingKey = CreateRsaKey();
     private readonly string _eventStoreApiToken = "es-token-" + Guid.NewGuid().ToString("N");
@@ -756,7 +778,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
             PreparePlatformComponentsAndConfigs();
 
             await StartWorksHostAndSidecarAsync(CancellationToken.None);
-            await StartEventStoreHostAndSidecarAsync(includeRegistryAdapter: true, CancellationToken.None);
+            await StartEventStoreHostAndSidecarAsync(registryAdapterCount: 1, CancellationToken.None);
         }
         catch
         {
@@ -771,7 +793,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
         try
         {
             string? evidencePath = Environment.GetEnvironmentVariable("HEXALITH_WORKS_REGISTRY_EVIDENCE_PATH");
-            if (!string.IsNullOrWhiteSpace(evidencePath))
+            if (OwnerDispatch is null && !string.IsNullOrWhiteSpace(evidencePath))
             {
                 string? dir = Path.GetDirectoryName(evidencePath);
                 if (!string.IsNullOrEmpty(dir))
@@ -781,6 +803,10 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
 
                 JsonObject report = new()
                 {
+                    ["kind"] = "gh88-fixture",
+                    ["runId"] = Environment.GetEnvironmentVariable("HEXALITH_WORKS_REGISTRY_RUN_ID"),
+                    ["rules"] = JsonSerializer.SerializeToNode(EventStoreServices.GetRequiredService<IOptions<TrustedEffectAuthorityOptions>>().Value.Rules,
+                        new JsonSerializerOptions(JsonSerializerDefaults.Web)),
                     ["generatedAtUtc"] = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture),
                     ["daprdPath"] = _daprdPath,
                     ["redisPort"] = _redisPort,
@@ -834,10 +860,10 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
     }
 
     /// <summary>Restarts the EventStore host and sidecar while preserving Redis state and Works subscriber.</summary>
-    internal async Task RestartEventStoreAsync(bool includeRegistryAdapter, CancellationToken ct)
+    internal async Task RestartEventStoreAsync(int registryAdapterCount, CancellationToken ct)
     {
         await StopEventStoreHostAndSidecarAsync();
-        await StartEventStoreHostAndSidecarAsync(includeRegistryAdapter, ct);
+        await StartEventStoreHostAndSidecarAsync(registryAdapterCount, ct);
     }
 
     /// <summary>Gets a live Dapr actor proxy for an aggregate hosted by EventStore.</summary>
@@ -1224,6 +1250,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
                 return Results.BadRequest();
             }
 
+            if (OwnerDispatch is not null) return Results.Ok(OwnerDispatch(req));
             byte[] payloadBytes = Convert.FromBase64String(req.PayloadBase64);
             if (string.Equals(req.Domain, "work-tree", StringComparison.Ordinal)
                 && string.Equals(req.AggregateId, "registry", StringComparison.Ordinal))
@@ -1318,7 +1345,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
         await WaitForDaprReadyAsync(_worksDapr, _worksDaprHttpPort, "works", _worksDaprLog, ct);
     }
 
-    private async Task StartEventStoreHostAndSidecarAsync(bool includeRegistryAdapter, CancellationToken ct)
+    private async Task StartEventStoreHostAndSidecarAsync(int registryAdapterCount, CancellationToken ct)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Testing" });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
@@ -1391,16 +1418,17 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
         builder.Services.AddSingleton<ICommandStatusStore, InMemoryLiveCommandStatusStore>();
         builder.Services.RemoveAll<IIdempotencyIntentAdapterRegistry>();
         builder.Services.AddSingleton<IIdempotencyIntentAdapterRegistry>(sp => CreateProtocolIntentAdapterRegistry(
-            [new LiveWorksRegistryIntentAdapter()],
+            OwnerDispatch is null ? [new LiveWorksRegistryIntentAdapter()]
+                : [new LiveWorksRegistryIntentAdapter(), new LiveWorksRegistryIntentAdapter("AdmitChild")],
             sp.GetRequiredService<CanonicalIdempotencyIntentEncoder>()));
         builder.Services.RemoveAll<IDomainServiceResolver>();
         builder.Services.AddSingleton<IDomainServiceResolver>(sp => CreateProtocolDomainServiceResolver(
             sp.GetRequiredService<DaprClient>(),
             sp.GetRequiredService<IOptions<DomainServiceOptions>>(),
             sp.GetRequiredService<ILogger<DomainServiceResolver>>()));
-        if (includeRegistryAdapter)
+        for (int i = 0; i < registryAdapterCount; i++)
         {
-            builder.Services.AddSingleton<IRegistryChildCreationEvidenceAdapter, LiveWorksRegistryEvidenceAdapter>();
+            builder.Services.AddSingleton<IRegistryChildCreationEvidenceAdapter>(OwnerAdapter ?? new LiveWorksRegistryEvidenceAdapter());
         }
 
         // Replace only IDomainServiceInvoker with a thin sidecar-routed invoker that ALWAYS resolves via EventStore's real IDomainServiceResolver.
@@ -2060,9 +2088,9 @@ internal sealed class LiveWorksRegistryEvidenceAdapter : IRegistryChildCreationE
         => EffectIdentityCodec.RenderDigest(SHA256.HashData(Encoding.UTF8.GetBytes(childPayload)));
 }
 
-internal sealed class LiveWorksRegistryIntentAdapter : IIdempotencyIntentAdapter
+internal sealed class LiveWorksRegistryIntentAdapter(string commandType = "CreateWorkItem") : IIdempotencyIntentAdapter
 {
-    public string CommandType => "CreateWorkItem";
+    public string CommandType => commandType;
 
     public string AdapterId => "works-registry-fixture";
 

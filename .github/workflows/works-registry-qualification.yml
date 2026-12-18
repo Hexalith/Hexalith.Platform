@@ -1,10 +1,16 @@
-name: Works Story 6.1 Registry qualification
+name: Works Registry qualification
 
 on:
   workflow_dispatch:
     inputs:
+      scope:
+        description: Deployment requires joint owner evidence. Transport runs the five GH88 diagnostics only.
+        required: true
+        type: choice
+        default: deployment
+        options: [deployment, transport]
       eventstore-version:
-        description: Official stable EventStore NuGet version (>= 7.2.0)
+        description: Exact stable EventStore version in the Platform package lock
         required: true
         type: string
       eventstore-commit:
@@ -17,11 +23,13 @@ permissions:
 
 jobs:
   works-registry-qualification:
+    name: Registry ${{ inputs.scope }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONOPTIMIZE: '0'
+      REGISTRY_SCOPE: ${{ inputs.scope }}
       EVENTSTORE_VERSION: ${{ inputs.eventstore-version }}
       EVENTSTORE_COMMIT: ${{ inputs.eventstore-commit }}
     steps:
@@ -31,11 +39,14 @@ jobs:
           submodules: false
           persist-credentials: false
 
-      - name: Initialize pinned Builds reference without nested submodules
+      - name: Initialize direct pinned references
         shell: bash
         run: |
           set -euo pipefail
-          git -c submodule.recurse=false submodule update --init references/Hexalith.Builds
+          git -c submodule.recurse=false submodule update --init \
+            references/Hexalith.Builds references/Hexalith.EventStore references/Hexalith.Works references/Hexalith.CiCd \
+            references/Hexalith.Commons references/Hexalith.McpCli references/Hexalith.Parties \
+            references/Hexalith.PolymorphicSerializations references/Hexalith.Tenants
 
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
@@ -62,26 +73,42 @@ jobs:
           dapr init --slim --runtime-version "$DAPR_RUNTIME_VERSION"
           python3 -B -c "import pathlib, sys; sys.path.insert(0, 'eng'); import works_toolchain; works_toolchain.qualify(pathlib.Path('.'), pathlib.Path.home() / '.dapr/bin/daprd')"
 
-      - name: Run official hosted Works Registry qualification
+      - name: Run hosted Registry fixture and report deployment eligibility
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           ARTIFACTS_PATH: ${{ runner.temp }}/works-registry-qualification
         run: |
           set -euo pipefail
           python3 -B eng/verify_works_registry.py \
+            --scope "$REGISTRY_SCOPE" \
             --eventstore-version "$EVENTSTORE_VERSION" \
             --eventstore-commit "$EVENTSTORE_COMMIT" \
             --artifacts-path "$ARTIFACTS_PATH"
+
+      - name: Summarize deployment eligibility separately from the transport fixture
+        if: always()
+        shell: bash
+        env:
+          LEDGER: ${{ runner.temp }}/works-registry-qualification/ledger.json
+        run: |
+          if [[ -f "$LEDGER" ]]; then
+            jq -r '.qualificationStatus, .blocker // .error, (.missingOwnerCapabilities[]? | "- " + .)' \
+              "$LEDGER" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload qualification evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: works-registry-qualification-${{ inputs.eventstore-version }}
+          name: works-registry-qualification-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/works-registry-qualification/gate/platform-recovery.xml
             ${{ runner.temp }}/works-registry-qualification/effective-routing-and-tenant-policy.json
             ${{ runner.temp }}/works-registry-qualification/registry-stream-evidence.json
             ${{ runner.temp }}/works-registry-qualification/ledger.json
+            ${{ runner.temp }}/works-registry-qualification/builds-tooling/artifact-identity.json
+            ${{ runner.temp }}/works-registry-qualification/owner-sdk/*.json
+            ${{ runner.temp }}/works-registry-qualification/owner-sdk/*.xml
           if-no-files-found: error
