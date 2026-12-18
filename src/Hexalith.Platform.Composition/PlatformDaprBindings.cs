@@ -205,9 +205,27 @@ public sealed class PlatformDaprBindings
         _components.Add(name, ("state", "live-authority-only", "routing-catalog.yaml", new(appIds, StringComparer.Ordinal)));
     }
 
-    /// <summary>Enables workload reads only for the local Memories server enrolled by the catalog bootstrap.</summary>
-    internal void BindMemoriesStreamReads()
-        => _rules["eventstore"].Add(("memories", "/api/v1/streams/read/workload", ["POST"]));
+    /// <summary>Adds an invocation grant for an existing receiver without altering resolved owner declarations.</summary>
+    internal void AllowInvocation(string receiverAppId, string callerAppId, string path, params string[] verbs)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(receiverAppId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(callerAppId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(verbs);
+        if (!path.StartsWith('/') || path.Contains('*', StringComparison.Ordinal) || path.Contains('{', StringComparison.Ordinal)
+            || path.Contains('}', StringComparison.Ordinal) || path.Any(char.IsWhiteSpace))
+            throw new ArgumentException($"Invocation path '{path}' must be a concrete rooted path starting with '/' without whitespace, '*', '{{', or '}}'.", nameof(path));
+        if (verbs.Length == 0)
+            throw new ArgumentException("At least one HTTP verb is required.", nameof(verbs));
+        foreach (string verb in verbs)
+        {
+            if (string.IsNullOrWhiteSpace(verb) || !AllowedInvocationVerbs.Contains(verb))
+                throw new ArgumentException($"Unsupported HTTP verb '{verb}'.", nameof(verbs));
+        }
+        if (!_rules.TryGetValue(receiverAppId, out var rules))
+            throw new InvalidDataException($"Unknown invocation receiver '{receiverAppId}'.");
+        rules.Add((callerAppId, path, [.. verbs]));
+    }
 
     /// <summary>Returns callers from the effective transport rules.</summary>
     internal IReadOnlyList<string> DeclaredCallers(string appId) => _rules[appId].Select(rule => rule.Caller).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
