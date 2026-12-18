@@ -106,3 +106,85 @@ Keeping the preflight packet and verifier in `infrastructure/identity-event-expo
 - `run-with-temp bash -eu -c 'c=infrastructure/identity-event-exporter; python3 -B "$c/build.py" --output "$TMPDIR/c"; for f in build-receipt.json isolated-offline.json staging-intended.json identity-event-exporter.pyz; do cmp "$TMPDIR/c/$f" "$c/evidence/$f"; done; "$TMPDIR/c/identity-event-exporter.pyz" demo --workspace "$TMPDIR/s" --evidence "$TMPDIR/o.json"; cmp "$TMPDIR/o.json" "$c/evidence/observations.json"; "$TMPDIR/c/identity-event-exporter.pyz" replay "$c/evidence/observations.json" --state "$TMPDIR/m.sqlite"'` -- expected: exits 0, byte-for-byte match.
 - `run-with-temp python3 -B _bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py` -- expected: exits 0, 30 fixture verdicts match, 13 template bindings unresolved, Story 4.14 holds unchanged.
 - `run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/check_package.py` -- expected: exits 0, 17 planned denials, 0 live checks, Stage 1 held.
+
+## Code Review
+
+### 2026-12-17
+
+**Code review complete.** 5 `decision-needed`, 19 `patch`, 0 `defer`, 1 rejected.
+
+The review covered all eight Story 4.30 files in two chunks. It found 12 high-severity, 11 medium-severity, and one low-severity issue. The checked-in draft withheld freeze with twelve unresolved bindings and ten verified pins. All 43 offline tests passed. The Story 4.29 rebuild and replay matched the retained artifacts, the Story 4.19 replay matched 30 fixture verdicts, and the Story 4.14 package check reported 17 planned denials and zero live checks.
+
+- [x] [Review][Patch] Freeze accepts incomplete technical evidence. A generic binding and an unrelated pinned file can clear the missing-evidence gate. Validate each row against its required fields and owner-backed proof, including per-producer Keycloak/PostgreSQL evidence and both S3 delivery and fenced-publication obligations. Add one-proof-at-a-time refusal cases. [infrastructure/identity-event-exporter/preflight/verify_preflight.py:869] [infrastructure/identity-event-exporter/preflight/test_preflight.py:199] [infrastructure/identity-event-exporter/preflight/test_preflight.py:42]
+  1. Require a structured, attempt-scoped proof record that names the accountable owner, exact artifacts, required claims, and immutable reviewed evidence for each binding.
+  2. Keep owner proof in an independently reviewed dossier and freeze only with a separate digest-bound reviewer record attesting every required binding.
+  Use structured proof records. They let the verifier report the exact missing binding and owner while the referenced evidence stays available for human review.
+
+- [x] [Review][Patch] The Administrator appointment lacks attributable evidence. A pinned file of any kind can stand in for the appointment, and the authority is a caller-provided string. Require reviewable Administrator evidence that names the exact owner and principal, with a value-free credential reference. [infrastructure/identity-event-exporter/preflight/verify_preflight.py:548]
+  1. Bind an Administrator-approved appointment record from an existing immutable decision channel, with the exact attempt, owner, principal, and permissions scope.
+  2. Require a separate signed appointment artifact with an explicitly enrolled Administrator verification key.
+  Use an existing immutable decision channel. The story requires Administrator attribution, and the packet can bind the decision without introducing a signing system.
+
+- [x] [Review][Patch] The reviewed dependency map is unbound to the actual proof paths. Disjoint labels can certify an unrelated destination or leave the read/decrypt route and primary-loss claim unchecked. Tie the map to the exact evidence destination, sink, checkpoint and observer bindings, and keep the proof limit explicit. [infrastructure/identity-event-exporter/preflight/verify_preflight.py:683] [infrastructure/identity-event-exporter/preflight/verify_preflight.py:712]
+  1. Put exact destination, sink, checkpoint, and observer identifiers and dependency-map proof in the structured binding records, and cross-check them when freezing.
+  2. Preserve the current manifest shape and require a separately reviewed placement record bound to the packet identities and proof limits.
+  Require exact identifiers and the reviewed map in the structured bindings. This lets the freeze check confirm the map covers the actual evidence destination and read/decrypt route.
+
+- [x] [Review][Patch] Provider identities are unbound to their technical rows. The verifier will accept an arbitrary pinned path for each provider role. Check its ID and artifact digest against the corresponding reviewed binding and role-specific integration evidence. [infrastructure/identity-event-exporter/preflight/verify_preflight.py:903]
+  1. Require a structured, attempt-scoped proof record that names the accountable owner, exact artifacts, required claims, and immutable reviewed evidence for each binding.
+  2. Keep owner proof in an independently reviewed dossier and freeze only with a separate digest-bound reviewer record attesting every required binding.
+  Use structured binding records so provider identity can be checked against the exact artifact and evidence for each role.
+
+- [x] [Review][Patch] Technical evidence can belong to a different attempt. Run and attempt IDs are checked only for presence. Require the bindings and applicable evidence to declare and match their reviewed run and attempt scope. [infrastructure/identity-event-exporter/preflight/verify_preflight.py:820]
+  1. Require a structured, attempt-scoped proof record that names the accountable owner, exact artifacts, required claims, and immutable reviewed evidence for each binding.
+  2. Keep owner proof in an independently reviewed dossier and freeze only with a separate digest-bound reviewer record attesting every required binding.
+  Use structured binding records that declare scope so the verifier can bind evidence to the selected run and attempt.
+
+- [x] [Review][Patch] Detached authorization depends on the supplied template [infrastructure/identity-event-exporter/preflight/verify_preflight.py:289]
+  A matched replacement template can remove the guard for row 13. Anchor the reviewed checklist and explicitly require row 13 to carry the detached authorization identity and null fields. Verify this guard with a repinned template test.
+- [ ] [Review][Patch] Story 4.29 acceptance is not independently anchored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:312]
+  Receipt, profiles, observations, and executable are checked against caller-supplied pins. Anchor the accepted revision and evidence independently, and test that a consistently repinned substitute is refused.
+- [ ] [Review][Patch] The exact Story 4.14 checklist is unverified [infrastructure/identity-event-exporter/preflight/verify_preflight.py:261]
+  The hold check accepts any 17 unique actor-operation pairs and any all-null reference map. Compare with the exact reviewed hold record or its existing review-index digest and test a well-formed substituted case.
+- [x] [Review][Patch] Monitor access is not scoped to the isolated attempt [infrastructure/identity-event-exporter/preflight/verify_preflight.py:479]
+  Read-only operation tokens pass even if the declared realm or prefix falls outside the attempt. Bind the permissions scope and exclusions to the selected run resources and add a scope-refusal test.
+- [x] [Review][Patch] Required monitor verdict capabilities are unchecked [infrastructure/identity-event-exporter/preflight/verify_preflight.py:457]
+  The verifier accepts a partial operations map and does not check the verdict read set or invariant. Require the capabilities and declaration needed for independent E = D = C replay.
+- [x] [Review][Patch] Placement checks omit shared site or power [infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json:89]
+  The execution plan requires mapping power and site dependencies. Include both in the reviewed map and reject overlap with the disposable primary.
+- [x] [Review][Patch] Writing frozen bytes can overwrite bound inputs [infrastructure/identity-event-exporter/preflight/verify_preflight.py:1133]
+  An unconditional write can clobber the manifest or any pinned input after its digest was verified, even through an alias. Write to a new file without overwriting existing bytes.
+- [x] [Review][Patch] Documented freeze output expands TMPDIR too early [infrastructure/identity-event-exporter/preflight/README.md:60]
+  The caller expands the path before run-with-temp exports its job directory, and the two calls cannot share a disposable directory.
+- [x] [Review][Patch] Missing evidence checklist omits pre-freeze requirements [infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json:250]
+  The draft and brief omit expected per-replica identities, exact common-cut epoch and cursors, workload ceilings, and independent monitor continuity and replay proofs from their owner requests.
+- [x] [Review][Patch] Handoff edits historical pending appointment evidence [_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md:49]
+  The brief directs the Administrator to edit the same record retained as pending evidence.
+- [x] [Review][Patch] Access scope omits sink service owner accountability [infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json:589]
+  The access-policy checklist names the storage/key custodian without naming the sink service owner.
+- [ ] [Review][Patch] Artifact size compares declarations and omits actual size [infrastructure/identity-event-exporter/preflight/verify_preflight.py:336]
+  All three declarations can agree on the wrong length.
+- [ ] [Review][Patch] Hold field type substitutions compare equal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:248]
+  Numeric values can be accepted in place of boolean flags or the integer count.
+- [ ] [Review][Patch] Malformed JSON can escape structured refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:168]
+  Reject nonfinite values, and handle parser or validator recursion limits consistently. Both normal verification and frozen rehash should report a refusal.
+- [ ] [Review][Patch] Invalid paths and failed pinned reads bypass the rehash refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:187]
+  Convert invalid path and input read failures to the expected structured error, retaining fresh-review-required semantics for frozen checks.
+- [ ] [Review][Patch] CLI mode arguments can be silently ignored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:1114]
+  Freeze and verification can be requested together and mode-specific arguments can be passed in other modes.
+- [x] [Review][Patch] Canonical-byte tests share the production implementation [infrastructure/identity-event-exporter/preflight/test_preflight.py:508]
+  The test hashes bytes with the same digest helper and rehashes them using the same serializer without testing valid noncanonical bytes.
+- [x] [Review][Patch] Monitor separation tests mask the principal registry check [infrastructure/identity-event-exporter/preflight/test_preflight.py:295]
+  Explicit exclusions repeat the registry identities used to test overlap.
+- [ ] [Review][Patch] Digest format accepts a final newline [infrastructure/identity-event-exporter/preflight/verify_preflight.py:153]
+  The digest check uses a regular expression whose end anchor also accepts the position before a final newline.
+
+#### Rejected
+
+- Concurrent file replacement can race containment validation [infrastructure/identity-event-exporter/preflight/verify_preflight.py:225]. Rare during this offline workflow; descriptor-based traversal would add substantial complexity to address a concurrently modified checkout.
+
+### 2026-12-18 decision implementation
+
+Selected structured owner evidence in the twelve existing rows and verification of a detached Administrator appointment in the `hexalith-s430-monitor-appointment` OpenSSH namespace. Each owner report records which claims it covers and binds the exact attempt and reviewed binding digest. Provider identity and placement checks compare the exact resources, dependency map and read/decrypt route. The verifier takes the independently approved Ed25519 public key from outside the packet repository. The pending request remains pinned as historical evidence.
+
+All 45 exporter and preflight tests passed. The checked-in draft withheld freeze with twelve unresolved bindings, ten verified pins, and the monitor appointment pending. The Story 4.29 rebuild and replay matched the retained artifacts byte for byte. The Story 4.19 synthetic replay matched all 30 verdicts, and Story 4.14 reported all 17 access checks outstanding with Stage 1 held. Eight other review items remain open above.

@@ -1,6 +1,6 @@
 # Story 4.30 offline measurement preflight packet
 
-This directory holds the value-free Story 4.30 offline preflight packet and stdlib-only verifier for Story 4.19's isolated identity-event capture-lag measurement. Keeping preflight artifacts under `infrastructure/identity-event-exporter/preflight/` leaves Story 4.29's `FILES` list in [`../build.py`](../build.py) untouched so the accepted `.pyz` archive and evidence files reproduce byte for byte.
+This directory holds the value-free Story 4.30 offline preflight packet and verifier for Story 4.19's isolated identity-event capture-lag measurement. Verifying a completed appointment uses OpenSSH. Draft and digest checks use Python's standard library. The preflight files sit outside Story 4.29's build inputs so the accepted archive and evidence reproduce byte for byte. [Story 4.29 build](../build.py)
 
 ## Current status — WITHHELD
 
@@ -17,7 +17,7 @@ The checked-in preflight packet is explicitly **withheld from freeze** (`freezeS
 | --- | --- |
 | [`monitor-appointment-request.draft.json`](monitor-appointment-request.draft.json) | Pending Administrator appointment record and read-only permissions matrix separating the independent monitor from the exporter and checkpoint publisher. |
 | [`attempt-manifest.draft.json`](attempt-manifest.draft.json) | Value-free 13-row preflight manifest (12 technical bindings + detached row #13) pinning Story 4.29 digests, `attempt-manifest.template.json`, Story 4.14 `verification.draft.json`, available offline evidence, offline limits, missing owner/provider evidence with responsible roles, deferred isolated-attempt proof, excluded staging regimes, and placement reconciliation state. |
-| [`verify_preflight.py`](verify_preflight.py) | Stdlib-only offline verifier, canonical sorted-key freezer, and independent rehasher enforcing duplicate-key refusal, pinned-input digests, monitor independence, 12-binding completeness/withholding, evidence-destination placement independence, Story 4.14 holds, canonical freeze digests, and changed-input invalidation. |
+| [`verify_preflight.py`](verify_preflight.py) | Offline verifier and freezer covering pinned inputs, structured owner evidence, the signed monitor appointment, placement, holds, and frozen-packet rehash. |
 | [`test_preflight.py`](test_preflight.py) | `unittest` suite exercising the checked-in draft plus synthetic fixtures for monitor separation, single-item withholding, placement independence, canonical freeze/rehash, authority/hold guards, and 1-byte tamper invalidation. |
 | [`administrator-review-s430-measurement-preflight.md`](../../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md) | Administrator review brief summarizing the Story 4.29 candidate, all 12 bindings, pending monitor appointment, placement reconciliation, and held gates. |
 
@@ -51,21 +51,27 @@ run-with-temp python3 -B _bmad-output/specs/spec-identity-event-capture-lag-meas
 run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/check_package.py
 ```
 
+### Preparing binding evidence and the appointment
+
+1. Copy the draft into an attempt packet. Set its `runId` and `attemptId` and name an accountable owner on each technical row. Fill each row's `binding.scope` with the same IDs and use the exact fields listed in `BINDING_FIELDS`. The source, exporter, sink, and monitor rows carry the same `provider` identity as their respective `providerIdentities` entry. Bind the independent destination and its path, both store IDs, the observer runtime, and the canonical digest of `evidenceDestinationAndPlacement` in the relevant rows. Preserve the healthy-path claim limit until the isolated exercise supplies primary-loss proof. [Required fields and claims](verify_preflight.py#L138)
+2. Pin the owner reports in `pinnedInputs`. Each row's `evidence` entry records the report `path`, `sha256`, accountable `owner`, attempt `scope`, `bindingSha256`, and the required claims that the report `covers`. Use the field names, the applicable `INTEGRATION_CLAIMS`, and `producer:<path>` for each claimed path on the effect and common-cut rows. Compute the two canonical JSON digests using UTF-8 bytes, sorted keys and compact separators `(",", ":")` with Python's default ASCII escaping. An owner may cite one report for several claims. The reviewer reads each report before clearing the row's `missingOfflineOwnerEvidence`. [Binding and evidence checks](verify_preflight.py)
+3. Keep the pending request as historical evidence. Prepare a separate copy for the Administrator using schema `hexalith.story-430.monitor-appointment.v1` and status `APPOINTED`. Record the exact `runId`, `attemptId`, owner, principal, `ref:` credential reference and read-only permissions. Replace the resource patterns with the actual `realm` and `sinkPrefix`, add the `sourceId`, `issuer`, `sinkStoreId`, `checkpointStoreId`, `endpoint`, `bucket` and `kmsKeyRef`, and retain the excluded scopes and verdict boundary. The Administrator signs the exact file using the OpenSSH namespace `hexalith-s430-monitor-appointment`. Point the packet's `monitorAppointment.requestPath` at the signed record, match its status, owner and principal, and record the detached signature's `path` and `sha256` under `monitorAppointment.signature`. Pin both files. [Pending request](monitor-appointment-request.draft.json)
+
 ### Freezing and rehashing a complete manifest
 
-Once all 12 technical bindings, owner evidence digests, placement independence proof, and the Administrator's independent monitor appointment are supplied on a complete manifest (with detached row #13 still unset):
+Supply the independently approved OpenSSH Ed25519 public key from outside the packet repository. Use a retained output path for the exact reviewed manifest. Keep detached authorization row 13 unset.
 
 ```bash
-# Emit canonical frozen bytes and SHA-256 digest (refuses if any single gap remains)
 run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py \
   --manifest path/to/complete-manifest.json \
+  --administrator-public-key /absolute/path/to/approved-administrator.pub \
   --freeze \
-  --write-frozen "$TMPDIR/frozen-manifest.json"
+  --write-frozen /absolute/path/to/review/frozen-manifest.json
 
-# Independently rehash frozen bytes and re-verify every pinned input on disk
 run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py \
-  --verify-frozen "$TMPDIR/frozen-manifest.json" \
+  --administrator-public-key /absolute/path/to/approved-administrator.pub \
+  --verify-frozen /absolute/path/to/review/frozen-manifest.json \
   --expected-digest "sha256:<frozen-digest>"
 ```
 
-Any 1-byte mutation to the frozen manifest or to any pinned input file fails closed with `fresh-review-required`, invalidating prior review.
+Each freeze writes a new file. Rehash verifies the original bytes, all pinned inputs and the signed appointment. A changed input requires fresh review.

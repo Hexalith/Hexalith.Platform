@@ -33,12 +33,17 @@ def initialize(db, pins, clock):
             proof BLOB NOT NULL)""")
         db.execute("""CREATE TABLE disposition (
             id INTEGER PRIMARY KEY CHECK(id=1), commitment TEXT NOT NULL UNIQUE,
-            payload BLOB NOT NULL)""")
+            payload BLOB NOT NULL, acknowledgement_checked_at TEXT)""")
 
 
 def change_control(db, actor, path, configuration, when):
     """A committed change advances the authoritative head even when it restores earlier state."""
     with transaction(db):
+        pending = db.execute(
+            "SELECT payload FROM disposition WHERE acknowledgement_checked_at IS NULL").fetchone()
+        if pending is not None:
+            expires = prep.parse_utc(prep.object_json(pending[0])["acknowledgeBeforeUtc"])
+            prep.require(expires <= when, "fixture control change fenced while awaiting durable acknowledgement")
         position, head, before = db.execute(
             "SELECT position,head,configuration FROM authority WHERE id=1").fetchone()
         generation = db.execute("SELECT generation FROM control WHERE id=1").fetchone()[0] + 1
@@ -163,11 +168,13 @@ class SignedRehearsal(Rehearsal):
             require(primary == evidence["primaryProofSha256"])
             rows = self._check_rows(len(self.plan))
             checked_at = self._check_guard(guard, evidence)
+            acknowledge_before = min(guard.expires, audit.deadline(self.run, self.pins))
             payload = {**audit.scope_binding(self.run, self.pins), "rowsSha256": rows,
                        "proofSha256": evidence["signedProofSha256"],
-                       "controlHead": list(evidence["controlHead"]), "preCommitCheckedAtUtc": prep.utc(checked_at)}
+                       "controlHead": list(evidence["controlHead"]), "preCommitCheckedAtUtc": prep.utc(checked_at),
+                       "acknowledgeBeforeUtc": prep.utc(acknowledge_before)}
             commitment = digest(payload)
-            self.db.execute("INSERT INTO disposition VALUES (1, ?, ?)",
+            self.db.execute("INSERT INTO disposition (id, commitment, payload) VALUES (1, ?, ?)",
                             (commitment, audit.candidate.encoded(payload)))
             changed = self.db.execute(
                 """UPDATE control SET disposition='synthetic-only', final_digest=?
@@ -179,14 +186,13 @@ class SignedRehearsal(Rehearsal):
             require(self._check_guard(guard, evidence) == checked_at)
         if fault == "lost-disposition-ack":
             raise Interrupted(commitment)
-        # A late acknowledgement can be inspected for incident review, but cannot return a pass.
-        return self._result(commitment, acknowledge_before=min(guard.expires, audit.deadline(self.run, self.pins)))
+        return self._result(commitment, acknowledge=True)
 
     def recover_disposition(self, commitment):
         """Read the exact protected commit for incident review without reissuing any effect."""
         return self._result(commitment)
 
-    def _result(self, commitment, *, acknowledge_before=None):
+    def _result(self, commitment, *, acknowledge=False):
         row = self.db.execute(
             """SELECT d.payload FROM disposition d JOIN control c ON c.final_digest=d.commitment
                WHERE d.id=1 AND d.commitment=? AND c.disposition='synthetic-only'""", (commitment,)).fetchone()
@@ -194,10 +200,24 @@ class SignedRehearsal(Rehearsal):
         payload = prep.object_json(row[0])
         require(digest(payload) == commitment and
                 all(payload[key] == value for key, value in audit.scope_binding(self.run, self.pins).items()))
-        eligible = False
-        if acknowledge_before is not None:
-            acknowledged = self.clock.read(self.pins.max_uncertainty)
-            eligible = acknowledged + self.clock.uncertainty < acknowledge_before
+        eligible = acknowledge and self._acknowledge(commitment, payload)
         state = "synthetic-only" if eligible else "held-acknowledgement-unavailable"
         return {**registry.held(state, len(self.plan)), "liveAcceptance": False,
                 "dispositionSha256": commitment, "protectedCommit": payload}
+
+    def _acknowledge(self, commitment, payload):
+        expires = prep.parse_utc(payload["acknowledgeBeforeUtc"])
+        observed = self.clock.read(self.pins.max_uncertainty)
+        if observed + self.clock.uncertainty >= expires:
+            return False
+        with transaction(self.db):
+            self._check_run()
+            checked = self.clock.read(self.pins.max_uncertainty)
+            head = self.db.execute("SELECT position, head FROM authority WHERE id=1").fetchone()
+            if checked + self.clock.uncertainty >= expires or list(head) != payload["controlHead"]:
+                return False
+            changed = self.db.execute("""UPDATE disposition SET acknowledgement_checked_at=?
+                WHERE id=1 AND commitment=? AND acknowledgement_checked_at IS NULL""", (prep.utc(checked), commitment))
+            require(changed.rowcount == 1)
+        durable = self.clock.read(self.pins.max_uncertainty)
+        return durable + self.clock.uncertainty < expires

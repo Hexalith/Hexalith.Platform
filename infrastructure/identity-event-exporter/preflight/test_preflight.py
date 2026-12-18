@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import io
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -27,9 +29,30 @@ def _write_json(path: Path, data: dict) -> None:
 
 
 class PreflightChecks(unittest.TestCase):
+    administrator_public_key: Path | None = None
+
+    def freeze(self, manifest: dict, **kwargs) -> dict:
+        return vp.freeze_manifest(manifest, administrator_public_key=self.administrator_public_key, **kwargs)
+
+    def verify(self, manifest: dict, **kwargs) -> dict:
+        return vp.verify_manifest(manifest, administrator_public_key=self.administrator_public_key, **kwargs)
+
+    def verify_frozen(self, raw: bytes, digest: str, **kwargs) -> dict:
+        return vp.verify_frozen_bytes(raw, digest, administrator_public_key=self.administrator_public_key, **kwargs)
+
+    def run_cli(self, args: list[str]) -> int:
+        if self.administrator_public_key is not None:
+            args = [*args, "--administrator-public-key", str(self.administrator_public_key)]
+        return vp.main(args)
+
     def _build_synthetic_workspace(self) -> tuple[Path, dict]:
         """Create an isolated temporary repo copy with a complete synthetic 12-binding manifest."""
-        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        workspace = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root = workspace / "packet"
+        administrator_key = workspace / "synthetic-administrator"
+        subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(administrator_key)],
+                       capture_output=True, check=True)
+        self.administrator_public_key = administrator_key.with_suffix(".pub")
         draft = vp.load_json_file(HERE / "attempt-manifest.draft.json")
 
         # Copy every checked-in pinned input into the disposable synthetic workspace.
@@ -53,38 +76,23 @@ class PreflightChecks(unittest.TestCase):
             artifact_digests[rel_path] = vp.sha256_bytes(target.read_bytes())
 
         # Populate a valid appointed read-only monitor record distinct from exporter and checkpoint publisher.
-        monitor_rel = draft["monitorAppointment"]["requestPath"]
-        monitor = vp.load_json_file(root / monitor_rel)
+        monitor_rel = "synthetic/monitor-appointment.json"
+        monitor = vp.load_json_file(root / draft["monitorAppointment"]["requestPath"])
+        monitor["schema"] = vp.MONITOR_APPOINTMENT_SCHEMA
         monitor["status"] = "APPOINTED"
         monitor["appointedOwner"] = "synthetic-independent-monitor-owner"
         monitor["scopedPrincipal"] = "sp:hx419:readonly-monitor"
         monitor["credentialReference"] = "ref:vault/hx419/synth-run-001/monitor-ro"
-        monitor["appointmentEvidence"] = {
-            "reference": "synthetic/monitor-tool.json",
-            "sha256": artifact_digests["synthetic/monitor-tool.json"],
-        }
-        monitor["distinctFrom"]["disallowedOwners"] = [
-            "synthetic-exporter-owner",
-            "synthetic-checkpoint-publisher-owner",
-        ]
-        monitor["distinctFrom"]["disallowedPrincipals"] = [
-            "sp:hx419:exporter-writer",
-            "sp:hx419:checkpoint-publisher",
-            "sp:hx419:operator",
-            "sp:hx419:cleanup",
-        ]
-        _write_json(root / monitor_rel, monitor)
-
+        del monitor["appointmentEvidence"]
         manifest = deepcopy(draft)
-        manifest["runId"] = "hx419-synth-run-001"
+        manifest["runId"] = "synth-run-001"
         manifest["attemptId"] = "attempt-001"
         manifest["freezeStatus"] = "WITHHELD_INCOMPLETE_EVIDENCE"
         manifest["frozenManifestSha256"] = None
 
-        # Refresh pinned inputs with updated monitor appointment and synthetic provider artifacts.
-        manifest["pinnedInputs"][monitor_rel] = vp.sha256_bytes((root / monitor_rel).read_bytes())
         manifest["pinnedInputs"].update(artifact_digests)
 
+        manifest["monitorAppointment"]["requestPath"] = monitor_rel
         manifest["monitorAppointment"]["status"] = "APPOINTED"
         manifest["monitorAppointment"]["appointedOwner"] = monitor["appointedOwner"]
         manifest["monitorAppointment"]["scopedPrincipal"] = monitor["scopedPrincipal"]
@@ -128,11 +136,13 @@ class PreflightChecks(unittest.TestCase):
 
         manifest["evidenceDestinationAndPlacement"] = {
             "reconciliationStatus": "INDEPENDENT_VERIFIED",
-            "primaryLossClaimScope": "isolated-read-decrypt-procedure-bound",
+            "primaryLossClaimScope": vp.PRIMARY_LOSS_CLAIM_SCOPE,
             "disposablePrimaryDomain": {
                 "clusterId": "cluster-disposable-primary-a",
                 "hosts": ["primary-host-01"],
                 "storageDomains": ["primary-pg-vol-a"],
+                "sites": ["primary-site"],
+                "powerDomains": ["primary-power"],
                 "networkZones": ["vpc-primary-a"],
                 "dnsZones": ["primary.hx419.internal"],
                 "tlsTrustRoots": ["ca-disposable-primary-a"],
@@ -141,12 +151,14 @@ class PreflightChecks(unittest.TestCase):
                 "adminDomains": ["admin-domain-primary-a"],
             },
             "evidenceDestination": {
-                "proposedFuturePath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-19/hx419-synth-run-001/attempt-001/",
+                "proposedFuturePath": "_bmad-output/implementation-artifacts/evidence/epic-4/4-19/synth-run-001/attempt-001/",
                 "custodianRole": "Evidence custodian",
                 "destinationId": "evidence-vault-independent-c",
                 "clusterId": "cluster-evidence-custody-c",
                 "hosts": ["custody-host-01"],
                 "storageDomains": ["evidence-store-vol-c"],
+                "sites": ["custody-site"],
+                "powerDomains": ["custody-power"],
                 "networkZones": ["vpc-custody-c"],
                 "dnsZones": ["custody.hx419.external"],
                 "tlsTrustRoots": ["ca-evidence-custody-c"],
@@ -160,6 +172,8 @@ class PreflightChecks(unittest.TestCase):
                 "clusterId": "aws-region-independent-b",
                 "hosts": ["s3-endpoint-b"],
                 "storageDomains": ["s3-storage-domain-b"],
+                "sites": ["sink-site"],
+                "powerDomains": ["sink-power"],
                 "networkZones": ["vpc-sink-b"],
                 "dnsZones": ["s3.region-b.external"],
                 "tlsTrustRoots": ["ca-aws-s3-root-b"],
@@ -172,6 +186,8 @@ class PreflightChecks(unittest.TestCase):
                 "clusterId": "cluster-observer-d",
                 "hosts": ["observer-host-01"],
                 "storageDomains": ["observer-ephemeral-vol-d"],
+                "sites": ["observer-site"],
+                "powerDomains": ["observer-power"],
                 "networkZones": ["vpc-observer-d"],
                 "dnsZones": ["observer.hx419.external"],
                 "tlsTrustRoots": ["ca-independent-observer-d"],
@@ -181,50 +197,136 @@ class PreflightChecks(unittest.TestCase):
             },
         }
 
-        owner_by_refusal = {
-            "attempt-unbound": ("synthetic-platform-maintainer", "synthetic/exporter-integrated.json"),
-            "isolated-source-unbound": ("synthetic-administrator-source-owner", "synthetic/source-hook-adapter.json"),
-            "exporter-or-staging-equivalence-unproven": ("synthetic-exporter-owner", "synthetic/exporter-integrated.json"),
-            "effect-coverage-unproven": ("synthetic-administrator-policy-owner", "synthetic/source-hook-adapter.json"),
-            "common-cut-unproven": ("synthetic-administrator-source-owner", "synthetic/source-hook-adapter.json"),
-            "checkpoint-lineage-unproven": ("synthetic-checkpoint-publisher-owner", "synthetic/s3-sink-adapter.json"),
-            "durable-inventory-unproven": ("synthetic-administrator-storage-custodian", "synthetic/s3-sink-adapter.json"),
-            "failure-domain-independence-unproven": ("synthetic-recovery-observer", "synthetic/s3-sink-adapter.json"),
-            "access-scope-unproven": ("synthetic-access-owner", monitor_rel),
-            "workload-or-fault-envelope-unbound": ("synthetic-workload-owner", "synthetic/exporter-integrated.json"),
-            "monitor-or-clock-unproven": ("synthetic-independent-monitor-owner", "synthetic/monitor-tool.json"),
-            "disposal-or-evidence-unbound": ("synthetic-cleanup-owner", "synthetic/s3-sink-adapter.json"),
+        scope = {"runId": manifest["runId"], "attemptId": manifest["attemptId"]}
+        placement = manifest["evidenceDestinationAndPlacement"]
+        sink = placement["sinkAndCheckpointPlacement"]
+        source_id = manifest["providerIdentities"]["source"]["id"]
+        observer_id = placement["independentObserverPlacement"]["observerRuntimeId"]
+        realm = "hx419-synth-run-001-attempt-001"
+        prefix = "hx419/synth-run-001/attempt-001/"
+        issuer = "https://synthetic.invalid/realms/" + realm
+        endpoint = "https://synthetic-sink.invalid"
+        kms_key = "kms-ref:sink-custodian-sse-kms"
+        monitor.update(scope)
+        monitor["resourceScope"] = {
+            "realm": realm, "sinkPrefix": prefix, "sourceId": source_id, "issuer": issuer,
+            "sinkStoreId": sink["sinkStoreId"], "checkpointStoreId": sink["checkpointStoreId"], "kmsKeyRef": kms_key,
+            "endpoint": endpoint, "bucket": "fixture-bucket",
+            "excludedScopes": monitor["resourceScope"]["excludedScopes"],
+        }
+        _write_json(root / monitor_rel, monitor)
+        subprocess.run(
+            ["/usr/bin/ssh-keygen", "-Y", "sign", "-f", str(administrator_key), "-n", vp.MONITOR_SIGNATURE_NAMESPACE,
+             str(root / monitor_rel)],
+            capture_output=True, check=True,
+        )
+        signature_rel = monitor_rel + ".sig"
+        for rel_path in (monitor_rel, signature_rel):
+            manifest["pinnedInputs"][rel_path] = vp.sha256_bytes((root / rel_path).read_bytes())
+        manifest["monitorAppointment"]["signature"] = {
+            "path": signature_rel, "sha256": manifest["pinnedInputs"][signature_rel],
+        }
+
+        tool_path = "synthetic/exporter-integrated.json"
+        tool = {"path": tool_path, "sha256": artifact_digests[tool_path]}
+        destination = {
+            "evidenceDestinationId": placement["evidenceDestination"]["destinationId"],
+            "evidenceDestinationPath": placement["evidenceDestination"]["proposedFuturePath"],
+        }
+        store_ids = {"sinkStoreId": sink["sinkStoreId"], "checkpointStoreId": sink["checkpointStoreId"]}
+        provider = manifest["providerIdentities"]
+        producer_paths = ["removal", "witnessed-re-add", "login", "logout"]
+        row_inputs = {
+            "attempt-unbound": ("synthetic-platform-maintainer", {"command": tool, "tool": tool, **destination}),
+            "isolated-source-unbound": ("synthetic-administrator-source-owner", {
+                "provider": provider["source"], "issuer": issuer, "realm": realm,
+                "images": {"keycloak": "keycloak-image", "postgres": "postgres-image"},
+                "effectiveSettings": {"eventsEnabled": True}, "replicas": {"replica-1": "keycloak-fixture-1"},
+                "retention": "2h", "sourceInventory": {"store": "postgres-fixture"},
+                "contentionAndFailover": "bounded synthetic concurrency and failover",
+            }),
+            "exporter-or-staging-equivalence-unproven": ("synthetic-exporter-owner", {
+                "provider": provider["exporter"], "revision": "synthetic-integrated-r1",
+                "stagingBaseline": tool, "settings": {"pageSize": 2, "batchSize": 1}, "equivalence": "fixture projection",
+            }),
+            "effect-coverage-unproven": ("synthetic-administrator-policy-owner", {
+                "producerPaths": producer_paths, "effectWitness": "separate fixture transaction",
+                "outcomeMapping": {"commit": "expected effects", "rollback": "no effects"},
+            }),
+            "common-cut-unproven": ("synthetic-administrator-source-owner", {
+                "producerPaths": producer_paths, "generationEnrollment": "before fixture effect",
+                "retainedReader": "retained fixture JPA stream by native ID", "effectReadPath": "fixture witness",
+                "baseline": "closed-cut-0", "epoch": "epoch-1", "streams": {"admin": "a", "user": "u"},
+                "cursors": {"admin": "a0", "user": "u0"},
+            }),
+            "checkpoint-lineage-unproven": ("synthetic-checkpoint-publisher-owner", {
+                "checkpointStoreId": sink["checkpointStoreId"], "headProtocol": "epoch and predecessor CAS",
+                "generationLineage": "cut, predecessor and object version receipts",
+            }),
+            "durable-inventory-unproven": ("synthetic-administrator-storage-custodian", {
+                "provider": provider["sink"], **store_ids, "account": "fixture-account", "region": "fixture-region",
+                "endpoint": endpoint, "bucket": "fixture-bucket", "prefix": prefix,
+                "kmsKeyRef": kms_key, "retention": "2h", "durableCommit": "conditional create and exact-version receipt",
+            }),
+            "failure-domain-independence-unproven": ("synthetic-recovery-observer", {
+                **destination, **store_ids, "observerRuntimeId": observer_id,
+                "dependencyMapSha256": vp.sha256_bytes(vp.canonical_json_bytes(placement)),
+                "readDecryptRoute": "observer to fixture sink via independent identity and key",
+                "isolatedPrimaryLossProcedure": "read and decrypt fixture versions after isolating fixture source",
+            }),
+            "access-scope-unproven": ("synthetic-access-owner", {
+                "principalScopes": {
+                    role: {"principal": entry["principal"], "scope": realm + "/" + role}
+                    for role, entry in manifest["principals"].items()
+                },
+                "accessExpiry": "within attempt window", "cleanupRights": "run-owned inventory only",
+                "negativeChecks": ["cross-realm", "cross-prefix", "exporter-delete", "observer-mutation"],
+            }),
+            "workload-or-fault-envelope-unbound": ("synthetic-workload-owner", {
+                "stagingLoad": {"fixtureOpsPerSecond": 2}, "faultCases": ["normal", "backlog", "retry", "restart", "unavailable"],
+                "executionWindow": {"startUtc": "2030-01-01T00:00:00Z", "hardStopUtc": "2030-01-01T00:01:00Z"},
+                "budgets": {"records": 256, "queue": 4, "bytes": 131072, "cost": 1, "setupMs": 5000,
+                            "caseMs": 5000, "catchUpMs": 5000, "teardownMs": 5000},
+                "rerunRules": "repeat unsupported cases as separately reviewed attempts",
+            }),
+            "monitor-or-clock-unproven": ("synthetic-independent-monitor-owner", {
+                "provider": provider["observer"], "observerRuntimeId": observer_id, "cadenceMs": 1000,
+                "timingMethods": {"authoritativeEffect": "fixture commit", "preSubmit": "separate client clock"},
+                "clockUncertaintyMs": 5, "originalAgeContinuity": "original monotonic start retained",
+                "verdictReplay": "compare exact E, D and C membership",
+            }),
+            "disposal-or-evidence-unbound": ("synthetic-cleanup-owner", {
+                **destination, "syntheticFields": ["alias", "timestamp"], "copyInventory": ["fixture event versions"],
+                "retention": "2h", "accessExpiry": "within attempt window", "independentCloseout": "version inventory after expiry",
+            }),
         }
 
         for row in manifest["bindings"][:12]:
             refusal = row["refusal"]
-            owner_name, ev_path = owner_by_refusal[refusal]
+            owner_name, fields = row_inputs[refusal]
             row["owner"] = owner_name
-            row["binding"] = {
-                "refusal": refusal,
-                "scope": "hx419-synth-run-001/attempt-001",
-                "artifactPath": ev_path,
-            }
+            row["binding"] = {"scope": scope, **fields}
+            covers = sorted(set(fields) | vp.INTEGRATION_CLAIMS.get(refusal, frozenset())
+                            | {f"producer:{path}" for path in fields.get("producerPaths", [])})
+            evidence_path = f"synthetic/proof/{refusal}.json"
+            _write_json(root / evidence_path, {"fixture": refusal, "checkedClaims": covers})
+            evidence_digest = vp.sha256_bytes((root / evidence_path).read_bytes())
+            manifest["pinnedInputs"][evidence_path] = evidence_digest
             row["evidence"] = [
                 {
-                    "path": ev_path,
-                    "sha256": manifest["pinnedInputs"][ev_path],
-                    "summary": f"Synthetic offline evidence for {refusal}.",
+                    "path": evidence_path, "sha256": evidence_digest, "owner": owner_name, "scope": scope,
+                    "bindingSha256": vp.sha256_bytes(vp.canonical_json_bytes(row["binding"])), "covers": covers,
                 }
             ]
             row["missingOfflineOwnerEvidence"] = []
-            # Keep monitor availableOfflineEvidence digest synced with updated synthetic monitor request file.
-            for item in row["availableOfflineEvidence"]:
-                if item["path"] == monitor_rel:
-                    item["sha256"] = manifest["pinnedInputs"][monitor_rel]
 
-        return root, manifest
+        return root, vp.load_json_bytes(vp.canonical_json_bytes(manifest), "synthetic manifest")
 
     # --- Row 6 (C2): Repo draft check ---
 
     def test_repo_draft_packet_is_valid_withheld_and_holds_intact(self):
         manifest = vp.load_json_file(HERE / "attempt-manifest.draft.json")
-        report = vp.verify_manifest(manifest, repo_root=REPO_ROOT)
+        report = self.verify(manifest, repo_root=REPO_ROOT)
         self.assertEqual(report["status"], "WITHHELD_INCOMPLETE_EVIDENCE")
         self.assertIsNone(report["frozenManifestSha256"])
         self.assertFalse(report["runReady"])
@@ -243,7 +345,7 @@ class PreflightChecks(unittest.TestCase):
 
         # Attempting to freeze the checked-in draft must refuse and withhold.
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(manifest, repo_root=REPO_ROOT)
+            self.freeze(manifest, repo_root=REPO_ROOT)
         self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
         self.assertIsNone(ctx.exception.details["frozenManifestSha256"])
         self.assertEqual(len(ctx.exception.details["unresolvedBindings"]), 12)
@@ -251,7 +353,7 @@ class PreflightChecks(unittest.TestCase):
     def test_cli_default_reports_repo_draft_withheld(self):
         stdout = io.StringIO()
         with patch("sys.stdout", stdout):
-            code = vp.main([])
+            code = self.run_cli([])
         self.assertEqual(code, 0)
         payload = json.loads(stdout.getvalue())
         self.assertEqual(payload["status"], "WITHHELD_INCOMPLETE_EVIDENCE")
@@ -270,7 +372,7 @@ class PreflightChecks(unittest.TestCase):
 
     def test_monitor_appointment_accepts_readonly_distinct_and_refuses_overlap_or_write_authority(self):
         root, manifest = self._build_synthetic_workspace()
-        frozen = vp.freeze_manifest(manifest, repo_root=root)
+        frozen = self.freeze(manifest, repo_root=root)
         self.assertEqual(frozen["status"], "FROZEN_FOR_REVIEW")
         self.assertTrue(frozen["monitorAppointment"]["appointed"])
 
@@ -303,7 +405,7 @@ class PreflightChecks(unittest.TestCase):
                 )
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-owner-overlap")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -320,7 +422,7 @@ class PreflightChecks(unittest.TestCase):
                 )
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-owner-overlap")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -335,7 +437,7 @@ class PreflightChecks(unittest.TestCase):
                 )
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-principal-overlap")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -355,8 +457,23 @@ class PreflightChecks(unittest.TestCase):
                         lambda mon, _man, op=bad_op: mon["permissionsMatrix"]["allowedOperations"]["sink"].append(op)
                     )
                     with self.assertRaises(vp.PreflightRefusal) as ctx:
-                        vp.freeze_manifest(bad, repo_root=root)
+                        self.freeze(bad, repo_root=root)
                     self.assertEqual(ctx.exception.code, "monitor-write-or-publish-authority-forbidden")
+                finally:
+                    (root / monitor_rel).write_bytes(orig_monitor_bytes)
+
+        for expected_code, mutate in (
+            ("monitor-resource-scope-invalid", lambda mon, _: mon["resourceScope"].update(sinkPrefix="hx419/")),
+            ("monitor-permissions-incomplete", lambda mon, _: mon["permissionsMatrix"]["allowedOperations"].pop("source")),
+            ("monitor-verdict-boundary-mismatch", lambda mon, _: mon["verdictBoundary"]["reads"].remove("head")),
+            ("monitor-attempt-scope-mismatch", lambda mon, _: mon.update(attemptId="different-attempt")),
+        ):
+            with self.subTest(expected_code=expected_code):
+                try:
+                    bad = mutate_monitor_and_repin(mutate)
+                    with self.assertRaises(vp.PreflightRefusal) as ctx:
+                        self.freeze(bad, repo_root=root)
+                    self.assertEqual(ctx.exception.code, expected_code)
                 finally:
                     (root / monitor_rel).write_bytes(orig_monitor_bytes)
 
@@ -368,7 +485,7 @@ class PreflightChecks(unittest.TestCase):
                 )
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-unknown-permission-domain")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -379,7 +496,7 @@ class PreflightChecks(unittest.TestCase):
                 lambda mon, _man: mon["permissionsMatrix"].__setitem__("mode", "read-write")
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-authority-not-read-only")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -390,7 +507,7 @@ class PreflightChecks(unittest.TestCase):
                 lambda mon, _man: mon["authorityBoundaries"].__setitem__("canPublishCheckpoint", True)
             )
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(bad, repo_root=root)
+                self.freeze(bad, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-authority-boundary-invalid")
         finally:
             (root / monitor_rel).write_bytes(orig_monitor_bytes)
@@ -408,7 +525,7 @@ class PreflightChecks(unittest.TestCase):
                 incomplete = deepcopy(manifest)
                 incomplete["bindings"][idx]["owner"] = None
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(incomplete, repo_root=root)
+                    self.freeze(incomplete, repo_root=root)
                 self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
                 self.assertIsNone(ctx.exception.details["frozenManifestSha256"])
                 unresolved = ctx.exception.details["unresolvedBindings"]
@@ -449,7 +566,7 @@ class PreflightChecks(unittest.TestCase):
                 incomplete = deepcopy(manifest)
                 mutate(incomplete)
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(incomplete, repo_root=root)
+                    self.freeze(incomplete, repo_root=root)
                 self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
                 unresolved = ctx.exception.details["unresolvedBindings"]
                 self.assertEqual(unresolved[0]["refusal"], expected_refusal)
@@ -459,7 +576,7 @@ class PreflightChecks(unittest.TestCase):
 
     def test_provider_identities_and_evidence_destination_placement_independence(self):
         root, manifest = self._build_synthetic_workspace()
-        frozen = vp.freeze_manifest(manifest, repo_root=root)
+        frozen = self.freeze(manifest, repo_root=root)
         self.assertEqual(set(frozen["providerIdentities"]), {"source", "exporter", "sink", "observer"})
         for key, entry in frozen["providerIdentities"].items():
             self.assertTrue(vp.is_sha256_digest(entry["sha256"]), key)
@@ -475,7 +592,7 @@ class PreflightChecks(unittest.TestCase):
                 else:
                     shared["evidenceDestinationAndPlacement"]["evidenceDestination"][dim].append(primary_val[0])
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(shared, repo_root=root)
+                    self.freeze(shared, repo_root=root)
                 self.assertEqual(ctx.exception.code, "evidence-destination-primary-dependency")
                 self.assertIn(dim, ctx.exception.details["sharedDependencies"])
 
@@ -485,7 +602,7 @@ class PreflightChecks(unittest.TestCase):
             "primary.hx419.internal"
         )
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(shared_sink, repo_root=root)
+            self.freeze(shared_sink, repo_root=root)
         self.assertEqual(ctx.exception.code, "sink-placement-primary-dependency")
 
         shared_obs = deepcopy(manifest)
@@ -493,35 +610,39 @@ class PreflightChecks(unittest.TestCase):
             "idp-disposable-primary"
         )
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(shared_obs, repo_root=root)
+            self.freeze(shared_obs, repo_root=root)
         self.assertEqual(ctx.exception.code, "observer-placement-primary-dependency")
 
         # Unpinned provider identity refuses.
         bad_provider = deepcopy(manifest)
         bad_provider["providerIdentities"]["sink"]["artifactPath"] = "synthetic/unpinned-file.json"
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_provider, repo_root=root)
+            self.freeze(bad_provider, repo_root=root)
         self.assertEqual(ctx.exception.code, "provider-identity-unpinned")
 
     # --- Row 4 (R3): Complete freeze & authority/hold invariants ---
 
     def test_complete_freeze_canonical_digest_and_authority_hold_guards(self):
         root, manifest = self._build_synthetic_workspace()
-        frozen = vp.freeze_manifest(manifest, repo_root=root)
+        frozen = self.freeze(manifest, repo_root=root)
         canonical = frozen["canonicalBytes"]
         digest = frozen["frozenManifestSha256"]
 
         self.assertTrue(vp.is_sha256_digest(digest))
-        self.assertEqual(vp.sha256_bytes(canonical), digest)
+        self.assertEqual("sha256:" + hashlib.sha256(canonical).hexdigest(), digest)
         self.assertFalse(frozen["runReady"])
         self.assertIsNone(frozen["ratifiedMaximumMs"])
         self.assertTrue(frozen["detachedAuthorizationUnset"])
         self.assertTrue(frozen["story414HoldsIntact"])
 
         # Independent rehash verifies exact frozen bytes.
-        verified = vp.verify_frozen_bytes(canonical, digest, repo_root=root)
+        verified = self.verify_frozen(canonical, digest, repo_root=root)
         self.assertEqual(verified["status"], "VERIFIED_FROZEN")
         self.assertEqual(verified["frozenManifestSha256"], digest)
+        noncanonical = json.dumps(json.loads(canonical), indent=2).encode()
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.verify_frozen(noncanonical, "sha256:" + hashlib.sha256(noncanonical).hexdigest(), repo_root=root)
+        self.assertEqual(ctx.exception.code, "fresh-review-required")
 
         # CLI round-trip: --freeze --write-frozen -> --verify-frozen --expected-digest.
         manifest_file = root / "complete-manifest.json"
@@ -529,7 +650,7 @@ class PreflightChecks(unittest.TestCase):
         _write_json(manifest_file, manifest)
         out_freeze = io.StringIO()
         with patch("sys.stdout", out_freeze):
-            rc = vp.main([
+            rc = self.run_cli([
                 "--manifest", str(manifest_file),
                 "--repo-root", str(root),
                 "--freeze",
@@ -541,7 +662,7 @@ class PreflightChecks(unittest.TestCase):
 
         out_verify = io.StringIO()
         with patch("sys.stdout", out_verify):
-            rc2 = vp.main([
+            rc2 = self.run_cli([
                 "--repo-root", str(root),
                 "--verify-frozen", str(frozen_file),
                 "--expected-digest", cli_digest,
@@ -549,27 +670,52 @@ class PreflightChecks(unittest.TestCase):
         self.assertEqual(rc2, 0)
         self.assertEqual(json.loads(out_verify.getvalue())["status"], "VERIFIED_FROZEN")
 
+        archive = root / vp.EXPORTER_ARTIFACT_PATH
+        original_archive = archive.read_bytes()
+        with patch("sys.stderr", io.StringIO()):
+            rc = self.run_cli([
+                "--repo-root", str(root), "--manifest", str(manifest_file),
+                "--freeze", "--write-frozen", str(archive),
+            ])
+        self.assertEqual(rc, 1)
+        self.assertEqual(archive.read_bytes(), original_archive)
+
         # Detached row #13 set must refuse.
         for field in ("owner", "binding", "evidence"):
             with self.subTest(detached_field=field):
                 bad = deepcopy(manifest)
                 bad["bindings"][12][field] = "unauthorized-prefill"
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(bad, repo_root=root)
+                    self.freeze(bad, repo_root=root)
                 self.assertEqual(ctx.exception.code, "detached-authorization-must-be-unset")
+
+        # A caller cannot repin a template that relabels the detached row.
+        original_template = (root / vp.TEMPLATE_PATH).read_bytes()
+        try:
+            tampered_template = vp.load_json_bytes(original_template, vp.TEMPLATE_PATH)
+            tampered_template["bindings"][12]["detached"] = False
+            _write_json(root / vp.TEMPLATE_PATH, tampered_template)
+            bad = deepcopy(manifest)
+            bad["bindings"][12]["detached"] = False
+            bad["pinnedInputs"][vp.TEMPLATE_PATH] = vp.sha256_bytes((root / vp.TEMPLATE_PATH).read_bytes())
+            with self.assertRaises(vp.PreflightRefusal) as ctx:
+                self.freeze(bad, repo_root=root)
+            self.assertEqual(ctx.exception.code, "binding-template-mismatch")
+        finally:
+            (root / vp.TEMPLATE_PATH).write_bytes(original_template)
 
         # runReady=True must refuse.
         bad_ready = deepcopy(manifest)
         bad_ready["runReady"] = True
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_ready, repo_root=root)
+            self.freeze(bad_ready, repo_root=root)
         self.assertEqual(ctx.exception.code, "run-ready-must-be-false")
 
         # ratifiedMaximumMs != null must refuse.
         bad_max = deepcopy(manifest)
         bad_max["ratifiedMaximumMs"] = 5000
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_max, repo_root=root)
+            self.freeze(bad_max, repo_root=root)
         self.assertEqual(ctx.exception.code, "ratified-maximum-must-be-null")
 
         # Any Story 4.14 hold drift must refuse.
@@ -589,27 +735,27 @@ class PreflightChecks(unittest.TestCase):
                 bad_hold = deepcopy(manifest)
                 bad_hold["story414"][key] = bad_val
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(bad_hold, repo_root=root)
+                    self.freeze(bad_hold, repo_root=root)
                 self.assertEqual(ctx.exception.code, "story-414-hold-changed")
 
     # --- Row 5 (R3): Changed input invalidates prior review ---
 
     def test_one_byte_mutation_to_frozen_manifest_or_any_pinned_input_invalidates_review(self):
         root, manifest = self._build_synthetic_workspace()
-        frozen = vp.freeze_manifest(manifest, repo_root=root)
+        frozen = self.freeze(manifest, repo_root=root)
         canonical = frozen["canonicalBytes"]
         digest = frozen["frozenManifestSha256"]
 
         # Mutate 1 byte of the frozen canonical manifest bytes.
         mutated_bytes = canonical + b" "
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_frozen_bytes(mutated_bytes, digest, repo_root=root)
+            self.verify_frozen(mutated_bytes, digest, repo_root=root)
         self.assertEqual(ctx.exception.code, "fresh-review-required")
 
         # Flip 1 byte inside the frozen manifest text.
         flipped = canonical.replace(b"attempt-001", b"attempt-002", 1)
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_frozen_bytes(flipped, digest, repo_root=root)
+            self.verify_frozen(flipped, digest, repo_root=root)
         self.assertEqual(ctx.exception.code, "fresh-review-required")
 
         # Mutate 1 byte of pinned input files on disk while frozen manifest stays unchanged.
@@ -619,7 +765,9 @@ class PreflightChecks(unittest.TestCase):
             vp.TEMPLATE_PATH,
             vp.VERIFICATION_S414_PATH,
             manifest["monitorAppointment"]["requestPath"],
+            manifest["monitorAppointment"]["signature"]["path"],
             "synthetic/s3-sink-adapter.json",
+            manifest["bindings"][6]["evidence"][0]["path"],
         )
         for rel_path in targets:
             with self.subTest(mutated_input=rel_path):
@@ -628,7 +776,7 @@ class PreflightChecks(unittest.TestCase):
                 try:
                     target.write_bytes(original + b"\n")
                     with self.assertRaises(vp.PreflightRefusal) as ctx:
-                        vp.verify_frozen_bytes(canonical, digest, repo_root=root)
+                        self.verify_frozen(canonical, digest, repo_root=root)
                     self.assertEqual(ctx.exception.code, "fresh-review-required")
                 finally:
                     target.write_bytes(original)
@@ -638,7 +786,7 @@ class PreflightChecks(unittest.TestCase):
         bad_file.write_bytes(mutated_bytes)
         stderr = io.StringIO()
         with patch("sys.stderr", stderr):
-            rc = vp.main([
+            rc = self.run_cli([
                 "--repo-root", str(root),
                 "--verify-frozen", str(bad_file),
                 "--expected-digest", digest,
@@ -659,7 +807,7 @@ class PreflightChecks(unittest.TestCase):
             re_pinned = deepcopy(manifest)
             re_pinned["pinnedInputs"][vp.VERIFICATION_S414_PATH] = vp.sha256_bytes(verif_path.read_bytes())
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(re_pinned, repo_root=root)
+                self.freeze(re_pinned, repo_root=root)
             self.assertEqual(ctx.exception.code, "story-414-hold-changed")
         finally:
             verif_path.write_bytes(orig)
@@ -668,7 +816,7 @@ class PreflightChecks(unittest.TestCase):
         traversal = deepcopy(manifest)
         traversal["pinnedInputs"]["../outside.txt"] = "sha256:" + "0" * 64
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(traversal, repo_root=root)
+            self.freeze(traversal, repo_root=root)
         self.assertEqual(ctx.exception.code, "path-out-of-scope")
 
     def test_principals_completeness_and_omission_are_enforced(self):
@@ -678,13 +826,13 @@ class PreflightChecks(unittest.TestCase):
         omitted_block = deepcopy(manifest)
         del omitted_block["principals"]
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(omitted_block, repo_root=root)
+            self.freeze(omitted_block, repo_root=root)
         self.assertEqual(ctx.exception.code, "principals-invalid")
 
         omitted_role = deepcopy(manifest)
         del omitted_role["principals"]["exporter"]
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(omitted_role, repo_root=root)
+            self.freeze(omitted_role, repo_root=root)
         self.assertEqual(ctx.exception.code, "principals-invalid")
 
         # Null or blank owner/principal on any required role withholds freeze.
@@ -694,7 +842,7 @@ class PreflightChecks(unittest.TestCase):
                     null_entry = deepcopy(manifest)
                     null_entry["principals"][role][field] = None
                     with self.assertRaises(vp.PreflightRefusal) as ctx:
-                        vp.freeze_manifest(null_entry, repo_root=root)
+                        self.freeze(null_entry, repo_root=root)
                     self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
                     self.assertIn(f"{expected_prefix}:{role}", ctx.exception.details["blockers"])
 
@@ -702,12 +850,11 @@ class PreflightChecks(unittest.TestCase):
         null_monitor = deepcopy(manifest)
         null_monitor["principals"]["independentMonitor"]["principal"] = None
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(null_monitor, repo_root=root)
+            self.freeze(null_monitor, repo_root=root)
         self.assertEqual(ctx.exception.code, "monitor-principal-registry-mismatch")
 
     def test_unpinned_or_mismatched_evidence_and_provider_paths_refuse(self):
         root, manifest = self._build_synthetic_workspace()
-        monitor_rel = manifest["monitorAppointment"]["requestPath"]
 
         # Unpinned binding.evidence reference refuses.
         unpinned_ev = deepcopy(manifest)
@@ -715,56 +862,133 @@ class PreflightChecks(unittest.TestCase):
             {"reference": "synthetic/not-in-pinned-inputs.json", "sha256": "sha256:" + "a" * 64}
         ]
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(unpinned_ev, repo_root=root)
+            self.freeze(unpinned_ev, repo_root=root)
         self.assertEqual(ctx.exception.code, "evidence-unpinned")
 
         # Mismatched binding.evidence digest refuses.
         bad_ev_digest = deepcopy(manifest)
         bad_ev_digest["bindings"][0]["evidence"][0]["sha256"] = "sha256:" + "b" * 64
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_ev_digest, repo_root=root)
+            self.freeze(bad_ev_digest, repo_root=root)
         self.assertEqual(ctx.exception.code, "evidence-digest-mismatch")
 
         # Omitted providerIdentities.<role>.artifactPath refuses.
         omitted_art = deepcopy(manifest)
         del omitted_art["providerIdentities"]["source"]["artifactPath"]
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(omitted_art, repo_root=root)
+            self.freeze(omitted_art, repo_root=root)
         self.assertEqual(ctx.exception.code, "provider-identity-unpinned")
 
         # Mismatched providerIdentities.<role>.sha256 refuses.
         bad_prov_digest = deepcopy(manifest)
         bad_prov_digest["providerIdentities"]["exporter"]["sha256"] = "sha256:" + "c" * 64
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_prov_digest, repo_root=root)
+            self.freeze(bad_prov_digest, repo_root=root)
         self.assertEqual(ctx.exception.code, "provider-identity-digest-mismatch")
 
-        # Unpinned or mismatched monitor appointmentEvidence refuses.
-        orig_mon = (root / monitor_rel).read_bytes()
-        for bad_ref, bad_sha, expected_code in (
-            ("synthetic/unpinned-monitor-proof.json", "sha256:" + "d" * 64, "monitor-evidence-unpinned"),
-            ("synthetic/monitor-tool.json", "sha256:" + "e" * 64, "monitor-evidence-digest-mismatch"),
+        for signature, expected_code in (
+            (None, "monitor-signature-missing"),
+            ({"path": "synthetic/unpinned.sig", "sha256": "sha256:" + "d" * 64}, "monitor-signature-unpinned"),
+            ({**manifest["monitorAppointment"]["signature"], "sha256": "sha256:" + "e" * 64},
+             "monitor-signature-digest-mismatch"),
         ):
             with self.subTest(expected_code=expected_code):
-                try:
-                    mon = vp.load_json_bytes(orig_mon, monitor_rel)
-                    mon["appointmentEvidence"] = {"reference": bad_ref, "sha256": bad_sha}
-                    _write_json(root / monitor_rel, mon)
-                    new_digest = vp.sha256_bytes((root / monitor_rel).read_bytes())
-                    m_copy = deepcopy(manifest)
-                    m_copy["pinnedInputs"][monitor_rel] = new_digest
-                    for row in m_copy["bindings"][:12]:
-                        for ev in row["availableOfflineEvidence"]:
-                            if ev["path"] == monitor_rel:
-                                ev["sha256"] = new_digest
-                        for ev in row["evidence"]:
-                            if ev.get("path") == monitor_rel:
-                                ev["sha256"] = new_digest
-                    with self.assertRaises(vp.PreflightRefusal) as ctx:
-                        vp.freeze_manifest(m_copy, repo_root=root)
-                    self.assertEqual(ctx.exception.code, expected_code)
-                finally:
-                    (root / monitor_rel).write_bytes(orig_mon)
+                modified = deepcopy(manifest)
+                modified["monitorAppointment"]["signature"] = signature
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(modified, repo_root=root)
+                self.assertEqual(ctx.exception.code, expected_code)
+
+    def test_signed_appointment_requires_independent_trust_and_exact_bytes(self):
+        root, manifest = self._build_synthetic_workspace()
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            vp.freeze_manifest(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "monitor-administrator-key-required")
+
+        packet_key = root / "packet-key.pub"
+        shutil.copy2(self.administrator_public_key, packet_key)
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            vp.freeze_manifest(manifest, repo_root=root, administrator_public_key=packet_key)
+        self.assertEqual(ctx.exception.code, "monitor-administrator-key-in-packet")
+
+        other_key = root.parent / "other-synthetic-key"
+        subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(other_key)],
+                       capture_output=True, check=True)
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            vp.freeze_manifest(manifest, repo_root=root, administrator_public_key=other_key.with_suffix(".pub"))
+        self.assertEqual(ctx.exception.code, "monitor-signature-invalid")
+
+        monitor_path = manifest["monitorAppointment"]["requestPath"]
+        record = vp.load_json_file(root / monitor_path)
+        record["notes"] = "Changed bytes with the same appointment fields."
+        _write_json(root / monitor_path, record)
+        manifest["pinnedInputs"][monitor_path] = vp.sha256_bytes((root / monitor_path).read_bytes())
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "monitor-signature-invalid")
+
+        signature_path = manifest["monitorAppointment"]["signature"]["path"]
+        (root / signature_path).unlink()
+        subprocess.run(
+            ["/usr/bin/ssh-keygen", "-Y", "sign", "-f", str(self.administrator_public_key.with_suffix("")),
+             "-n", "synthetic-other-decision", str(root / monitor_path)],
+            capture_output=True, check=True,
+        )
+        signature_digest = vp.sha256_bytes((root / signature_path).read_bytes())
+        manifest["pinnedInputs"][signature_path] = signature_digest
+        manifest["monitorAppointment"]["signature"]["sha256"] = signature_digest
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "monitor-signature-invalid")
+
+    def test_structured_evidence_covers_each_claim_and_matches_exact_inputs(self):
+        root, manifest = self._build_synthetic_workspace()
+        rows = {row["refusal"]: index for index, row in enumerate(manifest["bindings"])}
+        for refusal, claim in (
+            ("effect-coverage-unproven", "producer:login"),
+            ("common-cut-unproven", "producer:witnessed-re-add"),
+            ("durable-inventory-unproven", "exact-version-readback"),
+            ("durable-inventory-unproven", "fenced-head-publication"),
+        ):
+            with self.subTest(refusal=refusal, claim=claim):
+                modified = deepcopy(manifest)
+                modified["bindings"][rows[refusal]]["evidence"][0]["covers"].remove(claim)
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(modified, repo_root=root)
+                self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
+                self.assertEqual(ctx.exception.details["unresolvedBindings"][0]["refusal"], refusal)
+                self.assertIn(f"owner-proof-missing:{claim}", ctx.exception.details["unresolvedBindings"][0]["reasons"])
+
+        for refusal, mutate, reason in (
+            ("common-cut-unproven", lambda row: row["evidence"][0].update(scope={"runId": "other", "attemptId": "a"}),
+             "evidence[0]-attempt-scope-mismatch"),
+            ("common-cut-unproven", lambda row: row["binding"].update(epoch="changed"),
+             "evidence[0]-binding-digest-mismatch"),
+            ("durable-inventory-unproven", lambda row: row["evidence"][0].update(owner="different-owner"),
+             "evidence[0]-owner-mismatch"),
+            ("isolated-source-unbound", lambda row: row.update(binding="placeholder"), "binding-invalid-type"),
+        ):
+            with self.subTest(reason=reason):
+                modified = deepcopy(manifest)
+                mutate(modified["bindings"][rows[refusal]])
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(modified, repo_root=root)
+                self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
+                self.assertIn(reason, ctx.exception.details["unresolvedBindings"][0]["reasons"])
+
+        unrelated = deepcopy(manifest)
+        unrelated["providerIdentities"]["sink"] = unrelated["providerIdentities"]["source"]
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(unrelated, repo_root=root)
+        self.assertIn("provider-identity-binding-mismatch:sink", ctx.exception.details["unresolvedBindings"][0]["reasons"])
+
+        other_destination = deepcopy(manifest)
+        other_destination["evidenceDestinationAndPlacement"]["evidenceDestination"]["proposedFuturePath"] += "other/"
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(other_destination, repo_root=root)
+        reasons = {row["refusal"]: row["reasons"] for row in ctx.exception.details["unresolvedBindings"]}
+        self.assertIn("binding-placement-or-resource-mismatch:evidenceDestinationPath", reasons["attempt-unbound"])
+        self.assertIn("binding-placement-or-resource-mismatch:dependencyMapSha256", reasons["failure-domain-independence-unproven"])
 
     def test_freeze_status_and_frozen_manifest_sha_validation(self):
         root, manifest = self._build_synthetic_workspace()
@@ -774,20 +998,20 @@ class PreflightChecks(unittest.TestCase):
         tampered_verify["freezeStatus"] = "FROZEN_FOR_REVIEW"
         tampered_verify["frozenManifestSha256"] = "sha256:" + "f" * 64
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_manifest(tampered_verify, repo_root=root)
+            self.verify(tampered_verify, repo_root=root)
         self.assertEqual(ctx.exception.code, "frozen-manifest-sha-must-be-null")
 
         # freeze_manifest refuses invalid freezeStatus and non-null frozenManifestSha256.
         bad_status = deepcopy(manifest)
         bad_status["freezeStatus"] = "UNKNOWN_STATUS"
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_status, repo_root=root)
+            self.freeze(bad_status, repo_root=root)
         self.assertEqual(ctx.exception.code, "freeze-status-invalid")
 
         bad_sha = deepcopy(manifest)
         bad_sha["frozenManifestSha256"] = "sha256:" + "1" * 64
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_sha, repo_root=root)
+            self.freeze(bad_sha, repo_root=root)
         self.assertEqual(ctx.exception.code, "frozen-manifest-sha-must-be-null")
 
     def test_nested_incomplete_binding_values_withhold_freeze(self):
@@ -805,7 +1029,7 @@ class PreflightChecks(unittest.TestCase):
                 incomplete = deepcopy(manifest)
                 incomplete["bindings"][1]["binding"] = bad_binding
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(incomplete, repo_root=root)
+                    self.freeze(incomplete, repo_root=root)
                 self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
                 self.assertIn(expected_reason, ctx.exception.details["unresolvedBindings"][0]["reasons"])
 
@@ -828,7 +1052,7 @@ class PreflightChecks(unittest.TestCase):
         bad_gates = deepcopy(manifest)
         bad_gates["downstreamGates"]["story49Ratification"] = "RATIFIED"
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.freeze_manifest(bad_gates, repo_root=root)
+            self.freeze(bad_gates, repo_root=root)
         self.assertEqual(ctx.exception.code, "downstream-gates-changed")
 
         # Tampered build-receipt.json renderedSettingsSha256 refuses even if re-pinned.
@@ -841,7 +1065,7 @@ class PreflightChecks(unittest.TestCase):
             m_copy = deepcopy(manifest)
             repin(m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(m_copy, repo_root=root)
+                self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
         finally:
             receipt_path.write_bytes(orig_receipt)
@@ -862,7 +1086,7 @@ class PreflightChecks(unittest.TestCase):
             repin(m_copy, vp.STAGING_PROFILE_PATH)
             repin(m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(m_copy, repo_root=root)
+                self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-profile-authority-drift")
         finally:
             staging_path.write_bytes(orig_staging)
@@ -882,7 +1106,7 @@ class PreflightChecks(unittest.TestCase):
             repin(m_copy, vp.STAGING_PROFILE_PATH)
             repin(m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(m_copy, repo_root=root)
+                self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
         finally:
             staging_path.write_bytes(orig_staging)
@@ -898,7 +1122,7 @@ class PreflightChecks(unittest.TestCase):
             m_copy = deepcopy(manifest)
             repin(m_copy, monitor_rel)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(m_copy, repo_root=root)
+                self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-verdict-boundary-mismatch")
         finally:
             mon_path.write_bytes(orig_mon)
@@ -912,7 +1136,7 @@ class PreflightChecks(unittest.TestCase):
                 bad = deepcopy(manifest)
                 bad["evidenceDestinationAndPlacement"]["evidenceDestination"]["tlsTrustRoots"].append(bad_item)
                 with self.assertRaises(vp.PreflightRefusal) as ctx:
-                    vp.freeze_manifest(bad, repo_root=root)
+                    self.freeze(bad, repo_root=root)
                 self.assertEqual(ctx.exception.code, "placement-field-invalid")
 
         # Even when reconciliationStatus is UNRESOLVED_PLACEMENT_PENDING, sink/observer overlap with primary refuses.
@@ -922,7 +1146,7 @@ class PreflightChecks(unittest.TestCase):
             "ca-disposable-primary-a"
         )
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_manifest(pending_sink_overlap, repo_root=root)
+            self.verify(pending_sink_overlap, repo_root=root)
         self.assertEqual(ctx.exception.code, "sink-placement-primary-dependency")
 
         pending_obs_overlap = deepcopy(manifest)
@@ -931,7 +1155,7 @@ class PreflightChecks(unittest.TestCase):
             "ca-disposable-primary-a"
         )
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_manifest(pending_obs_overlap, repo_root=root)
+            self.verify(pending_obs_overlap, repo_root=root)
         self.assertEqual(ctx.exception.code, "observer-placement-primary-dependency")
 
     def test_malformed_json_structures_raise_preflight_refusal_not_raw_exceptions(self):
@@ -948,7 +1172,7 @@ class PreflightChecks(unittest.TestCase):
             m_copy = deepcopy(manifest)
             m_copy["pinnedInputs"][vp.VERIFICATION_S414_PATH] = vp.sha256_bytes(verif_path.read_bytes())
             with self.assertRaises(vp.PreflightRefusal) as ctx:
-                vp.freeze_manifest(m_copy, repo_root=root)
+                self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "story-414-hold-changed")
         finally:
             verif_path.write_bytes(orig_verif)
@@ -979,7 +1203,7 @@ class PreflightChecks(unittest.TestCase):
                             if ev.get("path") == monitor_rel:
                                 ev["sha256"] = new_digest
                     with self.assertRaises(vp.PreflightRefusal) as ctx:
-                        vp.freeze_manifest(m_copy, repo_root=root)
+                        self.freeze(m_copy, repo_root=root)
                     self.assertEqual(ctx.exception.code, expected_code)
                 finally:
                     mon_path.write_bytes(orig_mon)
@@ -991,7 +1215,7 @@ class PreflightChecks(unittest.TestCase):
         malformed_frozen["principals"] = ["not-a-dict"]
         raw_malformed = vp.canonical_json_bytes(malformed_frozen)
         with self.assertRaises(vp.PreflightRefusal) as ctx:
-            vp.verify_frozen_bytes(raw_malformed, vp.sha256_bytes(raw_malformed), repo_root=root)
+            self.verify_frozen(raw_malformed, vp.sha256_bytes(raw_malformed), repo_root=root)
         self.assertEqual(ctx.exception.code, "fresh-review-required")
 
 

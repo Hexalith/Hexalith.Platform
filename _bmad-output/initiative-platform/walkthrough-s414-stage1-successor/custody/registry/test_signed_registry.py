@@ -143,6 +143,72 @@ class SignedRegistryTests(unittest.TestCase):
             self.finish()
         self.assertEqual(self.count_dispositions(), 1)
 
+    def test_control_changes_stay_fenced_between_commit_and_acknowledgement(self):
+        self.advance()
+        read = self.f.clock.read
+        attempts = []
+
+        def during_acknowledgement(limit):
+            if not self.db.in_transaction and self.count_dispositions() and not attempts:
+                for path in ("bucket-policy", "emergency-recovery"):
+                    with self.assertRaisesRegex(prep.Refusal, "awaiting durable acknowledgement"):
+                        signed.change_control(self.other, "fixture-owner", path, "changed", self.f.clock.now)
+                    attempts.append(path)
+            return read(limit)
+
+        with patch.object(self.f.clock, "read", during_acknowledgement):
+            result = self.finish()
+
+        self.assertEqual(attempts, ["bucket-policy", "emergency-recovery"])
+        self.assertEqual(result["syntheticOutcome"], "synthetic-only")
+        self.assertEqual(self.other.execute("SELECT acknowledgement_checked_at FROM disposition").fetchone(),
+                         (prep.utc(at(67)),))
+        self.assert_flags(result)
+        self.control_change()
+        self.assertEqual(self.other.execute("SELECT configuration FROM authority").fetchone(), ("changed",))
+
+    def test_lost_ack_keeps_control_fenced_after_reopen_until_expiry(self):
+        self.advance()
+        with self.assertRaises(Interrupted) as interrupted:
+            self.finish(fault="lost-disposition-ack")
+
+        self.db.close()
+        reopened = signed.SignedRehearsal(self.connect(), self.f.pins, self.f.clock)
+        self.f.clock.now = at(68)
+        result = reopened.recover_disposition(interrupted.exception.args[0])
+        self.assertEqual(result["syntheticOutcome"], "held-acknowledgement-unavailable")
+        self.assert_flags(result)
+        with self.assertRaisesRegex(prep.Refusal, "awaiting durable acknowledgement"):
+            self.control_change()
+
+        self.f.clock.now = at(69)
+        self.control_change()
+        self.assertEqual(self.other.execute("SELECT acknowledgement_checked_at FROM disposition").fetchone(), (None,))
+        self.assertEqual(self.count_dispositions(), 1)
+
+    def test_acknowledgement_commit_crossing_expiry_stays_held(self):
+        self.advance()
+        transaction = signed.transaction
+
+        @contextmanager
+        def delayed_acknowledgement_commit(db):
+            with transaction(db):
+                yield
+                row = db.execute("SELECT acknowledgement_checked_at FROM disposition").fetchone()
+                if row == (prep.utc(at(67)),):
+                    self.assertEqual(self.other.execute(
+                        "SELECT acknowledgement_checked_at FROM disposition").fetchone(), (None,))
+                    self.f.clock.now = at(69)
+
+        with patch.object(signed, "transaction", delayed_acknowledgement_commit):
+            result = self.finish()
+
+        self.assertEqual(self.f.clock.now, at(69))
+        self.assertEqual(result["syntheticOutcome"], "held-acknowledgement-unavailable")
+        self.assertEqual(result["protectedCommit"]["acknowledgeBeforeUtc"], prep.utc(at(69)))
+        self.assertEqual(self.count_dispositions(), 1)
+        self.assert_flags(result)
+
     def test_missing_wrong_or_insufficient_guard_lease(self):
         self.advance()
         for guard in (None, replace(self.guard, authority="fixture-owner"),

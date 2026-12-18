@@ -93,6 +93,8 @@
       "clusterId": null,
       "hosts": [],
       "storageDomains": [],
+      "sites": [],
+      "powerDomains": [],
       "networkZones": [],
       "dnsZones": [],
       "tlsTrustRoots": [],
@@ -107,6 +109,8 @@
       "clusterId": null,
       "hosts": [],
       "storageDomains": [],
+      "sites": [],
+      "powerDomains": [],
       "networkZones": [],
       "dnsZones": [],
       "tlsTrustRoots": [],
@@ -120,6 +124,8 @@
       "clusterId": null,
       "hosts": [],
       "storageDomains": [],
+      "sites": [],
+      "powerDomains": [],
       "networkZones": [],
       "dnsZones": [],
       "tlsTrustRoots": [],
@@ -132,6 +138,8 @@
       "clusterId": null,
       "hosts": [],
       "storageDomains": [],
+      "sites": [],
+      "powerDomains": [],
       "networkZones": [],
       "dnsZones": [],
       "tlsTrustRoots": [],
@@ -139,7 +147,7 @@
       "kmsKeyArnsOrRefs": [],
       "adminDomains": []
     },
-    "notes": "Evidence destination placement reconciliation is withheld until the Independent recovery observer and Storage/key custodian provide the transitive dependency map proving zero shared dependency on the disposable primary across cluster, hosts, storage, network, DNS, TLS trust roots, identity, KMS keys, and administrative domains."
+    "notes": "Evidence destination placement reconciliation is withheld until the Independent recovery observer and Storage/key custodian provide the transitive dependency map for the exact destination, sink, checkpoint and observer. Include cluster, hosts, storage, sites, power, network, DNS, TLS trust roots, identity, KMS keys and administrative domains."
   },
   "excludedStagingRegimes": [
     "shared-server and shared PostgreSQL contention, topology, failover and resource capacity",
@@ -257,7 +265,7 @@
           "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
         },
         {
-          "item": "Event retention window, replica topology, source inventory, and contention/failover assumptions",
+          "item": "Event retention window, replica topology and expected loaded identities for every replica, source inventory, and contention/failover assumptions",
           "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
         }
       ],
@@ -419,6 +427,10 @@
         },
         {
           "item": "Explicit list of any unproved producer paths with corresponding regime exclusions",
+          "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
+        },
+        {
+          "item": "Pinned closed baseline, epoch, both streams and exact cursors for the reviewed common-cut method",
           "responsibleRole": "Keycloak/PostgreSQL operator (Administrator)"
         }
       ],
@@ -589,6 +601,7 @@
       "responsibleRoles": [
         "Access owner",
         "Keycloak/PostgreSQL operator (Administrator)",
+        "Sink service owner",
         "Storage/key custodian (Administrator)"
       ],
       "availableOfflineEvidence": [
@@ -610,11 +623,11 @@
       "missingOfflineOwnerEvidence": [
         {
           "item": "Exact named principals, value-free credential references, permitted actions, resource scopes, and expiry windows separating management writer, exporter, sole head publisher, read-only monitor, and cleanup owner",
-          "responsibleRole": "Access owner, Keycloak/PostgreSQL operator (Administrator), and Storage/key custodian (Administrator)"
+          "responsibleRole": "Access owner, Keycloak/PostgreSQL operator (Administrator), Sink service owner, and Storage/key custodian (Administrator)"
         },
         {
           "item": "Reviewed Keycloak, IAM, bucket, and KMS policy digests enforcing fixture/namespace boundaries and excluding master, cross-realm, staging, production, and Story 4.14 resources",
-          "responsibleRole": "Access owner and Storage/key custodian (Administrator)"
+          "responsibleRole": "Access owner, Sink service owner, and Storage/key custodian (Administrator)"
         },
         {
           "item": "Negative scope check plan covering cross-realm reads/writes, cross-prefix access, exporter deletion, and observer mutation",
@@ -668,7 +681,7 @@
           "responsibleRole": "Staging workload and fault owners"
         },
         {
-          "item": "Finite UTC start/hard-stop, setup/case/catch-up/teardown deadlines, and pre-registered timeout, rerun, and coverage rules",
+          "item": "UTC start and hard stop, finite record, queue, byte and cost ceilings, setup/case/catch-up/teardown deadlines, and pre-registered timeout, rerun, and coverage rules",
           "responsibleRole": "Staging workload and fault owners"
         }
       ],
@@ -725,7 +738,7 @@
           "responsibleRole": "Independent monitor owner"
         },
         {
-          "item": "Trusted UTC/monotonic clock source, synchronization, maximum uncertainty envelope, discontinuity handling, and unavailable-verdict test evidence",
+          "item": "Trusted UTC/monotonic clock evidence, bounded uncertainty, original-age continuity, discontinuity and unavailable verdict cases, and independent offline E = D = C replay over exact source, durable versions and checkpoint membership",
           "responsibleRole": "Independent monitor owner"
         }
       ],

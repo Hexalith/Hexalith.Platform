@@ -7,9 +7,12 @@ import argparse
 from copy import deepcopy
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
+import subprocess
 import sys
+import tempfile
 
 
 HERE = Path(__file__).resolve().parent
@@ -17,6 +20,7 @@ DEFAULT_MANIFEST = HERE / "attempt-manifest.draft.json"
 DEFAULT_REPO_ROOT = HERE.parents[2]
 
 TEMPLATE_PATH = "_bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json"
+REVIEWED_TEMPLATE_SHA256 = "sha256:e8df0abe16512ec393b6f71188c9d2629e278565cd6157b262f61f6413a668e3"
 VERIFICATION_S414_PATH = (
     "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/"
     "custody/provisioning/verification.draft.json"
@@ -78,6 +82,17 @@ REQUIRED_MONITOR_PROHIBITIONS = frozenset({
     "authorize-isolated-run",
 })
 
+MONITOR_APPOINTMENT_SCHEMA = "hexalith.story-430.monitor-appointment.v1"
+MONITOR_SIGNATURE_NAMESPACE = "hexalith-s430-monitor-appointment"
+MONITOR_SIGNER = "administrator"
+MONITOR_EXCLUDED_SCOPES = frozenset({
+    "production", "staging", "shared-keycloak", "existing-local-realms", "story-414-archive-and-stage1",
+})
+MONITOR_VERDICT_READS = frozenset({"source", "effects", "version-inventory", "exact-versions", "head"})
+PRIMARY_LOSS_CLAIM_SCOPE = "healthy-path-only-until-isolated-read-decrypt-proof"
+ATTEMPT_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+CREDENTIAL_REF_RE = re.compile(r"ref:[A-Za-z0-9][A-Za-z0-9_.:/-]*")
+
 ALLOWED_MONITOR_OPERATIONS: dict[str, frozenset[str]] = {
     "source": frozenset({
         "read-retained-events",
@@ -106,6 +121,8 @@ PLACEMENT_DIMENSIONS = (
     "clusterId",
     "hosts",
     "storageDomains",
+    "sites",
+    "powerDomains",
     "networkZones",
     "dnsZones",
     "tlsTrustRoots",
@@ -115,6 +132,73 @@ PLACEMENT_DIMENSIONS = (
 )
 
 SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+# Claims use the names of the exact bound fields. Additional claims name
+# integration outcomes that the owner must cover in the referenced reports.
+BINDING_FIELDS = {
+    "attempt-unbound": {
+        "command": dict, "tool": dict, "evidenceDestinationId": str, "evidenceDestinationPath": str,
+    },
+    "isolated-source-unbound": {
+        "provider": dict, "issuer": str, "realm": str, "images": dict, "effectiveSettings": dict,
+        "replicas": dict, "retention": str, "sourceInventory": dict, "contentionAndFailover": str,
+    },
+    "exporter-or-staging-equivalence-unproven": {
+        "provider": dict, "revision": str, "stagingBaseline": dict, "settings": dict, "equivalence": str,
+    },
+    "effect-coverage-unproven": {"producerPaths": list, "effectWitness": str, "outcomeMapping": dict},
+    "common-cut-unproven": {
+        "producerPaths": list, "generationEnrollment": str, "retainedReader": str, "effectReadPath": str,
+        "baseline": str, "epoch": str, "streams": dict, "cursors": dict,
+    },
+    "checkpoint-lineage-unproven": {
+        "checkpointStoreId": str, "headProtocol": str, "generationLineage": str,
+    },
+    "durable-inventory-unproven": {
+        "provider": dict, "sinkStoreId": str, "checkpointStoreId": str, "account": str, "region": str,
+        "endpoint": str, "bucket": str, "prefix": str, "kmsKeyRef": str, "retention": str, "durableCommit": str,
+    },
+    "failure-domain-independence-unproven": {
+        "evidenceDestinationId": str, "evidenceDestinationPath": str, "sinkStoreId": str,
+        "checkpointStoreId": str, "observerRuntimeId": str, "dependencyMapSha256": str,
+        "readDecryptRoute": str, "isolatedPrimaryLossProcedure": str,
+    },
+    "access-scope-unproven": {
+        "principalScopes": dict, "accessExpiry": str, "cleanupRights": str, "negativeChecks": list,
+    },
+    "workload-or-fault-envelope-unbound": {
+        "stagingLoad": dict, "faultCases": list, "executionWindow": dict, "budgets": dict, "rerunRules": str,
+    },
+    "monitor-or-clock-unproven": {
+        "provider": dict, "observerRuntimeId": str, "cadenceMs": int, "timingMethods": dict,
+        "clockUncertaintyMs": int, "originalAgeContinuity": str, "verdictReplay": str,
+    },
+    "disposal-or-evidence-unbound": {
+        "evidenceDestinationId": str, "evidenceDestinationPath": str, "syntheticFields": list,
+        "copyInventory": list, "retention": str, "accessExpiry": str, "independentCloseout": str,
+    },
+}
+REQUIRED_PRODUCER_PATHS = frozenset({"removal", "witnessed-re-add", "login", "logout"})
+INTEGRATION_CLAIMS = {
+    "common-cut-unproven": frozenset({
+        "request-continuation", "tied-pages", "pending-and-late-writers", "async-and-error-transactions",
+        "concurrent-commits", "quiet-and-empty-cuts", "reset-and-retention-loss",
+    }),
+    "checkpoint-lineage-unproven": frozenset({
+        "lost-event-and-head-acks", "empty-local-state-restart", "stale-writers", "wrong-versions", "fenced-takeover",
+    }),
+    "durable-inventory-unproven": frozenset({
+        "checksum-bound-conditional-create", "exact-version-readback", "version-and-delete-marker-pagination",
+        "fenced-head-publication", "conditional-conflicts", "uncertain-writes",
+    }),
+    "monitor-or-clock-unproven": frozenset({"clock-discontinuity", "unavailable-verdict", "exact-source-version-checkpoint-replay"}),
+}
+PROVIDER_BINDINGS = {
+    "source": "isolated-source-unbound",
+    "exporter": "exporter-or-staging-equivalence-unproven",
+    "sink": "durable-inventory-unproven",
+    "observer": "monitor-or-clock-unproven",
+}
 
 
 class PreflightRefusal(Exception):
@@ -142,7 +226,10 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def canonical_json_bytes(value: object) -> bytes:
     """Return canonical sorted-key UTF-8 JSON bytes matching verify_synthetic_evidence.py."""
-    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    try:
+        raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise PreflightRefusal("malformed-json", "Cannot encode canonical JSON.") from exc
     return raw.encode("utf-8")
 
 
@@ -170,7 +257,7 @@ def load_json_bytes(raw: bytes, label: str) -> dict:
         parsed = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
     except PreflightRefusal:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise PreflightRefusal("malformed-json", f"Invalid JSON in {label}: {exc}") from exc
     require(isinstance(parsed, dict), "malformed-json", f"Top-level JSON object expected in {label}.")
     return parsed
@@ -250,6 +337,8 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
     require(manifest.get("downstreamGates") == EXPECTED_DOWNSTREAM_GATES, "downstream-gates-changed",
             "downstreamGates drifted from required held gate values.")
 
+    require(sha256_bytes(raw_by_path[TEMPLATE_PATH]) == REVIEWED_TEMPLATE_SHA256, "binding-template-mismatch",
+            "The attempt manifest template differs from the reviewed checklist.")
     template = load_json_bytes(raw_by_path[TEMPLATE_PATH], TEMPLATE_PATH)
     require(template.get("schema") == "hexalith.story-419.attempt-manifest-template.v1",
             "template-schema-invalid", "Template schema mismatch.")
@@ -291,22 +380,25 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
     require(isinstance(bindings, list) and isinstance(template_bindings, list) and len(bindings) == len(template_bindings) == 13,
             "bindings-count-mismatch", "Manifest must contain all 13 template bindings (12 technical + 1 detached).")
 
-    for index, (row, tpl_row) in enumerate(zip(bindings, template_bindings)):
+    expected_refusals = (*BINDING_FIELDS, "separate-authorization-absent")
+    for index, (row, tpl_row, expected_refusal) in enumerate(zip(bindings, template_bindings, expected_refusals)):
         require(isinstance(row, dict) and isinstance(tpl_row, dict), "binding-malformed",
                 f"Binding index {index} must be an object.")
+        require(tpl_row.get("refusal") == expected_refusal, "binding-template-mismatch",
+                f"Template binding index {index} differs from the preflight checklist.")
         for key in ("refusal", "ownerRole", "requires"):
             require(row.get(key) == tpl_row.get(key), "binding-template-mismatch",
                     f"Binding index {index} field {key} differs from attempt-manifest.template.json.")
-        if tpl_row.get("detached") is True:
-            require(row.get("detached") is True, "detached-authorization-must-be-unset",
+        if expected_refusal == "separate-authorization-absent":
+            require(tpl_row.get("detached") is True and row.get("detached") is True, "detached-authorization-must-be-unset",
                     "Detached row must keep detached=true.")
             require(
-                row.get("owner") is None and row.get("binding") is None and row.get("evidence") is None,
+                all(key in row and row[key] is None for key in ("owner", "binding", "evidence")),
                 "detached-authorization-must-be-unset",
                 "Detached row separate-authorization-absent must remain unset (owner, binding, evidence all null).",
             )
         else:
-            require(row.get("detached") is not True, "binding-template-mismatch",
+            require(tpl_row.get("detached") is not True and row.get("detached") is not True, "binding-template-mismatch",
                     f"Technical binding {row.get('refusal')} must not be marked detached.")
 
     # Cross-check Story 4.29 candidate provenance against build-receipt.json and both profiles.
@@ -437,17 +529,80 @@ def validate_principals_structure(manifest: dict) -> tuple[dict[str, dict[str, s
     return validated, blockers
 
 
+def _attempt_scope(manifest: dict) -> dict:
+    return {"runId": manifest.get("runId"), "attemptId": manifest.get("attemptId")}
+
+
+def _valid_attempt_id(value: object) -> bool:
+    return isinstance(value, str) and ATTEMPT_ID_RE.fullmatch(value) is not None
+
+
+def _verify_appointment_signature(
+    appointment: dict,
+    raw_by_path: dict[str, bytes],
+    repo_root: Path,
+    administrator_public_key: Path | None,
+) -> None:
+    signature = appointment.get("signature")
+    require(isinstance(signature, dict), "monitor-signature-missing",
+            "The completed appointment needs a pinned detached OpenSSH signature.")
+    signature_path = signature.get("path")
+    require(is_nonempty_str(signature_path) and signature_path in raw_by_path
+            and signature_path != appointment["requestPath"], "monitor-signature-unpinned",
+            "The detached appointment signature must be a separate pinned file.")
+    signature_bytes = raw_by_path[signature_path]
+    require(signature.get("sha256") == sha256_bytes(signature_bytes), "monitor-signature-digest-mismatch",
+            "The detached signature digest differs from its pinned digest.")
+    require(administrator_public_key is not None, "monitor-administrator-key-required",
+            "Supply the independently approved Administrator public key for monitor appointments.")
+    try:
+        key_path = administrator_public_key.resolve(strict=True)
+        require(not key_path.is_relative_to(repo_root.resolve()), "monitor-administrator-key-in-packet",
+                "The approved Administrator public key must come from outside the packet repository.")
+        key_line = key_path.read_bytes().strip()
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise PreflightRefusal("monitor-administrator-key-invalid",
+                               "Cannot read the approved Administrator public key.") from exc
+    key_fields = key_line.split(maxsplit=2)
+    require(b"\n" not in key_line and len(key_fields) >= 2 and key_fields[0] == b"ssh-ed25519"
+            and re.fullmatch(rb"[A-Za-z0-9+/]+={0,2}", key_fields[1]) is not None,
+            "monitor-administrator-key-invalid", "Expected an OpenSSH Ed25519 public key.")
+
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            allowed_signers = Path(directory) / "allowed_signers"
+            detached = Path(directory) / "appointment.sig"
+            allowed_signers.write_bytes(
+                f'{MONITOR_SIGNER} namespaces="{MONITOR_SIGNATURE_NAMESPACE}" '.encode()
+                + b" ".join(key_fields[:2]) + b"\n"
+            )
+            detached.write_bytes(signature_bytes)
+            result = subprocess.run(
+                ["/usr/bin/ssh-keygen", "-Y", "verify", "-f", str(allowed_signers), "-I", MONITOR_SIGNER,
+                 "-n", MONITOR_SIGNATURE_NAMESPACE, "-s", str(detached)],
+                input=raw_by_path[appointment["requestPath"]], stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=10, check=False,
+            )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PreflightRefusal("monitor-signature-verifier-unavailable",
+                               "OpenSSH appointment signature verification could not complete.") from exc
+    require(result.returncode == 0, "monitor-signature-invalid",
+            "The detached signature does not verify against the approved Administrator key and appointment namespace.")
+
+
 def verify_monitor_appointment(
     manifest: dict,
     raw_by_path: dict[str, bytes],
     principals: dict[str, dict[str, str | None]],
+    repo_root: Path,
+    administrator_public_key: Path | None,
 ) -> dict:
     monitor_ref = manifest["monitorAppointment"]
     req_path = monitor_ref["requestPath"]
     record = load_json_bytes(raw_by_path[req_path], req_path)
-    pinned_inputs = manifest["pinnedInputs"]
-
-    require(record.get("schema") == "hexalith.story-430.monitor-appointment-request.v1",
+    status = record.get("status")
+    schema = MONITOR_APPOINTMENT_SCHEMA if status == "APPOINTED" else "hexalith.story-430.monitor-appointment-request.v1"
+    require(record.get("schema") == schema and record.get("story") == "4.30",
             "monitor-schema-invalid", "Unexpected monitor appointment schema.")
     require(record.get("appointingAuthority") == "Administrator",
             "monitor-authority-invalid", "appointingAuthority must be Administrator.")
@@ -463,6 +618,10 @@ def verify_monitor_appointment(
         "monitor-verdict-boundary-mismatch",
         "Monitor verdictBoundary.offlineCandidateSha256 must match story429Candidate.artifact.sha256.",
     )
+    reads = verdict_boundary.get("reads")
+    require(isinstance(reads, list) and all(is_nonempty_str(read) for read in reads)
+            and set(reads) == MONITOR_VERDICT_READS and verdict_boundary.get("invariant") == "E = D = C",
+            "monitor-verdict-boundary-mismatch", "The monitor must read all inputs for E = D = C replay.")
 
     boundaries = record.get("authorityBoundaries")
     require(
@@ -500,6 +659,8 @@ def verify_monitor_appointment(
                 f"Monitor allowed operation '{op}' in '{domain}' is not in the closed read-only allowlist.",
                 {"domain": domain, "operation": op},
             )
+    require(all(set(allowed.get(domain, [])) == operations for domain, operations in ALLOWED_MONITOR_OPERATIONS.items()),
+            "monitor-permissions-incomplete", "The monitor needs all read-only observation and replay operations.")
 
     prohibited = matrix.get("prohibitedOperations")
     require(isinstance(prohibited, list) and all(isinstance(p, str) for p in prohibited),
@@ -526,7 +687,6 @@ def verify_monitor_appointment(
         "Monitor distinctFrom.disallowedPrincipals must be a list of strings.",
     )
 
-    status = record.get("status")
     require(monitor_ref.get("status") == status, "monitor-manifest-mismatch",
             "Manifest monitorAppointment.status does not match monitor appointment record.")
     require(monitor_ref.get("appointedOwner") == record.get("appointedOwner"), "monitor-manifest-mismatch",
@@ -539,7 +699,8 @@ def verify_monitor_appointment(
             record.get("appointedOwner") is None
             and record.get("scopedPrincipal") is None
             and record.get("credentialReference") is None
-            and record.get("appointmentEvidence") is None,
+            and record.get("appointmentEvidence") is None
+            and monitor_ref.get("signature") is None,
             "monitor-pending-fields-nonnull",
             "Pending monitor appointment must keep owner, principal, credentialReference, and evidence null.",
         )
@@ -549,24 +710,26 @@ def verify_monitor_appointment(
         owner = record.get("appointedOwner")
         principal = record.get("scopedPrincipal")
         cred_ref = record.get("credentialReference")
-        evidence = record.get("appointmentEvidence")
         require(is_nonempty_str(owner), "monitor-owner-missing", "Appointed monitor requires appointedOwner.")
         require(is_nonempty_str(principal), "monitor-principal-missing", "Appointed monitor requires scopedPrincipal.")
-        require(is_nonempty_str(cred_ref), "monitor-credential-ref-missing",
+        require(isinstance(cred_ref, str) and CREDENTIAL_REF_RE.fullmatch(cred_ref) is not None,
+                "monitor-credential-ref-missing",
                 "Appointed monitor requires value-free credentialReference.")
-        require(isinstance(evidence, dict), "monitor-evidence-invalid",
-                "Appointed monitor requires appointmentEvidence object.")
-        ev_ref = evidence.get("reference") if evidence.get("reference") is not None else evidence.get("path")
-        if evidence.get("reference") is not None and evidence.get("path") is not None:
-            require(evidence["reference"] == evidence["path"], "monitor-evidence-invalid",
-                    "appointmentEvidence reference and path must match when both are provided.")
-        require(is_nonempty_str(ev_ref) and is_sha256_digest(evidence.get("sha256")),
-                "monitor-evidence-invalid",
-                "Appointed monitor requires appointmentEvidence with pinned path/reference and sha256 digest.")
-        require(ev_ref in pinned_inputs, "monitor-evidence-unpinned",
-                f"appointmentEvidence reference '{ev_ref}' must be pinned in pinnedInputs.")
-        require(pinned_inputs[ev_ref] == evidence["sha256"], "monitor-evidence-digest-mismatch",
-                f"appointmentEvidence digest does not match pinnedInputs['{ev_ref}'].")
+        scope = _attempt_scope(manifest)
+        require(all(_valid_attempt_id(value) for value in scope.values()) and _attempt_scope(record) == scope,
+                "monitor-attempt-scope-mismatch", "The appointment must name the exact run and attempt.")
+        run_id, attempt_id = scope["runId"], scope["attemptId"]
+        resource_scope = record.get("resourceScope")
+        require(isinstance(resource_scope, dict), "monitor-resource-scope-invalid", "The appointment needs a resource scope.")
+        exclusions = resource_scope.get("excludedScopes")
+        require(resource_scope.get("realm") == f"hx419-{run_id}-{attempt_id}"
+                and resource_scope.get("sinkPrefix") == f"hx419/{run_id}/{attempt_id}/"
+                and isinstance(exclusions, list) and all(is_nonempty_str(value) for value in exclusions)
+                and MONITOR_EXCLUDED_SCOPES <= set(exclusions)
+                and all(is_nonempty_str(resource_scope.get(key)) for key in (
+                    "sourceId", "issuer", "sinkStoreId", "checkpointStoreId", "endpoint", "bucket", "kmsKeyRef",
+                )),
+                "monitor-resource-scope-invalid", "The appointment must scope access to the exact isolated resources.")
 
         # Always verify principals.independentMonitor matches the appointed monitor.
         monitor_principal_entry = principals["independentMonitor"]
@@ -628,7 +791,9 @@ def verify_monitor_appointment(
                     "monitor-or-clock-unproven binding owner must match appointed monitor owner.",
                 )
 
-        return {"status": status, "appointed": True, "owner": owner, "principal": principal}
+        _verify_appointment_signature(monitor_ref, raw_by_path, repo_root, administrator_public_key)
+        return {"status": status, "appointed": True, "owner": owner, "principal": principal,
+                "resourceScope": resource_scope}
 
     raise PreflightRefusal("monitor-status-invalid", f"Unknown monitor appointment status: {status}")
 
@@ -690,6 +855,8 @@ def verify_placement(manifest: dict) -> dict:
         "placement-status-invalid",
         f"Unknown placement reconciliationStatus: {status}",
     )
+    require(placement.get("primaryLossClaimScope") == PRIMARY_LOSS_CLAIM_SCOPE,
+            "placement-claim-scope-invalid", "Primary-loss proof remains due during an authorized isolated attempt.")
 
     primary_block = placement.get("disposablePrimaryDomain")
     dest_block = placement.get("evidenceDestination")
@@ -755,27 +922,41 @@ def _find_incomplete_nested(value: object, reasons: set[str]) -> None:
                 _find_incomplete_nested(v, reasons)
 
 
-def _validate_binding_value(binding_val: object) -> list[str]:
+def _validate_binding_value(binding_val: object, refusal: str, scope: dict) -> list[str]:
     if binding_val is None:
         return ["binding-missing"]
-    if isinstance(binding_val, str):
-        return [] if binding_val.strip() else ["binding-missing"]
-    if isinstance(binding_val, dict):
-        if not binding_val:
-            return ["binding-missing"]
-        nested_reasons: set[str] = set()
-        _find_incomplete_nested(binding_val, nested_reasons)
-        return sorted(nested_reasons)
-    return ["binding-invalid-type"]
+    if not isinstance(binding_val, dict):
+        return ["binding-invalid-type"]
+    if not binding_val:
+        return ["binding-missing"]
+    reasons: set[str] = set()
+    _find_incomplete_nested(binding_val, reasons)
+    if binding_val.get("scope") != scope:
+        reasons.add("binding-attempt-scope-mismatch")
+    for field, value_type in BINDING_FIELDS[refusal].items():
+        if type(binding_val.get(field)) is not value_type:
+            reasons.add(f"binding-field-missing-or-invalid:{field}")
+    return sorted(reasons)
 
 
-def _validate_evidence_entries(evidence: object, pinned_inputs: dict[str, str], refusal: str) -> list[str]:
+def _validate_evidence_entries(
+    row: dict, pinned_inputs: dict[str, str], scope: dict, historical_digests: set[str], binding_reasons: list[str]
+) -> list[str]:
+    evidence = row.get("evidence")
     reasons: list[str] = []
     if evidence is None:
         return ["evidence-missing"]
     entries = [evidence] if isinstance(evidence, dict) else evidence
     if not isinstance(entries, list) or not entries:
         return ["evidence-empty-or-invalid"]
+    refusal = row["refusal"]
+    binding = row.get("binding")
+    binding_digest = sha256_bytes(canonical_json_bytes(binding)) if not binding_reasons else None
+    expected_claims = set(BINDING_FIELDS[refusal]) | INTEGRATION_CLAIMS.get(refusal, frozenset())
+    paths = binding.get("producerPaths") if isinstance(binding, dict) else None
+    if isinstance(paths, list):
+        expected_claims.update(f"producer:{path}" for path in paths if is_nonempty_str(path))
+    covered_claims = set()
     for idx, item in enumerate(entries):
         if not isinstance(item, dict):
             reasons.append(f"evidence[{idx}]-not-object")
@@ -805,26 +986,116 @@ def _validate_evidence_entries(evidence: object, pinned_inputs: dict[str, str], 
             f"Binding {refusal} evidence[{idx}] digest does not match pinnedInputs['{ref}'].",
             {"refusal": refusal, "path": ref},
         )
+        if digest in historical_digests:
+            reasons.append(f"evidence[{idx}]-historical-input")
+            continue
+        if is_nonempty_str(row.get("owner")) and item.get("owner") != row["owner"]:
+            reasons.append(f"evidence[{idx}]-owner-mismatch")
+        if item.get("scope") != scope:
+            reasons.append(f"evidence[{idx}]-attempt-scope-mismatch")
+        if binding_digest is not None and item.get("bindingSha256") != binding_digest:
+            reasons.append(f"evidence[{idx}]-binding-digest-mismatch")
+        claims = item.get("covers")
+        if isinstance(claims, list) and claims and all(is_nonempty_str(claim) for claim in claims):
+            covered_claims.update(claims)
+        else:
+            reasons.append(f"evidence[{idx}]-claims-missing-or-invalid")
+    reasons.extend(f"owner-proof-missing:{claim}" for claim in sorted(expected_claims - covered_claims))
     return reasons
+
+
+def _binding_links(manifest: dict, monitor_state: dict) -> dict[str, dict]:
+    scope = _attempt_scope(manifest)
+    run_id, attempt_id = scope["runId"], scope["attemptId"]
+    placement = manifest["evidenceDestinationAndPlacement"]
+    destination = placement["evidenceDestination"]
+    sink = placement["sinkAndCheckpointPlacement"]
+    observer = placement["independentObserverPlacement"]
+    monitor_scope = monitor_state.get("resourceScope", {})
+    destination_links = {
+        "evidenceDestinationId": destination.get("destinationId"),
+        "evidenceDestinationPath": destination.get("proposedFuturePath"),
+    }
+    return {
+        "attempt-unbound": destination_links,
+        "isolated-source-unbound": {"realm": f"hx419-{run_id}-{attempt_id}", "issuer": monitor_scope.get("issuer")},
+        "checkpoint-lineage-unproven": {"checkpointStoreId": sink.get("checkpointStoreId")},
+        "durable-inventory-unproven": {
+            "sinkStoreId": sink.get("sinkStoreId"), "checkpointStoreId": sink.get("checkpointStoreId"),
+            "prefix": f"hx419/{run_id}/{attempt_id}/",
+            **{field: monitor_scope.get(field) for field in ("endpoint", "bucket", "kmsKeyRef")},
+        },
+        "failure-domain-independence-unproven": {
+            **destination_links, "sinkStoreId": sink.get("sinkStoreId"), "checkpointStoreId": sink.get("checkpointStoreId"),
+            "observerRuntimeId": observer.get("observerRuntimeId"),
+            "dependencyMapSha256": sha256_bytes(canonical_json_bytes(placement)),
+        },
+        "monitor-or-clock-unproven": {"observerRuntimeId": observer.get("observerRuntimeId")},
+        "disposal-or-evidence-unbound": destination_links,
+    }
+
+
+def _validate_bound_details(refusal: str, binding: dict, reasons: list[str], pinned_inputs: dict[str, str]) -> None:
+    for field in ("command", "tool", "stagingBaseline"):
+        if field in BINDING_FIELDS[refusal]:
+            ref = binding[field]
+            if not is_nonempty_str(ref.get("path")) or not is_sha256_digest(ref.get("sha256")):
+                reasons.append(f"binding-reference-invalid:{field}")
+            elif pinned_inputs.get(ref["path"]) != ref["sha256"]:
+                reasons.append(f"binding-reference-unpinned:{field}")
+    for field in ("producerPaths", "faultCases", "negativeChecks", "syntheticFields"):
+        if field in BINDING_FIELDS[refusal] and not all(is_nonempty_str(value) for value in binding[field]):
+            reasons.append(f"binding-list-invalid:{field}")
+    if refusal == "common-cut-unproven":
+        if not REQUIRED_PRODUCER_PATHS <= {path for path in binding["producerPaths"] if is_nonempty_str(path)}:
+            reasons.append("binding-producer-paths-incomplete")
+        for field in ("streams", "cursors"):
+            if set(binding[field]) != {"admin", "user"}:
+                reasons.append(f"binding-streams-incomplete:{field}")
+    if refusal == "workload-or-fault-envelope-unbound":
+        for name in ("records", "queue", "bytes", "cost", "setupMs", "caseMs", "catchUpMs", "teardownMs"):
+            value = binding["budgets"].get(name)
+            if type(value) not in (int, float) or (type(value) is float and not math.isfinite(value)) or value <= 0:
+                reasons.append(f"binding-budget-missing-or-invalid:{name}")
+        if not all(is_nonempty_str(binding["executionWindow"].get(key)) for key in ("startUtc", "hardStopUtc")):
+            reasons.append("binding-execution-window-incomplete")
+    if refusal == "monitor-or-clock-unproven":
+        if binding["cadenceMs"] <= 0 or binding["clockUncertaintyMs"] < 0:
+            reasons.append("binding-monitor-time-limits-invalid")
+        if not all(is_nonempty_str(binding["timingMethods"].get(key)) for key in ("authoritativeEffect", "preSubmit")):
+            reasons.append("binding-monitor-timing-methods-incomplete")
 
 
 def evaluate_bindings_and_providers(
     manifest: dict,
     repo_root: Path,
-    raw_by_path: dict[str, bytes],
+    monitor_state: dict,
 ) -> tuple[list[dict], list[str]]:
     pinned_inputs = manifest["pinnedInputs"]
     unresolved: list[dict] = []
     extra_blockers: list[str] = []
+    scope = _attempt_scope(manifest)
+    links_by_refusal = _binding_links(manifest, monitor_state)
+    bindings_by_refusal = {}
+    reasons_by_refusal = {}
+    historical_digests = {
+        pinned_inputs[path] for path in REQUIRED_PINNED_PATHS
+    } | {pinned_inputs[manifest["monitorAppointment"]["requestPath"]]}
+    signature = manifest["monitorAppointment"].get("signature")
+    if isinstance(signature, dict) and is_sha256_digest(signature.get("sha256")):
+        historical_digests.add(signature["sha256"])
 
-    if not is_nonempty_str(manifest.get("runId")):
-        extra_blockers.append("run-id-missing")
-    if not is_nonempty_str(manifest.get("attemptId")):
-        extra_blockers.append("attempt-id-missing")
+    for field, label in (("runId", "run-id"), ("attemptId", "attempt-id")):
+        if not is_nonempty_str(scope[field]):
+            extra_blockers.append(f"{label}-missing")
+        elif not _valid_attempt_id(scope[field]):
+            extra_blockers.append(f"{label}-invalid")
 
     for row in manifest["bindings"][:12]:
         refusal = row["refusal"]
         reasons: list[str] = []
+        bindings_by_refusal[refusal] = row.get("binding")
+        reasons_by_refusal[refusal] = reasons
 
         resp_roles = row.get("responsibleRoles")
         require(
@@ -869,8 +1140,15 @@ def evaluate_bindings_and_providers(
         if not is_nonempty_str(row.get("owner")):
             reasons.append("owner-missing")
 
-        reasons.extend(_validate_binding_value(row.get("binding")))
-        reasons.extend(_validate_evidence_entries(row.get("evidence"), pinned_inputs, refusal))
+        binding = row.get("binding")
+        binding_reasons = _validate_binding_value(binding, refusal, scope)
+        reasons.extend(binding_reasons)
+        if not binding_reasons:
+            _validate_bound_details(refusal, binding, reasons, pinned_inputs)
+            for field, expected in links_by_refusal.get(refusal, {}).items():
+                if expected is not None and binding.get(field) != expected:
+                    reasons.append(f"binding-placement-or-resource-mismatch:{field}")
+        reasons.extend(_validate_evidence_entries(row, pinned_inputs, scope, historical_digests, binding_reasons))
 
         missing_owner_evidence = row.get("missingOfflineOwnerEvidence")
         if not isinstance(missing_owner_evidence, list):
@@ -892,18 +1170,10 @@ def evaluate_bindings_and_providers(
             if not is_nonempty_str(manifest.get("attemptId")):
                 reasons.append("attempt-id-missing")
 
-        if reasons:
-            unresolved.append({
-                "refusal": refusal,
-                "ownerRole": row["ownerRole"],
-                "responsibleRoles": resp_roles,
-                "reasons": sorted(set(reasons)),
-            })
-
     # Verify provider identities block (source, exporter, sink, observer).
     providers = manifest.get("providerIdentities")
     require(isinstance(providers, dict), "provider-identities-missing", "providerIdentities block is required.")
-    for key in ("source", "exporter", "sink", "observer"):
+    for key, refusal in PROVIDER_BINDINGS.items():
         entry = providers.get(key)
         if entry is None:
             extra_blockers.append(f"provider-identity-unbound:{key}")
@@ -923,6 +1193,47 @@ def evaluate_bindings_and_providers(
             "provider-identity-digest-mismatch",
             f"providerIdentities.{key} digest does not match pinnedInputs['{artifact_path}'].",
         )
+        bound = bindings_by_refusal[refusal]
+        if isinstance(bound, dict) and bound.get("provider") != entry:
+            reasons_by_refusal[refusal].append(f"provider-identity-binding-mismatch:{key}")
+
+    effect = bindings_by_refusal["effect-coverage-unproven"]
+    cut = bindings_by_refusal["common-cut-unproven"]
+    if isinstance(effect, dict) and isinstance(cut, dict):
+        effect_paths, cut_paths = effect.get("producerPaths"), cut.get("producerPaths")
+        if all(isinstance(paths, list) and all(is_nonempty_str(path) for path in paths)
+               for paths in (effect_paths, cut_paths)):
+            if set(effect_paths) != set(cut_paths):
+                reasons_by_refusal["common-cut-unproven"].append("binding-producer-paths-mismatch")
+    if monitor_state["appointed"]:
+        resource_scope = monitor_state["resourceScope"]
+        source = providers.get("source")
+        if isinstance(source, dict) and source.get("id") != resource_scope["sourceId"]:
+            reasons_by_refusal["isolated-source-unbound"].append("binding-monitor-source-mismatch")
+        for field in ("sinkStoreId", "checkpointStoreId"):
+            declared = manifest["evidenceDestinationAndPlacement"]["sinkAndCheckpointPlacement"].get(field)
+            if declared is not None and declared != resource_scope[field]:
+                reasons_by_refusal["durable-inventory-unproven"].append(f"binding-monitor-resource-mismatch:{field}")
+    access = bindings_by_refusal["access-scope-unproven"]
+    if isinstance(access, dict) and isinstance(access.get("principalScopes"), dict):
+        bound_scopes = access["principalScopes"]
+        for role in REQUIRED_PRINCIPAL_ROLES:
+            entry = bound_scopes.get(role)
+            principal = manifest["principals"][role]["principal"]
+            if principal is not None and (
+                not isinstance(entry, dict) or entry.get("principal") != principal or not is_nonempty_str(entry.get("scope"))
+            ):
+                reasons_by_refusal["access-scope-unproven"].append(f"binding-principal-scope-mismatch:{role}")
+
+    for row in manifest["bindings"][:12]:
+        reasons = reasons_by_refusal[row["refusal"]]
+        if reasons:
+            unresolved.append({
+                "refusal": row["refusal"],
+                "ownerRole": row["ownerRole"],
+                "responsibleRoles": row["responsibleRoles"],
+                "reasons": sorted(set(reasons)),
+            })
 
     return unresolved, sorted(set(extra_blockers))
 
@@ -932,13 +1243,14 @@ def verify_manifest(
     *,
     repo_root: Path = DEFAULT_REPO_ROOT,
     mismatch_code: str = "pinned-input-digest-mismatch",
+    administrator_public_key: Path | None = None,
 ) -> dict:
     raw_by_path = verify_pinned_inputs(manifest, repo_root, mismatch_code=mismatch_code)
     verify_story429_and_template(manifest, raw_by_path)
     principals, principal_blockers = validate_principals_structure(manifest)
-    monitor_state = verify_monitor_appointment(manifest, raw_by_path, principals)
+    monitor_state = verify_monitor_appointment(manifest, raw_by_path, principals, repo_root, administrator_public_key)
     placement_state = verify_placement(manifest)
-    unresolved, extra_blockers = evaluate_bindings_and_providers(manifest, repo_root, raw_by_path)
+    unresolved, extra_blockers = evaluate_bindings_and_providers(manifest, repo_root, monitor_state)
 
     blockers = list(extra_blockers) + list(principal_blockers)
     if not monitor_state["appointed"]:
@@ -1003,7 +1315,9 @@ def verify_manifest(
     raise PreflightRefusal("freeze-status-invalid", f"Unknown freezeStatus: {freeze_status}")
 
 
-def freeze_manifest(manifest: dict, *, repo_root: Path = DEFAULT_REPO_ROOT) -> dict:
+def freeze_manifest(
+    manifest: dict, *, repo_root: Path = DEFAULT_REPO_ROOT, administrator_public_key: Path | None = None
+) -> dict:
     """Validate completeness and emit canonical frozen manifest bytes and SHA-256 digest."""
     require(isinstance(manifest, dict), "malformed-json", "Manifest must be a JSON object.")
     require(
@@ -1020,9 +1334,9 @@ def freeze_manifest(manifest: dict, *, repo_root: Path = DEFAULT_REPO_ROOT) -> d
     raw_by_path = verify_pinned_inputs(manifest, repo_root)
     verify_story429_and_template(manifest, raw_by_path)
     principals, principal_blockers = validate_principals_structure(manifest)
-    monitor_state = verify_monitor_appointment(manifest, raw_by_path, principals)
+    monitor_state = verify_monitor_appointment(manifest, raw_by_path, principals, repo_root, administrator_public_key)
     placement_state = verify_placement(manifest)
-    unresolved, extra_blockers = evaluate_bindings_and_providers(manifest, repo_root, raw_by_path)
+    unresolved, extra_blockers = evaluate_bindings_and_providers(manifest, repo_root, monitor_state)
 
     blockers = list(extra_blockers) + list(principal_blockers)
     if not monitor_state["appointed"]:
@@ -1069,6 +1383,7 @@ def verify_frozen_bytes(
     expected_digest: str,
     *,
     repo_root: Path = DEFAULT_REPO_ROOT,
+    administrator_public_key: Path | None = None,
 ) -> dict:
     """Independently rehash frozen bytes and re-verify every pinned input; fail closed on any 1-byte mutation."""
     require(is_sha256_digest(expected_digest), "fresh-review-required",
@@ -1082,10 +1397,11 @@ def verify_frozen_bytes(
         )
     try:
         manifest = load_json_bytes(frozen_bytes, "frozen-manifest")
+        canonical = canonical_json_bytes(manifest)
     except PreflightRefusal as exc:
         raise PreflightRefusal("fresh-review-required", exc.message, exc.details) from exc
 
-    if canonical_json_bytes(manifest) != frozen_bytes:
+    if canonical != frozen_bytes:
         raise PreflightRefusal(
             "fresh-review-required",
             "Frozen manifest bytes are not canonical sorted-key JSON; fresh review required.",
@@ -1095,7 +1411,10 @@ def verify_frozen_bytes(
             "fresh-review-required", "Frozen manifest header invalid.")
 
     try:
-        report = verify_manifest(manifest, repo_root=repo_root, mismatch_code="fresh-review-required")
+        report = verify_manifest(
+            manifest, repo_root=repo_root, mismatch_code="fresh-review-required",
+            administrator_public_key=administrator_public_key,
+        )
     except PreflightRefusal as exc:
         if exc.code == "fresh-review-required":
             raise
@@ -1111,31 +1430,38 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="Path to preflight manifest JSON")
     parser.add_argument("--repo-root", type=Path, default=DEFAULT_REPO_ROOT, help="Repository root for pinned paths")
+    parser.add_argument("--administrator-public-key", type=Path,
+                        help="Independently approved Ed25519 public key file outside the repository")
     parser.add_argument("--freeze", action="store_true", help="Require complete packet and emit frozen canonical digest")
     parser.add_argument("--write-frozen", type=Path, help="Optional output path for canonical frozen manifest bytes")
     parser.add_argument("--verify-frozen", type=Path, help="Independently rehash and verify a frozen manifest file")
     parser.add_argument("--expected-digest", help="Expected sha256:<hex> digest for --verify-frozen")
     args = parser.parse_args(argv)
+    verification_inputs = {
+        "repo_root": args.repo_root,
+        "administrator_public_key": args.administrator_public_key,
+    }
 
     try:
         if args.verify_frozen is not None:
             require(bool(args.expected_digest), "fresh-review-required",
                     "--expected-digest is required with --verify-frozen.")
             raw = args.verify_frozen.read_bytes()
-            result = verify_frozen_bytes(raw, args.expected_digest, repo_root=args.repo_root)
+            result = verify_frozen_bytes(raw, args.expected_digest, **verification_inputs)
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
         manifest = load_json_file(args.manifest)
         if args.freeze:
-            frozen = freeze_manifest(manifest, repo_root=args.repo_root)
+            frozen = freeze_manifest(manifest, **verification_inputs)
             canonical_bytes = frozen.pop("canonicalBytes")
             if args.write_frozen is not None:
-                args.write_frozen.write_bytes(canonical_bytes)
+                with args.write_frozen.open("xb") as output:
+                    output.write(canonical_bytes)
             print(json.dumps(frozen, indent=2, sort_keys=True))
             return 0
 
-        report = verify_manifest(manifest, repo_root=args.repo_root)
+        report = verify_manifest(manifest, **verification_inputs)
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
     except PreflightRefusal as refusal:
