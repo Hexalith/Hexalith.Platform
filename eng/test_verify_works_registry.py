@@ -382,6 +382,42 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_fixture(bad, "run-1", rules, "/daprd")
 
+    def test_delivery_binds_rendered_config_release_and_both_links(self):
+        sources = dict.fromkeys(("Works", "CiCd", "Builds", "EventStore"), SAMPLE_COMMIT)
+        tag = evidence.load_report(REPO_ROOT / "eng/builds-tuple.json")["releaseTag"]
+        config = json.dumps({"buildsTag": tag}).encode()
+        good = [config, config, tag.encode(), SAMPLE_COMMIT, SAMPLE_COMMIT]
+        for index, replacement in ((None, None), (0, b'{}'), (1, b'{}'), (2, b'v6.17.6'), (3, '0'*40), (4, '0'*40)):
+            responses = good.copy()
+            if index is not None:
+                responses[index] = replacement
+            with mock.patch.object(subprocess, "check_output", side_effect=responses):
+                result = verify_works_registry.works_delivery(REPO_ROOT, REPO_ROOT, REPO_ROOT, sources)
+                self.assertEqual(bool(result["gaps"]), index is not None)
+
+    def test_owner_diagnostics_are_bound_to_actual_outcomes_and_never_qualify(self):
+        common = dict(platformRevision=SAMPLE_COMMIT, worksRevision="a"*40, runId="run-1",
+                      candidateAcceptance=False, registryDeploymentQualified=False)
+        actor = dict(**common, kind="actor-startup-diagnostic", actorSha256="a"*64, worksSha256="b"*64,
+                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=15,
+                     missing="DependencyNotAvailable: Works live intent work/AdmitChild.")
+        owner = dict(**common, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
+                     sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
+                     admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
+                     child="child-001", authorizationSequence=3, created="WorkItemCreated", childHead=1, creations=1,
+                     attached="EdgeAttached", replayHead=1, replayed=True, effectId="A"*51+"0", receiptSha256="a"*64,
+                     replayedReceiptSha256="a"*64,
+                     refusals=dict.fromkeys(("otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"), 403))
+        args = ("run-1", SAMPLE_COMMIT, "a"*40)
+        evidence.verify_owner_diagnostics(actor, owner, *args)
+        for key, value in (("otherParentHead", 5), ("creations", 2), ("refusals", {}), ("registryDeploymentQualified", True),
+                           ("replayHead", True), ("replayedReceiptSha256", "d"*64), ("runId", "old"), ("adapterStatuses", {})):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_owner_diagnostics(actor, {**owner, key: value}, *args)
+        for key in ("actorSha256", "catalogRoot", "worksRevision", "missing", "instance", "intentCount"):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_owner_diagnostics({**actor, key: None}, owner, *args)
+
     def test_absent_owner_and_duplicate_proof_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

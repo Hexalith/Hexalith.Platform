@@ -1,8 +1,14 @@
-name: Works Registry GH88 transport fixture
+name: Works Registry qualification
 
 on:
   workflow_dispatch:
     inputs:
+      scope:
+        description: Deployment requires joint owner evidence. Transport runs the five GH88 diagnostics only.
+        required: true
+        type: choice
+        default: deployment
+        options: [deployment, transport]
       eventstore-version:
         description: Exact stable EventStore version in the Platform package lock
         required: true
@@ -17,12 +23,13 @@ permissions:
 
 jobs:
   works-registry-qualification:
-    name: Five GH88 transport tests only (deployment unqualified)
+    name: Registry ${{ inputs.scope }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PYTHONOPTIMIZE: '0'
+      REGISTRY_SCOPE: ${{ inputs.scope }}
       EVENTSTORE_VERSION: ${{ inputs.eventstore-version }}
       EVENTSTORE_COMMIT: ${{ inputs.eventstore-commit }}
     steps:
@@ -37,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           git -c submodule.recurse=false submodule update --init \
-            references/Hexalith.Builds references/Hexalith.EventStore references/Hexalith.Works \
+            references/Hexalith.Builds references/Hexalith.EventStore references/Hexalith.Works references/Hexalith.CiCd \
             references/Hexalith.Commons references/Hexalith.McpCli references/Hexalith.Parties \
             references/Hexalith.PolymorphicSerializations references/Hexalith.Tenants
 
@@ -75,14 +82,21 @@ jobs:
         run: |
           set -euo pipefail
           python3 -B eng/verify_works_registry.py \
+            --scope "$REGISTRY_SCOPE" \
             --eventstore-version "$EVENTSTORE_VERSION" \
             --eventstore-commit "$EVENTSTORE_COMMIT" \
             --artifacts-path "$ARTIFACTS_PATH"
-          {
-            echo '### GH88 transport fixture passed'
-            echo 'Registry deployment and candidate acceptance remain unqualified.'
-            jq -r '.blocker' "$ARTIFACTS_PATH/ledger.json"
-          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summarize deployment eligibility separately from the transport fixture
+        if: always()
+        shell: bash
+        env:
+          LEDGER: ${{ runner.temp }}/works-registry-qualification/ledger.json
+        run: |
+          if [[ -f "$LEDGER" ]]; then
+            jq -r '.qualificationStatus, .blocker // .error, (.missingOwnerCapabilities[]? | "- " + .)' \
+              "$LEDGER" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload qualification evidence
         if: always()

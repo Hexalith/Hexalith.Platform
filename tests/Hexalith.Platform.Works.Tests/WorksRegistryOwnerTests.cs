@@ -1,8 +1,15 @@
 namespace Hexalith.Platform.Works.Tests;
 
+using System.Security.Cryptography;
 using System.Text.Json;
 
+using Hexalith.Builds.Tooling.Runtime;
+using Hexalith.EventStore.Client.Routing;
+using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.Contracts.Effects;
+using Hexalith.Platform.Composition;
+using Hexalith.Platform.Works.Runtime;
+using Hexalith.Works.Routing;
 using Hexalith.EventStore.Contracts.Projections;
 using Hexalith.EventStore.Contracts.Serialization;
 using Hexalith.EventStore.Server.Commands;
@@ -53,10 +60,6 @@ public sealed class WorksRegistryOwnerTests
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
             string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
-            if (Environment.GetEnvironmentVariable("WORKS_REGISTRY_BINDINGS_OUTPUT") is { } output)
-                Hexalith.Platform.Composition.PlatformEventStoreExtensionBindings.WriteWorksRegistry(output,
-                    Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_ROOT").ShouldNotBeNull(),
-                    Environment.GetEnvironmentVariable("WorksRegistryOwnerRoot").ShouldNotBeNull(), revision);
             builder.Configuration["Platform:Works:RegistryAuditDirectory"] = directory;
             builder.Configuration["Platform:Works:RegistryOwnerRevision"] = revision;
             Should.Throw<InvalidOperationException>(() => WorksRegistryActorServices.Register(builder, true));
@@ -107,4 +110,101 @@ public sealed class WorksRegistryOwnerTests
 
     internal static byte[] Bytes(string name, string folder = "EventPersisterGolden")
         => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, folder, name + ".v1.json"));
+}
+
+/// <summary>Executes the actual actor host, stopping at its startup checks before Dapr activation.</summary>
+public sealed class WorksRegistryActorHostTests
+{
+    [Fact]
+    public async Task ActorHostValidatesRunScopedOwnerIntentsBeforeServing()
+    {
+        string platform = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_ROOT").ShouldNotBeNull();
+        string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
+        string owner = Environment.GetEnvironmentVariable("WorksRegistryOwnerRoot").ShouldNotBeNull();
+        string directory = Directory.CreateTempSubdirectory("registry-host-").FullName;
+        try
+        {
+            string bindings = PlatformEventStoreExtensionBindings.WriteWorksRegistry(directory, platform, owner, revision);
+            string artifacts = Path.Combine(directory, "actor");
+            var build = CompositionProcess.CreateStartInfo("dotnet",
+                ["build", PlatformEventStoreExtensionBindings.HostProject, "-c", "Release", "--artifacts-path", artifacts,
+                    "-p:PlatformEventStoreExtensionBindings=" + bindings, "--disable-build-servers", "-m:2"],
+                platform, new Dictionary<string, string>
+                {
+                    ["HexalithBuildsRoot"] = Path.Combine(platform, "references", "Hexalith.Builds"),
+                    ["DOTNET_PROCESSOR_COUNT"] = "4",
+                });
+            var result = await CompositionProcess.RunAsync(build, TimeSpan.FromMinutes(5), TestContext.Current.CancellationToken);
+            result.ExitCode.ShouldBe(0, result.Output + result.ErrorOutput);
+            string actor = Path.Combine(artifacts, "bin", "Hexalith.Platform.EventStoreHost", "release",
+                "Hexalith.Platform.EventStoreHost.dll");
+
+            var catalog = VersionedRouteCatalogBuilder.Build(new(1, "Development",
+                WorksCatalogDeclarations.Routes, WorksCatalogDeclarations.Operations,
+                [.. WorksCatalogDeclarations.Routes.Select(route => new RouteCompositionBinding(
+                    route.RouteId, "works", WorksCatalogDeclarations.ReceiverMethods[route.RouteId], "v1", false, "*"))],
+                [.. WorksCatalogDeclarations.Commands.Select(command => DevelopmentIdempotencyBindings.Bind(command, 1))]));
+            string root = RouteCatalogCodec.ComputeRootDigest(catalog);
+            string instance = Guid.NewGuid().ToString("N");
+            string path = Path.Combine(directory, "catalog.json");
+            File.WriteAllBytes(path, RouteCatalogCodec.Encode(catalog));
+            File.WriteAllBytes(Path.Combine(directory, "receipt.json"),
+                JsonSerializer.SerializeToUtf8Bytes(new { instanceId = instance, rootDigest = root, bindingVersion = 2 }));
+            const string prefix = "EventStore__RouteCatalog__DevelopmentBootstrap__";
+            var environment = WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables().ToDictionary(pair => pair.Key, pair => pair.Value);
+            environment["DOTNET_ENVIRONMENT"] = "Development";
+            environment["Platform__Works__RegistryAdmission"] = "true";
+            environment["Platform__Works__RegistryAuditDirectory"] = directory;
+            environment["Platform__Works__RegistryOwnerRevision"] = revision;
+            environment["EventStore__DomainService__AppId"] = "eventstore";
+            environment[prefix + "HostId"] = "eventstore";
+            environment[prefix + "CoordinatorHostId"] = "eventstore";
+            environment[prefix + "RequiredHostIds__0"] = "eventstore";
+            environment[prefix + "RequiredHostIds__1"] = "works";
+            environment[prefix + "Directory"] = directory;
+            environment[prefix + "CatalogPath"] = path;
+            environment[prefix + "InstanceId"] = instance;
+            environment[prefix + "AttemptId"] = instance;
+            environment[prefix + "BindingVersion"] = "2";
+            environment[prefix + "RootDigest"] = root;
+            environment[prefix + "OwnerAssemblies__0"] = typeof(WorksCatalogDeclarations).Assembly.Location;
+            environment[prefix + "AdapterAssemblies__0"] = typeof(WorksCatalogDeclarations).Assembly.Location;
+
+            async Task RequireRefusal(string reason)
+            {
+                var start = CompositionProcess.CreateStartInfo("dotnet", [actor], directory, environment);
+                var actual = await CompositionProcess.RunAsync(start, TimeSpan.FromSeconds(45), TestContext.Current.CancellationToken);
+                actual.TimedOut.ShouldBeFalse();
+                actual.ExitCode.ShouldNotBe(0);
+                actual.ErrorOutput.ShouldContain(reason, customMessage: actual.Output + actual.ErrorOutput);
+            }
+
+            // This diagnostic uses the pending Works implementation. Offline intents must
+            // never be added to make the actor pass this check.
+            string missing = Should.Throw<InvalidOperationException>(() =>
+                WorksPreviewModel.RequireRegistryDeclarations(typeof(WorksCatalogDeclarations).Assembly)).Message;
+            missing.ShouldStartWith("DependencyNotAvailable: Works live intent");
+            await RequireRefusal(missing);
+            environment[WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix + "10__CommandType"] = "CreateWorkItem";
+            await RequireRefusal("Works Registry actor host policy differs");
+            environment[prefix + "RootDigest"] = new string('0', 64);
+            await RequireRefusal("The catalog instance differs");
+            if (Environment.GetEnvironmentVariable("WORKS_REGISTRY_HOST_REPORT") is { } output)
+            {
+                static string Hash(string file) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)));
+                var report = new
+                {
+                    kind = "actor-startup-diagnostic", candidateAcceptance = false, registryDeploymentQualified = false,
+                    runId = Environment.GetEnvironmentVariable("HEXALITH_WORKS_REGISTRY_RUN_ID"),
+                    platformRevision = Environment.GetEnvironmentVariable("WORKS_REGISTRY_PLATFORM_REVISION"),
+                    worksRevision = revision, actorSha256 = Hash(actor), catalogRoot = root, instance,
+                    worksSha256 = Hash(typeof(WorksCatalogDeclarations).Assembly.Location),
+                    worksServerSha256 = Hash(Path.Combine(Path.GetDirectoryName(actor)!, "Hexalith.Works.Server.dll")),
+                    intentCount = catalog.Idempotency.Count, missing,
+                };
+                await File.WriteAllBytesAsync(output, JsonSerializer.SerializeToUtf8Bytes(report), TestContext.Current.CancellationToken);
+            }
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
 }

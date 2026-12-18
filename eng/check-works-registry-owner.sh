@@ -10,6 +10,7 @@ output="$(realpath "$output")"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch" TMP="$scratch" TEMP="$scratch" RUNNER_TEMP="$scratch"
+export DOTNET_PROCESSOR_COUNT="${DOTNET_PROCESSOR_COUNT:-4}"
 export DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseSharedCompilation=false
 unset GITHUB_ENV PlatformWorksRuntimeRoot WorksAllowLocalEventStoreCandidate
 platform_revision="$(git rev-parse HEAD)"
@@ -21,7 +22,9 @@ cp "$scratch/audit/tuple-ci-result.json" "$output/"
 cp "$scratch/audit/builds/artifact-identity.json" "$output/"
 
 # Use only direct dependencies. Never initialize a nested submodule.
-git -c submodule.recurse=false clone -q --shared -- "$owner" "$scratch/works"
+# A normal Git object database lets Source Link stamp the loaded Works.Server
+# assembly with the actual revision. Alternates can leave the revision unset.
+git -c submodule.recurse=false clone -q --no-local -- "$owner" "$scratch/works"
 cd "$scratch/works"
 git checkout -q --detach "$works_revision"
 for name in Builds Commons EventStore McpCli Parties PolymorphicSerializations Tenants; do
@@ -54,14 +57,40 @@ PYTHON
 if [[ "${3:-}" == "--live-diagnostic" ]]; then
     cd "$root"
     export WorksRegistryOwnerRoot="$scratch/works" WorksRegistryOwnerRevision="$works_revision"
-    export WORKS_REGISTRY_BINDINGS_OUTPUT="$scratch/bindings"
     export HEXALITH_PLATFORM_ROOT="$root" WORKS_REGISTRY_DAPRD_PATH="$HOME/.dapr/bin/daprd"
     python3 -B -c "import pathlib, sys; sys.path.insert(0, 'eng'); import works_toolchain; works_toolchain.qualify(pathlib.Path.cwd(), pathlib.Path.home()/'.dapr/bin/daprd')"
-    dotnet test --project tests/Hexalith.Platform.Works.Tests/Hexalith.Platform.Works.Tests.csproj \
-        -c Release --artifacts-path "$scratch/diagnostics" -p:HexalithWorksRegistryQualification=true -- \
-        --filter-class Hexalith.Platform.Works.Tests.WorksRegistryOwnerTests \
-        --filter-class Hexalith.Platform.Works.Tests.WorksRegistryOwnerLiveTests
-    dotnet build src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj \
-        -c Release --artifacts-path "$scratch/actor" \
-        -p:PlatformEventStoreExtensionBindings="$scratch/bindings/works-registry.props"
+    export WORKS_REGISTRY_DIAGNOSTIC_PATH="$output/owner-diagnostic.json"
+    export WORKS_REGISTRY_PLATFORM_REVISION="$platform_revision"
+    export HEXALITH_WORKS_REGISTRY_RUN_ID="${HEXALITH_WORKS_REGISTRY_RUN_ID:-$(python3 -B -c 'import secrets; print(secrets.token_hex(24))')}"
+    export WORKS_REGISTRY_HOST_REPORT="$output/actor-startup.json"
+    dotnet build tests/Hexalith.Platform.Works.Tests/Hexalith.Platform.Works.Tests.csproj \
+        -c Release --artifacts-path "$scratch/diagnostics" -p:HexalithWorksRegistryQualification=true
+    dotnet "$scratch/diagnostics/bin/Hexalith.Platform.Works.Tests/release/Hexalith.Platform.Works.Tests.dll" \
+        -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerTests \
+        -class Hexalith.Platform.Works.Tests.WorksRegistryActorHostTests \
+        -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerLiveTests \
+        -result-xml "$output/owner-diagnostic.xml"
+    test -s "$WORKS_REGISTRY_DIAGNOSTIC_PATH"
+    test -s "$WORKS_REGISTRY_HOST_REPORT"
+    python3 -B - "$output/owner-diagnostic.xml" <<'PYTHON'
+import os
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+sys.path.insert(0, "eng")
+from works_registry_evidence import load_report, verify_owner_diagnostics
+verify_owner_diagnostics(load_report(Path(os.environ["WORKS_REGISTRY_HOST_REPORT"])),
+                         load_report(Path(os.environ["WORKS_REGISTRY_DIAGNOSTIC_PATH"])),
+                         os.environ["HEXALITH_WORKS_REGISTRY_RUN_ID"], os.environ["WORKS_REGISTRY_PLATFORM_REVISION"],
+                         os.environ["WorksRegistryOwnerRevision"])
+tests = ET.parse(sys.argv[1]).findall(".//test")
+required = {
+    "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
+    "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
+    "ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
+    "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
+}
+if len(tests) != len(required) or {t.get("method") for t in tests if t.get("result") == "Pass"} != required:
+    raise SystemExit("Incomplete Works Registry owner diagnostics.")
+PYTHON
 fi

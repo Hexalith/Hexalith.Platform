@@ -2,6 +2,8 @@ namespace Hexalith.Platform.Works.Tests;
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 using Hexalith.EventStore.Contracts.Commands;
@@ -97,26 +99,31 @@ public sealed class WorksRegistryOwnerLiveTests
             JsonSerializer.SerializeToUtf8Bytes(new AdmitChild(requested.RequestId, requested.Request)));
         const string purpose = WorksTrustedEffectPolicy.RegistryAdmitPurpose;
         string original = fixture.SignRegistryDelegation(admit, source.MessageId, "works", purpose);
-        foreach (var attempt in new[]
+        Dictionary<string, int> refusals = [];
+        foreach (var (reason, attempt) in new Dictionary<string, TrustedEffectSubmission>
         {
-            Submit(1, other.AggregateId, nameof(AdmitChild), admit.CommandPayload),
-            admit with { CommandType = nameof(CreateWorkItem) },
-            admit with { Identity = admit.Identity with { TargetDomain = "work-tree" } },
-            admit with { Identity = admit.Identity with { Tenant = "tenant-other" } },
+            ["otherParent"] = Submit(1, other.AggregateId, nameof(AdmitChild), admit.CommandPayload),
+            ["command"] = admit with { CommandType = nameof(CreateWorkItem) },
+            ["domain"] = admit with { Identity = admit.Identity with { TargetDomain = "work-tree" } },
+            ["tenant"] = admit with { Identity = admit.Identity with { Tenant = "tenant-other" } },
+            ["occurrence"] = Submit(2, parent.AggregateId, nameof(AdmitChild), admit.CommandPayload),
         })
         {
             using var refused = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(
                 attempt, source.MessageId, "works", purpose, ct, original);
             ((int)refused.StatusCode).ShouldBeOneOf(401, 403);
+            refusals[reason] = (int)refused.StatusCode;
         }
         foreach ((string workload, string grant) in new[] { ("works-ha", purpose), ("works", "works.registry-reserve") })
         {
             using var refused = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(admit, source.MessageId, workload, grant, ct);
             ((int)refused.StatusCode).ShouldBeOneOf(401, 403);
+            refusals[workload == "works" ? "purpose" : "workload"] = (int)refused.StatusCode;
         }
 
         admissions.ShouldBe(0);
-        (await fixture.Actor(parent).GetCurrentSequenceAsync()).ShouldBe(4);
+        long parentBefore = await fixture.Actor(parent).GetCurrentSequenceAsync();
+        parentBefore.ShouldBe(4);
         (await fixture.Actor(other).GetCurrentSequenceAsync()).ShouldBe(4);
         using var admission = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(admit, source.MessageId, "works", purpose, ct, original);
         admission.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -134,11 +141,13 @@ public sealed class WorksRegistryOwnerLiveTests
         var create = Submit(authorization.SequenceNumber, child.AggregateId, nameof(CreateWorkItem), Bytes("CreateWorkItem", "WorkTreeGolden"));
         const string createPurpose = WorksTrustedEffectPolicy.RegistryChildCreatePurpose;
         string key = "effect_receipt_" + EffectIdentityCodec.ComputeEffectId(create.Identity);
+        Dictionary<int, int> adapterStatuses = [];
         foreach (int count in new[] { 0, 2 })
         {
             await fixture.RestartEventStoreAsync(count, ct);
             using var unavailable = await fixture.SubmitTrustedEffectViaWorksSidecarAsync(create, authorization.MessageId, "works", createPurpose, ct);
             unavailable.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            adapterStatuses[count] = (int)unavailable.StatusCode;
             (await fixture.ReadActorStateJsonAsync(child.ActorId, key)).ShouldBeNull();
             (await fixture.Actor(child).GetCurrentSequenceAsync()).ShouldBe(0);
             creations.ShouldBe(0);
@@ -189,9 +198,33 @@ public sealed class WorksRegistryOwnerLiveTests
         attached.EventTypeName.ShouldBe(nameof(EdgeAttached));
         await RequireDenied(Submit(attached.SequenceNumber, child.AggregateId, nameof(CreateWorkItem), create.CommandPayload),
             attached.MessageId);
-        (await Create()).ShouldBe(first with { Replayed = true });
-        (await fixture.ReadActorStateJsonAsync(child.ActorId, key)).ShouldBe(receipt);
-        (await fixture.Actor(child).GetCurrentSequenceAsync()).ShouldBe(1);
+        var replay = await Create();
+        replay.ShouldBe(first with { Replayed = true });
+        string repeated = (await fixture.ReadActorStateJsonAsync(child.ActorId, key)).ShouldNotBeNull();
+        repeated.ShouldBe(receipt);
+        long head = await fixture.Actor(child).GetCurrentSequenceAsync();
+        head.ShouldBe(1);
         creations.ShouldBe(1);
+        if (Environment.GetEnvironmentVariable("WORKS_REGISTRY_DIAGNOSTIC_PATH") is { } output)
+        {
+            static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+            var report = new
+            {
+                kind = "synthetic-owner-diagnostic", candidateAcceptance = false, registryDeploymentQualified = false,
+                runId = Environment.GetEnvironmentVariable("HEXALITH_WORKS_REGISTRY_RUN_ID"),
+                platformRevision = Environment.GetEnvironmentVariable("WORKS_REGISTRY_PLATFORM_REVISION"),
+                worksRevision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision"),
+                tenant, source = source.EventTypeName, sourceSequence = source.SequenceNumber,
+                parent = parent.AggregateId, parentBefore, parentAfter = admitted.SequenceNumber,
+                admission = admitted.EventTypeName, admissions, refusals,
+                otherParentHead = await fixture.Actor(other).GetCurrentSequenceAsync(),
+                adapterStatuses, unreadableStatus = (int)unreadable.StatusCode,
+                child = child.AggregateId, authorizationSequence = authorization.SequenceNumber,
+                created = created.EventTypeName, childHead = created.SequenceNumber, creations,
+                attached = attached.EventTypeName, replayHead = head, replayed = replay.Replayed,
+                effectId = first.EffectId, receiptSha256 = Hash(receipt), replayedReceiptSha256 = Hash(repeated),
+            };
+            await File.WriteAllBytesAsync(output, JsonSerializer.SerializeToUtf8Bytes(report), ct);
+        }
     }
 }

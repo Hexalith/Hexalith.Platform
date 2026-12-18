@@ -660,7 +660,7 @@ def _write_isolated_nuget_config(path: Path, official: bool, development_feed: P
 
 def pinned_sources(root, eventstore_version, eventstore_commit):
     sources = {}
-    for owner in ("Builds", "EventStore", "Works"):
+    for owner in ("Builds", "EventStore", "Works", "CiCd"):
         relative = "references/Hexalith." + owner
         path = root / relative
         pin = subprocess.check_output(["git", "rev-parse", "HEAD:" + relative], cwd=root, text=True).strip()
@@ -676,15 +676,40 @@ def pinned_sources(root, eventstore_version, eventstore_commit):
     return sources
 
 
+def works_delivery(root: Path, owner: Path, cicd: Path, sources: dict[str, str]) -> dict:
+    """Compare Git objects from the selected Works delivery, independently of its local CLI."""
+    def read(repo, revision, path):
+        return subprocess.check_output(["git", "show", revision + ":" + path], cwd=repo)
+
+    expected = evidence.load_report(root / "eng/builds-tuple.json")["releaseTag"]
+    rendered = read(cicd, sources["CiCd"], "rendered/Hexalith.Works/.github/hexalith-ci.json")
+    delivered = read(owner, sources["Works"], ".github/hexalith-ci.json")
+    tag = read(cicd, sources["CiCd"], "builds-version").decode().strip()
+    links = {name: subprocess.check_output(
+        ["git", "rev-parse", sources["Works"] + ":references/Hexalith." + name], cwd=owner, text=True
+    ).strip() for name in ("Builds", "EventStore")}
+    gaps = []
+    if delivered != rendered:
+        gaps.append("Works CI configuration differs from CiCd rendering")
+    if tag != expected or evidence.parse_report(rendered).get("buildsTag") != expected:
+        gaps.append("CiCd builds-version and rendered Works configuration must select " + expected)
+    for name, revision in links.items():
+        if revision != sources[name]:
+            gaps.append("Works " + name + " gitlink differs from Platform")
+    return {"buildsTag": tag, "expectedBuildsTag": expected, "worksGitlinks": links,
+            "renderedSha256": hashlib.sha256(rendered).hexdigest(),
+            "deliveredSha256": hashlib.sha256(delivered).hexdigest(), "gaps": gaps}
+
+
 def verify_package_bodies(root, cache, packages, output):
     lock = evidence.load_report(root / "eng/owner-packages.lock.json")
     locked = {item["id"]: item for item in lock["packages"]}
     for item in packages:
         name, version = item["id"], item["version"]
         package = cache / name.lower() / version / f"{name.lower()}.{version}.nupkg"
-        if name in locked:
-            actual = base64.b64encode(hashlib.sha512(package.read_bytes()).digest()).decode()
-            evidence.exact(locked[name], version=version, contentHash=actual)
+        evidence.require(name in locked, "locked package " + name)
+        actual = base64.b64encode(hashlib.sha512(package.read_bytes()).digest()).decode()
+        evidence.exact(locked[name], version=version, contentHash=actual)
         with zipfile.ZipFile(package) as archive:
             members = [entry for entry in archive.namelist() if entry.startswith("lib/") and entry.endswith("/" + name + ".dll")]
             dll = output / (name + ".dll")
@@ -703,6 +728,7 @@ def run_qualification(
     development_feed: Path | None = None,
     environ: dict[str, str] | None = None,
     fetch=None,
+    scope: str = "deployment",
 ) -> dict[str, object]:
     root = Path(root).resolve()
     artifacts_path = Path(artifacts_path).resolve()
@@ -711,6 +737,8 @@ def run_qualification(
     artifacts_path.mkdir(parents=True, exist_ok=True)
 
     official = development_feed is None
+    if scope not in ("deployment", "transport"):
+        raise ValueError("Invalid Registry scope.")
     validate_commit_sha(eventstore_commit)
     if official:
         parse_stable_version(eventstore_version)
@@ -731,7 +759,7 @@ def run_qualification(
     ledger: dict[str, object] = {
         "officialRelease": official,
         "qualificationStatus": "running",
-        "scope": "GH88 transport fixture only",
+        "scope": scope if official else "transport",
         "candidateAcceptance": False,
         "registryDeploymentQualified": False,
         "runId": secrets.token_hex(24),
@@ -763,7 +791,8 @@ def run_qualification(
         if official:
             ledger["sources"] = pinned_sources(root, eventstore_version, eventstore_commit)
             owner = root / "references/Hexalith.Works"
-            ledger["missingOwnerCapabilities"] = evidence.owner_gaps(owner)
+            ledger["worksDelivery"] = works_delivery(root, owner, root / "references/Hexalith.CiCd", ledger["sources"])
+            ledger["missingOwnerCapabilities"] = evidence.owner_gaps(owner) + ledger["worksDelivery"]["gaps"]
             save_ledger()
         tooling_artifacts = artifacts_path / "builds-tooling"
         tooling_cmd = [sys.executable, "-B", "eng/prepare_builds_artifacts.py", "--output", str(tooling_artifacts)]
@@ -881,22 +910,38 @@ def run_qualification(
             "registryStreamEvidence": str(stream_evidence_path),
             "registryStreamEvidenceSha256": sha256_file(stream_evidence_path),
         }
-        if official and not ledger["missingOwnerCapabilities"]:
-            _run_checked(["bash", "eng/check-works-registry-owner.sh", str(owner), str(artifacts_path / "owner-sdk")],
-                         root, pinned_env, logs_dir / "owner-sdk.log", commands_ledger=ledger["commands"], timeout=1200)
+        if official:
+            ledger["fixtureStatus"] = "passed"
+            save_ledger()
+        if official and scope == "deployment" and not ledger["worksDelivery"]["gaps"]:
+            diagnostics = ["bash", "eng/check-works-registry-owner.sh", str(owner), str(artifacts_path / "owner-sdk")]
+            missing = ledger["missingOwnerCapabilities"]
+            if "live Registry intents" in missing and not {"AdmitChild", "RegistryChildCreationEvidenceAdapter"}.intersection(missing):
+                diagnostics.append("--live-diagnostic")
+            _run_checked(diagnostics, root, run_env, logs_dir / "owner-sdk.log",
+                         commands_ledger=ledger["commands"], timeout=1200)
             sdk_receipt = evidence.load_report(artifacts_path / "owner-sdk/artifact-identity.json")
             evidence.exact(sdk_receipt, platformRevision=platform_commit, buildsRevision=ledger["sources"]["Builds"],
                            archiveSha256=receipt["archiveSha256"])
             ledger["artifacts"]["sdkPreparationSha256"] = sha256_file(artifacts_path / "owner-sdk/preparation.xml")
+            if "--live-diagnostic" in diagnostics:
+                directory = artifacts_path / "owner-sdk"
+                evidence.verify_owner_diagnostics(evidence.load_report(directory / "actor-startup.json"),
+                                                  evidence.load_report(directory / "owner-diagnostic.json"),
+                                                  ledger["runId"], platform_commit, ledger["sources"]["Works"])
+                for file in ("actor-startup.json", "owner-diagnostic.json", "owner-diagnostic.xml"):
+                    ledger["artifacts"][file] = sha256_file(directory / file)
+            require_clean_official_platform_checkout(root, platform_commit)
+            evidence.require(pinned_sources(root, eventstore_version, eventstore_commit) == ledger["sources"], "SDK source closure")
         ledger["qualificationStatus"] = "development-feed-non-qualifying"
         if official:
-            ledger["fixtureStatus"] = "passed"
             ledger["qualificationStatus"] = "deployment-unqualified"
             missing = ledger["missingOwnerCapabilities"]
             ledger["blocker"] = "DependencyNotAvailable: " + (
                 "Works " + ", ".join(missing) if missing else "joint Works admission and Platform actor-host A1–C3 evidence"
             )
-            print("::warning::" + ledger["blocker"] + ". The GH88 fixture grants no deployment credit.", file=sys.stderr)
+            level = "warning" if scope == "transport" else "error"
+            print(f"::{level}::" + ledger["blocker"] + ". The GH88 fixture grants no deployment credit.", file=sys.stderr)
         save_ledger()
         return ledger
     except BaseException as exc:
@@ -908,6 +953,7 @@ def run_qualification(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scope", choices=("deployment", "transport"), default="deployment")
     parser.add_argument("--eventstore-version", required=True)
     parser.add_argument("--eventstore-commit", required=True)
     parser.add_argument("--artifacts-path", type=Path, required=True)
@@ -923,13 +969,14 @@ def main(argv: list[str] | None = None) -> int:
         artifacts_path=args.artifacts_path,
         daprd_path=args.daprd,
         development_feed=args.development_feed,
+        scope=args.scope,
     )
     print(
         f"GH88 transport fixture completed: status={ledger['qualificationStatus']}, "
         f"officialRelease={ledger['officialRelease']}, "
         f"passed={ledger['testSummary']['passed']}/{ledger['testSummary']['total']}"
     )
-    return 0
+    return 1 if ledger["scope"] == "deployment" and not ledger["registryDeploymentQualified"] else 0
 
 
 if __name__ == "__main__":

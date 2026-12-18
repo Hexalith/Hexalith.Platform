@@ -22,9 +22,10 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' != ''">
     <PackageReference Include="Hexalith.EventStore.Server" Condition="'$(HexalithWorksRegistryQualification)' != 'true'" />
+    <PackageReference Include="Hexalith.EventStore.Gateway" Condition="'$(HexalithWorksRegistryQualification)' != 'true'" />
     <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(WorksRegistryOwnerRevision)" />
     <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryActorServices.cs" Link="WorksRegistryActorServices.cs" />
-    <ProjectReference Include="$(WorksRegistryOwnerRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
+    <ProjectReference Include="$(WorksRegistryOwnerRoot)/src/Hexalith.Works/Hexalith.Works.csproj" />
     <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/EventPersisterGolden/*.v1.json"
           Link="EventPersisterGolden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGolden/*.v1.json"

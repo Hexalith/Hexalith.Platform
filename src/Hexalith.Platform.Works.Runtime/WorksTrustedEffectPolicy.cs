@@ -83,6 +83,11 @@ public static class WorksTrustedEffectPolicy
         new(WorksWorkload, RegistryAdmitPurpose, WorkDomain, "AdmitChild"),
     ];
 
+    /// <summary>Required live owner intents for Registry admission through attachment.</summary>
+    public static IEnumerable<(string Domain, string Command)> RegistryIntents =>
+        Rules.Where(rule => rule.Purpose.StartsWith("works.registry-", StringComparison.Ordinal))
+            .Select(rule => (rule.TargetDomain, rule.CommandType)).Append((WorkTreeDomain, "RequestChild"));
+
     /// <summary>Evaluates whether the exact workload, purpose, target domain, and command type tuple is allowed.</summary>
     /// <param name="workload">The attested calling workload.</param>
     /// <param name="purpose">The delegated purpose.</param>

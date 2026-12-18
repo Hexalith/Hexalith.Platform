@@ -223,6 +223,10 @@ public static class WorksPreviewModel
         foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
             _ = eventStore.WithEnvironment(key, value);
 
+        // The Platform actor project has no launch profile. The SDK sidecar, command
+        // gateway and readiness probe all resolve this endpoint by name.
+        if (registry || identityEnabled)
+            eventStore.WithHttpEndpoint(name: "http");
         if (registry)
         {
             eventStore.WithEnvironment("Platform__Works__RegistryAdmission", "true")
@@ -481,9 +485,7 @@ public static class WorksPreviewModel
         CommandIntentDeclaration[] commands = [.. owner.GetCustomAttributes<RouteCatalogDeclarationSourceAttribute>()
             .SelectMany(source => source.SourceType.GetProperty("Commands", BindingFlags.Public | BindingFlags.Static)
                 ?.GetValue(null) as IEnumerable<CommandIntentDeclaration> ?? [])];
-        foreach ((string domain, string command) in WorksTrustedEffectPolicy.Rules
-            .Where(rule => rule.Purpose.StartsWith("works.registry-", StringComparison.Ordinal))
-            .Select(rule => (rule.TargetDomain, rule.CommandType)).Append(("work-tree", "RequestChild")))
+        foreach ((string domain, string command) in WorksTrustedEffectPolicy.RegistryIntents)
         {
             if (commands.Count(entry => entry.Route.Kind == "command" && entry.Route.ContractVersion == "v1"
                 && entry.Route.Domain == domain && entry.Route.MessageType == command) != 1)

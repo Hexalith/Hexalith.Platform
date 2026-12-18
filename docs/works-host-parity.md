@@ -577,38 +577,50 @@ the exact authorization and current Creating state. EventStore compares tenant,
 parent, child, reservation ID, fence and reserved payload digest. Missing,
 duplicate or unreadable evidence must leave no terminal receipt or child append.
 
-The pinned Works source lacks the command and adapter. The pending Works
-implementation exposes offline Registry intents and refuses Registry delegation.
-A jointly confirmed owner release with live intents and exact delegation is
-required before a clean candidate can exercise this path.
+### Joint owner handoff
+
+The direct Works revision `4b6fd48e5a1b866329f4afc7e584fa9e0a0bcd94` contains
+the command and evidence adapter. Its delivered CI configuration matches the
+rendered Works configuration from CiCd `8bfe7833fc32108c68dc4441bc362bda9b6949d9`.
+CiCd's `builds-version`, the rendered `buildsTag` and Platform agree on v6.22.0.
+Works and Platform select the same Builds and EventStore gitlinks. The separate
+Works module CLI and its release evidence remain at 6.17.6. Platform authenticates
+its own 6.22.0 publication and compares the tooling bytes from Works' preparation.
+
+Registry enrollment stays closed. Works must expose the Registry command intents
+through its live declarations and adapter factory. Its current `RegistryIntents()`
+is offline, `WorksEffectPurposes.ForCommand` omits admission, and
+`WorksProcessDelegationProvider` refuses the Registry family. Works must bind
+the same committed request, occurrence, tenant and target when issuing delegation.
+EventStore owns the receipt-first execution and creation fence. Platform must
+recheck the joint owner revision and run its actual actor host and Works producer
+together before accepting deployment evidence.
 
 ### Repeating the supporting checks
 
-From a clean Platform snapshot with the direct references initialized, use a
-fresh evidence directory outside the checkout. The optional third argument
-requires Docker and the qualified local Dapr runtime.
+Use a clean Platform snapshot with direct references and a fresh evidence
+directory. Docker and the qualified local Dapr runtime are needed for the
+optional `--live-diagnostic` phase.
 
 ```bash
 run-with-temp bash eng/check-works-registry-owner.sh \
-  ../works ../platform-works-admission-evidence/owner-check --live-diagnostic
+  references/Hexalith.Works ../platform-works-61-evidence/owner-check --live-diagnostic
 ```
 
-The script audits the current tuple, compares the published Builds tool bytes
-with those obtained through Works' own preparation script, and runs the Release
-SDK preparation test. It clones the selected Works HEAD in temporary storage.
-An alternate Works checkout is suitable only for local diagnostics. The optional
-owner tests exercise Works' serialized examples, the actor registration, and
-Dapr and Redis persistence through attachment and restart. They use synthetic
-delegation, seeded history and a fixture transport. They also build the actor host
-from the generated bindings. These checks grant no deployment credit.
+The check clones the committed owner into temporary storage and retains the
+tuple audit, publication identity, SDK preparation and owner diagnostic xUnit
+results. `actor-startup.json` identifies the actual Platform actor binary,
+compiled Works owner and SDK-generated catalog. The actor resolves its service
+graph, then refuses the missing live intent. Changing the grant or catalog
+receipt triggers separate refusals. `owner-diagnostic.json` records synthetic
+admission, refusals, evidence availability, persisted stream heads, dispatch
+counts and receipt hashes after attachment and restart. This separate Dapr and
+Redis exercise uses owner bytes, seeded history and synthetic delegation.
 
-A green hosted job means only that the five GH88 transport tests passed.
-A warning and the job summary report the deployment blocker. The ledger
-binds the Platform commit, direct references, workflow job, run and attempt,
-published tooling, package and fixture bytes, and observed fixture rules.
-The verifier checks individual methods and persisted outcomes, including the
-replayed receipt digest and dispatch count. It reports absent owner capabilities
-and refuses deployment qualification even when all fixture tests pass.
-Hosted credit remains pending a fresh same-source run of the composed actor host
-and live Works producer, including a different valid parent as a negative control,
-under the [candidate evidence policy](contracts/candidate-and-attachment-policy-v1.md).
+The hosted workflow's `transport` scope runs just the five GH88 diagnostics.
+The default `deployment` scope additionally checks the published SDK and the
+owner handoff, records missing dependencies and exits unsuccessfully while the
+joint proof is unavailable. Neither a green transport job nor these local
+diagnostics supply [candidate evidence](contracts/candidate-and-attachment-policy-v1.md).
+A new same-source hosted run must demonstrate A1–C3 with the live producer,
+including a different valid parent as a negative control.

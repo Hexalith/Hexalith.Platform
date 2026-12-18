@@ -6,15 +6,19 @@ import re
 
 
 def load_report(path: Path) -> dict:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"Missing regular Registry evidence file {path.name}.")
+    return parse_report(path.read_bytes())
+
+
+def parse_report(content: bytes) -> dict:
     def unique(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
             raise ValueError("Duplicate Registry evidence key.")
         return result
 
-    if path.is_symlink() or not path.is_file():
-        raise ValueError(f"Missing regular Registry evidence file {path.name}.")
-    data = json.loads(path.read_bytes(), object_pairs_hook=unique)
+    data = json.loads(content, object_pairs_hook=unique)
     if type(data) is not dict:
         raise ValueError("Invalid Registry evidence envelope.")
     return data
@@ -92,3 +96,26 @@ def owner_gaps(owner: Path):
     if not provider.is_file() or "Registry delegation is unavailable" in provider.read_text():
         missing.append("occurrence-bound Registry producer")
     return missing
+
+
+def verify_owner_diagnostics(actor, owner, run_id, platform_revision, works_revision):
+    """These checks establish only owner conformance and an actual startup refusal."""
+    bindings = dict(candidateAcceptance=False, registryDeploymentQualified=False, runId=run_id,
+                    platformRevision=platform_revision, worksRevision=works_revision)
+    exact(actor, kind="actor-startup-diagnostic", **bindings)
+    for field in ("actorSha256", "worksSha256", "worksServerSha256", "catalogRoot"):
+        require(digest(actor.get(field)), field)
+    require(type(actor.get("intentCount")) is int and actor["intentCount"] > 0
+            and re.fullmatch(r"[a-f0-9]{32}", str(actor.get("instance")))
+            and str(actor.get("missing")).startswith("DependencyNotAvailable: Works live intent "), "actor startup")
+    exact(owner, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
+          sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
+          admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
+          child="child-001", authorizationSequence=3, created="WorkItemCreated", childHead=1, creations=1,
+          attached="EdgeAttached", replayHead=1, replayed=True, **bindings)
+    require(effect(owner.get("effectId")) and digest(owner.get("receiptSha256"))
+            and owner["receiptSha256"] == owner.get("replayedReceiptSha256"), "owner receipt")
+    refused = owner.get("refusals")
+    require(type(refused) is dict and set(refused) == {
+        "otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"
+    } and all(type(value) is int and value in (401, 403) for value in refused.values()), "admission refusals")
