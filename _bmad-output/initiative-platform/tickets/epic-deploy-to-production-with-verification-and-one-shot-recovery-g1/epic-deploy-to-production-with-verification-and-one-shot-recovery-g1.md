@@ -74,9 +74,16 @@ The G1 path demonstrates verification, approved modes and exactly one safe recov
 
 ### Next offline work
 
-**Story 6.2 remains open.** On 2026-12-18 Administrator approved the [monitor and admission-check bounds](../../architecture-platform-2026-09-27/decision-record-story-6-2-monitor-and-admission-check-bounds.md) in principle. From G1 the off-site monitor probes every five minutes with a 10-second timeout. Confirm the same failed check 60 seconds after recording the failure. Count genuine failures across lock transitions and keep [candidate verification](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#fr-7-verify-production-deployment-and-detect-failure) separate. Compare admission in both directions every five minutes and again before clearance or approval.
+- Decision: 2026-12-18. Keep Story 6.2 (monitor and admission-check bounds) open for independent offline work. Administrator approved [decisions A–C](../../architecture-platform-2026-09-27/decision-record-story-6-2-monitor-and-admission-check-bounds.md) in principle. Story 4.9 gates completion only. [G1 ordering](../../spec-platform/sequencing.md#other-ordering-rules)
 
-**Acceptance depends on Story 4.9’s ratified identity-event capture-lag bound.** Story 4.19 provides the [isolated export measurement](../../../specs/spec-identity-event-capture-lag-measurement/measurement-evidence.md) first. Story 4.9 records the finite maximum, measurement point, owner and revisit condition. Incorporate that policy into the decision record for Administrator’s final review against the [Story 6.2 ticket](tickets/tickets.toml). All [Story 4.14 restrictions](../epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#next-offline-action) remain in force. [G1 ordering](../../spec-platform/sequencing.md#other-ordering-rules)
+| Administrator review | Rule from G1 |
+| --- | --- |
+| Availability and counting under lock · Story 6.10 promotion stop | Probe every five minutes with a 10-second timeout. Start confirmation 60 seconds after recording the first failure. Two consecutive genuine failures of the same check stop promotion even across lock boundaries. Keep [candidate verification](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#fr-7-verify-production-deployment-and-detect-failure) separate. |
+| Admission · Story 6.12 drift detection | Compare live access and signed records in both directions every five minutes and again before clearance or approval. A confirmed mismatch stops promotion immediately. Inconclusive evidence blocks clearance and approval. |
+
+**Final Administrator decision pending.** The capture-lag maximum is unset. Story 4.19 supplies the [isolated export measurement](../../../specs/spec-identity-event-capture-lag-measurement/measurement-evidence.md#ratification-remains-a-separate-decision) before Platform and Administrator ratify the policy in Story 4.9. Once Platform incorporates that policy in the draft, Administrator can accept the complete record against the [Story 6.2 criteria](tickets/tickets.toml) or return it with the unresolved criteria.
+
+This decision covers monitoring policy only. [Story 4.14 staging foundation, Stage 1 and all deployment approvals remain on HOLD](../epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#next-offline-action).
 
 ### G1 sequencing
 
