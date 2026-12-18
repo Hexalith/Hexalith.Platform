@@ -52,7 +52,18 @@ if (!string.IsNullOrEmpty(builder.Configuration["EventStore:RouteCatalog:Develop
     throw new InvalidOperationException("Development catalog bootstrap requires the authoritative published owner SDK and adapters before package qualification.");
 #endif
 
+bool registryAdmission = builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission");
+#if HEXALITH_WORKS_REGISTRY
+WorksRegistryActorServices.Register(builder, registryAdmission);
+#else
+if (registryAdmission)
+    throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor host bindings.");
+#endif
+
 WebApplication app = builder.Build();
+#if HEXALITH_WORKS_REGISTRY
+WorksRegistryActorServices.Verify(app.Services);
+#endif
 
 // Middleware order per architecture: CorrelationIdMiddleware FIRST (before everything)
 app.UseMiddleware<CorrelationIdMiddleware>();

@@ -61,10 +61,13 @@ public static class WorksTrustedEffectPolicy
     /// <summary>The delegated purpose for AD-21 edge-attached-to-parent bookkeeping.</summary>
     public const string RegistryBookkeepingPurpose = "works.registry-bookkeeping";
 
+    /// <summary>The delegated purpose for admitting a committed child request at its parent.</summary>
+    public const string RegistryAdmitPurpose = "works.registry-admit";
+
     /// <summary>The EventStore environment variable prefix for trusted-effect authority rules.</summary>
     public const string EventStoreRulesEnvironmentPrefix = "EventStore__TrustedEffects__Authority__Rules__";
 
-    /// <summary>The ten closed Works and Work-Tree Registry trusted-effect rules.</summary>
+    /// <summary>The eleven closed Works and Work-Tree Registry trusted-effect rules.</summary>
     public static IReadOnlyList<WorksTrustedEffectRule> Rules { get; } =
     [
         new(WorksWorkload, DateResumePurpose, WorkDomain, "ResumeWorkItem"),
@@ -77,6 +80,7 @@ public static class WorksTrustedEffectPolicy
         new(WorksWorkload, RegistryAuthorizePurpose, WorkTreeDomain, "AuthorizeChildCreation"),
         new(WorksWorkload, RegistryAttachPurpose, WorkTreeDomain, "AttachWorkTreeEdge"),
         new(WorksWorkload, RegistryBookkeepingPurpose, WorkDomain, "SpawnChild"),
+        new(WorksWorkload, RegistryAdmitPurpose, WorkDomain, "AdmitChild"),
     ];
 
     /// <summary>Evaluates whether the exact workload, purpose, target domain, and command type tuple is allowed.</summary>

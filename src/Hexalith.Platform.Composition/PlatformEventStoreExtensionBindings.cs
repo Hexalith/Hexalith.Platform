@@ -173,6 +173,25 @@ internal static class PlatformEventStoreExtensionBindings
         return props;
     }
 
+    // This is a dependency of the Development actor host, not a catalog extension.
+    // The existing host import keeps it out of every other host and package closure.
+    internal static string WriteWorksRegistry(string directory, string platformRoot, string worksRoot, string revision)
+    {
+        string server = Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Hexalith.Works.Server.csproj");
+        string runtime = Path.Combine(platformRoot, "src", "Hexalith.Platform.Works.Runtime", "Hexalith.Platform.Works.Runtime.csproj");
+        if (!File.Exists(server) || !File.Exists(runtime))
+            throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
+        CompositionWorkspace.CreatePrivateDirectory(directory);
+        string props = Path.Combine(directory, "works-registry.props");
+        new XDocument(new XElement("Project",
+            new XElement("PropertyGroup", new XElement("DefineConstants", "$(DefineConstants);HEXALITH_WORKS_REGISTRY")),
+            new XElement("ItemGroup",
+                new XElement("AssemblyMetadata", new XAttribute("Include", "WorksRegistryOwnerRevision"), new XAttribute("Value", revision)),
+                new XElement("ProjectReference", new XAttribute("Include", Escape(server))),
+                new XElement("ProjectReference", new XAttribute("Include", Escape(runtime)))))).Save(props);
+        return props;
+    }
+
     private static (string Reference, string? Version) Reference(PlatformCompositionOptions options, PlatformModuleDeclaration module, string id, string package, string field)
     {
         if (options.Mapping.Mode == WorkspaceMode.Source)

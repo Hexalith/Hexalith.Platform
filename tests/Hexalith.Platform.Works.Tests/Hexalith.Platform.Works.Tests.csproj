@@ -10,6 +10,26 @@
   <ItemGroup><PackageReference Include="xunit.v3" /><PackageReference Include="xunit.runner.visualstudio" /><PackageReference Include="Microsoft.NET.Test.Sdk" /><PackageReference Include="Shouldly" /></ItemGroup>
   <ItemGroup><PackageReference Include="YamlDotNet" /></ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' == '' or '$(HexalithWorksRegistryQualification)' != 'true'">
+    <Compile Remove="WorksRegistryOwnerLiveTests.cs" />
+  </ItemGroup>
+  <!-- Development-only owner conformance against an isolated Works export. -->
+  <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' == ''">
+    <Compile Remove="WorksRegistryOwnerTests.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(WorksRegistryOwnerRoot)' != ''">
+    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' != ''">
+    <PackageReference Include="Hexalith.EventStore.Server" Condition="'$(HexalithWorksRegistryQualification)' != 'true'" />
+    <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(WorksRegistryOwnerRevision)" />
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryActorServices.cs" Link="WorksRegistryActorServices.cs" />
+    <ProjectReference Include="$(WorksRegistryOwnerRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
+    <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/EventPersisterGolden/*.v1.json"
+          Link="EventPersisterGolden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGolden/*.v1.json"
+          Link="WorkTreeGolden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup Condition="'$(HexalithWorksRegistryQualification)' != 'true'">
     <Compile Remove="WorksRegistryLiveQualificationTests.cs" />
   </ItemGroup>

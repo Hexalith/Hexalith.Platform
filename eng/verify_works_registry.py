@@ -12,6 +12,8 @@ those runs are always marked ``officialRelease: false`` and ``development-feed-n
 from __future__ import annotations
 
 import argparse
+import base64
+import secrets
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -27,6 +29,7 @@ ENG_DIR = Path(__file__).resolve().parent
 if str(ENG_DIR) not in sys.path:
     sys.path.insert(0, str(ENG_DIR))
 
+import works_registry_evidence as evidence
 import verify_works_producer
 import works_toolchain
 
@@ -37,7 +40,14 @@ MIN_OFFICIAL_EVENTSTORE_VERSION = (7, 2, 0)
 STABLE_SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REQUIRED_LIVE_TEST_COUNT = 5
-REQUIRED_SCENARIOS = ("GH88-01", "GH88-02", "GH88-03", "GH88-04", "GH88-05")
+FIXTURE_CLASS = "Hexalith.Platform.Works.Tests.WorksRegistryLiveQualificationTests"
+FIXTURE_METHODS = {
+    "GH88_01_RegistryCommandPersistsPublishesAndDeliversToDeclarativeWorkTreeSubscriberAsync",
+    "GH88_02_AuthorizedChildCreateCommitsOnceReplaysAfterAttachAndEnforcesGuardsAsync",
+    "GH88_03_WrongWorkloadPurposeOrTenantIsDeniedWithZeroMutationAsync",
+    "GH88_04_EqualChildIdsAcrossTenantsStayIsolatedAsync",
+    "GH88_05_DepthAndQuotaGuardsRefuseBeforeEdgeReservedAsync",
+}
 CORE_EVENTSTORE_PACKAGES = frozenset(
     {
         "Hexalith.EventStore.Contracts",
@@ -106,6 +116,7 @@ def require_github_hosted_ci(environ: dict[str, str] | None = None) -> dict[str,
         "GITHUB_RUN_ATTEMPT",
         "GITHUB_SHA",
         "GITHUB_WORKFLOW",
+        "GITHUB_JOB",
         "GITHUB_REF",
     )
     missing_fields = [key for key in non_empty_keys if not (env.get(key) or "").strip()]
@@ -125,6 +136,10 @@ def require_github_hosted_ci(environ: dict[str, str] | None = None) -> dict[str,
     run_id = env["GITHUB_RUN_ID"].strip()
     run_attempt = env["GITHUB_RUN_ATTEMPT"].strip()
     server_url = env.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    if (repository != "Hexalith/Hexalith.Platform" or server_url != "https://github.com"
+            or env["GITHUB_JOB"] != "works-registry-qualification"
+            or not all(re.fullmatch(r"[1-9][0-9]*", item) for item in (run_id, run_attempt))):
+        raise ValueError("Unexpected Registry repository, job, run or attempt.")
     run_url = f"{server_url}/{repository}/actions/runs/{run_id}"
 
     return {
@@ -138,6 +153,7 @@ def require_github_hosted_ci(environ: dict[str, str] | None = None) -> dict[str,
         "githubSha": github_sha,
         "githubRef": env["GITHUB_REF"].strip(),
         "githubWorkflow": env["GITHUB_WORKFLOW"].strip(),
+        "githubJob": env["GITHUB_JOB"],
         "githubRunId": run_id,
         "githubRunAttempt": run_attempt,
         "runUrl": run_url,
@@ -468,8 +484,10 @@ def _parse_trusted_effect_rules(root: Path) -> list[dict[str, str]]:
                 "commandType": resolve(match.group(4)),
             }
         )
-    if not rules:
-        raise ValueError("No trusted-effect rules parsed from WorksTrustedEffectPolicy.cs.")
+    if len(rules) != 11 or len({rule["purpose"] for rule in rules}) != 11 or rules[-1] != {
+        "workload": "works", "purpose": "works.registry-admit", "targetDomain": "work", "commandType": "AdmitChild",
+    }:
+        raise ValueError("The exact Registry parent admission grant is missing or duplicated.")
     return rules
 
 
@@ -555,8 +573,13 @@ def verify_gate_xml(xml_path: Path, expected_total: int = REQUIRED_LIVE_TEST_COU
     tree = ET.parse(xml_path)
     root = tree.getroot()
     assemblies = root.findall(".//assembly")
-    if not assemblies:
-        raise ValueError(f"Gate XML contains no <assembly> entries: {xml_path}")
+    tests = root.findall(".//test")
+    if (len(assemblies) != 1 or len(tests) != expected_total
+            or {test.get("method") for test in tests} != FIXTURE_METHODS
+            or any(t.get("type") != FIXTURE_CLASS or t.get("result") != "Pass" for t in tests)
+            or any(key not in assemblies[0].attrib for key in ("total", "passed", "failed", "skipped", "errors"))
+            or assemblies[0].get("not-run", "0") != "0"):
+        raise ValueError("Missing or substituted GH88 fixture methods.")
 
     total = sum(int(item.attrib.get("total", "0")) for item in assemblies)
     passed = sum(int(item.attrib.get("passed", "0")) for item in assemblies)
@@ -635,6 +658,42 @@ def _write_isolated_nuget_config(path: Path, official: bool, development_feed: P
     path.write_text(content, encoding="utf-8")
 
 
+def pinned_sources(root, eventstore_version, eventstore_commit):
+    sources = {}
+    for owner in ("Builds", "EventStore", "Works"):
+        relative = "references/Hexalith." + owner
+        path = root / relative
+        pin = subprocess.check_output(["git", "rev-parse", "HEAD:" + relative], cwd=root, text=True).strip()
+        if path.is_symlink() or not (path / ".git").exists():
+            raise ValueError("DependencyNotAvailable: pinned " + owner + " checkout.")
+        sources[owner] = require_clean_official_platform_checkout(path, pin)
+    if sources["EventStore"] != eventstore_commit:
+        raise ValueError("The requested EventStore revision differs from the Platform gitlink.")
+    lock = evidence.load_report(root / "eng/owner-packages.lock.json")
+    versions = {p["version"] for p in lock["packages"] if p["id"].startswith("Hexalith.EventStore.")}
+    if versions != {eventstore_version}:
+        raise ValueError("The requested EventStore version differs from the Platform lock.")
+    return sources
+
+
+def verify_package_bodies(root, cache, packages, output):
+    lock = evidence.load_report(root / "eng/owner-packages.lock.json")
+    locked = {item["id"]: item for item in lock["packages"]}
+    for item in packages:
+        name, version = item["id"], item["version"]
+        package = cache / name.lower() / version / f"{name.lower()}.{version}.nupkg"
+        if name in locked:
+            actual = base64.b64encode(hashlib.sha512(package.read_bytes()).digest()).decode()
+            evidence.exact(locked[name], version=version, contentHash=actual)
+        with zipfile.ZipFile(package) as archive:
+            members = [entry for entry in archive.namelist() if entry.startswith("lib/") and entry.endswith("/" + name + ".dll")]
+            dll = output / (name + ".dll")
+            if name in CORE_EVENTSTORE_PACKAGES or dll.exists():
+                if len(members) != 1 or archive.read(members[0]) != dll.read_bytes():
+                    raise ValueError("Substituted EventStore assembly: " + name)
+                item["outputSha256"] = sha256_file(dll)
+
+
 def run_qualification(
     root: Path,
     eventstore_version: str,
@@ -672,6 +731,10 @@ def run_qualification(
     ledger: dict[str, object] = {
         "officialRelease": official,
         "qualificationStatus": "running",
+        "scope": "GH88 transport fixture only",
+        "candidateAcceptance": False,
+        "registryDeploymentQualified": False,
+        "runId": secrets.token_hex(24),
         "platformRoot": str(root),
         "platformCommit": platform_commit,
         "eventStoreVersion": eventstore_version,
@@ -696,25 +759,23 @@ def run_qualification(
         packages_cache = artifacts_path / "packages_cache"
         packages_cache.mkdir(parents=True, exist_ok=True)
 
-        # 1. Prebuild Hexalith.Builds.Tooling cleanly on the pinned Builds catalog (no EventStore version override).
+        # Both modes consume the published tool. A source build cannot authenticate the release.
+        if official:
+            ledger["sources"] = pinned_sources(root, eventstore_version, eventstore_commit)
+            owner = root / "references/Hexalith.Works"
+            ledger["missingOwnerCapabilities"] = evidence.owner_gaps(owner)
+            save_ledger()
         tooling_artifacts = artifacts_path / "builds-tooling"
-        tooling_project = root / "references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj"
-        tooling_cmd = [
-            "dotnet",
-            "build",
-            str(tooling_project),
-            "--configuration",
-            "Release",
-            f"-p:ArtifactsPath={tooling_artifacts}",
-            "-p:UseArtifactsOutput=true",
-            "-p:UseHexalithProjectReferences=false",
-            f"-p:HexalithBuildsRoot={pinned_env['HexalithBuildsRoot']}",
-        ]
+        tooling_cmd = [sys.executable, "-B", "eng/prepare_builds_artifacts.py", "--output", str(tooling_artifacts)]
+        if official:
+            tooling_cmd.append("--require-recorded")
         _run_checked(tooling_cmd, root, pinned_env, logs_dir / "builds-tooling.log", commands_ledger=ledger["commands"])
-        tooling_dlls = sorted(tooling_artifacts.rglob("Hexalith.Builds.Tooling.dll"))
-        if not tooling_dlls:
-            raise FileNotFoundError(f"Prebuilt Hexalith.Builds.Tooling.dll not found under {tooling_artifacts}")
-        tooling_dll = next((p for p in tooling_dlls if "/bin/" in p.as_posix()), tooling_dlls[0])
+        receipt = evidence.load_report(tooling_artifacts / "artifact-identity.json")
+        if official:
+            evidence.exact(receipt, platformRevision=platform_commit, buildsRevision=ledger["sources"]["Builds"])
+        tooling_dll = Path(receipt["toolingAssembly"])
+        pinned_env["HexalithBuildsPublishedToolRoot"] = str(tooling_dll.parent)
+        ledger["publishedToolingSha256"] = sha256_file(tooling_dll)
 
         # 2. Restore Hexalith.Platform.Works.Tests with isolated NuGet config + isolated package cache.
         nuget_config = artifacts_path / "NuGet.qualification.config"
@@ -770,10 +831,15 @@ def run_qualification(
         ]
         _run_checked(build_cmd, root, pinned_env, logs_dir / "build.log", commands_ledger=ledger["commands"])
 
-        test_dlls = sorted(tests_artifacts.rglob("Hexalith.Platform.Works.Tests.dll"))
-        test_dll = next((p for p in test_dlls if "/bin/" in p.as_posix()), None)
-        if test_dll is None:
+        test_dll = tests_artifacts / "bin/Hexalith.Platform.Works.Tests/release/Hexalith.Platform.Works.Tests.dll"
+        if not test_dll.is_file():
             raise FileNotFoundError(f"Built Hexalith.Platform.Works.Tests.dll not found under {tests_artifacts}")
+
+        if official:
+            verify_package_bodies(root, packages_cache, restored_packages, test_dll.parent)
+        evidence.require(sha256_file(test_dll.parent / "Hexalith.Builds.Tooling.dll") == ledger["publishedToolingSha256"],
+                         "published Builds tooling")
+        ledger["fixtureAssemblySha256"] = sha256_file(test_dll)
 
         # 4. Execute live Dapr 1.19.3 + Redis Registry qualification suite.
         gate_xml = artifacts_path / "gate/platform-recovery.xml"
@@ -781,6 +847,7 @@ def run_qualification(
         stream_evidence_path = artifacts_path / "registry-stream-evidence.json"
 
         run_env = dict(pinned_env)
+        run_env["HEXALITH_WORKS_REGISTRY_RUN_ID"] = ledger["runId"]
         run_env["HEXALITH_PLATFORM_ROOT"] = str(root)
         run_env["HEXALITH_WORKS_REGISTRY_EVIDENCE_PATH"] = str(stream_evidence_path)
         run_cmd = [
@@ -788,7 +855,7 @@ def run_qualification(
             str(test_dll),
             "-noLogo",
             "-class",
-            "Hexalith.Platform.Works.Tests.WorksRegistryLiveQualificationTests",
+            FIXTURE_CLASS,
             "-result-xml",
             str(gate_xml),
         ]
@@ -797,11 +864,13 @@ def run_qualification(
         test_summary = verify_gate_xml(gate_xml, expected_total=REQUIRED_LIVE_TEST_COUNT)
         if not stream_evidence_path.is_file():
             raise FileNotFoundError(f"Live Registry stream evidence was not emitted: {stream_evidence_path}")
-        stream_evidence = json.loads(stream_evidence_path.read_text(encoding="utf-8"))
-        scenarios = stream_evidence.get("scenarios", {})
-        missing_scenarios = [s for s in REQUIRED_SCENARIOS if s not in scenarios]
-        if missing_scenarios:
-            raise ValueError(f"Live Registry stream evidence is missing scenarios: {', '.join(missing_scenarios)}")
+        stream_evidence = evidence.load_report(stream_evidence_path)
+        evidence.verify_fixture(stream_evidence, ledger["runId"], effective_policy["trustedEffectRules"], dapr_toolchain["runtime"])
+        if official:
+            require_clean_official_platform_checkout(root, platform_commit)
+            evidence.require(pinned_sources(root, eventstore_version, eventstore_commit) == ledger["sources"], "owner source closure")
+            evidence.require(sha256_file(test_dll) == ledger["fixtureAssemblySha256"], "fixture output closure")
+            verify_package_bodies(root, packages_cache, restored_packages, test_dll.parent)
 
         ledger["testSummary"] = test_summary
         ledger["artifacts"] = {
@@ -812,9 +881,22 @@ def run_qualification(
             "registryStreamEvidence": str(stream_evidence_path),
             "registryStreamEvidenceSha256": sha256_file(stream_evidence_path),
         }
-        ledger["qualificationStatus"] = (
-            "official-hosted-qualified" if official else "development-feed-non-qualifying"
-        )
+        if official and not ledger["missingOwnerCapabilities"]:
+            _run_checked(["bash", "eng/check-works-registry-owner.sh", str(owner), str(artifacts_path / "owner-sdk")],
+                         root, pinned_env, logs_dir / "owner-sdk.log", commands_ledger=ledger["commands"], timeout=1200)
+            sdk_receipt = evidence.load_report(artifacts_path / "owner-sdk/artifact-identity.json")
+            evidence.exact(sdk_receipt, platformRevision=platform_commit, buildsRevision=ledger["sources"]["Builds"],
+                           archiveSha256=receipt["archiveSha256"])
+            ledger["artifacts"]["sdkPreparationSha256"] = sha256_file(artifacts_path / "owner-sdk/preparation.xml")
+        ledger["qualificationStatus"] = "development-feed-non-qualifying"
+        if official:
+            ledger["fixtureStatus"] = "passed"
+            ledger["qualificationStatus"] = "deployment-unqualified"
+            missing = ledger["missingOwnerCapabilities"]
+            ledger["blocker"] = "DependencyNotAvailable: " + (
+                "Works " + ", ".join(missing) if missing else "joint Works admission and Platform actor-host A1–C3 evidence"
+            )
+            print("::warning::" + ledger["blocker"] + ". The GH88 fixture grants no deployment credit.", file=sys.stderr)
         save_ledger()
         return ledger
     except BaseException as exc:
@@ -843,7 +925,7 @@ def main(argv: list[str] | None = None) -> int:
         development_feed=args.development_feed,
     )
     print(
-        f"Works Registry qualification completed: status={ledger['qualificationStatus']}, "
+        f"GH88 transport fixture completed: status={ledger['qualificationStatus']}, "
         f"officialRelease={ledger['officialRelease']}, "
         f"passed={ledger['testSummary']['passed']}/{ledger['testSummary']['total']}"
     )
