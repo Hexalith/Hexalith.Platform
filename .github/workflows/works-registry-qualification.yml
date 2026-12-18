@@ -48,9 +48,28 @@ jobs:
             references/Hexalith.Commons references/Hexalith.McpCli references/Hexalith.Parties \
             references/Hexalith.PolymorphicSerializations references/Hexalith.Tenants
 
+      # The Works proof builds additional projects outside the checkout. Give
+      # those builds the same SDK and apphost pack as the Platform tests.
+      - name: Read the exact qualification SDK
+        id: sdk
+        shell: bash
+        run: echo "version=$(jq -er '.sdk.version' global.json)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/registry-dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+
+      - name: Verify the SDK in the checkout and in scratch space
+        shell: bash
+        env:
+          EXPECTED_SDK: ${{ steps.sdk.outputs.version }}
+        run: |
+          set -euo pipefail
+          dotnet --info
+          test "$(dotnet --version)" = "$EXPECTED_SDK"
+          test "$(cd "$RUNNER_TEMP" && dotnet --version)" = "$EXPECTED_SDK"
 
       - name: Read qualified Dapr toolchain pins from pinned Builds catalog
         id: dapr-pins

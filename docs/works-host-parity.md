@@ -609,7 +609,11 @@ run-with-temp bash eng/check-works-registry-owner.sh \
 
 The check clones the committed owner into temporary storage and retains the
 tuple audit, publication identity, SDK preparation and owner diagnostic xUnit
-results. `actor-startup.json` identifies the actual Platform actor binary,
+results. Hosted builds isolate the SDK pinned by `global.json` for both the
+checkout and temporary builds. The diagnostics consume the Release assemblies
+from SDK preparation and compare the loaded Works and actor-side Works.Server
+hashes with that output. Platform's CI reference checks apply to both builds.
+`actor-startup.json` identifies the actual Platform actor binary,
 compiled Works owner and SDK-generated catalog. The actor resolves its service
 graph, then refuses the missing live intent. Changing the grant or catalog
 receipt triggers separate refusals. `owner-diagnostic.json` records synthetic

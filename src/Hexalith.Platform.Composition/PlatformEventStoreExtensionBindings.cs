@@ -175,9 +175,12 @@ internal static class PlatformEventStoreExtensionBindings
 
     // This is a dependency of the Development actor host, not a catalog extension.
     // The existing host import keeps it out of every other host and package closure.
-    internal static string WriteWorksRegistry(string directory, string platformRoot, string worksRoot, string revision)
+    internal static string WriteWorksRegistry(string directory, string platformRoot, string worksRoot, string revision,
+        string? preparedOwnerBin = null)
     {
-        string server = Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Hexalith.Works.Server.csproj");
+        string server = preparedOwnerBin is null
+            ? Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Hexalith.Works.Server.csproj")
+            : Path.Combine(preparedOwnerBin, "Hexalith.Works.Server.dll");
         string runtime = Path.Combine(platformRoot, "src", "Hexalith.Platform.Works.Runtime", "Hexalith.Platform.Works.Runtime.csproj");
         if (!File.Exists(server) || !File.Exists(runtime))
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
@@ -187,7 +190,9 @@ internal static class PlatformEventStoreExtensionBindings
             new XElement("PropertyGroup", new XElement("DefineConstants", "$(DefineConstants);HEXALITH_WORKS_REGISTRY")),
             new XElement("ItemGroup",
                 new XElement("AssemblyMetadata", new XAttribute("Include", "WorksRegistryOwnerRevision"), new XAttribute("Value", revision)),
-                new XElement("ProjectReference", new XAttribute("Include", Escape(server))),
+                preparedOwnerBin is null
+                    ? new XElement("ProjectReference", new XAttribute("Include", Escape(server)))
+                    : new XElement("Reference", new XAttribute("Include", "Hexalith.Works.Server"), new XAttribute("HintPath", Escape(server))),
                 new XElement("ProjectReference", new XAttribute("Include", Escape(runtime)))))).Save(props);
         return props;
     }

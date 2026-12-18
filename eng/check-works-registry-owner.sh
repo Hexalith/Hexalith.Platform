@@ -56,6 +56,9 @@ if len(tests) != 1 or tests[0].get("result") != "Pass" or tests[0].get("method")
 PYTHON
 if [[ "${3:-}" == "--live-diagnostic" ]]; then
     cd "$root"
+    # Bind the binaries from the exact SDK preparation above. Platform CI rejects
+    # foreign project references, including the disposable owner checkout.
+    export WorksRegistryOwnerBin="$scratch/sdk/bin/Hexalith.Works.IntegrationTests/release"
     export WorksRegistryOwnerRoot="$scratch/works" WorksRegistryOwnerRevision="$works_revision"
     export HEXALITH_PLATFORM_ROOT="$root" WORKS_REGISTRY_DAPRD_PATH="$HOME/.dapr/bin/daprd"
     python3 -B -c "import pathlib, sys; sys.path.insert(0, 'eng'); import works_toolchain; works_toolchain.qualify(pathlib.Path.cwd(), pathlib.Path.home()/'.dapr/bin/daprd')"
