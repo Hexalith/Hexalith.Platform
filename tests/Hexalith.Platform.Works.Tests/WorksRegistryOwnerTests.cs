@@ -121,16 +121,19 @@ public sealed class WorksRegistryActorHostTests
         string platform = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_ROOT").ShouldNotBeNull();
         string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
         string owner = Environment.GetEnvironmentVariable("WorksRegistryOwnerRoot").ShouldNotBeNull();
+        string prepared = Environment.GetEnvironmentVariable("WorksRegistryOwnerBin").ShouldNotBeNull();
         string directory = Directory.CreateTempSubdirectory("registry-host-").FullName;
         try
         {
-            string bindings = PlatformEventStoreExtensionBindings.WriteWorksRegistry(directory, platform, owner, revision);
+            string bindings = PlatformEventStoreExtensionBindings.WriteWorksRegistry(directory, platform, owner, revision, prepared);
             string artifacts = Path.Combine(directory, "actor");
             var build = CompositionProcess.CreateStartInfo("dotnet",
                 ["build", PlatformEventStoreExtensionBindings.HostProject, "-c", "Release", "--artifacts-path", artifacts,
                     "-p:PlatformEventStoreExtensionBindings=" + bindings, "--disable-build-servers", "-m:2"],
                 platform, new Dictionary<string, string>
                 {
+                    ["CI"] = "true",
+                    ["HexalithBuildsPublishedToolRoot"] = Environment.GetEnvironmentVariable("HexalithBuildsPublishedToolRoot").ShouldNotBeNull(),
                     ["HexalithBuildsRoot"] = Path.Combine(platform, "references", "Hexalith.Builds"),
                     ["DOTNET_PROCESSOR_COUNT"] = "4",
                 });
@@ -138,6 +141,11 @@ public sealed class WorksRegistryActorHostTests
             result.ExitCode.ShouldBe(0, result.Output + result.ErrorOutput);
             string actor = Path.Combine(artifacts, "bin", "Hexalith.Platform.EventStoreHost", "release",
                 "Hexalith.Platform.EventStoreHost.dll");
+
+            static string Hash(string file) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)));
+            string server = Path.Combine(Path.GetDirectoryName(actor)!, "Hexalith.Works.Server.dll");
+            Hash(server).ShouldBe(Hash(Path.Combine(prepared, "Hexalith.Works.Server.dll")));
+            Hash(typeof(WorksCatalogDeclarations).Assembly.Location).ShouldBe(Hash(Path.Combine(prepared, "Hexalith.Works.dll")));
 
             var catalog = VersionedRouteCatalogBuilder.Build(new(1, "Development",
                 WorksCatalogDeclarations.Routes, WorksCatalogDeclarations.Operations,
@@ -191,7 +199,6 @@ public sealed class WorksRegistryActorHostTests
             await RequireRefusal("The catalog instance differs");
             if (Environment.GetEnvironmentVariable("WORKS_REGISTRY_HOST_REPORT") is { } output)
             {
-                static string Hash(string file) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)));
                 var report = new
                 {
                     kind = "actor-startup-diagnostic", candidateAcceptance = false, registryDeploymentQualified = false,
@@ -199,7 +206,7 @@ public sealed class WorksRegistryActorHostTests
                     platformRevision = Environment.GetEnvironmentVariable("WORKS_REGISTRY_PLATFORM_REVISION"),
                     worksRevision = revision, actorSha256 = Hash(actor), catalogRoot = root, instance,
                     worksSha256 = Hash(typeof(WorksCatalogDeclarations).Assembly.Location),
-                    worksServerSha256 = Hash(Path.Combine(Path.GetDirectoryName(actor)!, "Hexalith.Works.Server.dll")),
+                    worksServerSha256 = Hash(server),
                     intentCount = catalog.Idempotency.Count, missing,
                 };
                 await File.WriteAllBytesAsync(output, JsonSerializer.SerializeToUtf8Bytes(report), TestContext.Current.CancellationToken);
