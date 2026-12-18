@@ -97,5 +97,4 @@ jobs:
             ${{ runner.temp }}/works-registry-qualification/builds-tooling/artifact-identity.json
             ${{ runner.temp }}/works-registry-qualification/owner-sdk/*.json
             ${{ runner.temp }}/works-registry-qualification/owner-sdk/*.xml
-            ${{ runner.temp }}/works-registry-qualification/owner-sdk/actor.sha256
           if-no-files-found: error

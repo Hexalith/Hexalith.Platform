@@ -74,6 +74,8 @@ Local Release checks passed on the Platform implementation. The current tuple an
 
 Post-review tests passed for the explicit HTTP endpoint, loaded adapter identity, and four owner diagnostics including first delivery after attachment. The direct Works gitlink update leaves the generated tuple binding byte-identical. All 24 owner packages remain current. The hosted check records diagnostic stream heads and assembly hashes. The delegated live producer and hosted acceptance remain open.
 
+The final host probe also executes the actual Platform actor binary against the pinned Works catalog. It finds 15 live intents and refuses the missing Registry route. The separate replay and stale delivery diagnostics remain synthetic. The host checks and probe adapt the local integration branch's catalog work at `fe8882fa3dd50622f3d3773edff9eada10305770`. No shared branch or checkout was modified.
+
 ## Plan Change Log
 
 ## Review Triage Log

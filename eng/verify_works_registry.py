@@ -888,10 +888,13 @@ def run_qualification(
             evidence.exact(sdk_receipt, platformRevision=platform_commit, buildsRevision=ledger["sources"]["Builds"],
                            archiveSha256=receipt["archiveSha256"])
             diagnostics = artifacts_path / "owner-sdk"
-            evidence.verify_owner(diagnostics, ledger["runId"], ledger["sources"]["Works"])
+            evidence.verify_owner(diagnostics, ledger["runId"], ledger["sources"]["Works"], platform_commit)
+            server = next(item for item in restored_packages if item["id"] == "Hexalith.EventStore.Server")
+            evidence.exact(evidence.load_report(diagnostics / "actor-startup.json"),
+                           eventStoreServerSha256=server["outputSha256"])
             ledger["artifacts"]["ownerDiagnostics"] = {
                 name: sha256_file(diagnostics / name)
-                for name in ("preparation.xml", "owner.xml", "replayed.json", "stale.json", "actor.sha256")
+                for name in ("preparation.xml", "owner.xml", "replayed.json", "stale.json", "actor-startup.json")
             }
             require_clean_official_platform_checkout(root, platform_commit)
             evidence.require(pinned_sources(root, eventstore_version, eventstore_commit) == ledger["sources"], "owner closure")

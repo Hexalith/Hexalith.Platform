@@ -25,7 +25,7 @@ cp "$scratch/audit/tuple-ci-result.json" "$output/"
 cp "$scratch/audit/builds/artifact-identity.json" "$output/"
 
 # Use only direct dependencies. Never initialize a nested submodule.
-git -c submodule.recurse=false clone -q --shared -- "$owner" "$scratch/works"
+git -c submodule.recurse=false clone -q --no-local -- "$owner" "$scratch/works"
 cd "$scratch/works"
 git checkout -q --detach "$works_revision"
 for name in Builds Commons EventStore McpCli Parties PolymorphicSerializations Tenants; do
@@ -58,7 +58,7 @@ PYTHON
 if [[ "${3:-}" == "--live-diagnostic" ]]; then
     cd "$root"
     export WorksRegistryOwnerRoot="$scratch/works" WorksRegistryOwnerRevision="$works_revision"
-    export WORKS_REGISTRY_BINDINGS_OUTPUT="$scratch/bindings"
+    export WORKS_REGISTRY_PLATFORM_REVISION="$platform_revision"
     export HEXALITH_PLATFORM_ROOT="$root" WORKS_REGISTRY_DAPRD_PATH="$HOME/.dapr/bin/daprd"
     python3 -B -c "import pathlib, sys; sys.path.insert(0, 'eng'); import works_toolchain; works_toolchain.qualify(pathlib.Path.cwd(), pathlib.Path.home()/'.dapr/bin/daprd')"
     export WORKS_REGISTRY_OBSERVATIONS="$output"
@@ -67,6 +67,7 @@ if [[ "${3:-}" == "--live-diagnostic" ]]; then
         -c Release --artifacts-path "$scratch/diagnostics" -p:HexalithWorksRegistryQualification=true
     dotnet "$scratch/diagnostics/bin/Hexalith.Platform.Works.Tests/release/Hexalith.Platform.Works.Tests.dll" \
         -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerTests \
+        -class Hexalith.Platform.Works.Tests.WorksRegistryActorHostTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerLiveTests -result-xml "$output/owner.xml"
     python3 -B - "$output" "$works_revision" <<'PYTHON'
 import os
@@ -74,11 +75,6 @@ from pathlib import Path
 import sys
 sys.path.insert(0, "eng")
 from works_registry_evidence import verify_owner
-verify_owner(Path(sys.argv[1]), os.environ["HEXALITH_WORKS_REGISTRY_RUN_ID"], sys.argv[2])
+verify_owner(Path(sys.argv[1]), os.environ["HEXALITH_WORKS_REGISTRY_RUN_ID"], sys.argv[2], os.environ["WORKS_REGISTRY_PLATFORM_REVISION"])
 PYTHON
-    dotnet build src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj \
-        -c Release --artifacts-path "$scratch/actor" \
-        -p:PlatformEventStoreExtensionBindings="$scratch/bindings/works-registry.props"
-    (cd "$scratch/actor/bin/Hexalith.Platform.EventStoreHost/release" &&
-        sha256sum Hexalith.Platform.EventStoreHost.dll Hexalith.Works.Server.dll Hexalith.EventStore.Server.dll) > "$output/actor.sha256"
 fi

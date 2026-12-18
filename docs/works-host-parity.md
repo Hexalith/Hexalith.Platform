@@ -600,11 +600,11 @@ SDK preparation test. It clones the selected Works HEAD in temporary storage.
 An alternate Works checkout is suitable only for local diagnostics. The optional
 owner tests exercise Works' serialized examples, the actor registration, and
 Dapr and Redis persistence through attachment and restart. They use synthetic
-delegation, seeded history and a fixture transport. They also build the actor host
-from the generated bindings. These checks grant no deployment credit.
+delegation, seeded history and a fixture transport. They also start the actual actor executable with the pinned catalog and verify
+that it refuses the missing live intents, a changed grant and a changed digest. These checks grant no deployment credit.
 
 A green hosted job covers the five GH88 transport tests, the pinned Works
-SDK preparation check and four owner diagnostics. The `owner-sdk` directory
+SDK preparation check and five owner diagnostics. The `owner-sdk` directory
 retains xUnit results, the built actor assembly hashes and separate stream
 observations for replay and first delivery after attachment.
 A warning and the job summary report the deployment blocker. The ledger

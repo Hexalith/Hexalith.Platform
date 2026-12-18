@@ -95,9 +95,18 @@ def owner_gaps(owner: Path):
     return missing
 
 
-def verify_owner(directory, run_id, revision):
+def verify_owner(directory, run_id, revision, platform_revision):
+    startup = load_report(directory / "actor-startup.json")
+    exact(startup, kind="actor-startup-diagnostic", runId=run_id, platformRevision=platform_revision,
+          worksRevision=revision, candidateAcceptance=False, registryDeploymentQualified=False)
+    require(all(digest(startup.get(name)) for name in
+                ("actorSha256", "worksServerSha256", "eventStoreServerSha256", "worksSha256")), "actor assemblies")
+    require(str(startup.get("missing")).startswith("DependencyNotAvailable: Works live intent ")
+            and type(startup.get("intentCount")) is int and startup["intentCount"] > 0, "offline Works catalog")
+
     tests = ET.parse(directory / "owner.xml").findall(".//test")
-    expected = ["OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
+    expected = ["ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
+                "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
                 "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
                 "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
                 "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart"]
