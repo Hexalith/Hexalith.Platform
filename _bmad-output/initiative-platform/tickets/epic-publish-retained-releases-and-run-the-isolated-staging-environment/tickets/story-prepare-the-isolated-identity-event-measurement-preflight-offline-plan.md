@@ -8,9 +8,9 @@ baseline_revision: 'a94857b37ccad292e7431a18a104dd5ac0501fab'
 route: full
 route_source: auto
 risk: high
-review: quick
+review: thorough
 review_source: pinned
-lenses_ran: [quick]
+lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
 review_loop_iteration: 0
 context:
   - _bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json
@@ -62,7 +62,7 @@ context:
 **Execution:**
 - [x] `infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json` -- Define the pending Administrator monitor appointment record and read-only permissions matrix -- Establishes R3 role separation and appointment request.
 - [x] `infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json` -- Author the withheld 12-binding + detached row #13 preflight draft pinning Story 4.29 digests, template, Story 4.14 holds, available offline evidence, missing owner/provider evidence with roles, deferred isolated checks, excluded regimes, and placement-reconciliation status -- Satisfies R15 binding trace and R3 gap/withholding record.
-- [x] `infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- Build stdlib-only offline verifier and canonical freezer/rehasher enforcing duplicate-key refusal, pinned-input digests, monitor independence, 12-binding completeness/withholding, placement-map independence, Story 4.14 holds, canonical freeze digest, and changed-input invalidation -- Enforces R3, R15, and C2 offline.
+- [x] `infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- Build the offline verifier and canonical freezer/rehasher using Python’s standard library and OpenSSH for appointed monitor signatures enforcing duplicate-key refusal, pinned-input digests, monitor independence, 12-binding completeness/withholding, placement-map independence, Story 4.14 holds, canonical freeze digest, and changed-input invalidation -- Enforces R3, R15, and C2 offline.
 - [x] `infrastructure/identity-event-exporter/preflight/test_preflight.py` -- Add `unittest` suite covering all six I/O matrix rows on synthetic fixtures plus the checked-in repo draft -- Proves all five Story 4.30 verification checks deterministically.
 - [x] `infrastructure/identity-event-exporter/preflight/README.md` -- Document packet structure, withheld status, freeze/rehash usage, and verification commands -- Provides reproducible maintainer entry point.
 - [x] `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md` -- Write the Administrator review brief summarizing the Story 4.29 candidate, all 12 bindings (offline evidence vs missing owner evidence vs isolated-attempt proof), monitor appointment request, evidence-destination placement check, and held gates -- Delivers human-readable Administrator review artifact.
@@ -79,6 +79,14 @@ Assembled the withheld Story 4.30 offline preflight packet (`WITHHELD_INCOMPLETE
 
 ## Plan Change Log
 
+### 2026-12-18 resumed review
+
+- Preserved the approved intent and prior implementation. Reviewed the resumed edits separately from unrelated work since the original baseline. The starting checkout was `dcfba0577785beb965b788b1aa57727d7a18aa40`.
+- Anchored the two accepted Story 4.29 revisions and the original receipt and observations in the verifier. Checked the five evidence files against Git. The receipt binds the archive and both rendered profiles. Checked each declared byte count against the archive itself.
+- Pinned the exact Story 4.14 checklist digest from `custody/provisioning/review-index.json` and required matching hold values and JSON types. Kept all reviewed source records unchanged.
+- Required whole-string digests, finite JSON numbers and at most 128 nested containers. Invalid paths and unreadable files now produce structured refusals. Frozen checks require fresh review on failure. Conflicting modes and unused or repeated value options fail before file access.
+- Updated the role summaries in the draft and Administrator brief. Documented the retained evidence, monitor separation, placement and CLI rules in the preflight README. Corrected the task description to include the existing OpenSSH dependency.
+
 ## Review Triage Log
 
 Quick review (pass 1) classified 6 high, 2 medium, 0 low, 0 false, and 0 maybe-false findings.
@@ -93,6 +101,42 @@ Quick review (pass 1) classified 6 high, 2 medium, 0 low, 0 false, and 0 maybe-f
 | High | Patch | `verify_story429_and_template` and `verify_monitor_appointment` omitted `build-receipt.json` `renderedSettingsSha256` checks, profile `candidate`/`stagingQualified` checks, monitor `verdictBoundary.offlineCandidateSha256`, and `manifest["downstreamGates"]` hold checks. Enforce all four cross-checks fail-closed. |
 | Medium | Patch | Unchecked dict/list indexing, string concatenation, and `set()`/`tuple()` conversions on malformed JSON inputs could raise raw `KeyError`/`TypeError`/`AttributeError` instead of `PreflightRefusal`. Validate types before indexing/iterating so malformed or tampered inputs always return structured refusals. |
 | High | Patch | Placement reconciliation omitted TLS/trust-root dependencies (`tlsTrustRoots`), silently dropped malformed items in `_extract_placement_sets`, and skipped sink/observer schema and overlap checks when `UNRESOLVED_PLACEMENT_PENDING`. Add `tlsTrustRoots` across draft, verifier, tests, and review brief; refuse malformed list items; and validate all four placement blocks in both states. |
+
+### 2026-12-18 thorough review
+
+The four reviews covered the resumed verifier and test changes, the full Story 4.30 packet, its acceptance criteria and the offline checks. The table records individual findings, including independently reported duplicates.
+
+| Lens | Verdict | Route | Evidence and resolution |
+| --- | --- | --- | --- |
+| Blind | Medium | Patch | In-memory tuples could bypass nesting checks and serialize as arrays. Reject non-JSON values and non-string object keys. |
+| Blind | Medium | Patch | Empty containers could exceed the documented limit by one. Count containers and test empty and populated leaves at levels 128 and 129. |
+| Blind | Medium | Patch | A non-regular Administrator key could block a read before signature verification. Apply the regular-file check to the external key. |
+| Blind | Medium | Patch | The read helper lost the missing pin’s path. Restore the relative path in refusal details. |
+| Blind | Medium | Patch | Repeated CLI values could replace an earlier file, digest or trust key. Reject repeated value options during parsing. |
+| Blind | Medium | Patch | A withheld fixture could mask the frozen nesting guard. Test a canonical frozen payload with a matching digest on both sides of the limit. |
+| Blind | Low | Patch | Exit codes alone did not establish rejection before I/O. Assert that conflicting CLI options leave reads and opens untouched. |
+| Blind | Medium | Patch | The mocked first failing pin missed the separate offline citation read. Remove a previously valid citation and check freeze and rehash refusals. |
+| Edge | Medium | Patch | Confirmed the empty 129th container escaped the first guard. Applied the same container-count correction. |
+| Edge | Medium | Patch | Nested tuples reached copying without validation. Reject them before copying. |
+| Edge | Medium | Patch | Resolving a missing directory followed by a parent segment could select another file. Refuse parent segments in repository pins. |
+| Edge | Medium | Patch | Repeated manifest, frozen path and digest arguments had last-value semantics. Test each repeated option. |
+| Edge | Medium | Patch | Missing pin details lost the original relative path. Test the returned path. |
+| Edge | Low | Documentation | The earlier task described Python alone. Completed appointments already require OpenSSH under the recorded signature decision. Corrected the task. |
+| Edge | High | Patch | The retained request and Story 4.19 fixtures could be cited as owner reports. Include all ten draft pins in the historical exclusion. |
+| Edge | High | Patch | The appointment’s operator and cleanup exclusions covered principals only. Enforce owner separation too. |
+| Verification | High | Patch | Invalid syntax or scope masked the reviewed digest check. A valid one-byte descriptive edit passes only under its own new digest. |
+| Verification | High | Patch | Other draft blockers masked the pending appointment. Confirm it alone withholds a complete synthetic packet. |
+| Verification | Medium | Patch | Missing numeric ceilings lacked independent tests. Remove each of eight budgets with an updated binding digest. |
+| Verification | High | Patch | No test used a current pin for a historical owner report. Substitute each historical input in turn. |
+| Verification | High | Patch | Missing `ratifiedMaximumMs` produced a misleading null report. Require explicit null fields and inspect the canonical payload. |
+| Verification | High | Patch | Confirmed the pending request and both Story 4.19 files escaped the historical exclusion. Covered all three through the full pin set. |
+| Intent | High | Patch | Report and bytes could diverge on an omitted maximum. Reject omission before freeze and verification. |
+| Intent | Medium | Patch | The attempt and placement summaries omitted the recovery observer and evidence custodian respectively. Added both to their rows and checked the reported roles. |
+| Intent | False | Reject | Automated authentication of report contents is outside the chosen structured evidence design. The reviewer reads each report before clearing its gap. The verifier checks the reference, digest, claims, owner and scope. |
+| Intent | High | Patch | The signed sink key could be absent from the reviewed map. Match the exact key against the sink dependencies and test an otherwise consistently updated map. |
+| Intent | Medium | Patch | The mutation loop sampled eight pins. It now visits every pin in the complete synthetic packet. |
+| Intent | False | Reject | A missing mandatory pin raises a structured refusal before completeness evaluation. No digest is emitted. The matrix requires refusal on missing pins and a gap report for valid incomplete packets. |
+| Intent | False | Reject | Build parity and legacy checks are separate verification commands by design. All were executed after the changes. |
 
 ## Design Notes
 
@@ -142,9 +186,9 @@ The review covered all eight Story 4.30 files in two chunks. It found 12 high-se
 
 - [x] [Review][Patch] Detached authorization depends on the supplied template [infrastructure/identity-event-exporter/preflight/verify_preflight.py:289]
   A matched replacement template can remove the guard for row 13. Anchor the reviewed checklist and explicitly require row 13 to carry the detached authorization identity and null fields. Verify this guard with a repinned template test.
-- [ ] [Review][Patch] Story 4.29 acceptance is not independently anchored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:312]
+- [x] [Review][Patch] Story 4.29 acceptance is not independently anchored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:312]
   Receipt, profiles, observations, and executable are checked against caller-supplied pins. Anchor the accepted revision and evidence independently, and test that a consistently repinned substitute is refused.
-- [ ] [Review][Patch] The exact Story 4.14 checklist is unverified [infrastructure/identity-event-exporter/preflight/verify_preflight.py:261]
+- [x] [Review][Patch] The exact Story 4.14 checklist is unverified [infrastructure/identity-event-exporter/preflight/verify_preflight.py:261]
   The hold check accepts any 17 unique actor-operation pairs and any all-null reference map. Compare with the exact reviewed hold record or its existing review-index digest and test a well-formed substituted case.
 - [x] [Review][Patch] Monitor access is not scoped to the isolated attempt [infrastructure/identity-event-exporter/preflight/verify_preflight.py:479]
   Read-only operation tokens pass even if the declared realm or prefix falls outside the attempt. Bind the permissions scope and exclusions to the selected run resources and add a scope-refusal test.
@@ -162,21 +206,21 @@ The review covered all eight Story 4.30 files in two chunks. It found 12 high-se
   The brief directs the Administrator to edit the same record retained as pending evidence.
 - [x] [Review][Patch] Access scope omits sink service owner accountability [infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json:589]
   The access-policy checklist names the storage/key custodian without naming the sink service owner.
-- [ ] [Review][Patch] Artifact size compares declarations and omits actual size [infrastructure/identity-event-exporter/preflight/verify_preflight.py:336]
+- [x] [Review][Patch] Artifact size compares declarations and omits actual size [infrastructure/identity-event-exporter/preflight/verify_preflight.py:336]
   All three declarations can agree on the wrong length.
-- [ ] [Review][Patch] Hold field type substitutions compare equal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:248]
+- [x] [Review][Patch] Hold field type substitutions compare equal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:248]
   Numeric values can be accepted in place of boolean flags or the integer count.
-- [ ] [Review][Patch] Malformed JSON can escape structured refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:168]
+- [x] [Review][Patch] Malformed JSON can escape structured refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:168]
   Reject nonfinite values, and handle parser or validator recursion limits consistently. Both normal verification and frozen rehash should report a refusal.
-- [ ] [Review][Patch] Invalid paths and failed pinned reads bypass the rehash refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:187]
+- [x] [Review][Patch] Invalid paths and failed pinned reads bypass the rehash refusal [infrastructure/identity-event-exporter/preflight/verify_preflight.py:187]
   Convert invalid path and input read failures to the expected structured error, retaining fresh-review-required semantics for frozen checks.
-- [ ] [Review][Patch] CLI mode arguments can be silently ignored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:1114]
+- [x] [Review][Patch] CLI mode arguments can be silently ignored [infrastructure/identity-event-exporter/preflight/verify_preflight.py:1114]
   Freeze and verification can be requested together and mode-specific arguments can be passed in other modes.
 - [x] [Review][Patch] Canonical-byte tests share the production implementation [infrastructure/identity-event-exporter/preflight/test_preflight.py:508]
   The test hashes bytes with the same digest helper and rehashes them using the same serializer without testing valid noncanonical bytes.
 - [x] [Review][Patch] Monitor separation tests mask the principal registry check [infrastructure/identity-event-exporter/preflight/test_preflight.py:295]
   Explicit exclusions repeat the registry identities used to test overlap.
-- [ ] [Review][Patch] Digest format accepts a final newline [infrastructure/identity-event-exporter/preflight/verify_preflight.py:153]
+- [x] [Review][Patch] Digest format accepts a final newline [infrastructure/identity-event-exporter/preflight/verify_preflight.py:153]
   The digest check uses a regular expression whose end anchor also accepts the position before a final newline.
 
 #### Rejected
@@ -187,4 +231,19 @@ The review covered all eight Story 4.30 files in two chunks. It found 12 high-se
 
 Selected structured owner evidence in the twelve existing rows and verification of a detached Administrator appointment in the `hexalith-s430-monitor-appointment` OpenSSH namespace. Each owner report records which claims it covers and binds the exact attempt and reviewed binding digest. Provider identity and placement checks compare the exact resources, dependency map and read/decrypt route. The verifier takes the independently approved Ed25519 public key from outside the packet repository. The pending request remains pinned as historical evidence.
 
-All 45 exporter and preflight tests passed. The checked-in draft withheld freeze with twelve unresolved bindings, ten verified pins, and the monitor appointment pending. The Story 4.29 rebuild and replay matched the retained artifacts byte for byte. The Story 4.19 synthetic replay matched all 30 verdicts, and Story 4.14 reported all 17 access checks outstanding with Stage 1 held. Eight other review items remain open above.
+All 45 exporter and preflight tests passed. The checked-in draft withheld freeze with twelve unresolved bindings, ten verified pins, and the monitor appointment pending. The Story 4.29 rebuild and replay matched the retained artifacts byte for byte. The Story 4.19 synthetic replay matched all 30 verdicts, and Story 4.14 reported all 17 access checks outstanding with Stage 1 held. At this checkpoint, eight review items remained open.
+
+
+### 2026-12-18 final offline verification
+
+All eight remaining review patches are complete. The new regression cases reproduced failures before the fixes. All five commands in Verification passed after the thorough review.
+
+| Check | Result |
+| --- | --- |
+| Draft | `WITHHELD_INCOMPLETE_EVIDENCE`, 10 verified pins, 12 unresolved technical bindings with responsible roles, appointment pending, placement unresolved |
+| Unit suite | 61 passed, 0 skipped. The 27 exporter tests and 34 preflight tests include 16 new preflight tests. |
+| Story 4.29 | Receipt, executable, both profiles and observations matched byte for byte. All seven synthetic observations reconciled. |
+| Story 4.19 | All 30 expected synthetic verdicts matched. All 13 attempt prerequisites remain unresolved. |
+| Story 4.14 | 20 inputs checked, 8 synthetic version cases passed, 17 planned denials outstanding, 0 live tests, no authorization and no Stage 1 release |
+
+The real packet remains unfrozen. `frozenManifestSha256=null`, `runReady=false`, `ratifiedMaximumMs=null` and detached authorization remains unset. Story 4.14 stays in progress. Provisioning, live qualification, credential issuance, Stage 1 and Scaleway `fr-par` remain on HOLD. Replacement approval remains absent and all downstream gates remain closed. Only disposable synthetic fixtures exercised successful freeze and rehash. Owner evidence review, isolated execution and runtime qualification remain outstanding.

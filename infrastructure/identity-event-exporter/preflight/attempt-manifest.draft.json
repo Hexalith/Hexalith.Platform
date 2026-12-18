@@ -179,7 +179,8 @@
       "responsibleRoles": [
         "Platform maintainer",
         "Administrator",
-        "Evidence custodian"
+        "Evidence custodian",
+        "Independent recovery observer"
       ],
       "availableOfflineEvidence": [
         {
@@ -549,7 +550,8 @@
       "evidence": null,
       "responsibleRoles": [
         "Independent recovery observer",
-        "Storage/key custodian (Administrator)"
+        "Storage/key custodian (Administrator)",
+        "Evidence custodian"
       ],
       "availableOfflineEvidence": [
         {

@@ -31,6 +31,15 @@ ISOLATED_PROFILE_PATH = "infrastructure/identity-event-exporter/evidence/isolate
 STAGING_PROFILE_PATH = "infrastructure/identity-event-exporter/evidence/staging-intended.json"
 OBSERVATIONS_PATH = "infrastructure/identity-event-exporter/evidence/observations.json"
 
+# Independent review anchors. The accepted receipt binds the executable and
+# both rendered profiles. The replay ledger is outside that receipt.
+ACCEPTED_CANDIDATE_REVISION = "40e35a7a196b9178d38d519f34d9391cd03f052d"
+ACCEPTED_LANDED_COMMIT = "622e08f957717e986a6c0f5659419ab8ef4e84bb"
+ACCEPTED_RECEIPT_SHA256 = "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946"
+ACCEPTED_OBSERVATIONS_SHA256 = "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c"
+# Story 4.14 custody/provisioning/review-index.json, verification.draft.json entry.
+REVIEWED_S414_SHA256 = "sha256:9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b"
+
 REQUIRED_PINNED_PATHS = (
     BUILD_RECEIPT_PATH,
     EXPORTER_ARTIFACT_PATH,
@@ -39,6 +48,9 @@ REQUIRED_PINNED_PATHS = (
     OBSERVATIONS_PATH,
     TEMPLATE_PATH,
     VERIFICATION_S414_PATH,
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/synthetic-evidence.json",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py",
+    "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json",
 )
 
 EXPECTED_STORY_414 = {
@@ -131,7 +143,7 @@ PLACEMENT_DIMENSIONS = (
     "adminDomains",
 )
 
-SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+SHA256_RE = re.compile(r"sha256:[0-9a-f]{64}")
 
 # Claims use the names of the exact bound fields. Additional claims name
 # integration outcomes that the owner must cover in the referenced reports.
@@ -238,7 +250,7 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def is_sha256_digest(value: object) -> bool:
-    return isinstance(value, str) and bool(SHA256_RE.match(value))
+    return isinstance(value, str) and SHA256_RE.fullmatch(value) is not None
 
 
 def is_nonempty_str(value: object) -> bool:
@@ -252,31 +264,54 @@ def _prefixed_sha(value: object, code: str, label: str) -> str:
     return prefixed
 
 
+def _validate_json_values(value: object, depth: int = 0) -> None:
+    # Leave headroom for recursive binding validation, copying and encoding.
+    if isinstance(value, (dict, list)):
+        require(depth < 128, "malformed-json", "JSON nesting exceeds the preflight limit.")
+        if isinstance(value, dict):
+            require(all(isinstance(key, str) for key in value), "malformed-json", "JSON keys must be strings.")
+        children = value.values() if isinstance(value, dict) else value
+        for item in children:
+            _validate_json_values(item, depth + 1)
+    elif isinstance(value, float):
+        require(math.isfinite(value), "malformed-json", "JSON numbers must be finite.")
+    else:
+        require(value is None or isinstance(value, (str, int, bool)), "malformed-json", "Unsupported JSON value.")
+
+
 def load_json_bytes(raw: bytes, label: str) -> dict:
     try:
         parsed = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
-    except PreflightRefusal:
-        raise
+        _validate_json_values(parsed)
     except (ValueError, RecursionError) as exc:
         raise PreflightRefusal("malformed-json", f"Invalid JSON in {label}: {exc}") from exc
     require(isinstance(parsed, dict), "malformed-json", f"Top-level JSON object expected in {label}.")
     return parsed
 
 
-def load_json_file(path: Path) -> dict:
+def _read_file(path: Path, code: str, *, relative_path: str | None = None) -> bytes:
+    details = {"path": relative_path} if relative_path is not None else {}
     try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise PreflightRefusal("missing-file", f"Cannot read {path}: {exc}") from exc
-    return load_json_bytes(raw, str(path))
+        require(path.is_file(), code, "Expected a regular input file.", details)
+        return path.read_bytes()
+    except (OSError, ValueError) as exc:
+        raise PreflightRefusal(code, "Cannot read input file.", details) from exc
+
+
+def load_json_file(path: Path) -> dict:
+    return load_json_bytes(_read_file(path, "missing-file"), str(path))
 
 
 def resolve_under_root(repo_root: Path, rel_path: str) -> Path:
     require(is_nonempty_str(rel_path), "invalid-path", "Pinned path must be a non-empty string.")
     candidate_rel = Path(rel_path)
-    require(not candidate_rel.is_absolute(), "path-out-of-scope", f"Absolute path refused: {rel_path}")
-    root_resolved = repo_root.resolve()
-    target = (root_resolved / candidate_rel).resolve()
+    require(not candidate_rel.is_absolute() and ".." not in candidate_rel.parts,
+            "path-out-of-scope", "Expected a repository-relative path without parent traversal.", {"path": rel_path})
+    try:
+        root_resolved = repo_root.resolve()
+        target = (root_resolved / candidate_rel).resolve()
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise PreflightRefusal("invalid-path", "Cannot resolve input path.", {"path": rel_path}) from exc
     try:
         target.relative_to(root_resolved)
     except ValueError as exc:
@@ -310,9 +345,7 @@ def verify_pinned_inputs(
         require(is_sha256_digest(expected), "invalid-digest-format",
                 f"Pinned digest for {rel_path} must use sha256:<64-hex> format.")
         target = resolve_under_root(repo_root, rel_path)
-        if not target.is_file():
-            raise PreflightRefusal(mismatch_code, f"Pinned input file missing: {rel_path}", {"path": rel_path})
-        data = target.read_bytes()
+        data = _read_file(target, mismatch_code, relative_path=rel_path)
         actual = sha256_bytes(data)
         if actual != expected:
             raise PreflightRefusal(
@@ -324,15 +357,21 @@ def verify_pinned_inputs(
     return raw_by_path
 
 
+def _holds_intact(holds: object) -> bool:
+    return isinstance(holds, dict) and holds == EXPECTED_STORY_414 and all(
+        type(holds[key]) is type(expected) for key, expected in EXPECTED_STORY_414.items()
+    )
+
+
 def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) -> tuple[dict, dict]:
     require(manifest.get("schema") == "hexalith.story-430.attempt-manifest-preflight.v1",
             "schema-invalid", "Unexpected preflight manifest schema.")
     require(manifest.get("templateSchema") == "hexalith.story-419.attempt-manifest-template.v1",
             "template-schema-invalid", "Unexpected templateSchema.")
     require(manifest.get("runReady") is False, "run-ready-must-be-false", "runReady must remain false.")
-    require(manifest.get("ratifiedMaximumMs") is None, "ratified-maximum-must-be-null",
+    require("ratifiedMaximumMs" in manifest and manifest["ratifiedMaximumMs"] is None, "ratified-maximum-must-be-null",
             "ratifiedMaximumMs must remain null.")
-    require(manifest.get("story414") == EXPECTED_STORY_414, "story-414-hold-changed",
+    require(_holds_intact(manifest.get("story414")), "story-414-hold-changed",
             "Story 4.14 hold block drifted from required hold state.")
     require(manifest.get("downstreamGates") == EXPECTED_DOWNSTREAM_GATES, "downstream-gates-changed",
             "downstreamGates drifted from required held gate values.")
@@ -344,9 +383,11 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
             "template-schema-invalid", "Template schema mismatch.")
     require(template.get("runReady") is False and template.get("ratifiedMaximumMs") is None,
             "template-authority-changed", "Template authority defaults drifted.")
-    require(template.get("story414") == EXPECTED_STORY_414, "story-414-hold-changed",
+    require(_holds_intact(template.get("story414")), "story-414-hold-changed",
             "Template Story 4.14 hold block drifted.")
 
+    require(sha256_bytes(raw_by_path[VERIFICATION_S414_PATH]) == REVIEWED_S414_SHA256,
+            "story-414-hold-changed", "Story 4.14 checklist differs from the reviewed hold record.")
     verification_s414 = load_json_bytes(raw_by_path[VERIFICATION_S414_PATH], VERIFICATION_S414_PATH)
     req_public_refs = verification_s414.get("requiredPublicReferences")
     require(
@@ -404,6 +445,9 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
     # Cross-check Story 4.29 candidate provenance against build-receipt.json and both profiles.
     candidate = manifest.get("story429Candidate")
     require(isinstance(candidate, dict), "candidate-block-missing", "story429Candidate block is required.")
+    require(candidate.get("acceptedCandidateRevision") == ACCEPTED_CANDIDATE_REVISION
+            and candidate.get("landedCommit") == ACCEPTED_LANDED_COMMIT,
+            "candidate-provenance-mismatch", "Story 4.29 accepted revision or landed commit changed.")
     receipt = load_json_bytes(raw_by_path[BUILD_RECEIPT_PATH], BUILD_RECEIPT_PATH)
     isolated = load_json_bytes(raw_by_path[ISOLATED_PROFILE_PATH], ISOLATED_PROFILE_PATH)
     staging = load_json_bytes(raw_by_path[STAGING_PROFILE_PATH], STAGING_PROFILE_PATH)
@@ -429,7 +473,8 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
             "Story 4.29 artifact path mismatch.")
     require(artifact.get("sha256") == receipt_artifact_sha == manifest["pinnedInputs"][EXPORTER_ARTIFACT_PATH],
             "candidate-provenance-mismatch", "Story 4.29 artifact digest mismatch.")
-    require(isinstance(receipt_artifact.get("size"), int) and artifact.get("size") == receipt_artifact.get("size"),
+    archive_size = len(raw_by_path[EXPORTER_ARTIFACT_PATH])
+    require(all(type(item.get("size")) is int and item["size"] == archive_size for item in (artifact, receipt_artifact)),
             "candidate-provenance-mismatch", "Story 4.29 artifact size mismatch.")
 
     rendered_settings = receipt.get("renderedSettingsSha256")
@@ -473,7 +518,7 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
             and p_art.get("file") == Path(EXPORTER_ARTIFACT_PATH).name
             and _prefixed_sha(p_art.get("sha256"), "candidate-provenance-mismatch",
                               f"{profile_name}.candidate.artifact.sha256") == artifact.get("sha256")
-            and p_art.get("size") == artifact.get("size"),
+            and type(p_art.get("size")) is int and p_art["size"] == archive_size,
             "candidate-provenance-mismatch",
             f"{profile_name} profile candidate block drifted from story429Candidate.",
         )
@@ -494,6 +539,9 @@ def verify_story429_and_template(manifest: dict, raw_by_path: dict[str, bytes]) 
         require(profile.get("excludedStagingRegimes") == manifest.get("excludedStagingRegimes"),
                 "excluded-regimes-mismatch", f"excludedStagingRegimes mismatch with {profile_name}.")
 
+    require(sha256_bytes(raw_by_path[BUILD_RECEIPT_PATH]) == ACCEPTED_RECEIPT_SHA256
+            and sha256_bytes(raw_by_path[OBSERVATIONS_PATH]) == ACCEPTED_OBSERVATIONS_SHA256,
+            "candidate-provenance-mismatch", "Story 4.29 receipt or observations differ from accepted evidence.")
     return template, verification_s414
 
 
@@ -559,7 +607,7 @@ def _verify_appointment_signature(
         key_path = administrator_public_key.resolve(strict=True)
         require(not key_path.is_relative_to(repo_root.resolve()), "monitor-administrator-key-in-packet",
                 "The approved Administrator public key must come from outside the packet repository.")
-        key_line = key_path.read_bytes().strip()
+        key_line = _read_file(key_path, "monitor-administrator-key-invalid").strip()
     except (OSError, ValueError, RuntimeError) as exc:
         raise PreflightRefusal("monitor-administrator-key-invalid",
                                "Cannot read the approved Administrator public key.") from exc
@@ -631,7 +679,7 @@ def verify_monitor_appointment(
         and boundaries.get("canMutateSourceOrSink") is False
         and boundaries.get("canDeleteCopies") is False
         and boundaries.get("runReady") is False
-        and boundaries.get("ratifiedMaximumMs") is None,
+        and "ratifiedMaximumMs" in boundaries and boundaries["ratifiedMaximumMs"] is None,
         "monitor-authority-boundary-invalid",
         "Monitor authorityBoundaries must forbid export, publication, mutation, deletion, and run readiness.",
     )
@@ -743,14 +791,10 @@ def verify_monitor_appointment(
         disallowed_owners: set[str] = {_norm(v) for v in raw_disallowed_owners if is_nonempty_str(v)}
         disallowed_principals: set[str] = {_norm(v) for v in raw_disallowed_principals if is_nonempty_str(v)}
 
-        for role_key in ("exporter", "checkpointPublisher"):
+        for role_key in ("exporter", "checkpointPublisher", "operator", "cleanupOwner"):
             entry = principals[role_key]
             if is_nonempty_str(entry["owner"]):
                 disallowed_owners.add(_norm(entry["owner"]))
-            if is_nonempty_str(entry["principal"]):
-                disallowed_principals.add(_norm(entry["principal"]))
-        for role_key in ("operator", "cleanupOwner"):
-            entry = principals[role_key]
             if is_nonempty_str(entry["principal"]):
                 disallowed_principals.add(_norm(entry["principal"]))
 
@@ -773,7 +817,7 @@ def verify_monitor_appointment(
         require(
             owner_norm not in disallowed_owners and owner_norm not in disallowed_principals,
             "monitor-owner-overlap",
-            f"Appointed monitor owner '{owner}' overlaps with exporter or checkpoint publisher.",
+            "Appointed monitor owner overlaps with another operational role.",
             {"appointedOwner": owner},
         )
         require(
@@ -1125,7 +1169,8 @@ def evaluate_bindings_and_providers(
                 )
             else:
                 target = resolve_under_root(repo_root, rel_path)
-                require(target.is_file() and sha256_bytes(target.read_bytes()) == item["sha256"],
+                data = _read_file(target, "available-offline-evidence-digest-mismatch", relative_path=rel_path)
+                require(sha256_bytes(data) == item["sha256"],
                         "available-offline-evidence-digest-mismatch",
                         f"Binding {refusal} offline evidence digest mismatch for {rel_path}.")
 
@@ -1210,8 +1255,13 @@ def evaluate_bindings_and_providers(
         source = providers.get("source")
         if isinstance(source, dict) and source.get("id") != resource_scope["sourceId"]:
             reasons_by_refusal["isolated-source-unbound"].append("binding-monitor-source-mismatch")
+        placement = manifest["evidenceDestinationAndPlacement"]
+        sink = placement["sinkAndCheckpointPlacement"]
+        if (placement["reconciliationStatus"] == "INDEPENDENT_VERIFIED"
+                and resource_scope["kmsKeyRef"] not in sink["kmsKeyArnsOrRefs"]):
+            reasons_by_refusal["durable-inventory-unproven"].append("binding-placement-or-resource-mismatch:kmsKeyRef")
         for field in ("sinkStoreId", "checkpointStoreId"):
-            declared = manifest["evidenceDestinationAndPlacement"]["sinkAndCheckpointPlacement"].get(field)
+            declared = sink.get(field)
             if declared is not None and declared != resource_scope[field]:
                 reasons_by_refusal["durable-inventory-unproven"].append(f"binding-monitor-resource-mismatch:{field}")
     access = bindings_by_refusal["access-scope-unproven"]
@@ -1245,6 +1295,7 @@ def verify_manifest(
     mismatch_code: str = "pinned-input-digest-mismatch",
     administrator_public_key: Path | None = None,
 ) -> dict:
+    _validate_json_values(manifest)
     raw_by_path = verify_pinned_inputs(manifest, repo_root, mismatch_code=mismatch_code)
     verify_story429_and_template(manifest, raw_by_path)
     principals, principal_blockers = validate_principals_structure(manifest)
@@ -1263,7 +1314,8 @@ def verify_manifest(
 
     freeze_status = manifest.get("freezeStatus")
     if freeze_status == "WITHHELD_INCOMPLETE_EVIDENCE":
-        require(manifest.get("frozenManifestSha256") is None, "withheld-manifest-has-digest",
+        require("frozenManifestSha256" in manifest and manifest["frozenManifestSha256"] is None,
+                "withheld-manifest-has-digest",
                 "Withheld manifest must keep frozenManifestSha256 null.")
         require(bool(blockers), "withheld-without-blockers",
                 "Manifest marked WITHHELD_INCOMPLETE_EVIDENCE has no recorded blockers.")
@@ -1283,7 +1335,8 @@ def verify_manifest(
         }
 
     if freeze_status == "FROZEN_FOR_REVIEW":
-        require(manifest.get("frozenManifestSha256") is None, "frozen-manifest-sha-must-be-null",
+        require("frozenManifestSha256" in manifest and manifest["frozenManifestSha256"] is None,
+                "frozen-manifest-sha-must-be-null",
                 "Canonical FROZEN_FOR_REVIEW manifest payload must keep frozenManifestSha256 null.")
         if blockers:
             raise PreflightRefusal(
@@ -1320,13 +1373,14 @@ def freeze_manifest(
 ) -> dict:
     """Validate completeness and emit canonical frozen manifest bytes and SHA-256 digest."""
     require(isinstance(manifest, dict), "malformed-json", "Manifest must be a JSON object.")
+    _validate_json_values(manifest)
     require(
         manifest.get("freezeStatus") in ("WITHHELD_INCOMPLETE_EVIDENCE", "FROZEN_FOR_REVIEW"),
         "freeze-status-invalid",
         f"Unexpected freezeStatus: {manifest.get('freezeStatus')}",
     )
     require(
-        manifest.get("frozenManifestSha256") is None,
+        "frozenManifestSha256" in manifest and manifest["frozenManifestSha256"] is None,
         "frozen-manifest-sha-must-be-null",
         "Manifest must keep frozenManifestSha256 null before freeze.",
     )
@@ -1426,32 +1480,43 @@ def verify_frozen_bytes(
     return {**report, "status": "VERIFIED_FROZEN"}
 
 
+class _SingleValue(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        require(getattr(namespace, self.dest) is None, "invalid-arguments", f"Repeated option {option_string}.")
+        setattr(namespace, self.dest, values)
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="Path to preflight manifest JSON")
-    parser.add_argument("--repo-root", type=Path, default=DEFAULT_REPO_ROOT, help="Repository root for pinned paths")
-    parser.add_argument("--administrator-public-key", type=Path,
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--manifest", type=Path, action=_SingleValue, help="Path to preflight manifest JSON")
+    parser.add_argument("--repo-root", type=Path, action=_SingleValue, help="Repository root for pinned paths")
+    parser.add_argument("--administrator-public-key", type=Path, action=_SingleValue,
                         help="Independently approved Ed25519 public key file outside the repository")
     parser.add_argument("--freeze", action="store_true", help="Require complete packet and emit frozen canonical digest")
-    parser.add_argument("--write-frozen", type=Path, help="Optional output path for canonical frozen manifest bytes")
-    parser.add_argument("--verify-frozen", type=Path, help="Independently rehash and verify a frozen manifest file")
-    parser.add_argument("--expected-digest", help="Expected sha256:<hex> digest for --verify-frozen")
-    args = parser.parse_args(argv)
-    verification_inputs = {
-        "repo_root": args.repo_root,
-        "administrator_public_key": args.administrator_public_key,
-    }
+    parser.add_argument("--write-frozen", type=Path, action=_SingleValue, help="Output path for canonical frozen bytes")
+    parser.add_argument("--verify-frozen", type=Path, action=_SingleValue, help="Rehash and verify a frozen manifest")
+    parser.add_argument("--expected-digest", action=_SingleValue, help="Expected sha256:<hex> digest for --verify-frozen")
 
     try:
+        args = parser.parse_args(argv)
+        verification_inputs = {
+            "repo_root": args.repo_root or DEFAULT_REPO_ROOT,
+            "administrator_public_key": args.administrator_public_key,
+        }
+        require(args.write_frozen is None or args.freeze, "invalid-arguments", "--write-frozen requires --freeze.")
+        require(args.expected_digest is None or args.verify_frozen is not None, "invalid-arguments",
+                "--expected-digest requires --verify-frozen.")
         if args.verify_frozen is not None:
+            require(not args.freeze and args.manifest is None, "invalid-arguments",
+                    "--verify-frozen cannot be combined with --freeze or --manifest.")
             require(bool(args.expected_digest), "fresh-review-required",
                     "--expected-digest is required with --verify-frozen.")
-            raw = args.verify_frozen.read_bytes()
+            raw = _read_file(args.verify_frozen, "fresh-review-required")
             result = verify_frozen_bytes(raw, args.expected_digest, **verification_inputs)
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0
 
-        manifest = load_json_file(args.manifest)
+        manifest = load_json_file(args.manifest or DEFAULT_MANIFEST)
         if args.freeze:
             frozen = freeze_manifest(manifest, **verification_inputs)
             canonical_bytes = frozen.pop("canonicalBytes")
@@ -1468,7 +1533,7 @@ def main(argv: list[str] | None = None) -> int:
         payload = {"status": "REFUSED", "code": refusal.code, "message": refusal.message, "details": refusal.details}
         print(json.dumps(payload, indent=2, sort_keys=True), file=sys.stderr)
         return 1
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(json.dumps({"status": "REFUSED", "code": "io-error", "message": str(exc)}), file=sys.stderr)
         return 1
 

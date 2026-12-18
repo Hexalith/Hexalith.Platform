@@ -342,6 +342,8 @@ class PreflightChecks(unittest.TestCase):
         for item in report["unresolvedBindings"]:
             self.assertTrue(item["ownerRole"])
             self.assertTrue(item["responsibleRoles"])
+        self.assertIn("Independent recovery observer", report["unresolvedBindings"][0]["responsibleRoles"])
+        self.assertIn("Evidence custodian", report["unresolvedBindings"][7]["responsibleRoles"])
 
         # Attempting to freeze the checked-in draft must refuse and withhold.
         with self.assertRaises(vp.PreflightRefusal) as ctx:
@@ -368,7 +370,102 @@ class PreflightChecks(unittest.TestCase):
             vp.load_json_bytes(duplicate_bytes, "duplicate-test")
         self.assertEqual(ctx.exception.code, "duplicate-json-field")
 
+    def test_nonfinite_and_excessively_nested_json_refuse_even_with_a_matching_digest(self):
+        draft = vp.DEFAULT_MANIFEST.read_bytes().strip()
+        for value in (b"NaN", b"Infinity", b"-Infinity", b"1e500", b"-1e500",
+                      b"[" * 600 + b"0" + b"]" * 600, b"[" * 3000 + b"0" + b"]" * 3000):
+            with self.subTest(value=value[:10], length=len(value)):
+                raw = draft[:-1] + b',"extra":' + value + b"}"
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.verify(vp.load_json_bytes(raw, "draft"))
+                self.assertEqual(ctx.exception.code, "malformed-json")
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.verify_frozen(raw, "sha256:" + hashlib.sha256(raw).hexdigest())
+                self.assertEqual(ctx.exception.code, "fresh-review-required")
+
+        nested = []
+        for _ in range(1500):
+            nested = [nested]
+        for invalid in (nested, float("nan"), float("inf")):
+            manifest = vp.load_json_file(vp.DEFAULT_MANIFEST)
+            manifest["bindings"][0]["binding"] = {"nested": invalid}
+            for check in (self.verify, self.freeze):
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    check(manifest)
+                self.assertEqual(ctx.exception.code, "malformed-json")
+
+    def test_json_nesting_boundary_in_canonical_frozen_bytes(self):
+        root, manifest = self._build_synthetic_workspace()
+        for leaf in ([], {}, [1], {"item": 1}):
+            with self.subTest(leaf=leaf):
+                nested = leaf
+                for _ in range(126):
+                    nested = [nested]
+                manifest["extra"] = nested
+                frozen = self.freeze(manifest, repo_root=root)
+                self.verify_frozen(frozen["canonicalBytes"], frozen["frozenManifestSha256"], repo_root=root)
+                changed = json.loads(frozen["canonicalBytes"])
+                changed["extra"] = [nested]
+                raw = json.dumps(changed, sort_keys=True, separators=(",", ":")).encode()
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.verify_frozen(raw, vp.sha256_bytes(raw), repo_root=root)
+                self.assertEqual(ctx.exception.code, "fresh-review-required")
+                self.assertIn("nesting", ctx.exception.message)
+        manifest["extra"] = (nested,)
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "malformed-json")
+
+    def test_cli_rejects_conflicting_and_unused_options_before_io(self):
+        for args in (
+            ["--freeze", "--verify-frozen", "file", "--expected-digest", "digest"],
+            ["--write-frozen", "unused"],
+            ["--expected-digest", "unused"],
+            ["--freeze", "--expected-digest", "unused"],
+            ["--verify-frozen", "file", "--expected-digest", "digest", "--write-frozen", "unused"],
+            ["--verify-frozen", "file", "--expected-digest", "digest", "--manifest", str(vp.DEFAULT_MANIFEST)],
+            ["--manifest", "a", "--manifest", "b"],
+            ["--verify-frozen", "a", "--verify-frozen", "b", "--expected-digest", "digest"],
+            ["--verify-frozen", "file", "--expected-digest", "a", "--expected-digest", "b"],
+            ["--administrator-public-key", "a", "--administrator-public-key", "b"],
+            ["--freeze", "--write-frozen", "a", "--write-frozen", "b"],
+            ["--repo-root", "a", "--repo-root", "b"],
+        ):
+            with self.subTest(args=args), patch("sys.stderr", io.StringIO()) as err, patch("sys.stdout", io.StringIO()):
+                with patch.object(vp, "_read_file") as read, patch.object(Path, "open") as opened:
+                    self.assertEqual(self.run_cli(args), 1)
+                    read.assert_not_called()
+                    opened.assert_not_called()
+                self.assertEqual(json.loads(err.getvalue())["code"], "invalid-arguments")
+
+    def test_digest_rejects_trailing_newline(self):
+        draft = vp.load_json_file(vp.DEFAULT_MANIFEST)
+        draft["pinnedInputs"][vp.TEMPLATE_PATH] += "\n"
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.verify(draft)
+        self.assertEqual(ctx.exception.code, "invalid-digest-format")
+        self.assertFalse(vp.is_sha256_digest("sha256:" + "a" * 64 + "\n"))
+
     # --- Row 1 (R3): Monitor appointment ---
+
+    def test_pending_appointment_alone_blocks_freeze(self):
+        root, manifest = self._build_synthetic_workspace()
+        manifest["monitorAppointment"] = vp.load_json_file(vp.DEFAULT_MANIFEST)["monitorAppointment"]
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
+        self.assertIsNone(ctx.exception.details["frozenManifestSha256"])
+        self.assertEqual(ctx.exception.details["blockers"], ["monitor-appointment-pending"])
+
+    def test_operational_owners_cannot_also_own_the_monitor(self):
+        root, manifest = self._build_synthetic_workspace()
+        for role in ("operator", "cleanupOwner"):
+            with self.subTest(role=role):
+                changed = deepcopy(manifest)
+                changed["principals"][role]["owner"] = manifest["monitorAppointment"]["appointedOwner"]
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(changed, repo_root=root)
+                self.assertEqual(ctx.exception.code, "monitor-owner-overlap")
 
     def test_monitor_appointment_accepts_readonly_distinct_and_refuses_overlap_or_write_authority(self):
         root, manifest = self._build_synthetic_workspace()
@@ -383,15 +480,7 @@ class PreflightChecks(unittest.TestCase):
             mon = vp.load_json_file(root / monitor_rel)
             mutator(mon, m_copy)
             _write_json(root / monitor_rel, mon)
-            new_digest = vp.sha256_bytes((root / monitor_rel).read_bytes())
-            m_copy["pinnedInputs"][monitor_rel] = new_digest
-            for row in m_copy["bindings"][:12]:
-                for ev in row["availableOfflineEvidence"]:
-                    if ev["path"] == monitor_rel:
-                        ev["sha256"] = new_digest
-                for ev in row["evidence"]:
-                    if ev.get("path") == monitor_rel:
-                        ev["sha256"] = new_digest
+            self._repin_with_citations(root, m_copy, monitor_rel)
             return m_copy
 
         # Owner overlap with exporter owner.
@@ -514,6 +603,34 @@ class PreflightChecks(unittest.TestCase):
 
     # --- Row 2 (R3): Incomplete binding withholds freeze ---
 
+    def test_each_workload_ceiling_is_required_even_with_current_binding_digest(self):
+        root, manifest = self._build_synthetic_workspace()
+        for name in ("records", "queue", "bytes", "cost", "setupMs", "caseMs", "catchUpMs", "teardownMs"):
+            with self.subTest(name=name):
+                changed = deepcopy(manifest)
+                row = changed["bindings"][9]
+                del row["binding"]["budgets"][name]
+                row["evidence"][0]["bindingSha256"] = vp.sha256_bytes(vp.canonical_json_bytes(row["binding"]))
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(changed, repo_root=root)
+                self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
+                self.assertIsNone(ctx.exception.details["frozenManifestSha256"])
+                self.assertEqual(ctx.exception.details["blockers"], [row["refusal"]])
+                self.assertEqual(ctx.exception.details["unresolvedBindings"][0]["reasons"],
+                                 [f"binding-budget-missing-or-invalid:{name}"])
+
+    def test_historical_evidence_cannot_substitute_for_current_owner_proof(self):
+        root, manifest = self._build_synthetic_workspace()
+        for path, digest in vp.load_json_file(vp.DEFAULT_MANIFEST)["pinnedInputs"].items():
+            with self.subTest(path=path):
+                changed = deepcopy(manifest)
+                row = changed["bindings"][6]
+                row["evidence"][0].update(path=path, sha256=digest)
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(changed, repo_root=root)
+                self.assertEqual(ctx.exception.code, "WITHHELD_INCOMPLETE_EVIDENCE")
+                self.assertIn("evidence[0]-historical-input", ctx.exception.details["unresolvedBindings"][0]["reasons"])
+
     def test_removing_any_single_required_item_withholds_freeze(self):
         root, manifest = self._build_synthetic_workspace()
 
@@ -573,6 +690,19 @@ class PreflightChecks(unittest.TestCase):
                 self.assertIn(expected_reason, unresolved[0]["reasons"])
 
     # --- Row 3 (R15): Provider & placement trace ---
+
+    def test_reviewed_sink_map_must_include_the_appointed_key(self):
+        root, manifest = self._build_synthetic_workspace()
+        placement = manifest["evidenceDestinationAndPlacement"]
+        placement["sinkAndCheckpointPlacement"]["kmsKeyArnsOrRefs"] = ["kms-ref:unrelated"]
+        row = manifest["bindings"][7]
+        row["binding"]["dependencyMapSha256"] = vp.sha256_bytes(vp.canonical_json_bytes(placement))
+        row["evidence"][0]["bindingSha256"] = vp.sha256_bytes(vp.canonical_json_bytes(row["binding"]))
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.details["blockers"], ["durable-inventory-unproven"])
+        self.assertIn("binding-placement-or-resource-mismatch:kmsKeyRef",
+                      ctx.exception.details["unresolvedBindings"][0]["reasons"])
 
     def test_provider_identities_and_evidence_destination_placement_independence(self):
         root, manifest = self._build_synthetic_workspace()
@@ -634,6 +764,13 @@ class PreflightChecks(unittest.TestCase):
         self.assertIsNone(frozen["ratifiedMaximumMs"])
         self.assertTrue(frozen["detachedAuthorizationUnset"])
         self.assertTrue(frozen["story414HoldsIntact"])
+        payload = json.loads(canonical)
+        for field in ("ratifiedMaximumMs", "frozenManifestSha256"):
+            self.assertIsNone(payload[field])
+            changed = deepcopy(manifest)
+            del changed[field]
+            with self.assertRaises(vp.PreflightRefusal):
+                self.freeze(changed, repo_root=root)
 
         # Independent rehash verifies exact frozen bytes.
         verified = self.verify_frozen(canonical, digest, repo_root=root)
@@ -740,6 +877,21 @@ class PreflightChecks(unittest.TestCase):
 
     # --- Row 5 (R3): Changed input invalidates prior review ---
 
+    def test_cli_requires_reviewed_digest_even_for_valid_canonical_edit(self):
+        root, manifest = self._build_synthetic_workspace()
+        original = self.freeze(manifest, repo_root=root)
+        limits = manifest["bindings"][0]["offlineLimits"]
+        limits[0] = limits[0][0].swapcase() + limits[0][1:]
+        changed = self.freeze(manifest, repo_root=root)
+        path = root / "changed.json"
+        path.write_bytes(changed["canonicalBytes"])
+        args = ["--repo-root", str(root), "--verify-frozen", str(path), "--expected-digest"]
+        with patch("sys.stdout", io.StringIO()):
+            self.assertEqual(self.run_cli([*args, changed["frozenManifestSha256"]]), 0)
+        with patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(self.run_cli([*args, original["frozenManifestSha256"]]), 1)
+            self.assertEqual(json.loads(err.getvalue())["code"], "fresh-review-required")
+
     def test_one_byte_mutation_to_frozen_manifest_or_any_pinned_input_invalidates_review(self):
         root, manifest = self._build_synthetic_workspace()
         frozen = self.freeze(manifest, repo_root=root)
@@ -759,17 +911,7 @@ class PreflightChecks(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "fresh-review-required")
 
         # Mutate 1 byte of pinned input files on disk while frozen manifest stays unchanged.
-        targets = (
-            vp.EXPORTER_ARTIFACT_PATH,
-            vp.BUILD_RECEIPT_PATH,
-            vp.TEMPLATE_PATH,
-            vp.VERIFICATION_S414_PATH,
-            manifest["monitorAppointment"]["requestPath"],
-            manifest["monitorAppointment"]["signature"]["path"],
-            "synthetic/s3-sink-adapter.json",
-            manifest["bindings"][6]["evidence"][0]["path"],
-        )
-        for rel_path in targets:
+        for rel_path in manifest["pinnedInputs"]:
             with self.subTest(mutated_input=rel_path):
                 target = root / rel_path
                 original = target.read_bytes()
@@ -818,6 +960,129 @@ class PreflightChecks(unittest.TestCase):
         with self.assertRaises(vp.PreflightRefusal) as ctx:
             self.freeze(traversal, repo_root=root)
         self.assertEqual(ctx.exception.code, "path-out-of-scope")
+
+    def test_invalid_paths_and_unreadable_inputs_refuse_and_invalidate_review(self):
+        root, manifest = self._build_synthetic_workspace()
+        frozen = self.freeze(manifest, repo_root=root)
+        raw = frozen["canonicalBytes"]
+        for path in ("bad\x00path", "loop", "x" * 4096, "absent/../" + vp.TEMPLATE_PATH):
+            if path == "loop":
+                (root / path).symlink_to(path)
+            with self.subTest(path=path[:10]):
+                bad = json.loads(raw)
+                bad["pinnedInputs"][path] = manifest["pinnedInputs"][vp.TEMPLATE_PATH]
+                with self.assertRaises(vp.PreflightRefusal):
+                    self.verify(bad, repo_root=root)
+                modified = vp.canonical_json_bytes(bad)
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.verify_frozen(modified, vp.sha256_bytes(modified), repo_root=root)
+                self.assertEqual(ctx.exception.code, "fresh-review-required")
+        with patch.object(Path, "read_bytes", side_effect=PermissionError("read refused")):
+            with self.assertRaises(vp.PreflightRefusal) as ctx:
+                self.freeze(manifest, repo_root=root)
+            self.assertEqual(ctx.exception.code, "pinned-input-digest-mismatch")
+            self.assertIn(ctx.exception.details["path"], manifest["pinnedInputs"])
+            with self.assertRaises(vp.PreflightRefusal) as ctx:
+                self.verify_frozen(raw, frozen["frozenManifestSha256"], repo_root=root)
+            self.assertEqual(ctx.exception.code, "fresh-review-required")
+        with patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(self.run_cli(["--verify-frozen", str(root / "absent"),
+                                           "--expected-digest", frozen["frozenManifestSha256"]]), 1)
+            self.assertEqual(json.loads(err.getvalue())["code"], "fresh-review-required")
+
+    def test_unreadable_offline_citation_invalidates_review(self):
+        root, manifest = self._build_synthetic_workspace()
+        citation = manifest["bindings"][0]["availableOfflineEvidence"][0]
+        copy = root / "citation.json"
+        shutil.copyfile(root / citation["path"], copy)
+        citation["path"] = copy.name
+        frozen = self.freeze(manifest, repo_root=root)
+        copy.unlink()
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "available-offline-evidence-digest-mismatch")
+        self.assertEqual(ctx.exception.details["path"], copy.name)
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.verify_frozen(frozen["canonicalBytes"], frozen["frozenManifestSha256"], repo_root=root)
+        self.assertEqual(ctx.exception.code, "fresh-review-required")
+
+    def test_story414_rejects_repinned_case_or_reference_substitution(self):
+        root, manifest = self._build_synthetic_workspace()
+        path = root / vp.VERIFICATION_S414_PATH
+        original = json.loads(path.read_bytes())
+        for field in ("negativeCases", "requiredPublicReferences"):
+            with self.subTest(field=field):
+                changed = deepcopy(original)
+                if field == "negativeCases":
+                    changed[field][0][1] = "substitute-operation"
+                else:
+                    changed[field] = {"substitute-reference": None}
+                _write_json(path, changed)
+                manifest["pinnedInputs"][vp.VERIFICATION_S414_PATH] = vp.sha256_bytes(path.read_bytes())
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(manifest, repo_root=root)
+                self.assertEqual(ctx.exception.code, "story-414-hold-changed")
+
+    def test_story414_hold_types_are_exact(self):
+        for field, value in (("replacementApproved", 0), ("downstreamGatesOpen", 0.0),
+                             ("outstandingAccessChecks", 17.0)):
+            with self.subTest(field=field):
+                draft = vp.load_json_file(vp.DEFAULT_MANIFEST)
+                draft["story414"][field] = value
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.verify(draft)
+                self.assertEqual(ctx.exception.code, "story-414-hold-changed")
+
+    def test_story429_rejects_substituted_revisions_and_repinned_observations(self):
+        root, manifest = self._build_synthetic_workspace()
+        for field in ("acceptedCandidateRevision", "landedCommit"):
+            with self.subTest(field=field):
+                changed = deepcopy(manifest)
+                changed["story429Candidate"][field] = "0" * 40
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(changed, repo_root=root)
+                self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
+        path = root / vp.OBSERVATIONS_PATH
+        path.write_bytes(path.read_bytes() + b"\n")
+        self._repin_with_citations(root, manifest, vp.OBSERVATIONS_PATH)
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            self.freeze(manifest, repo_root=root)
+        self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
+
+    def _repin_with_citations(self, root: Path, manifest: dict, name: str) -> str:
+        digest = vp.sha256_bytes((root / name).read_bytes())
+        manifest["pinnedInputs"][name] = digest
+        for row in manifest["bindings"][:12]:
+            for citation in row["availableOfflineEvidence"] + row["evidence"]:
+                if citation["path"] == name:
+                    citation["sha256"] = digest
+        return digest
+
+    def test_story429_consistently_repinned_substitute_and_false_length_refuse(self):
+        for substitute in (False, True):
+            with self.subTest(substitute=substitute):
+                root, manifest = self._build_synthetic_workspace()
+                archive = root / vp.EXPORTER_ARTIFACT_PATH
+                if substitute:
+                    archive.write_bytes(archive.read_bytes() + b"X")
+                digest = self._repin_with_citations(root, manifest, vp.EXPORTER_ARTIFACT_PATH)
+                size = archive.stat().st_size + (0 if substitute else 1)
+                manifest["story429Candidate"]["artifact"].update(sha256=digest, size=size)
+                receipt = vp.load_json_file(root / vp.BUILD_RECEIPT_PATH)
+                receipt["artifact"].update(sha256=digest[7:], size=size)
+                for name in (vp.ISOLATED_PROFILE_PATH, vp.STAGING_PROFILE_PATH):
+                    profile = vp.load_json_file(root / name)
+                    profile["candidate"]["artifact"] = receipt["artifact"]
+                    _write_json(root / name, profile)
+                    pin = self._repin_with_citations(root, manifest, name)
+                    receipt["renderedSettingsSha256"][Path(name).name] = pin[7:]
+                _write_json(root / vp.BUILD_RECEIPT_PATH, receipt)
+                self._repin_with_citations(root, manifest, vp.BUILD_RECEIPT_PATH)
+                with self.assertRaises(vp.PreflightRefusal) as ctx:
+                    self.freeze(manifest, repo_root=root)
+                self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
+                if not substitute:
+                    self.assertIn("size", ctx.exception.message)
 
     def test_principals_completeness_and_omission_are_enforced(self):
         root, manifest = self._build_synthetic_workspace()
@@ -904,6 +1169,10 @@ class PreflightChecks(unittest.TestCase):
         with self.assertRaises(vp.PreflightRefusal) as ctx:
             vp.freeze_manifest(manifest, repo_root=root)
         self.assertEqual(ctx.exception.code, "monitor-administrator-key-required")
+
+        with self.assertRaises(vp.PreflightRefusal) as ctx:
+            vp.freeze_manifest(manifest, repo_root=root, administrator_public_key=root.parent)
+        self.assertEqual(ctx.exception.code, "monitor-administrator-key-invalid")
 
         packet_key = root / "packet-key.pub"
         shutil.copy2(self.administrator_public_key, packet_key)
@@ -1037,17 +1306,6 @@ class PreflightChecks(unittest.TestCase):
         root, manifest = self._build_synthetic_workspace()
         monitor_rel = manifest["monitorAppointment"]["requestPath"]
 
-        def repin(m_copy: dict, rel_path: str) -> None:
-            new_digest = vp.sha256_bytes((root / rel_path).read_bytes())
-            m_copy["pinnedInputs"][rel_path] = new_digest
-            for row in m_copy["bindings"][:12]:
-                for ev in row["availableOfflineEvidence"]:
-                    if ev["path"] == rel_path:
-                        ev["sha256"] = new_digest
-                for ev in row["evidence"]:
-                    if ev.get("path") == rel_path:
-                        ev["sha256"] = new_digest
-
         # Tampered downstreamGates refuses.
         bad_gates = deepcopy(manifest)
         bad_gates["downstreamGates"]["story49Ratification"] = "RATIFIED"
@@ -1063,7 +1321,7 @@ class PreflightChecks(unittest.TestCase):
             doc["renderedSettingsSha256"]["staging-intended.json"] = "0" * 64
             _write_json(receipt_path, doc)
             m_copy = deepcopy(manifest)
-            repin(m_copy, vp.BUILD_RECEIPT_PATH)
+            self._repin_with_citations(root, m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
                 self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
@@ -1083,8 +1341,8 @@ class PreflightChecks(unittest.TestCase):
             )
             _write_json(receipt_path, r_doc)
             m_copy = deepcopy(manifest)
-            repin(m_copy, vp.STAGING_PROFILE_PATH)
-            repin(m_copy, vp.BUILD_RECEIPT_PATH)
+            self._repin_with_citations(root, m_copy, vp.STAGING_PROFILE_PATH)
+            self._repin_with_citations(root, m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
                 self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-profile-authority-drift")
@@ -1103,8 +1361,8 @@ class PreflightChecks(unittest.TestCase):
             )
             _write_json(receipt_path, r_doc)
             m_copy = deepcopy(manifest)
-            repin(m_copy, vp.STAGING_PROFILE_PATH)
-            repin(m_copy, vp.BUILD_RECEIPT_PATH)
+            self._repin_with_citations(root, m_copy, vp.STAGING_PROFILE_PATH)
+            self._repin_with_citations(root, m_copy, vp.BUILD_RECEIPT_PATH)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
                 self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "candidate-provenance-mismatch")
@@ -1120,7 +1378,7 @@ class PreflightChecks(unittest.TestCase):
             mon_doc["verdictBoundary"]["offlineCandidateSha256"] = "sha256:" + "9" * 64
             _write_json(mon_path, mon_doc)
             m_copy = deepcopy(manifest)
-            repin(m_copy, monitor_rel)
+            self._repin_with_citations(root, m_copy, monitor_rel)
             with self.assertRaises(vp.PreflightRefusal) as ctx:
                 self.freeze(m_copy, repo_root=root)
             self.assertEqual(ctx.exception.code, "monitor-verdict-boundary-mismatch")
