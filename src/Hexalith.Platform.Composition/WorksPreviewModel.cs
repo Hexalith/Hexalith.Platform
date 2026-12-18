@@ -1,4 +1,7 @@
 using System.Collections.Immutable;
+using System.Reflection;
+using Hexalith.EventStore.Contracts.Routing;
+using Microsoft.Extensions.Configuration;
 
 namespace Hexalith.Platform.Composition;
 
@@ -42,16 +45,19 @@ public static class WorksPreviewModel
         ArgumentNullException.ThrowIfNull(builder);
         // The Works migration lane resolves sibling source projects until producer packages and a clean-checkout
         // deployment contract exist. A missing source tree is a failed composition, never an empty green host.
+        bool registry = builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission");
         string worksRoot = Path.GetFullPath(builder.Configuration["Platform:Works:SourceRoot"]
-            ?? Path.Combine(builder.AppHostDirectory, "..", "works"));
+            ?? (registry ? Path.Combine(builder.AppHostDirectory, "references", "Hexalith.Works")
+                : Path.Combine(builder.AppHostDirectory, "..", "works")));
         string eventStoreRoot = Path.GetFullPath(builder.Configuration["Platform:Works:EventStoreSourceRoot"]
-            ?? Path.Combine(worksRoot, "references", "Hexalith.EventStore"));
+            ?? Path.Combine(registry ? builder.AppHostDirectory : worksRoot, "references", "Hexalith.EventStore"));
         string worksProject = Path.Combine(worksRoot, "src", "Hexalith.Works", "Hexalith.Works.csproj");
         bool identityEnabled = bool.TryParse(builder.Configuration["Platform:Identity:Enabled"], out bool configuredIdentity) && configuredIdentity;
         if (identityEnabled && builder.Configuration["Platform:Works:SyntheticIdentity"] != "true")
             throw new InvalidOperationException("Platform.Identity has test-only provenance in the Works proof; select Platform:Works:SyntheticIdentity=true explicitly.");
-        string eventStoreProject = identityEnabled
-            ? Path.Combine(builder.AppHostDirectory, "src", "Hexalith.Platform.EventStoreHost", "Hexalith.Platform.EventStoreHost.csproj")
+        bool platformEventStore = identityEnabled || registry;
+        string eventStoreProject = platformEventStore
+            ? Path.Combine(builder.AppHostDirectory, PlatformEventStoreExtensionBindings.HostProject)
             : Path.Combine(eventStoreRoot, "src", "Hexalith.EventStore", "Hexalith.EventStore.csproj");
         string adminProject = Path.Combine(eventStoreRoot, "src", "Hexalith.EventStore.Admin.Server.Host", "Hexalith.EventStore.Admin.Server.Host.csproj");
         string operationsProject = Path.Combine(eventStoreRoot, "src", "Hexalith.EventStore.Operations", "Hexalith.EventStore.Operations.csproj");
@@ -122,6 +128,13 @@ public static class WorksPreviewModel
             ambientDaprFileExists,
             isRunnerOwned: false);
         var developmentProfile = WorksDevelopmentCatalogProfile.Load(builder.Configuration, platformRoot, worksRoot, eventStoreRoot);
+        string? registryRevision = null;
+        if (registry)
+        {
+            if (developmentProfile.Replicas != 1 || proofRuntime is not null)
+                throw new InvalidOperationException("Registry admission requires one Works writer and no proof runtime.");
+            registryRevision = RequireRegistryOwner(platformRoot, worksRoot);
+        }
         WorksPreviewManagedRuntime.Require();
         CompositionRunPorts controlPorts = CompositionPortAllocator.Allocate(1);
         string? configuredTenant = builder.Configuration["Platform:Works:SyntheticTenantId"] is { Length: > 0 } tenant ? tenant : null;
@@ -200,6 +213,10 @@ public static class WorksPreviewModel
             .WithEnvironment("Dapr__DeclarativeSubscriptions", "true")
             .WithEnvironment("Authentication__DaprInternal__AllowedCallers__0", "works");
 
+        // Platform's host has no launch profile. Dapr resolves its app port by endpoint name.
+        if (platformEventStore)
+            _ = eventStore.WithHttpEndpoint();
+
         // Development/test limits for this preview only. EventStore's defaults (1000 per minute per tenant,
         // 100 per second per consumer) reject the preview's own internal actor, projection and recovery
         // traffic with 429, and the dropped projection update is an open EventStore defect. These values
@@ -210,6 +227,13 @@ public static class WorksPreviewModel
 
         foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
             _ = eventStore.WithEnvironment(key, value);
+
+        if (registry)
+        {
+            eventStore.WithEnvironment("Platform__Works__RegistryAdmission", "true")
+                .WithEnvironment("Platform__Works__RegistryOwnerRevision", registryRevision!)
+                .WithEnvironment("Platform__Works__RegistryAuditDirectory", workspace);
+        }
 
         var admin = builder.AddProject("eventstore-admin", adminProject)
             .WithEnvironment("MSBUILDDISABLENODEREUSE", "1");
@@ -263,7 +287,8 @@ public static class WorksPreviewModel
         // This preview already requires sibling Works sources and a synthetic Platform runtime.
         // Declare that runtime in each ordinary child build before the SDK freezes its deps graph;
         // hosting-startup activation then uses normal dependency resolution, without runtime hooks.
-        IResourceBuilder<ProjectResource>[] declaredHosts = proofRuntime is null ? worksHosts : [.. worksHosts, eventStore, admin];
+        IResourceBuilder<ProjectResource>[] declaredHosts = registry ? [.. worksHosts, eventStore]
+            : proofRuntime is null ? worksHosts : [.. worksHosts, eventStore, admin];
         foreach (var host in declaredHosts)
         {
 #pragma warning disable ASPIREEXTENSION001
@@ -271,6 +296,9 @@ public static class WorksPreviewModel
                 .GetAwaiter().GetResult();
             launch.BuildEnvironment = new Dictionary<string, string>(launch.BuildEnvironment ?? [], StringComparer.Ordinal);
             if (worksHosts.Contains(host)) launch.BuildEnvironment["PlatformWorksRuntimeRoot"] = platformRoot;
+            if (registry && host == eventStore)
+                launch.BuildEnvironment[PlatformEventStoreExtensionBindings.BindingsProperty] =
+                    PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!);
             proofRuntime?.Configure(launch);
             host.WithDebugSupport(_ => Task.FromResult(launch), "project");
 #pragma warning restore ASPIREEXTENSION001
@@ -390,6 +418,12 @@ public static class WorksPreviewModel
         try
         {
             proofRuntime?.Verify();
+            if (registry)
+            {
+                RequireRegistryDeclarations(preparedOwner.Owner.Contracts);
+                if (RequireRegistryOwner(platformRoot, worksRoot) != registryRevision)
+                    throw new InvalidOperationException("Works Registry owner changed during preparation.");
+            }
             proofRuntime?.ObserveStarts(builder, declaredHosts.Select(host => host.Resource));
             // Preparation has built and hash-verified this selected executable and its SDK.
             // Every physical replica runs that same output; concurrent dotnet-run builds of
@@ -418,6 +452,47 @@ public static class WorksPreviewModel
                 _ => throw new InvalidOperationException(
                     $"Project resource '{project.Name}' has {annotations.Length} Dapr sidecars; expected one."),
             };
+        }
+    }
+
+    private static string RequireRegistryOwner(string platformRoot, string worksRoot)
+    {
+        const string dependency = "DependencyNotAvailable: Works Registry requires a jointly confirmed owner with " +
+            "RegistryChildCreationEvidenceAdapter, live Registry intents and occurrence-bound works.registry-admit delegation.";
+        if (ResolveExistingLinks(worksRoot) != Path.Combine(platformRoot, "references", "Hexalith.Works")
+            || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Aggregates", "RegistryChildCreationEvidenceAdapter.cs"))
+            || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Contracts", "Commands", "AdmitChild.cs")))
+            throw new InvalidOperationException(dependency);
+
+        string ReadGit(params string[] args)
+        {
+            var result = CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("git", args, worksRoot, null),
+                TimeSpan.FromSeconds(10), CancellationToken.None).GetAwaiter().GetResult();
+            if (!result.Started || result.ExitCode != 0 || result.TimedOut || result.OutputTruncated)
+                throw new InvalidOperationException(dependency);
+            return result.Output.Trim();
+        }
+
+        string revision = ReadGit("-C", platformRoot, "rev-parse", "HEAD:references/Hexalith.Works");
+        if (revision.Length != 40 || ReadGit("rev-parse", "HEAD") != revision
+            || ReadGit("status", "--porcelain", "--untracked-files=all") != "")
+            throw new InvalidOperationException(dependency);
+        return revision;
+    }
+
+    internal static void RequireRegistryDeclarations(Assembly owner)
+    {
+        // The SDK validates the adapter factories against this compiled declaration set.
+        CommandIntentDeclaration[] commands = [.. owner.GetCustomAttributes<RouteCatalogDeclarationSourceAttribute>()
+            .SelectMany(source => source.SourceType.GetProperty("Commands", BindingFlags.Public | BindingFlags.Static)
+                ?.GetValue(null) as IEnumerable<CommandIntentDeclaration> ?? [])];
+        foreach ((string domain, string command) in WorksTrustedEffectPolicy.Rules
+            .Where(rule => rule.Purpose.StartsWith("works.registry-", StringComparison.Ordinal))
+            .Select(rule => (rule.TargetDomain, rule.CommandType)).Append(("work-tree", "RequestChild")))
+        {
+            if (commands.Count(entry => entry.Route.Kind == "command" && entry.Route.ContractVersion == "v1"
+                && entry.Route.Domain == domain && entry.Route.MessageType == command) != 1)
+                throw new InvalidOperationException($"DependencyNotAvailable: Works live intent {domain}/{command}.");
         }
     }
 
