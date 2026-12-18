@@ -360,6 +360,16 @@
       "collector": "current"
     },
     {
+      "project": "tests/Hexalith.Platform.Composition.Tests/Hexalith.Platform.Composition.Tests.csproj",
+      "filter": "-class",
+      "selectors": [
+        "Hexalith.Platform.Composition.Tests.PlatformMemoriesBoundStreamReadTests"
+      ],
+      "requiredCount": 32,
+      "purpose": "memories-bound-stream-read-enrollment-and-isolation",
+      "collector": "current"
+    },
+    {
       "project": "tests/Hexalith.Platform.AttemptStore.Tests/Hexalith.Platform.AttemptStore.Tests.csproj",
       "filter": "-class",
       "selectors": [

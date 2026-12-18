@@ -170,7 +170,23 @@ public sealed partial class PlatformAppModelTests
                     .Message.ShouldContain(missing);
             }
             string readKey = (string)environments["memories"]["Authentication__BoundStreamRead__PrivateKey"];
+            string commandKey = (string)environments["memories"]["EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64"];
+            string tenantsKey = (string)environments["tenants"]["Authentication__BoundStreamRead__PrivateKey"];
+            readKey.ShouldBe(commandKey);
+            readKey.ShouldNotBe(tenantsKey);
             string publicKey = (string)gateway["Authentication__BoundStreamRead__PublicKeys__memories"];
+            publicKey.ShouldNotBe((string)gateway["Authentication__BoundStreamRead__PublicKeys__tenants"]);
+            using (var aclDocument = JsonDocument.Parse(File.ReadAllBytes((string)gateway[prefix + "AccessControlPath"])))
+            {
+                var memoriesPolicy = aclDocument.RootElement.GetProperty("spec").GetProperty("accessControl").GetProperty("policies")
+                    .EnumerateArray().Single(policy => policy.GetProperty("appId").GetString() == "memories");
+                memoriesPolicy.GetProperty("defaultAction").GetString().ShouldBe("deny");
+                var memoriesOperations = memoriesPolicy.GetProperty("operations").EnumerateArray().ToArray();
+                memoriesOperations.Select(operation => operation.GetProperty("name").GetString()).Order(StringComparer.Ordinal)
+                    .ShouldBe(["/api/v1/commands/bound/workload", "/api/v1/streams/read/workload"]);
+                memoriesOperations.ShouldAllBe(operation => operation.GetProperty("action").GetString() == "allow"
+                    && operation.GetProperty("httpVerb").EnumerateArray().Select(verb => verb.GetString()).SequenceEqual(new[] { "POST" }));
+            }
             foreach (string domain in readDomains)
             {
                 var request = new StreamReadRequest("tenant", domain, "aggregate") { RequireNativeProof = true };

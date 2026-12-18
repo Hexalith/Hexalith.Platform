@@ -12,6 +12,7 @@ using Hexalith.Platform.CatalogArtifacts;
 /// <summary>Binds independently observing hosts to the already generated catalog and existing EventStore activation authority.</summary>
 internal sealed class PlatformRoutingCatalogBootstrap
 {
+    private static readonly string[] _memoriesBoundStreamReadDomains = ["memories-cases", "memories-memory-units", "memories-tenants"];
     private readonly Dictionary<string, Dictionary<string, string>> _environment = new(StringComparer.Ordinal);
     private PlatformTenantBootstrapAccess? _tenantBootstrap;
 
@@ -228,32 +229,59 @@ internal sealed class PlatformRoutingCatalogBootstrap
         var participants = ResolveParticipants(options, servers, dapr);
         if (participants.Count == 0) return null;
         var catalog = PlatformRoutingCatalog.Generate(options, servers, rendered, completePackageLock);
-        string[] memoriesReadDomains = [];
-        if (participants.Any(server => server.AppId == "memories"))
+        return Bind(options, participants, servers, catalog, dapr, rendered);
+    }
+
+    internal static PlatformRoutingCatalogBootstrap Bind(PlatformCompositionOptions options, IReadOnlyList<PlatformServerBinding> participants,
+        IReadOnlyList<PlatformServerBinding> servers, PlatformRoutingCatalog catalog, PlatformDaprBindings dapr, string rendered)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(participants);
+        ArgumentNullException.ThrowIfNull(servers);
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(dapr);
+        ArgumentException.ThrowIfNullOrWhiteSpace(rendered);
+        string gatewayAppId = participants.Single(server => server.ResourceId == "eventstore").AppId;
+        bool hasMemories = participants.Any(server => server.AppId == "memories");
+        string[] memoriesReadDomains = hasMemories ? ResolveMemoriesBoundStreamReadDomains(catalog.Envelope) : [];
+        if (hasMemories)
         {
-            memoriesReadDomains = ResolveMemoriesBoundStreamReadDomains(catalog.Envelope);
-            dapr.BindMemoriesStreamReads();
+            dapr.AllowInvocation(gatewayAppId, "memories", "/api/v1/streams/read/workload", "POST");
         }
         dapr.BindRoutingCatalog(AuthorityName(catalog.InstanceId), participants.Select(server => server.AppId).ToArray());
         return new(options, participants, catalog, rendered, dapr, servers, memoriesReadDomains);
     }
 
-    /// <summary>Requires the three native recovery streams without granting access to other command domains.</summary>
+    /// <summary>Requires the three approved Memories recovery domains without granting access to other catalog domains.</summary>
     internal static string[] ResolveMemoriesBoundStreamReadDomains(RouteCatalogEnvelope catalog)
     {
-        string[] required = ["memories-cases", "memories-memory-units", "memories-tenants"];
-        var owned = (from declaration in catalog.Declarations
-            join route in catalog.Routes on declaration.RouteId equals route.RouteId
-            where route.AppId == "memories-domain-service"
-            select declaration.Domain).ToHashSet(StringComparer.Ordinal);
-        foreach (string domain in required)
+        ArgumentNullException.ThrowIfNull(catalog);
+        Dictionary<string, string> routes = catalog.Routes.ToDictionary(route => route.RouteId, route => route.AppId, StringComparer.Ordinal);
+        foreach (string domain in _memoriesBoundStreamReadDomains)
         {
-            if (!owned.Contains(domain))
+            bool hasCommand = false;
+            foreach (RouteContractDeclaration declaration in catalog.Declarations)
             {
-                throw new InvalidDataException($"Memories requires the catalog domain '{domain}' routed to 'memories-domain-service'.");
+                if (declaration.Kind != "command" || declaration.Domain != domain)
+                {
+                    continue;
+                }
+                hasCommand = true;
+                if (!routes.TryGetValue(declaration.RouteId, out string? appId))
+                {
+                    throw new InvalidDataException($"memories: catalog command route '{declaration.RouteId}' for bound stream-read domain '{domain}' is missing a route AppId.");
+                }
+                if (appId != "memories" && !appId.StartsWith("memories-", StringComparison.Ordinal))
+                {
+                    throw new InvalidDataException($"memories: catalog command route '{declaration.RouteId}' for bound stream-read domain '{domain}' is routed to '{appId}' instead of 'memories' or 'memories-*'.");
+                }
+            }
+            if (!hasCommand)
+            {
+                throw new InvalidDataException($"memories: catalog is missing required command declarations for bound stream-read domain '{domain}' routed to 'memories' or 'memories-*'.");
             }
         }
-        return required;
+        return [.. _memoriesBoundStreamReadDomains];
     }
 
     internal static string[] ResolveProjectsAllowedOwnerQueries(RouteCatalogEnvelope catalog, IReadOnlySet<string> enrolledResources)
