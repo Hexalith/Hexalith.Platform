@@ -145,6 +145,19 @@ refine = true
 references = ["Source owner handoff — infrastructure/identity-event-exporter/README.md#source-owner-handoff", "Preflight evidence — _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/administrator-review-s430-measurement-preflight.md"]
 
 [[entry]]
+id = 32
+type = "story"
+title = "Prove the four remaining Keycloak common cut cases offline"
+description = "Prove server-side continuation, interrupted writes, asynchronous and error outcomes, and persistent history loss on disposable Keycloak 26.6.4 and PostgreSQL 15.15. Return evidence for Story 4.30 rows 2, 4 and 5."
+verify = "Replay two independent captures. Check both streams hold across a lost write and restart, then refuse the old baseline after a sealed record disappears."
+covers = ["R3", "R15"]
+after = [31]
+hitl = false
+risk = "high"
+references = ["Story 4.31 exclusions — infrastructure/identity-event-source/evidence/preflight.json", "Story 4.30 owner review — infrastructure/identity-event-exporter/preflight/README.md"]
+refine = true
+
+[[entry]]
 id = 9
 type = "story"
 title = "Ratify the hosted runtime and identity-event contracts"
