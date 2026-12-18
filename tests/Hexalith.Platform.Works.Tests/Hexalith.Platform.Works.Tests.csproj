@@ -28,6 +28,10 @@
     <Reference Include="Hexalith.Works" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.dll" />
     <Reference Include="Hexalith.Works.Contracts" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll" />
     <Reference Include="Hexalith.Works.Server" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll" />
+    <Reference Include="Hexalith.Works.Projections" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Projections.dll" />
+    <Reference Include="Hexalith.Works.Reactor" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Reactor.dll" />
+    <PackageReference Include="Hexalith.PolymorphicSerializations" />
+    <PackageReference Include="Hexalith.Parties.Client" />
     <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/EventPersisterGolden/*.v1.json"
           Link="EventPersisterGolden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGolden/*.v1.json"
