@@ -1,0 +1,363 @@
+"""Unit tests for eng/verify_works_registry.py."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+import zipfile
+
+ENG_DIR = Path(__file__).resolve().parent
+if str(ENG_DIR) not in sys.path:
+    sys.path.insert(0, str(ENG_DIR))
+
+import verify_works_registry
+
+REPO_ROOT = ENG_DIR.parent
+SAMPLE_COMMIT = "3e30a833d585ff4e54e6a8c163b3e813679e6e9a"
+
+
+def _make_nupkg(
+    cache_dir: Path,
+    pkg_id: str,
+    version: str,
+    source: str,
+    repo_url: str = verify_works_registry.OFFICIAL_REPOSITORY_URL,
+    commit: str = SAMPLE_COMMIT,
+) -> Path:
+    pkg_dir = cache_dir / pkg_id.lower() / version.lower()
+    pkg_dir.mkdir(parents=True, exist_ok=True)
+    nupkg = pkg_dir / f"{pkg_id.lower()}.{version.lower()}.nupkg"
+    nuspec = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">'
+        "<metadata>"
+        f"<id>{pkg_id}</id>"
+        f"<version>{version}</version>"
+        f'<repository type="git" url="{repo_url}" commit="{commit}" />'
+        "</metadata>"
+        "</package>"
+    )
+    with zipfile.ZipFile(nupkg, "w") as archive:
+        archive.writestr(f"{pkg_id}.nuspec", nuspec)
+    (pkg_dir / ".nupkg.metadata").write_text(json.dumps({"version": 2, "source": source}), encoding="utf-8")
+    return nupkg
+
+
+class VerifyWorksRegistryTests(unittest.TestCase):
+    def test_parse_stable_version_enforces_7_2_0_floor_and_rejects_prerelease(self):
+        self.assertEqual(verify_works_registry.parse_stable_version("7.2.0"), (7, 2, 0))
+        self.assertEqual(verify_works_registry.parse_stable_version("7.2.1"), (7, 2, 1))
+        self.assertEqual(verify_works_registry.parse_stable_version("8.0.0"), (8, 0, 0))
+        for bad in ("7.1.0", "7.1.99", "7.2.0-works61.g3e30a833d585", "v7.2.0", "7.2", ""):
+            with self.assertRaises(ValueError, msg=bad):
+                verify_works_registry.parse_stable_version(bad)
+
+    def test_require_github_hosted_ci_rejects_local_and_non_hosted_environments(self):
+        valid_env = {
+            "GITHUB_ACTIONS": "true",
+            "CI": "true",
+            "RUNNER_ENVIRONMENT": "github-hosted",
+            "RUNNER_OS": "Linux",
+            "RUNNER_ARCH": "X64",
+            "RUNNER_NAME": "GitHub Actions 42",
+            "GITHUB_REPOSITORY": "Hexalith/Hexalith.Platform",
+            "GITHUB_RUN_ID": "123456789",
+            "GITHUB_RUN_ATTEMPT": "2",
+            "GITHUB_SHA": SAMPLE_COMMIT,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_WORKFLOW": "Works Registry qualification",
+        }
+        ci = verify_works_registry.require_github_hosted_ci(valid_env)
+        self.assertEqual(ci["runnerEnvironment"], "github-hosted")
+        self.assertEqual(ci["githubRunId"], "123456789")
+        self.assertEqual(ci["githubRunAttempt"], "2")
+        self.assertEqual(ci["runUrl"], "https://github.com/Hexalith/Hexalith.Platform/actions/runs/123456789")
+
+        for key, bad_val in (
+            ("GITHUB_ACTIONS", "false"),
+            ("CI", "false"),
+            ("RUNNER_ENVIRONMENT", "self-hosted"),
+            ("RUNNER_OS", "Windows"),
+            ("RUNNER_ARCH", "ARM64"),
+        ):
+            mutated = dict(valid_env)
+            mutated[key] = bad_val
+            with self.assertRaises(ValueError, msg=f"{key}={bad_val}"):
+                verify_works_registry.require_github_hosted_ci(mutated)
+
+        for key in (
+            "GITHUB_REPOSITORY",
+            "GITHUB_RUN_ID",
+            "GITHUB_RUN_ATTEMPT",
+            "GITHUB_SHA",
+            "GITHUB_WORKFLOW",
+            "GITHUB_REF",
+        ):
+            mutated = dict(valid_env)
+            mutated[key] = "   "
+            with self.assertRaises(ValueError, msg=f"empty {key}"):
+                verify_works_registry.require_github_hosted_ci(mutated)
+
+        bad_sha = dict(valid_env)
+        bad_sha["GITHUB_SHA"] = "not-a-sha"
+        with self.assertRaises(ValueError):
+            verify_works_registry.require_github_hosted_ci(bad_sha)
+
+        with self.assertRaises(ValueError):
+            verify_works_registry.require_github_hosted_ci({})
+
+    def test_require_clean_official_platform_checkout_enforces_clean_tree_and_head_match(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-git-") as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True, capture_output=True)
+            (repo / "file.txt").write_text("clean\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "file.txt"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+            head = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+
+            self.assertEqual(verify_works_registry.require_clean_official_platform_checkout(repo, head), head)
+
+            with self.assertRaises(ValueError):
+                verify_works_registry.require_clean_official_platform_checkout(repo, "0" * 40)
+
+            (repo / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_works_registry.require_clean_official_platform_checkout(repo, head)
+            (repo / "untracked.txt").unlink()
+
+            (repo / "file.txt").write_text("modified\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                verify_works_registry.require_clean_official_platform_checkout(repo, head)
+
+    def test_pinned_builds_environment_pins_root_reference_builds_and_strips_ambient_catalog_overrides(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-builds-") as tmp:
+            root = Path(tmp) / "platform"
+            props = root / "references/Hexalith.Builds/Props/Directory.Packages.props"
+            props.parent.mkdir(parents=True)
+            props.write_text("<Project />", encoding="utf-8")
+
+            env = verify_works_registry.pinned_builds_environment(
+                root,
+                {
+                    "HexalithBuildsRoot": "/some/foreign/sibling/Hexalith.Builds",
+                    "HexalithEventStoreVersion": "9.9.9",
+                    "HexalithTenantsVersion": "8.8.8",
+                    "HexalithRedisImage": "evil/redis",
+                    "HexalithRedisImageTag": "latest",
+                    "HexalithRedisImageDigest": "sha256:000",
+                    "KEEP_ME": "yes",
+                },
+            )
+            self.assertEqual(env["HexalithBuildsRoot"], str((root / "references/Hexalith.Builds").resolve()))
+            self.assertEqual(env["KEEP_ME"], "yes")
+            for stripped in (
+                "HexalithEventStoreVersion",
+                "HexalithTenantsVersion",
+                "HexalithRedisImage",
+                "HexalithRedisImageTag",
+                "HexalithRedisImageDigest",
+            ):
+                self.assertNotIn(stripped, env)
+
+    def test_run_qualification_handles_shallow_daprd_path_via_works_registry_daprd_path(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-shallow-") as tmp:
+            tmp_path = Path(tmp)
+            shallow_daprd = Path("/tmp") / f"works-reg-shallow-daprd-{tmp_path.name}"
+            shallow_daprd.write_bytes(b"fake")
+            feed = tmp_path / "feed"
+            feed.mkdir()
+            artifacts = tmp_path / "artifacts"
+            captured_envs: list[dict[str, str]] = []
+
+            def fake_run_checked(command, cwd, env, log_path, commands_ledger=None, timeout=300):
+                captured_envs.append(dict(env))
+                raise RuntimeError("stop-after-first-command")
+
+            try:
+                with (
+                    mock.patch.object(
+                        verify_works_registry.works_toolchain,
+                        "qualify",
+                        return_value={"runtime": str(shallow_daprd.resolve()), "runtimeSha256": "a" * 64},
+                    ),
+                    mock.patch.object(verify_works_registry, "_run_checked", side_effect=fake_run_checked),
+                ):
+                    with self.assertRaisesRegex(RuntimeError, "stop-after-first-command"):
+                        verify_works_registry.run_qualification(
+                            root=REPO_ROOT,
+                            eventstore_version="7.2.0-works61.g3e30a833d585",
+                            eventstore_commit=SAMPLE_COMMIT,
+                            artifacts_path=artifacts,
+                            daprd_path=shallow_daprd,
+                            development_feed=feed,
+                            environ={"PATH": "/usr/bin"},
+                        )
+
+                self.assertEqual(len(captured_envs), 1)
+                self.assertEqual(captured_envs[0]["WORKS_REGISTRY_DAPRD_PATH"], str(shallow_daprd.resolve()))
+                self.assertNotIn("HEXALITH_DAPR_HOME", captured_envs[0])
+            finally:
+                if shallow_daprd.exists():
+                    shallow_daprd.unlink()
+
+    def test_run_checked_records_failed_command_in_ledger_before_raising(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-cmd-") as tmp:
+            tmp_path = Path(tmp)
+            log_path = tmp_path / "logs/fail.log"
+            commands: list[dict[str, object]] = []
+            with self.assertRaises(RuntimeError):
+                verify_works_registry._run_checked(
+                    [sys.executable, "-c", "import sys; sys.stderr.write('boom\\n'); sys.exit(7)"],
+                    tmp_path,
+                    {},
+                    log_path,
+                    commands_ledger=commands,
+                )
+            self.assertEqual(len(commands), 1)
+            self.assertEqual(commands[0]["exitCode"], 7)
+            self.assertEqual(commands[0]["logFile"], str(log_path))
+            self.assertTrue(len(str(commands[0]["logSha256"])) == 64)
+            self.assertTrue(log_path.is_file())
+
+    def test_verify_restored_official_packages_checks_every_discovered_eventstore_package(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-pkgs-") as tmp:
+            tmp_path = Path(tmp)
+            cache = tmp_path / "cache"
+            assets = tmp_path / "project.assets.json"
+            all_ids = sorted(verify_works_registry.CORE_EVENTSTORE_PACKAGES | {"Hexalith.EventStore.SignalR"})
+            libraries = {f"{pkg}/7.2.0": {"type": "package"} for pkg in all_ids}
+            libraries["Shouldly/4.3.0"] = {"type": "package"}
+            assets.write_text(json.dumps({"libraries": libraries}), encoding="utf-8")
+
+            for pkg in all_ids:
+                _make_nupkg(cache, pkg, "7.2.0", verify_works_registry.OFFICIAL_NUGET_SOURCE)
+
+            verified = verify_works_registry.verify_restored_official_packages(
+                assets_path=assets,
+                packages_cache=cache,
+                expected_version="7.2.0",
+                expected_commit=SAMPLE_COMMIT,
+                official=True,
+            )
+            self.assertEqual([item["id"] for item in verified], all_ids)
+
+            # Tamper with the 8th (non-core) EventStore package's commit -> MUST fail!
+            _make_nupkg(
+                cache,
+                "Hexalith.EventStore.SignalR",
+                "7.2.0",
+                verify_works_registry.OFFICIAL_NUGET_SOURCE,
+                commit="0" * 40,
+            )
+            with self.assertRaises(ValueError):
+                verify_works_registry.verify_restored_official_packages(
+                    assets_path=assets,
+                    packages_cache=cache,
+                    expected_version="7.2.0",
+                    expected_commit=SAMPLE_COMMIT,
+                    official=True,
+                )
+
+            # Tamper with source provenance in official mode -> MUST fail!
+            _make_nupkg(
+                cache,
+                "Hexalith.EventStore.SignalR",
+                "7.2.0",
+                "/tmp/local-feed",
+                commit=SAMPLE_COMMIT,
+            )
+            with self.assertRaises(ValueError):
+                verify_works_registry.verify_restored_official_packages(
+                    assets_path=assets,
+                    packages_cache=cache,
+                    expected_version="7.2.0",
+                    expected_commit=SAMPLE_COMMIT,
+                    official=True,
+                )
+
+    def test_build_effective_routing_and_tenant_policy_reads_caller_root_dynamically(self):
+        # First verify against the real repository root.
+        live = verify_works_registry.build_effective_routing_and_tenant_policy(REPO_ROOT)
+        self.assertIn("wildcard_work-tree_v1", live["routing"]["domainServiceRegistrations"])
+        self.assertEqual(live["routing"]["domainServiceRegistrations"]["wildcard_work-tree_v1"]["AppId"], "works")
+        self.assertEqual(live["routing"]["topicOverrides"]["work-tree"], "work-tree.events")
+        self.assertEqual(len(live["trustedEffectRules"]), 10)
+        self.assertEqual(live["workTreeTenantPolicy"]["defaultMaxDepth"], 32)
+        self.assertEqual(live["workTreeTenantPolicy"]["realmBoundDomains"], ["work", "work-tree"])
+        self.assertEqual(
+            [sub["file"] for sub in live["subscriptions"]],
+            [
+                "DaprComponents/works/subscription.work.events.yaml",
+                "DaprComponents/works/subscription.work-tree.events.yaml",
+            ],
+        )
+
+        # Now copy the relevant files to an unrelated temp root and mutate them to prove zero global ROOT coupling.
+        rel_files = [
+            "DaprComponents/pubsub.yaml",
+            "DaprComponents/works/subscription.work.events.yaml",
+            "DaprComponents/works/subscription.work-tree.events.yaml",
+            "DaprComponents/accesscontrol.yaml",
+            "DaprComponents/accesscontrol.works.yaml",
+            "src/Hexalith.Platform.Composition/WorksPreviewModel.cs",
+            "src/Hexalith.Platform.Composition/PlatformLocalRealm.cs",
+            "src/Hexalith.Platform.Works.Runtime/WorksTrustedEffectPolicy.cs",
+            "src/Hexalith.Platform.Works.Runtime/WorksWorkTreePolicy.cs",
+            "config/works-production-profile.schema.json",
+        ]
+        with tempfile.TemporaryDirectory(prefix="works-reg-custom-root-") as tmp:
+            custom_root = Path(tmp) / "other-platform"
+            for rel in rel_files:
+                dst = custom_root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(REPO_ROOT / rel, dst)
+
+            # Mutate DefaultMaxDepth in the synthetic root and confirm the parser reads the mutated value.
+            wt_file = custom_root / "src/Hexalith.Platform.Works.Runtime/WorksWorkTreePolicy.cs"
+            wt_file.write_text(
+                wt_file.read_text(encoding="utf-8").replace("DefaultMaxDepth = 32;", "DefaultMaxDepth = 48;"),
+                encoding="utf-8",
+            )
+            extracted = verify_works_registry.build_effective_routing_and_tenant_policy(custom_root)
+            self.assertEqual(extracted["platformRoot"], str(custom_root.resolve()))
+            self.assertEqual(extracted["workTreeTenantPolicy"]["defaultMaxDepth"], 48)
+            self.assertEqual(
+                extracted["subscriptions"][1]["file"],
+                "DaprComponents/works/subscription.work-tree.events.yaml",
+            )
+
+    def test_verify_gate_xml_rejects_skips_failures_and_wrong_counts(self):
+        with tempfile.TemporaryDirectory(prefix="works-reg-xml-") as tmp:
+            xml_path = Path(tmp) / "platform-recovery.xml"
+            xml_path.write_text(
+                '<assemblies><assembly total="5" passed="5" failed="0" skipped="0" errors="0" /></assemblies>',
+                encoding="utf-8",
+            )
+            summary = verify_works_registry.verify_gate_xml(xml_path, expected_total=5)
+            self.assertEqual(summary["passed"], 5)
+
+            for bad_attrs in (
+                'total="5" passed="4" failed="0" skipped="1" errors="0"',
+                'total="5" passed="4" failed="1" skipped="0" errors="0"',
+                'total="4" passed="4" failed="0" skipped="0" errors="0"',
+                'total="5" passed="5" failed="0" skipped="0" errors="1"',
+            ):
+                xml_path.write_text(
+                    f"<assemblies><assembly {bad_attrs} /></assemblies>",
+                    encoding="utf-8",
+                )
+                with self.assertRaises(ValueError, msg=bad_attrs):
+                    verify_works_registry.verify_gate_xml(xml_path, expected_total=5)
+
+
+if __name__ == "__main__":
+    unittest.main()

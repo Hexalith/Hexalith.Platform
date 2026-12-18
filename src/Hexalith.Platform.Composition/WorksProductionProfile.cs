@@ -13,6 +13,7 @@ public static class WorksProductionProfile
         "brokerTlsEnabled", "brokerPolicySha256", "networkPolicySha256", "workloadAuthority",
         "workloadKeyReference", "delegationProvider", "secretsProvider", "schedulerProvider",
         "stateProvider", "auditProvider", "backupSet", "retentionPolicy", "telemetryEndpoint",
+        "workTreeMaxDepth", "workTreeTenantQuotaPolicy",
     ];
 
     // Self-hosted Dapr defaults; refused in any letter case.
@@ -43,6 +44,12 @@ public static class WorksProductionProfile
                     throw new InvalidDataException($"Works production profile requires {name}=true.");
                 continue;
             }
+            if (name == "workTreeMaxDepth")
+            {
+                if (!TryGetPositiveInt32(value, out _))
+                    throw new InvalidDataException("Works production profile requires workTreeMaxDepth as an integer between 1 and 2147483647.");
+                continue;
+            }
             if (value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString())
                 || value.GetString() != value.GetString()!.Trim())
                 throw new InvalidDataException($"Works production profile requires a nonempty {name} reference.");
@@ -70,5 +77,21 @@ public static class WorksProductionProfile
             if (!Uri.TryCreate(profile.GetProperty(name).GetString(), UriKind.Absolute, out Uri? uri)
                 || uri.Scheme != Uri.UriSchemeHttps || uri.IsLoopback || !string.IsNullOrEmpty(uri.UserInfo))
                 throw new InvalidDataException($"Works production profile requires a protected {name} endpoint.");
+    }
+
+    private static bool TryGetPositiveInt32(JsonElement value, out int parsed)
+    {
+        if (value.ValueKind == JsonValueKind.Number
+            && value.TryGetDecimal(out decimal number)
+            && decimal.Truncate(number) == number
+            && number >= 1m
+            && number <= int.MaxValue)
+        {
+            parsed = (int)number;
+            return true;
+        }
+
+        parsed = 0;
+        return false;
     }
 }

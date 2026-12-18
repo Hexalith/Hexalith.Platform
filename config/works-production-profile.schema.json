@@ -4,7 +4,7 @@
   "title": "Works production binding candidate; does not grant a preview exception",
   "type": "object",
   "additionalProperties": false,
-  "required": ["daprRuntimeVersion", "trustDomain", "namespace", "mtlsEnabled", "gatewayCaller", "moduleCaller", "operatorCaller", "brokerTlsEnabled", "brokerPolicySha256", "networkPolicySha256", "workloadAuthority", "workloadKeyReference", "delegationProvider", "secretsProvider", "schedulerProvider", "stateProvider", "auditProvider", "backupSet", "retentionPolicy", "telemetryEndpoint"],
+  "required": ["daprRuntimeVersion", "trustDomain", "namespace", "mtlsEnabled", "gatewayCaller", "moduleCaller", "operatorCaller", "brokerTlsEnabled", "brokerPolicySha256", "networkPolicySha256", "workloadAuthority", "workloadKeyReference", "delegationProvider", "secretsProvider", "schedulerProvider", "stateProvider", "auditProvider", "backupSet", "retentionPolicy", "telemetryEndpoint", "workTreeMaxDepth", "workTreeTenantQuotaPolicy"],
   "properties": {
     "daprRuntimeVersion": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "not": {"pattern": "^(0\\.|1\\.([0-9]|1[0-7])\\.|1\\.18\\.[0-6]$)"}, "$comment": "Dapr 1.18.7 is the minimum qualified caller-attribution runtime; production preview admission remains closed."},
     "trustDomain": {"type": "string", "minLength": 1, "not": {"enum": ["public", "localhost", "default", "development"]}},
@@ -25,6 +25,8 @@
     "auditProvider": {"type": "string", "minLength": 1},
     "backupSet": {"type": "string", "minLength": 1},
     "retentionPolicy": {"type": "string", "minLength": 1},
-    "telemetryEndpoint": {"type": "string", "format": "uri", "pattern": "^https://"}
+    "telemetryEndpoint": {"type": "string", "format": "uri", "pattern": "^https://"},
+    "workTreeMaxDepth": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "workTreeTenantQuotaPolicy": {"type": "string", "minLength": 1}
   }
 }

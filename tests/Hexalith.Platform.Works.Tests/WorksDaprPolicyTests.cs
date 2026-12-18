@@ -137,9 +137,40 @@ public sealed class WorksDaprPolicyTests
     {
         Dictionary<string, string> metadata = ((YamlSequenceNode)Spec("pubsub.yaml")["metadata"])
             .Cast<YamlMappingNode>().ToDictionary(item => Scalar(item, "name"), item => Scalar(item, "value"));
-        metadata["publishingScopes"].ShouldBe("eventstore=work.events,commanddeadletter.work.events;works=deadletter.work.events;eventstore-operations=");
-        metadata["subscriptionScopes"].ShouldBe("eventstore=;works=work.events;eventstore-operations=deadletter.work.events");
-        metadata["protectedTopics"].ShouldBe("work.events,deadletter.work.events,commanddeadletter.work.events");
+        metadata["publishingScopes"].ShouldBe(
+            "eventstore=work.events,commanddeadletter.work.events,work-tree.events,commanddeadletter.work-tree.events;works=deadletter.work.events,deadletter.work-tree.events;eventstore-operations=");
+        metadata["subscriptionScopes"].ShouldBe(
+            "eventstore=;works=work.events,work-tree.events;eventstore-operations=deadletter.work.events,deadletter.work-tree.events");
+        metadata["allowedTopics"].ShouldBe(
+            "work.events,deadletter.work.events,commanddeadletter.work.events,work-tree.events,deadletter.work-tree.events,commanddeadletter.work-tree.events");
+        metadata["protectedTopics"].ShouldBe(
+            "work.events,deadletter.work.events,commanddeadletter.work.events,work-tree.events,deadletter.work-tree.events,commanddeadletter.work-tree.events");
+        foreach (string key in new[] { "publishingScopes", "subscriptionScopes", "allowedTopics", "protectedTopics" })
+            metadata[key].ShouldNotContain("*");
+    }
+
+    /// <summary>The declarative Work-Tree subscription binds work-tree.events to /work-tree/events for works alone.</summary>
+    [Fact]
+    public void WorkTreeSubscriptionAndOperationsReplayAclStayExplicit()
+    {
+        YamlStream subscriptionStream = new();
+        subscriptionStream.Load(new StringReader(File.ReadAllText(Path.Combine(
+            WorksProductionProfileTests.Root, "DaprComponents", "works", "subscription.work-tree.events.yaml"))));
+        YamlMappingNode root = (YamlMappingNode)subscriptionStream.Documents.Single().RootNode;
+        YamlMappingNode spec = (YamlMappingNode)root["spec"];
+        Scalar(spec, "pubsubname").ShouldBe("pubsub");
+        Scalar(spec, "topic").ShouldBe("work-tree.events");
+        Scalar((YamlMappingNode)spec["routes"], "default").ShouldBe("/work-tree/events");
+        Scalar(spec, "deadLetterTopic").ShouldBe("deadletter.work-tree.events");
+        ((YamlSequenceNode)root["scopes"]).Cast<YamlScalarNode>().Select(item => item.Value).ShouldBe(["works"]);
+
+        YamlMappingNode access = (YamlMappingNode)Spec("accesscontrol.works.yaml")["accessControl"];
+        YamlMappingNode operations = ((YamlSequenceNode)access["policies"]).Cast<YamlMappingNode>()
+            .Single(policy => Scalar(policy, "appId") == "eventstore-operations");
+        Operations(operations).ShouldBe([
+            "POST /work/events allow",
+            "POST /work-tree/events allow",
+        ]);
     }
 
     private static YamlMappingNode Spec(string file)
