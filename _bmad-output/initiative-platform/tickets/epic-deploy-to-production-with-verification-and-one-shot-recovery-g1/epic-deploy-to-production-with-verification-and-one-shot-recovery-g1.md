@@ -74,7 +74,7 @@ The G1 path demonstrates verification, approved modes and exactly one safe recov
 
 ### Next offline work
 
-- Decision: 2026-12-18. Keep Story 6.2 (monitor and admission-check bounds) open for independent offline work. Administrator approved [decisions A–C](../../architecture-platform-2026-09-27/decision-record-story-6-2-monitor-and-admission-check-bounds.md) in principle. Story 4.9 gates completion only. [G1 ordering](../../spec-platform/sequencing.md#other-ordering-rules)
+- Decision: 2026-12-18. The offline replan and seven acceptance criteria for Story 6.2 (monitor and admission-check bounds) are approved. The story remains open for independent offline work. Administrator approved [decisions A–C](../../architecture-platform-2026-09-27/decision-record-story-6-2-monitor-and-admission-check-bounds.md) in principle. Story 4.9 gates completion only. [G1 ordering](../../spec-platform/sequencing.md#other-ordering-rules)
 
 | Administrator review | Rule from G1 |
 | --- | --- |
