@@ -503,6 +503,59 @@ class SourceTests(unittest.TestCase):
         cut["joins"][0][3] = "foreign"
         self.expect("released", "ambiguous-join")
 
+    def test_session_change_requires_request_even_without_join_or_event(self):
+        for label, op in (("released", "login"), ("deferred", "later-user")):
+            with self.subTest(op=op):
+                cut = self.cuts[label]
+                cut["joins"] = [row for row in cut["joins"] if row[1] != op]
+                cut["ranges"]["user"] = self.cuts[
+                    "baseline" if op == "login" else "paged"
+                ]["ranges"]["user"]
+                self.expect(label, "coverage-failure")
+                cut["changes"][-1]["tx"] -= 1
+                self.expect(label, "session-transaction")
+
+    def test_snapshot_cannot_overtake_next_request(self):
+        packet = deepcopy(self.packet)
+        released, admin = packet["cuts"][3:5]
+        for marker in (admin["entries"][3]["before"]["tx"], admin["operations"][2]["tx"]):
+            released["snapshotTx"] = marker
+            with self.assertRaisesRegex(ValueError, "snapshot-enrollment"):
+                replay.replay(packet)
+
+    def test_report_hashes_replayed_buffers(self):
+        for path in (LEDGER, handoff.SECOND):
+            with self.subTest(path=path):
+                raw = path.read_bytes()
+                original = Path.read_bytes
+                reads = []
+
+                def replace_after_read(file):
+                    if file == path:
+                        reads.append(file)
+                        return raw if len(reads) == 1 else raw + b" "
+                    return original(file)
+
+                with patch.object(Path, "read_bytes", replace_after_read):
+                    _, report = handoff.review_inputs()
+                self.assertEqual(reads, [path])
+                digest = (report["ledgerDigest"] if path == LEDGER else
+                          report["freshRebuild"]["disposableComparisonDigest"])
+                self.assertEqual(digest, replay.digest(raw))
+
+    def test_retained_build_requires_exact_sources_and_bytes(self):
+        with patch.object(fixture, "sources", return_value={}):
+            with self.assertRaisesRegex(fixture.Refusal, "provider-source"):
+                fixture.retained_build()
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(fixture, "retained_build", return_value={"agent": "wrong"}),
+            patch.object(fixture, "docker") as docker,
+            self.assertRaisesRegex(fixture.Refusal, "provider-artifact"),
+        ):
+            fixture.install_retained("unused", Path(temp))
+        docker.assert_not_called()
+
     def test_pending_guards_and_transaction_splits(self):
         cut = self.cuts["released"]
         cut["blocked"] = [cut["snapshotTx"] - 1]

@@ -34,6 +34,8 @@ JDBC = "org.postgresql.postgresql-42.7.11.jar"
 
 
 COMPILER = "javac 21.0.13.1"
+BUILD_REVISION = "d09ea65259fdbcdf3cf314a2d91026b4afd15845"
+BUILD_REPORT = "sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18"
 
 
 def sources():
@@ -85,13 +87,49 @@ def entry(name):
     return info
 
 
+def provider_libraries(container, scratch):
+    docker("cp", container + ":" + LIB.rstrip("/"), str(scratch / "main"))
+    docker("cp", container + ":" + LIB + "../boot", str(scratch / "boot"))
+
+
+def retained_build():
+    """Only reuse the reviewed Java 21 build with its exact Java inputs."""
+    raw = subprocess.check_output(
+        ["git", "show", BUILD_REVISION + ":infrastructure/identity-event-source/evidence/report.json"],
+        cwd=ROOT, timeout=15,
+    )
+    require(replay.digest(raw) == BUILD_REPORT, "build-report")
+    inv = replay.parse(raw)["inventory"]
+    require(inv["javac"] == COMPILER and inv["keycloakImage"] == KC, "build-input")
+    current = sources()
+    require(
+        {k: v for k, v in current.items() if k.startswith("provider/")}
+        == {k: v for k, v in inv["source"].items() if k.startswith("provider/")},
+        "provider-source",
+    )
+    return inv["provider"]
+
+
+def install_retained(container, scratch):
+    pins = retained_build()
+    files = ("provider.jar", "gate.jar", "reader/Pages.class")
+    (scratch / "reader").mkdir()
+    for name, path in zip(("agent", "gate", "reader"), files, strict=True):
+        raw = (ROOT / "evidence" / Path(path).name).read_bytes()
+        require(replay.digest(raw) == pins[name], "provider-artifact")
+        (scratch / path).write_bytes(raw)
+    provider_libraries(container, scratch)
+    docker("cp", str(scratch / "gate.jar"), container + ":/opt/keycloak/providers/gate.jar")
+    docker("cp", str(scratch / "provider.jar"), container + ":/opt/keycloak/fence.jar")
+    return [pins[k].removeprefix("sha256:") for k in ("agent", "gate", "reader")]
+
+
 def build(container, scratch):
     require(
         subprocess.check_output(["javac", "-version"], text=True).strip() == COMPILER,
         "compiler",
     )
-    docker("cp", container + ":" + LIB.rstrip("/"), str(scratch / "main"))
-    docker("cp", container + ":" + LIB + "../boot", str(scratch / "boot"))
+    provider_libraries(container, scratch)
     subprocess.run(
         [
             "javac",
@@ -268,7 +306,7 @@ def workspace():
 
 
 @contextmanager
-def components(build_only=False):
+def components(build_only=False, reuse_build=False):
     root = workspace()
     realm = "hx419-offline-" + secrets.token_hex(10)
     dbpass, observer, writer, password = [secrets.token_hex(24) for _ in range(4)]
@@ -353,7 +391,7 @@ def components(build_only=False):
         import psycopg
         import requests
 
-        artifact = build(kc, scratch)
+        artifact = install_retained(kc, scratch) if reuse_build else build(kc, scratch)
         file = scratch / "data/import" / (realm + "-realm.json")
         file.parent.mkdir(parents=True)
         file.write_text(json.dumps(config))
@@ -798,7 +836,7 @@ class Trial:
         self.cut("reset", False)
 
 
-def inventory(d, kc, artifact):
+def inventory(d, kc, artifact, reuse_build):
     baseline = json.loads(BASE.read_bytes())
     db = d.db
     user, admin, details, expiration, listeners, types = db.execute(
@@ -938,7 +976,11 @@ def inventory(d, kc, artifact):
             "gate": "sha256:" + artifact[1],
             "reader": "sha256:" + artifact[2],
         },
-        "javac": subprocess.check_output(["javac", "-version"], text=True).strip(),
+        "javac": COMPILER,
+        "retainedBuildReport": BUILD_REPORT if reuse_build else None,
+        "readerRuntime": subprocess.check_output(
+            ["java", "--version"], text=True, timeout=10
+        ).splitlines()[0],
         "config": replay.canonical(configuration(d.realm, "<private>", "<private>")),
         "writerRoles": ["manage-users"],
         "writerListDenied": denial.status_code,
@@ -969,14 +1011,14 @@ def hooks(kc):
     return receipts
 
 
-def run():
+def run(reuse_build=False):
     with (
-        components() as (db, connect, realm, host, http, password, kc, artifact, pages),
+        components(reuse_build=reuse_build) as (db, connect, realm, host, http, password, kc, artifact, pages),
         ExitStack() as stack,
     ):
         driver = Driver(db, connect, realm, host, http, password, stack, pages)
         trial = Trial(driver)
-        observed = inventory(driver, kc, artifact)
+        observed = inventory(driver, kc, artifact, reuse_build)
         trial.scope["inventory"] = replay.canonical(observed)
         trial.scope["hooks"] = replay.validate_hooks(hooks(kc))
         trial.exercise()
@@ -1003,7 +1045,9 @@ def publish(output, raw):
 def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--build-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--build-only", action="store_true")
+    mode.add_argument("--reuse-build", action="store_true")
     args = parser.parse_args()
     output = args.output
     require(
@@ -1018,7 +1062,7 @@ def main():
             for artifact in ("provider.jar", "gate.jar", "reader/Pages.class"):
                 shutil.copyfile(scratch / artifact, output / Path(artifact).name)
         return
-    packet = run()
+    packet = run(args.reuse_build)
     replay.replay(packet)
     raw = (
         json.dumps(packet, sort_keys=True, separators=(",", ":"), allow_nan=False)

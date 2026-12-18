@@ -151,9 +151,15 @@ def handoff(packet, report):
         "attemptId": packet["scope"]["realm"].removeprefix("hx419-offline-"),
     }
     draft.update(scope)
+    # Preflight independently rehashes the paths against the bytes we replayed.
     pins = {
-        p.relative_to(REPO).as_posix(): replay.digest(p.read_bytes())
-        for p in (REPORT, LEDGER, SECOND, *BINARIES.values())
+        REPORT.relative_to(REPO).as_posix(): replay.digest(render(report)),
+        LEDGER.relative_to(REPO).as_posix(): report["ledgerDigest"],
+        SECOND.relative_to(REPO).as_posix(): report["freshRebuild"]["disposableComparisonDigest"],
+        **{
+            path.relative_to(REPO).as_posix(): report["inventory"]["provider"][name]
+            for name, path in BINARIES.items()
+        },
     }
     replay.check(
         len(draft["pinnedInputs"]) == 10
@@ -235,7 +241,15 @@ def compare(packet, second):
     )
 
 
-def generate(packet, second):
+def review_inputs():
+    primary, comparison = LEDGER.read_bytes(), SECOND.read_bytes()
+    packet = replay.parse(primary)
+    return packet, generate(
+        packet, replay.parse(comparison), replay.digest(primary), replay.digest(comparison)
+    )
+
+
+def generate(packet, second, ledger_digest, comparison_digest):
     compare(packet, second)
     inv = packet["inventory"]
     baseline = replay.load(fixture.BASE)
@@ -271,6 +285,12 @@ def generate(packet, second):
         and inv["javac"] == fixture.COMPILER,
         "artifacts",
     )
+    if inv["retainedBuildReport"] is not None:
+        replay.check(
+            inv["retainedBuildReport"] == fixture.BUILD_REPORT
+            and inv["provider"] == fixture.retained_build(),
+            "retained-build",
+        )
     control = second["cuts"][0]
     results = [
         {"case": s["label"], "horizon": s["horizon"], **s["decision"]}
@@ -300,7 +320,7 @@ def generate(packet, second):
         "ownerReview": "Administrator pending",
         "baseRevision": BASE_REVISION,
         "ledger": LEDGER.name,
-        "ledgerDigest": replay.digest(LEDGER.read_bytes()),
+        "ledgerDigest": ledger_digest,
         "recipe": {
             "path": recipe.relative_to(REPO).as_posix(),
             "sha256": replay.digest(recipe.read_bytes()),
@@ -314,7 +334,8 @@ def generate(packet, second):
         "hooks": packet["hooks"],
         "uncovered": LIMITS,
         "freshRebuild": {
-            "disposableComparisonDigest": replay.digest(SECOND.read_bytes()),
+            "compiledDuringCapture": inv["retainedBuildReport"] is None,
+            "disposableComparisonDigest": comparison_digest,
             "distinctRealm": True,
             "sameFrontiersAndStatuses": True,
             "sameProviderBytes": True,
@@ -336,15 +357,13 @@ def render(obj):
 def verify(expected_digest):
     raw = REPORT.read_bytes()
     replay.check(replay.digest(raw) == expected_digest, "report-digest")
-    packet = replay.load(LEDGER)
-    report = generate(packet, replay.load(SECOND))
+    packet, report = review_inputs()
     replay.check(raw == render(report), "report")
     replay.check(INDEX.read_bytes() == render(handoff(packet, report)), "index")
 
 
 def publish():
-    packet = replay.load(LEDGER)
-    report = generate(packet, replay.load(SECOND))
+    packet, report = review_inputs()
     raw = render(report)
     expected = replay.digest(raw)
     # The existing verifier hashes files at their actual repository paths.

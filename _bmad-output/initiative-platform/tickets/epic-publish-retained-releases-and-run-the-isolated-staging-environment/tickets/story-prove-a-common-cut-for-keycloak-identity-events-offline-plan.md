@@ -3,14 +3,14 @@ title: Prove a common cut for Keycloak identity events offline
 type: feature
 ticket: 31
 created: 2026-12-18
-status: built
+status: in-review
 baseline_revision: fa4daf9260dec90721a64889d56fa4e27bee9a60
 route: full
 route_source: auto
 risk: high
 review: quick
 review_source: pinned
-lenses_ran: [blind-hunter, edge-case-hunter, verification-gap, intent-alignment]
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - infrastructure/identity-event-exporter/README.md
@@ -87,13 +87,15 @@ The [review guide](../../../../../infrastructure/identity-event-source/README.md
 
 Obtain these values from a trusted copy of the plan for the corresponding CLI checks.
 
-- Ledger `sha256:de4d1587ae4b5135b246de0448c501bca2a64c208067e44de5ae59abf0c77d9a`
-- Report `sha256:732802e417625126235340c79845109caea2b8129a38a7bab938012db69d1a18`
-- Comparison `sha256:6472d8f761eddf3fc7e06012535e601008039f575ebfaff15d58b1f0aaa87a24`
+- Ledger `sha256:ea3b974b478fd77d6fe6361991b4c1c5b4c141ff5982c06439a9f1cd8cc3ade0`
+- Report `sha256:6448e00d8efbf12de28b80795554db20b0c7f0a5109fde24e98b99bbb679ccc6`
+- Comparison `sha256:ea3fde4148846f46240d07b1afbdaee0714633716d04bf3cf9797b1a23458597`
 
 ## Plan Change Log
 
 Resumed patch scope on 2026-12-18 covers F1–F87, including all 17 recorded decisions. The baseline is the reachable checkout revision at resumption. The exporter baseline supplies the exact historical declaration and the current checkout must agree on event settings. Docker suppresses direct publication for internal networks, so a separate disposable relay exposes only the two loopback ports. A logout GET can refresh an online session. Replay checks any observed refresh against the same identity and request interval. No deployment, measurement, appointment, custody or acceptance change follows.
+
+The follow-up review checked all 9 high, 66 medium and 12 low patches against the original list. The four previous lenses and the 17 recorded decisions remain in the history below. The quick lens found three further defects, Q1–Q3. All three are corrected and covered by regression tests. Two new captures used the retained Java 21 artifacts from `d09ea65259fdbcdf3cf314a2d91026b4afd15845`. The [recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) distinguishes a source build from verified reuse.
 
 ## Review Triage Log
 
@@ -170,6 +172,14 @@ The following rows record each lens independently. B denotes blind review, E edg
 | I5 original draft | Medium, patch | The five boundary checks verify the real draft separately. Also verify the ten-pin result before filling fixture rows in memory. |
 | I6 G1 scope | False, reject | The independent Story 6.2 commit is outside this working change. |
 
+### Follow-up quick review of the two captures
+
+| Finding | Verdict and route | Evidence |
+| --- | --- | --- |
+| Q1 enrollment after a snapshot | High, patch | The released snapshot could move past the first new enrollment in the next cut. Check the first request observation and generation of every newly visible operation against the previous snapshot. |
+| Q2 session effect without event or join | High, patch | Losing both records skipped the session transaction check. Require the authoritative transition at request transaction plus one before diagnosing missing coverage. |
+| Q3 ledger read consistency | High, patch | Reading a ledger again to hash it could bind a different file to a replay. Parse and hash one buffer per ledger and give the verifier those exact pins. |
+
 ## Design Notes
 
 Use separate connections for registration, target mutation, effect observation and snapshot reads. Keep stable native-ID aliases in database sort order for tied timestamps. A replay verifies range completion and evidence provenance before computing the shared frontier.
@@ -180,7 +190,22 @@ Run the new fixture and component tests under `run-with-temp`. Rebuild and repla
 
 ## Code Review
 
-### Offline patch verification on 2026-12-18
+### Current verification on 2026-12-18
+
+All 49 source tests and 61 exporter and preflight tests passed without skips. The five offline checks passed, including byte parity for the accepted exporter and its observations. All 30 synthetic verdicts matched. No work was deferred in this pass.
+
+| Story check | Result and evidence |
+| --- | --- |
+| R3 scope, C1–C3 | Both independent disposable runs used pinned Keycloak 26.6.4 and PostgreSQL 15.15. Effective storage and filter checks, restricted writer denials, read-only witness and pre-contact refusals passed. No fixture containers or networks remained. |
+| R15 registration, outcomes and ordering | Paused requests retained their registration and age. The witness distinguished removal and re-add from unchanged membership. The 10 ms timeout and the delayed event held both streams at 1 through the newer login. Both closed at 3 after release and reader restart. |
+| R15 paging and quiet periods | Tied pages of two matched independent keys on both streams. Interleaved writes appeared in the following cut. Empty, admin-only and quiet cuts closed at 1, 4 and 7. Missing proof withheld advancement. |
+| R15 refusals and history | Missing mandatory event, bypass, change, loss and epoch reset each kept 7 historical. Tests also refused premature reversal, ambiguous joins, missing session attribution and enrollment crossing a snapshot. |
+| R3 and R15 replay and handoff | Separate scratch replay reproduced all 13 decisions identically. Removal, modification, cross-fixture swap and digest checks passed. The report binds both buffers, ten source files, three binaries and seven hook pairs. Only rows 2, 4 and 5 receive fixture evidence. Four integration claims remain unproved. |
+| R3 boundaries | The real draft retains ten pins, twelve gaps, pending appointment and placement, null freeze digest and maximum, false readiness and empty authorization. Story 4.14 stays on HOLD with 17 access checks outstanding and zero live checks. No change to owner review, downstream gates or the two deferred archive items. |
+
+**Remaining verification.** Repeat the byte-for-byte Java rebuild in the [recipe](../../../../../infrastructure/identity-event-source/README.md#replay-and-reproduce) with local `javac 21.0.13.1`. From `infrastructure/identity-event-source`, `run-with-temp bash -eu -c 'python3 -B fixture.py --build-only --output "$TMPDIR/classes"'` exited 1 with `fixture-failed compiler` on javac 25.0.5.1. The default capture refused the same compiler. A diagnostic compile with Java 25 targeting release 21 produced different nested classes. Neither capture used those outputs. Both verified the prior report digest, Java inputs and all three existing artifacts before use. The reader ran on OpenJDK 25.0.5.1. Both runs matched the prior transformed hooks. The fresh compilation check remains open, so this pass stays in review.
+
+### Earlier offline patch verification on 2026-12-18
 
 All 87 original patches are complete. All four review lenses ran and the follow-up patches are included. No new work was deferred. The two existing Story 4.14 items remain separate. The original findings and recommendation below describe the earlier build.
 

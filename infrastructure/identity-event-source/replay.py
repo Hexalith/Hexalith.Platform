@@ -338,6 +338,10 @@ def reconcile(snapshot, events):
                 and change["target"] == ("ordinary" if admin else before or after),
                 "effect-gap",
             )
+        if outcome in ("login", "logout"):
+            # Attribute the authoritative transition even if both retained
+            # records disappeared. Only an attributed loss proves a contradiction.
+            check(change["tx"] == o["requestTx"] + 1, "session-transaction")
         if outcome == "rollback":
             check(
                 snapshot["rollback"]
@@ -372,10 +376,7 @@ def reconcile(snapshot, events):
                     "membership-transaction",
                 )
             if outcome in ("login", "logout"):
-                check(
-                    tx == o["requestTx"] and change["tx"] == tx + 1,
-                    "session-transaction",
-                )
+                check(tx == o["requestTx"], "session-transaction")
             if outcome == "error":
                 check(tx > o["requestTx"], "error-transaction")
         for event in records:
@@ -625,7 +626,8 @@ def replay_checked(packet):
         "missing-hooks",
     )
     check(scope["realm"] == packet["inventory"]["realm"], "fixture-mismatch")
-    last_tx = last_time = 0
+    last_tx = last_time = last_horizon = 0
+    seen = set()
     for s in cuts:
         check(
             positive(s["snapshotTx"])
@@ -633,6 +635,21 @@ def replay_checked(packet):
             and last_time <= s["observedMs"],
             "snapshot-order",
         )
+        # The single driver starts each new request after the preceding
+        # snapshot opens, including the two interleaved page callbacks.
+        for op in s["operations"]:
+            if op["op"] not in seen:
+                check(
+                    op["generation"] == last_horizon + 1
+                    and last_tx < op["tx"] < s["snapshotTx"]
+                    and last_time <= op["started"],
+                    "snapshot-enrollment",
+                )
+        for entry in s["entries"]:
+            if entry["op"] not in seen:
+                check(last_tx < entry["before"]["tx"], "snapshot-enrollment")
+        seen.update(o["op"] for o in s["operations"])
+        last_horizon = s["horizon"]
         last_tx, last_time = s["snapshotTx"], s["observedMs"]
         check(s["realm"] == scope["realm"], "fixture-mismatch")
         ages = {
