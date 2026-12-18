@@ -3,7 +3,7 @@ title: Prove a common cut for Keycloak identity events offline
 type: feature
 ticket: 31
 created: 2026-12-18
-status: built
+status: done
 baseline_revision: fa4daf9260dec90721a64889d56fa4e27bee9a60
 route: full
 route_source: auto
@@ -92,6 +92,10 @@ Obtain these values from a trusted copy of the plan for the corresponding CLI ch
 - Comparison `sha256:cb627eeb5ba1fbe21bbe9f5b25835ca34a9e07df06e0ac259b4a8c9b8e8901d8`
 
 ## Plan Change Log
+
+Story 4.31 closed on 2026-12-18 after independent offline review of `1fb10a81914f092ad806d756378f9e3e230db4a7`. Both ledgers reproduced all 13 decisions. All 51 source tests, 61 exporter and preflight tests, and 30 synthetic verdicts passed. The review verified the three retained Java 21 artifacts and reproduced all seven hook transformations. The pinned compiler was unavailable offline for a fresh rebuild during this review.
+
+Closure covers the offline fixture only. Story 4.30 still requires Administrator review and retains all twelve gaps. Story 4.14 stays on HOLD. All operational restrictions and downstream gates remain unchanged.
 
 Resumed patch scope on 2026-12-18 covers F1–F87, including all 17 recorded decisions. The baseline is the reachable checkout revision at resumption. The exporter baseline supplies the exact historical declaration and the current checkout must agree on event settings. Docker suppresses direct publication for internal networks, so a separate disposable relay exposes only the two loopback ports. A logout GET can refresh an online session. Replay checks any observed refresh against the same identity and request interval. No deployment, measurement, appointment, custody or acceptance change follows.
 
