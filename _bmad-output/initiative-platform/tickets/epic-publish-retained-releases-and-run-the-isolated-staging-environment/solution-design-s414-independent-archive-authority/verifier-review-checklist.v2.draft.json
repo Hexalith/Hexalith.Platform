@@ -1,0 +1,158 @@
+{
+  "kind": "s414-independent-archive-verifier-review-v2",
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "status": "proposed-amendment-uncommissioned-held",
+  "draftCreatedAtUtc": "2026-12-18T14:30:00Z",
+  "commissioned": false,
+  "supersedesPinnedArtifact": false,
+  "amendsPinned": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority/verifier-review-checklist.draft.json",
+    "sha256": "2419b7e36c397a41425388f3be5d4c10e0f71373a13553bab7310afebde40e97",
+    "preservedUnchanged": true
+  },
+  "liveTestsRun": 0,
+  "verifierSignOff": null,
+  "offlinePrototypeAuthorized": false,
+  "holds": {
+    "authorizationGranted": false,
+    "provisioningAuthorized": false,
+    "liveQualificationAuthorized": false,
+    "storageChangesAuthorized": false,
+    "signerEnrollmentAuthorized": false,
+    "credentialIssuanceAuthorized": false,
+    "liveAcceptance": false,
+    "stage1Released": false,
+    "timesheetsDeploymentAuthorized": false,
+    "applicationDeploymentAuthority": "withheld"
+  },
+  "reviewAreas": [
+    {
+      "id": "VR-01",
+      "requirement": "independentChangeHistory",
+      "scope": "Classify every effective authority as self-hosted transactional-barrier vs. external non-fenceable plane (DEC-01); map object, archive config, IAM, host/backend/KMS, emergency/recovery, policy, jobs, core services, signers, registry, and audit routing to enforced denial, effect-time control source, or explicit DEC-01/DEC-02 residual-risk gate.",
+      "offlineSyntheticStatus": "blocked-pending-revision-and-decisions",
+      "blockingFindings": ["C-01", "C-02", "C-04", "C-05", "H-09", "M-01"],
+      "liveSubstantiationRequired": "Effective AWS (member account + SCP) and GCP (Org Policy + Bucket Lock + KMS + VPC-SC) policies, recursive denial-owner inventory, hosting/hypervisor isolation, and signed DEC-01/DEC-02 Administrator decisions.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-02",
+      "requirement": "completeDeliveryThroughEachCutoff",
+      "scope": "Verifier-challenged signed source/recorder/control cutoffs per partition (rejecting missing and extra partitions; epoch == pinned_epoch on quiet intervals), durable auditCustody acknowledgement, primary closure before deposit/witnessing, final closure before disposition, overlapping control fences through Step 5 release (with non-expiry reopen, partial-Prepare HOLD release, cryptographic happens-before, archived final R certificate, and TLA+/model check).",
+      "offlineSyntheticStatus": "blocked-pending-revision-and-model-check",
+      "blockingFindings": ["C-01", "C-06", "H-04", "H-09", "M-03", "M-05"],
+      "liveSubstantiationRequired": "Cross-authority fault traces beyond single-SQLite local serialization (restart, partition, partial Prepare, lost/late Release, emergency invalidation before/after Commit, signer revocation race) plus measured drain/acknowledgement bounds and IAM propagation-drain proof.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-03",
+      "requirement": "exactActorBytesAndVersion",
+      "scope": "True 3-stream join (pre-invocation registry intent, authoritative engine source row, registry-controlled client recorder capture) with distinct 256-bit hex pid-/tx- IDs, post-commit HSM signing, PutObject after control-lock recheck, child HeadObject/GetObjectRetention, null/latest rejection prior to v<sha256> hashing, canonical tuple schema, unified signature format + purpose-tag registry, and qualification 412 conflict control.",
+      "offlineSyntheticStatus": "blocked-pending-spec-and-fixture-extension",
+      "blockingFindings": ["C-03", "C-05", "H-05", "H-06", "H-07", "H-10", "M-05"],
+      "liveSubstantiationRequired": "Native and protected captures for conditional single-part create, child metadata calls, exact-version read, and retention read across all three streams; full-run-prefix ListObjectVersions + direct S3 readback proving no second version and unchanged bytes/retention on 412 conflict.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-04",
+      "requirement": "independentRetention",
+      "scope": "Encrypted storage and COMPLIANCE retention >= 2,592,000 s (31-day default) with retainUntil.lower >= writtenAt.upper + 2592000 s from each version's actual backend write time in both archive (all primary + closing objects) and auditCustody (GCS locked 31-day Bucket Lock + Object Retention Lock, metageneration == 1, all 16 proof object kinds), independent direct S3 readback outside the object engine, dual-call GCS readback, KMS destroyScheduledDuration >= 31d (GCP) / PendingWindowInDays=30 (AWS), incident legal/event-based holds, and separate custody keys/recovery.",
+      "offlineSyntheticStatus": "blocked-pending-revision-and-decisions",
+      "blockingFindings": ["C-02", "C-03", "C-04", "C-05", "H-02", "H-08", "M-01", "M-03"],
+      "liveSubstantiationRequired": "Live proof of separate off-cluster custody key/recovery domain, AWS/GCP KMS destruction windows & disabled auto-rotation, independent signed readbacks from archiveSealReader, archiveDirectReadbackReader, archiveVersionInventoryReader, and auditVersionReader, and DEC-02/DEC-03 approvals.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-05",
+      "requirement": "soleOperatorSeparation",
+      "scope": "Validate the expanded v2 principal roster (18 retained + 16 added = 34 entries, 33 concrete + 1 external-control template): disjoint key custody domains, signing namespaces, and execution environments; hardware-backed signing decision (DEC-03); apply vs. prep.ADMIN and stage1DecisionSigner vs. policyAdministrator reconciliation (DEC-04); root/Super Admin/DNS registrar/billing/spare-key hygiene (DEC-02); and all missing workflow/service/bootstrap permissions.",
+      "offlineSyntheticStatus": "blocked-pending-amendment-and-decisions",
+      "blockingFindings": ["C-02", "C-06", "H-01", "H-02", "H-06"],
+      "liveSubstantiationRequired": "Pinned concrete principal identifiers (with reversible identifier() aliases), public keys, hardware-backing proofs, job and 4 core-service runtime/trigger/definition hashes, off-host recovery authentication proof, and signed DEC-02/DEC-03/DEC-04 decisions.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-06",
+      "requirement": "timingBudget",
+      "scope": "End-to-end decision strictly before 900 s (or DEC-05-amended cap) from registry-stamped observation start at RESERVE and every earlier expiry (including mTLS/STS/OAuth2, signing keys, and signed policy), monotonic non-increasing D, conservative clock uncertainty via CLOCK_BOOTTIME + >=3 UTC sources (Marzullo), bounded S3/GCS skew, and N >= 43 / M <= M_MAX capacity bounds.",
+      "offlineSyntheticStatus": "allocated-unmeasured-segment1-at-risk",
+      "blockingFindings": ["C-04", "H-03", "H-04", "H-08", "H-09"],
+      "liveSubstantiationRequired": "Measured critical-path timing under dedicated N >= 43 rehearsal (normal, delayed delivery, lost-response lookup) with protected time source, measured clock uncertainty, and signed DEC-05 decision on human offline signing time.",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-07",
+      "requirement": "carriedForwardQualificationControls",
+      "scope": "All 17 exact carried-forward prohibited access checks from verification.draft.json, 44 expanded dual-cloud negative checks (GCS, registry, engine, direct readers, bootstrap provisioners, reverse observer, cross-namespace signers), CTRL-CONFLICT-01 (with direct S3 byte/retention readback & full-run-prefix listing under pause), CTRL-FENCE-01, CTRL-EMERGENCY-01, CTRL-BOOTSTRAP-01..06, and CTRL-DIRECT-READ-01.",
+      "offlineSyntheticStatus": "bound-in-v2-draft-unexecuted",
+      "blockingFindings": ["H-01", "H-10", "M-02"],
+      "liveSubstantiationRequired": "Executed separately signed qualification run recording explicit effective permission/denial outcomes and working positive controls (missing targets, timeouts, generic errors remain inconclusive; unexpected 200 immediately halts and latches HOLD).",
+      "verifierOutcome": null
+    },
+    {
+      "id": "VR-08",
+      "requirement": "stage1HoldBoundary",
+      "scope": "Preserve v1 receipt contract (and fork rather than mutate pinned Scaleway provisioning artifacts) plus all Stage 1 prerequisites: prior Dec 8/12/13 certificate expiry/fencing and private custody accounting; absence checks for CSRs s414-op-shared-20261213, s414-op-env-20261213, s414-op-observer-20261213; fresh separately authorized issuance and authenticated readback for shared, env, and observer (application identity unissued/unbound); separate observer custody; fresh signed external-etcd recovery attestation with fenced restore; corrected 16-object target/collision receipt with repeat pre-dry-run and pre-create checks; and separate exact-byte Administrator decision + independent observer readback for the 4 RBAC objects (staging-shared-deploy and staging-verification-observer ClusterRoles/ClusterRoleBindings).",
+      "offlineSyntheticStatus": "held",
+      "blockingFindings": ["H-02", "H-07", "M-01", "M-02", "M-04"],
+      "liveSubstantiationRequired": "Separate signed Stage 1 successor packet and independent observer readback after archive qualification is accepted.",
+      "verifierOutcome": null
+    }
+  ],
+  "reusedOfflineSuites": {
+    "authorityPackageV1": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority",
+      "command": "python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority/check_authority_package.py && python3 -B -m unittest discover -s _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority -v",
+      "expectedTests": 9,
+      "note": "check_authority_package.py prints the 4 SHA-256 digests and exits 0; callers must externally assert all 4 hashes until a future checker asserts them."
+    },
+    "signedAuditAndCorrelation": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit",
+      "command": "run-with-temp python3 -B -m unittest discover -s _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/audit",
+      "requiresRunWithTemp": true,
+      "expectedTests": 30,
+      "note": "Without run-with-temp, 14 signing tests fail at signed_fixture.py:28-30. Fixture models 2-stream single-partition synthetic proofs only."
+    },
+    "protectedRegistry": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry",
+      "command": "run-with-temp python3 -B -m unittest discover -s _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/registry",
+      "requiresRunWithTemp": true,
+      "expectedTests": 40,
+      "note": "Without run-with-temp, 18 signing tests fail at signed_fixture.py:28-30. Fixture contains 4 known divergences from v1.1 fence rules (H-04)."
+    },
+    "provisioningPackage": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning",
+      "command": "python3 -B -m unittest discover -s _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning",
+      "expectedTests": 6,
+      "note": "Pinned Scaleway fr-par / 30-day / AES256 draft; fork rather than mutate if DEC-06 selects AWS+GCP."
+    },
+    "v1ReceiptTrust": {
+      "path": "eng/staging-foundation/test_staging_stage1_receipt_trust.py",
+      "command": "run-with-temp python3 -B -m unittest discover -s eng/staging-foundation -p 'test_staging_stage1_receipt_trust.py'",
+      "expectedTests": 10
+    }
+  },
+  "requiredAdministratorDecisions": {
+    "DEC-01-externalControlPlaneFenceFeasibility": null,
+    "DEC-02-soleOperatorThreatModel": null,
+    "DEC-03-nonV1HardwareSigning": null,
+    "DEC-04-stage1ApplyIdentityAndDecisionKeySeparation": null,
+    "DEC-05-timingWindowAndHumanSigning": null,
+    "DEC-06-providerReplacementAndCostCap": null
+  },
+  "requiredLiveEvidenceReferences": {
+    "concretePrincipalAndKeyManifest": null,
+    "backendAndCustodyEffectivePolicies": null,
+    "authorityMapAmendmentDecision": null,
+    "bootstrapTerminationReadbackAllSix": null,
+    "directS3ReadbackAndInventoryProof": null,
+    "crossAuthorityFenceQualification": null,
+    "independentRecoveryProof": null,
+    "measuredTimingBudgetReceiptN43Plus": null,
+    "seventeenPlusExpandedAccessAndConflictReceipt": null,
+    "formalStateMachineVerificationArtifact": null,
+    "verifierRecommendation": null,
+    "stage1SuccessorPacket": null
+  }
+}

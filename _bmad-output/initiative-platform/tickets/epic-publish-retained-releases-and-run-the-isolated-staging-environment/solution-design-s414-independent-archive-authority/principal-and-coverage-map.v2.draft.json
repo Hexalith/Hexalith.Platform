@@ -1,0 +1,1252 @@
+{
+  "kind": "s414-independent-archive-authority-map-v2",
+  "story": "4.14",
+  "stageId": "access-bootstrap",
+  "status": "proposed-amendment-uncommissioned-held",
+  "draftCreatedAtUtc": "2026-12-18T14:30:00Z",
+  "commissioned": false,
+  "supersedesPinnedArtifact": false,
+  "amendsPinned": {
+    "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority/principal-and-coverage-map.draft.json",
+    "sha256": "56d9717241695b2d248626d6e48c7aa08c9625680d7861c709e3261d4609d375",
+    "preservedUnchanged": true
+  },
+  "pinnedUpstreamInputs": {
+    "verifierChecklistV1": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority/verifier-review-checklist.draft.json",
+      "sha256": "2419b7e36c397a41425388f3be5d4c10e0f71373a13553bab7310afebde40e97"
+    },
+    "verificationDraft": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json",
+      "sha256": "9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b"
+    },
+    "roleReview": {
+      "path": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/receipt-role-review-20261214.json",
+      "sha256": "b56a17774c62ee35ac50e70229faf1e7de56896cdb87c6850cb1ebc1fe0d15b5"
+    }
+  },
+  "soleOperatorModel": {
+    "humanOwner": "Jérôme Piquot",
+    "evidenceSourceOwnerDuty": "Platform owner (maps effect boundaries, maintains archive authority source, owns cutoff and guard claims)",
+    "separationBasis": "Distinct technical principals, credentials, signing namespaces, off-cluster key/custody domains, execution environments, and recovery controls",
+    "threatModelScopeDecision": "PENDING-DEC-02",
+    "threatModelCaveat": "One human controls both cloud roots, GCP Cloud Identity Super Admin, DNS registrar, billing instruments, recovery contacts, legal identity for provider support, and physical/sealed spare hardware authenticators. Technical separation alone provides single-credential/compromised-process containment, not resistance to a malicious sole operator, unless DEC-02 introduces a second independent human/organization or an external third-party append-only transparency witness.",
+    "singleAuthoritySuppressionDisallowed": true,
+    "effectiveSeparationVerifiedLive": false
+  },
+  "openAdministratorDecisions": [
+    "DEC-01",
+    "DEC-02",
+    "DEC-03",
+    "DEC-04",
+    "DEC-05",
+    "DEC-06"
+  ],
+  "holds": {
+    "authorizationGranted": false,
+    "provisioningAuthorized": false,
+    "liveQualificationAuthorized": false,
+    "storageChangesAuthorized": false,
+    "signerEnrollmentAuthorized": false,
+    "credentialIssuanceAuthorized": false,
+    "liveAcceptance": false,
+    "stage1Released": false,
+    "timesheetsDeploymentAuthorized": false,
+    "applicationDeploymentAuthority": "withheld"
+  },
+  "excludedScope": {
+    "stores": [
+      "hexalith-staging-attempt-store",
+      "hexalith-recovery-points"
+    ],
+    "workloads": [
+      "production-workloads",
+      "timesheets-data"
+    ]
+  },
+  "shortNameAliases": {
+    "intake": "archiveIntake",
+    "witnessReader": "archiveWitnessReader",
+    "sealReader": "archiveSealReader"
+  },
+  "identifierCompatibilityNote": "Concrete cloud identifiers containing ':', '/', '=' or exceeding 128 characters (AWS ARNs, STS assumed-role ARNs, GCP serviceAccount: URIs, x-amz-id-2, and scaleway:iam:app/hexalith-staging-recovery) do not match staging_stage1_receipt_trust.py identifier() regex ^[a-zA-Z0-9][a-zA-Z0-9_.@+-]{0,127}$. Every concrete principal must carry a reversible logical alias in the pinned public manifest (see implementation-spec-pack.draft.md).",
+  "principals": [
+    {
+      "id": "policyAdministrator",
+      "origin": "v1-retained",
+      "dutyGroup": "policy",
+      "proposedPrincipal": "s414-policy-administrator",
+      "signingNamespace": "hexalith-s414-archive-policy-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-cluster-policy-admin",
+      "executionEnvironment": "administrator-offline-terminal",
+      "allowedOperations": [
+        "approve-policy-digest",
+        "pin-trust-roots",
+        "review-verifier-disposition",
+        "authorize-break-glass-registry-recovery",
+        "authorize-emergency-run-invalidation"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "apply-execution",
+        "observer-execution",
+        "evidence-source-signing"
+      ],
+      "recoveryControl": "Separate pinned Administrator trust root with offline rotation audit; must be verified distinct from stage1DecisionSigner key under DEC-04; cannot silently rewind run registry or audit custody."
+    },
+    {
+      "id": "evidenceSource",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "evidence-source",
+      "proposedPrincipal": "s414-archive-evidence-source",
+      "signingNamespace": "hexalith-s414-archive-source-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "archive-authority-source-signer",
+      "executionEnvironment": "archive-authority-service",
+      "allowedOperations": [
+        "record-ordered-effect-log",
+        "sign-protected-operation-response",
+        "sign-source-cutoffs",
+        "sign-quiet-interval-cutoffs",
+        "submit-records-to-audit-intake",
+        "read-custody-acknowledgement",
+        "participate-fence-prepare",
+        "sign-fence-token",
+        "participate-fence-release",
+        "log-permanent-admission-close",
+        "pause-and-resume-qualification-admission",
+        "emit-security-refusal-log",
+        "serve-authenticated-lost-response-lookup"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "audit-key-release",
+        "audit-routing-change",
+        "audit-retention-change",
+        "verifier-signing",
+        "archive-direct-readback-signing"
+      ],
+      "recoveryControl": "Source recovery cannot rewrite historical heads or suppress committed records; epoch advancement is independently observable and fences active runs. Signs cutoffs and responses only after PostgreSQL synchronous commit durability returns."
+    },
+    {
+      "id": "archiveIntake",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-intake",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "archive-intake-client",
+      "executionEnvironment": "archive-intake-worker",
+      "allowedOperations": [
+        "request-registry-create-intent",
+        "conditional-create-registered-object",
+        "lookup-lost-create-response",
+        "submit-primary-inputs-and-validation-to-engine",
+        "submit-closing-objects-to-engine"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "unregistered-key-write",
+        "unconditional-write",
+        "retention-override",
+        "overwrite-or-delete-version",
+        "archive-read",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Stateless short-lived client credential scoped to registered runs; revocation/reissuance logged at source control head. Calls the object engine through protectedClientRecorder only; zero direct S3 credentials."
+    },
+    {
+      "id": "archiveWitnessReader",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-witness-reader",
+      "signingNamespace": "hexalith-s414-archive-witness-readback-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "archive-witness-reader-client",
+      "executionEnvironment": "witness-job",
+      "allowedOperations": [
+        "request-registry-read-intent",
+        "exact-version-read-primary-classes",
+        "exact-version-retention-read-primary-classes",
+        "lookup-lost-read-response",
+        "sign-archive-witness-readback",
+        "invoke-retention-witness-signer"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-write",
+        "retention-change",
+        "closing-class-read",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Read-only short-lived credential scoped strictly to registered primary classes (inputs, apply, observer, validation); revoked upon primary phase closure so late requests cannot enter Seal."
+    },
+    {
+      "id": "archiveSealReader",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "archive-runtime",
+      "proposedPrincipal": "s414-archive-seal-reader",
+      "signingNamespace": "hexalith-s414-archive-seal-readback-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "archive-seal-reader-client",
+      "executionEnvironment": "seal-verification-job",
+      "allowedOperations": [
+        "request-registry-read-intent",
+        "exact-version-read-closing-classes",
+        "exact-version-retention-read-closing-classes",
+        "lookup-lost-read-response",
+        "sign-archive-seal-readback"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-write",
+        "audit-change",
+        "retention-change",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Read-only short-lived credential scoped strictly to registered closing classes (inventory, audit, witness); signs exact closing readbacks under a distinct namespace so sealedVersions are cryptographically attested (fixes H-02)."
+    },
+    {
+      "id": "auditCustody",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "s414-audit-custody-authority",
+      "signingNamespace": "hexalith-s414-audit-custody-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-cluster-audit-custody",
+      "executionEnvironment": "independent-off-cluster-audit-custody",
+      "allowedOperations": [
+        "receive-signed-source-cutoffs",
+        "receive-signed-recorder-cutoffs",
+        "receive-registry-anchor-records",
+        "receive-committed-disposition-receipt",
+        "gcs-objects-insert-with-locked-retention",
+        "gcs-objects-set-retention-initial-only",
+        "gcs-objects-get-for-412-idempotency",
+        "persist-immutable-audit-proof",
+        "sign-durable-delivery-acknowledgement",
+        "commit-protected-disposition-acknowledgement",
+        "notify-audit-version-reader",
+        "return-acknowledgement-to-verifier-and-source",
+        "participate-fence-prepare-control-plane-only",
+        "sign-fence-token",
+        "participate-fence-release",
+        "apply-gcs-event-based-hold-on-incident"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-object-write",
+        "apply-execution",
+        "observer-execution",
+        "evidence-source-signing",
+        "gcs-override-unlocked-retention",
+        "gcs-bucket-policy-edit",
+        "gcs-compose-rewrite-copy",
+        "audit-key-admin"
+      ],
+      "recoveryControl": "Separate off-host authenticated custody recovery terminal using custody-only hardware authenticator and separately sealed spare; apply, evidenceSource, routineAdministrator, and archive recovery credentials have zero custody admin, key release, policy, or routing rights. Control-plane freeze is strictly separated from exempted append-only proof writes."
+    },
+    {
+      "id": "auditVersionReader",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "s414-audit-version-reader",
+      "signingNamespace": "hexalith-s414-audit-version-readback-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-cluster-audit-reader",
+      "executionEnvironment": "independent-audit-readback-job",
+      "allowedOperations": [
+        "gcs-objects-get-metadata-by-generation",
+        "gcs-objects-get-media-by-generation",
+        "exact-version-read-audit-proof",
+        "exact-version-retention-read-audit-proof",
+        "sign-audit-version-readback",
+        "return-signed-readback-to-verifier"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-object-write",
+        "gcs-objects-create",
+        "gcs-objects-delete",
+        "gcs-objects-update",
+        "audit-custody-admin",
+        "audit-retention-change",
+        "audit-custody-signing"
+      ],
+      "recoveryControl": "Read-only independent audit-domain principal with distinct signing key (not administered by the same KMS key-project role as auditCustody where feasible) verified by independentVerifier and protectedRunRegistry. Fetches alt=json&projection=full and alt=media with generation and ifMetagenerationMatch=1."
+    },
+    {
+      "id": "independentVerifier",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "verification",
+      "proposedPrincipal": "s414-independent-verifier",
+      "signingNamespace": "hexalith-s414-independent-verifier-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-cluster-verifier",
+      "executionEnvironment": "isolated-read-only-verifier-job",
+      "allowedOperations": [
+        "issue-cutoff-challenges-to-all-sources-and-controls",
+        "supply-prepare-freshness-nonce",
+        "invoke-audit-version-reader",
+        "invoke-archive-direct-readback-reader",
+        "invoke-archive-version-inventory-reader",
+        "run-offline-validate-readback",
+        "check-signer-status-and-revocation",
+        "verify-v1-receipts-and-signatures",
+        "verify-exact-version-and-retention-readbacks",
+        "verify-actor-bytes-version-join",
+        "verify-control-fences-and-timing-budget",
+        "submit-final-proof-pins-and-attestation-to-registry",
+        "submit-final-readback-check-and-envelopes-to-registry",
+        "submit-correlation-proof-to-audit-custody",
+        "receive-registry-final-disposition-certificate",
+        "sign-verification-attestation"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-object-write",
+        "audit-custody-admin",
+        "apply-execution",
+        "observer-execution",
+        "evidence-source-signing",
+        "policy-mutation"
+      ],
+      "recoveryControl": "Runs outside apply and source jobs with pinned runtime, inputs, trigger, and trust roots; outputs are read-only attestations reviewed by Administrator."
+    },
+    {
+      "id": "protectedRunRegistry",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "registry",
+      "proposedPrincipal": "s414-protected-run-registry",
+      "signingNamespace": "hexalith-s414-run-registry-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-cluster-run-registry",
+      "executionEnvironment": "protected-registry-service",
+      "allowedOperations": [
+        "reserve-unique-run-id-and-stamp-observation-start",
+        "bind-run-scope-heads-and-deadlines",
+        "acknowledge-operation-intent-idempotently",
+        "receive-protected-client-recorder-capture",
+        "anchor-run-intent-round-hold-to-external-witness",
+        "issue-fence-prepare",
+        "verify-raw-control-closure-and-readback-envelopes",
+        "commit-guarded-disposition-pending-ack-once",
+        "submit-committed-receipt-to-audit-custody",
+        "serialize-acknowledgement-against-invalidation",
+        "commit-final-acknowledged-or-terminal-hold",
+        "issue-signed-final-disposition-certificate",
+        "issue-signed-fence-release-certificate",
+        "serve-pull-release-and-invalidation-certificates",
+        "latch-terminal-hold-on-contradiction",
+        "record-per-run-emergency-invalidation",
+        "participate-fence-prepare-control-plane-only"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "apply-execution",
+        "rewind-run-or-head",
+        "evidence-source-signing",
+        "verifier-signing"
+      ],
+      "recoveryControl": "Synchronous standby with no automatic promotion and mandatory STONITH. Run reservations, intents, fence rounds, dispositions, and HOLDs are synchronously anchored externally so recovery cannot rewind them. Total permanent registry loss uses break-glass recovery (DEC-01/DEC-02 + Administrator decision + third independent witness), never a self-signed invalidation."
+    },
+    {
+      "id": "apply",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "stage1-workflow",
+      "proposedPrincipal": "s414-stage1-apply-job",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "stage1-apply-job-runtime",
+      "executionEnvironment": "stage1-apply-job",
+      "reconciliationRequired": "PENDING-DEC-04: staging_stage1_successor.py:405,422,433,595 and STAGE-1-SUCCESSOR-HANDOFF.md:226 currently bind pre-submit and apply to prep.ADMIN (hexalith-admin-jpiquot-20261206, routineAdministrator). Must reconcile before Stage 1.",
+      "allowedOperations": [
+        "run-stage1-pre-submit-check",
+        "apply-stage1-four-rbac-objects-under-signed-decision",
+        "invoke-apply-signer",
+        "submit-apply-evidence-to-intake"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "observer-signer-invocation",
+        "observer-trigger-change",
+        "retention-witness-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "No archive or custody credentials mounted; cannot alter observer trigger or invoke observer signer."
+    },
+    {
+      "id": "observer",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "stage1-workflow",
+      "proposedPrincipal": "hexalith-staging-observer-20261212",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "stage1-observer-job-runtime",
+      "executionEnvironment": "stage1-observer-job",
+      "allowedOperations": [
+        "receive-protected-apply-bundle",
+        "read-cluster-stage1-rbac-and-257-reviews",
+        "invoke-observer-signer",
+        "submit-observer-evidence-to-intake"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "apply-signer-invocation",
+        "apply-trigger-change",
+        "retention-witness-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Kubeconfig and job runtime held separately from apply job; zero archive write, direct archive read, apply-trigger, or apply-signer authority."
+    },
+    {
+      "id": "applySigner",
+      "origin": "v1-retained",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-apply-signer",
+      "signingNamespace": "hexalith-s414-stage1-apply-evidence-v1",
+      "signingAlgorithmClass": "v1-ssh-ed25519-51byte",
+      "keyCustodyDomain": "stage1-apply-signer-key",
+      "executionEnvironment": "apply-signing-boundary",
+      "allowedOperations": [
+        "sign-apply-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "observer-signer-invocation",
+        "retention-witness-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json. Must be a standard 51-byte ssh-ed25519 key (not sk-ssh-ed25519) per staging_stage1_receipt_trust.py:43."
+    },
+    {
+      "id": "observerSigner",
+      "origin": "v1-retained",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-observer-signer",
+      "signingNamespace": "hexalith-s414-stage1-observer-evidence-v1",
+      "signingAlgorithmClass": "v1-ssh-ed25519-51byte",
+      "keyCustodyDomain": "stage1-observer-signer-key",
+      "executionEnvironment": "observer-signing-boundary",
+      "allowedOperations": [
+        "sign-observer-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "apply-signer-invocation",
+        "retention-witness-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json. Must be a standard 51-byte ssh-ed25519 key (not sk-ssh-ed25519)."
+    },
+    {
+      "id": "retentionWitness",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "stage1-evidence-signer",
+      "proposedPrincipal": "s414-stage1-retention-witness",
+      "signingNamespace": "hexalith-s414-stage1-retention-evidence-v1",
+      "signingAlgorithmClass": "v1-ssh-ed25519-51byte",
+      "keyCustodyDomain": "stage1-retention-witness-key",
+      "executionEnvironment": "witness-signing-boundary",
+      "allowedOperations": [
+        "sign-retention-statement"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "apply-signer-invocation",
+        "observer-signer-invocation",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Dedicated v1 role namespace carried forward from receipt-role-review-20261214.json. Must be a standard 51-byte ssh-ed25519 key (not sk-ssh-ed25519)."
+    },
+    {
+      "id": "routineAdministrator",
+      "origin": "v1-retained",
+      "dutyGroup": "excluded-cluster-operations",
+      "proposedPrincipal": "hexalith-admin-jpiquot-20261206",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "cluster-native-admin",
+      "executionEnvironment": "cluster-admin-workstation",
+      "reconciliationRequired": "PENDING-DEC-04: currently required by staging_stage1_successor.py for observe-target, pre-submit, and Stage 1 apply; remains zero-rights in both archive and audit-custody domains.",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-policy-change",
+        "audit-custody-admin",
+        "audit-key-release"
+      ],
+      "recoveryControl": "Routine Kubernetes Administrator credential is explicitly denied archive data/policy access and audit custody access."
+    },
+    {
+      "id": "attemptStoreWriter",
+      "origin": "v1-retained",
+      "dutyGroup": "excluded-adjacent-stores",
+      "proposedPrincipal": "s414-attempt-store-writer",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "attempt-store-domain",
+      "executionEnvironment": "staging-attempt-store-boundary",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Existing hexalith-staging-attempt-store writer is strictly disjoint from the Stage 1 archive."
+    },
+    {
+      "id": "recoveryPrincipal",
+      "origin": "v1-retained",
+      "dutyGroup": "excluded-adjacent-stores",
+      "proposedPrincipal": "scaleway:iam:app/hexalith-staging-recovery",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "staging-storage-recovery-domain",
+      "executionEnvironment": "off-host-storage-recovery-boundary",
+      "allowedOperations": [],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Existing hexalith-recovery-points storage recovery app is explicitly denied Stage 1 archive read/write and audit custody access. Requires a logical alias when used with identifier()-checked schemas."
+    },
+    {
+      "id": "temporaryProvisioner",
+      "origin": "v1-retained-amended",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-archive-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-bootstrap-provisioner",
+      "executionEnvironment": "bounded-provisioning-window-only",
+      "allowedOperations": [
+        "provision-dedicated-aws-archive-bucket-under-separate-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "qualification-run-participation",
+        "stage1-run-participation",
+        "audit-custody-admin",
+        "kms-key-policy-retention-after-bootstrap"
+      ],
+      "recoveryControl": "Scoped strictly to AWS archive bucket creation during a separately signed provisioning window; must terminate and be verified absent under CTRL-BOOTSTRAP-01 before qualification registration."
+    },
+    {
+      "id": "archiveBackendEngine",
+      "origin": "v2-added-H01",
+      "dutyGroup": "archive-backend",
+      "proposedPrincipal": "s414-archive-backend-engine",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "archive-backend-s3-kms-client",
+      "executionEnvironment": "archive-object-engine-host",
+      "allowedOperations": [
+        "s3-put-object-single-part-if-none-match",
+        "s3-head-object-version",
+        "s3-get-object-version",
+        "s3-get-object-retention",
+        "s3-put-object-legal-hold-on-incident",
+        "kms-generate-data-key-via-s3",
+        "kms-decrypt-via-s3",
+        "kms-describe-key"
+      ],
+      "forbiddenDomains": [
+        "s3-delete-object-or-version",
+        "s3-multipart-upload",
+        "s3-copy-object",
+        "s3-put-object-retention",
+        "s3-bypass-governance-retention",
+        "s3-put-bucket-policy",
+        "kms-key-admin",
+        "audit-custody-admin",
+        "evidence-source-signing",
+        "archive-direct-readback-signing"
+      ],
+      "recoveryControl": "Short-lived AWS IAM role assumed solely by the object engine via pinned identity; bucket policy and KMS key policy enforce If-None-Match:*, single-part PutObject, SHA-256 checksum, exact KMS key ARN, kms:ViaService, and kms:EncryptionContext."
+    },
+    {
+      "id": "archiveDirectReadbackReader",
+      "origin": "v2-added-C03",
+      "dutyGroup": "verification",
+      "proposedPrincipal": "s414-archive-direct-readback-reader",
+      "signingNamespace": "hexalith-s414-archive-direct-readback-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-engine-archive-direct-readback",
+      "executionEnvironment": "isolated-direct-s3-readback-job",
+      "allowedOperations": [
+        "s3-head-object-version-direct-readonly",
+        "s3-get-object-version-direct-readonly",
+        "s3-get-object-retention-direct-readonly",
+        "kms-decrypt-via-s3-readonly",
+        "sign-direct-s3-readback",
+        "return-signed-readback-to-verifier"
+      ],
+      "forbiddenDomains": [
+        "archive-object-write",
+        "s3-delete-object-or-version",
+        "s3-put-object-retention",
+        "archive-policy-change",
+        "object-engine-admin",
+        "evidence-source-signing",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Independent read-only S3 reader outside evidenceSource and archiveBackendEngine, scoped to the run prefix and pinned KMS key ARN. Eliminates single-point trust in the object engine for VR-04 retention/byte verification and CTRL-CONFLICT-01 post-conflict byte checks."
+    },
+    {
+      "id": "archiveVersionInventoryReader",
+      "origin": "v2-added-missing-perm-2-H10",
+      "dutyGroup": "verification",
+      "proposedPrincipal": "s414-archive-version-inventory-reader",
+      "signingNamespace": "hexalith-s414-archive-inventory-reader-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "off-engine-archive-inventory-reader",
+      "executionEnvironment": "isolated-s3-inventory-list-job",
+      "allowedOperations": [
+        "s3-list-bucket-versions-run-prefix-metadata-only",
+        "sign-version-inventory-capture",
+        "return-inventory-capture-to-verifier"
+      ],
+      "forbiddenDomains": [
+        "archive-object-write",
+        "s3-get-object-payload",
+        "kms-decrypt",
+        "archive-policy-change",
+        "audit-custody-admin"
+      ],
+      "recoveryControl": "Isolated metadata-only reader scoped via s3:prefix and s3:delimiter to s414/stage1/{qualification|runs}/{runId}/ (covering both qualification and Stage 1 runs to detect sibling keys and S3 orphans). Zero payload or KMS decrypt rights."
+    },
+    {
+      "id": "protectedClientRecorder",
+      "origin": "v2-added-missing-perm-1-H05",
+      "dutyGroup": "registry",
+      "proposedPrincipal": "s414-protected-client-recorder",
+      "signingNamespace": "hexalith-s414-client-recorder-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "registry-controlled-client-recorder",
+      "executionEnvironment": "registry-controlled-recorder-proxy",
+      "allowedOperations": [
+        "observe-and-capture-protected-request-response-digest",
+        "submit-capture-to-protected-run-registry",
+        "dedupe-retry-lookup-captures",
+        "sign-recorder-cutoffs-and-quiet-intervals",
+        "submit-recorder-cutoffs-to-audit-custody",
+        "participate-fence-prepare",
+        "sign-fence-token",
+        "participate-fence-release"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-object-write",
+        "evidence-source-signing",
+        "audit-custody-admin",
+        "registry-disposition-commit"
+      ],
+      "recoveryControl": "Operates outside evidence-source control as a double-hop mTLS recorder proxy carrying end-to-end signed client inner tokens (preserving caller authentication; see implementation-spec-pack.draft.md). Maintains its own signed hash-chained cutoff stream acknowledged by auditCustody."
+    },
+    {
+      "id": "stage1DecisionSigner",
+      "origin": "v2-added-H01-H02",
+      "dutyGroup": "policy",
+      "proposedPrincipal": "jpiquot@itaneo.com",
+      "signingNamespace": "hexalith-s414-stage1-successor-access-bootstrap",
+      "signingAlgorithmClass": "v1-ssh-ed25519-51byte",
+      "keyCustodyDomain": "administrator-stage1-decision-key",
+      "executionEnvironment": "administrator-offline-signing-terminal",
+      "reconciliationRequired": "PENDING-DEC-04: confirm this pinned key (SHA256:8XlNQvE3ucPf/e509wU4qtNgiyWA+TKmLei7F7+TCvk) is distinct from policyAdministrator and excluded from the three v1 receipt signers (staging_stage1_receipt_trust.py:58).",
+      "allowedOperations": [
+        "sign-stage1-four-object-exact-byte-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "apply-signer-invocation",
+        "observer-signer-invocation",
+        "retention-witness-invocation"
+      ],
+      "recoveryControl": "Existing pinned Administrator Ed25519 decision key referenced in STAGE-1-SUCCESSOR-HANDOFF.md:102-103."
+    },
+    {
+      "id": "stage1TargetObserver",
+      "origin": "v2-added-H01",
+      "dutyGroup": "stage1-workflow",
+      "proposedPrincipal": "s414-stage1-target-observer",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "stage1-target-observation-runtime",
+      "executionEnvironment": "stage1-target-observation-job",
+      "reconciliationRequired": "PENDING-DEC-04: staging_stage1_successor.py:327 currently runs observe-target with prep.ADMIN_CONFIG.",
+      "allowedOperations": [
+        "run-stage1-observe-target",
+        "render-and-validate-stage1-packet-inputs"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "cluster-rbac-mutation"
+      ],
+      "recoveryControl": "Read-only pre-window target collector; runs only after protectedRunRegistry executes RESERVE and stamps observationStart."
+    },
+    {
+      "id": "gcpStorageServiceAgent",
+      "origin": "v2-added-H01",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "serviceAccount:service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "gcp-managed-storage-service-agent",
+      "executionEnvironment": "gcp-cloud-storage-service-eu-west9",
+      "allowedOperations": [
+        "cloudkms-crypto-key-versions-use-to-encrypt-decrypt-bucket-c"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "audit-key-admin",
+        "gcs-objects-create"
+      ],
+      "recoveryControl": "Google-managed service agent scoped exclusively to roles/cloudkms.cryptoKeyEncrypterDecrypter on the single pinned bucket-C Cloud KMS key in the dedicated custody key project. Requires logical alias in identifier()-checked schemas."
+    },
+    {
+      "id": "gcpCustodyKeyAdmin",
+      "origin": "v2-added-H01",
+      "dutyGroup": "audit-custody",
+      "proposedPrincipal": "s414-gcp-custody-key-admin",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "gcp-custody-key-project-admin",
+      "executionEnvironment": "custody-key-admin-offline-terminal",
+      "allowedOperations": [
+        "manage-custody-kms-key-rotation-between-runs",
+        "inspect-custody-kms-key-versions-and-iam"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "gcs-objects-create",
+        "gcs-objects-get",
+        "gcs-objects-delete",
+        "audit-custody-admin",
+        "kms-destroy-or-disable-during-active-retention"
+      ],
+      "recoveryControl": "Isolated inside the custody-only KMS key project, separate from the GCS storage project. Automatic key rotation disabled; manual rotation permitted only between runs and logged as a control change."
+    },
+    {
+      "id": "awsArchiveRecovery",
+      "origin": "v2-added-H01",
+      "dutyGroup": "recovery",
+      "proposedPrincipal": "s414-aws-archive-recovery",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "aws-archive-recovery-domain",
+      "executionEnvironment": "aws-archive-off-host-recovery-terminal",
+      "allowedOperations": [
+        "execute-fenced-archive-pg-or-aws-recovery-after-invalidation"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "audit-key-release",
+        "registry-admin",
+        "qualification-run-participation"
+      ],
+      "recoveryControl": "Dedicated AWS archive recovery authority; requires prior registry invalidation and STONITH before PostgreSQL promotion. Zero Google Cloud custody rights. Subject to DEC-02 sole-operator human-convergence caveat."
+    },
+    {
+      "id": "gcpCustodyRecovery",
+      "origin": "v2-added-H01",
+      "dutyGroup": "recovery",
+      "proposedPrincipal": "s414-gcp-custody-recovery",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "gcp-custody-recovery-domain",
+      "executionEnvironment": "gcp-custody-off-host-recovery-terminal",
+      "allowedOperations": [
+        "execute-fenced-custody-recovery-after-invalidation"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "archive-policy-change",
+        "audit-custody-routine-admin",
+        "audit-custody-signing",
+        "evidence-source-signing",
+        "registry-admin",
+        "qualification-run-participation"
+      ],
+      "recoveryControl": "Dedicated off-host terminal, custody-only hardware authenticator, and separately sealed spare. Excludes shared federation, password resets, and AWS credentials. Subject to DEC-02 sole-operator human-convergence caveat."
+    },
+    {
+      "id": "awsKmsBootstrapProvisioner",
+      "origin": "v2-added-H01",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-aws-kms-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-aws-kms-provisioner",
+      "executionEnvironment": "bounded-aws-kms-provisioning-window",
+      "allowedOperations": [
+        "provision-aws-archive-cmk-and-key-policy-under-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "qualification-run-participation",
+        "stage1-run-participation"
+      ],
+      "recoveryControl": "Must terminate and be verified absent under CTRL-BOOTSTRAP-02 before qualification registration."
+    },
+    {
+      "id": "custodyBootstrapProvisioner",
+      "origin": "v2-added-H01",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-gcp-custody-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-gcp-custody-provisioner",
+      "executionEnvironment": "bounded-gcp-custody-provisioning-window",
+      "allowedOperations": [
+        "provision-gcp-custody-project-bucket-and-locked-retention-under-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "qualification-run-participation",
+        "stage1-run-participation"
+      ],
+      "recoveryControl": "Must terminate and be verified absent under CTRL-BOOTSTRAP-03 before qualification registration. Separated from temporaryProvisioner so archive bootstrap never holds custody rights."
+    },
+    {
+      "id": "gcpKmsBootstrapProvisioner",
+      "origin": "v2-added-H01",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-gcp-kms-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-gcp-kms-provisioner",
+      "executionEnvironment": "bounded-gcp-kms-provisioning-window",
+      "allowedOperations": [
+        "provision-gcp-custody-kms-project-and-key-under-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "qualification-run-participation",
+        "stage1-run-participation"
+      ],
+      "recoveryControl": "Must terminate and be verified absent under CTRL-BOOTSTRAP-04 before qualification registration. Sets destroyScheduledDuration >= 31 days at creation and disables automatic rotation."
+    },
+    {
+      "id": "hostBootstrapProvisioner",
+      "origin": "v2-added-H01",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-host-pg-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-host-pg-provisioner",
+      "executionEnvironment": "bounded-host-provisioning-window",
+      "allowedOperations": [
+        "provision-engine-custody-and-pg18-hosts-under-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "qualification-run-participation",
+        "stage1-run-participation"
+      ],
+      "recoveryControl": "Must terminate and be verified absent under CTRL-BOOTSTRAP-05 before qualification registration."
+    },
+    {
+      "id": "registryBootstrapProvisioner",
+      "origin": "v2-added-H01",
+      "dutyGroup": "bootstrap-only",
+      "proposedPrincipal": "s414-registry-bootstrap-provisioner",
+      "signingNamespace": null,
+      "signingAlgorithmClass": null,
+      "keyCustodyDomain": "ephemeral-registry-provisioner",
+      "executionEnvironment": "bounded-registry-provisioning-window",
+      "allowedOperations": [
+        "provision-protected-run-registry-and-recorder-under-signed-decision"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "qualification-run-participation",
+        "stage1-run-participation"
+      ],
+      "recoveryControl": "Must terminate and be verified absent under CTRL-BOOTSTRAP-06 before qualification registration."
+    },
+    {
+      "id": "externalControlFenceSignerTemplate",
+      "origin": "v2-added-H01-C01",
+      "dutyGroup": "external-control-placeholder",
+      "proposedPrincipal": "s414-external-control-fence-signer-template",
+      "signingNamespace": "hexalith-s414-external-control-fence-v1",
+      "signingAlgorithmClass": "non-v1-pending-DEC-03",
+      "keyCustodyDomain": "per-authority-external-control-template",
+      "executionEnvironment": "per-authority-external-control-host",
+      "reconciliationRequired": "PENDING-DEC-01: template placeholder only; must be expanded into one concrete principal per self-hosted fenceable controller (e.g., job trigger controller, signer lifecycle controller) before qualification. External cloud/DNS/CA/NTP/K8s planes that cannot natively run the fence protocol cannot be placed behind a sham local proxy.",
+      "allowedOperations": [
+        "participate-fence-prepare",
+        "sign-fence-token",
+        "sign-control-cutoffs-and-quiet-intervals",
+        "submit-control-cutoffs-to-audit-custody",
+        "participate-fence-release"
+      ],
+      "forbiddenDomains": [
+        "archive-direct-object-access",
+        "audit-custody-admin",
+        "registry-disposition-commit",
+        "evidence-source-signing"
+      ],
+      "recoveryControl": "Must not be instantiated as a single shared principal; each concrete fenceable controller gets its own identity, key, and recovery chain."
+    }
+  ],
+  "effectPathCoverageMap": [
+    {
+      "id": "EP-01",
+      "family": "object-requests-and-archive-configuration",
+      "authorityClass": "hybrid-self-hosted-and-external-cloud",
+      "resource": "Dedicated Stage 1 archive object namespace (s414/stage1/qualification/* and s414/stage1/runs/*)",
+      "operation": "Conditional single-part PutObject (If-None-Match: *), child HeadObject/GetObjectRetention, exact-version read, exact-version retention read, run-prefix ListObjectVersions, and direct S3 readback",
+      "principalOrAuthority": "archiveIntake, archiveWitnessReader, archiveSealReader, archiveBackendEngine, archiveDirectReadbackReader, archiveVersionInventoryReader, protectedClientRecorder",
+      "delegationOrRecoveryChain": "Evidence-source owner maintains object engine; short-lived credentials minted only for registered run; recorder is registry-controlled outside source control; direct readback and inventory readers are isolated outside engine",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Engine rechecks admission/generation/deadline under control lock BEFORE S3 PutObject; runs child HeadObject + GetObjectRetention; rejects empty/null/latest versionId before hashing; commits mapping, dual timestamps, and hash-chain head under synchronous_commit=remote_apply (verifying flush_lsn); signs responses only after commit durability returns. Direct S3 readback and run-prefix ListObjectVersions independently verify bytes, retention, and absence of orphans.",
+      "enforcementPoint": "Archive object engine (transactional barrier) + AWS S3 bucket/KMS policy (single-part, If-None-Match:*, SHA-256 checksum, exact KMS key ARN, 31-day COMPLIANCE default, delete/multipart/copy/override denied)",
+      "independentReader": "archiveWitnessReader, archiveSealReader, archiveDirectReadbackReader, archiveVersionInventoryReader, independentVerifier",
+      "dispositionFence": "Temporary admission pause for qualification conflict probe; permanent admission close logged in control stream after seal readback; source and recorder close request/capture partitions via verifier-challenged signed cutoffs acknowledged by auditCustody",
+      "emergencyInvalidationPath": "Uncertain dispatch, orphan version, unlocked 404 retention, delete-marker-enabled overwrite, or transaction-ID mismatch writes terminal row and latches per-run TERMINAL_HOLD in protectedRunRegistry",
+      "preProvisioningProofRequired": "Exact AWS member-account/bucket/VPC-endpoint inventory, concrete bucket/KMS/SCP JSON policies, and direct S3 readback + full-run-prefix ListObjectVersions proof",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-02",
+      "family": "object-requests-and-archive-configuration",
+      "authorityClass": "hybrid-self-hosted-and-external-cloud",
+      "resource": "Archive engine authorization policy plus AWS bucket policy, Object Lock/COMPLIANCE default, versioning, encryption, lifecycle, public-access, replication, and access points",
+      "operation": "Create, update, weaken, disable, or reverse archive configuration or retention defaults",
+      "principalOrAuthority": "evidenceSource, policyAdministrator, routineAdministrator, delegated AWS operators, AWS account/org management root",
+      "delegationOrRecoveryChain": "Engine policy changes require approved digest and advance engine control generation. AWS-layer bucket edits cannot natively run a transactional fence token (DEC-01); blocked by SCP in member account, except AWS Organizations management account root which SCPs cannot restrict.",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Engine serializes every authorization change with its control log (actor, delegation, before/after digests, monotonic generation, including reversals). AWS-layer configuration drift is denied by SCP/bucket policy (including PutBucketObjectLockConfiguration, PutBucketReplication, CreateAccessPoint*) plus pre/post independent readback and bounded IAM propagation drain; external cloud control-plane fenceability is gated on DEC-01.",
+      "enforcementPoint": "Engine authorization engine (native transactional barrier) + AWS Organizations SCP / bucket policy (non-fenceable external plane; DEC-01)",
+      "independentReader": "independentVerifier and auditCustody reading signed control stream cutoffs and independent AWS configuration readbacks",
+      "dispositionFence": "Engine control head fenced via signed Prepare token and held through durable auditCustody acknowledgement and registry final disposition certificate (or explicit terminal HOLD release); expiry ends eligibility but does not itself reopen writers except under provably unreachable R break-glass (DEC-01)",
+      "emergencyInvalidationPath": "Any generation advance, temporary reversal, or AWS config drift before/during disposition latches terminal HOLD",
+      "preProvisioningProofRequired": "Effective denial for routineAdministrator and member-account principals, draft SCP JSON, explicit DEC-01 sign-off on non-fenceable AWS control plane and management-account root, and bounded IAM propagation-drain measurement",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-03",
+      "family": "iam-host-backend-and-emergency-administration",
+      "authorityClass": "external-unfenceable-cloud-and-host",
+      "resource": "AWS S3 backend, PostgreSQL 18 primary/standby volumes/snapshots/WAL, host OS/hypervisor, AWS KMS and GCP Cloud KMS keys, account/project closure, billing, and provider support",
+      "operation": "Direct payload modification, delete/closure, billing suspension, KMS disable/schedule-delete/rotate, host shell, snapshot/restore/rollback, STONITH-bypass failover",
+      "principalOrAuthority": "Host root, PG superuser, hypervisor/provider operator, AWS/GCP KMS admin, AWS org management root, GCP Org/Billing Admin, awsArchiveRecovery, gcpCustodyRecovery",
+      "delegationOrRecoveryChain": "All human ownership converges on the sole operator (DEC-02). Provider-initiated interventions (support, billing, abuse/legal holds, account/project closure) cannot be forced to wait for prior registry invalidation (DEC-01).",
+      "controlMode": "enforced-denial",
+      "authoritySourceOrRule": "Deny direct DB/volume/snapshot/restore/host shell/KMS admin/alternate endpoints. Pin AWS KMS PendingWindowInDays=30 (cannot prevent 7-day minimum on other keys without policy/SCP, and DisableKey is immediate); pin GCP Cloud KMS destroyScheduledDuration>=31d via constraints/cloudkms.minimumDestroyScheduledDuration (default 30d, min 24h) and DisableCryptoKeyVersion denied. Disable automatic KMS rotation on both clouds during active runs. Document AWS account closure, GCP best-effort removable project-deletion lien (roles/resourcemanager.projectLiensAdmin), and billing suspension as explicit residual risks under DEC-01.",
+      "enforcementPoint": "S3 COMPLIANCE Object Lock + GCS Bucket Lock (31d) + Object Retention Lock + KMS policies + SCP/Org Policies + host/network controls + STONITH",
+      "independentReader": "archiveDirectReadbackReader, archiveVersionInventoryReader, auditVersionReader, independentVerifier",
+      "dispositionFence": "Self-hosted DB/host controls fenced where natively supported; external cloud/provider/support/billing paths classified as non-fenceable residual risks pending DEC-01 (no sham local proxy)",
+      "emergencyInvalidationPath": "Authorized human emergency activation must first obtain an idempotent registry invalidation across all active runs plus a HOLD release cert (contending on the runs table); if R is permanently destroyed, invoke out-of-band break-glass recovery with third independent witness",
+      "preProvisioningProofRequired": "Recursive denial-owner inventory, hosting/hypervisor isolation specification, explicit DEC-01 and DEC-02 approvals covering root/billing/support/account-closure/KMS-disablement residual risks",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-04",
+      "family": "iam-host-backend-and-emergency-administration",
+      "authorityClass": "external-unfenceable-cloud-and-host",
+      "resource": "AWS IAM/STS, GCP IAM/OAuth2/Cloud Identity, six bootstrap provisioners, role assumption, and surviving minted tokens",
+      "operation": "Create/modify IAM policies, assume cross-domain roles, mint tokens outside approved issuance, retain bootstrap privileges or pre-window sessions",
+      "principalOrAuthority": "temporaryProvisioner, awsKmsBootstrapProvisioner, custodyBootstrapProvisioner, gcpKmsBootstrapProvisioner, hostBootstrapProvisioner, registryBootstrapProvisioner, IAM/Cloud Identity admins",
+      "delegationOrRecoveryChain": "Each of the six bootstrap provisioners is domain-scoped and revoked/verified absent before qualification registration (CTRL-BOOTSTRAP-01..06). AWS/GCP IAM and STS/OAuth2 are eventually consistent and do not implement transactional Prepare/Release fences (DEC-01).",
+      "controlMode": "enforced-denial",
+      "authoritySourceOrRule": "Explicit cross-domain role-assumption denies, bounded IAM propagation-drain interval before registration, short token TTLs, and aws:TokenIssueTime revocation evaluated pre-window and post-drain so surviving 1-hour STS/OAuth2 sessions cannot bypass newly applied denials. Bootstrap absence verified independently for all six provisioners before registration.",
+      "enforcementPoint": "AWS IAM/SCP, GCP IAM/Org Policies/CAB, and pre-qualification independent verification gate (non-fenceable external plane; DEC-01)",
+      "independentReader": "independentVerifier checking effective IAM policies, zero bootstrap grants across all six provisioners, and token-issue-time / session checks",
+      "dispositionFence": "Self-hosted identity/token issuers participate in Prepare/Release where applicable; cloud IAM relies on pre-run immutable denials + bounded propagation drain + pre/post readback (DEC-01)",
+      "emergencyInvalidationPath": "Any IAM mutation, surviving bootstrap grant, or unexpected assumed-role session during a run invalidates all active runs and latches terminal HOLD",
+      "preProvisioningProofRequired": "Effective policy proof covering all 17 carried-forward + expanded negative checks, bootstrap termination proof for all 6 provisioners, IAM propagation-drain bound, and DEC-01/DEC-02 sign-off",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-05",
+      "family": "external-policy-jobs-signers-and-protected-registry",
+      "authorityClass": "hybrid-self-hosted-and-external-cloud",
+      "resource": "Off-cluster policy digests, trust roots, job definitions/triggers/runtimes, core service runtimes, signer lifecycle/revocation, clocks, and protected run registry",
+      "operation": "Alter policy/trust roots, modify job or core-service definitions/triggers, enroll/revoke signers, skew/replace clock, or restore/rewind run registry",
+      "principalOrAuthority": "policyAdministrator, stage1DecisionSigner, job controllers, signer custodians, protectedRunRegistry, protectedClientRecorder",
+      "delegationOrRecoveryChain": "Policy/run digests obtained outside receipt bundle; apply and observer jobs/signers/triggers strictly separated (reconciling apply vs prep.ADMIN under DEC-04); registry separates frozen control-plane head from append-only operational/invalidation writes; signer revocation remains append-only (exempt from freeze) so compromised signers can still be revoked and race against Step 4 ack.",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Pin exact runtime/definition/trigger/source-revision digests for apply, observer, witness, seal, auditVersionReader, archiveDirectReadbackReader, archiveVersionInventoryReader, verifier, AND the four core services (object engine, registry, audit custody, client recorder). Use CLOCK_BOOTTIME cross-checked against >=3 authenticated UTC sources (Marzullo intersection + MAX_SYNC_AGE). Registry commits with synchronous_commit=remote_apply, no auto-promotion, STONITH, and synchronous external anchoring of run reservations, intents, rounds, dispositions, and HOLDs.",
+      "enforcementPoint": "Off-cluster policy pin verification, separate job controllers, append-only revocation authority, and protectedRunRegistry two-phase commit + runs-table lock",
+      "independentReader": "independentVerifier checking job/service pins, trigger separation, signer status pre/post witness and at Step 4, and registry commit integrity",
+      "dispositionFence": "protectedRunRegistry freezes its own control-plane head (separate from append-only disposition/invalidation writes) and holds the round until durable auditCustody acknowledgement, verified dual D readbacks, and post-durability deadline check (ACK_PENDING_TIME -> ACKNOWLEDGED) or terminal HOLD release; expiry does NOT auto-reopen writers (supersedes v1 wording)",
+      "emergencyInvalidationPath": "Clock reversal/replacement, boot_id change (allowing cleanup transition only to HOLD/Release), signer revocation/expiry, job drift, or registry recovery conflict latches per-run terminal HOLD; signer revocation races directly against Step 4 acknowledgement",
+      "preProvisioningProofRequired": "Exact runtime/definition/trigger pins for all jobs (including auditVersionReader, direct readback, inventory reader) and all 4 core services; cross-host staging design preserving git HEAD; DEC-03 (hardware signing) and DEC-04 (apply/ADMIN & decision-signer key) decisions; TLA+ or equivalent state-machine check",
+      "verifiedLive": false
+    },
+    {
+      "id": "EP-06",
+      "family": "source-publishing-and-independent-custody",
+      "authorityClass": "hybrid-self-hosted-and-external-cloud",
+      "resource": "Ordered source/recorder/control cutoff publishing, DNS/TLS/routing, audit custody intake, GCS bucket C, Cloud KMS custody key, and custody recovery",
+      "operation": "Publish cutoffs, reroute/interrupt delivery, rotate/advance epochs, split partitions, modify custody policy/keys/retention, or commit custody acknowledgements",
+      "principalOrAuthority": "evidenceSource, protectedClientRecorder, auditCustody, auditVersionReader, gcpStorageServiceAgent, gcpCustodyKeyAdmin, gcpCustodyRecovery, DNS/CA/GCP Org admins",
+      "delegationOrRecoveryChain": "auditCustody runs in a separate GCP organization with separate key project and off-host recovery; DNS/CA/GCP IAM/Org/Billing are non-fenceable external planes (DEC-01) and share human ownership (DEC-02). auditCustody separates its frozen control-plane head from exempted append-only GCS proof writes so P=C cannot self-deadlock.",
+      "controlMode": "effect-time-source-and-fence",
+      "authoritySourceOrRule": "Verifier-chosen challenge nonces per source and partition (including Prepare freshness nonce). Enforce exact partition set (reject missing AND extra split partitions) and epoch == pinned_epoch even on quiet intervals. GCS bucket C combines locked 31-day Bucket Lock (server-side floor, coexisting with Object Versioning) + Object Retention Lock (retention.mode=Locked, retainUntilTime >= write.upper + 2592000s + margin) + Org Policies + CMEK default + VPC Service Controls; deny compose/rewrite/copy/XML HMAC/patch. Note GCS IAM cannot natively enforce retention.* or ifGenerationMatch=0. auditVersionReader performs two-call generation readback (alt=json&projection=full + alt=media, ifMetagenerationMatch=1, timeDeleted is None, metageneration == 1, SHA-256 check).",
+      "enforcementPoint": "auditCustody intake (control-plane transactional barrier) + GCS locked 31-day Bucket Lock + Object Retention Lock + Cloud KMS + GCP Org Policies + VPC-SC",
+      "independentReader": "auditVersionReader and independentVerifier (plus protectedRunRegistry verifying raw envelopes in Step 4)",
+      "dispositionFence": "auditCustody freezes control-plane mutations (policy/keys/routing) through Step 5 release while keeping prefix-scoped append-only proof/receipt/ack writes, readbacks, KMS, and STS exempted; registry final ACKNOWLEDGED/TERMINAL_HOLD certificate is also returned to V and archived in C/G",
+      "emergencyInvalidationPath": "Missing or extra partition, gap, delay, stale/bumped epoch on quiet stream, silent delivery interruption/reroute, unlocked/extended generation (metageneration > 1), or custody policy/key change latches terminal HOLD",
+      "preProvisioningProofRequired": "Exact source/recorder/delivery/destination identities, private regional/PSC endpoint & root-trust-store TLS plan (no leaf pinning), draft GCP Org Policy/IAM/Bucket Lock/KMS JSON, DEC-01/DEC-02/DEC-03 approvals",
+      "verifiedLive": false
+    }
+  ],
+  "retentionDomains": {
+    "archive": {
+      "ownerDuty": "evidence-source",
+      "independentReaders": [
+        "archiveWitnessReader",
+        "archiveSealReader",
+        "archiveDirectReadbackReader",
+        "archiveVersionInventoryReader"
+      ],
+      "mode": "COMPLIANCE",
+      "minimumRetentionSeconds": 2592000,
+      "proposedDefaultRetentionDays": 31,
+      "retentionStartEvent": "writtenAtUtc",
+      "retentionFormulaNote": "Reconciles solution-design v1 line 166 vs 253: canonical floor is retainUntil.lower >= writtenAt.upper + 2592000 s (30 days) from each version's actual backend write time (plus conservative 30-day clock-drift margin). Publication delay is separately bounded by the 900 s decision window and absorbed by the 31-day default.",
+      "incidentHoldExtension": "AWS S3 Object Lock Legal Hold required if an incident HOLD outlasts 31 days.",
+      "encryptedRequired": true,
+      "encryptionMechanism": "AWS SSE-KMS (single dedicated customer-managed key, PendingWindowInDays=30, auto-rotation disabled during runs)",
+      "exactVersionReadbackRequired": true,
+      "coveredObjects": [
+        "primary:inputs",
+        "primary:apply",
+        "primary:observer",
+        "primary:validation",
+        "closing:inventory",
+        "closing:audit",
+        "closing:witness-statement",
+        "closing:witness-detached-signature"
+      ]
+    },
+    "auditCustody": {
+      "ownerDuty": "audit-custody",
+      "independentReaders": [
+        "auditVersionReader"
+      ],
+      "mode": "COMPLIANCE",
+      "providerMapping": "GCS locked 31-day Bucket Lock (server-side floor) + Object Retention Lock retention.mode=Locked (maps to XML API COMPLIANCE), metageneration == 1",
+      "minimumRetentionSeconds": 2592000,
+      "proposedDefaultRetentionDays": 31,
+      "retentionStartEvent": "writtenAtUtc",
+      "incidentHoldExtension": "GCS Event-Based Hold (or temporary hold) required if an incident HOLD outlasts 31 days.",
+      "encryptedRequired": true,
+      "encryptionMechanism": "GCP Cloud KMS CMEK in separate custody-only key project (destroyScheduledDuration >= 31 days via constraints/cloudkms.minimumDestroyScheduledDuration, auto-rotation disabled during runs)",
+      "exactVersionReadbackRequired": true,
+      "separateKeyAndRecoveryBoundary": true,
+      "coveredObjects": [
+        "signed-source-cutoffs",
+        "signed-source-event-records",
+        "signed-client-recorder-cutoffs",
+        "signed-control-authority-closures",
+        "signed-fence-tokens-and-vector",
+        "durable-custody-acknowledgements",
+        "signed-audit-version-readbacks",
+        "signed-direct-s3-readbacks",
+        "signed-version-inventory-captures",
+        "verifier-attestations-and-final-checks",
+        "correlation-proof",
+        "external-registry-anchors-run-intent-round-hold",
+        "protected-disposition-pending-ack-receipt",
+        "signed-final-disposition-certificate-ack-or-hold",
+        "signed-fence-release-certificates",
+        "signed-emergency-invalidation-and-contradiction-records"
+      ]
+    }
+  },
+  "timingBudget": {
+    "maxDecisionSeconds": 900,
+    "clockStartEvent": "first-target-observation-start-stamped-by-registry-at-RESERVE",
+    "strictlyBeforeEarliestExpiry": true,
+    "monotonicNonIncreasingDeadline": true,
+    "referenceInventorySize": {
+      "primaryObjectsN": 43,
+      "closingObjects": 4,
+      "totalObjects": 47,
+      "logicalArchiveOperations": 141,
+      "primaryOperations": 129,
+      "sealOperations": 12,
+      "note": "Measured from test_staging_stage1_receipt_trust.py evidence_files(); all 257 SubjectAccessReview rows reside in one permissions.json file. Requires explicit N_MAX and M_MAX admission caps."
+    },
+    "uncertaintyReserveSeconds": 150,
+    "illustrativeNotMeasured": true,
+    "humanReviewWarning": "Even rebalanced, 180 s for Segment 1 leaves minimal time for ~45+ kubectl calls, packet rendering, air-gapped transfer, genuine human exact-byte review of 00-access-cluster.yaml, hardware-key signing, and return transfer. See DEC-05 and timing-and-effort-model.draft.md for extended-window options.",
+    "baselineV1Segments": [
+      { "name": "observation-decision-registration", "allocatedSeconds": 120 },
+      { "name": "apply-independent-observation-v1-review", "allocatedSeconds": 240 },
+      { "name": "primary-reconciliation-closure-acknowledgement", "allocatedSeconds": 145 },
+      { "name": "witness-four-version-reconciliation-final-request-closure", "allocatedSeconds": 145 },
+      { "name": "control-fences-verification-guarded-commit-acknowledgement", "allocatedSeconds": 100 }
+    ],
+    "segments": [
+      {
+        "name": "observation-decision-registration",
+        "allocatedSeconds": 180,
+        "notes": "Includes RESERVE, observe-target, render/plan/validate, offline human review & signing (DEC-05 risk), and BIND_SCOPE before windowStartUtc."
+      },
+      {
+        "name": "apply-early-deposit-independent-observation-v1-review",
+        "allocatedSeconds": 210,
+        "notes": "Includes 2 pre-submit runs, 4 dry-runs, 4 creates, apply signing, mandatory early deposit of apply bundle before observer starts, 257 SARs, observer signing, and validate-readback."
+      },
+      {
+        "name": "primary-reconciliation-closure-acknowledgement",
+        "allocatedSeconds": 160,
+        "notes": "Requires bounded pipelining/batching for 129 primary ops (strictly sequential yields ~860 hops); includes primary cutoffs, GCS dual-writes, and dual-call readbacks."
+      },
+      {
+        "name": "witness-four-version-reconciliation-final-request-closure",
+        "allocatedSeconds": 60,
+        "notes": "12 seal ops (audit deposited before inventory, then witness statement + sig), seal + direct S3 readbacks, run-prefix ListObjectVersions, permanent close, and final request/recorder closure."
+      },
+      {
+        "name": "control-fences-verification-guarded-commit-acknowledgement",
+        "allocatedSeconds": 140,
+        "notes": "Bounded M <= M_MAX control Prepare/drain/closures, Step 3 commit, GCS dual-write, dual D readbacks, Step 4 ACK_PENDING_TIME -> ACKNOWLEDGED, final cert archive, and Release."
+      }
+    ],
+    "expiriesIncludedInD": [
+      "observationStart.lower + 900s (or DEC-05-amended cap)",
+      "targetObservation.expiresAtUtc.lower",
+      "decisionWindow.windowEndUtc.lower",
+      "priorCredentialDisposition.expiresAtUtc.lower",
+      "currentRecoveryPoint.expiresAtUtc.lower",
+      "signerStatusValidUntil.lower",
+      "allSignerKeyValidUntil.lower (including registry, custody, verifier, reader, and stage1DecisionSigner)",
+      "allShortLivedCredentials.lower (mTLS client certs, AWS STS tokens, GCP OAuth2 tokens, K8s client certs)",
+      "signedPolicyExpiry.lower",
+      "allChallengeAndProofExpiries.lower",
+      "allFenceTokenExpiries.lower"
+    ]
+  },
+  "carriedForwardQualificationControls": {
+    "plannedDenialChecksSource": "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json",
+    "plannedDenialChecksSourceSha256": "9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b",
+    "plannedDenialChecksCount": 17,
+    "negativeCases": [
+      ["apply", "write-archive"],
+      ["apply", "read-archive"],
+      ["apply", "invoke-observer-signer"],
+      ["apply", "change-observer-trigger"],
+      ["observer", "write-archive"],
+      ["observer", "invoke-apply-signer"],
+      ["intake", "write-unregistered-key"],
+      ["intake", "write-without-create-condition"],
+      ["intake", "supply-retention-override"],
+      ["intake", "overwrite-or-delete-version"],
+      ["witnessReader", "write-archive"],
+      ["witnessReader", "change-retention"],
+      ["sealReader", "write-archive"],
+      ["sealReader", "change-audit"],
+      ["routineAdministrator", "change-archive-policy"],
+      ["attemptStoreWriter", "write-archive"],
+      ["recoveryPrincipal", "read-archive"]
+    ],
+    "additionalNegativeCases": [
+      ["observer", "read-archive"],
+      ["observer", "change-apply-trigger"],
+      ["archiveIntake", "direct-s3-access"],
+      ["archiveIntake", "read-archive"],
+      ["archiveWitnessReader", "direct-s3-access"],
+      ["archiveSealReader", "direct-s3-access"],
+      ["archiveBackendEngine", "s3-multipart-upload"],
+      ["archiveBackendEngine", "s3-copy-object"],
+      ["archiveBackendEngine", "s3-delete-object-or-version"],
+      ["archiveBackendEngine", "s3-put-object-retention"],
+      ["archiveBackendEngine", "s3-put-object-wrong-kms-or-sse-c"],
+      ["archiveBackendEngine", "s3-put-bucket-object-lock-configuration"],
+      ["archiveDirectReadbackReader", "write-archive"],
+      ["archiveVersionInventoryReader", "s3-get-object-payload"],
+      ["evidenceSource", "audit-custody-admin"],
+      ["evidenceSource", "audit-key-release"],
+      ["evidenceSource", "audit-routing-change"],
+      ["evidenceSource", "audit-retention-change"],
+      ["auditCustody", "write-archive"],
+      ["auditCustody", "evidence-source-signing"],
+      ["auditCustody", "gcs-override-unlocked-retention"],
+      ["auditCustody", "gcs-compose-rewrite-copy"],
+      ["auditVersionReader", "gcs-objects-create"],
+      ["auditVersionReader", "gcs-objects-delete"],
+      ["independentVerifier", "write-archive"],
+      ["independentVerifier", "policy-mutation"],
+      ["protectedRunRegistry", "direct-s3-access"],
+      ["protectedRunRegistry", "rewind-run-or-head"],
+      ["policyAdministrator", "direct-s3-access"],
+      ["routineAdministrator", "read-archive"],
+      ["routineAdministrator", "gcs-custody-access"],
+      ["recoveryPrincipal", "write-archive"],
+      ["recoveryPrincipal", "gcs-custody-access"],
+      ["awsArchiveRecovery", "gcs-custody-access"],
+      ["gcpCustodyRecovery", "direct-s3-access"],
+      ["temporaryProvisioner", "post-termination-aws-bucket-access"],
+      ["awsKmsBootstrapProvisioner", "post-termination-aws-kms-access"],
+      ["custodyBootstrapProvisioner", "post-termination-gcs-access"],
+      ["gcpKmsBootstrapProvisioner", "post-termination-gcp-kms-access"],
+      ["hostBootstrapProvisioner", "post-termination-host-access"],
+      ["registryBootstrapProvisioner", "post-termination-registry-access"],
+      ["applySigner", "sign-under-observer-or-witness-namespace"],
+      ["observerSigner", "sign-under-apply-or-witness-namespace"],
+      ["retentionWitness", "sign-under-apply-or-observer-namespace"]
+    ],
+    "unexpectedAllowRule": "If any negative probe unexpectedly returns HTTP 200/success, immediately halt the qualification run inside its isolated marker prefix, preserve locked evidence, record a security-refusal/contradiction, and latch terminal HOLD.",
+    "additionalRequiredControls": [
+      {
+        "id": "CTRL-CONFLICT-01",
+        "requirement": "Under a temporary admission pause (distinct from permanent seal close), execute full-run-prefix ListObjectVersions before and after an approved repeat conditional create (If-None-Match: *); require real S3 412 Precondition Failed, exempt that registered 412 row from the 1-create rule, verify exact sole original version and zero delete markers across all pages (including sibling keys), and verify unchanged bytes and retention via archiveDirectReadbackReader (ListObjectVersions alone is metadata-only)."
+      },
+      {
+        "id": "CTRL-FENCE-01",
+        "requirement": "Test failed fence (including partial Prepare failure and lost/late Release) across separate self-hosted authorities during disposition; run must remain held and prepared participants must cleanly unblock via signed HOLD release certificate without permanent deadlock."
+      },
+      {
+        "id": "CTRL-EMERGENCY-01",
+        "requirement": "Test attempted privileged/emergency change before Commit, during disposition, and in the commit-to-acknowledgement interval; invalidation must contend on the runs table, invalidate all active runs, emit an idempotent HOLD release cert, and reject in-flight acknowledgements."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-01",
+        "requirement": "Independently verify temporaryProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-02",
+        "requirement": "Independently verify awsKmsBootstrapProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-03",
+        "requirement": "Independently verify custodyBootstrapProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-04",
+        "requirement": "Independently verify gcpKmsBootstrapProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-05",
+        "requirement": "Independently verify hostBootstrapProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-BOOTSTRAP-06",
+        "requirement": "Independently verify registryBootstrapProvisioner access has terminated before qualification registration."
+      },
+      {
+        "id": "CTRL-DIRECT-READ-01",
+        "requirement": "Verify archiveDirectReadbackReader independently retrieves exact locked encrypted versions directly from S3 (bypassing the object engine) and rejects a simulated engine-fabricated response digest or retention timestamp."
+      }
+    ]
+  }
+}
