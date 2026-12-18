@@ -218,6 +218,7 @@ def reconcile(snapshot, events):
         )
     check({r["op"] for r in snapshot["entries"]} == ops.keys(), "registration-gap")
     member, session, reversal = True, None, None
+    last_witness = 0
     changes = iter(snapshot["changes"])
     missing = pending = False
     for op, o in ops.items():
@@ -300,6 +301,10 @@ def reconcile(snapshot, events):
             session = None
         else:
             check((before is after if admin else before == after), "unexpected-effect")
+        # The driver observes each effect before starting the next operation,
+        # even when the split removal's event is still pending.
+        check(last_witness < entries[0]["before"]["tx"], "effect-order")
+        last_witness = result["after"]["tx"]
         if not admin:
             check(
                 o["requestTx"] is not None

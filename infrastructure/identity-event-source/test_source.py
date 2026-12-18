@@ -214,6 +214,16 @@ class SourceTests(unittest.TestCase):
         self.cuts["admin-only"]["effects"]["readd"]["reverses"] = "no-change"
         self.expect("admin-only", "unwitnessed-reversal")
 
+    def test_witness_must_precede_next_request(self):
+        admin = self.cuts["admin-only"]
+        admin["effects"]["no-change"]["after"]["tx"] = admin["snapshotTx"] - 1
+        self.expect("admin-only", "effect-order")
+        paged = self.cuts["paged"]
+        paged["effects"]["error"]["after"]["tx"] = next(
+            r["before"]["tx"] for r in paged["entries"] if r["op"] == "again"
+        )
+        self.expect("paged", "effect-order")
+
     def test_generation_and_unregistered_effect(self):
         self.cuts["released"]["operations"][0]["generation"] += 1
         self.expect("released", "entry-proof")
@@ -254,6 +264,20 @@ class SourceTests(unittest.TestCase):
                     fixture.components(),
                 ):
                     self.fail("foreign target")
+                command.assert_not_called()
+
+    def test_event_settings_cannot_override_disposable_realm(self):
+        for key in ("realm", "id"):
+            profile = replay.load(fixture.BASE)
+            profile["realmEventSettings"][key] = "existing-realm"
+            with (
+                self.subTest(key=key),
+                patch.object(fixture, "BASE") as base,
+                patch.object(fixture, "docker") as command,
+            ):
+                base.read_bytes.return_value = json.dumps(profile).encode()
+                with self.assertRaisesRegex(ValueError, "target-override"), fixture.components():
+                    self.fail("foreign realm")
                 command.assert_not_called()
 
     def test_same_kind_events_cannot_swap_operations(self):

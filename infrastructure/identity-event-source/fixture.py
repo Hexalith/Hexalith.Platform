@@ -169,12 +169,22 @@ def build(container, scratch):
 
 
 def configuration(realm, writer, password):
+    settings = {
+        "eventsEnabled": True,
+        "adminEventsEnabled": True,
+        "adminEventsDetailsEnabled": True,
+        "eventsListeners": [],
+    }
+    require(
+        replay.canonical(replay.load(BASE)["realmEventSettings"]) == replay.canonical(settings),
+        "target-override",
+    )
     return {
         "id": realm,
         "realm": realm,
         "enabled": True,
         "sslRequired": "none",
-        **json.loads(BASE.read_bytes())["realmEventSettings"],
+        **settings,
         "enabledEventTypes": FILTER,
         "eventsExpiration": 0,
         "groups": [{"name": "ordinary"}],
