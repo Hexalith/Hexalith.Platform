@@ -12,10 +12,10 @@ Use the ledger digest from an independently trusted review copy. The digest cove
 cd infrastructure/identity-event-source
 run-with-temp python3 -B handoff.py
 run-with-temp python3 -B replay.py evidence/ledger.json \
-  --expected-digest sha256:bf7402fff93357c42d963ca745d585a10679b28e55a625d4d5875e023e54b0bf
+  --expected-digest sha256:becf060be4bd5a4c0ff5c5c09b545c1234504a7475ad111f377de8d3d83a138e
 ```
 
-The handoff verifier checks the report against replay, recomputes all three evidence entries and applies them to an in-memory copy of the draft. It requires the Story 4.30 verifier to report the missing owner review for each row and all twelve gaps overall. The fixture scope identifies this capture only.
+The handoff verifier checks the report against replay, recomputes all three evidence entries and applies them to an in-memory copy of the draft. It requires the Story 4.30 verifier to report the missing owner review for each row and all twelve gaps overall. The in-memory source identity pins the [fixture agent](evidence/provider.jar) by its loaded SHA-256 digest. The fixture scope identifies this capture only.
 
 Component prerequisites are Linux, a local disposable-capable Docker engine at `/var/run/docker.sock`, both images already present by digest, `uv`, and `javac` (the reference compiler is in the report). The fixture uses no external identity or database target and refuses connection overrides. Its only CLI input is a new output file. It compiles Java 21 bytecode against the pinned server libraries, stores sorted classes with fixed ZIP metadata and loads the agent and Quarkus gate in the disposable server. Each run gets a private bridge, random loopback ports, fresh database, realm, user, group and clients. The harness disables proxies and redirects. For the private HTTP loopback flow it returns secure cookies only to the fixture. The authorization-code redirect is never followed or redeemed.
 
@@ -26,6 +26,7 @@ run-with-temp bash -eu -c '
   py=(uv run --no-project --with "psycopg[binary]==3.2.12" --with requests python -B)
   export SECOND_LEDGER="$TMPDIR/second.json"
   "${py[@]}" fixture.py --output "$SECOND_LEDGER"
+  cmp "$TMPDIR/provider.jar" evidence/provider.jar
   "${py[@]}" -m unittest -v test_source
 '
 ```
@@ -44,7 +45,7 @@ The realm management service account has manage-users. The [server gate](provide
 
 The witness reads the exact membership or online session from PostgreSQL, separately from retained events. Transactional insert/delete audit rows expose hidden reversals. The writer refuses a re-add until it has independently witnessed absence. Compare the removal and witnessed reversal with the absent-member DELETE in the admin-only cut. The latter returns 204 with no change. The second fixture independently witnesses membership before and after the closed empty baseline. This control and the first fixture’s reversal end with membership present. Only the reversal contains the two audited transitions. The forced rollback records its transaction number via a nontransactional sequence and requires PostgreSQL to report it aborted.
 
-[The declared outcome map](replay.py) covers the four paths below. The projection binds instance and realm through the source scope, stream, native alias, millisecond timestamp, kind, result, actor/client/resource matches, session alias, operation and transaction. A database hash covers the full retained row without disclosing detail bodies. No secondary records were observed inside the explicit filter. Extra records cannot silently satisfy this mapping.
+[The declared outcome map](replay.py) covers the four paths below. The projection binds instance and realm through the source scope, stream, native alias, millisecond timestamp, kind, result, actor/client/resource matches, session alias, operation and transaction. The fixture adds a PostgreSQL column to each disposable event table to record the insert transaction independently of the JPA join. Replay matches that transaction to the join and the request interval. Membership events must have a stored representation. A database hash covers the full retained row without disclosing detail bodies. No secondary records were observed inside the explicit filter. Extra records cannot silently satisfy this mapping.
 
 | Producer | Exercised outcome and retained multiplicity |
 | --- | --- |
@@ -65,6 +66,6 @@ The [JPA reader](provider/Pages.java) runs in its own JVM using the server image
 | async-and-error-transactions | The provider carries the original ticket into a separate Keycloak transaction. The JPA hook inserts the native-ID join in the same transaction as the retained write. The form handler records its own JPA transaction in the request row. Replay requires the LOGIN_ERROR commit to use a distinct transaction inside the request interval. The injected membership rollback requires an aborted PostgreSQL transaction. Arbitrary background dispatch, process death, retry and other error paths remain unproved. |
 | concurrent-commits | In paged, a later re-add and logout each commit between tied records, after admin page two and user page one. Separate readers see one additional row. The original snapshot defers both until deferred. |
 | quiet-and-empty-cuts | Baseline is empty. The user range is unchanged in admin-only. Both ranges are unchanged in quiet. Each still requires complete enumerations and effect reconciliation. |
-| reset-and-retention-loss | After quiet, the harness removes a mandatory unsealed event and its join, inserts an unregistered row, changes a sealed timestamp, removes the sealed row and resets the epoch. Compare missing, bypass, changed, retention and reset. The tests also perturb missing effects and ambiguous joins, including swapped same-kind deletions. |
+| reset-and-retention-loss | After quiet, the harness deletes a mandatory event while preserving its committed join. It restores the record before inserting an unregistered row, then removes that row. It changes a sealed timestamp, deletes that same sealed row and restores the original before resetting the epoch. Compare missing, bypass, changed, retention and reset. The tests also perturb missing effects and ambiguous joins, including swapped same-kind deletions. |
 
 The harness admits new work through a single driver. During paging it starts the next generation’s requests after the snapshot opens. An out-of-horizon registration visible at snapshot creation would hold the reader. The custom hooks and controlled clock ties are fixture instrumentation. No claim covers other producer methods, brokered or federated login, error variants outside the map, asynchronous background producers, shared-server load, rolling replicas, failover or durable recovery of a lost callback. A missing completion remains unresolved. The [preflight](../identity-event-exporter/preflight/README.md) retains all ten pins and twelve gaps, pending appointment and placement, null freeze digest and maximum, false readiness and empty authorization. Story 4.14 and all downstream holds remain unchanged.

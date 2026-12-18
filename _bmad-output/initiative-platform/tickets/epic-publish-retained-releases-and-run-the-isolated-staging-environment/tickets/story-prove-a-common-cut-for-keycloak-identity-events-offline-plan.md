@@ -81,11 +81,11 @@ New paths below sit under `infrastructure/identity-event-source/`.
 
 ## Implementation Notes
 
-The fixture uses the approved Keycloak 26.6.4 correction with PostgreSQL 15.15. A Java agent instruments the exact server entry and retained-write methods. The ordinary membership removal commits in transaction 1086, then a worker waits at JPA commit in 1087. The newer browser session appears in 1101. The held snapshot includes one user event and zero admin events. Both frontiers remain at generation 1 until the worker finishes, then advance to generation 3. The [sanitized ledger](../../../../../infrastructure/identity-event-source/evidence/ledger.json) records the source observations.
+The fixture uses the approved Keycloak 26.6.4 correction with PostgreSQL 15.15. A Java agent instruments the exact server entry and retained-write methods. The ordinary membership removal commits in transaction 1088, then a worker waits at JPA commit in 1089. The newer browser session appears in 1104. The held snapshot includes one user event and zero admin events. Both frontiers remain at generation 1 until the worker finishes, then advance to generation 3. The [sanitized ledger](../../../../../infrastructure/identity-event-source/evidence/ledger.json) records the source observations.
 
 The standalone JPA reader shares the projection reader’s exported PostgreSQL snapshot. The [review guide](../../../../../infrastructure/identity-event-source/README.md) documents the controlled dispatch and clock ties, the outcome map, remaining exclusions and replay commands. The [three evidence entries](../../../../../infrastructure/identity-event-source/evidence/preflight.json) use a fixture scope. The verifier applies them in memory and requires all twelve gaps to stay open.
 
-Final recapture after the review patches supersedes the first ledger. The membership deletion, blocked worker and subsequent session have transaction IDs 1099, 1100 and 1115. The failed login and LOGIN_ERROR use 1195 and 1196. The 13 observations include a separate timeout and both tied interleaves. The final ledger SHA-256 is `bf7402fff93357c42d963ca745d585a10679b28e55a625d4d5875e023e54b0bf`.
+The recapture after resumed review supersedes the earlier ledgers. The failed login and LOGIN_ERROR use transactions 1184 and 1185. The 13 observations include a separate timeout and both tied interleaves. The ledger SHA-256 is `becf060be4bd5a4c0ff5c5c09b545c1234504a7475ad111f377de8d3d83a138e`.
 
 ## Plan Change Log
 
@@ -104,6 +104,21 @@ Quick review identified two high, four medium and one false finding. Each patch 
 | Lost Docker create acknowledgements | Medium, patch | Cleanup registered after ID return misses an interrupted creation. Recover resources by fixture ownership and verify absence. |
 
 All six verified findings were patched. Two independent disposable runs reproduced the same provider bytes, transformed classes and 13 decisions. All 17 source tests and 61 existing tests passed. The five preflight checks reproduced the accepted bytes, ten pins and 30 synthetic verdicts. The real draft retains all 12 gaps, pending appointment and placement, 17 outstanding access checks and zero live checks.
+
+### Resumed quick review
+
+| Finding | Verdict and route | Evidence |
+| --- | --- | --- |
+| Native IDs exchanged with their join transactions | High, patch | The earlier swap test kept transactions fixed. Both transaction reads used hx_join, so moving the operation and its transaction together passed the request interval check. |
+| Missing event with surviving join | Medium, patch | Exact join equality ran before outcome reconciliation. A unique committed join with no event masked a closed contradiction. |
+| Accumulating refusal faults | Medium, patch | The later observations retained the first deletion and the bypass row. Isolate each mutation and check its inverse against a valid cut. |
+| Admin details on first closure | Medium, patch | The reader captured representation presence but initial reconciliation ignored it. All covered membership mutations had details in the original fixture. |
+| Provider binding | Medium, patch | The in-memory draft left the source provider null, skipping the artifact pin and provider equality checks. |
+| Story 4.14 work in the review diff | False, reject | Git shows the archive files were local edits before this run. The committed identity change contains only the plan and the source fixture. |
+| Archive permission consistency | Medium, defer | The separate local archive validator checks required prohibitions but only constrains operations for three excluded principals. |
+| Archive inventory coverage | Medium, defer | The same prior work checks family membership and list lengths without checking each required effect and retained class. |
+
+The five source findings were patched. Each disposable event row records its original transaction independently of the join. The refusal tests reverse each fault separately and reproduce the same generation 8 seal in memory. The fixture preflight pins the loaded agent and rejects a substituted provider digest. Two fresh builds matched on binaries, hooks and 13 decisions. All 21 source tests, 61 exporter and preflight tests and five boundary checks passed. The 30 expected synthetic verdicts matched. All 12 bindings and 17 access checks remain open, with zero live checks.
 
 ## Design Notes
 

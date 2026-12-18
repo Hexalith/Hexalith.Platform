@@ -69,6 +69,11 @@ class SourceTests(unittest.TestCase):
         import handoff
 
         handoff.verify()
+        broken = deepcopy(self.packet)
+        broken["inventory"]["provider"]["agent"] = "sha256:" + "0" * 64
+        with self.assertRaises(handoff.preflight.PreflightRefusal) as failure:
+            handoff.handoff(broken, self.report)
+        self.assertEqual(failure.exception.code, "provider-identity-digest-mismatch")
 
     def test_same_final_membership_needs_intermediate_witness(self):
         cut = self.cuts["admin-only"]
@@ -158,6 +163,41 @@ class SourceTests(unittest.TestCase):
         self.cuts["admin-only"]["rollback"][1] = "in progress"
         self.expect("admin-only", "rollback-proof")
 
+    def test_admin_details_required_at_first_seal(self):
+        self.cuts["released"]["ranges"]["admin"]["pages"][0][0]["details"] = False
+        self.expect("released", "projection")
+
+    def test_retained_loss_with_and_without_committed_join(self):
+        cut = self.cuts["missing"]
+        (join,) = (row for row in cut["joins"] if row[1] == "contradiction")
+        self.expect("missing", "coverage-failure")
+        cut["joins"].remove(join)
+        self.expect("missing", "coverage-failure")
+
+    def test_refusals_are_independent(self):
+        # Undo each individual fault. Every repaired observation must prove
+        # the same generation, including the final unsealed removal.
+        control = self.cuts["reset"]
+        control["epoch"] = self.packet["scope"]["epoch"]
+        scope = self.packet["scope"]
+        expected = replay.decide(scope, control, control["seals"])
+        self.assertEqual(expected["frontier"], [8, 8])
+        for label, op in (
+            ("missing", "contradiction"),
+            ("bypass", None),
+            ("changed", "remove"),
+            ("retention", "remove"),
+        ):
+            with self.subTest(label=label):
+                cut = self.cuts[label]
+                stream = "user" if label == "bypass" else "admin"
+                self.assertEqual(
+                    [e for e in replay.flatten(cut) if e["op"] != op],
+                    [e for e in replay.flatten(control) if e["op"] != op],
+                )
+                cut["ranges"][stream] = control["ranges"][stream]
+                self.assertEqual(replay.decide(scope, cut, cut["seals"]), expected)
+
     def test_registration_age_and_witness(self):
         self.cuts["released"]["entries"][-1]["started"] += 1
         self.expect("released", "entry-proof")
@@ -201,6 +241,15 @@ class SourceTests(unittest.TestCase):
         for join in cut["joins"]:
             join[1] = swap.get(join[1], join[1])
         self.expect("paged", "event-transaction")
+
+    def test_swapping_native_ids_in_join_table_cannot_seal(self):
+        cut = self.cuts["paged"]
+        a, b = [row for row in cut["joins"] if row[1] in ("tie-a", "tie-c")]
+        a[1:], b[1:] = b[1:], a[1:]
+        by_native = {native: op for native, op, _ in cut["joins"]}
+        for event in itertools.chain.from_iterable(cut["ranges"]["admin"]["pages"]):
+            event["op"] = by_native[event["native"]]
+        self.expect("paged", "ambiguous-join")
 
     def test_login_error_must_commit_separately(self):
         cut = self.cuts["paged"]

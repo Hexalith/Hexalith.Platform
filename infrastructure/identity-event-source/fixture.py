@@ -595,16 +595,25 @@ class Trial:
         self.cut("deferred")
         self.cut("quiet")
         d.membership("contradiction")
+        # Keep raw rows private to this connection. Restore the exact retained
+        # image between faults, including its original insert transaction.
+        self.db.execute("""create temp table saved_admin as
+            select * from admin_event_entity where id in
+            (select native from hx_join where op in ('contradiction','remove'))""")
         self.db.execute("""delete from admin_event_entity where id in
             (select native from hx_join where op='contradiction')""")
-        self.db.execute("delete from hx_join where op='contradiction'")
         self.cut("missing")
+        self.db.execute("""insert into admin_event_entity select * from saved_admin
+            where id in (select native from hx_join where op='contradiction')""")
         self.db.execute(
             """insert into event_entity(id,realm_id,event_time,type)
                            values('unknown',%s,1,'LOGIN')""",
             (d.realm,),
         )
         self.cut("bypass", False)
+        self.db.execute(
+            "delete from event_entity where id='unknown' and realm_id=%s", (d.realm,)
+        )
         self.db.execute("""update admin_event_entity set admin_event_time=admin_event_time+1
                            where id in (select native from hx_join where op='remove')""")
         self.cut("changed", False)
@@ -612,6 +621,8 @@ class Trial:
             "delete from admin_event_entity where id in (select native from hx_join where op='remove')"
         )
         self.cut("retention", False)
+        self.db.execute("""insert into admin_event_entity select * from saved_admin
+            where id in (select native from hx_join where op='remove')""")
         self.db.execute("update hx_fence set epoch='reset'")
         self.cut("reset", False)
 

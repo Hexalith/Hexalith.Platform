@@ -124,7 +124,7 @@ def read_stream(db, driver, stream, aliases, between):
         else (driver.subject,)
     )
     sql = f"""
-        select {stamp},id,op,tx,error is not null,{fields},
+        select {stamp},id,op,hx_insert_tx,error is not null,{fields},
                encode(sha256(convert_to(to_jsonb({table})::text,'UTF8')),'hex')
         from {table} left join hx_join on id=native
         where realm_id=%s and ({stamp},id collate "C")>(%s,%s)

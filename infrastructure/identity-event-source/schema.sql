@@ -5,6 +5,10 @@ create table hx_op(op text primary key, path text not null, generation int not n
 create table hx_request(ticket text primary key, op text, path text,
                         entered bigint, request_tx bigint, released boolean default false, unique(op,path));
 create table hx_join(native text primary key, op text references hx_op, tx bigint);
+-- Capture the insert transaction on the retained row independently of the
+-- provider's join. Preserve it when restoring a row between fault probes.
+alter table admin_event_entity add column hx_insert_tx bigint not null default txid_current();
+alter table event_entity add column hx_insert_tx bigint not null default txid_current();
 create function hx_enter(key text, route text) returns void language plpgsql as $$
 declare gen int; operation text;
 begin

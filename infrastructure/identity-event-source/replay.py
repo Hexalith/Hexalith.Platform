@@ -115,10 +115,13 @@ def reconcile(snapshot, events):
     check(len(ops) == len(snapshot["operations"]), "ambiguous-operation")
     check(set(snapshot["effects"]) == ops.keys(), "unresolved-timeout")
     check(all(e["op"] in ops for e in events), "unregistered-write")
-    check(
-        sorted([[e["native"], e["op"], e["tx"]] for e in events]) == snapshot["joins"],
-        "ambiguous-join",
-    )
+    joins = {native: (op, tx) for native, op, tx in snapshot["joins"]}
+    check(len(joins) == len(snapshot["joins"]), "ambiguous-join")
+    for event in events:
+        check(
+            joins.pop(event["native"], None) == (event["op"], event["tx"]),
+            "ambiguous-join",
+        )
     check({r["op"] for r in snapshot["entries"]} == ops.keys(), "registration-gap")
     member, session, reversal = True, None, None
     changes = iter(snapshot["changes"])
@@ -205,23 +208,32 @@ def reconcile(snapshot, events):
                 "rollback-proof",
             )
         records = [e for e in events if e["op"] == op]
-        for event in records:
+        # A unique, attributable join can outlive a missing mandatory event.
+        # Check its transaction too, but never count the join as an event.
+        transactions = [e["tx"] for e in records]
+        orphan = [key for key, value in joins.items() if value[0] == op]
+        if orphan:
+            check(len(orphan) == len(kinds) == 1 and not records, "ambiguous-join")
+            transactions.append(joins.pop(orphan[0])[1])
+        for tx in transactions:
             check(
-                entries[-1]["paused"]["tx"] < event["tx"] < result["after"]["tx"],
+                entries[-1]["paused"]["tx"] < tx < result["after"]["tx"],
                 "event-transaction",
             )
             if admin and change:
                 check(
-                    (event["tx"] == change["tx"]) == (op != "remove"),
+                    (tx == change["tx"]) == (op != "remove"),
                     "membership-transaction",
                 )
             if outcome == "error":
-                check(event["tx"] != o["loginRequestTx"], "error-transaction")
+                check(tx != o["loginRequestTx"], "error-transaction")
+        for event in records:
             check(
                 event["rowDigest"].startswith("sha256:")
                 and event["actor"]
                 and event["client"]
                 and event["resource"]
+                and (not admin or event["details"] is True)
                 and event["stream"] == ("admin" if admin else "user")
                 and event["error"] == (outcome == "error")
                 and event["session"] == (None if admin else before or after),
@@ -236,6 +248,7 @@ def reconcile(snapshot, events):
             continue
         check(result["status"] == status, "unknown-outcome")
         missing |= Counter(kinds) != Counter(e["kind"] for e in records)
+    check(not joins, "ambiguous-join")
     check(next(changes, None) is None, "unregistered-effect")
     check(not pending, "pending-event")
     check(not snapshot["blocked"], "pending-writer")

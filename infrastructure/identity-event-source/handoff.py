@@ -15,6 +15,7 @@ EVIDENCE = ROOT / "evidence"
 REPORT = EVIDENCE / "report.json"
 LEDGER = EVIDENCE / "ledger.json"
 INDEX = EVIDENCE / "preflight.json"
+AGENT = EVIDENCE / "provider.jar"
 CLAIMS = {
     "request-continuation": ["held", "paged", "deferred"],
     "tied-pages": ["paged", "deferred"],
@@ -31,7 +32,11 @@ def bindings(packet):
     cuts = {cut["label"]: cut["decision"] for cut in packet["cuts"]}
     return {
         "2": {
-            "provider": inventory["provider"],
+            "provider": {
+                "id": inventory["instance"],
+                "artifactPath": AGENT.relative_to(REPO).as_posix(),
+                "sha256": inventory["provider"]["agent"],
+            },
             "issuer": inventory["issuer"],
             "realm": inventory["realm"],
             "images": {
@@ -52,6 +57,7 @@ def bindings(packet):
             "sourceInventory": {
                 "inventory": packet["scope"]["inventory"],
                 "hooks": replay.canonical(packet["hooks"]),
+                "components": inventory["provider"],
             },
             "contentionAndFailover": "One disposable server and database, overlapping local commits, no failover",
         },
@@ -90,7 +96,7 @@ def handoff(packet, report):
     draft.update(scope)
     pins = {
         p.relative_to(REPO).as_posix(): replay.digest(p.read_bytes())
-        for p in (REPORT, LEDGER)
+        for p in (REPORT, LEDGER, AGENT)
     }
     draft["pinnedInputs"].update(pins)
     rows = {}
@@ -116,10 +122,14 @@ def handoff(packet, report):
             "evidence": [entry],
         }
         row.update(rows[number], owner=entry["owner"])
+    draft["providerIdentities"]["source"] = rows["2"]["binding"]["provider"]
     result = preflight.verify_manifest(draft)
     gaps = {r["refusal"]: r["reasons"] for r in result["unresolvedBindings"]}
     replay.check(
-        result["unresolvedCount"] == 12 and not result["runReady"], "preflight"
+        result["unresolvedCount"] == 12
+        and not result["runReady"]
+        and not any(b.endswith(":source") for b in result["blockers"]),
+        "preflight",
     )
     for row in rows.values():
         replay.check(

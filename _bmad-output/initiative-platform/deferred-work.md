@@ -3796,3 +3796,9 @@ triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr releas
 - source_plan: `_bmad-output/initiative-platform/plan-dw-batch-7-priority-queue-2.md`
   summary: Bound lingering underlying tasks in `IDaprPlatformHmacAuthority.GetCurrentProfileAsync` and `SecretsDaprSession.CallCoreAsync` when `WaitAsync` cancels early.
   evidence: Pre-existing `src/Hexalith.Platform.Custody/DaprPlatformHmacBinding.cs:56-62` spawns `Task.Run(() => GetCurrentProfile(...), CancellationToken.None)` and returns `pending.WaitAsync(cancellationToken)`, and `src/Hexalith.Platform.Secrets.Runtime/SecretsDapr.cs:186-190` returns `call.WaitAsync(budget.Token)`, so on synchronous fallback authorities or non-cancelling invokers the outer task completes as Canceled while underlying work still runs and `CustodyBinding.ReadyAsync` releases its admission slot early (production `AuthenticatedSecretsInvoker` honors `budget.Token` natively in `HttpClient.SendAsync`).
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-a-common-cut-for-keycloak-identity-events-offline-plan.md`
+  summary: Check the Story 4.14 archive authority draft for contradictory operation grants.
+  evidence: The pre-existing check_authority_package.py checks the independent verifier's prohibited domains but does not validate its allowed operations against them.
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-a-common-cut-for-keycloak-identity-events-offline-plan.md`
+  summary: Verify each required archive effect path and retained object class in the Story 4.14 authority draft.
+  evidence: The pre-existing check_effect_paths and check_retention_and_timing accept distinct IDs in the same family and repeated covered objects without proving the required assignments.
