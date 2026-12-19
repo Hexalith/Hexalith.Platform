@@ -1,0 +1,407 @@
+{
+  "adapter": {
+    "id": "offline-s3-sink-adapter-v1",
+    "path": "infrastructure/identity-event-sink/adapter.py",
+    "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+  },
+  "authorization": null,
+  "captures": [
+    {
+      "path": "infrastructure/identity-event-sink/evidence/ledger.json",
+      "role": "primary",
+      "scope": {
+        "attemptId": "s433-capture-a",
+        "bucket": "hx433-offline-bucket-a",
+        "prefix": "hx419/offline/s433-capture-a/",
+        "runId": "offline",
+        "sourceScope": {
+          "baseline": "baseline-a-01",
+          "epoch": "epoch-a-01",
+          "instance": "offline-source-s433-capture-a",
+          "realm": "hx419-offline-s433-capture-a"
+        }
+      },
+      "sha256": "sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526",
+      "teardown": {
+        "allClosed": true,
+        "allTempScoped": true,
+        "fixtureCount": 10,
+        "survivingFiles": 0,
+        "survivingSockets": 0
+      }
+    },
+    {
+      "path": "infrastructure/identity-event-sink/evidence/comparison.json",
+      "role": "comparison",
+      "scope": {
+        "attemptId": "s433-capture-b",
+        "bucket": "hx433-offline-bucket-b",
+        "prefix": "hx419/offline/s433-capture-b/",
+        "runId": "offline",
+        "sourceScope": {
+          "baseline": "baseline-b-02",
+          "epoch": "epoch-b-02",
+          "instance": "offline-source-s433-capture-b",
+          "realm": "hx419-offline-s433-capture-b"
+        }
+      },
+      "sha256": "sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f",
+      "teardown": {
+        "allClosed": true,
+        "allTempScoped": true,
+        "fixtureCount": 10,
+        "survivingFiles": 0,
+        "survivingSockets": 0
+      }
+    }
+  ],
+  "claims": {
+    "checkpoint-lineage-unproven": {
+      "empty-local-state-restart": {
+        "demonstratedOffline": true,
+        "observed": "Discarding all local publisher/exporter state before generation commit, before head CAS, and after head CAS recovered authoritative head.json and lineage directly from S3 without duplicating cuts.",
+        "open": "Process crash recovery against live S3 and real operator runbooks remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "fenced-takeover": {
+        "demonstratedOffline": true,
+        "observed": "Genesis succeeded once via If-None-Match: * on an empty prefix; reinit and missing-head transitions were refused; takeover advanced epoch via If-Match; replaying an older valid head refused regression.",
+        "open": "Live multi-principal operational takeover procedures remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "lost-event-and-head-acks": {
+        "demonstratedOffline": true,
+        "observed": "Lost event ack after commit reconciled via unique ListObjectVersions + exact GetObject(versionId); lost head ack after commit accepted from prior head.json lineage even after a concurrent writer-2 takeover; lost generation/head acks before commit halted fail-closed with 0 duplicate PUTs.",
+        "open": "Live S3 network partitions, KMS latency, and real provider timeouts remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "stale-writers": {
+        "demonstratedOffline": true,
+        "observed": "Epoch-1 stale writer publish, stale-ETag If-Match CAS, and reused writer tokens (writer-1, writer-2) were refused with history intact.",
+        "open": "Live IAM role separation and concurrent multi-host fencing remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "wrong-versions": {
+        "demonstratedOffline": true,
+        "observed": "Wrong VersionId references, mismatched SHA-256 readbacks, non-unique immutable versions, delete markers, and unexplained prefix objects were rejected fail-closed by both publisher and independent read-only observer while holding frontier at the last proven cut.",
+        "open": "Live S3 bucket policy, lifecycle/delete prohibitions, and KMS custody remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      }
+    },
+    "durable-inventory-unproven": {
+      "checksum-bound-conditional-create": {
+        "demonstratedOffline": true,
+        "observed": "Event and generation PUTs sent If-None-Match: *, explicit Base64 x-amz-checksum-sha256, x-amz-storage-class: STANDARD, and SSE-KMS headers with sdkWriteRetries=0; empty and 'null' VersionIds were refused.",
+        "open": "Live AWS/Scaleway bucket versioning, real KMS key policy, and real provider receipts remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "conditional-conflicts": {
+        "demonstratedOffline": true,
+        "observed": "412 PreconditionFailed and 409 ConditionalRequestConflict responses (including 412 against a delete marker) reconciled unique matching immutable versions and halted fail-closed on content mismatch or delete-marker conflicts with 0 duplicate PUTs.",
+        "open": "Real S3 conditional conflict edge cases under multi-region/high contention remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "exact-version-readback": {
+        "demonstratedOffline": true,
+        "observed": "Every committed object and head version was verified via GetObject(versionId) and explicit SHA-256 digest while treating ETags strictly as opaque conditional validators.",
+        "open": "Independent primary-loss read and KMS decrypt proof remains open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "fenced-head-publication": {
+        "demonstratedOffline": true,
+        "observed": "Sole head publisher used If-None-Match: * for genesis and If-Match: <observed-etag> for every takeover and checkpoint cut while object-writer and read-only-observer were refused pre-contact and HTTP 403.",
+        "open": "Live IAM/bucket policies and cross-account custody separation remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "uncertain-writes": {
+        "demonstratedOffline": true,
+        "observed": "Abrupt socket drops before and after commit on event, generation, and head PUTs never triggered automatic retries (sdkWriteRetries=0) and reconciled strictly via exact version inventory/readback or halted fail-closed.",
+        "open": "Real TLS/TCP timeout recovery and live observability remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      },
+      "version-and-delete-marker-pagination": {
+        "demonstratedOffline": true,
+        "observed": "ListObjectVersions walked NextKeyMarker and NextVersionIdMarker across multiple pages (max-keys=2), preserved <DeleteMarker> evidence across page boundaries, and refused truncated scans.",
+        "open": "Large-bucket production listing scale and live lifecycle rules remain open.",
+        "ownerProof": "pending",
+        "staging": "open"
+      }
+    }
+  },
+  "comparison": {
+    "comparison": {
+      "attemptId": "s433-capture-b",
+      "epoch": "epoch-b-02",
+      "mainSteps": 13,
+      "negativeProbes": 9,
+      "prefix": "hx419/offline/s433-capture-b/"
+    },
+    "decisionsMatch": true,
+    "primary": {
+      "attemptId": "s433-capture-a",
+      "epoch": "epoch-a-01",
+      "mainSteps": 13,
+      "negativeProbes": 9,
+      "prefix": "hx419/offline/s433-capture-a/"
+    },
+    "probeTimeline": [
+      {
+        "horizon": 0,
+        "label": "conflict-409-conditional",
+        "reason": "immutable-content-conflict",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "conflict-delete-marker-and-pagination",
+        "reason": "unexplained-object-version",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "lost-head-ack-before-commit",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "horizon": -1,
+        "label": "empty-and-null-version-id",
+        "reason": "invalid-version-receipt",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "truncated-list-scan",
+        "reason": "inventory-pagination-truncated",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "tampered-wrong-version-id",
+        "reason": "exact-version-mismatch",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "tampered-sha256-mismatch",
+        "reason": "exact-version-mismatch",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "tampered-non-unique-version",
+        "reason": "unexplained-object-version",
+        "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "tampered-unexplained-extra-object",
+        "reason": "unexplained-object-version",
+        "status": "refused"
+      }
+    ],
+    "timeline": [
+      {
+        "epoch": 0,
+        "horizon": -1,
+        "label": "missing-head-before-genesis",
+        "reason": "head-missing",
+        "status": "refused"
+      },
+      {
+        "epoch": 0,
+        "horizon": -1,
+        "label": "genesis",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 0,
+        "horizon": -1,
+        "label": "reinit-refused",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 0,
+        "horizon": -1,
+        "label": "isolation-and-roles",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 1,
+        "horizon": -1,
+        "label": "takeover-epoch-1",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 1,
+        "horizon": 0,
+        "label": "cut-0-normal",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 1,
+        "horizon": 0,
+        "label": "cut-1-lost-event-ack-and-lost-gen-before-commit",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 1,
+        "label": "cut-1-restart-and-lost-head-ack-post-takeover",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 1,
+        "label": "stale-writer-and-token-reuse-refused",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 2,
+        "label": "cut-2-empty-state-restart-before-head-cas",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 3,
+        "label": "cut-3-before-post-cas-restart",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 4,
+        "label": "cut-4-after-post-cas-restart",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "epoch": 2,
+        "horizon": 4,
+        "label": "older-head-replay-refused",
+        "reason": "accepted-head-regressed",
+        "status": "refused"
+      }
+    ]
+  },
+  "detachedAuthorizationUnset": true,
+  "frozenManifestSha256": null,
+  "ownerReview": "pending",
+  "partition": {
+    "coveredClaims": {
+      "checkpoint-lineage-unproven": [
+        "empty-local-state-restart",
+        "fenced-takeover",
+        "lost-event-and-head-acks",
+        "stale-writers",
+        "wrong-versions"
+      ],
+      "durable-inventory-unproven": [
+        "checksum-bound-conditional-create",
+        "conditional-conflicts",
+        "exact-version-readback",
+        "fenced-head-publication",
+        "uncertain-writes",
+        "version-and-delete-marker-pagination"
+      ]
+    },
+    "offlineAdapterFields": {
+      "checkpoint-lineage-unproven": [
+        "headProtocol",
+        "generationLineage"
+      ],
+      "durable-inventory-unproven": [
+        "provider",
+        "durableCommit"
+      ]
+    },
+    "openCustodyBindings": [
+      "account",
+      "bucket",
+      "checkpointStoreId",
+      "endpoint",
+      "kmsKeyRef",
+      "prefix",
+      "region",
+      "retention",
+      "sinkStoreId"
+    ]
+  },
+  "ratifiedMaximumMs": null,
+  "rows": {
+    "6": {
+      "checkpointStoreId": "offline-fixture-checkpoint-store-unassigned",
+      "generationLineage": "Immutable canonical generation JSON at generations/<sha256>.json binding preparedAt, fence, predecessor, cut, and exact (key, version, sha256) member references with non-regression",
+      "headProtocol": "If-None-Match: * genesis once on empty prefix; If-Match: observed-etag CAS for takeover and checkpoint publication; prior head.json exact-version walk for lost head acks; sdkWriteRetries=0"
+    },
+    "7": {
+      "account": "offline-fixture-account-unassigned",
+      "bucket": "hx433-offline-bucket-a",
+      "checkpointStoreId": "offline-fixture-checkpoint-store-unassigned",
+      "durableCommit": "Single zero-retry conditional PutObject (If-None-Match: * or If-Match: observed-etag) with x-amz-checksum-sha256, STANDARD storage class, aws:kms SSE-KMS, non-empty non-null VersionId, opaque ETag validator, exact GetObject(versionId) + SHA-256 readback, and paginated ListObjectVersions walking NextKeyMarker + NextVersionIdMarker preserving delete markers",
+      "endpoint": "http://127.0.0.1:0-disposable-fixture",
+      "kmsKeyRef": "offline-fixture-kms-key-01",
+      "prefix": "hx419/offline/s433-capture-a/",
+      "provider": {
+        "artifactPath": "infrastructure/identity-event-sink/adapter.py",
+        "id": "offline-s3-sink-adapter-v1",
+        "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+      },
+      "region": "offline-loopback-unassigned",
+      "retention": "offline-disposable-fixture-only-unassigned",
+      "sinkStoreId": "offline-fixture-sink-store-unassigned"
+    }
+  },
+  "runReady": false,
+  "schema": "hexalith.identity-sink.review.v1",
+  "sources": {
+    "infrastructure/identity-event-sink/README.md": "sha256:f7b6c6d7dbbd11ae7a88a1afb6b7f616eb540f2261c9e4bd720d9461434bfbd2",
+    "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
+    "infrastructure/identity-event-sink/harness.py": "sha256:ed8b6afce76ce39a499fde77d5e0fd38ed8eb2709544eef64b181843214b3100",
+    "infrastructure/identity-event-sink/replay.py": "sha256:2eadfb42083b02760248449fe1485ecd0e679cb89a6dea27b9b6bc3def0be76d",
+    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:9cae5581d97b9c2127a7776238cce9b11ef6b95c28dbb491188f70cc25a2e0d8"
+  },
+  "stagingProfilePin": {
+    "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
+    "sha256": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb"
+  },
+  "story": "4.33",
+  "story414": {
+    "credentialIssuance": "HOLD",
+    "downstreamGatesOpen": false,
+    "liveQualification": "HOLD",
+    "outstandingAccessChecks": 17,
+    "provisioning": "HOLD",
+    "replacementApproved": false,
+    "scalewayFrPar": "HOLD",
+    "stage1": "HOLD",
+    "status": "in-progress"
+  },
+  "uncovered": [
+    "Administrator review pending (`ownerReview: pending`). All 12 Story 4.30 technical bindings remain unresolved and freeze remains withheld.",
+    "Exercises an isolated loopback Python stdlib S3 HTTP/XML fixture with SQLite backing; no live AWS/Scaleway account, hosted bucket, KMS/OpenBao custody, or vendor SDK in src/ was used.",
+    "The 9 live custody bindings (account, bucket, checkpointStoreId, endpoint, kmsKeyRef, prefix, region, retention, sinkStoreId) remain open and are intentionally excluded from row 6-7 covers.",
+    "Story 4.14 Stage 1 and Scaleway fr-par remain strictly on HOLD (17 outstanding access checks, replacementApproved=false, downstreamGatesOpen=false).",
+    "No live measurement (4.19), ratification (4.9), or staging deployment (4.22) is authorized; runReady=false, ratifiedMaximumMs=null, frozenManifestSha256=null, detached row #13 unset."
+  ]
+}

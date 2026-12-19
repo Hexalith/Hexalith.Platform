@@ -158,6 +158,19 @@ references = ["Story 4.31 exclusions — infrastructure/identity-event-source/ev
 refine = true
 
 [[entry]]
+id = 33
+type = "story"
+title = "Prove the S3 sink and checkpoint-lineage adapter offline"
+description = "Implement and prove the Story 4.29 versioned S3 sink and ETag-fenced checkpoint-lineage protocol on a disposable local S3 fixture. Return reproducible offline evidence for Story 4.30 rows 6 and 7 while keeping live custody, monitor appointment, and Story 4.14 Stage 1 held."
+verify = "Replay two independent captures. Confirm lost event and head acknowledgements, empty-state restarts, stale writers, delete markers, and wrong versions reconcile or halt without advancing past an unproven cut."
+covers = ["R3", "R15"]
+after = [29, 30]
+hitl = false
+risk = "high"
+references = ["Persistence and publisher handoff — infrastructure/identity-event-exporter/README.md#persistence-and-publisher-handoff", "Story 4.30 owner review — infrastructure/identity-event-exporter/preflight/README.md#preparing-binding-evidence-and-the-appointment"]
+refine = true
+
+[[entry]]
 id = 9
 type = "story"
 title = "Ratify the hosted runtime and identity-event contracts"
