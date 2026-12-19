@@ -207,3 +207,37 @@ Administrator review and staging equivalence remain open. Appointment and placem
 - `false` · Recovery must survive loss of the driver. The required restarts cover the producer and reader. The driver remains the independent witness.
 - `false` · Every route and stream needs a separate breach run. The ticket specifies selected browser and retention cases. The report describes the bounded coverage.
 - `false` · The two captures require separate verifier implementations. The ticket requires independent executions and an independent effect witness. Both runs use the same replay rules.
+
+### 2026-12-19 · PR #98 follow-up review
+
+**Code review complete.** 0 `decision-needed`, 20 `patch`, 0 `defer`, 2 rejected.
+
+**Request changes before closing Story 4.32.** All 17 prior `[Review][Patch]` findings plus the post-patch quick finding were verified offline alongside the regenerated capture/report digests, byte-for-byte Java 21 build parity, isolated PostgreSQL check, Story 4.31 historical regressions, and all Story 4.30/4.14 holds. However, four-lens independent inspection of PR #98 (`61645e17..9c938820`) surfaced four empirically reproduced high-severity defects in the new reader/replay logic (`stream_seal` witness omission poisoning `state["pending"]`, `continuity-loss` bypass on `jpa-page-disagreement` and non-`bad` `unresolved-tie`, dropped `hx_refusal` across restarts on `invalid-continuation`, and `KeyError` in the empty-stream fallback path), plus 14 medium-severity defects/verification gaps (including Option A chosen to surface `permitReuse` in `report.json`) and 2 low-severity items.
+
+#### Patch
+
+- [ ] [Review][Patch] High · `stream_seal()` omits sealed witness records, missing witness continuity loss and allowing tampered sealed ops to poison `state["pending"]` during a range error [infrastructure/identity-event-source/v3/replay.py:114]
+- [ ] [Review][Patch] High · Confirmed sealed-row loss is bypassed on `jpa-page-disagreement` and non-`bad` `unresolved-tie` failures [infrastructure/identity-event-source/v3/replay.py:618]
+- [ ] [Review][Patch] High · `state["pending"]` does not persist witnessed `refusals` (`hx_refusal`), allowing `invalid-continuation` cuts to close after restart [infrastructure/identity-event-source/v3/replay.py:495]
+- [ ] [Review][Patch] High · Fallback continuity check without `streamSeals` treats an empty complete stream as falsy and raises `KeyError` [infrastructure/identity-event-source/v3/replay.py:655]
+- [ ] [Review][Patch] Medium · Surface per-run `permitReuse` under `captures[*]["runs"][case]` in `report.json` (Option A) and regenerate `report.json`/`preflight.json` [infrastructure/identity-event-source/v3/handoff.py:169]
+- [ ] [Review][Patch] Medium · `Gate.enter` evaluates `recover()` before checking realm membership, allowing foreign-realm `-post` requests to write into `hx_refusal` [infrastructure/identity-event-source/v3/provider/Gate.java:140]
+- [ ] [Review][Patch] Medium · The `range_error` persistence block swallows `Refusal("pending-drift")` from `verify_pending()` [infrastructure/identity-event-source/v3/replay.py:661]
+- [ ] [Review][Patch] Medium · `handoff.publish()` signal deferral and atomic pair rollback are incomplete (`SIGINT`/`SIGHUP`, `replaced` ordering, `SIG_IGN`, `fsync`) [infrastructure/identity-event-source/v3/handoff.py:318]
+- [ ] [Review][Patch] Medium · `Tests.decide()` leaves `state["streamSeals"]` empty, bypassing per-stream seal checks in unit tests [infrastructure/identity-event-source/v3/test_source.py:563]
+- [ ] [Review][Patch] Medium · Range-error `verify_pending` guard is untested when `state["pending"]` is non-empty [infrastructure/identity-event-source/v3/test_source.py:788]
+- [ ] [Review][Patch] Medium · Clearing `streamSeals` on a fresh baseline is untested [infrastructure/identity-event-source/v3/test_source.py:921]
+- [ ] [Review][Patch] Medium · Missing `"event"` receipt guard for `"rollback"` and `"login-rollback"` is untested [infrastructure/identity-event-source/v3/test_source.py:669]
+- [ ] [Review][Patch] Medium · Retained-event drift verification in `verify_pending` and `prior` event preservation in `record_pending` are untested [infrastructure/identity-event-source/v3/test_source.py:617]
+- [ ] [Review][Patch] Medium · `post_loop` guard preventing mid-reconcile refusals from freezing empty `events` on unresolved operations is untested [infrastructure/identity-event-source/v3/test_source.py:878]
+- [ ] [Review][Patch] Medium · `reader.read()` wiring of `SafeAliases` is masked by mocking `reader.snapshot()` [infrastructure/identity-event-source/v3/test_source.py:1031]
+- [ ] [Review][Patch] Medium · `Gate.enter` separation of operational SQL errors from `P0002` continuation refusals has no behavioral test [infrastructure/identity-event-source/v3/provider/Gate.java:146]
+- [ ] [Review][Patch] Medium · `verify_run` validation of tampered `permitReuse` records is untested [infrastructure/identity-event-source/v3/test_source.py:998]
+- [ ] [Review][Patch] Medium · Missing negative tests for overlapping `denial-proof` intervals and `Driver.reuse_permit()` `PUT`/`after_reqs` branches [infrastructure/identity-event-source/v3/test_source.py:973]
+- [ ] [Review][Patch] Low · `SafeAliases.rank()` collapses `None`/non-string IDs to `""` across all snapshot queries [infrastructure/identity-event-source/v3/reader.py:99]
+- [ ] [Review][Patch] Low · `inventory()` probe cleanup does not verify that rejected route/verb probes left the permit unconsumed [infrastructure/identity-event-source/v3/fixture.py:851]
+
+#### Rejected
+
+- `low` · Consumed-permit reuse lacks a server-side DB refusal xid in `Gate.authorize` and extra count checks in `Driver.reuse_permit()`. Cumulative event/audit/join invariants are already checked by `reconcile()`, `before["tx"] < after["tx"]` is checked by `verify_run()`, and adding a DB refusal receipt to a fixture-internal admin gate creates schema/Java/ledger complexity beyond AC5.
+- `false` · `Driver.reuse_permit()` raising `AttributeError` when called before any writer `submit()`. Every call site in `fixture.py` (`669`, `690`, `745`) executes strictly after a completed writer `DELETE`/`PUT` `submit()`.
