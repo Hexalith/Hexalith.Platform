@@ -1,0 +1,185 @@
+{
+  "authorization": null,
+  "detachedAuthorizationUnset": true,
+  "frozenManifestSha256": null,
+  "offlineAdapterFields": {
+    "checkpoint-lineage-unproven": [
+      "headProtocol",
+      "generationLineage"
+    ],
+    "durable-inventory-unproven": [
+      "provider",
+      "durableCommit"
+    ]
+  },
+  "openCustodyBindings": [
+    "account",
+    "bucket",
+    "checkpointStoreId",
+    "endpoint",
+    "kmsKeyRef",
+    "prefix",
+    "region",
+    "retention",
+    "sinkStoreId"
+  ],
+  "ownerReview": "pending",
+  "pinnedInputs": {
+    "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+  },
+  "pinnedInputsVerified": 14,
+  "providerIdentitySinkBound": true,
+  "ratifiedMaximumMs": null,
+  "remainingRowGaps": {
+    "checkpoint-lineage-unproven": [
+      "missing-offline-owner-evidence",
+      "owner-proof-missing:checkpointStoreId"
+    ],
+    "durable-inventory-unproven": [
+      "missing-offline-owner-evidence",
+      "owner-proof-missing:account",
+      "owner-proof-missing:bucket",
+      "owner-proof-missing:checkpointStoreId",
+      "owner-proof-missing:endpoint",
+      "owner-proof-missing:kmsKeyRef",
+      "owner-proof-missing:prefix",
+      "owner-proof-missing:region",
+      "owner-proof-missing:retention",
+      "owner-proof-missing:sinkStoreId"
+    ]
+  },
+  "rows": {
+    "6": {
+      "binding": {
+        "checkpointStoreId": "offline-fixture-checkpoint-store-unassigned",
+        "generationLineage": "Immutable canonical generation JSON at generations/<sha256>.json binding preparedAt, fence, predecessor, cut, and exact (key, version, sha256) member references with non-regression",
+        "headProtocol": "If-None-Match: * genesis once on empty prefix; If-Match: observed-etag CAS for takeover and checkpoint publication; prior head.json exact-version walk for lost head acks; sdkWriteRetries=0",
+        "scope": {
+          "attemptId": "s433-capture-a",
+          "runId": "offline"
+        }
+      },
+      "coveredAdapterFields": [
+        "headProtocol",
+        "generationLineage"
+      ],
+      "coveredClaims": [
+        "empty-local-state-restart",
+        "fenced-takeover",
+        "lost-event-and-head-acks",
+        "stale-writers",
+        "wrong-versions"
+      ],
+      "evidence": [
+        {
+          "bindingSha256": "sha256:a231b6a5ebbe4be46e50219f365c291e8a98fd6b30dcaa8180ad99584de53333",
+          "covers": [
+            "empty-local-state-restart",
+            "fenced-takeover",
+            "generationLineage",
+            "headProtocol",
+            "lost-event-and-head-acks",
+            "stale-writers",
+            "wrong-versions"
+          ],
+          "owner": "Platform exporter owner (offline adapter review pending)",
+          "path": "infrastructure/identity-event-sink/evidence/report.json",
+          "scope": {
+            "attemptId": "s433-capture-a",
+            "runId": "offline"
+          },
+          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+        }
+      ],
+      "omittedOpenCustodyFields": [
+        "checkpointStoreId"
+      ],
+      "refusal": "checkpoint-lineage-unproven"
+    },
+    "7": {
+      "binding": {
+        "account": "offline-fixture-account-unassigned",
+        "bucket": "hx433-offline-bucket-a",
+        "checkpointStoreId": "offline-fixture-checkpoint-store-unassigned",
+        "durableCommit": "Single zero-retry conditional PutObject (If-None-Match: * or If-Match: observed-etag) with x-amz-checksum-sha256, STANDARD storage class, aws:kms SSE-KMS, non-empty non-null VersionId, opaque ETag validator, exact GetObject(versionId) + SHA-256 readback, and paginated ListObjectVersions walking NextKeyMarker + NextVersionIdMarker preserving delete markers",
+        "endpoint": "http://127.0.0.1:0-disposable-fixture",
+        "kmsKeyRef": "offline-fixture-kms-key-01",
+        "prefix": "hx419/offline/s433-capture-a/",
+        "provider": {
+          "artifactPath": "infrastructure/identity-event-sink/adapter.py",
+          "id": "offline-s3-sink-adapter-v1",
+          "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+        },
+        "region": "offline-loopback-unassigned",
+        "retention": "offline-disposable-fixture-only-unassigned",
+        "scope": {
+          "attemptId": "s433-capture-a",
+          "runId": "offline"
+        },
+        "sinkStoreId": "offline-fixture-sink-store-unassigned"
+      },
+      "coveredAdapterFields": [
+        "provider",
+        "durableCommit"
+      ],
+      "coveredClaims": [
+        "checksum-bound-conditional-create",
+        "conditional-conflicts",
+        "exact-version-readback",
+        "fenced-head-publication",
+        "uncertain-writes",
+        "version-and-delete-marker-pagination"
+      ],
+      "evidence": [
+        {
+          "bindingSha256": "sha256:73ea3c0124954b8af5dc792866e1e5116c2dfc3c8a657b25b7210dca48d4c428",
+          "covers": [
+            "checksum-bound-conditional-create",
+            "conditional-conflicts",
+            "durableCommit",
+            "exact-version-readback",
+            "fenced-head-publication",
+            "provider",
+            "uncertain-writes",
+            "version-and-delete-marker-pagination"
+          ],
+          "owner": "Sink service owner (offline adapter review pending)",
+          "path": "infrastructure/identity-event-sink/evidence/report.json",
+          "scope": {
+            "attemptId": "s433-capture-a",
+            "runId": "offline"
+          },
+          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+        }
+      ],
+      "omittedOpenCustodyFields": [
+        "account",
+        "bucket",
+        "checkpointStoreId",
+        "endpoint",
+        "kmsKeyRef",
+        "prefix",
+        "region",
+        "retention",
+        "sinkStoreId"
+      ],
+      "refusal": "durable-inventory-unproven"
+    }
+  },
+  "runReady": false,
+  "schema": "hexalith.story-433.fixture-handoff.v1",
+  "status": "WITHHELD_INCOMPLETE_EVIDENCE",
+  "story": "4.33",
+  "story414HoldsIntact": true,
+  "uncovered": [
+    "Administrator review pending (`ownerReview: pending`). All 12 Story 4.30 technical bindings remain unresolved and freeze remains withheld.",
+    "Exercises an isolated loopback Python stdlib S3 HTTP/XML fixture with SQLite backing; no live AWS/Scaleway account, hosted bucket, KMS/OpenBao custody, or vendor SDK in src/ was used.",
+    "The 9 live custody bindings (account, bucket, checkpointStoreId, endpoint, kmsKeyRef, prefix, region, retention, sinkStoreId) remain open and are intentionally excluded from row 6-7 covers.",
+    "Story 4.14 Stage 1 and Scaleway fr-par remain strictly on HOLD (17 outstanding access checks, replacementApproved=false, downstreamGatesOpen=false).",
+    "No live measurement (4.19), ratification (4.9), or staging deployment (4.22) is authorized; runReady=false, ratifiedMaximumMs=null, frozenManifestSha256=null, detached row #13 unset."
+  ],
+  "unresolvedCount": 12
+}
