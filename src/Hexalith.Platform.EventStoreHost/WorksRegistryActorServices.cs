@@ -7,12 +7,15 @@ using Hexalith.EventStore.Contracts.Effects;
 using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.Server.Commands;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.Platform.Works.Runtime;
 using Hexalith.Works.Server.Aggregates;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -44,14 +47,35 @@ internal static class WorksRegistryActorServices
         builder.Services.AddSingleton<ITrustedEffectJointRetentionPolicy, ActorTrustedEffectJointRetentionPolicy>();
         builder.Services.AddSingleton<ITrustedEffectAuditSink>(new DevelopmentAudit(directory));
         builder.Services.AddSingleton<IRegistryChildCreationEvidenceAdapter, RegistryChildCreationEvidenceAdapter>();
+
+        if (configuration["Platform:Works:DelegationDirectory"] is { } workspace)
+        {
+            if (workspace != directory || configuration["Platform:Works:SyntheticTenantId"] is not { Length: > 0 } tenant
+                || !WorksWorkTreePolicy.IsValidTenantId(tenant)
+                || builder.Services.Single(d => d.ServiceType == typeof(ITrustedEffectDelegationVerifier))
+                    .ImplementationType != typeof(JwtTrustedEffectDelegationVerifier))
+                throw new InvalidOperationException("DependencyNotAvailable: Works delegation authority.");
+            string pipe = WorksDelegationChannel.Name(directory);
+            builder.Services.AddSingleton(_ => new WorksDelegationAuthority());
+            // Only the SDK delegation verifier consumes this key. Do not change any shared bearer options.
+            builder.Services.Replace(ServiceDescriptor.Singleton<ITrustedEffectDelegationVerifier>(provider =>
+                new WorksDelegationVerifier(provider.GetRequiredService<WorksDelegationAuthority>(), tenant)));
+            builder.Services.AddScoped<WorksDelegationSource>();
+            builder.Services.AddHostedService(provider => new WorksDelegationService(pipe, tenant,
+                provider.GetRequiredService<IServiceScopeFactory>(),
+                provider.GetRequiredService<WorksDelegationAuthority>(),
+                provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>(),
+                provider.GetRequiredService<IOptionsMonitor<WorkloadAuthenticationOptions>>()));
+        }
     }
 
     internal static void Verify(IServiceProvider services)
     {
         using IServiceScope scope = services.CreateScope();
         IServiceProvider provider = scope.ServiceProvider;
-        if (provider.GetServices<IRegistryChildCreationEvidenceAdapter>().Single() is not RegistryChildCreationEvidenceAdapter
-            || provider.GetServices<ITrustedEffectSourceFloorProvider>().Single() is not ActorTrustedEffectSourceFloorProvider
+        if (provider.GetServices<IRegistryChildCreationEvidenceAdapter>().ToArray() is not [RegistryChildCreationEvidenceAdapter])
+            throw new InvalidOperationException("DependencyNotAvailable: Works Registry requires exactly one owner evidence adapter.");
+        if (provider.GetServices<ITrustedEffectSourceFloorProvider>().Single() is not ActorTrustedEffectSourceFloorProvider
             || provider.GetServices<ITrustedEffectJointRetentionPolicy>().Single() is not ActorTrustedEffectJointRetentionPolicy
             || provider.GetServices<ITrustedEffectRetentionGate>().Single() is not TrustedEffectRetentionGate
             || provider.GetServices<ITrustedEffectAuditSink>().Single() is not DevelopmentAudit
@@ -61,7 +85,6 @@ internal static class WorksRegistryActorServices
                     new TrustedEffectAuthorityRule(rule.Workload, rule.Purpose, rule.TargetDomain, rule.CommandType))))
             throw new InvalidOperationException("Works Registry actor host policy differs from the composed policy.");
         if (provider.GetServices<IIdempotencyIntentAdapterRegistry>().Single() is not IdempotencyIntentAdapterRegistry
-            || provider.GetServices<ITrustedEffectDelegationVerifier>().Single() is not JwtTrustedEffectDelegationVerifier
             || provider.GetServices<ITrustedEffectAdmissionPolicy>().Single() is not TrustedEffectAdmissionPolicy)
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry SDK admission.");
         _ = provider.GetRequiredService<TrustedRegistryCreationPolicy>();
@@ -95,6 +118,20 @@ internal static class WorksRegistryActorServices
             if (catalog.Idempotency.Count(entry => entry.Domain == domain && entry.CommandType == command) != 1)
                 throw new InvalidOperationException($"DependencyNotAvailable: Works live intent {domain}/{command}.");
         }
+
+        bool delegated = configuration["Platform:Works:DelegationDirectory"] is { Length: > 0 };
+        if (delegated)
+        {
+            WorksDelegationSource.RequireOwner();
+            if (provider.GetServices<ITrustedEffectDelegationVerifier>().ToArray() is not [WorksDelegationVerifier]
+                || provider.GetServices<WorksDelegationAuthority>().Count() != 1
+                || provider.GetServices<IHostedService>().OfType<WorksDelegationService>().Count() != 1)
+                throw new InvalidOperationException("DependencyNotAvailable: Works delegation authority.");
+            WorksRegistryObservation.Record("eventstore", configuration["Platform:Works:DelegationDirectory"]!,
+                configuration["Platform:Works:SyntheticTenantId"]!, configuration);
+        }
+        else if (provider.GetServices<ITrustedEffectDelegationVerifier>().Single() is not JwtTrustedEffectDelegationVerifier)
+            throw new InvalidOperationException("DependencyNotAvailable: Works Registry SDK admission.");
     }
 
     // One exclusive append per audit entry, flushed before admission can mutate actor state.
@@ -110,7 +147,10 @@ internal static class WorksRegistryActorServices
                 cancellationToken.ThrowIfCancellationRequested();
                 using var stream = new FileStream(Path.Combine(directory, "trusted-effects.jsonl"),
                     FileMode.Append, FileAccess.Write, FileShare.Read);
-                JsonSerializer.Serialize(stream, record);
+                // Denied ingress has no established origin. Never persist caller-supplied strings.
+                JsonSerializer.Serialize(stream, record.Tenant is null
+                    ? record with { Workload = null, Purpose = null }
+                    : record);
                 stream.WriteByte((byte)'\n');
                 stream.Flush(flushToDisk: true);
             }

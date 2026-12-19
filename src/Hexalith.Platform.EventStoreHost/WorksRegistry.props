@@ -1,0 +1,12 @@
+<Project>
+  <!-- Imported only through the Development Registry binding. Both the serial
+       prebuild and the actual launcher must compile the same owner references. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(RegistryBindingRevision)" />
+    <ProjectReference Include="$(RegistryBindingRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../Hexalith.Platform.Works.Runtime/Hexalith.Platform.Works.Runtime.csproj" />
+  </ItemGroup>
+</Project>

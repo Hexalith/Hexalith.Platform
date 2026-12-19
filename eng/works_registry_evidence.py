@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+import xml.etree.ElementTree as ET
 
 
 def load_report(path: Path) -> dict:
@@ -119,3 +120,29 @@ def verify_owner_diagnostics(actor, owner, run_id, platform_revision, works_revi
     require(type(refused) is dict and set(refused) == {
         "otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"
     } and all(type(value) is int and value in (401, 403) for value in refused.values()), "admission refusals")
+
+
+def verify_owner(directory, run_id, revision, platform_revision):
+    startup = load_report(directory / "actor-startup.json")
+    exact(startup, kind="actor-startup-diagnostic", runId=run_id, platformRevision=platform_revision,
+          worksRevision=revision, candidateAcceptance=False, registryDeploymentQualified=False)
+    require(all(digest(startup.get(name)) for name in
+                ("actorSha256", "worksServerSha256", "eventStoreServerSha256", "worksSha256")), "actor assemblies")
+    require(str(startup.get("missing")).startswith("DependencyNotAvailable: Works live intent ")
+            and type(startup.get("intentCount")) is int and startup["intentCount"] > 0, "offline Works catalog")
+
+    tests = ET.parse(directory / "owner.xml").findall(".//test")
+    expected = ["ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
+                "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
+                "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
+                "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
+                "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart"]
+    require(sorted(t.get("method", "") for t in tests) == sorted(expected)
+            and all(t.get("result") == "Pass" for t in tests), "owner diagnostic tests")
+    for outcome, count in (("stale", 0), ("replayed", 1)):
+        report = load_report(directory / (outcome + ".json"))
+        exact(report, kind="seeded-owner-diagnostic", runId=run_id, owner=revision, outcome=outcome,
+              requestSequence=1, admissionSequence=5, authorizationSequence=3, registryHead=4,
+              requestedParentHead=5, otherParentHead=4, childHead=count, admissions=1, creations=count)
+        require(digest(report.get("receiptSha256")) if count else report.get("receiptSha256") is None,
+                "owner replay receipt")

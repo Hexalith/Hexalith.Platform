@@ -172,7 +172,27 @@ def dependency_inputs(root, *, frozen_links=False):
     return sources
 
 
-def create(origin, root, manifest, upstream_origin=None):
+WORKS_OWNER = "references/Hexalith.Works"
+
+
+def pinned_owner(platform, commit="HEAD"):
+    """Read the recorded gitlink, never the moving coordinator HEAD."""
+    record = git(platform, "ls-tree", commit, "--", WORKS_OWNER).decode().strip().split()
+    if len(record) != 4 or record[:2] != ["160000", "commit"] or record[3] != WORKS_OWNER:
+        raise ValueError("Registry requires a committed Works gitlink")
+    return record[2]
+
+
+def registry_owner_identity(root, expected):
+    owner = root / WORKS_OWNER
+    if owner.resolve() != owner or not (owner / ".git").exists() or revision(owner) != expected:
+        raise ValueError("Registry requires its exact physical Works checkout")
+    if git(owner, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"):
+        raise ValueError("Registry Works checkout must be clean")
+    return {"root": str(owner), "commit": expected, "tree": git(owner, "rev-parse", "HEAD^{tree}").decode().strip()}
+
+
+def create(origin, root, manifest, upstream_origin=None, *, registry_owner=None):
     origin, root, manifest = origin.resolve(), root.resolve(), manifest.resolve()
     if root.exists() or manifest.exists() or manifest.is_relative_to(root):
         raise ValueError("Snapshot root and adjacent manifest must be new, separate paths")
@@ -189,7 +209,21 @@ def create(origin, root, manifest, upstream_origin=None):
         shutil.copy2(origin / name, target)
         if digest(target.read_bytes()) != expected:
             raise ValueError("Origin changed while exporting: " + name)
+    owner_record = None
+    if registry_owner is not None:
+        source = Path(registry_owner).absolute()
+        if (source.resolve() != source or links.get(WORKS_OWNER) != str(source)
+                or git(source, "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none")):
+            raise ValueError("Registry owner must be a clean physical coordinator checkout")
+        revision(source)
+        expected = pinned_owner(origin, commit)
+        owner = root / WORKS_OWNER
+        subprocess.run(["git", "clone", "--no-checkout", "--no-recurse-submodules", str(source), str(owner)], check=True)
+        git(owner, "checkout", "--detach", expected)
+        owner_record = registry_owner_identity(root, expected)
     for name, target in links.items():
+        if owner_record and name == WORKS_OWNER:
+            continue
         link = root / name
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(target, target_is_directory=True)
@@ -199,6 +233,8 @@ def create(origin, root, manifest, upstream_origin=None):
               "workingOverlays": {name: {"baseSha256": baseline.get(name), "exportSha256": files.get(name)}
                   for name in sorted(files.keys() | baseline.keys()) if files.get(name) != baseline.get(name)},
               "dependencyLinks": links, "dependencyInputs": dependency_inputs(origin, frozen_links=True)}
+    if owner_record:
+        record["registryOwner"] = owner_record
     if upstream_origin is not None:
         upstream = Path(upstream_origin).resolve()
         if origin_files(upstream) != files or revision(upstream) != commit:
@@ -246,7 +282,16 @@ def verify(manifest, root):
     if declared_links(origin) != record["dependencyLinks"]:
         raise ValueError("Snapshot origin dependency declarations or targets changed")
     actual = {path.relative_to(root).as_posix(): str(path.resolve()) for path in (root / "references").iterdir()} if (root / "references").exists() else {}
-    if actual != record["dependencyLinks"] or any(not (root / name).is_symlink() for name in actual):
+    expected_links = record["dependencyLinks"].copy()
+    if "registryOwner" in record:
+        expected = pinned_owner(origin, record["originCommit"])
+        if (root / ".git").exists() and pinned_owner(root) != expected:
+            raise ValueError("Registry owner gitlink changed")
+        if registry_owner_identity(root, expected) != record["registryOwner"]:
+            raise ValueError("Registry owner changed")
+        actual.pop(WORKS_OWNER)
+        expected_links.pop(WORKS_OWNER)
+    if actual != expected_links or any(not (root / name).is_symlink() for name in actual):
         raise ValueError("Snapshot dependency links changed")
     # Both verified link maps select the same directories. Read their bytes once.
     if dependency_inputs(root, frozen_links=True) != record["dependencyInputs"]:
@@ -256,6 +301,7 @@ def verify(manifest, root):
             "root": str(root), "originRoot": str(origin), "inventorySha256": record["inventorySha256"],
             "sourceFiles": record["sourceFiles"], "dependencyLinks": record["dependencyLinks"],
             "dependencyInputs": record["dependencyInputs"],
+            "registryOwner": record.get("registryOwner"),
             "upstreamOrigin": upstream_observation,
             "currentRelevantSourceFiles": relevant(current),
             "unrelatedOriginInputDrift": {name: {"exportSha256": record["sourceFiles"].get(name), "currentSha256": current.get(name)}

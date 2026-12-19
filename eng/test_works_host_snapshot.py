@@ -329,5 +329,63 @@ class WorksHostSnapshotTests(unittest.TestCase):
             snapshot.verify(self.manifest, self.origin)
 
 
+class RegistrySnapshotTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name).resolve()
+        self.origin, self.coordinator = base / "origin", base / "coordinator"
+        self.export, self.manifest = base / "export", base / "binding.json"
+        for path in (self.origin, self.coordinator):
+            path.mkdir()
+            snapshot.git(path, "init", "-q")
+            snapshot.git(path, "config", "user.email", "fixture@example.test")
+            snapshot.git(path, "config", "user.name", "Fixture")
+        self.add_file("approved")
+        self.approved = snapshot.revision(self.coordinator)
+        self.add_file("coordinator")
+        (self.origin / ".gitmodules").write_text('[submodule "Works"]\n path = references/Hexalith.Works\n')
+        snapshot.git(self.origin, "add", ".gitmodules")
+        snapshot.git(self.origin, "update-index", "--add", "--cacheinfo", "160000," + self.approved + "," + snapshot.WORKS_OWNER)
+        snapshot.git(self.origin, "commit", "-qm", "select owner")
+        (self.origin / "references").mkdir()
+        (self.origin / snapshot.WORKS_OWNER).symlink_to(self.coordinator, target_is_directory=True)
+        self.owner = self.export / snapshot.WORKS_OWNER
+
+    def add_file(self, value):
+        (self.coordinator / "file").write_text(value)
+        snapshot.git(self.coordinator, "add", "file")
+        snapshot.git(self.coordinator, "commit", "-qm", value)
+
+    def create(self):
+        snapshot.create(self.origin, self.export, self.manifest, registry_owner=self.coordinator)
+        observed = snapshot.verify(self.manifest, self.export)
+        self.assertEqual(self.approved, observed["registryOwner"]["commit"])
+        self.assertFalse(self.owner.is_symlink())
+        self.assertEqual("approved", (self.owner / "file").read_text())
+
+    def test_owner_refuses_drift_and_untracked_files(self):
+        self.create()
+        for filename in ("untracked", "file"):
+            with self.subTest(filename=filename):
+                (self.owner / filename).write_text("dirty")
+                with self.assertRaisesRegex(ValueError, "must be clean"):
+                    snapshot.verify(self.manifest, self.export)
+                (self.owner / filename).unlink()
+
+    def test_owner_refuses_link(self):
+        self.create()
+        other = self.owner.rename(self.export.parent / "other")
+        self.owner.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, "physical Works"):
+            snapshot.verify(self.manifest, self.export)
+
+    def test_owner_refuses_wrong_revision(self):
+        self.create()
+        snapshot.git(self.owner, "checkout", "--detach", snapshot.revision(self.coordinator))
+        with self.assertRaisesRegex(ValueError, "physical Works"):
+            snapshot.verify(self.manifest, self.export)
+
+
 if __name__ == "__main__":
     unittest.main()

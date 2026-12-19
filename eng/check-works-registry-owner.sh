@@ -3,7 +3,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-owner="${1:-$root/references/Hexalith.Works}"
+owner="$(realpath "${1:-$root/references/Hexalith.Works}")"
 output="${2:?supply a fresh output directory}"
 mkdir "$output"
 output="$(realpath "$output")"
@@ -15,6 +15,10 @@ export DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseShare
 unset GITHUB_ENV PlatformWorksRuntimeRoot WorksAllowLocalEventStoreCandidate
 platform_revision="$(git rev-parse HEAD)"
 works_revision="$(git -C "$owner" rev-parse HEAD)"
+if [[ "${3:-}" != "--live-diagnostic" || "${GITHUB_ACTIONS:-}" == "true" ]]; then
+    test "$(realpath "$owner")" = "$root/references/Hexalith.Works"
+    test "$works_revision" = "$(git rev-parse HEAD:references/Hexalith.Works)"
+fi
 echo "Platform $platform_revision Works $works_revision"
 python3 -B eng/verify-platform-pins.py
 python3 -B eng/run_tuple_ci.py --audit-only --suite current --evidence "$scratch/audit"

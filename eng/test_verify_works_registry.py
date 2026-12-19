@@ -418,6 +418,37 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_owner_diagnostics({**actor, key: None}, owner, *args)
 
+    def test_owner_diagnostics_require_distinct_stale_and_replay_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            startup = dict(kind="actor-startup-diagnostic", runId="run", platformRevision="platform",
+                           worksRevision=SAMPLE_COMMIT, candidateAcceptance=False, registryDeploymentQualified=False,
+                           actorSha256="a"*64, worksServerSha256="b"*64, worksSha256="c"*64, eventStoreServerSha256="d"*64,
+                           missing="DependencyNotAvailable: Works live intent work/AdmitChild.", intentCount=15)
+            (root / "actor-startup.json").write_text(json.dumps(startup))
+            methods = ["ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
+                       "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
+                       "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
+                       "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
+                       "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart"]
+            (root / "owner.xml").write_text("<assembly>" + "".join(
+                f'<test method="{name}" result="Pass"/>' for name in methods) + "</assembly>")
+            first = dict(kind="seeded-owner-diagnostic", runId="run", owner=SAMPLE_COMMIT, outcome="stale",
+                         requestSequence=1, admissionSequence=5, authorizationSequence=3, registryHead=4,
+                         requestedParentHead=5, otherParentHead=4, childHead=0, admissions=1, creations=0,
+                         receiptSha256=None)
+            replayed = dict(first, outcome="replayed", childHead=1, creations=1, receiptSha256="a"*64)
+            (root / "stale.json").write_text(json.dumps(first))
+            (root / "replayed.json").write_text(json.dumps(replayed))
+            evidence.verify_owner(root, "run", SAMPLE_COMMIT, "platform")
+            with self.assertRaises(ValueError):
+                evidence.verify_owner(root, "run", SAMPLE_COMMIT, "other")
+            for change in (dict(owner="unrelated"), dict(runId="different"), dict(creations=2),
+                           dict(otherParentHead=5), dict(receiptSha256=None), dict(outcome="stale")):
+                (root / "replayed.json").write_text(json.dumps(replayed | change))
+                with self.assertRaises(ValueError):
+                    evidence.verify_owner(root, "run", SAMPLE_COMMIT, "platform")
+
     def test_absent_owner_and_duplicate_proof_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

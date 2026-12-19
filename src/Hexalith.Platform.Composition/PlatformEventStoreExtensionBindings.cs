@@ -182,7 +182,7 @@ internal static class PlatformEventStoreExtensionBindings
             ? Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Hexalith.Works.Server.csproj")
             : Path.Combine(preparedOwnerBin, "Hexalith.Works.Server.dll");
         string runtime = Path.Combine(platformRoot, "src", "Hexalith.Platform.Works.Runtime", "Hexalith.Platform.Works.Runtime.csproj");
-        if (!File.Exists(server) || !File.Exists(runtime))
+        if (revision.Length != 40 || !revision.All(char.IsAsciiHexDigit) || !File.Exists(server) || !File.Exists(runtime))
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
         CompositionWorkspace.CreatePrivateDirectory(directory);
         string props = Path.Combine(directory, "works-registry.props");

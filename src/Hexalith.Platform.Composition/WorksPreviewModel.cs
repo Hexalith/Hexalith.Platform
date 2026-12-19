@@ -55,7 +55,8 @@ public static class WorksPreviewModel
         bool identityEnabled = bool.TryParse(builder.Configuration["Platform:Identity:Enabled"], out bool configuredIdentity) && configuredIdentity;
         if (identityEnabled && builder.Configuration["Platform:Works:SyntheticIdentity"] != "true")
             throw new InvalidOperationException("Platform.Identity has test-only provenance in the Works proof; select Platform:Works:SyntheticIdentity=true explicitly.");
-        string eventStoreProject = identityEnabled || registry
+        bool platformEventStore = identityEnabled || registry;
+        string eventStoreProject = platformEventStore
             ? Path.Combine(builder.AppHostDirectory, PlatformEventStoreExtensionBindings.HostProject)
             : Path.Combine(eventStoreRoot, "src", "Hexalith.EventStore", "Hexalith.EventStore.csproj");
         string adminProject = Path.Combine(eventStoreRoot, "src", "Hexalith.EventStore.Admin.Server.Host", "Hexalith.EventStore.Admin.Server.Host.csproj");
@@ -130,7 +131,11 @@ public static class WorksPreviewModel
         string? registryRevision = null;
         if (registry)
         {
-            if (developmentProfile.Replicas != 1 || proofRuntime is not null)
+            if (developmentProfile.Replicas != 1 || proofRuntime is not null || identityEnabled
+                || builder.Configuration.GetValue<bool>("Platform:Works:SyntheticIdentity")
+                || new[] { "DOTNET_STARTUP_HOOKS", "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES",
+                    "HexalithWorksProofAssembly", "CustomAfterMicrosoftCommonTargets", "WORKS_SDK_REGISTRY_PROOF",
+                    "WORKS_SDK_PROOF_CALLBACKS" }.Any(key => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key))))
                 throw new InvalidOperationException("Registry admission requires one Works writer and no proof runtime.");
             registryRevision = RequireRegistryOwner(platformRoot, worksRoot);
         }
@@ -138,6 +143,9 @@ public static class WorksPreviewModel
         CompositionRunPorts controlPorts = CompositionPortAllocator.Allocate(1);
         string? configuredTenant = builder.Configuration["Platform:Works:SyntheticTenantId"] is { Length: > 0 } tenant ? tenant : null;
         string syntheticTenantId = configuredTenant ?? "works-preview-" + Guid.NewGuid().ToString("N");
+        if (registry && (configuredTenant is null || workTreePolicy.Tenants.Count != 1
+            || !workTreePolicy.Tenants.ContainsKey(syntheticTenantId)))
+            throw new InvalidOperationException("Registry admission requires one explicit synthetic tenant with positive topology quota.");
         var preparedRealm = PlatformLocalRealm.PrepareWorksPreview(
             Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"), controlPorts.UiHttp, syntheticTenantId);
         if (configuredTenant is null)
@@ -231,7 +239,9 @@ public static class WorksPreviewModel
         {
             eventStore.WithEnvironment("Platform__Works__RegistryAdmission", "true")
                 .WithEnvironment("Platform__Works__RegistryOwnerRevision", registryRevision!)
-                .WithEnvironment("Platform__Works__RegistryAuditDirectory", workspace);
+                .WithEnvironment("Platform__Works__RegistryAuditDirectory", workspace)
+                .WithEnvironment("Platform__Works__DelegationDirectory", workspace)
+                .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
         }
 
         var admin = builder.AddProject("eventstore-admin", adminProject)
@@ -273,6 +283,15 @@ public static class WorksPreviewModel
                     daprSchedulerHostAddress: schedulerAddress)
                 .WithEnvironment("EventStore__CommandGateway__BaseAddress", eventStore.GetEndpoint("http"))
                 .WaitFor(eventStoreResources.StateStore);
+
+            if (registry)
+            {
+                worksHost.WithEnvironment("Platform__Works__RegistryAdmission", "true")
+                    .WithEnvironment("Platform__Works__DelegationDirectory", workspace)
+                    .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
+                if (builder.Configuration["Platform:Works:RegistryCallbacks"] is { Length: > 0 } callbacks)
+                    worksHost.WithEnvironment("Platform__Works__RegistryCallbacks", callbacks);
+            }
 
             foreach ((string key, string value) in workTreePolicy.ToWorksEnvironmentVariables())
                 _ = worksHost.WithEnvironment(key, value);
@@ -332,6 +351,7 @@ public static class WorksPreviewModel
             .WithEnvironment("MSBUILDDISABLENODEREUSE", "1")
             .WithEnvironment("EventStoreOperations__PubSubName", "pubsub")
             .WithEnvironment("EventStoreOperations__TopicName", "deadletter.work.events")
+            .WithEnvironment("EventStoreOperations__AdditionalSubscriberDomains__0", "work-tree")
             .WithEnvironment("EventStoreOperations__CaptureRoute", "/dead-letters/work/events")
             .WithEnvironment("EventStoreOperations__AdminCallerAppId", "eventstore-admin")
             .WithEnvironment("EventStoreOperations__ReplayAppId", "works")

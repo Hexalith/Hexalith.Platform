@@ -3802,3 +3802,6 @@ triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr releas
 - source_plan: `_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-a-common-cut-for-keycloak-identity-events-offline-plan.md`
   summary: Verify each required archive effect path and retained object class in the Story 4.14 authority draft.
   evidence: While excluding the Story 4.14 changes from the Story 4.31 review, reviewers found that `_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/authority/check_authority_package.py:236-315` lets check_effect_paths and check_retention_and_timing accept distinct IDs in the same family and repeated covered objects without proving the required assignments.
+- source_plan: `_bmad-output/initiative-platform/plan-works-registry-parent-admission.md`
+  summary: Qualify Works Registry delegation and the composed actor host together when Works enrolls the live intents and enables the producer.
+  evidence: The pinned WorksProcessDelegationProvider rejects every Registry submission. Exercise fresh delegation against the committed ChildRequested, a different valid parent and an unverifiable occurrence. Retain the same hosted run's parent and child histories, adapter identity and replay evidence without fixture startup.

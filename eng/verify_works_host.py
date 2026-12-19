@@ -53,6 +53,7 @@ ROWS = {
 TARGET_COMMAND_NAMES = (
     "retained-host-preflight",
     "platform-recovery",
+    "platform-registry",
     "platform-historical",
     "platform-ha",
     "platform-mtls",
@@ -544,12 +545,159 @@ def require_platform_composition(record, literals):
     return observed
 
 
-def verify_host_records(path, assembly, platform, version, runtime_artifacts=None, host_runtime=None, composition_literals=None, control_plane_ports=None, retained_assembly=None, retained_preflight=False, managed_inventory=None, proof_manifest=None):
+REGISTRY_CLASS = "Hexalith.Works.IntegrationTests.WorksSdkRecoveryPipelineSmokeTests"
+REGISTRY_METHOD = "TwoParentsRaceThroughRegistryAndPersistOneChildAndAttachedEdge"
+REGISTRY_INPUTS = ("WORKS_REGISTRY_TENANT", "WORKS_REGISTRY_BEARER_FILE")
+FIXTURE_SETTINGS = ("Platform__Works__ProofRuntimeManifest", "HexalithWorksProofAssembly",
+                    "CustomAfterMicrosoftCommonTargets", "WORKS_PLATFORM_QUALIFIED_RUNTIME_MANIFEST")
+
+
+def registry_environment(base, runtime, owner, artifacts, inputs):
+    """Use a fresh non-fixture deployment and expose only a path to the user credential."""
+    blocked = {name.casefold() for name in (*FIXTURE_SETTINGS, "DOTNET_STARTUP_HOOKS",
+               "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", "WORKS_SDK_REGISTRY_PROOF",
+               "Platform__Works__SyntheticIdentity", "PlatformEventStoreExtensionBindings",
+               "Works__Authentication__DevSigningKey", "Authentication__JwtBearer__SigningKey",
+               "Authentication__WorkloadJwtBearer__SigningKey", "RegistryBindingRoot", "RegistryBindingRevision")}
+    if any(value and (name.casefold() in blocked or
+           (name.upper().startswith("WORKS_SDK_PROOF_") and name != "WORKS_SDK_PROOF_EVIDENCE_PATH"))
+           for name, value in base.items()):
+        raise ValueError("Registry forbids inherited proof settings or injection")
+    tenant, path = (inputs.get(name) for name in REGISTRY_INPUTS)
+    if not re.fullmatch("sdk415-tree-[A-Za-z0-9-]+", tenant or "") or not path or not Path(path).is_absolute():
+        raise ValueError("Registry requires one synthetic tenant and a private user credential path")
+    credential = Path(path)
+    excluded = [owner, artifacts, *(Path(base[key]) for key in ("WORKS_PLATFORM_ROOT", "WORKS_PLATFORM_WORKS_ROOT")
+                                    if base.get(key))]
+    if credential.resolve() != credential or any(credential.is_relative_to(root) for root in excluded):
+        raise ValueError("Registry credential must be outside source and evidence directories on a physical path")
+    return base | {
+        "WORKS_REGISTRY_TENANT": tenant, "WORKS_REGISTRY_BEARER_FILE": path,
+        "WORKS_PLATFORM_WORKS_ROOT": str(owner), "Platform__Works__SourceRoot": str(owner),
+        "WORKS_PLATFORM_HOST_EVIDENCE": str(artifacts / "registry-starts.jsonl"),
+        "Platform__Works__RegistryCallbacks": str(artifacts / "registry-callbacks"),
+        "ArtifactsPath": str(runtime), "WORKS_PLATFORM_RUNTIME_ARTIFACTS": str(runtime),
+        "PathMap": str(runtime) + "=" + DETERMINISTIC_BUILD_ROOT,
+    }
+
+
+def require_registry_start(record, platform, tenant, files, host_runtime):
+    guard = record.get("compositionGuard", {})
+    if any(guard.get(resource, {}).get("fixtureKeys") != []
+           or guard[resource].get("permittedOverlaps") != [] for resource in COMPOSED_RESOURCES):
+        raise ValueError("Registry forbids all fixture callbacks")
+    modules = record["runtimeModules"]
+    if (len(modules) != 4 or {item["resource"] for item in modules} != set(COMPOSED_RESOURCES)
+            or record.get("worksReadinessExpectation") != "Healthy"):
+        raise ValueError("Registry requires one healthy writer and its complete fleet")
+    by_name = {item["resource"]: item for item in modules}
+    writer = record["hostingStartups"]["works"]
+    actor = record["hostingStartups"]["eventstore"]
+    if (not re.fullmatch("[a-f0-9]{64}", writer.get("catalogSha256", ""))
+            or writer["catalogSha256"] != actor.get("catalogSha256")
+            or writer.get("maxDepth") != 32 or writer.get("topologyQuota") != 1
+            or type(writer["topologyQuota"]) is not int):
+        raise ValueError("Registry requires the same catalog and the race tenant policy on this start")
+    expected = {"works": platform / works_host_snapshot.WORKS_OWNER / "src/Hexalith.Works/Hexalith.Works.csproj",
+                "eventstore": platform / "src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj"}
+    for resource, project in expected.items():
+        module = by_name[resource]
+        if Path(module["project"]) != project or Path(module["entry"]).stem != project.stem:
+            raise ValueError("Registry selected a foreign project")
+        child = next(item for item in record["managedRuntime"]["resources"] if item["resource"] == resource)
+        observed = record["hostingStartups"][resource]
+        runtime = str(Path(module["entry"]).parent / (PLATFORM_RUNTIME + ".dll"))
+        if (observed["pid"] != child["pid"] or observed["resource"] != resource or observed["tenant"] != tenant
+                or observed["startup"] != (PLATFORM_RUNTIME if resource == "works" else "")
+                or observed["location"] != runtime or observed["sha256"] != files[runtime]
+                or files[runtime] != sha256(host_runtime)):
+            raise ValueError("Registry startup identity differs from the prebuilt runtime")
+
+
+def registry_callbacks(directory, starts, tenant):
+    """Require both successful SDK callbacks in a single observed writer process."""
+    expected = {}
+    for start in starts:
+        pid = start["hostingStartups"]["works"]["pid"]
+        expected[str(pid) + ".json"] = {"pid": pid, "tenant": tenant,
+            "topics": ["work.events", "work-tree.events"], "routes": ["/work/events", "/work-tree/events"]}
+    records = []
+    if not directory.is_dir() or directory.is_symlink():
+        raise ValueError("Missing Registry callback directory")
+    for path in sorted(directory.iterdir()):
+        if (path.name not in expected or not path.is_file() or path.is_symlink() or path.stat().st_size > 1024
+                or json.loads(path.read_bytes()) != expected[path.name]):
+            raise ValueError("Unbound Registry callback evidence")
+        records.append(expected[path.name])
+    if not records:
+        raise ValueError("No Works process completed both Registry subscriptions")
+    return records
+
+
+def run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter, environment,
+                 assembly, host_runtime, summary):
+    expected = works_host_snapshot.pinned_owner(platform)
+    identity = works_host_snapshot.registry_owner_identity(platform, expected)
+    owner = Path(identity["root"])
+    require_consumer_pins(owner, version)
+    runtime = artifacts / "registry-runtime"
+    live = registry_environment(environment, runtime, owner, artifacts, os.environ)
+    binding = platform / "src/Hexalith.Platform.EventStoreHost/WorksRegistry.props"
+    child_projects = [owner / "src/Hexalith.Works/Hexalith.Works.csproj",
+                      binding.parent / "Hexalith.Platform.EventStoreHost.csproj",
+                      *[runtime_sdk / "src" / name / (name + ".csproj") for name in
+                        ("Hexalith.EventStore.Operations", "Hexalith.EventStore.Admin.Server.Host")]]
+    directories = []
+    for project in child_projects:
+        properties = ["-p:HexalithEventStoreRoot=" + str(runtime_sdk),
+                      "-p:HexalithEventStoreVersion=" + version, "-p:HexalithAspireHostingDaprVersion=" + adapter,
+                      "-p:PlatformWorksRuntimeRoot=" + str(platform), path_map(runtime)]
+        if project.parent == binding.parent:
+            properties += ["-p:PlatformEventStoreExtensionBindings=" + str(binding),
+                           "-p:RegistryBindingRevision=" + expected, "-p:RegistryBindingRoot=" + str(owner)]
+        build("registry-" + project.stem, str(project), "Release", platform, runtime, extra=properties)
+        directories.append(runtime / "bin" / project.stem / "release")
+    files = runtime_artifacts(directories)
+    if any(Path(path).name.startswith(PROOF_HOSTING_ASSEMBLY) for path in files):
+        raise ValueError("Registry runtime contains a proof dependency")
+    server = "Hexalith.Works.Server.dll"
+    if files[str(directories[0] / server)] != files[str(directories[1] / server)]:
+        raise ValueError("Registry actor and Works writer differ on the deployed Works.Server")
+    summary["registryDeployment"] = {"owner": identity, "bindingSha256": sha256(binding),
+                                     "artifacts": files, "tenant": live["WORKS_REGISTRY_TENANT"]}
+    summary["runtimeArtifacts"].update(files)
+    summary["runtimeDirectories"].extend(map(str, directories))
+    callbacks = artifacts / "registry-callbacks"
+    callbacks.mkdir(mode=0o700)
+    xml = artifacts / "platform-recovery.xml"
+    run("platform-registry", [executable, "-noLogo", "-explicit", "on", "-method",
+        REGISTRY_CLASS + "." + REGISTRY_METHOD, "-result-xml", xml], platform, live)
+    check = require_passed_tests(xml, [REGISTRY_METHOD], [REGISTRY_CLASS])
+    if check["total"] != 1:
+        raise ValueError("Registry race must execute exactly once")
+    summary["checks"]["liveRecovery"] = check
+    if works_host_snapshot.registry_owner_identity(platform, expected) != identity:
+        raise ValueError("Registry owner drifted during execution")
+    summary["registryStartsPath"] = str(artifacts / "registry-starts.jsonl")
+    starts = verify_host_records(artifacts / "registry-starts.jsonl", assembly, platform, version,
+        runtime_artifacts=files, host_runtime=host_runtime, registry_tenant=live["WORKS_REGISTRY_TENANT"],
+        composition_literals=platform_composition_literals(platform / "src/Hexalith.Platform.Composition/WorksPreviewModel.cs"),
+        control_plane_ports=summary["controlPlanePorts"], managed_inventory=summary["managedRuntimeInventory"])
+    summary["registryDeployment"]["callbacks"] = registry_callbacks(callbacks, starts, live["WORKS_REGISTRY_TENANT"])
+    return starts
+
+
+def verify_host_records(path, assembly, platform, version, runtime_artifacts=None, host_runtime=None, composition_literals=None, control_plane_ports=None, retained_assembly=None, retained_preflight=False, managed_inventory=None, proof_manifest=None, registry_tenant=None):
     """Bind target starts and the deliberate retained-host rollback to their exact artifacts."""
     assembly_version = version + ".0"
     records = [json.loads(line) for line in Path(path).read_text().splitlines() if line]
     target = [record for record in records if record.get("role") == "platform-target"]
-    if retained_preflight:
+    if registry_tenant is not None:
+        if (len(records) != 2 or any(record.get("role") != "platform-registry" for record in records)
+                or records[0]["schedulerVolume"] != records[1]["schedulerVolume"]
+                or managed_inventory is None or composition_literals is None or proof_manifest is not None):
+            raise ValueError("Registry requires exactly two isolated starts on the same owned backend")
+    elif retained_preflight:
         # The current native protocol starts the same archive before and after its
         # complete owned-fleet restore. Its test asserts sequence and successor epoch;
         # these records independently bind both starts, without supplying matrix proof.
@@ -617,7 +765,12 @@ def verify_host_records(path, assembly, platform, version, runtime_artifacts=Non
         for sdk in sdk_assemblies:
             if not sdk["name"].startswith("Hexalith.EventStore.") or sdk["version"] != assembly_version or sha256(sdk["path"]) != sdk["sha256"].lower():
                 raise ValueError("A live start's test runner used an unbound or unpublished SDK assembly")
-        if record.get("role") == "platform-target":
+        if registry_tenant is not None:
+            if binary.resolve() != assembly.resolve() or Path(record["directory"]).resolve() != platform.resolve():
+                raise ValueError("Registry used a foreign AppHost")
+            require_registry_start(record, platform, registry_tenant, runtime_artifacts, host_runtime)
+            require_platform_composition(record, composition_literals)
+        elif record.get("role") == "platform-target":
             if binary.resolve() != assembly.resolve() or Path(record["directory"]).resolve() != platform.resolve():
                 raise ValueError("A target start used another host or source root")
             record["platformHosting"] = [require_platform_hosting(record, resource, host_runtime, proof_manifest, runtime_artifacts) for resource in ("works", "works-ha")
@@ -633,14 +786,14 @@ def verify_host_records(path, assembly, platform, version, runtime_artifacts=Non
                     require_declared_proof(record, resource, proof_manifest, runtime_artifacts)
         else:
             raise ValueError("An unknown host role cannot qualify parity")
-    if retained_preflight:
+    if retained_preflight or registry_tenant is not None:
         managed = [record["managedRuntime"] for record in records]
         expected_resources = {"eventstore", "eventstore-admin", "eventstore-operations", "works"}
         if (managed[0]["host"]["pid"] != managed[1]["host"]["pid"]
                 or any({item["resource"] for item in value["resources"]} != expected_resources for value in managed)
                 or {item["pid"] for item in managed[0]["resources"]}
                 & {item["pid"] for item in managed[1]["resources"]}):
-            raise ValueError("Retained startup preflight requires two distinct complete resource fleets in one test host")
+            raise ValueError("Retained startup preflight or Registry requires two distinct complete resource fleets in one test host")
     return records
 
 
@@ -1369,6 +1522,15 @@ def consumer_artifacts(root):
 
 def require_unchanged_inputs(summary, works, platform, snapshot_manifest, ephemeral_range, reserved_ranges):
     """Recheck every qualified input and artifact before accepting live evidence."""
+    if "registryDeployment" in summary:
+        deployment = summary["registryDeployment"]
+        expected = works_host_snapshot.pinned_owner(platform)
+        if (works_host_snapshot.registry_owner_identity(platform, expected) != deployment["owner"]
+                or sha256(platform / "src/Hexalith.Platform.EventStoreHost/WorksRegistry.props") != deployment["bindingSha256"]):
+            raise ValueError("Registry source or build binding changed")
+        directory = Path(summary["registryStartsPath"]).parent / "registry-callbacks"
+        if registry_callbacks(directory, summary["registryStarts"], deployment["tenant"]) != deployment["callbacks"]:
+            raise ValueError("Registry callbacks changed")
     if "proofRuntimeManifest" in summary:
         require_unchanged_proof_runtime(summary["proofRuntimeManifest"])
     if "qualifiedWorksRuntime" in summary:
@@ -1455,6 +1617,9 @@ def run_verification(args):
         return 1
 
     def run(name, command, cwd=platform, environment=None):
+        if name != "platform-registry":
+            inherited = os.environ if environment is None else environment
+            environment = {key: value for key, value in inherited.items() if key not in REGISTRY_INPUTS}
         log = artifacts / (name + ".log")
         entry = {"name": name, "command": [str(value) for value in command], "cwd": str(cwd), "log": log.name,
                  "startedAtUtc": datetime.now(timezone.utc).isoformat()}
@@ -1693,6 +1858,9 @@ def run_verification(args):
             "Platform__Works__EventStoreSourceRoot": str(runtime_sdk), "WORKS_PLATFORM_SDK_SOURCE_ROOT": str(runtime_sdk),
             "WORKS_PLATFORM_HOST_EVIDENCE": str(artifacts / "host-starts.jsonl"),
             "WORKS_SDK_PROOF_EVIDENCE_PATH": str(artifacts / "persisted-states.jsonl"), "WORKS_APPHOST_TEST_STARTUP_TIMEOUT_SECONDS": "180"}
+        for key in REGISTRY_INPUTS:
+            environment.pop(key, None)
+        registry_base = environment | {key: value for key, value in runtime_environment.items() if key not in FIXTURE_SETTINGS}
         environment.update(runtime_environment)
         summary["runtimeEnvironment"] = runtime_environment
         save()
@@ -1730,9 +1898,13 @@ def run_verification(args):
         summary["retainedPreflightRuntimeEvidence"] = isolated_daprd.verify(preflight_runtime,
             summary["retainedPreflightRuntime"], summary["retainedPreflightStarts"])
         save()
-        xml = artifacts / "platform-recovery.xml"
-        run("platform-recovery", [executable, "-noLogo", "-explicit", "on", "-class", "Hexalith.Works.IntegrationTests.WorksSdkRecoveryPipelineSmokeTests", "-result-xml", xml], works, environment)
-        summary["checks"]["liveRecovery"] = require_passed_tests(xml,
+        registry_starts = run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter,
+                                       registry_base, assembly, host_runtime, summary)
+        summary["registryStarts"] = registry_starts
+        xml = artifacts / "platform-recovery-fixtures.xml"
+        run("platform-recovery", [executable, "-noLogo", "-explicit", "on", "-class", REGISTRY_CLASS,
+            "-method-", REGISTRY_CLASS + "." + REGISTRY_METHOD, "-result-xml", xml], works, environment)
+        summary["checks"]["liveRecoveryFixtures"] = require_passed_tests(xml,
             ["SuccessfulCallbacksRegisterSdkReminderAndProcessWithoutPeriodicRecovery", "SdkRemindersAndCascadeConvergeThroughPersistedReceiptsAcrossRestart"])
         historical_xml = artifacts / "platform-historical.xml"
         run("platform-historical", [executable, "-noLogo", "-explicit", "on", "-method", "Hexalith.Works.IntegrationTests.WorksPlatformHistoricalPipelineSmokeTests.PlatformLifecycleTreeClaimFilteringAndSecuritySurviveRestart", "-result-xml", historical_xml], works, environment)
@@ -1751,7 +1923,8 @@ def run_verification(args):
             runtime_artifacts=summary["runtimeArtifacts"], host_runtime=host_runtime,
             composition_literals=platform_composition_literals(platform / "src/Hexalith.Platform.Composition/WorksPreviewModel.cs"),
             control_plane_ports=control_plane_ports, retained_assembly=retained_assembly, managed_inventory=summary["managedRuntimeInventory"], proof_manifest=summary["proofRuntimeManifest"])
-        summary["isolatedRuntimeEvidence"] = isolated_daprd.verify(isolated_runtime, summary["isolatedRuntime"], summary["actualStarts"])
+        summary["isolatedRuntimeEvidence"] = isolated_daprd.verify(isolated_runtime, summary["isolatedRuntime"],
+            registry_starts + summary["actualStarts"])
         for key, row in summary["rows"].items():
             row["targetCommands"] = target_commands(summary["commands"], row=key)
         require_unchanged_inputs(summary, works, platform, snapshot_manifest, ephemeral_range, reserved_ranges)
