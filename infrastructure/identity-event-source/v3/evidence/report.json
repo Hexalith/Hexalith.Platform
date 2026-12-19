@@ -1,0 +1,3106 @@
+{
+  "authorization": null,
+  "captures": [
+    {
+      "digest": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+      "runs": {
+        "changed": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:197c758e69eb53a1dfa84b6756021034a285605109880edb567373c3b24fc7a7",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-79236a8f53c9b0cc637b-server",
+            "issuer": "loopback/realms/hx419-offline-79236a8f53c9b0cc637b",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-79236a8f53c9b0cc637b",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "a094e0e90c57ae925140b653309a3883",
+            "case": "changed",
+            "epoch": "485a394417a4f8a2dc374f94",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:203c4a53e76e4c2deb9c4a7e002d3943a13ee6526c48b9c83ed558912cdf5276",
+            "realm": "hx419-offline-79236a8f53c9b0cc637b"
+          }
+        },
+        "deleted": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:45c921598eb1c11ce21183f6c03625363dc369871d8f96b4a2889bfb37cf3ed7",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-09ff62c44b96e3adc601-server",
+            "issuer": "loopback/realms/hx419-offline-09ff62c44b96e3adc601",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-09ff62c44b96e3adc601",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "b82e531998077cfccc1d85aa9e922553",
+            "case": "deleted",
+            "epoch": "707b5a5a242bf244ce716cfc",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:f379f26227902dbcdbeb9a02103d2f1beb3b10bfc7e4bbfc8d70e3f71b3d56e1",
+            "realm": "hx419-offline-09ff62c44b96e3adc601"
+          }
+        },
+        "invalid": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:49ff91d7dea156b4e7a58166f83105a9874c8bc91e003282a1713fc49dabfefa",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-af57a8352eabc3e53a4f-server",
+            "issuer": "loopback/realms/hx419-offline-af57a8352eabc3e53a4f",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-af57a8352eabc3e53a4f",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "cdc71e7581764a61b2218ad37bebd9f3",
+            "case": "invalid",
+            "epoch": "0d7ede78808abb0c17a51419",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:cbc808f1ac97fed3c7aacc36bdf3bab02099c421911c75d777fd6ef16ad35c2c",
+            "realm": "hx419-offline-af57a8352eabc3e53a4f"
+          }
+        },
+        "permanent": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:44a961aa193ee2a8d0913d2968241891ffd6e0256205a56f2e42a7d2098dc0c9",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-6dd58a50894c10468549-server",
+            "issuer": "loopback/realms/hx419-offline-6dd58a50894c10468549",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-6dd58a50894c10468549",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "4a83a34210ad77ecb032cd6ec199479b",
+            "case": "permanent",
+            "epoch": "5a4f8b972188e897eea63957",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:9ad43231429b2ec9efb03d7db72fc03c7db7b692b50bbb5f4783556ae1a62d52",
+            "realm": "hx419-offline-6dd58a50894c10468549"
+          }
+        },
+        "recovery": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-e0ba3d6bbdf913326776-server",
+            "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-e0ba3d6bbdf913326776",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "fb40aa38b60e8459ff1b7202bd4e0649",
+            "case": "recovery",
+            "epoch": "59fe06875a4f62f07c356328",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
+            "realm": "hx419-offline-e0ba3d6bbdf913326776"
+          }
+        },
+        "reset": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:be12c2e1b58c94e8c27d859ca2554e8e552eca33e97777cdd1d79a0d3952040e",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-e5c15a3d86e2d4b6d411-server",
+            "issuer": "loopback/realms/hx419-offline-e5c15a3d86e2d4b6d411",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-e5c15a3d86e2d4b6d411",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "52f64ab2ec660a37c5c8eac0f194ff0d",
+            "case": "reset",
+            "epoch": "0ec68a0ec3fbb33e4339767c",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:265f4640ce0b5aed198ca2dce8fb3a5070654cfef1abffb7f10781fb8e022e61",
+            "realm": "hx419-offline-e5c15a3d86e2d4b6d411"
+          }
+        }
+      }
+    },
+    {
+      "digest": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
+      "runs": {
+        "changed": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:4fce879ea26b7d7bf45196709176b78906f0264099d209fbfba04a26130b1d24",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-affceeb0337cf3556bc5-server",
+            "issuer": "loopback/realms/hx419-offline-affceeb0337cf3556bc5",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-affceeb0337cf3556bc5",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "83fff75cb219a68e7b45d82740a73787",
+            "case": "changed",
+            "epoch": "7d8d2086e5e395611f2f5a06",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:15f76fdb94e3b2ee14fb0fa698753bdfa3c89e59a3c74ff448f00006f7332f14",
+            "realm": "hx419-offline-affceeb0337cf3556bc5"
+          }
+        },
+        "deleted": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:8b472998584d10e3ebd2e8726390c22d05b759c9cf1ed6bbfd9ae2d563071e92",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-dd705d188cff8e8f91b0-server",
+            "issuer": "loopback/realms/hx419-offline-dd705d188cff8e8f91b0",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-dd705d188cff8e8f91b0",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "cde6aab0346f898f6c5f84f35cde80c2",
+            "case": "deleted",
+            "epoch": "28b14d44adf525c878dd7436",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:d070630eb503da580fa61a510afb70d6e8711d197d96cd7ea4f6540925ed04fb",
+            "realm": "hx419-offline-dd705d188cff8e8f91b0"
+          }
+        },
+        "invalid": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:b675de57b0327be17aabf413acf4c2075728019b21d86026b2d482191dc83a67",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-818662e1df7da0f2c7cd-server",
+            "issuer": "loopback/realms/hx419-offline-818662e1df7da0f2c7cd",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-818662e1df7da0f2c7cd",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "618e2a0fa654523f48b07b0891bf7513",
+            "case": "invalid",
+            "epoch": "9ba385ce4491438fb8305535",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:3794e6a66df59f8456faf072ff1ecb851cda7f2c6d2467ee6478abb601b4b8bf",
+            "realm": "hx419-offline-818662e1df7da0f2c7cd"
+          }
+        },
+        "permanent": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:016aeee212e66ddae6cf3344ff75c5037139786980859df5e12e74e464369e2a",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-682b7b12c467eb246d82-server",
+            "issuer": "loopback/realms/hx419-offline-682b7b12c467eb246d82",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-682b7b12c467eb246d82",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "098910199902798987b043e71d92de14",
+            "case": "permanent",
+            "epoch": "8761b40b0446317efda93607",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:760e98c394ab6559af5e9b145bfbd5ba696eb38be93cf50dfedfda91754dd18a",
+            "realm": "hx419-offline-682b7b12c467eb246d82"
+          }
+        },
+        "recovery": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:ea3053baab65c2c900eb45a20886b3c83e69614779add6ad3194ecfa94b650c4",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-6856750bc49d4fd57fb5-server",
+            "issuer": "loopback/realms/hx419-offline-6856750bc49d4fd57fb5",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-6856750bc49d4fd57fb5",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "63435c9252ae182b1ab63dd88e18cdc3",
+            "case": "recovery",
+            "epoch": "cec6e0a807b8ba3345806315",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:feb0666c7e3f665e17d636fa9f678a84ea81e1a6a5da082d6c3f599db7c69ac4",
+            "realm": "hx419-offline-6856750bc49d4fd57fb5"
+          }
+        },
+        "reset": {
+          "hooks": {
+            "org/keycloak/events/jpa/JpaEventStoreProvider": {
+              "loaded": "sha256:bbed4b73ccc3f7a8e317a13ee44d6393cdc002938bc0f83591ae2036349cc04a",
+              "original": "sha256:8e11e7e9273c34784a43c8645295185c0e0b0711eef602996983db5998c06d29"
+            },
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint": {
+              "loaded": "sha256:2b84c9fd71ddced2af6dd8c13a4eb8218f9ff39b4f1b3007ff27b80f63d02f80",
+              "original": "sha256:6f14e0ab58446a802664596ac07ffb6cc3ee8add89e535f84a0ac5caf1e6ec25"
+            },
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint": {
+              "loaded": "sha256:7caca2175415b965bd7ca9da37f09766d3e890fc37f7776ccf63a8378e0c95d4",
+              "original": "sha256:f0e14dc1ee6930c64d528038d793ed78c22850696c42429188cb280901c6bc99"
+            },
+            "org/keycloak/services/resources/LoginActionsService": {
+              "loaded": "sha256:0b147f67a427eed4e05a1947e3613a2b9c0487280d3e2fa8755b9a5325181e3e",
+              "original": "sha256:6e4edfaa9b32d6bb7ee8bffb554ef5c4fbbb7e6b1bee1162e1f7dcbb27d0438f"
+            },
+            "org/keycloak/services/resources/admin/AdminEventBuilder": {
+              "loaded": "sha256:c8980b996eae13d4b5d8adfcb69b56b73a4b640c9b48ce314883ce17cd3572df",
+              "original": "sha256:5ef2955b091790094b871f871b181ade60dcf92c7cb98ad7528b3d2168f8323d"
+            },
+            "org/keycloak/services/resources/admin/AdminRoot": {
+              "loaded": "sha256:f28578b907fdacfd8e43464e62d083e978a2ee95b8ab31d4dd8182bd336b55b6",
+              "original": "sha256:449d28cc08b72142803ac0c03c8f4c2cb99ef535411c6718b977d3b55bfc258f"
+            },
+            "org/keycloak/services/resources/admin/UserResource": {
+              "loaded": "sha256:0c3b81219740b2592d1c060fbd7654eb9c043762813994293635db72f16f0aad",
+              "original": "sha256:431160a37950711c11b06ad9f3e4fd5d1be8f6aff75489ebd410c739449c8b17"
+            }
+          },
+          "inventory": {
+            "actor": "service-account-writer",
+            "client": "browser",
+            "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+            "config": "sha256:9e733597a80830f11ca3e436f0f812ef2171f5493a6cbaaebe73dc6af54fe375",
+            "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
+            "eventSettings": {
+              "adminEventsDetailsEnabled": true,
+              "adminEventsEnabled": true,
+              "eventsEnabled": true,
+              "eventsListeners": []
+            },
+            "expiration": 0,
+            "group": "ordinary",
+            "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
+            "instance": "hx419-offline-37bbf44adecb545940f9-server",
+            "issuer": "loopback/realms/hx419-offline-37bbf44adecb545940f9",
+            "javac": "javac 21.0.13.1",
+            "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+            "postgres": [
+              "150015",
+              "on",
+              "on",
+              "200ms"
+            ],
+            "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
+            "provider": {
+              "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+            },
+            "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
+            "realm": "hx419-offline-37bbf44adecb545940f9",
+            "replicas": 1,
+            "source": {
+              "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
+              "handoff.py": "sha256:4fe7ea1d293dc3756bb9e9f61d3f7f90544125ba59ec253e735e07f9f143d323",
+              "provider/Pages.java": "sha256:202b5836bd4af4d0a3b7cb9e8356cf2dcd5b8e7c45f18934ef6e6fa03bd04097",
+              "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
+              "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
+              "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
+              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
+              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
+              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
+              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
+              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
+              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
+              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
+              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+            },
+            "subject": "subject",
+            "userFilter": [
+              "LOGIN",
+              "LOGIN_ERROR",
+              "LOGOUT",
+              "LOGOUT_ERROR"
+            ],
+            "version": "26.6.4",
+            "witnessReadOnly": true,
+            "writerGateDenied": [
+              "route",
+              "verb",
+              "reuse"
+            ],
+            "writerListDenied": 403,
+            "writerRoles": [
+              "manage-users"
+            ]
+          },
+          "scope": {
+            "baseline": "930776a17cab4777d6da813a4d988371",
+            "case": "reset",
+            "epoch": "86e65ca42775e6e5dc6e713c",
+            "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+            "inventory": "sha256:1c0d2679bed0544a7499fb6fda030d03408015773d8fc688af95d54a3f1d820f",
+            "realm": "hx419-offline-37bbf44adecb545940f9"
+          }
+        }
+      }
+    }
+  ],
+  "cases": {
+    "async-and-error-transactions": {
+      "demonstratedOffline": [
+        "recovery"
+      ],
+      "observed": "Audited membership, session changes and transaction receipts matched the outcome map through generation 9. Removing a mandatory event failed coverage at 10.",
+      "open": "Denial, rollback and the secondary write use fixture injections. Other producer paths remain open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "concurrent-commits": {
+      "demonstratedOffline": [
+        "recovery"
+      ],
+      "observed": "A membership and a logout commit during paging appeared in the following cut.",
+      "open": "Only the scheduled callbacks were exercised. Shared load and arbitrary interleavings remain open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "pending-and-late-writers": {
+      "demonstratedOffline": [
+        "recovery",
+        "permanent"
+      ],
+      "observed": "After the worker aborted, both streams held at 1 across separate restarts. One retry closed both at 4. Withholding retry kept both at 1.",
+      "open": "The permanent-loss case ends at disposal. Uncontrolled dispatch and production recovery remain open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "quiet-and-empty-cuts": {
+      "demonstratedOffline": [
+        "recovery"
+      ],
+      "observed": "Both readers reached terminal pages at baseline, with the user stream quiet at 5 and both streams quiet at 8.",
+      "open": "This bounded read does not qualify long periods of inactivity or retention expiry.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "request-continuation": {
+      "demonstratedOffline": [
+        "invalid",
+        "recovery"
+      ],
+      "observed": "Keycloak resumed the original login after rotation and refused missing, substituted, ambiguous and spent form proof.",
+      "open": "Other browser paths, brokers and cross-replica continuations remain open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "reset-and-retention-loss": {
+      "demonstratedOffline": [
+        "changed",
+        "deleted",
+        "reset"
+      ],
+      "observed": "After each independent breach, restoring identical data and restarting the reader left old seals invalid. A complete new baseline allowed resumption.",
+      "open": "These are controlled SQL changes on one primary. Failover and retention policy remain open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    },
+    "tied-pages": {
+      "demonstratedOffline": [
+        "recovery"
+      ],
+      "observed": "Each stream crossed a tied boundary on pages of two with matching Hibernate and SQL keys.",
+      "open": "Timestamps were injected. A live partially unresolved tie group remains open.",
+      "ownerProof": "pending",
+      "staging": "open"
+    }
+  },
+  "frozenManifestSha256": null,
+  "ownerReview": "pending",
+  "ratifiedMaximumMs": null,
+  "recipe": "sha256:671b864c5c737785b6813ef73f70029b3d8994af7d5062e840a553ba958e505f",
+  "results": [
+    {
+      "changed": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:45aa9132a4f2687e80c284bcfc9d98abc169b289fc215a197ee50c536d489e24",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665138761,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665139028,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:913a25802c7670b999bfb5d6752310d0b9491546693e391da7c31bcaa108f458",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "continuity-loss"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665138761,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665139028,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:53ee3c7f4fa246115f308a827fe5d9d9ea44e661c0076991d37705b153d3a370",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665138761,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665139028,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:386e5192d468376add1404aaf6a7968d33bd57c5ccf366605ba043d7e455aa1d",
+          "status": "closed"
+        }
+      ],
+      "deleted": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:545c732fa1fcf4313a7dcc24ff389318f168eac174e27a4897ba90cb0900029d",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665198931,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665199223,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:8a99db74d8ac4127593d2d9ee22d4f937f21247eab16589f0ec6b7c9bd5af385",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "continuity-loss"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665198931,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665199223,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:0fe149cde351bff173ffda2e30977d32edccf760018e0570770917404de99696",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665198931,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665199223,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:1bf6d5ee63fe3ad74ff83ef1501346d3eee66dcf628acfda040b40782653b8cc",
+          "status": "closed"
+        }
+      ],
+      "invalid": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:a2321f859629f9352d731ae6c0cc8dcabeb6e61fe18cbc3046987cfa78860eb5",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "refused",
+          "seal": null,
+          "status": "invalid-continuation"
+        }
+      ],
+      "permanent": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:faef400e019bfd4abbdcfc246d9cbd4bc20c662ff63a19377e67222e442921da",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "blocked",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "later",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "aborted",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "producer",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "reader",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "lost",
+          "seal": null,
+          "status": "pending-event"
+        }
+      ],
+      "recovery": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "blocked",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "later",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "aborted",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "producer",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "reader",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "retry",
+          "ranges": {
+            "admin": {
+              "count": 1,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 1,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:e23cd1e174dd269d41a0977b6a87ed0660252274433f6a370d65d5081fb44c6e",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            5,
+            5
+          ],
+          "label": "admin-only",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664938368,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 1,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:87461ff7373f96711f4e97dd1e0e80c5118059e3b2054beef769fbd47ec3ac24",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            6,
+            6
+          ],
+          "label": "paged",
+          "ranges": {
+            "admin": {
+              "count": 5,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664942278,
+                "1c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 4,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664942278,
+                "1e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:90b46ed2a6decec528c04c44f3f1458b6749c2cc5fe182e626c486d7174a32b7",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            7,
+            7
+          ],
+          "label": "deferred",
+          "ranges": {
+            "admin": {
+              "count": 6,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664942544,
+                "120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 5,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664943032,
+                "1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:7220d57c8fc24d4f566f42b4a232d75092192f71005797cf23ead72541dcfd87",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            8,
+            8
+          ],
+          "label": "quiet",
+          "ranges": {
+            "admin": {
+              "count": 6,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664942544,
+                "120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 5,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664943032,
+                "1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:bbc1066e844dc31cdfcd354922d41cb966530cd7f06a9ec5bb401ef5ab863cdd",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            9,
+            9
+          ],
+          "label": "transactions",
+          "ranges": {
+            "admin": {
+              "count": 9,
+              "first": [
+                1797664921154,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664945155,
+                "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 6,
+              "first": [
+                1797664922523,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664944643,
+                "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:e422d79455b794abd02cd1c6016cc0ca826a37a559ae9a2e99f77d274c6c2869",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            9,
+            9
+          ],
+          "label": "contradiction",
+          "seal": null,
+          "status": "coverage-failure"
+        }
+      ],
+      "reset": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:47f2b668b64b92969d6a106831578e0d290b221d636ba86c3bfe23ae3e6bac75",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665263509,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665263768,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:997579c94595409c069c3fc2dfaa76cfd302e7b6c32fbe11a3ff205af70032dd",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "epoch-reset"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665263509,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665263768,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:00bf5bb1c5e6efb5a28e4096dfa49c023c3f946422aae7e6bd48d20430e2bca9",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665263509,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665263768,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:ee51a1c8406e2a4580ac636234d1c58e8ba46d04cd7cac53088ba40f97b31798",
+          "status": "closed"
+        }
+      ]
+    },
+    {
+      "changed": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:24370e0089bdd0d4b326e86747733b2d505c0c4058ed167a80b760992ca6c6d5",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665045323,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665045589,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:94f765933061873a2e4923ef83ee324af764480563127e92404689198ba5f39e",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "continuity-loss"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665045323,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665045589,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:ec51cdb62c04e4985ac3c979a046c37498836e518337231dad4a50b6b976c0ee",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665045323,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665045589,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:c1ef942d0f4f935b342761729fc1cd1bb132c878446c128c570bacd3e767172e",
+          "status": "closed"
+        }
+      ],
+      "deleted": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:f46bd44b0dbec647ef758936c90fcb0511a781bc7a5c6fe82e508b46c7dfa99f",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665103128,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665103399,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:85e8aabb008fa80f94f1fb9b3cdc7258288e238f70cf29db7d7d5ecc3231c4d2",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "continuity-loss"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665103128,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665103399,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:c556e0f7b740893aaa85c84d6cf7a5020dd040c84690fc6e7caa87b86826dae2",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665103128,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665103399,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:acf5245a58d48b4f770e6d835057cdc20fb13b2163c3c8e109aadb76b32199b3",
+          "status": "closed"
+        }
+      ],
+      "invalid": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:d05fde5def7810f677a50698173d0bfd2b3a9cbb3266bc60fadc988a4bafce96",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "refused",
+          "seal": null,
+          "status": "invalid-continuation"
+        }
+      ],
+      "permanent": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:213ac2b34cc391cbeed6f26c8c8eb3e213fd6be268dd873be51fe980f9f56f06",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "blocked",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "later",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "aborted",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "producer",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "reader",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "lost",
+          "seal": null,
+          "status": "pending-event"
+        }
+      ],
+      "recovery": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:b69afda1e2c67e3ba59650c980ea39d8aad5b5c4f0f7cd7cbdf129706ca27599",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "blocked",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "later",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "aborted",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "producer",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "reader",
+          "seal": null,
+          "status": "pending-event"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "retry",
+          "ranges": {
+            "admin": {
+              "count": 1,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 1,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:fdb949aca2908374a6e4b639521089bd2f1d91a1f2ab32909442929e76ff05e2",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            5,
+            5
+          ],
+          "label": "admin-only",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664863175,
+                "040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 1,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:1175be3a27268d55ceb37db16262d50df1fa53f093c370e8b5ede1063374d4ca",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            6,
+            6
+          ],
+          "label": "paged",
+          "ranges": {
+            "admin": {
+              "count": 5,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867209,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 4,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867209,
+                "0c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:61f3175abf2bf4bc19f353cfa1513c34b05124ccc54324418023fbb5ef7000a7",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            7,
+            7
+          ],
+          "label": "deferred",
+          "ranges": {
+            "admin": {
+              "count": 6,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867488,
+                "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 5,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867981,
+                "140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:3c4428485cf73e30cc7fd5c12ace07795f5d11f57aad7ac0eb4c3b2f512f7e9e",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            8,
+            8
+          ],
+          "label": "quiet",
+          "ranges": {
+            "admin": {
+              "count": 6,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867488,
+                "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 5,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664867981,
+                "140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:0e5e978db955b24d608be9fbef60e05fbf1266029d22f953a0fbee769ff98144",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            9,
+            9
+          ],
+          "label": "transactions",
+          "ranges": {
+            "admin": {
+              "count": 9,
+              "first": [
+                1797664847411,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664869960,
+                "060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 6,
+              "first": [
+                1797664848876,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797664869443,
+                "0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            }
+          },
+          "seal": "sha256:2bbab3641fcbd6397fd3709100c29b50b7e2a317745303106e730e787d2fd09c",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            9,
+            9
+          ],
+          "label": "contradiction",
+          "seal": null,
+          "status": "coverage-failure"
+        }
+      ],
+      "reset": [
+        {
+          "frontier": [
+            1,
+            1
+          ],
+          "label": "baseline",
+          "ranges": {
+            "admin": {
+              "count": 0,
+              "first": null,
+              "last": null
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:c15d8e977b571f76511bc20636fe1f09cb59e6817bfefc688f246daa3a2485a8",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "sealed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665164548,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665164828,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:133beaffffb4a80c522f5bfd6d3ee27a803acb12bf9c90a85923a9f18e04851e",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "breach",
+          "seal": null,
+          "status": "epoch-reset"
+        },
+        {
+          "frontier": [
+            2,
+            2
+          ],
+          "label": "restored",
+          "seal": null,
+          "status": "invalidated"
+        },
+        {
+          "frontier": [
+            3,
+            3
+          ],
+          "label": "fresh",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665164548,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665164828,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:1d257cfde869b28668693336f32b472a625470437870280e645088913846d3f7",
+          "status": "closed"
+        },
+        {
+          "frontier": [
+            4,
+            4
+          ],
+          "label": "resumed",
+          "ranges": {
+            "admin": {
+              "count": 2,
+              "first": [
+                1797665164548,
+                "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ],
+              "last": [
+                1797665164828,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              ]
+            },
+            "user": {
+              "count": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "seal": "sha256:338f2c9beed4d62cb4b8480cdf6749e381197369349ff9940d5f0da7941a8087",
+          "status": "closed"
+        }
+      ]
+    }
+  ],
+  "rows": {
+    "2": {
+      "contentionAndFailover": "One disposable server and database, overlapping local commits, no failover",
+      "effectiveSettings": {
+        "database": "sha256:213a4359414668717dde8ca56e456993c10b6e452e7b4d4fdd9119b46728b434",
+        "filter": [
+          "LOGIN",
+          "LOGIN_ERROR",
+          "LOGOUT",
+          "LOGOUT_ERROR"
+        ],
+        "realm": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+        "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
+      },
+      "images": {
+        "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+        "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
+      },
+      "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+      "provider": {
+        "artifactPath": "infrastructure/identity-event-source/v3/evidence/provider.jar",
+        "id": "hx419-offline-e0ba3d6bbdf913326776-server",
+        "sha256": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60"
+      },
+      "realm": "hx419-offline-e0ba3d6bbdf913326776",
+      "replicas": {
+        "count": 1,
+        "instance": "hx419-offline-e0ba3d6bbdf913326776-server"
+      },
+      "retention": "Expiry disabled through final fixture readback and disposal",
+      "sourceInventory": {
+        "components": {
+          "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+          "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+          "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+        },
+        "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+        "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
+        "runs": "sha256:5bb320ea05c4e935fe66cf63738e5200e2c656551bea371d8230072169c735ca"
+      }
+    },
+    "4": {
+      "effectWitness": "Independent session and membership audit with per-attempt PostgreSQL transaction status",
+      "outcomeMapping": {
+        "absent": {
+          "events": "none",
+          "http": 204,
+          "multiplicity": 0,
+          "producer": "removal"
+        },
+        "admin-error": {
+          "events": "none",
+          "http": 403,
+          "multiplicity": 0,
+          "producer": "removal"
+        },
+        "interrupted": {
+          "events": [
+            "GROUP_MEMBERSHIP_DELETE"
+          ],
+          "http": "interrupted",
+          "multiplicity": 1,
+          "producer": "removal"
+        },
+        "login": {
+          "events": [
+            "LOGIN"
+          ],
+          "http": 302,
+          "multiplicity": 1,
+          "producer": "login"
+        },
+        "login-error": {
+          "events": [
+            "LOGIN_ERROR"
+          ],
+          "http": 200,
+          "multiplicity": 1,
+          "producer": "login"
+        },
+        "login-rollback": {
+          "events": "none",
+          "http": 500,
+          "multiplicity": 0,
+          "producer": "login"
+        },
+        "logout": {
+          "events": [
+            "LOGOUT"
+          ],
+          "http": 200,
+          "multiplicity": 1,
+          "producer": "logout"
+        },
+        "logout-error": {
+          "events": [
+            "LOGOUT_ERROR"
+          ],
+          "http": 400,
+          "multiplicity": 1,
+          "producer": "logout"
+        },
+        "removed": {
+          "events": [
+            "GROUP_MEMBERSHIP_DELETE"
+          ],
+          "http": 204,
+          "multiplicity": 1,
+          "producer": "removal"
+        },
+        "restored": {
+          "events": [
+            "GROUP_MEMBERSHIP_CREATE"
+          ],
+          "http": 204,
+          "multiplicity": 1,
+          "producer": "witnessed-re-add"
+        },
+        "rollback": {
+          "events": "none",
+          "http": 500,
+          "multiplicity": 0,
+          "producer": "removal"
+        },
+        "secondary": {
+          "events": [
+            "GROUP_MEMBERSHIP_DELETE",
+            "GROUP_MEMBERSHIP_DELETE"
+          ],
+          "http": 204,
+          "multiplicity": 2,
+          "producer": "removal"
+        }
+      },
+      "producerPaths": [
+        "removal",
+        "witnessed-re-add",
+        "login",
+        "logout"
+      ]
+    },
+    "5": {
+      "baseline": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+      "cursors": {
+        "admin": {
+          "count": 9,
+          "first": [
+            1797664921154,
+            "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "last": [
+            1797664945155,
+            "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          ]
+        },
+        "user": {
+          "count": 6,
+          "first": [
+            1797664922523,
+            "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "last": [
+            1797664944643,
+            "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          ]
+        }
+      },
+      "effectReadPath": "witness role, membership and persistent online sessions",
+      "epoch": "59fe06875a4f62f07c356328",
+      "generationEnrollment": "hx_enter before mutation under the realm row lock",
+      "producerPaths": [
+        "removal",
+        "witnessed-re-add",
+        "login",
+        "logout"
+      ],
+      "retainedReader": "Hibernate EntityManager native-SQL keyset pages (time, id) matched to PostgreSQL projections on the same exported snapshot",
+      "streams": {
+        "admin": "admin_event_entity",
+        "user": "event_entity"
+      }
+    }
+  },
+  "runReady": false,
+  "schema": "hexalith.identity-source.review.v3",
+  "uncovered": [
+    "Administrator review pending. Fixture 26.6.4 differs from historical 26.7.4. Staging equivalence remains open.",
+    "One driver and disposable primary, no failover or xid wraparound. HTTP start-dev only.",
+    "Only the selected browser and direct membership paths. Injected denial, duplicate admin write, deferred worker and rollback.",
+    "Hibernate native-SQL keys only. Session persistence is checked separately at request xid plus one.",
+    "Injected clock ties and controlled interleaving. No exporter, checkpoint, measurement or authorization."
+  ]
+}

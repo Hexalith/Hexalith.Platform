@@ -1,0 +1,303 @@
+{
+  "missingProof": [
+    "async-and-error-transactions",
+    "pending-and-late-writers",
+    "request-continuation",
+    "reset-and-retention-loss"
+  ],
+  "ownerReview": "pending",
+  "pinnedInputs": {
+    "infrastructure/identity-event-source/v3/evidence/Pages.class": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40",
+    "infrastructure/identity-event-source/v3/evidence/comparison.json": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
+    "infrastructure/identity-event-source/v3/evidence/gate.jar": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+    "infrastructure/identity-event-source/v3/evidence/ledger.json": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+    "infrastructure/identity-event-source/v3/evidence/provider.jar": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+    "infrastructure/identity-event-source/v3/evidence/report.json": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+  },
+  "rows": {
+    "2": {
+      "binding": {
+        "contentionAndFailover": "One disposable server and database, overlapping local commits, no failover",
+        "effectiveSettings": {
+          "database": "sha256:213a4359414668717dde8ca56e456993c10b6e452e7b4d4fdd9119b46728b434",
+          "filter": [
+            "LOGIN",
+            "LOGIN_ERROR",
+            "LOGOUT",
+            "LOGOUT_ERROR"
+          ],
+          "realm": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+          "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
+        },
+        "images": {
+          "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+          "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
+        },
+        "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+        "provider": {
+          "artifactPath": "infrastructure/identity-event-source/v3/evidence/provider.jar",
+          "id": "hx419-offline-e0ba3d6bbdf913326776-server",
+          "sha256": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60"
+        },
+        "realm": "hx419-offline-e0ba3d6bbdf913326776",
+        "replicas": {
+          "count": 1,
+          "instance": "hx419-offline-e0ba3d6bbdf913326776-server"
+        },
+        "retention": "Expiry disabled through final fixture readback and disposal",
+        "scope": {
+          "attemptId": "e0ba3d6bbdf913326776",
+          "runId": "offline"
+        },
+        "sourceInventory": {
+          "components": {
+            "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
+            "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+            "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
+          },
+          "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
+          "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
+          "runs": "sha256:5bb320ea05c4e935fe66cf63738e5200e2c656551bea371d8230072169c735ca"
+        }
+      },
+      "evidence": [
+        {
+          "bindingSha256": "sha256:08492dc68c2e29135404771f64c9132db53d1f4407c90e26be7e11b8215afa89",
+          "covers": [
+            "contentionAndFailover",
+            "effectiveSettings",
+            "images",
+            "issuer",
+            "provider",
+            "realm",
+            "replicas",
+            "retention",
+            "sourceInventory"
+          ],
+          "owner": "Administrator",
+          "path": "infrastructure/identity-event-source/v3/evidence/report.json",
+          "scope": {
+            "attemptId": "e0ba3d6bbdf913326776",
+            "runId": "offline"
+          },
+          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+        }
+      ],
+      "refusal": "isolated-source-unbound"
+    },
+    "4": {
+      "binding": {
+        "effectWitness": "Independent session and membership audit with per-attempt PostgreSQL transaction status",
+        "outcomeMapping": {
+          "absent": {
+            "events": "none",
+            "http": 204,
+            "multiplicity": 0,
+            "producer": "removal"
+          },
+          "admin-error": {
+            "events": "none",
+            "http": 403,
+            "multiplicity": 0,
+            "producer": "removal"
+          },
+          "interrupted": {
+            "events": [
+              "GROUP_MEMBERSHIP_DELETE"
+            ],
+            "http": "interrupted",
+            "multiplicity": 1,
+            "producer": "removal"
+          },
+          "login": {
+            "events": [
+              "LOGIN"
+            ],
+            "http": 302,
+            "multiplicity": 1,
+            "producer": "login"
+          },
+          "login-error": {
+            "events": [
+              "LOGIN_ERROR"
+            ],
+            "http": 200,
+            "multiplicity": 1,
+            "producer": "login"
+          },
+          "login-rollback": {
+            "events": "none",
+            "http": 500,
+            "multiplicity": 0,
+            "producer": "login"
+          },
+          "logout": {
+            "events": [
+              "LOGOUT"
+            ],
+            "http": 200,
+            "multiplicity": 1,
+            "producer": "logout"
+          },
+          "logout-error": {
+            "events": [
+              "LOGOUT_ERROR"
+            ],
+            "http": 400,
+            "multiplicity": 1,
+            "producer": "logout"
+          },
+          "removed": {
+            "events": [
+              "GROUP_MEMBERSHIP_DELETE"
+            ],
+            "http": 204,
+            "multiplicity": 1,
+            "producer": "removal"
+          },
+          "restored": {
+            "events": [
+              "GROUP_MEMBERSHIP_CREATE"
+            ],
+            "http": 204,
+            "multiplicity": 1,
+            "producer": "witnessed-re-add"
+          },
+          "rollback": {
+            "events": "none",
+            "http": 500,
+            "multiplicity": 0,
+            "producer": "removal"
+          },
+          "secondary": {
+            "events": [
+              "GROUP_MEMBERSHIP_DELETE",
+              "GROUP_MEMBERSHIP_DELETE"
+            ],
+            "http": 204,
+            "multiplicity": 2,
+            "producer": "removal"
+          }
+        },
+        "producerPaths": [
+          "removal",
+          "witnessed-re-add",
+          "login",
+          "logout"
+        ],
+        "scope": {
+          "attemptId": "e0ba3d6bbdf913326776",
+          "runId": "offline"
+        }
+      },
+      "evidence": [
+        {
+          "bindingSha256": "sha256:d26f45196f23e0017649dc923ec11adb2019e9606fdfba563b613d101d323b45",
+          "covers": [
+            "effectWitness",
+            "outcomeMapping",
+            "producer:login",
+            "producer:logout",
+            "producer:removal",
+            "producer:witnessed-re-add",
+            "producerPaths"
+          ],
+          "owner": "Administrator",
+          "path": "infrastructure/identity-event-source/v3/evidence/report.json",
+          "scope": {
+            "attemptId": "e0ba3d6bbdf913326776",
+            "runId": "offline"
+          },
+          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+        }
+      ],
+      "refusal": "effect-coverage-unproven"
+    },
+    "5": {
+      "binding": {
+        "baseline": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+        "cursors": {
+          "admin": {
+            "count": 9,
+            "first": [
+              1797664921154,
+              "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            "last": [
+              1797664945155,
+              "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ]
+          },
+          "user": {
+            "count": 6,
+            "first": [
+              1797664922523,
+              "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            "last": [
+              1797664944643,
+              "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ]
+          }
+        },
+        "effectReadPath": "witness role, membership and persistent online sessions",
+        "epoch": "59fe06875a4f62f07c356328",
+        "generationEnrollment": "hx_enter before mutation under the realm row lock",
+        "producerPaths": [
+          "removal",
+          "witnessed-re-add",
+          "login",
+          "logout"
+        ],
+        "retainedReader": "Hibernate EntityManager native-SQL keyset pages (time, id) matched to PostgreSQL projections on the same exported snapshot",
+        "scope": {
+          "attemptId": "e0ba3d6bbdf913326776",
+          "runId": "offline"
+        },
+        "streams": {
+          "admin": "admin_event_entity",
+          "user": "event_entity"
+        }
+      },
+      "evidence": [
+        {
+          "bindingSha256": "sha256:7b2ffaab96e4becd3be72bd03c5f8ec2f2a82f070f768aaefb9a3669d16bcb4b",
+          "covers": [
+            "baseline",
+            "concurrent-commits",
+            "cursors",
+            "effectReadPath",
+            "epoch",
+            "generationEnrollment",
+            "producer:login",
+            "producer:logout",
+            "producer:removal",
+            "producer:witnessed-re-add",
+            "producerPaths",
+            "quiet-and-empty-cuts",
+            "retainedReader",
+            "streams",
+            "tied-pages"
+          ],
+          "owner": "Administrator",
+          "path": "infrastructure/identity-event-source/v3/evidence/report.json",
+          "scope": {
+            "attemptId": "e0ba3d6bbdf913326776",
+            "runId": "offline"
+          },
+          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+        }
+      ],
+      "refusal": "common-cut-unproven"
+    }
+  },
+  "schema": "hexalith.story-432.fixture-handoff.v1",
+  "status": "WITHHELD_INCOMPLETE_EVIDENCE",
+  "uncovered": [
+    "Administrator review pending. Fixture 26.6.4 differs from historical 26.7.4. Staging equivalence remains open.",
+    "One driver and disposable primary, no failover or xid wraparound. HTTP start-dev only.",
+    "Only the selected browser and direct membership paths. Injected denial, duplicate admin write, deferred worker and rollback.",
+    "Hibernate native-SQL keys only. Session persistence is checked separately at request xid plus one.",
+    "Injected clock ties and controlled interleaving. No exporter, checkpoint, measurement or authorization."
+  ]
+}
