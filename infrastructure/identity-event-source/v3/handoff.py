@@ -1,6 +1,7 @@
 """Rehash both private captures and exercise only an in-memory withheld draft."""
 
 import argparse
+import os
 import signal
 import tempfile
 from pathlib import Path
@@ -166,6 +167,7 @@ def review_inputs():
                 "inventory": inv,
                 "hooks": run["hooks"],
                 "scope": run["cuts"][0]["scope"],
+                "permitReuse": run["permitReuse"],
             }
         captures.append({"digest": replay.digest(buffer), "runs": inventories})
     rows = bindings(primary)
@@ -315,13 +317,32 @@ def verify(expected_digest):
     replay.check(INDEX.read_bytes() == render(handoff(packet, report)), "index")
 
 
+def write_durable(path, data):
+    with path.open("wb") as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
+
+
+def sync_dir(directory):
+    fd = os.open(directory, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def publish():
     terminated = []
 
     def defer(signum, _frame):
         terminated.append(signum)
 
-    previous_term = signal.signal(signal.SIGTERM, defer)
+    previous = {}
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        handler = signal.getsignal(sig)
+        if handler != signal.SIG_IGN:
+            previous[sig] = signal.signal(sig, defer)
     try:
         packet, report = review_inputs()
         raw = render(report)
@@ -329,23 +350,23 @@ def publish():
         if terminated:
             raise SystemExit(128 + terminated[0])
         # The existing verifier hashes files at their actual repository paths.
-        # Defer SIGTERM across replacement, readback verification and rollback.
+        # Defer termination signals across replacement, verification and rollback.
         with tempfile.TemporaryDirectory(dir=EVIDENCE) as tmp:
             backups = {}
             for path in (REPORT, INDEX):
                 if path.exists():
                     backup = Path(tmp) / ("old-" + path.name)
-                    backup.write_bytes(path.read_bytes())
+                    write_durable(backup, path.read_bytes())
                     backups[path] = backup
             replaced = []
             try:
                 for path in (REPORT, INDEX):
                     staged = Path(tmp) / path.name
-                    staged.write_bytes(
-                        raw if path == REPORT else render(handoff(packet, report))
-                    )
-                    staged.replace(path)
+                    data = raw if path == REPORT else render(handoff(packet, report))
+                    write_durable(staged, data)
                     replaced.append(path)
+                    staged.replace(path)
+                sync_dir(EVIDENCE)
                 verify(expected)
             except BaseException:
                 for path in reversed(replaced):
@@ -353,12 +374,15 @@ def publish():
                         backups[path].replace(path)
                     else:
                         path.unlink(missing_ok=True)
+                if replaced:
+                    sync_dir(EVIDENCE)
                 raise
         if terminated:
             raise SystemExit(128 + terminated[0])
         return expected
     finally:
-        signal.signal(signal.SIGTERM, previous_term)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 if __name__ == "__main__":

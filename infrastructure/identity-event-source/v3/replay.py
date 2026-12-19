@@ -111,23 +111,51 @@ def flatten_stream(item, stream):
     return [dict(e, stream=stream) for e in rows]
 
 
+def witness_seal(scope, item, horizon):
+    ops = [o for o in item["operations"] if o["generation"] <= horizon]
+    names = {o["op"] for o in ops}
+    entries = [e for e in item["entries"] if e["op"] in names]
+    effects = {k: v for k, v in item["effects"].items() if k in names}
+    end = max((v["after"]["tx"] for v in effects.values()), default=0)
+    return canonical(
+        [
+            scope,
+            horizon,
+            ops,
+            entries,
+            effects,
+            [c for c in item["changes"] if c["tx"] <= end],
+            [j for j in item["joins"] if j[1] in names],
+        ]
+    )
+
+
 def stream_seal(scope, item, stream_events, stream, horizon):
     ops = [o for o in item["operations"] if o["generation"] <= horizon]
     names = {o["op"] for o in ops}
-    retained = [e for e in stream_events if e["op"] in names]
+    retained = [e for e in stream_events if e.get("op") in names]
     keys = [[e["time"], e["native"]] for e in retained]
     extent = {
         "count": len(keys),
         "first": keys[0] if keys else None,
         "last": keys[-1] if keys else None,
     }
-    return canonical([scope, horizon, stream, extent, retained])
+    return canonical(
+        [
+            scope,
+            horizon,
+            stream,
+            extent,
+            retained,
+            witness_seal(scope, item, horizon),
+        ]
+    )
 
 
 def seal(scope, item, events, horizon):
     ops = [o for o in item["operations"] if o["generation"] <= horizon]
     names = {o["op"] for o in ops}
-    retained = [e for e in events if e["op"] in names]
+    retained = [e for e in events if e.get("op") in names]
     entries = [e for e in item["entries"] if e["op"] in names]
     effects = {k: v for k, v in item["effects"].items() if k in names}
     end = max((v["after"]["tx"] for v in effects.values()), default=0)
@@ -330,6 +358,7 @@ def outcome(o, entries, effect, expected, before, changes, item):
 
 
 def witness_reconcile(scope, item):
+    check(isinstance(item["refusals"], list), "malformed")
     ops = item["operations"]
     cases = CASES[scope["case"]]
     names = [f"o{i + 1}" for i in range(len(ops))]
@@ -495,11 +524,14 @@ def witness_identity(item, op, delayed):
 def verify_pending(pending, item, ops, events):
     if not pending:
         return
+    prior_refusals = pending.get("refusals", [])
     check(
         item["observedMs"] >= pending["observedMs"]
         and item["snapshotTx"] > pending["snapshotTx"]
         and item["horizon"] >= pending["horizon"]
-        and (pending["blocked"] or not item["blocked"]),
+        and (pending["blocked"] or not item["blocked"])
+        and isinstance(item["refusals"], list)
+        and item["refusals"][: len(prior_refusals)] == prior_refusals,
         "pending-drift",
     )
     for name, identity in pending["operations"].items():
@@ -541,12 +573,14 @@ def record_pending(state, item, ops, delayed, horizon, events, unresolved):
             "witness": witness_identity(item, op, is_delayed),
             "events": op_events,
         }
+    check(isinstance(item["refusals"], list), "pending-drift")
     state["pending"] = {
         "observedMs": item["observedMs"],
         "snapshotTx": item["snapshotTx"],
         "horizon": horizon,
         "blocked": bool(item["blocked"]),
         "delayed": sorted(delayed),
+        "refusals": list(item["refusals"]),
         "operations": recorded,
     }
 
@@ -620,17 +654,10 @@ def decide(state, item):
                 except Refusal as error:
                     if range_error is None:
                         range_error = error
-                    if str(error) == "unresolved-tie":
+                    if str(error) in ("unresolved-tie", "jpa-page-disagreement"):
                         extent = ranges_map[stream]
                         rows = [r for page in extent["pages"] for r in page]
-                        count = extent["count"]
-                        bad = (type(count) is int and count > len(rows)) or any(
-                            not positive(r["time"])
-                            or not (isinstance(r["native"], str) and r["native"])
-                            for r in rows
-                        )
-                        if bad:
-                            suspect[stream] = [dict(r, stream=stream) for r in rows]
+                        suspect[stream] = [dict(r, stream=stream) for r in rows]
                 except (
                     ValueError,
                     TypeError,
@@ -645,8 +672,13 @@ def decide(state, item):
             if previous and not fresh:
                 stream_seals = state.get("streamSeals", [])
                 if [g for g, _ in stream_seals] == [g for g, _ in seals]:
-                    for stream, rows in {**complete, **suspect}.items():
-                        for g, per_stream in stream_seals:
+                    for g, per_stream in stream_seals:
+                        if "witness" in per_stream:
+                            check(
+                                witness_seal(scope, item, g) == per_stream["witness"],
+                                "continuity-loss",
+                            )
+                        for stream, rows in {**complete, **suspect}.items():
                             check(
                                 stream_seal(scope, item, rows, stream, g)
                                 == per_stream[stream],
@@ -654,7 +686,9 @@ def decide(state, item):
                             )
                 elif suspect and (set(complete) | set(suspect)) == set(STREAMS):
                     observed = [
-                        r for s in STREAMS for r in (complete.get(s) or suspect[s])
+                        r
+                        for s in STREAMS
+                        for r in (complete[s] if s in complete else suspect[s])
                     ]
                     for g, d in seals:
                         check(seal(scope, item, observed, g)[0] == d, "continuity-loss")
@@ -663,7 +697,8 @@ def decide(state, item):
             ):
                 try:
                     ops_map = {o["op"]: o for o in item["operations"]}
-                    verify_pending(state["pending"], item, ops_map, None)
+                    if state["pending"]:
+                        verify_pending(state["pending"], item, ops_map, None)
                     ops_by_name, _, delayed_set = witness_reconcile(scope, item)
                     if (
                         any(
@@ -671,11 +706,15 @@ def decide(state, item):
                             for o in item["operations"]
                         )
                         or delayed_set
+                        or item["refusals"]
                         or state["pending"]
                     ):
                         record_pending(
                             state, item, ops_by_name, delayed_set, h, None, set()
                         )
+                except Refusal as exc:
+                    if str(exc) == "pending-drift":
+                        raise
                 except (
                     ValueError,
                     TypeError,
@@ -704,7 +743,8 @@ def decide(state, item):
         reconcile(scope, item, events, witness_state)
         value, ranges = seal(scope, item, events, h)
         per_stream = {
-            s: stream_seal(scope, item, complete[s], s, h) for s in STREAMS
+            **{s: stream_seal(scope, item, complete[s], s, h) for s in STREAMS},
+            "witness": witness_seal(scope, item, h),
         }
         if fresh:
             state["archive"] = state.get("archive", []) + [[state["scope"], seals]]
@@ -726,6 +766,7 @@ def decide(state, item):
             if (
                 any(o["generation"] > (previous or 0) for o in item["operations"])
                 or witness_state["delayed"]
+                or item["refusals"]
                 or state["pending"]
             ):
                 post_loop = reason in (
