@@ -144,13 +144,22 @@ def persist(path, state):
         os.close(fd)
 
 
+class SafeAliases(original.Aliases):
+    """Preserve malformed empty native keys so replay can record sealed-row loss."""
+
+    def rank(self, native):
+        if not isinstance(native, str) or not native:
+            return ""
+        return super().rank(native)
+
+
 def read(path, scope, driver, label, fresh=False, renewal=None, **between):
     """The driver holds no decision history. Each decision uses a new interpreter."""
     if label == "baseline":
         with path.open("x") as initial:
             json.dump(replay.initial(scope), initial)
     state = load(path)
-    aliases = original.Aliases()
+    aliases = SafeAliases()
     aliases.ids = state["aliases"]
     item = {
         "label": label,

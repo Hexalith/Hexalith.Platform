@@ -71,9 +71,9 @@ Under `infrastructure/identity-event-source/` reuse `fixture.workspace`, cleanup
 
 ### 2026-12-19 · Independent review digests
 
-- Ledger `sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720`
-- Comparison `sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432`
-- Report `sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5`
+- Ledger `sha256:f35ae2220cf8545b9801295ec993ad03aba949b3c6d8ec09eb0cc8cdf2e7bce8`
+- Comparison `sha256:984f8ef5af709bc188bb30c79f6a7e8ab7f03c82fac464a41893497da4267a12`
+- Report `sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87`
 
 ### 2026-12-19 · Offline implementation
 
@@ -85,6 +85,14 @@ Continuation checks now require the committed issuing transaction and original g
 
 A disconnected PostgreSQL client could still commit after lock release with default connection checks. The disposable fixture now sets and verifies `client_connection_check_interval=200ms` and includes the setting in the database evidence. The [SQL check](../../../../../infrastructure/identity-event-source/v3/check_schema.py) interrupts a loopback TCP client during the deferred commit, observes the same transaction abort before unlock and verifies the event and join are absent before retry.
 
+### 2026-12-19 · Post-review patch pass
+
+All 17 open `[Review][Patch]` findings from the 2026-12-19 code review were patched across `v3/replay.py`, `v3/reader.py`, `v3/provider/Gate.java`, `v3/schema.sql`, `v3/fixture.py`, `v3/handoff.py`, `v3/check_schema.py`, `v3/test_source.py`, `v3/README.md`, and `v3/evidence/status.json`:
+
+- **Reader persistence and breach detection (`v3/replay.py`, `v3/reader.py`):** Per-stream seals (`streamSeals`) now detect confirmed sealed-row loss on any complete or suspect-tie stream (including malformed empty native IDs preserved via `SafeAliases`) before returning a range error. Independent witness validation persists witnessed pending and contradicted operations across range errors, `coverage-failure`, and restarts so a later snapshot cannot silently drop `o19` or alter pending outbox identity. Epoch checks now run after validating scope and before rejecting `horizon == 0`; scope mismatch returns `scope` separately from baseline revocation (`invalidated`). Missing mandatory callbacks no longer raise `malformed` before comparison and instead report `coverage-failure`. Issued session aliases are tracked across logout (`reused-session`), and refusal intervals/transactions for `invalid` require strictly increasing, disjoint intervals.
+- **Provider, SQL, fixture, and handoff hardening (`v3/provider/Gate.java`, `v3/schema.sql`, `v3/fixture.py`, `v3/handoff.py`, `v3/check_schema.py`):** `hx_enter` distinguishes `unknown-realm` from continuation `no_data_found` (`P0002`), and `Gate.enter` records refusal receipts only on `ForbiddenException` and `SQLException` (`P0002`), failing the capture on operational errors. The fixture presents genuinely consumed `DELETE` and `PUT` writer permits from scheduled requests and verifies 403 rejection with unchanged membership and zero new enrollments. `handoff.publish()` defers `SIGTERM` across replacement, readback verification, and rollback. `v3/evidence/status.json` is documented as a dated manual progress summary outside the verified `report.json` and `preflight.json` outputs.
+- **Fresh captures and regressions:** Two independent builds matched all three binaries (`provider.jar`, `gate.jar`, `Pages.class`) byte for byte, two fresh independent captures replaced `ledger.json` and `comparison.json`, and `report.json` and `preflight.json` were regenerated and verified with the updated digests above.
+
 ## Plan Change Log
 
 ## Review Triage Log
@@ -95,8 +103,9 @@ A disconnected PostgreSQL client could still commit after lock release with defa
 | AC3 · Absent membership | Medium | Adding the committed event receipt produced by `Gate.retain` alongside a surplus row and join gave `extra-attempt` instead of `coverage-failure`. Patch the zero-count check in `v3/replay.py`. |
 | AC3 · Logout refresh | Medium | Moving the observed refresh from 1174 to 1172, before request 1173, still closed the paged cut. Patch `v3/replay.py` to check the session transaction against its issuer. |
 | R3 C3 · SQL check cancellation | Medium | The standalone `v3/check_schema.py` process had no handler for SIGTERM. Default termination skips its cleanup and the scratch wrapper only removes local files. Patch the entry point to unwind through owned disposal. |
+| AC2, AC3 · Mid-reconcile event/join refusal drops pending witness | High | In `v3/replay.py`, `decide()` only called `record_pending()` for the four terminal refusals (`pending-event`, `coverage-failure`, `invalid-continuation`, `pending-writer`), skipping it when an earlier event/join check (`unregistered-write`, `ambiguous-join`, `orphan`, `pending-write`, `retained-transaction`, `delivery-identity`, `projection`, leftover-join `inventory`, or `malformed`) failed after `witness_reconcile()` succeeded. Patch `decide()` to persist witnessed operations with `events=None` whenever `witness_state["ok"] and not fresh`, add regression tests for both `unregistered-write` on `blocked` and `orphan` on `contradiction`, and recapture both independent ledgers. |
 
-All four findings were patched. Targeted tests and the full suite passed on the revised source. The review digests above identify the new captures and regenerated report.
+All findings were patched (four initial quick findings, all 17 code-review patches, and the post-patch quick finding above). Targeted tests, two fresh independent captures, regenerated handoff artifacts, and the full offline verification suite passed on the revised source. The review digests above identify the final captures and regenerated report.
 
 ## Design Notes
 
@@ -112,13 +121,13 @@ Use the exact JDK and cached images and dependencies from the [reproduction reci
 
 ### Results on 2026-12-19
 
-- All 20 v3 tests passed with no skips. Two independent builds matched all three binaries byte for byte. The two retained ledgers each reproduced 40 decisions with matching hooks, statuses and frontiers. Their 12 realms and epochs are distinct. Cleanup found no remaining fixture containers or networks.
-- Isolation and continuation tests confirmed zero foreign connections, original enrollment across rotation and refusal of missing, substituted, ambiguous and reused proof.
-- Delivery and restart tests traced the pending age to the original removal. Both streams held at 1 across restarts and through disposal without retry. One retry closed both at 4. Audit, reversal and contradiction tests checked the outcome mapping through 9 and refused the missing mandatory event at 10.
-- All three breach runs refused restored history after restart. Each required a distinct baseline with complete ranges, inventory, receipts and effects. The independent capture test rejected omissions, alterations and exchanges for both ledgers. Tie, interleaving and empty and quiet range checks passed. The report distinguishes all seven fixture observations from open claims. Staging equivalence and Administrator review remain open.
-- From `infrastructure/identity-event-source/`, `run-with-temp python3 -B -m v3.check_schema` passed. PostgreSQL 15.15 retained the original enrollment after rotation, refused reused or inconsistent proof, reported aborted transactions and committed the retry with the saved event ID. This check uses placeholder inputs.
-- Both historical ledgers reproduced 13 decisions each and the retained handoff verified. All 51 historical tests passed. The five boundary checks passed, including 61 exporter and preflight tests, byte parity, 30 matching synthetic verdicts, 17 outstanding access checks and zero live checks.
-- The draft kept ten historical pins, twelve gaps, pending appointment and placement, empty detached authorization, false readiness, null freeze digest and null maximum. All holds remain unchanged.
+- All 25 v3 tests passed with no skips (both with explicit `V3_*_SHA256` environment pins and with plan pins). Two independent builds matched all three binaries (`provider.jar`, `gate.jar`, `Pages.class`) byte for byte. The two fresh retained ledgers each reproduced 40 decisions with matching hooks, statuses, frontiers, and consumed-permit reuse proofs. Their 12 realms and epochs are distinct. `v3.handoff --expected-digest` validated rows 2, 4, and 5 with all 12 owner gaps open. Cleanup found zero remaining fixture containers or networks (`label=hexalith.identity-source.owner`).
+- Isolation and continuation tests confirmed zero foreign connections (including same-origin foreign-realm login, form, and admin probes), original enrollment across rotation, refusal of missing, substituted, ambiguous and reused proof with strictly ordered disjoint refusal intervals, separation of operational SQL errors from continuation refusals, and genuinely consumed `DELETE`/`PUT` writer permit rejection without new enrollment or membership change.
+- Delivery and restart tests traced the pending age to the original removal, persisted witnessed enrollment across range errors (`incomplete-range` and count mismatch) and restarts, and preserved contradicted operation `o19` across restart. Both streams held at 1 across restarts and through disposal without retry; one retry closed both at 4. Audit, reversal, session-reuse, and contradiction tests checked the outcome mapping through 9, refused wrong event kind at unchanged multiplicity, refused error records sharing the request transaction, reported missing mandatory callbacks as `coverage-failure`, and held at 9 on generation 10 contradiction.
+- All three breach runs refused restored history after restart, including breaches detected when the other stream is incomplete, malformed empty native replacement keys (`SafeAliases`), and epoch reset at horizon 0; null/mismatched scope is rejected as `scope` rather than `invalidated`. Each required a distinct baseline with complete ranges, inventory, receipts and effects. The independent capture test rejected omissions, alterations and exchanges for both ledgers. `handoff.publish()` deferred `SIGTERM` across pair replacement, verification, and rollback. Tie, interleaving and empty and quiet range checks passed. The report distinguishes all seven fixture observations from open claims (`status.json` is documented as a dated manual record outside verified outputs). Staging equivalence and Administrator review remain open.
+- From `infrastructure/identity-event-source/`, `run-with-temp python3 -B -m v3.check_schema` passed. PostgreSQL 15.15 retained the original enrollment after rotation, refused reused or inconsistent proof (including altering only stored `hx_continuation.generation` while leaving it unspent, and distinguishing `unknown-realm` from `no_data_found`), reported aborted transactions on TCP disconnect before unlock, and committed the retry with the saved event ID. This check uses placeholder inputs.
+- Both historical Story 4.31 ledgers reproduced 13 decisions each and the retained handoff verified. All 51 historical tests passed (0 skipped). All five offline boundary checks passed: `verify_preflight.py` (`pinnedInputsVerified=10`, `unresolvedCount=12`, `runReady=false`, `ratifiedMaximumMs=null`, `frozenManifestSha256=null`), 61 exporter and preflight tests (0 skipped), Story 4.29 build and replay byte-for-byte parity, 30 matching Story 4.19 synthetic verdicts (`runReady=false`), and Story 4.14 `check_package.py` (`plannedDenialChecks=17`, `liveTestsRun=0`, `providerConfigurationVerified=false`, `authorizationGranted=false`, `stage1Released=false`).
+- The draft kept ten historical pins, twelve gaps, pending appointment and placement, empty detached authorization row 13, false readiness, null freeze digest and null maximum. All Story 4.30 and Story 4.14 holds and offline boundaries remain unchanged.
 
 ## Code Review
 
@@ -141,45 +150,45 @@ Reviewed PR #97 from `c23cf5e1` to `f2363b9e`. The merge at `61645e17` has the s
 
 #### High severity
 
-- [ ] [Review][Patch] AC2 · Save pending enrollment even when range checks fail [infrastructure/identity-event-source/v3/replay.py:481]
+- [x] [Review][Patch] AC2 · Save pending enrollment even when range checks fail [infrastructure/identity-event-source/v3/replay.py:481]
   Removing the first blocked read’s user terminal page returned `incomplete-range` with no saved pending operation. After a reader restart, a retry with a changed payload digest closed both streams at 4. A count mismatch followed by the intervening login and restarts reproduced the same result. Persist independently witnessed enrollment and outbox identity before validating both ranges.
-- [ ] [Review][Patch] AC2 and AC3 · Remember a contradicted removal across restart [infrastructure/identity-event-source/v3/replay.py:554]
+- [x] [Review][Patch] AC2 and AC3 · Remember a contradicted removal across restart [infrastructure/identity-event-source/v3/replay.py:554]
   After the generation 10 coverage failure, I reloaded the reader state and supplied generation 9 history with a later observation time, a higher transaction ID and horizon 10. The reader closed both streams at 10 without operation `o19`. Retain the witnessed operation until its required event reconciles. The scheduled capture ends at the original failure.
-- [ ] [Review][Patch] AC4 · Preserve evidence of a sealed row changing or disappearing when the other stream is incomplete [infrastructure/identity-event-source/v3/replay.py:481]
+- [x] [Review][Patch] AC4 · Preserve evidence of a sealed row changing or disappearing when the other stream is incomplete [infrastructure/identity-event-source/v3/replay.py:481]
   A complete admin range showed the change or deletion. Removing the user terminal page made the reader return `incomplete-range` before recording the breach. After restoration and restart the original baseline closed at 3. Check each complete stream for proven loss before returning a range error.
-- [ ] [Review][Patch] AC4 · Record an epoch change at the initial generation [infrastructure/identity-event-source/v3/replay.py:437]
+- [x] [Review][Patch] AC4 · Record an epoch change at the initial generation [infrastructure/identity-event-source/v3/replay.py:437]
   A reset to generation 1 leaves horizon 0. The positive-horizon test returned `snapshot` before checking the epoch. After restoration and restart the old baseline closed at 3. Check the observed epoch after validating the snapshot scope and before rejecting an empty horizon.
 
 #### Medium severity
 
-- [ ] [Review][Patch] AC3 · Report a missing mandatory callback as a coverage failure [infrastructure/identity-event-source/v3/replay.py:245]
+- [x] [Review][Patch] AC3 · Report a missing mandatory callback as a coverage failure [infrastructure/identity-event-source/v3/replay.py:245]
   With the committed request and delete audit intact, removing the event receipt and join from the final missing-row case produced `malformed` when the receipt lookup failed. Both streams held at 9. Compare the witnessed outcome with the empty range before requiring a receipt for a write that never ran.
-- [ ] [Review][Patch] AC1 and AC5 · Require distinct refusal transactions for each invalid form [infrastructure/identity-event-source/v3/replay.py:849]
+- [x] [Review][Patch] AC1 and AC5 · Require distinct refusal transactions for each invalid form [infrastructure/identity-event-source/v3/replay.py:849]
   Reusing the first refusal transaction and witness interval under the next two labels passed all 40 decisions in semantic comparison. Require strictly increasing transaction IDs and separate ordered observation intervals.
-- [ ] [Review][Patch] AC4 and AC5 · Verify that restoration presents the original baseline [infrastructure/identity-event-source/v3/replay.py:472]
+- [x] [Review][Patch] AC4 and AC5 · Verify that restoration presents the original baseline [infrastructure/identity-event-source/v3/replay.py:472]
   Replacing the restored scope with null passed semantic comparison because scope mismatch and baseline revocation both return `invalidated`. Check the original scope separately before crediting refused reuse.
-- [ ] [Review][Patch] AC1 · Separate operational errors from invalid continuations [infrastructure/identity-event-source/v3/provider/Gate.java:140]
+- [x] [Review][Patch] AC1 · Separate operational errors from invalid continuations [infrastructure/identity-event-source/v3/provider/Gate.java:140]
   The POST handler catches every exception from recovery and enrollment. An unrelated SQL failure can produce the same refusal receipt and 403 as invalid proof if the subsequent insert succeeds. Record only expected refusals and fail the capture on operational errors.
-- [ ] [Review][Patch] AC5 · Present a previously consumed writer permit [infrastructure/identity-event-source/v3/fixture.py:816]
+- [x] [Review][Patch] AC5 · Present a previously consumed writer permit [infrastructure/identity-event-source/v3/fixture.py:816]
   The driver deletes the unused permit before the reuse probe. Repeat a successful scheduled request with its original permit and verify rejection without new enrollment or a membership change.
-- [ ] [Review][Patch] AC3 · Reject a repeated session alias after logout [infrastructure/identity-event-source/v3/replay.py:206]
+- [x] [Review][Patch] AC3 · Reject a repeated session alias after logout [infrastructure/identity-event-source/v3/replay.py:206]
   Substituting the first login’s alias consistently in the second login’s witness and event still closed generation 6. Track issued aliases across logout to establish a fresh session.
-- [ ] [Review][Patch] AC4 · Record confirmed sealed-row loss when a replacement key is malformed [infrastructure/identity-event-source/v3/reader.py:166]
+- [x] [Review][Patch] AC4 · Record confirmed sealed-row loss when a replacement key is malformed [infrastructure/identity-event-source/v3/reader.py:166]
   An empty native ID raises `alias-exhausted` before the decision process runs. Capture stops with the previous reader file intact. Test restoration after that failure and persist independently confirmed history loss.
-- [ ] [Review][Patch] AC6 · Protect report and index publication from termination [infrastructure/identity-event-source/v3/handoff.py:329]
+- [x] [Review][Patch] AC6 · Protect report and index publication from termination [infrastructure/identity-event-source/v3/handoff.py:329]
   In a disposable directory, SIGTERM between replacements left the new report beside the old index. Defer termination during replacement and rollback, then verify the pair.
-- [ ] [Review][Patch] AC5 · Add a same-origin foreign-realm regression [infrastructure/identity-event-source/v3/test_source.py:356]
+- [x] [Review][Patch] AC5 · Add a same-origin foreign-realm regression [infrastructure/identity-event-source/v3/test_source.py:356]
   The suite varies host, scheme and port. Additional login and form probes on another realm at the same origin passed with zero observations or submissions. Keep both checks in the suite.
-- [ ] [Review][Patch] AC3 · Test wrong event type at unchanged multiplicity [infrastructure/identity-event-source/v3/test_source.py:666]
+- [x] [Review][Patch] AC3 · Test wrong event type at unchanged multiplicity [infrastructure/identity-event-source/v3/test_source.py:666]
   Replacing the retry deletion with a creation while retaining its join and transaction produced `coverage-failure` and held both streams at 1. Add that case alongside the existing count changes.
-- [ ] [Review][Patch] AC3 · Test error records sharing the request transaction [infrastructure/identity-event-source/v3/test_source.py:639]
+- [x] [Review][Patch] AC3 · Test error records sharing the request transaction [infrastructure/identity-event-source/v3/test_source.py:639]
   Aligning the receipt, join and event transaction with the request produced `event-transaction` for both LOGIN_ERROR and LOGOUT_ERROR. Preserve both negative tests.
-- [ ] [Review][Patch] AC1 · Change only the stored continuation generation in the SQL test [infrastructure/identity-event-source/v3/check_schema.py:38]
+- [x] [Review][Patch] AC1 · Change only the stored continuation generation in the SQL test [infrastructure/identity-event-source/v3/check_schema.py:38]
   The existing SQL probe alters the issuer’s generation. Add the independently checked case that changes the saved generation alone, checks refusal and unspent state, restores the generation and resumes successfully.
 
 #### Low severity
 
-- [ ] [Review][Patch] AC6 · Document the manual progress summary [infrastructure/identity-event-source/v3/handoff.py:307]
+- [x] [Review][Patch] AC6 · Document the manual progress summary [infrastructure/identity-event-source/v3/handoff.py:307]
   The reproduction procedure refreshes the report and index while `status.json` retains earlier digests and test counts. Identify it as a dated manual record outside the verified outputs.
 
 #### Offline verification

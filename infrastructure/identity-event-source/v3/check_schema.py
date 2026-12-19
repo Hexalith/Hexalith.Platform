@@ -47,6 +47,19 @@ update hx_continuation set issued=issued-1;
 update hx_request set current_gen=2 where ticket='get';
 select expect_refusal('login-post','browser');
 update hx_request set current_gen=1 where ticket='get';
+update hx_continuation set generation=generation+1;
+select expect_refusal('login-post','browser');
+select 1 / (count(*)=1)::int from hx_continuation where binding='browser' and spent is null;
+update hx_continuation set generation=generation-1;
+do $$
+begin
+  perform hx_enter('bad-realm','login-post','other','browser');
+  raise exception 'unexpected-realm';
+exception
+  when no_data_found then raise exception 'wrong-sqlstate';
+  when raise_exception then
+    if sqlerrm <> 'unknown-realm' then raise; end if;
+end $$;
 select hx_enter('post','login-post','fixture','browser');
 select expect_refusal('login-post','browser');
 update hx_request set released=true where ticket='post';

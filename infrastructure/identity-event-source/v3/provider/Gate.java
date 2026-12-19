@@ -143,8 +143,12 @@ public final class Gate {
                 call.setString(3, ctx.getRealm().getId());
                 call.setString(4, path.endsWith("-post") ? recover(session, path) : null);
                 call.execute();
-            } catch (Exception failure) {
+            } catch (ForbiddenException failure) {
                 if (!path.endsWith("-post")) throw failure;
+                db.createStatement().execute("insert into hx_refusal values(txid_current())");
+                throw failure;
+            } catch (java.sql.SQLException failure) {
+                if (!path.endsWith("-post") || !"P0002".equals(failure.getSQLState())) throw failure;
                 db.createStatement().execute("insert into hx_refusal values(txid_current())");
                 throw new ForbiddenException();
             }

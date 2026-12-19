@@ -339,6 +339,8 @@ class Driver(old.Driver):
             "declaration",
         )
         headers = self.permit(method) if session is self.writer else {}
+        if session is self.writer:
+            self.spent_permit = (method, url, headers)
         if (
             path == "login-post"
             and self.trial.case in ("recovery", "permanent", "invalid")
@@ -449,6 +451,34 @@ class Driver(old.Driver):
         )
         self.trial.denials.append([label, result.status_code, before, after])
 
+    def reuse_permit(self):
+        method, url, headers = self.spent_permit
+        self.check_target(
+            "removal" if method == "DELETE" else "witnessed-re-add", method, url
+        )
+        if time.monotonic() >= self.writer.refresh_at:
+            self.writer.refresh()
+        before_ops, before_reqs, permits = self.db.execute(
+            "select (select count(*) from hx_op), (select count(*) from hx_request), (select count(*) from hx_permit)"
+        ).fetchone()
+        before = self.observe("removal")
+        result = self.writer.request(
+            method, url, headers=headers, timeout=10, allow_redirects=False
+        )
+        after = self.observe("removal")
+        after_ops, after_reqs = self.db.execute(
+            "select (select count(*) from hx_op), (select count(*) from hx_request)"
+        ).fetchone()
+        require(
+            permits == 0
+            and result.status_code == 403
+            and before["state"] is after["state"]
+            and before_ops == after_ops
+            and before_reqs == after_reqs,
+            "permit-reuse",
+        )
+        self.trial.permit_reuses.append([method, result.status_code, before, after])
+
 
 def hooks(kc, starts, provider):
     # docker logs includes previous JVM starts. Check every boot independently.
@@ -500,6 +530,7 @@ class Trial:
         }
         self.cuts = []
         self.denials = []
+        self.permit_reuses = []
         self.starts = 1
 
     def rotate(self):
@@ -555,6 +586,7 @@ class Trial:
             "hooks": self.hooks,
             "cuts": self.cuts,
             "denials": self.denials,
+            "permitReuse": self.permit_reuses,
         }
 
     def interrupt(self):
@@ -634,6 +666,7 @@ class Trial:
         d.writer.refresh()
         denial = d.writer.get(d.member, allow_redirects=False, timeout=10)
         require(denial.status_code == 403, "restart-gate")
+        d.reuse_permit()
         require(
             hooks(self.kc, self.starts, self.inventory["provider"]) == self.hooks,
             "restart-hooks",
@@ -654,6 +687,7 @@ class Trial:
         d = self.d
         d.membership("o3")
         d.membership("o4", "witnessed-re-add")
+        d.reuse_permit()
         d.membership("o5")
         self.cut("admin-only")
         d.membership("o6")
@@ -708,6 +742,7 @@ class Trial:
     def breach(self):
         d = self.d
         d.membership("o1")
+        d.reuse_permit()
         d.membership("o2", "witnessed-re-add")
         self.cut("sealed")
         self.db.execute(
@@ -814,17 +849,19 @@ def inventory(d, kc, artifact):
     ).fetchall()
     require(grants == writer_roles, "writer-scope")
     probe = d.permit("DELETE")
-    for reason, method, target in (
-        ("route", "DELETE", d.member + "/other"),
-        ("verb", "PUT", d.member),
-        ("reuse", "DELETE", d.member),
-    ):
-        if reason == "reuse":
-            db.execute("delete from hx_permit")
-        response = d.writer.request(
-            method, target, headers=probe, timeout=10, allow_redirects=False
+    try:
+        for method, target in (
+            ("DELETE", d.member + "/other"),
+            ("PUT", d.member),
+        ):
+            response = d.writer.request(
+                method, target, headers=probe, timeout=10, allow_redirects=False
+            )
+            require(response.status_code == 403, "gate-denial")
+    finally:
+        db.execute(
+            "delete from hx_permit where secret=%s", (probe["X-Fixture-Permit"],)
         )
-        require(response.status_code == 403, "gate-denial")
     denial = d.writer.get(
         d.member.split("/users/")[0] + "/users", timeout=10, allow_redirects=False
     )
@@ -873,7 +910,7 @@ def inventory(d, kc, artifact):
         "config": replay.canonical(configuration(d.realm, "<private>", "<private>")),
         "writerRoles": ["manage-users"],
         "writerListDenied": denial.status_code,
-        "writerGateDenied": ["route", "verb", "reuse"],
+        "writerGateDenied": ["route", "verb"],
         "witnessReadOnly": readonly,
         "subject": "subject",
         "group": "ordinary",
