@@ -2,7 +2,7 @@
   "authorization": null,
   "captures": [
     {
-      "digest": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+      "digest": "sha256:f35ae2220cf8545b9801295ec993ad03aba949b3c6d8ec09eb0cc8cdf2e7bce8",
       "runs": {
         "changed": {
           "hooks": {
@@ -39,7 +39,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:197c758e69eb53a1dfa84b6756021034a285605109880edb567373c3b24fc7a7",
+            "config": "sha256:05a227606f6a1beef38eba0cccc4f310fbeb9e6041f9098144b921775df321c0",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -50,8 +50,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-79236a8f53c9b0cc637b-server",
-            "issuer": "loopback/realms/hx419-offline-79236a8f53c9b0cc637b",
+            "instance": "hx419-offline-2f90e30019eb9f4e8a26-server",
+            "issuer": "loopback/realms/hx419-offline-2f90e30019eb9f4e8a26",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -63,11 +63,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-79236a8f53c9b0cc637b",
+            "realm": "hx419-offline-2f90e30019eb9f4e8a26",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -76,15 +76,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -97,8 +97,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -106,12 +105,12 @@
             ]
           },
           "scope": {
-            "baseline": "a094e0e90c57ae925140b653309a3883",
+            "baseline": "af392a14b14587508777507544dcd592",
             "case": "changed",
-            "epoch": "485a394417a4f8a2dc374f94",
+            "epoch": "a146d64089974db3fd59c5b4",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:203c4a53e76e4c2deb9c4a7e002d3943a13ee6526c48b9c83ed558912cdf5276",
-            "realm": "hx419-offline-79236a8f53c9b0cc637b"
+            "inventory": "sha256:ee378e0c8f72cce168ceacb3ea0345964497e77e3a0a0cd2f5572b3b3611c085",
+            "realm": "hx419-offline-2f90e30019eb9f4e8a26"
           }
         },
         "deleted": {
@@ -149,7 +148,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:45c921598eb1c11ce21183f6c03625363dc369871d8f96b4a2889bfb37cf3ed7",
+            "config": "sha256:9636587b5d73cdebdbc27950c1f49a1e74d870c3655b9aeaf2f20154570f0c90",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -160,8 +159,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-09ff62c44b96e3adc601-server",
-            "issuer": "loopback/realms/hx419-offline-09ff62c44b96e3adc601",
+            "instance": "hx419-offline-5f5fa57e052375980812-server",
+            "issuer": "loopback/realms/hx419-offline-5f5fa57e052375980812",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -173,11 +172,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-09ff62c44b96e3adc601",
+            "realm": "hx419-offline-5f5fa57e052375980812",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -186,15 +185,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -207,8 +206,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -216,12 +214,12 @@
             ]
           },
           "scope": {
-            "baseline": "b82e531998077cfccc1d85aa9e922553",
+            "baseline": "13ca1a29539fa68a280b255aab5f950b",
             "case": "deleted",
-            "epoch": "707b5a5a242bf244ce716cfc",
+            "epoch": "fccc8dbdfdca658119d46110",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:f379f26227902dbcdbeb9a02103d2f1beb3b10bfc7e4bbfc8d70e3f71b3d56e1",
-            "realm": "hx419-offline-09ff62c44b96e3adc601"
+            "inventory": "sha256:26f9a1a9ac36147121bd9aeb617d290076e3be46ad7a7b5d2330e9108620f438",
+            "realm": "hx419-offline-5f5fa57e052375980812"
           }
         },
         "invalid": {
@@ -259,7 +257,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:49ff91d7dea156b4e7a58166f83105a9874c8bc91e003282a1713fc49dabfefa",
+            "config": "sha256:dfb6a21f4714a2688c2fdd8f5dd515d67e4ea8b6e630e8e059d4b7be00d75851",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -270,8 +268,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-af57a8352eabc3e53a4f-server",
-            "issuer": "loopback/realms/hx419-offline-af57a8352eabc3e53a4f",
+            "instance": "hx419-offline-93fd2b07291edec0bba8-server",
+            "issuer": "loopback/realms/hx419-offline-93fd2b07291edec0bba8",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -283,11 +281,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-af57a8352eabc3e53a4f",
+            "realm": "hx419-offline-93fd2b07291edec0bba8",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -296,15 +294,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -317,8 +315,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -326,12 +323,12 @@
             ]
           },
           "scope": {
-            "baseline": "cdc71e7581764a61b2218ad37bebd9f3",
+            "baseline": "78d20640df9051ab59b8a8d652fe11b6",
             "case": "invalid",
-            "epoch": "0d7ede78808abb0c17a51419",
+            "epoch": "c811f296997a2c6c54500938",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:cbc808f1ac97fed3c7aacc36bdf3bab02099c421911c75d777fd6ef16ad35c2c",
-            "realm": "hx419-offline-af57a8352eabc3e53a4f"
+            "inventory": "sha256:a88c2c7c5940e7499972782e7a075bf5fb271ef3ba081836417cc019dc7a8c87",
+            "realm": "hx419-offline-93fd2b07291edec0bba8"
           }
         },
         "permanent": {
@@ -369,7 +366,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:44a961aa193ee2a8d0913d2968241891ffd6e0256205a56f2e42a7d2098dc0c9",
+            "config": "sha256:c53684e7fa50b0cf81be13b3ea21e4b062bef4099defce75ea789204754c6711",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -380,8 +377,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-6dd58a50894c10468549-server",
-            "issuer": "loopback/realms/hx419-offline-6dd58a50894c10468549",
+            "instance": "hx419-offline-0b8829723fe3954edce5-server",
+            "issuer": "loopback/realms/hx419-offline-0b8829723fe3954edce5",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -393,11 +390,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-6dd58a50894c10468549",
+            "realm": "hx419-offline-0b8829723fe3954edce5",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -406,15 +403,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -427,8 +424,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -436,12 +432,12 @@
             ]
           },
           "scope": {
-            "baseline": "4a83a34210ad77ecb032cd6ec199479b",
+            "baseline": "c905e6e433f15835f16efb0a5f5826de",
             "case": "permanent",
-            "epoch": "5a4f8b972188e897eea63957",
+            "epoch": "2d57ed7c46ec95a6970a9207",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:9ad43231429b2ec9efb03d7db72fc03c7db7b692b50bbb5f4783556ae1a62d52",
-            "realm": "hx419-offline-6dd58a50894c10468549"
+            "inventory": "sha256:d5c20300a6a4bfbe8c09db92a006e3625db69ad4668863cc1c94645a43aa8105",
+            "realm": "hx419-offline-0b8829723fe3954edce5"
           }
         },
         "recovery": {
@@ -479,7 +475,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+            "config": "sha256:a7f38e246838d6d70b2f2103bbab041fd7348759e8d35ce7821ea436e15ed296",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -490,8 +486,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-e0ba3d6bbdf913326776-server",
-            "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+            "instance": "hx419-offline-ed3322b5966a549413df-server",
+            "issuer": "loopback/realms/hx419-offline-ed3322b5966a549413df",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -503,11 +499,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-e0ba3d6bbdf913326776",
+            "realm": "hx419-offline-ed3322b5966a549413df",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -516,15 +512,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -537,8 +533,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -546,12 +541,12 @@
             ]
           },
           "scope": {
-            "baseline": "fb40aa38b60e8459ff1b7202bd4e0649",
+            "baseline": "8d00801e001230727dabf6bc7c596764",
             "case": "recovery",
-            "epoch": "59fe06875a4f62f07c356328",
+            "epoch": "938463e7edebc51d5ecca928",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
-            "realm": "hx419-offline-e0ba3d6bbdf913326776"
+            "inventory": "sha256:c91608dbf8e9b9a80f3691769a2957d2109bc30c44037e24cf57fb479b39d7c9",
+            "realm": "hx419-offline-ed3322b5966a549413df"
           }
         },
         "reset": {
@@ -589,7 +584,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:be12c2e1b58c94e8c27d859ca2554e8e552eca33e97777cdd1d79a0d3952040e",
+            "config": "sha256:887a2e162fa61fc5fa56c95fb68ea11f062329ae0e579a0018bd91a2f13680e5",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -600,8 +595,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-e5c15a3d86e2d4b6d411-server",
-            "issuer": "loopback/realms/hx419-offline-e5c15a3d86e2d4b6d411",
+            "instance": "hx419-offline-861439ca38ea4121667e-server",
+            "issuer": "loopback/realms/hx419-offline-861439ca38ea4121667e",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -613,11 +608,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-e5c15a3d86e2d4b6d411",
+            "realm": "hx419-offline-861439ca38ea4121667e",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -626,15 +621,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -647,8 +642,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -656,18 +650,18 @@
             ]
           },
           "scope": {
-            "baseline": "52f64ab2ec660a37c5c8eac0f194ff0d",
+            "baseline": "c204dd6fad983929d5f621e375824873",
             "case": "reset",
-            "epoch": "0ec68a0ec3fbb33e4339767c",
+            "epoch": "7e546991cfec788a9b9b61b4",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:265f4640ce0b5aed198ca2dce8fb3a5070654cfef1abffb7f10781fb8e022e61",
-            "realm": "hx419-offline-e5c15a3d86e2d4b6d411"
+            "inventory": "sha256:022daa72b1573970a0633888f5137fbb179feeaee3c528685540226eee1dc7b5",
+            "realm": "hx419-offline-861439ca38ea4121667e"
           }
         }
       }
     },
     {
-      "digest": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
+      "digest": "sha256:984f8ef5af709bc188bb30c79f6a7e8ab7f03c82fac464a41893497da4267a12",
       "runs": {
         "changed": {
           "hooks": {
@@ -704,7 +698,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:4fce879ea26b7d7bf45196709176b78906f0264099d209fbfba04a26130b1d24",
+            "config": "sha256:3aaed1cb80d517d4f40a7e63954b387d6fc14b3252b46b54cf71e4b73d213b06",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -715,8 +709,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-affceeb0337cf3556bc5-server",
-            "issuer": "loopback/realms/hx419-offline-affceeb0337cf3556bc5",
+            "instance": "hx419-offline-b3cf3c8339a2f7b369fa-server",
+            "issuer": "loopback/realms/hx419-offline-b3cf3c8339a2f7b369fa",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -728,11 +722,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-affceeb0337cf3556bc5",
+            "realm": "hx419-offline-b3cf3c8339a2f7b369fa",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -741,15 +735,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -762,8 +756,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -771,12 +764,12 @@
             ]
           },
           "scope": {
-            "baseline": "83fff75cb219a68e7b45d82740a73787",
+            "baseline": "022ba4fc24975de39010700b12ef67a1",
             "case": "changed",
-            "epoch": "7d8d2086e5e395611f2f5a06",
+            "epoch": "913a8a0398fe7b9788884dc0",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:15f76fdb94e3b2ee14fb0fa698753bdfa3c89e59a3c74ff448f00006f7332f14",
-            "realm": "hx419-offline-affceeb0337cf3556bc5"
+            "inventory": "sha256:560428f72c8a9c33a7f1f1aa5f979c681a8031d509e4d0f89e2be1cf29d95770",
+            "realm": "hx419-offline-b3cf3c8339a2f7b369fa"
           }
         },
         "deleted": {
@@ -814,7 +807,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:8b472998584d10e3ebd2e8726390c22d05b759c9cf1ed6bbfd9ae2d563071e92",
+            "config": "sha256:c2d2fa1254feaf6c261120c2a493e66fd63df1c7ebb3263ea65aaf225625dba2",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -825,8 +818,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-dd705d188cff8e8f91b0-server",
-            "issuer": "loopback/realms/hx419-offline-dd705d188cff8e8f91b0",
+            "instance": "hx419-offline-a26e1210169a9184f642-server",
+            "issuer": "loopback/realms/hx419-offline-a26e1210169a9184f642",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -838,11 +831,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-dd705d188cff8e8f91b0",
+            "realm": "hx419-offline-a26e1210169a9184f642",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -851,15 +844,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -872,8 +865,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -881,12 +873,12 @@
             ]
           },
           "scope": {
-            "baseline": "cde6aab0346f898f6c5f84f35cde80c2",
+            "baseline": "c4b341be04a918c96e98071c27f8e056",
             "case": "deleted",
-            "epoch": "28b14d44adf525c878dd7436",
+            "epoch": "18090a1145a1514394370775",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:d070630eb503da580fa61a510afb70d6e8711d197d96cd7ea4f6540925ed04fb",
-            "realm": "hx419-offline-dd705d188cff8e8f91b0"
+            "inventory": "sha256:6ab046281d868d28f1153537cc74d036d3df290171a33205cf97e949da7ed923",
+            "realm": "hx419-offline-a26e1210169a9184f642"
           }
         },
         "invalid": {
@@ -924,7 +916,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:b675de57b0327be17aabf413acf4c2075728019b21d86026b2d482191dc83a67",
+            "config": "sha256:a463c90261476d9f38102ce7ad09baa792dccff4b7fc79f913bc516ba9f636b9",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -935,8 +927,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-818662e1df7da0f2c7cd-server",
-            "issuer": "loopback/realms/hx419-offline-818662e1df7da0f2c7cd",
+            "instance": "hx419-offline-3bd589b673d5bfcc45df-server",
+            "issuer": "loopback/realms/hx419-offline-3bd589b673d5bfcc45df",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -948,11 +940,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-818662e1df7da0f2c7cd",
+            "realm": "hx419-offline-3bd589b673d5bfcc45df",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -961,15 +953,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -982,8 +974,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -991,12 +982,12 @@
             ]
           },
           "scope": {
-            "baseline": "618e2a0fa654523f48b07b0891bf7513",
+            "baseline": "ec2b0ab428418173c42d3c2c217a6eaa",
             "case": "invalid",
-            "epoch": "9ba385ce4491438fb8305535",
+            "epoch": "77c10d2bc3a81430a29d68ce",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:3794e6a66df59f8456faf072ff1ecb851cda7f2c6d2467ee6478abb601b4b8bf",
-            "realm": "hx419-offline-818662e1df7da0f2c7cd"
+            "inventory": "sha256:cbe5f8ccb8d469d603d262523f34139e454525dba49cf788e117ea582f824968",
+            "realm": "hx419-offline-3bd589b673d5bfcc45df"
           }
         },
         "permanent": {
@@ -1034,7 +1025,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:016aeee212e66ddae6cf3344ff75c5037139786980859df5e12e74e464369e2a",
+            "config": "sha256:5f5363a5749670b61f60aabf85b30e2d2804630bc440008ba19b71ed8b7e1256",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -1045,8 +1036,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-682b7b12c467eb246d82-server",
-            "issuer": "loopback/realms/hx419-offline-682b7b12c467eb246d82",
+            "instance": "hx419-offline-d4c4ffd1255dc8bbdd91-server",
+            "issuer": "loopback/realms/hx419-offline-d4c4ffd1255dc8bbdd91",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -1058,11 +1049,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-682b7b12c467eb246d82",
+            "realm": "hx419-offline-d4c4ffd1255dc8bbdd91",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -1071,15 +1062,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -1092,8 +1083,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -1101,12 +1091,12 @@
             ]
           },
           "scope": {
-            "baseline": "098910199902798987b043e71d92de14",
+            "baseline": "9fe18065b992ce9ec78c62b00b73c0c8",
             "case": "permanent",
-            "epoch": "8761b40b0446317efda93607",
+            "epoch": "ce7c336555de1cb1bcd7db46",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:760e98c394ab6559af5e9b145bfbd5ba696eb38be93cf50dfedfda91754dd18a",
-            "realm": "hx419-offline-682b7b12c467eb246d82"
+            "inventory": "sha256:e523b9d35e7c7f0ad972979407da9d1cae60d9b5d60cce287371345de3067ba8",
+            "realm": "hx419-offline-d4c4ffd1255dc8bbdd91"
           }
         },
         "recovery": {
@@ -1144,7 +1134,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:ea3053baab65c2c900eb45a20886b3c83e69614779add6ad3194ecfa94b650c4",
+            "config": "sha256:439b47d95f8d6e6a340069f6447c7b0ed8bfe9ca2abfbf8f8663828d9f8fff4a",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -1155,8 +1145,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-6856750bc49d4fd57fb5-server",
-            "issuer": "loopback/realms/hx419-offline-6856750bc49d4fd57fb5",
+            "instance": "hx419-offline-80c72bfed0fa493abcee-server",
+            "issuer": "loopback/realms/hx419-offline-80c72bfed0fa493abcee",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -1168,11 +1158,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-6856750bc49d4fd57fb5",
+            "realm": "hx419-offline-80c72bfed0fa493abcee",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -1181,15 +1171,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -1202,8 +1192,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -1211,12 +1200,12 @@
             ]
           },
           "scope": {
-            "baseline": "63435c9252ae182b1ab63dd88e18cdc3",
+            "baseline": "6e0807bd35df0ed46a59fc272eb38182",
             "case": "recovery",
-            "epoch": "cec6e0a807b8ba3345806315",
+            "epoch": "47394d17c7f3b5960a10ed15",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:feb0666c7e3f665e17d636fa9f678a84ea81e1a6a5da082d6c3f599db7c69ac4",
-            "realm": "hx419-offline-6856750bc49d4fd57fb5"
+            "inventory": "sha256:e024788764c3329e073bf72683f618b0437a393982425ae3ea4002396afa03e4",
+            "realm": "hx419-offline-80c72bfed0fa493abcee"
           }
         },
         "reset": {
@@ -1254,7 +1243,7 @@
             "actor": "service-account-writer",
             "client": "browser",
             "comparator": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
-            "config": "sha256:9e733597a80830f11ca3e436f0f812ef2171f5493a6cbaaebe73dc6af54fe375",
+            "config": "sha256:b9b06c53a397252a35b8f6cfc386be38f85fca3edbb5e625f28842d286e4054b",
             "declaration": "sha256:cc2a6aac8c62760e1e12909ecb0e089dc4a5ad80d83624c0fbc42368b42832ea",
             "eventSettings": {
               "adminEventsDetailsEnabled": true,
@@ -1265,8 +1254,8 @@
             "expiration": 0,
             "group": "ordinary",
             "historical2674": "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c",
-            "instance": "hx419-offline-37bbf44adecb545940f9-server",
-            "issuer": "loopback/realms/hx419-offline-37bbf44adecb545940f9",
+            "instance": "hx419-offline-cc57dd748530c8715f13-server",
+            "issuer": "loopback/realms/hx419-offline-cc57dd748530c8715f13",
             "javac": "javac 21.0.13.1",
             "keycloakImage": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
             "postgres": [
@@ -1278,11 +1267,11 @@
             "postgresImage": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a",
             "provider": {
               "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-              "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+              "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
               "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
             },
             "readerRuntime": "openjdk 21.0.13.1 2026-11-17",
-            "realm": "hx419-offline-37bbf44adecb545940f9",
+            "realm": "hx419-offline-cc57dd748530c8715f13",
             "replicas": 1,
             "source": {
               "fixture.py": "sha256:bbebf6e1a434d45e42a31329a05105ace7d93b97329450b0e50a927000235aba",
@@ -1291,15 +1280,15 @@
               "reader.py": "sha256:6a0c5298a5cee68eaa4008a1cabc1ace31b1322d5b3e271b3806a2a336e9311c",
               "relay.pl": "sha256:65e19153c18072d9876857aa20342620fa1183099276e0f314358489d72cc731",
               "replay.py": "sha256:490f1149004160e05e9a2080e6ecc6284f49341a1e0d8ae68adeb1058492d840",
-              "v3/check_schema.py": "sha256:14721ec64cb5f6f59a4c3adadf3cd12ea99615711cbc6acacaf78b781efe01a4",
-              "v3/fixture.py": "sha256:8cace66a609e22878f47bd9e28095b12ed60d4c7e48fd70e29f4a82db0fa9f2e",
-              "v3/handoff.py": "sha256:c57ddd99c27b521bfcdb339312d7b10154ea20c872678ff85475068c0c0ec1f8",
+              "v3/check_schema.py": "sha256:d6c2af389654f9b04343f0b528984e4fde8b82d5c078694cebbfe9c2fc653ef5",
+              "v3/fixture.py": "sha256:6550422a0beb8d52514334be4bfe6513d405ae794bb48a03de182475d762e55a",
+              "v3/handoff.py": "sha256:1ca15153a48941bc70ae93455b70dcbaac9391525b428a248d81c864de4ff5b9",
               "v3/provider/Fence.java": "sha256:81e429c4c7e1b1e62a65a2a38cf84d396c43d279ee0d812042533ec528be8d99",
-              "v3/provider/Gate.java": "sha256:a0892f0e9cccd5efc3cedec4a99d66dba7f33d86529229cb43b383feba09365c",
-              "v3/reader.py": "sha256:fcfe9aff560c66aa53327ec7e84ff53ab637b36d5f2002d709b7a317391ad4d0",
-              "v3/replay.py": "sha256:b66cc203c04aedb47a7b3ab41c472061ac077901496be02f4ccfbeec4868d0ba",
-              "v3/schema.sql": "sha256:e732549f62681713526d9abb8a747a819689b4bfb766d7e743c4211a3f0697b7",
-              "v3/test_source.py": "sha256:ebbc8556325dea048a50992b0a3e044642aabdb093fb03f04754832b19957e67"
+              "v3/provider/Gate.java": "sha256:06c69a0bf26ab7561743db0b4af1bae3b40bc112c38edfff26d871c239e16477",
+              "v3/reader.py": "sha256:abb513c68163db731aadcb175db3708d92309546ff4a30cbe6245f432dd001e9",
+              "v3/replay.py": "sha256:8fb8af42d48df6c501007dd13133d8d2841efd73c6ae0221e541a4a0d74a4cea",
+              "v3/schema.sql": "sha256:c5acb4469cdb4b058c4541c16c71f5301760770132e1ed74efc976af29787c89",
+              "v3/test_source.py": "sha256:c278a02b6722186a23323c16c937ed6bce54cb28edd74ef37c57069797c1d74c"
             },
             "subject": "subject",
             "userFilter": [
@@ -1312,8 +1301,7 @@
             "witnessReadOnly": true,
             "writerGateDenied": [
               "route",
-              "verb",
-              "reuse"
+              "verb"
             ],
             "writerListDenied": 403,
             "writerRoles": [
@@ -1321,12 +1309,12 @@
             ]
           },
           "scope": {
-            "baseline": "930776a17cab4777d6da813a4d988371",
+            "baseline": "7791ff0ded18f7bf5acd46fd9be7f15d",
             "case": "reset",
-            "epoch": "86e65ca42775e6e5dc6e713c",
+            "epoch": "0253587fc0de9782cc3ae127",
             "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-            "inventory": "sha256:1c0d2679bed0544a7499fb6fda030d03408015773d8fc688af95d54a3f1d820f",
-            "realm": "hx419-offline-37bbf44adecb545940f9"
+            "inventory": "sha256:2e34246544f1c23cf79a17c2c83f216fcdbd9c7c94d231ab32000016b9c00012",
+            "realm": "hx419-offline-cc57dd748530c8715f13"
           }
         }
       }
@@ -1404,7 +1392,7 @@
   "frozenManifestSha256": null,
   "ownerReview": "pending",
   "ratifiedMaximumMs": null,
-  "recipe": "sha256:671b864c5c737785b6813ef73f70029b3d8994af7d5062e840a553ba958e505f",
+  "recipe": "sha256:da9ccf15aa5f080197c0a305e15220a3020fb5473eb31f20f41e3ec25d19951d",
   "results": [
     {
       "changed": [
@@ -1426,7 +1414,7 @@
               "last": null
             }
           },
-          "seal": "sha256:45aa9132a4f2687e80c284bcfc9d98abc169b289fc215a197ee50c536d489e24",
+          "seal": "sha256:461a9aa0ba2c88c49840b37d1ade6876081187fad3c001c8fdc1329dbfabf5f6",
           "status": "closed"
         },
         {
@@ -1439,11 +1427,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665138761,
+                1797674626770,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665139028,
+                1797674627001,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -1453,7 +1441,7 @@
               "last": null
             }
           },
-          "seal": "sha256:913a25802c7670b999bfb5d6752310d0b9491546693e391da7c31bcaa108f458",
+          "seal": "sha256:d8698a1733cbd48d72a6d8ab6bd902d13d3484aa8b7a985590d22a1830400c79",
           "status": "closed"
         },
         {
@@ -1484,11 +1472,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665138761,
+                1797674626770,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665139028,
+                1797674627001,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -1498,7 +1486,7 @@
               "last": null
             }
           },
-          "seal": "sha256:53ee3c7f4fa246115f308a827fe5d9d9ea44e661c0076991d37705b153d3a370",
+          "seal": "sha256:be6500ad75422273d7beb4b146f4fdad295b0998656d706d74ce6c757c333209",
           "status": "closed"
         },
         {
@@ -1511,11 +1499,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665138761,
+                1797674626770,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665139028,
+                1797674627001,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -1525,7 +1513,7 @@
               "last": null
             }
           },
-          "seal": "sha256:386e5192d468376add1404aaf6a7968d33bd57c5ccf366605ba043d7e455aa1d",
+          "seal": "sha256:5fc2b715511effebc2c53a9ba44e9272d5324c7bc9e95fdc635f47f6338898d0",
           "status": "closed"
         }
       ],
@@ -1548,7 +1536,7 @@
               "last": null
             }
           },
-          "seal": "sha256:545c732fa1fcf4313a7dcc24ff389318f168eac174e27a4897ba90cb0900029d",
+          "seal": "sha256:6bf42c91d80bbdcba1898e2609399f640d759df3b494f2cb41b267721047ebfb",
           "status": "closed"
         },
         {
@@ -1561,12 +1549,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665198931,
+                1797674656789,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665199223,
-                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674657030,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -1575,7 +1563,7 @@
               "last": null
             }
           },
-          "seal": "sha256:8a99db74d8ac4127593d2d9ee22d4f937f21247eab16589f0ec6b7c9bd5af385",
+          "seal": "sha256:a639a625d430744732ca10d4ee439a49e8842b7f9200e0ef06ba11ba382e7c9b",
           "status": "closed"
         },
         {
@@ -1606,12 +1594,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665198931,
+                1797674656789,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665199223,
-                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674657030,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -1620,7 +1608,7 @@
               "last": null
             }
           },
-          "seal": "sha256:0fe149cde351bff173ffda2e30977d32edccf760018e0570770917404de99696",
+          "seal": "sha256:81c6ef6d7326e5e17103726415ce226c6e043c8730bccbfca5505d011c5d0eb1",
           "status": "closed"
         },
         {
@@ -1633,12 +1621,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665198931,
+                1797674656789,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665199223,
-                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674657030,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -1647,7 +1635,7 @@
               "last": null
             }
           },
-          "seal": "sha256:1bf6d5ee63fe3ad74ff83ef1501346d3eee66dcf628acfda040b40782653b8cc",
+          "seal": "sha256:66bd2da5a3ec97b22ec7a7b8bcbaa6638f79d3f915648c05a6b314a19e47562c",
           "status": "closed"
         }
       ],
@@ -1670,7 +1658,7 @@
               "last": null
             }
           },
-          "seal": "sha256:a2321f859629f9352d731ae6c0cc8dcabeb6e61fe18cbc3046987cfa78860eb5",
+          "seal": "sha256:c0b2115eca9e58a3028024588d255c6bb2330272b6f497b0edc7c626555ab356",
           "status": "closed"
         },
         {
@@ -1702,7 +1690,7 @@
               "last": null
             }
           },
-          "seal": "sha256:faef400e019bfd4abbdcfc246d9cbd4bc20c662ff63a19377e67222e442921da",
+          "seal": "sha256:36ac3f022ef029b0ed560584ca0a43fdf25165b66af7b349b775ec0e986e99b1",
           "status": "closed"
         },
         {
@@ -1779,7 +1767,7 @@
               "last": null
             }
           },
-          "seal": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+          "seal": "sha256:3be05f4d4d6cad05db980f33806e3a860aec2bee58870e5a0838611c1b928284",
           "status": "closed"
         },
         {
@@ -1837,27 +1825,27 @@
             "admin": {
               "count": 1,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 1,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:e23cd1e174dd269d41a0977b6a87ed0660252274433f6a370d65d5081fb44c6e",
+          "seal": "sha256:7219b062dd3cd3797cd2bac40ba7ca244f9eb619aa5db738e488b9a8d3023b9d",
           "status": "closed"
         },
         {
@@ -1870,27 +1858,27 @@
             "admin": {
               "count": 2,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664938368,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674527872,
+                "1c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 1,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:87461ff7373f96711f4e97dd1e0e80c5118059e3b2054beef769fbd47ec3ac24",
+          "seal": "sha256:84b26b8bee4d2f651f8be55f5db5b01539b5189a557b7ac9410dee176541627f",
           "status": "closed"
         },
         {
@@ -1903,27 +1891,27 @@
             "admin": {
               "count": 5,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664942278,
-                "1c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674530785,
+                "1e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 4,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664942278,
-                "1e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674530785,
+                "1f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:90b46ed2a6decec528c04c44f3f1458b6749c2cc5fe182e626c486d7174a32b7",
+          "seal": "sha256:027b4d21d557bf8fee625a6fa15d0cfd61f21a46058bade07fff65139e727ba6",
           "status": "closed"
         },
         {
@@ -1936,27 +1924,27 @@
             "admin": {
               "count": 6,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664942544,
-                "120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674531021,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 5,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664943032,
-                "1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674531480,
+                "1e8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:7220d57c8fc24d4f566f42b4a232d75092192f71005797cf23ead72541dcfd87",
+          "seal": "sha256:3cd3798e49cd2c39ecd7d9db03658caffde6c8cd19b4db10256e627fddb43b90",
           "status": "closed"
         },
         {
@@ -1969,27 +1957,27 @@
             "admin": {
               "count": 6,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664942544,
-                "120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674531021,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 5,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664943032,
-                "1d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674531480,
+                "1e8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:bbc1066e844dc31cdfcd354922d41cb966530cd7f06a9ec5bb401ef5ab863cdd",
+          "seal": "sha256:973393558e58ed8868c997a6d5d07f2eb75485da5d3a546ecae4a84c0c63a587",
           "status": "closed"
         },
         {
@@ -2002,27 +1990,27 @@
             "admin": {
               "count": 9,
               "first": [
-                1797664921154,
+                1797674517809,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664945155,
-                "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674533099,
+                "060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 6,
               "first": [
-                1797664922523,
+                1797674518861,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664944643,
-                "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674532653,
+                "040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:e422d79455b794abd02cd1c6016cc0ca826a37a559ae9a2e99f77d274c6c2869",
+          "seal": "sha256:9f8a5bf73596d872961bc6050ff829d6d844755a73b09f5ba9fce7af4431ca8d",
           "status": "closed"
         },
         {
@@ -2054,7 +2042,7 @@
               "last": null
             }
           },
-          "seal": "sha256:47f2b668b64b92969d6a106831578e0d290b221d636ba86c3bfe23ae3e6bac75",
+          "seal": "sha256:2833893af0e5758af550419ee6274c252e9bb088cfaa6f657817a54be8b53c22",
           "status": "closed"
         },
         {
@@ -2067,11 +2055,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665263509,
+                1797674687084,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665263768,
+                1797674687316,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2081,7 +2069,7 @@
               "last": null
             }
           },
-          "seal": "sha256:997579c94595409c069c3fc2dfaa76cfd302e7b6c32fbe11a3ff205af70032dd",
+          "seal": "sha256:c6d23a614103898d21ad09858aed0828083afa9e6652e6f19f173183aff02f0e",
           "status": "closed"
         },
         {
@@ -2112,11 +2100,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665263509,
+                1797674687084,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665263768,
+                1797674687316,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2126,7 +2114,7 @@
               "last": null
             }
           },
-          "seal": "sha256:00bf5bb1c5e6efb5a28e4096dfa49c023c3f946422aae7e6bd48d20430e2bca9",
+          "seal": "sha256:08cedcffe2caadf0882fde965b8367f5c621c20b5d1cb80f439a641ecc5af042",
           "status": "closed"
         },
         {
@@ -2139,11 +2127,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665263509,
+                1797674687084,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665263768,
+                1797674687316,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2153,7 +2141,7 @@
               "last": null
             }
           },
-          "seal": "sha256:ee51a1c8406e2a4580ac636234d1c58e8ba46d04cd7cac53088ba40f97b31798",
+          "seal": "sha256:886378098cfdd6bf521587d24df923addd7df6506c83089dd1c5991a60d205cb",
           "status": "closed"
         }
       ]
@@ -2178,7 +2166,7 @@
               "last": null
             }
           },
-          "seal": "sha256:24370e0089bdd0d4b326e86747733b2d505c0c4058ed167a80b760992ca6c6d5",
+          "seal": "sha256:f290987822f154366d59b174ed0dd9fe6b393387633bdf219b092ac92a4b4153",
           "status": "closed"
         },
         {
@@ -2191,11 +2179,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665045323,
+                1797674864774,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665045589,
+                1797674865046,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2205,7 +2193,7 @@
               "last": null
             }
           },
-          "seal": "sha256:94f765933061873a2e4923ef83ee324af764480563127e92404689198ba5f39e",
+          "seal": "sha256:9a78c55cb50a0a63ba78ba7908d296e93bc83a727d938de82fb5087cab18e275",
           "status": "closed"
         },
         {
@@ -2236,11 +2224,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665045323,
+                1797674864774,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665045589,
+                1797674865046,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2250,7 +2238,7 @@
               "last": null
             }
           },
-          "seal": "sha256:ec51cdb62c04e4985ac3c979a046c37498836e518337231dad4a50b6b976c0ee",
+          "seal": "sha256:34de0a884b904ad4768102b28fccec7885a15f7451cf2c3af9d265bc72368837",
           "status": "closed"
         },
         {
@@ -2263,11 +2251,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665045323,
+                1797674864774,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665045589,
+                1797674865046,
                 "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2277,7 +2265,7 @@
               "last": null
             }
           },
-          "seal": "sha256:c1ef942d0f4f935b342761729fc1cd1bb132c878446c128c570bacd3e767172e",
+          "seal": "sha256:2d584ab78ad5039df4242e3a7233f164dd60a9707686093f13273dc656a98540",
           "status": "closed"
         }
       ],
@@ -2300,7 +2288,7 @@
               "last": null
             }
           },
-          "seal": "sha256:f46bd44b0dbec647ef758936c90fcb0511a781bc7a5c6fe82e508b46c7dfa99f",
+          "seal": "sha256:f8699a3a679a1a9b9315a77e79f9fca2cc0917e18c9b1e7459c04e8aace7c44c",
           "status": "closed"
         },
         {
@@ -2313,11 +2301,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665103128,
+                1797674897106,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665103399,
+                1797674897357,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2327,7 +2315,7 @@
               "last": null
             }
           },
-          "seal": "sha256:85e8aabb008fa80f94f1fb9b3cdc7258288e238f70cf29db7d7d5ecc3231c4d2",
+          "seal": "sha256:b907b7b1e0691dcb8561421e0b57d8ab58823c8c2c4ec899e64f1ddd01ac01e1",
           "status": "closed"
         },
         {
@@ -2358,11 +2346,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665103128,
+                1797674897106,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665103399,
+                1797674897357,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2372,7 +2360,7 @@
               "last": null
             }
           },
-          "seal": "sha256:c556e0f7b740893aaa85c84d6cf7a5020dd040c84690fc6e7caa87b86826dae2",
+          "seal": "sha256:a046a12a7c7fd7451bb1f1c06fe2b5f0e8fa9bdac32095c3d61deaa9412b8227",
           "status": "closed"
         },
         {
@@ -2385,11 +2373,11 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665103128,
+                1797674897106,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665103399,
+                1797674897357,
                 "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
@@ -2399,7 +2387,7 @@
               "last": null
             }
           },
-          "seal": "sha256:acf5245a58d48b4f770e6d835057cdc20fb13b2163c3c8e109aadb76b32199b3",
+          "seal": "sha256:2b7ad8b2387bf453c97700df6cd405d787d309473901d06c296f4600533b96ba",
           "status": "closed"
         }
       ],
@@ -2422,7 +2410,7 @@
               "last": null
             }
           },
-          "seal": "sha256:d05fde5def7810f677a50698173d0bfd2b3a9cbb3266bc60fadc988a4bafce96",
+          "seal": "sha256:5aa056a623ad159c9dc0325b7a235b23fc7640e0f58b4c5b34b901510bf1e7ba",
           "status": "closed"
         },
         {
@@ -2454,7 +2442,7 @@
               "last": null
             }
           },
-          "seal": "sha256:213ac2b34cc391cbeed6f26c8c8eb3e213fd6be268dd873be51fe980f9f56f06",
+          "seal": "sha256:dd83d49c6bdd285eea48ceaff6273e2e90eb2171e8297cee8f9bea740a2a38c6",
           "status": "closed"
         },
         {
@@ -2531,7 +2519,7 @@
               "last": null
             }
           },
-          "seal": "sha256:b69afda1e2c67e3ba59650c980ea39d8aad5b5c4f0f7cd7cbdf129706ca27599",
+          "seal": "sha256:f52f0ca609400939fe06f557715c052c7942687e3f17d825b49f31c652df7486",
           "status": "closed"
         },
         {
@@ -2589,27 +2577,27 @@
             "admin": {
               "count": 1,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 1,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:fdb949aca2908374a6e4b639521089bd2f1d91a1f2ab32909442929e76ff05e2",
+          "seal": "sha256:271e3566ea93f7560be68f0efb9fd96290fdc54b64382f14789348313fb03b48",
           "status": "closed"
         },
         {
@@ -2622,27 +2610,27 @@
             "admin": {
               "count": 2,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664863175,
-                "040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674741031,
+                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 1,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:1175be3a27268d55ceb37db16262d50df1fa53f093c370e8b5ede1063374d4ca",
+          "seal": "sha256:1f64ef61e9d3009501d16a8079553a2068b8c854396bd6c6a3e7d57991ba2e33",
           "status": "closed"
         },
         {
@@ -2655,27 +2643,27 @@
             "admin": {
               "count": 5,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867209,
-                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744016,
+                "1c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 4,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867209,
-                "0c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744016,
+                "1f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:61f3175abf2bf4bc19f353cfa1513c34b05124ccc54324418023fbb5ef7000a7",
+          "seal": "sha256:ee71d8588ce8ea26a482e1fdaaee2c12a694e0b37b4239f0193110f3fb7990f6",
           "status": "closed"
         },
         {
@@ -2688,27 +2676,27 @@
             "admin": {
               "count": 6,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867488,
-                "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744264,
+                "188000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 5,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867981,
-                "140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744715,
+                "184000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:3c4428485cf73e30cc7fd5c12ace07795f5d11f57aad7ac0eb4c3b2f512f7e9e",
+          "seal": "sha256:30769fd013e277ef6de368228e3ef668d9383ac3c7c447ca9e032356f9a12040",
           "status": "closed"
         },
         {
@@ -2721,27 +2709,27 @@
             "admin": {
               "count": 6,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867488,
-                "028000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744264,
+                "188000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 5,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664867981,
-                "140000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674744715,
+                "184000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:0e5e978db955b24d608be9fbef60e05fbf1266029d22f953a0fbee769ff98144",
+          "seal": "sha256:967993976ba24a38f5ca1723423636bcb81d57946ae4880275a9bc35f5319e94",
           "status": "closed"
         },
         {
@@ -2754,27 +2742,27 @@
             "admin": {
               "count": 9,
               "first": [
-                1797664847411,
+                1797674729996,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664869960,
-                "060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674746478,
+                "1f8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
               "count": 6,
               "first": [
-                1797664848876,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674731065,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797664869443,
-                "0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674745978,
+                "1e8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             }
           },
-          "seal": "sha256:2bbab3641fcbd6397fd3709100c29b50b7e2a317745303106e730e787d2fd09c",
+          "seal": "sha256:a6074b84ebeefbfcd62e0d5887d97cfd6256331d8e4a707ce578990fe10dd13d",
           "status": "closed"
         },
         {
@@ -2806,7 +2794,7 @@
               "last": null
             }
           },
-          "seal": "sha256:c15d8e977b571f76511bc20636fe1f09cb59e6817bfefc688f246daa3a2485a8",
+          "seal": "sha256:96b89f7adc94031e47f3b075e7e8ca5f4c9124a1efdc0bb18c5f94b4dcdca764",
           "status": "closed"
         },
         {
@@ -2819,12 +2807,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665164548,
+                1797674929372,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665164828,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674929627,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -2833,7 +2821,7 @@
               "last": null
             }
           },
-          "seal": "sha256:133beaffffb4a80c522f5bfd6d3ee27a803acb12bf9c90a85923a9f18e04851e",
+          "seal": "sha256:d6a306c5f6129fb6389056898533acfb3e2aa7908434f45cee5f9f66c85b00f2",
           "status": "closed"
         },
         {
@@ -2864,12 +2852,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665164548,
+                1797674929372,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665164828,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674929627,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -2878,7 +2866,7 @@
               "last": null
             }
           },
-          "seal": "sha256:1d257cfde869b28668693336f32b472a625470437870280e645088913846d3f7",
+          "seal": "sha256:8848329990ae8cbd626954ce63a60cd7aee236b77c2fd99c1ceb0e07171c50de",
           "status": "closed"
         },
         {
@@ -2891,12 +2879,12 @@
             "admin": {
               "count": 2,
               "first": [
-                1797665164548,
+                1797674929372,
                 "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ],
               "last": [
-                1797665164828,
-                "080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+                1797674929627,
+                "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
               ]
             },
             "user": {
@@ -2905,7 +2893,7 @@
               "last": null
             }
           },
-          "seal": "sha256:338f2c9beed4d62cb4b8480cdf6749e381197369349ff9940d5f0da7941a8087",
+          "seal": "sha256:682891a32229746aa3b275b5130a24c7e5d4b27ae37a80ad8f320c45681e846f",
           "status": "closed"
         }
       ]
@@ -2922,34 +2910,34 @@
           "LOGOUT",
           "LOGOUT_ERROR"
         ],
-        "realm": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+        "realm": "sha256:a7f38e246838d6d70b2f2103bbab041fd7348759e8d35ce7821ea436e15ed296",
         "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
       },
       "images": {
         "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
         "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
       },
-      "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+      "issuer": "loopback/realms/hx419-offline-ed3322b5966a549413df",
       "provider": {
         "artifactPath": "infrastructure/identity-event-source/v3/evidence/provider.jar",
-        "id": "hx419-offline-e0ba3d6bbdf913326776-server",
+        "id": "hx419-offline-ed3322b5966a549413df-server",
         "sha256": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60"
       },
-      "realm": "hx419-offline-e0ba3d6bbdf913326776",
+      "realm": "hx419-offline-ed3322b5966a549413df",
       "replicas": {
         "count": 1,
-        "instance": "hx419-offline-e0ba3d6bbdf913326776-server"
+        "instance": "hx419-offline-ed3322b5966a549413df-server"
       },
       "retention": "Expiry disabled through final fixture readback and disposal",
       "sourceInventory": {
         "components": {
           "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-          "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+          "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
           "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
         },
         "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-        "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
-        "runs": "sha256:5bb320ea05c4e935fe66cf63738e5200e2c656551bea371d8230072169c735ca"
+        "inventory": "sha256:c91608dbf8e9b9a80f3691769a2957d2109bc30c44037e24cf57fb479b39d7c9",
+        "runs": "sha256:fd817a7c5db764dfe5e9cf9de7275cf654acd46f3663c1d128c4fa5926649c54"
       }
     },
     "4": {
@@ -3053,33 +3041,33 @@
       ]
     },
     "5": {
-      "baseline": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+      "baseline": "sha256:3be05f4d4d6cad05db980f33806e3a860aec2bee58870e5a0838611c1b928284",
       "cursors": {
         "admin": {
           "count": 9,
           "first": [
-            1797664921154,
+            1797674517809,
             "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797664945155,
-            "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797674533099,
+            "060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         },
         "user": {
           "count": 6,
           "first": [
-            1797664922523,
+            1797674518861,
             "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ],
           "last": [
-            1797664944643,
-            "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            1797674532653,
+            "040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           ]
         }
       },
       "effectReadPath": "witness role, membership and persistent online sessions",
-      "epoch": "59fe06875a4f62f07c356328",
+      "epoch": "938463e7edebc51d5ecca928",
       "generationEnrollment": "hx_enter before mutation under the realm row lock",
       "producerPaths": [
         "removal",

@@ -6,7 +6,7 @@ Both streams stayed at generation **1** after the committed removal, even though
 
 The [historical fixture](../README.md) and its retained evidence remain separate. Both original ledgers reproduced all 13 decisions with the digests from the independently maintained Story 4.31 plan. All 51 historical tests and all five [offline boundary checks](../../identity-event-exporter/preflight/README.md#usage-and-verification) passed, including 61 exporter and preflight tests, byte parity, 30 synthetic verdicts and zero live checks.
 
-The [PostgreSQL check](check_schema.py) used minimal tables and placeholder browser proof in a fresh container with networking disabled. PostgreSQL 15.15 resumed the original operation after rotation and rejected missing, mismatched or reused proof, including changes to the issuing transaction and generation. The check also observed login rollback and matched the retry event ID to the saved payload.
+The [PostgreSQL check](check_schema.py) used minimal tables and placeholder browser proof in a fresh container with networking disabled. PostgreSQL 15.15 resumed the original operation after rotation and rejected missing, mismatched or reused proof, including changes to the issuing transaction, issuer generation and stored continuation generation alone (keeping the continuation unspent). It also confirmed an unknown realm raises an operational error rather than a continuation refusal, observed login rollback and matched the retry event ID to the saved payload.
 
 The disposable database sets `client_connection_check_interval=200ms`. With the default of zero, a disconnected writer remained blocked and committed when the advisory lock was released. The regression check stops a loopback TCP `psql` client while its deferred commit waits on that lock. It requires the same transaction to abort before unlock, verifies the event and join are absent, then retries once. The capture inventory records the interval after the version, fsync and synchronous commit settings.
 
@@ -76,7 +76,7 @@ run-with-temp python3 -B -m v3.handoff --generate
 sha256sum v3/evidence/{provider.jar,gate.jar,Pages.class,ledger.json,comparison.json,report.json}
 ```
 
-Record digests independently for review. Supply complete trusted `sha256:` values in the three exported environment variables below. Handoff checks source, binary and recipe bytes and reproduces both runs. It binds loaded hooks, declaration, settings and image comparison to row 2. Rows 4 and 5 share exactly four producer paths. The index exercises only an in-memory copy of the preflight draft.
+Record digests independently for review. Supply complete trusted `sha256:` values in the three exported environment variables below. Handoff checks source, binary and recipe bytes and reproduces both runs. It binds loaded hooks, declaration, settings and image comparison to row 2. Rows 4 and 5 share exactly four producer paths. The index exercises only an in-memory copy of the preflight draft. Note that `v3/evidence/status.json` is a dated manual progress summary outside the verified `report.json` and `preflight.json` outputs.
 
 ```bash
 run-with-temp python3 -B -m v3.replay v3/evidence/ledger.json --expected-digest "${V3_LEDGER_SHA256:?}"

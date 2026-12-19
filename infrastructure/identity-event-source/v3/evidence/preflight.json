@@ -8,11 +8,11 @@
   "ownerReview": "pending",
   "pinnedInputs": {
     "infrastructure/identity-event-source/v3/evidence/Pages.class": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40",
-    "infrastructure/identity-event-source/v3/evidence/comparison.json": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
-    "infrastructure/identity-event-source/v3/evidence/gate.jar": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
-    "infrastructure/identity-event-source/v3/evidence/ledger.json": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+    "infrastructure/identity-event-source/v3/evidence/comparison.json": "sha256:984f8ef5af709bc188bb30c79f6a7e8ab7f03c82fac464a41893497da4267a12",
+    "infrastructure/identity-event-source/v3/evidence/gate.jar": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
+    "infrastructure/identity-event-source/v3/evidence/ledger.json": "sha256:f35ae2220cf8545b9801295ec993ad03aba949b3c6d8ec09eb0cc8cdf2e7bce8",
     "infrastructure/identity-event-source/v3/evidence/provider.jar": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-    "infrastructure/identity-event-source/v3/evidence/report.json": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+    "infrastructure/identity-event-source/v3/evidence/report.json": "sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87"
   },
   "rows": {
     "2": {
@@ -26,43 +26,43 @@
             "LOGOUT",
             "LOGOUT_ERROR"
           ],
-          "realm": "sha256:3af791ea7a8c96135e37d317e7c5221159b680058fd1e659dc1fd9f7ed76011d",
+          "realm": "sha256:a7f38e246838d6d70b2f2103bbab041fd7348759e8d35ce7821ea436e15ed296",
           "storage": "sha256:155f0055eaebc06a9bf2b65badf38820216f517949989afe90976a8e7baadcd4"
         },
         "images": {
           "keycloak": "quay.io/keycloak/keycloak@sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
           "postgres": "docker.io/library/postgres@sha256:86d2fe3ed4d43250d2865b551fca46478361c4cd7e359939ad6e8663be274f3a"
         },
-        "issuer": "loopback/realms/hx419-offline-e0ba3d6bbdf913326776",
+        "issuer": "loopback/realms/hx419-offline-ed3322b5966a549413df",
         "provider": {
           "artifactPath": "infrastructure/identity-event-source/v3/evidence/provider.jar",
-          "id": "hx419-offline-e0ba3d6bbdf913326776-server",
+          "id": "hx419-offline-ed3322b5966a549413df-server",
           "sha256": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60"
         },
-        "realm": "hx419-offline-e0ba3d6bbdf913326776",
+        "realm": "hx419-offline-ed3322b5966a549413df",
         "replicas": {
           "count": 1,
-          "instance": "hx419-offline-e0ba3d6bbdf913326776-server"
+          "instance": "hx419-offline-ed3322b5966a549413df-server"
         },
         "retention": "Expiry disabled through final fixture readback and disposal",
         "scope": {
-          "attemptId": "e0ba3d6bbdf913326776",
+          "attemptId": "ed3322b5966a549413df",
           "runId": "offline"
         },
         "sourceInventory": {
           "components": {
             "agent": "sha256:4563ab64741aaa41b946356e1931517b17d0822fe1d91c8fe979726017584b60",
-            "gate": "sha256:a5774a54e4b0462c4312606dec6f8dbe6d71794e9bf4ce6aae97a733a5020609",
+            "gate": "sha256:27f2cdc1d672add4f4bd06f9a5ed8e891f2bf346ae032b78f39880df94874fff",
             "reader": "sha256:269e89f80520df628fa9d66cb1dae155864567bf2bc3680c4f512f672bf54e40"
           },
           "hooks": "sha256:1f3b5a03987e5df80967938029da20297ce8fa46ea857276252f85880a7b5a00",
-          "inventory": "sha256:c0354ddec659c43945352ec43beef7079973131ce5e2c316465917c10d5aa04e",
-          "runs": "sha256:5bb320ea05c4e935fe66cf63738e5200e2c656551bea371d8230072169c735ca"
+          "inventory": "sha256:c91608dbf8e9b9a80f3691769a2957d2109bc30c44037e24cf57fb479b39d7c9",
+          "runs": "sha256:fd817a7c5db764dfe5e9cf9de7275cf654acd46f3663c1d128c4fa5926649c54"
         }
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:08492dc68c2e29135404771f64c9132db53d1f4407c90e26be7e11b8215afa89",
+          "bindingSha256": "sha256:444ea1b387f37944b2355975c245c2d84c8a7ecdfde8cde5ebf8420f06b67525",
           "covers": [
             "contentionAndFailover",
             "effectiveSettings",
@@ -77,10 +77,10 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/v3/evidence/report.json",
           "scope": {
-            "attemptId": "e0ba3d6bbdf913326776",
+            "attemptId": "ed3322b5966a549413df",
             "runId": "offline"
           },
-          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+          "sha256": "sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87"
         }
       ],
       "refusal": "isolated-source-unbound"
@@ -186,13 +186,13 @@
           "logout"
         ],
         "scope": {
-          "attemptId": "e0ba3d6bbdf913326776",
+          "attemptId": "ed3322b5966a549413df",
           "runId": "offline"
         }
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:d26f45196f23e0017649dc923ec11adb2019e9606fdfba563b613d101d323b45",
+          "bindingSha256": "sha256:1ece8f5f71de0f80b43e43b12fb6b369849b09e8ded71d007fed857381b0a37e",
           "covers": [
             "effectWitness",
             "outcomeMapping",
@@ -205,43 +205,43 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/v3/evidence/report.json",
           "scope": {
-            "attemptId": "e0ba3d6bbdf913326776",
+            "attemptId": "ed3322b5966a549413df",
             "runId": "offline"
           },
-          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+          "sha256": "sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87"
         }
       ],
       "refusal": "effect-coverage-unproven"
     },
     "5": {
       "binding": {
-        "baseline": "sha256:33a169cdff00c33fac8fb546d66a1743afd1663bf10f13b3c5322a5e132b0290",
+        "baseline": "sha256:3be05f4d4d6cad05db980f33806e3a860aec2bee58870e5a0838611c1b928284",
         "cursors": {
           "admin": {
             "count": 9,
             "first": [
-              1797664921154,
+              1797674517809,
               "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ],
             "last": [
-              1797664945155,
-              "168000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797674533099,
+              "060000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ]
           },
           "user": {
             "count": 6,
             "first": [
-              1797664922523,
+              1797674518861,
               "180000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ],
             "last": [
-              1797664944643,
-              "110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+              1797674532653,
+              "040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             ]
           }
         },
         "effectReadPath": "witness role, membership and persistent online sessions",
-        "epoch": "59fe06875a4f62f07c356328",
+        "epoch": "938463e7edebc51d5ecca928",
         "generationEnrollment": "hx_enter before mutation under the realm row lock",
         "producerPaths": [
           "removal",
@@ -251,7 +251,7 @@
         ],
         "retainedReader": "Hibernate EntityManager native-SQL keyset pages (time, id) matched to PostgreSQL projections on the same exported snapshot",
         "scope": {
-          "attemptId": "e0ba3d6bbdf913326776",
+          "attemptId": "ed3322b5966a549413df",
           "runId": "offline"
         },
         "streams": {
@@ -261,7 +261,7 @@
       },
       "evidence": [
         {
-          "bindingSha256": "sha256:7b2ffaab96e4becd3be72bd03c5f8ec2f2a82f070f768aaefb9a3669d16bcb4b",
+          "bindingSha256": "sha256:531456132ba5a2a7830964c607a4cb0700dc5e956f37c91578a941dff6242e0b",
           "covers": [
             "baseline",
             "concurrent-commits",
@@ -282,10 +282,10 @@
           "owner": "Administrator",
           "path": "infrastructure/identity-event-source/v3/evidence/report.json",
           "scope": {
-            "attemptId": "e0ba3d6bbdf913326776",
+            "attemptId": "ed3322b5966a549413df",
             "runId": "offline"
           },
-          "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+          "sha256": "sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87"
         }
       ],
       "refusal": "common-cut-unproven"

@@ -66,6 +66,7 @@ def model_run(case, seed):
     events = []
     cuts = []
     denials = []
+    permit_reuses = []
     member = True
     reversal = session = None
     tick = seed * 100000
@@ -144,6 +145,24 @@ def model_run(case, seed):
             }
             if expected == "restored":
                 effects[name]["reverses"] = reversal
+            if case in replay.FAULTS and number == 1:
+                permit_reuses.append(
+                    [
+                        "DELETE",
+                        403,
+                        {"tx": tick + 51, "state": False},
+                        {"tx": tick + 52, "state": False},
+                    ]
+                )
+            if case == "recovery" and number == 4:
+                permit_reuses.append(
+                    [
+                        "PUT",
+                        403,
+                        {"tx": tick + 51, "state": True},
+                        {"tx": tick + 52, "state": True},
+                    ]
+                )
             if before != after:
                 changes.append(
                     {
@@ -217,6 +236,15 @@ def model_run(case, seed):
                 )
         if label == "aborted":
             operations[0]["requests"]["removal"]["attempts"][1][2] = "aborted"
+        if label == "producer":
+            permit_reuses.append(
+                [
+                    "DELETE",
+                    403,
+                    {"tx": tick + 1, "state": False},
+                    {"tx": tick + 2, "state": False},
+                ]
+            )
         if label == "retry":
             tick += 1
             first = operations[0]
@@ -297,7 +325,13 @@ def model_run(case, seed):
         )
         item["decision"] = replay.decide(state, item)
         cuts.append(item)
-    return {"inventory": inv, "hooks": hooks, "cuts": cuts, "denials": denials}
+    return {
+        "inventory": inv,
+        "hooks": hooks,
+        "cuts": cuts,
+        "denials": denials,
+        "permitReuse": permit_reuses,
+    }
 
 
 def model(seed):
@@ -359,6 +393,7 @@ class Tests(unittest.TestCase):
         d.member = "http://127.0.0.1:8000/admin/realms/fake/ordinary"
         d.pool = Mock()
         d.browser = Mock()
+        d.observe = Mock()
         d.witnessed = None
         with (
             patch("socket.socket.connect") as connect,
@@ -380,6 +415,26 @@ class Tests(unittest.TestCase):
                     d.refuse(
                         origin + "/realms/fake/login-actions/authenticate", {}, "reuse"
                     )
+            with self.assertRaisesRegex(ValueError, "foreign-target"):
+                d.submit(
+                    "o1",
+                    "login",
+                    "GET",
+                    "http://127.0.0.1:8000/realms/other/protocol/openid-connect/auth",
+                )
+            with self.assertRaisesRegex(ValueError, "foreign-target"):
+                d.refuse(
+                    "http://127.0.0.1:8000/realms/other/login-actions/authenticate",
+                    {},
+                    "reuse",
+                )
+            with self.assertRaisesRegex(ValueError, "foreign-target"):
+                d.submit(
+                    "o1",
+                    "removal",
+                    "DELETE",
+                    "http://127.0.0.1:8000/admin/realms/other/ordinary",
+                )
             with self.assertRaisesRegex(ValueError, "absence-required"):
                 d.submit("o2", "witnessed-re-add", "PUT", d.member)
             with (
@@ -400,6 +455,7 @@ class Tests(unittest.TestCase):
             docker.assert_not_called()
             d.pool.submit.assert_not_called()
             d.browser.post.assert_not_called()
+            d.observe.assert_not_called()
 
     def test_restarts_have_separate_receipts_and_no_unrecorded_boot(self):
         for case, label, key in (
@@ -645,6 +701,26 @@ class Tests(unittest.TestCase):
             item = copy.deepcopy(self.cuts["transactions"])
             item["operations"][number - 1]["requests"][path]["attempts"].clear()
             self.decide(item, "attempt")
+        for label, number, path in (
+            ("paged", 10, "login-post"),
+            ("transactions", 16, "logout"),
+        ):
+            item = copy.deepcopy(self.cuts[label])
+            op = item["operations"][number - 1]
+            attempts = op["requests"][path]["attempts"]
+            req_tx = next(t for p, t, _ in attempts if p == "request")
+            for attempt in attempts:
+                if attempt[0] == "event":
+                    attempt[1] = req_tx
+            for join in item["joins"]:
+                if join[1] == op["op"]:
+                    join[2] = req_tx
+            rows = replay.flatten(item)
+            for row in rows:
+                if row["op"] == op["op"]:
+                    row["tx"] = req_tx
+            item["ranges"] = ranges(rows, label, item["snapshotTx"])
+            self.decide(item, "event-transaction")
 
     def test_logout_refresh_follows_issuing_transaction(self):
         item = copy.deepcopy(self.cuts["paged"])
@@ -691,6 +767,416 @@ class Tests(unittest.TestCase):
         item["joins"][-1][2] = tx
         item["ranges"] = ranges(rows + [row], "admin-only", item["snapshotTx"])
         self.decide(item, "coverage-failure")
+        # Wrong event type at unchanged multiplicity still fails coverage.
+        wrong_kind = copy.deepcopy(self.cuts["retry"])
+        rows = replay.flatten(wrong_kind)
+        for row in rows:
+            if row["op"] == "o1":
+                row["kind"] = "GROUP_MEMBERSHIP_CREATE"
+        wrong_kind["ranges"] = ranges(rows, "retry", wrong_kind["snapshotTx"])
+        self.decide(wrong_kind, "coverage-failure")
+        # Missing mandatory callback (no event receipt and no join) is a coverage failure.
+        no_callback = copy.deepcopy(self.cuts["contradiction"])
+        no_callback["operations"][18]["requests"]["removal"]["attempts"] = [
+            row
+            for row in no_callback["operations"][18]["requests"]["removal"]["attempts"]
+            if row[0] != "event"
+        ]
+        no_callback["joins"] = [j for j in no_callback["joins"] if j[1] != "o19"]
+        self.decide(no_callback, "coverage-failure")
+
+    def test_pending_persists_through_range_errors_and_contradiction_restarts(self):
+        # Missing user terminal page on the first blocked read still persists o1.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        self.assertEqual(replay.decide(state, self.cuts["baseline"])["status"], "closed")
+        incomplete = copy.deepcopy(self.cuts["blocked"])
+        incomplete["ranges"]["user"]["pages"].pop()
+        self.assertEqual(replay.decide(state, incomplete)["status"], "incomplete-range")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        tampered = copy.deepcopy(self.cuts["retry"])
+        tampered["operations"][0]["outbox"][2] = "f" * 64
+        self.assertEqual(replay.decide(state, tampered)["status"], "pending-drift")
+        # Count mismatch on blocked followed by later and restart also protects o1.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        self.assertEqual(replay.decide(state, self.cuts["baseline"])["status"], "closed")
+        mismatched = copy.deepcopy(self.cuts["blocked"])
+        mismatched["ranges"]["user"]["count"] = 1
+        self.assertEqual(replay.decide(state, mismatched)["status"], "unresolved-tie")
+        self.assertEqual(replay.decide(state, self.cuts["later"])["status"], "pending-event")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        self.assertEqual(replay.decide(state, tampered)["status"], "pending-drift")
+        # Contradicted o19 cannot be dropped after restart to close horizon 10.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        for label in (
+            "baseline",
+            "blocked",
+            "later",
+            "aborted",
+            "producer",
+            "reader",
+            "retry",
+            "admin-only",
+            "paged",
+            "deferred",
+            "quiet",
+            "transactions",
+            "contradiction",
+        ):
+            cut = self.cuts[label]
+            self.assertEqual(replay.decide(state, cut), cut["decision"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        dropped = copy.deepcopy(self.cuts["transactions"])
+        dropped["horizon"] = 10
+        dropped["seals"] = copy.deepcopy(state["seals"])
+        dropped["snapshotTx"] = self.cuts["contradiction"]["snapshotTx"] + 10
+        dropped["observedMs"] = self.cuts["contradiction"]["observedMs"] + 10
+        result = replay.decide(state, dropped)
+        self.assertEqual(result["status"], "pending-drift")
+        self.assertEqual(result["frontier"], [9, 9])
+        self.assertIsNone(result["seal"])
+        # Keeping o19 without its mandatory event stays coverage-failure; supplying it closes 10.
+        still_missing = copy.deepcopy(self.cuts["contradiction"])
+        still_missing["snapshotTx"] += 10
+        still_missing["observedMs"] += 10
+        self.assertEqual(replay.decide(state, still_missing)["status"], "coverage-failure")
+        reconciled = copy.deepcopy(still_missing)
+        reconciled["snapshotTx"] += 10
+        reconciled["observedMs"] += 10
+        o19 = reconciled["operations"][18]
+        (o19_join,) = [j for j in reconciled["joins"] if j[1] == "o19"]
+        rows = replay.flatten(reconciled)
+        rows.append(
+            {
+                "kind": replay.DELETE,
+                "op": "o19",
+                "tx": o19_join[2],
+                "native": o19_join[0],
+                "stream": "admin",
+                "time": o19["started"] + 1,
+                "rowDigest": replay.canonical([reconciled["realm"], o19_join[0]]),
+                "actor": True,
+                "client": True,
+                "resource": True,
+                "details": True,
+                "session": None,
+                "error": None,
+            }
+        )
+        reconciled["ranges"] = ranges(rows, "contradiction", reconciled["snapshotTx"])
+        closed = replay.decide(state, reconciled)
+        self.assertEqual(closed["status"], "closed")
+        self.assertEqual(closed["frontier"], [10, 10])
+        self.assertEqual(state["pending"], {})
+        # Mid-reconcile event/join refusals still persist witnessed pending/contradicted ops.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        self.assertEqual(replay.decide(state, self.cuts["baseline"])["status"], "closed")
+        stray = copy.deepcopy(self.cuts["blocked"])
+        extra = dict(
+            replay.flatten(self.cuts["later"])[0],
+            op="o99",
+            native="9" * 129,
+        )
+        stray["ranges"] = ranges([extra], "blocked", stray["snapshotTx"])
+        self.assertEqual(replay.decide(state, stray)["status"], "unregistered-write")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        self.assertEqual(replay.decide(state, tampered)["status"], "pending-drift")
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        for label in (
+            "baseline",
+            "blocked",
+            "later",
+            "aborted",
+            "producer",
+            "reader",
+            "retry",
+            "admin-only",
+            "paged",
+            "deferred",
+            "quiet",
+            "transactions",
+        ):
+            self.assertEqual(replay.decide(state, self.cuts[label]), self.cuts[label]["decision"])
+        bad_orphan = copy.deepcopy(self.cuts["contradiction"])
+        for join in bad_orphan["joins"]:
+            if join[1] == "o19":
+                join[2] += 1
+        self.assertEqual(replay.decide(state, bad_orphan)["status"], "orphan")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        self.assertEqual(replay.decide(state, dropped)["status"], "pending-drift")
+
+    def test_breach_detection_survives_incomplete_other_stream_and_horizon_zero(self):
+        for case in ("changed", "deleted"):
+            cuts = copy.deepcopy(self.packets[0]["runs"][case]["cuts"])
+            state = replay.initial(cuts[0]["scope"])
+            for cut in cuts[:2]:
+                self.assertEqual(replay.decide(state, cut)["status"], "closed")
+            breach = cuts[2]
+            breach["ranges"]["user"]["pages"].pop()
+            self.assertEqual(replay.decide(state, breach)["status"], "continuity-loss")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "reader.json"
+                reader.persist(path, state)
+                state = load(path)
+            self.assertEqual(replay.decide(state, cuts[3])["status"], "invalidated")
+        # Intact admin with incomplete user stream must not falsely invalidate.
+        cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
+        state = replay.initial(cuts[0]["scope"])
+        for cut in cuts[:2]:
+            self.assertEqual(replay.decide(state, cut)["status"], "closed")
+        intact = copy.deepcopy(cuts[3])
+        intact["invalidated"] = []
+        intact["ranges"]["user"]["pages"].pop()
+        self.assertEqual(replay.decide(state, intact)["status"], "incomplete-range")
+        self.assertEqual(state["invalidated"], [])
+        # Epoch reset at horizon 0 records invalidation before rejecting empty horizon.
+        cuts = copy.deepcopy(self.packets[0]["runs"]["reset"]["cuts"])
+        state = replay.initial(cuts[0]["scope"])
+        for cut in cuts[:2]:
+            self.assertEqual(replay.decide(state, cut)["status"], "closed")
+        zero_reset = copy.deepcopy(cuts[2])
+        zero_reset["horizon"] = 0
+        self.assertEqual(replay.decide(state, zero_reset)["status"], "epoch-reset")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
+        self.assertEqual(replay.decide(state, cuts[3])["status"], "invalidated")
+        # Horizon 0 without an epoch change fails snapshot without invalidating the baseline.
+        fresh_state = replay.initial(cuts[0]["scope"])
+        for cut in cuts[:2]:
+            self.assertEqual(replay.decide(fresh_state, cut)["status"], "closed")
+        zero_same_epoch = copy.deepcopy(cuts[2])
+        zero_same_epoch["epoch"] = cuts[0]["scope"]["epoch"]
+        zero_same_epoch["horizon"] = 0
+        self.assertEqual(replay.decide(fresh_state, zero_same_epoch)["status"], "snapshot")
+        self.assertEqual(fresh_state["invalidated"], [])
+        # Restoration with null or mismatched scope must not pass as baseline revocation.
+        null_scope = copy.deepcopy(cuts[3])
+        null_scope["scope"] = None
+        self.assertEqual(replay.decide(state, null_scope)["status"], "scope")
+
+    def test_distinct_refusal_intervals_reused_session_and_permit_reuse(self):
+        # Duplicated refusal transaction and interval must fail semantic verification.
+        invalid_run = copy.deepcopy(self.packets[0]["runs"]["invalid"])
+        first = invalid_run["denials"][0]
+        invalid_run["denials"][1] = ["substitute", *first[1:]]
+        invalid_run["denials"][2] = ["ambiguous", *first[1:]]
+        invalid_run["cuts"][-1]["refusals"][1] = invalid_run["cuts"][-1]["refusals"][0]
+        invalid_run["cuts"][-1]["refusals"][2] = invalid_run["cuts"][-1]["refusals"][0]
+        with self.assertRaisesRegex(ValueError, "denial-proof"):
+            replay.verify_run("invalid", invalid_run)
+        # Reusing the first login's session alias after logout must be rejected.
+        paged = copy.deepcopy(self.cuts["paged"])
+        first_session = paged["effects"]["o2"]["after"]["state"]
+        second_session = paged["effects"]["o11"]["after"]["state"]
+        paged["effects"]["o11"]["after"]["state"] = first_session
+        for change in paged["changes"]:
+            if change["target"] == second_session:
+                change["target"] = first_session
+        paged["state"][1] = [first_session]
+        rows = replay.flatten(paged)
+        for row in rows:
+            if row["session"] == second_session:
+                row["session"] = first_session
+        paged["ranges"] = ranges(rows, "paged", paged["snapshotTx"])
+        self.decide(paged, "reused-session")
+        # Consumed writer permit reuse probe refuses missing or tampered proof.
+        recovery_run = copy.deepcopy(self.packets[0]["runs"]["recovery"])
+        recovery_run["permitReuse"].pop()
+        with self.assertRaisesRegex(ValueError, "permit-reuse"):
+            replay.verify_run("recovery", recovery_run)
+        # Driver.reuse_permit refuses non-403, leftover permit, changed state or new enrollment.
+        for status, permits, after_state, after_ops in (
+            (204, 0, False, 1),
+            (403, 1, False, 1),
+            (403, 0, True, 1),
+            (403, 0, False, 2),
+        ):
+            d = object.__new__(fixture.Driver)
+            d.oidc = "http://127.0.0.1:8000/realms/fake/protocol/openid-connect/"
+            d.member = "http://127.0.0.1:8000/admin/realms/fake/ordinary"
+            d.spent_permit = ("DELETE", d.member, {"X-Fixture-Permit": "spent"})
+            d.writer = Mock(refresh_at=10**18)
+            d.writer.request.return_value = Mock(status_code=status)
+            d.db = Mock()
+            d.db.execute.side_effect = [
+                Mock(fetchone=Mock(return_value=(1, 1, permits))),
+                Mock(fetchone=Mock(return_value=(after_ops, 1))),
+            ]
+            d.observe = Mock(
+                side_effect=[
+                    {"tx": 10, "state": False},
+                    {"tx": 11, "state": after_state},
+                ]
+            )
+            d.trial = Mock(permit_reuses=[])
+            with self.assertRaisesRegex(ValueError, "permit-reuse"):
+                d.reuse_permit()
+
+    def test_malformed_empty_native_key_persists_continuity_loss(self):
+        cuts = copy.deepcopy(self.packets[0]["runs"]["deleted"]["cuts"])
+        aliases = reader.SafeAliases()
+        self.assertEqual(aliases.rank(""), "")
+        self.assertEqual(aliases.ids, {})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history"
+            driver = Mock()
+            driver.entries = []
+            driver.effects = {}
+            for cut in cuts[:2]:
+                driver.pages.pid = cut["reader"]
+                driver.entries = cut["entries"]
+                driver.effects = cut["effects"]
+                raw = {
+                    k: v
+                    for k, v in cut.items()
+                    if k
+                    not in (
+                        "seals",
+                        "scope",
+                        "invalidated",
+                        "fresh",
+                        "renewal",
+                        "label",
+                        "decision",
+                        "entries",
+                        "effects",
+                        "reader",
+                    )
+                }
+                with patch.object(reader, "snapshot", return_value=raw):
+                    observed = reader.read(path, cut["scope"], driver, cut["label"])
+                self.assertEqual(observed["decision"]["status"], "closed")
+            malformed = copy.deepcopy(cuts[2])
+            row = copy.deepcopy(cuts[1]["ranges"]["admin"]["pages"][0][0])
+            row["native"] = ""
+            malformed["ranges"]["admin"]["pages"][0].insert(0, row)
+            malformed["ranges"]["admin"]["jpaKeys"][0].insert(0, [row["time"], ""])
+            malformed["ranges"]["admin"]["count"] = 2
+            driver.pages.pid = malformed["reader"]
+            driver.entries = malformed["entries"]
+            driver.effects = malformed["effects"]
+            raw = {
+                k: v
+                for k, v in malformed.items()
+                if k
+                not in (
+                    "seals",
+                    "scope",
+                    "invalidated",
+                    "fresh",
+                    "renewal",
+                    "label",
+                    "decision",
+                    "entries",
+                    "effects",
+                    "reader",
+                )
+            }
+            with patch.object(reader, "snapshot", return_value=raw):
+                observed = reader.read(path, malformed["scope"], driver, "breach")
+            self.assertEqual(observed["decision"]["status"], "continuity-loss")
+            restored = cuts[3]
+            driver.pages.pid = restored["reader"]
+            driver.entries = restored["entries"]
+            driver.effects = restored["effects"]
+            raw = {
+                k: v
+                for k, v in restored.items()
+                if k
+                not in (
+                    "seals",
+                    "scope",
+                    "invalidated",
+                    "fresh",
+                    "renewal",
+                    "label",
+                    "decision",
+                    "entries",
+                    "effects",
+                    "reader",
+                )
+            }
+            with patch.object(reader, "snapshot", return_value=raw):
+                observed = reader.read(path, restored["scope"], driver, "restored")
+            self.assertEqual(observed["decision"]["status"], "invalidated")
+
+    def test_handoff_publish_defers_sigterm_across_pair_and_rollback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report_path = root / "report.json"
+            index_path = root / "preflight.json"
+            report_path.write_bytes(b'{"old":1}\n')
+            index_path.write_bytes(b'{"old":2}\n')
+            new_report = {"new": 1}
+            new_index = {"new": 2}
+            expected_report = handoff.render(new_report)
+            expected_index = handoff.render(new_index)
+            expected_digest = replay.digest(expected_report)
+
+            def sigterm_between(_packet, _report):
+                signal.raise_signal(signal.SIGTERM)
+                return new_index
+
+            def verify_pair(digest_value):
+                self.assertEqual(digest_value, expected_digest)
+                self.assertEqual(report_path.read_bytes(), expected_report)
+                self.assertEqual(index_path.read_bytes(), expected_index)
+
+            with (
+                patch.multiple(
+                    handoff,
+                    EVIDENCE=root,
+                    REPORT=report_path,
+                    INDEX=index_path,
+                    review_inputs=lambda: ({}, new_report),
+                    handoff=sigterm_between,
+                    verify=verify_pair,
+                ),
+                self.assertRaises(SystemExit) as stopped,
+            ):
+                handoff.publish()
+            self.assertEqual(stopped.exception.code, 143)
+            self.assertEqual(report_path.read_bytes(), expected_report)
+            self.assertEqual(index_path.read_bytes(), expected_index)
+
+            # A failure plus SIGTERM during rollback still restores the original pair.
+            report_path.write_bytes(b'{"old":1}\n')
+            index_path.write_bytes(b'{"old":2}\n')
+
+            def fail_after_sigterm(_packet, _report):
+                signal.raise_signal(signal.SIGTERM)
+                raise ValueError("handoff-failed")
+
+            with (
+                patch.multiple(
+                    handoff,
+                    EVIDENCE=root,
+                    REPORT=report_path,
+                    INDEX=index_path,
+                    review_inputs=lambda: ({}, new_report),
+                    handoff=fail_after_sigterm,
+                ),
+                self.assertRaisesRegex(ValueError, "handoff-failed"),
+            ):
+                handoff.publish()
+            self.assertEqual(report_path.read_bytes(), b'{"old":1}\n')
+            self.assertEqual(index_path.read_bytes(), b'{"old":2}\n')
 
     def test_invalid_sealed_timestamp_survives_restoration(self):
         cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])

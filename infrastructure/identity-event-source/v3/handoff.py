@@ -1,6 +1,7 @@
 """Rehash both private captures and exercise only an in-memory withheld draft."""
 
 import argparse
+import signal
 import tempfile
 from pathlib import Path
 
@@ -121,7 +122,7 @@ def review_inputs():
         "replicas": 1,
         "witnessReadOnly": True,
         "writerListDenied": 403,
-        "writerGateDenied": ["route", "verb", "reuse"],
+        "writerGateDenied": ["route", "verb"],
         "writerRoles": ["manage-users"],
         "comparator": replay.digest(fixture.BASE.read_bytes()),
         "declaration": "sha256:" + comparator["realmContract"]["declarationSha256"],
@@ -304,6 +305,8 @@ def handoff(packet, report):
     }
 
 
+# Verify and publish only report.json and preflight.json; evidence/status.json
+# is a dated manual progress summary outside the verified outputs.
 def verify(expected_digest):
     raw = REPORT.read_bytes()
     replay.check(replay.digest(raw) == expected_digest, "report-digest")
@@ -313,36 +316,49 @@ def verify(expected_digest):
 
 
 def publish():
-    packet, report = review_inputs()
-    raw = render(report)
-    expected = replay.digest(raw)
-    # The existing verifier hashes files at their actual repository paths.
-    # Preserve the old pair until both replacements have passed readback.
-    with tempfile.TemporaryDirectory(dir=EVIDENCE) as tmp:
-        backups = {}
-        for path in (REPORT, INDEX):
-            if path.exists():
-                backup = Path(tmp) / ("old-" + path.name)
-                backup.write_bytes(path.read_bytes())
-                backups[path] = backup
-        replaced = []
-        try:
+    terminated = []
+
+    def defer(signum, _frame):
+        terminated.append(signum)
+
+    previous_term = signal.signal(signal.SIGTERM, defer)
+    try:
+        packet, report = review_inputs()
+        raw = render(report)
+        expected = replay.digest(raw)
+        if terminated:
+            raise SystemExit(128 + terminated[0])
+        # The existing verifier hashes files at their actual repository paths.
+        # Defer SIGTERM across replacement, readback verification and rollback.
+        with tempfile.TemporaryDirectory(dir=EVIDENCE) as tmp:
+            backups = {}
             for path in (REPORT, INDEX):
-                staged = Path(tmp) / path.name
-                staged.write_bytes(
-                    raw if path == REPORT else render(handoff(packet, report))
-                )
-                staged.replace(path)
-                replaced.append(path)
-            verify(expected)
-        except BaseException:
-            for path in reversed(replaced):
-                if path in backups:
-                    backups[path].replace(path)
-                else:
-                    path.unlink(missing_ok=True)
-            raise
-    return expected
+                if path.exists():
+                    backup = Path(tmp) / ("old-" + path.name)
+                    backup.write_bytes(path.read_bytes())
+                    backups[path] = backup
+            replaced = []
+            try:
+                for path in (REPORT, INDEX):
+                    staged = Path(tmp) / path.name
+                    staged.write_bytes(
+                        raw if path == REPORT else render(handoff(packet, report))
+                    )
+                    staged.replace(path)
+                    replaced.append(path)
+                verify(expected)
+            except BaseException:
+                for path in reversed(replaced):
+                    if path in backups:
+                        backups[path].replace(path)
+                    else:
+                        path.unlink(missing_ok=True)
+                raise
+        if terminated:
+            raise SystemExit(128 + terminated[0])
+        return expected
+    finally:
+        signal.signal(signal.SIGTERM, previous_term)
 
 
 if __name__ == "__main__":

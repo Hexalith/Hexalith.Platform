@@ -37,7 +37,10 @@ create function hx_enter(key text, route text, expected_realm text, proof text) 
 language plpgsql as $$
 declare phase text; seq text; gen int; operation text; started_ms bigint;
 begin
-  select generation into strict gen from hx_fence where realm=expected_realm for no key update;
+  select generation into gen from hx_fence where realm=expected_realm for no key update;
+  if not found then
+    raise exception 'unknown-realm';
+  end if;
   if route in ('login-post','logout-post') then
     update hx_continuation c set spent=txid_current() from hx_op o
     where c.binding=proof and c.spent is null and c.op=o.op and o.path||'-post'=route

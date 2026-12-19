@@ -1,18 +1,20 @@
 {
   "schema": "hexalith.identity-source.offline-progress.v3",
+  "manualRecord": true,
+  "note": "Dated manual progress summary outside the verified report.json and preflight.json outputs.",
   "date": "2026-12-19",
   "status": "WITHHELD_INCOMPLETE_EVIDENCE",
   "blocker": null,
   "captures": [
     {
       "path": "ledger.json",
-      "sha256": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+      "sha256": "sha256:f35ae2220cf8545b9801295ec993ad03aba949b3c6d8ec09eb0cc8cdf2e7bce8",
       "decisions": 40,
       "distinctRealms": 6
     },
     {
       "path": "comparison.json",
-      "sha256": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
+      "sha256": "sha256:984f8ef5af709bc188bb30c79f6a7e8ab7f03c82fac464a41893497da4267a12",
       "decisions": 40,
       "distinctRealms": 6
     }
@@ -26,7 +28,7 @@
       13,
       13
     ],
-    "v3TestsPassed": 20,
+    "v3TestsPassed": 25,
     "freshEvidenceTestsSkipped": 0,
     "historicalTestsPassed": 51,
     "exporterAndPreflightTestsPassed": 61,
@@ -80,7 +82,7 @@
   "liveChecks": 0,
   "report": {
     "path": "report.json",
-    "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+    "sha256": "sha256:88a7573bc79b8db3d098b1eaa78c58e679d8c7670a50ae38de5cedce452e3a87"
   },
   "missingOwnerProof": [
     "async-and-error-transactions",
