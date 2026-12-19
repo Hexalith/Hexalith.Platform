@@ -3,7 +3,7 @@ title: "Prove the four remaining Keycloak common cut cases offline"
 type: feature
 ticket: 32
 created: 2026-12-18
-status: built
+status: done
 baseline_revision: c23cf5e16eb95dd3ea358e5c02469d22b4c79dbd
 route: full
 route_source: auto
@@ -102,6 +102,10 @@ All 20 open `[Review][Patch]` items from the PR #98 follow-up review were patche
 - **Expanded verification and fresh captures (`v3/test_source.py`, `v3/evidence/`):** Populated `streamSeals` in `Tests.decide()`/`state_for()`, added tests for all 20 items (including a real JVM behavioral test against `v3/evidence/gate.jar` for `Gate.enter` and unmocked `reader.read()` -> `reader.snapshot()` -> `SafeAliases` wiring), rebuilt all three binaries with byte-for-byte parity on `javac 21.0.13.1`, captured two fresh independent ledgers (`ledger.json`, `comparison.json`), and regenerated `report.json` and `preflight.json` with the updated digests above.
 
 ## Plan Change Log
+
+Story 4.32 closed on 2026-12-19 after Administrator acceptance of the offline fixture evidence (`ledger.json` `sha256:c039e81d7226c8f209ccd2843f7f5fb33152a8c9f5f018f0402ca21d67b9af99`, `comparison.json` `sha256:936e9a1a5369fde92623c1df0b09e87b6507a574ac9e36f321373e4577872771`, `report.json` `sha256:e6ac2a43735fe5d10bf5c9069893498d0fed29c5aa912803cb3c8f0556fe2ebc`, `preflight.json` `sha256:2620047a425750b1f65f739350995d529214f87322a72ca562c0ef7e29baf143`). Both captures replayed 40 decisions identically across 12 distinct disposable realms and epochs with matching hooks, binaries, and consumed-permit reuse proofs. All 26 v3 tests, 61 exporter and preflight tests, 30 Story 4.19 synthetic verdicts, and the Story 4.14 hold check (`17` planned denial checks, `0` live tests) passed.
+
+Closure covers the offline disposable fixture only for Story 4.30 rows 2, 4, and 5. Story 4.30 remains in review with all 12 owner gaps open, independent monitor appointment pending, staging equivalence open (`26.6.4` vs historical `26.7.4`), `runReady=false`, `ratifiedMaximumMs=null`, `frozenManifestSha256=null`, and detached row #13 unset. Story 4.14 remains in progress with Stage 1, provisioning, live qualification, credential issuance, Scaleway `fr-par`, and all downstream gates strictly on HOLD.
 
 ## Review Triage Log
 
