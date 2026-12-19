@@ -80,15 +80,15 @@ context:
 
 - Implemented isolated pure-Python stdlib S3 sink adapter, disposable versioned S3 HTTP/XML fixture, capture harness, strict deterministic replay verifier, Administrator handoff generator/verifier, README, retained captures, and `unittest` suite under `infrastructure/identity-event-sink/`.
 - Loaded `infrastructure/identity-event-exporter/preflight/verify_preflight.py` via `importlib.util.spec_from_file_location` in `handoff.py` so `sys.path` is never polluted with `infrastructure/identity-event-exporter/` (avoiding `harness` module name shadowing).
-- Retained artifact digests (refreshed after Group 1 code review patches):
-  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50`
-  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:f28f0de6944ea7feb4a9a3a3c2d5e320417036672d4e46014cff49930b739713`
-  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:d6400e939c7f984f2031d6793d689c33752b64649f7fef424355781413f8bf21`
-  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:500a00748861da9f7bfd36a6c5c6b98052426214ab0e07ae0b67595b2d7b90d1`
+- Retained artifact digests (refreshed after Group 3 code review patches):
+  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378`
+  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:dd7b6925355d65557f923f8895b1f3428d3ef990dc55f8b82c2bde013efb7c4d`
+  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:568107f3a380cc6aa5006d2746f22af5a630cd666127742e1c04cd1d04130f58`
+  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:b15aa8e1dd85a3a381fccd89e41eb92edd7db755daef29e233c3bba826139588`
   - `infrastructure/identity-event-sink/adapter.py`: `sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9`
-- Verification results (2026-12-19, post-Group-1 review patches, under `run-with-temp`):
-  - Story 4.33 `unittest` suite: 32 passed, 0 skips.
-  - `handoff.py --expected-digest sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50`: passed (both captures replayed identically, `provider-identity-unbound:sink` cleared in-memory, 11 claims + 4 offline adapter fields partitioned from 9 open custody bindings, all 12 Story 4.30 gaps withheld, Story 4.14 holds intact).
+- Verification results (2026-12-19, post-Group-3 review patches, under `run-with-temp`):
+  - Story 4.33 `unittest` suite: 48 passed, 0 skips. All 21 replay, handoff and publication tests also passed with Python optimization enabled.
+  - `handoff.py --expected-digest sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378`: passed (both captures replayed identically, `provider-identity-unbound:sink` cleared in-memory, 11 claims + 4 offline adapter fields partitioned from 9 open custody bindings, all 12 Story 4.30 gaps withheld, Story 4.14 holds intact).
   - `verify_preflight.py`: `WITHHELD_INCOMPLETE_EVIDENCE`, 10 verified pins, 12 unresolved bindings, holds intact.
   - Story 4.29 + 4.30 `unittest` suite: 61 passed, 0 skips.
   - Story 4.29 `build.py` + `demo` + `replay`: byte-for-byte match across all 5 artifacts, 7 observations reconciled.
@@ -121,7 +121,7 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 
 **Commands:**
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-sink -p 'test_*.py' -v` -- expected: all Story 4.33 tests pass, 0 skips.
-- `run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest "$(sha256sum infrastructure/identity-event-sink/evidence/report.json | awk '{print "sha256:"$1}')"` -- expected: exits 0, both captures replay identically, digests match (also verify verbatim digest recorded in Implementation Notes), and in-memory Story 4.30 handoff keeps all 12 gaps withheld.
+- `run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378` verifies both retained captures and the in-memory Story 4.30 handoff against the independent report digest. All 12 gaps remain withheld.
 - `run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- expected: exits 0, `WITHHELD_INCOMPLETE_EVIDENCE`, 10 pins, 12 unresolved bindings, holds intact.
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-exporter -p 'test_*.py' -v` -- expected: 61 passed (27 Story 4.29 + 34 Story 4.30), 0 skips.
 - `run-with-temp bash -eu -c 'c=infrastructure/identity-event-exporter; python3 -B "$c/build.py" --output "$TMPDIR/c"; for f in build-receipt.json isolated-offline.json staging-intended.json identity-event-exporter.pyz; do cmp "$TMPDIR/c/$f" "$c/evidence/$f"; done; "$TMPDIR/c/identity-event-exporter.pyz" demo --workspace "$TMPDIR/s" --evidence "$TMPDIR/o.json"; cmp "$TMPDIR/o.json" "$c/evidence/observations.json"; "$TMPDIR/c/identity-event-exporter.pyz" replay "$c/evidence/observations.json" --state "$TMPDIR/m.sqlite"'` -- expected: exits 0, byte-for-byte match.
@@ -178,3 +178,212 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 - `R49` (`false`): Custom capability auth, loopback-only HTTP, and stdlib no-SDK design — explicitly approved by Story 4.33 Decision 2026-12-19 and the frozen plan; live AWS/Scaleway custody and transport remain open in Story 4.30 Row 7.
 - `R53` (`false`): `If-None-Match: *` returning 200 over a delete marker without a fault hook — intentional Amazon S3 semantics matching Story 4.29 `storage.py` and pass-1 review triage log.
 - `R54` (`false`): Caller-provided `workspace` lifecycle in `LocalVersionedS3Fixture` — `close()` cleanly deletes `s3_versions.sqlite` while leaving caller-owned directory cleanup to the caller's `TemporaryDirectory` context manager.
+
+### 2026-12-19 (Group 2: `harness.py`, `replay.py`)
+
+> **Code review complete.** 9 `decision-needed`, 16 `patch`, 0 `defer`, 4 rejected.
+
+Reviewed `b9119f09..2993bb16` including Group 1 fixes against AC1–AC6. All four reviewers completed. The 25 findings comprise 13 high and 12 medium. The findings and line numbers below refer to the reviewed revision.
+
+Before the changes, all 32 sink tests and the pinned Group 1 handoff passed. The failures below concern what semantic replay can certify during evidence generation or comparison. The pinned handoff still detects changes to retained bytes. Reproductions used in-memory copies or disposable loopback fixtures under `run-with-temp`. Regression tests now exercise the altered evidence alongside the positive cases.
+
+#### Resolution on 2026-12-19
+
+The user approved the recommendations after the walkthrough. All nine decisions and sixteen direct patches are resolved. No work was deferred.
+
+- **A1** — Capture v2 is mandatory. The fixture records selected validated request and readback fields. Replay checks writer operations separately from observer reads. Both regenerated captures produced matching decisions for 13 steps and 11 probes each, including all six before/after commit cases. Each run closed 12 disposable fixtures with zero surviving sockets or files.
+- **B1** — Standalone replay verifies the local adapter digest. The adapter bytes and the report and handoff schema versions are unchanged. The refreshed artifact digests and offline checks are recorded in Implementation Notes.
+- The mutation tests cover coordinated substitutions, wrong receipts, suppressed faults, pagination swaps, missing and malformed evidence, and restart and lineage drift. Injected failures during client setup, publication and observation released the database and listener. Administrator review remains pending.
+
+#### Decisions on new evidence
+
+**Capture format (eight findings, AC2–AC6)**
+
+1. **Selected** — Version the capture schema as v2 and regenerate the pair and derived handoff after approval. A distinct version makes the stronger evidence requirements explicit. Refuse v1 for the new claims.
+2. Require the same added evidence in v1 and replace both retained captures in lockstep. This keeps the schema identifier but makes earlier v1 captures incompatible.
+
+Use only allowlisted synthetic fields. Exclude credentials, capability tokens, raw HTTP traffic and scratch paths. Both captures, the derived report and the preflight index were regenerated and verified together.
+
+- [x] [Review][Patch] **High** · Prove the 409 receipt. A never-issued version passed. Keep the seeded inventory and exact body, prove the unique matching receipt, then verify the conflicting payload digest and unchanged inventory after refusal. [infrastructure/identity-event-sink/harness.py:649-682, infrastructure/identity-event-sink/replay.py:495-535]
+- [x] [Review][Patch] **High** · Prove the event acknowledgement was lost. Disabling only that drop still produced a passing capture. Require a consumed post-commit fault, no response, one PUT for that attempt, and inventory and exact GET for the committed version. Reject the suppressed-fault run. [infrastructure/identity-event-sink/harness.py:452-469, infrastructure/identity-event-sink/replay.py:392-432, infrastructure/identity-event-sink/harness.py:390-425, infrastructure/identity-event-sink/replay.py:391-408]
+- [x] [Review][Patch] **High** · Verify each wire operation. The cut-0 header flag and resulting snapshots cannot prove each conditional write or exact readback. Retain sanitized per-operation roles, keys, conditions, checksums, storage and encryption settings, status and version IDs. Check each CAS against the preceding ETag and each exact GET against its reference. [infrastructure/identity-event-sink/harness.py:359-380, infrastructure/identity-event-sink/harness.py:485-513, infrastructure/identity-event-sink/replay.py:381-390]
+- [x] [Review][Patch] **High** · Reproduce publisher refusals independently of observer decisions. The marker case calls the CAS client directly and other probes trust reason strings. Call `publisher.publish()` against the marker, retain the attempted fence, predecessor and candidate where relevant, and derive rejection and unchanged history from captured state. [infrastructure/identity-event-sink/harness.py:714-725, infrastructure/identity-event-sink/replay.py:572-616]
+- [x] [Review][Patch] **High** · Complete the retained fault matrix. The event drop before commit and generation drop after commit are tested separately but absent from both timelines. Capture both, prove no duplicate PUT per attempt and verify all six before/after outcomes for event, generation and head. [infrastructure/identity-event-sink/harness.py:385-470, infrastructure/identity-event-sink/harness.py:751-780]
+- [x] [Review][Patch] **Medium** · Derive malformed-response refusals. Keep sanitized empty and literal `"null"` version receipts and the incomplete list response with its absent markers. Reject a normal receipt or complete page even if the recorded refusal still matches. [infrastructure/identity-event-sink/harness.py:782-828, infrastructure/identity-event-sink/replay.py:515-533]
+- [x] [Review][Patch] **Medium** · Preserve the restart boundary. Only an `assert` compares the prepared cut-2 generation and predecessor with recovery. Use an unconditional check and retain both pre-restart references for comparison with the recovered result. [infrastructure/identity-event-sink/harness.py:544-560]
+- [x] [Review][Patch] **Medium** · Bind the bucket to observed operations. Changing only the bucket name passed. Record the observed fixture bucket in the sanitized operation evidence and validate it before comparing independent scopes. [infrastructure/identity-event-sink/replay.py:238-255, infrastructure/identity-event-sink/replay.py:635-646]
+
+**Standalone adapter identity (one finding, AC6)**
+
+1. **Selected** — Require the local adapter hash for standalone replay and comparison. This matches the current handoff.
+2. Require an independent adapter pin for historical replay. This permits historical evidence to be checked against a separately trusted digest. Identify the executing implementation separately.
+
+- [x] [Review][Patch] **Medium** · Verify the adapter identity in standalone replay. Two equal incorrect hashes passed comparison. The handoff already checks disk bytes. Require replay to compare the capture with a trusted implementation digest. [infrastructure/identity-event-sink/replay.py:273-278]
+
+#### Direct patches using existing evidence
+
+- [x] [Review][Patch] **High** · Require the exact cut-1 publication before takeover. Compare the receipt to the immediate predecessor of the epoch-2 head, its writer-1 fence, accepted generation and prior cut-0 head. Reject substituting genesis in all three receipt and rollback fields. [infrastructure/identity-event-sink/replay.py:433-445, infrastructure/identity-event-sink/replay.py:476-482]
+- [x] [Review][Patch] **High** · Bind pagination to inventory. Swapping only cut-0 pages across runs passed. Rebuild the fixture’s two-entry slices, require empty initial and terminal cursors, and match each continuation pair to the last row of its page. [infrastructure/identity-event-sink/replay.py:136-162]
+- [x] [Review][Patch] **High** · Require preparation before the failed head CAS. The unchanged baseline passed as the result. Verify both new events, the unique cut-1 generation anchored to cut 0 and unchanged head history. [infrastructure/identity-event-sink/replay.py:596-600]
+- [x] [Review][Patch] **High** · Distinguish a missing version from a bad digest. Copying probe 7’s snapshots and decisions into probe 6 passed. Resolve each offending member and require the specific defect claimed, including the correct digest when only the version is wrong. [infrastructure/identity-event-sink/replay.py:535-608]
+- [x] [Review][Patch] **High** · Distinguish a duplicate from an extra key. Probe 9’s evidence satisfied probe 8 and a baseline event passed as the rogue key. Verify each expected inventory change against the prepared cut and baseline. [infrastructure/identity-event-sink/replay.py:609-617]
+- [x] [Review][Patch] **High** · Verify the successful create above the marker. Replacing the returned event with a second marker passed. Require the exact new live event above the original marker and only the expected head marker above unchanged history. [infrastructure/identity-event-sink/replay.py:572-594]
+- [x] [Review][Patch] **High** · Validate evidence before returning a refusal. Replay accepted an altered exact body in the rollback snapshot and an invented head version in the marker probe. Require the final inventory and bytes to remain unchanged during rollback and validate the selected head against the marker in the probe. [infrastructure/identity-event-sink/replay.py:476-482, infrastructure/identity-event-sink/replay.py:557-570]
+- [x] [Review][Patch] **High** · Rebuild all five fixture cuts from the expected source instance and scope. Replay accepted a fresh capture that reported 999 admin records for the first cut’s single admin event. Compare canonical records, ranges, positions and digests before accepting lineage. [infrastructure/identity-event-sink/replay.py:176-194]
+- [x] [Review][Patch] **Medium** · Protect fixture setup immediately after construction. A forced seed publication error left the listener reachable. Ensure closure on client, seed or observation failure and test that the listener and database are gone before the caller resumes. [infrastructure/identity-event-sink/harness.py:617-652]
+- [x] [Review][Patch] **Medium** · Enforce typed capture fields. Missing step kind and `false` in place of zero retries both passed. Validate required fields by step and probe, enforce exact JSON types for flags, counts and epochs, and reject unexpected proof fields. [infrastructure/identity-event-sink/replay.py:257-290, infrastructure/identity-event-sink/replay.py:309-322]
+- [x] [Review][Patch] **Medium** · Enforce latest-version flags. Removing `isLatest` passed. Require one boolean latest entry per key consistent with fixture ordering, with the older-head override limited to the designated read. [infrastructure/identity-event-sink/replay.py:165-173]
+- [x] [Review][Patch] **Medium** · Preserve immutable metadata. A different ETag for genesis at reinitialization passed. Track each key and version within its own fixture and reject changes to the opaque ETag, body or deletion state across snapshots. [infrastructure/identity-event-sink/replay.py:322-329]
+- [x] [Review][Patch] **Medium** · Choose distinct negative targets. The bucket name `foreign-bucket` or the run/attempt pair `other/attempt` can collide with hardcoded test inputs. Derive and check distinct bucket and prefix values before each probe. [infrastructure/identity-event-sink/harness.py:291-311]
+- [x] [Review][Patch] **Medium** · Isolate the writer’s head-key restriction. A missing conditional header independently triggers 403. Use an otherwise valid immutable create with checksum, storage and encryption headers and verify no mutation. [infrastructure/identity-event-sink/harness.py:311-314]
+- [x] [Review][Patch] **Medium** · Bound embedded JSON parsing. A deeply nested head string escaped as `RecursionError`. Apply the depth limit to embedded documents and normalize decoding failures to `ReplayRefusal`. [infrastructure/identity-event-sink/replay.py:228-235]
+- [x] [Review][Patch] **Medium** · Make the zero-contact spy block connections. It currently forwards calls to the real connector. Count and fail immediately on any connection attempt during the refusal block, before network I/O. [infrastructure/identity-event-sink/harness.py:275-282]
+
+#### Offline boundaries
+
+Story 4.30 preflight remains withheld with 10 historical pins and all 12 gaps open. All nine custody bindings remain open. Owner review and monitor appointment remain pending, `runReady=false`, ratification and freeze remain unset, and row #13 remains detached and unset. The Story 4.14 package check reported 17 planned denials and zero live tests. Stage 1 and Scaleway `fr-par` remain on **HOLD** with no replacement approval or downstream release.
+
+#### Rejected
+
+- `R13` (Teardown metric scope, `false`) — The harness creates the workspace with `TemporaryDirectory` and removes its contents before returning.
+- `R44` (Digest verification placement, `false`) — `verify_file` verifies raw bytes and `handoff.verify` pins the report including capture digests. Parsed comparison is a semantic operation with no original bytes.
+- `R46` (Related deliverables absent from selected diff, `false`) — These files are present at HEAD outside the two-file review scope.
+- `R47` (Teardown proof extent, `false`) — The harness creates the workspace with `TemporaryDirectory` and removes its contents before returning.
+
+### 2026-12-19 (Group 3: `handoff.py` and the four retained evidence files)
+
+> **Code review complete.** 8 `decision-needed`, 13 `patch`, 0 `defer`, 4 rejected.
+
+Reviewed the five files from `b9119f09` through the working tree at `2993bb16`, including the Group 2 capture v2 refresh. All four reviewers completed. Seven findings are high and fourteen medium. **Recommendation** — withhold handoff sign-off until the evidence checks and publication recovery are corrected. The retained packet passed the pinned verification. The failures below concern what could be incorrectly certified or lost on a subsequent generation, and how the report describes the observations.
+
+#### Independent checks
+
+- Rehashed both captures, report, index, sources, ten historical pins and four handoff additions. The plan digests, binding digests, five row 6 claims, six row 7 claims, four offline fields and nine open custody bindings agree. Both timelines match the decisions in their captures.
+- For each capture, checked 32 snapshots, 138 pages, 261 exact readbacks, 156 recorded PUTs and six distinct before/after drop cases. The two sets of 111 version IDs are disjoint. The nine replay and handoff tests passed. Direct changes to any one of the four evidence files were refused against the original report pin.
+- Used disposable copies under `run-with-temp` for publication tests and in-memory changes for the historical draft and pin checks. No report, capture, preflight or implementation file in the checkout was changed during this review.
+- Story 4.30 preflight remains withheld with 10 historical pins, all 12 gaps open, monitor pending and `runReady=false`. The Story 4.14 package check confirmed 17 planned denials, zero live tests and no release. Stage 1 and Scaleway `fr-par` remain on **HOLD**.
+
+#### Approved decisions and implementation results
+
+The user selected A1, B1, C1 and D1 and approved all 13 direct patches. All 21 findings are addressed. The original findings and line references below describe the reviewed v2 revision.
+
+- **A1** — The generator takes an exclusive Linux directory lock. Readers use a shared lock and refuse a pending recovery. The generator saves the prior report and index before replacing either, then installs the index last and verifies both. Removing the recovery record commits the verified pair. Recovery retries on the next generation, including after an abrupt exit. Durable recovery state and one named same-filesystem rename slot replace checkout scratch directories. Unlocked readers may observe a partial pair. Capture regeneration remains separate.
+- **B1** — The sink independently pins the approved Story 4.30 draft at `sha256:5d508fdb37139a3d7981b7c5cafc8df68c3e17d4bef0a902d7c88f2bc6427ea1`. Scope, owner, binding and evidence must be unset before enrichment. The v1 index lists all ten historical pins plus the four new inputs. The report records eight sources including the draft, generator and imported verifier. The enriched sink identity must match the pinned row 7 provider and clear all sink identity blockers.
+- **C1** — The v1 report distinguishes attempted operations from the checkpoint the observer could still prove. It records the actual role denials, restart inputs, corrupt GET, member digest failure and delete-marker outcomes. Claim credit requires the exact Story 4.30 claim and field sets and corresponding replay outcomes from both runs.
+- **D1** — Both fresh v3 captures bind the harness and fixture in addition to the adapter. Replay refuses missing or changed producer digests and earlier schemas. The report and handoff stay at v1.
+
+The verification results and current independent pins are in Implementation Notes. Each fresh capture has 32 snapshots, 138 pages, 261 exact readbacks, 156 PUTs and six drop cases. The 111 version IDs per run are disjoint. Both timelines agree. The twelve new tests cover recovery and lock contention, source and artifact drift, claim credit, provider identity, digest arguments and independent verification. No recovery files remained. Administrator review is pending. All nine custody bindings and all twelve preflight gaps remain open. Story 4.14 Stage 1 and Scaleway `fr-par` remain on **HOLD**.
+
+#### Decisions before implementation
+
+**A · Publication and recovery**
+
+- [x] [Review][Decision] **High · Interrupted pair.** An abrupt child exit immediately after the report replacement left the new report with the old index. Verification rejects the mixed pair but generator startup has no recovery. Keep a recoverable publication boundary for both files and verify recovery on restart. [infrastructure/identity-event-sink/handoff.py:451-463, infrastructure/identity-event-sink/handoff.py:452-461]
+- [x] [Review][Decision] **High · Recovery stops early.** When restoration of the old index failed after both replacements, the report was never restored and all backups were deleted. Attempt every pending restore independently. Preserve the previous generation if any restore fails, sync directory changes and surface the original and recovery failures. [infrastructure/identity-event-sink/handoff.py:464-472]
+- [x] [Review][Decision] **Medium · Termination during commit.** A deferred termination signal during index building installed a valid new pair but returned 143 without a digest. The resulting evidence state is unclear to automation. Define a single commit point. Before commit roll back on cancellation. After verified commit report the installed digest and an unambiguous successful publication. [infrastructure/identity-event-sink/handoff.py:433-474]
+- [x] [Review][Decision] **Medium · Publication scratch location.** A forced exit left the staging directory and two backups under the checkout outside wrapper cleanup. Keep disposable staging and test scratch under the wrapper and ensure interrupted generation leaves no unmanaged temporary directories in evidence. [infrastructure/identity-event-sink/handoff.py:440-445]
+
+1. Keep the existing paths, serialize publication, use the index as the commit record, and recover incomplete pairs under the lock before reuse. Keep disposable files under the wrapper and retain only explicit recovery state when necessary.
+2. Publish immutable generation directories and atomically switch a single pointer, updating consumers and their pinned paths.
+
+**Recommendation** — Choose 1 to preserve existing paths. Readers must verify both files and refuse a mixed pair. This supports recovery. Readers that ignore the lock can still see an intermediate state.
+
+**B · Draft identity and pin inventory**
+
+- [x] [Review][Decision] **High · Historical inputs not independently bound.** An in-memory historical verifier byte change with updated draft pin and citations passed verification against the original report pin. Substituting draft run and attempt IDs or an existing row 6 owner also passed. The draft itself is not bound. Check the reviewed draft digest before enrichment and preserve all ten original pins. Verify the input scope and target rows are still unset before applying the in-memory overlay. [infrastructure/identity-event-sink/handoff.py:307-310, infrastructure/identity-event-sink/handoff.py:367-381, infrastructure/identity-event-sink/handoff.py:307-316]
+- [x] [Review][Decision] **Medium · Four listed pins for fourteen verifications.** The combined 14 pins all rehashed successfully, but the index names four without identifying them as additions to ten historical entries. Make all fourteen verified paths identifiable in the preflight index and test the exact ten-plus-four union. [infrastructure/identity-event-sink/handoff.py:367-392]
+
+1. Anchor the approved draft digest independently in the sink verifier, include it in the report source map and list all fourteen paths in the existing index pin map.
+2. Anchor the same draft digest, retain the four-entry map, and explicitly label the ten inherited pins and the four handoff additions separately.
+
+**Recommendation** — Choose 1 so the existing pin map reconciles directly to the verified count. An intentional draft change would need review.
+
+**C · Outcome presentation**
+
+- [x] [Review][Decision] **Medium · Ambiguous timeline.** Lost event and head writes and stale submissions show proven with null reason for the retained frontier. The same timeline uses refused for other publisher outcomes, and readers cannot distinguish them. Distinguish attempted write results from the observer’s retained frontier for failed attempts and refusals. [infrastructure/identity-event-sink/evidence/report.json:172-174, infrastructure/identity-event-sink/evidence/report.json:214-216, infrastructure/identity-event-sink/evidence/report.json:285-287]
+
+1. Keep the report structure and clarify the existing claim descriptions with the publisher outcome, observer outcome and last proven horizon for each affected scenario.
+2. Add separate structured publisher and observer outcomes to the report timeline and update its consumers.
+
+**Recommendation** — Choose 1 for the current Administrator report. The detailed operation evidence is already retained in both captures.
+
+**D · Capture producer identity**
+
+- [x] [Review][Decision] **Medium · Producer provenance drift.** After editing the producer in the disposable copy, regeneration changed the reported source digest without recapturing either file. The captures identify only the adapter. Distinguish code present at review from code that produced each capture. [infrastructure/identity-event-sink/handoff.py:134-142, infrastructure/identity-event-sink/handoff.py:257]
+
+1. Record harness and fixture digests in each capture, check them during replay and regenerate both captures and derived files.
+2. Label harness and fixture digests as review-time files only. Continue to bind just the adapter at capture time.
+
+**Recommendation** — Choose 1 for reproducible attribution. Make the new fields mandatory and explicitly version the format if existing v2 readers require it.
+
+#### Recommended patches
+
+- [x] [Review][Patch] **High · Concurrent publication.** A second generator exited successfully, then the first rolled back its own failure over that result, producing a mixed pair. Serialize backup, replacement, verification and rollback under one exclusive lock. Make verification readers use the same lock in shared mode. [infrastructure/identity-event-sink/handoff.py:440-471, infrastructure/identity-event-sink/handoff.py:439-472]
+- [x] [Review][Patch] **High · Premature rollback registration.** Persistent refusal of renames onto preflight.json made rollback retry that untouched file before report restoration. The new report remained with the old index. Register each destination for rollback only after its replacement succeeds. Test a persistent index rename failure. [infrastructure/identity-event-sink/handoff.py:451-469, infrastructure/identity-event-sink/handoff.py:451-460]
+- [x] [Review][Patch] **High · Unbounded claim set.** In a disposable copy one extra row 6 claim was published as demonstrated and verified without a new observation. The actual retained eleven claims match the expected sets. Compare the exact claim keys with Story 4.30 INTEGRATION_CLAIMS, the four offline fields with BINDING_FIELDS minus custody fields, and require the expected replay cases for each claim before awarding credit. [infrastructure/identity-event-sink/handoff.py:286-297]
+- [x] [Review][Patch] **High · Wire checksum attribution.** The report groups the corrupted readback with the failures rejected by both roles. Only the object writer got the corrupted response. Publisher and observer instead refused the bad member digest. Describe the writer’s corrupted GET separately from the publisher and observer’s rejection of the wrong member digest. Verify both observations in each capture. [infrastructure/identity-event-sink/handoff.py:85]
+- [x] [Review][Patch] **Medium · Unpinned reporting logic.** Changing the generator bytes left the trusted report verifiable. Neither handoff.py nor the imported preflight verifier is in the recorded source set. Add the generator and imported verifier to the existing report source digest map. Test source drift with the original report pin. [infrastructure/identity-event-sink/handoff.py:134-142]
+- [x] [Review][Patch] **Medium · Deleted-key create omitted.** Both captures show an injected 412 followed by a separate HTTP 200 that created a version before the adapter refused. The summary describes only conflicts. State the outcomes separately for the injected 412, the natural 200 followed by uniqueness refusal and the rejected head CAS. Verify the new live version and unchanged accepted horizon. [infrastructure/identity-event-sink/evidence/report.json:104-106]
+- [x] [Review][Patch] **Medium · Publication regression tests absent.** The suite exercises verification but never runs the generator or checks rollback, concurrent generators or interrupted publication. Add disposable tests for successful publication, failures before and after each replacement, failed verification, failed restoration, process interruption and competing writers. [infrastructure/identity-event-sink/handoff.py:439-472]
+- [x] [Review][Patch] **Medium · Drift test gaps.** Isolated index drift is detected today, but removing the disk comparison would leave the sink tests green. Test a changed on-disk index with an unchanged report pin, plus independent capture-byte and report-content changes. Require the specific refusal for each. [infrastructure/identity-event-sink/handoff.py:396-403, infrastructure/identity-event-sink/handoff.py:401-403]
+- [x] [Review][Patch] **Medium · Restart limits.** The exporter is reconstructed with the same fence each time. The report can be read as proof of recovering that fence from the store. Describe exactly which local state is discarded and which writer identity and fence are supplied to each fresh exporter. [infrastructure/identity-event-sink/handoff.py:77]
+- [x] [Review][Patch] **Medium · Observer head PUT.** The observer PUT denial covers events and its DELETE denial covers the head. The fenced-head claim fails to specify the actual targets. Name the actual denied targets and verbs in the report. Keep the claim within the recorded event PUT and head DELETE checks for the observer. [infrastructure/identity-event-sink/handoff.py:107]
+- [x] [Review][Patch] **Medium · Conflicting digest flags.** Passing an incorrect expected digest then the correct one exited zero. The first supplied pin is silently ignored. Reject repeated expected-digest arguments before verification and test both conflicting orderings. [infrastructure/identity-event-sink/handoff.py:484-490]
+- [x] [Review][Patch] **Medium · No independent test pin.** Computing the expected report digest from report.json cannot detect substitution of an entirely consistent regenerated packet with a different plan pin. Pass the independently recorded plan digest to the retained-packet test. Verify that a different internally consistent packet fails the original pin. [infrastructure/identity-event-sink/handoff.py:396-400, infrastructure/identity-event-sink/test_sink.py:944-946]
+- [x] [Review][Patch] **Medium · Provider blocker coverage.** Removing the digest solely from the enriched sink identity produced provider-identity-digest-missing:sink and still returned providerIdentitySinkBound=true. Normal generation currently copies a valid identity. Reject any unresolved sink identity blocker including a missing digest. Check identity equality with the pinned row 7 provider and exercise the real verifier with only the sink identity incomplete. [infrastructure/identity-event-sink/handoff.py:158-162, infrastructure/identity-event-sink/handoff.py:356-359, infrastructure/identity-event-sink/handoff.py:380]
+
+#### Rejected
+
+- `R7` (Partial staging checks, `false`) — The preflight verifier independently anchors the accepted build receipt and exact rendered staging profile, so an altered retry count or protocol setting cannot pass full verification.
+- `R9` (Ambiguous event PUT counts, `false`) — The single PUT is counted for the original lost-ack call. A subsequent exporter pass encounters 412 for the same key with no second committed version. Both operations are present.
+- `R26` (Fixture execution outside diff, `false`) — The reviewed file group deliberately consumes the Group 1 and Group 2 implementation and tests available in the checkout.
+- `R29` (External checks outside diff, `false`) — The five independent offline checks are separate verification commands in the plan and README. Running them inside the handoff is not required.
+
+### 2026-12-19 (Group 4: `test_sink.py` and `README.md`)
+
+> **Code review complete.** 1 `decision-needed`, 16 `patch`, 0 `defer`, 10 rejected.
+
+All four reviewers completed. The two files changed by 2,212 additions and no deletions from `b9119f09` through the working tree at `2993bb16`. One finding is high, fourteen are medium and two are low.
+
+#### Independent checks
+
+The seven documented offline steps passed under `run-with-temp`. All 48 sink tests and 61 historical tests passed without skips. The pinned handoff verified, all five exporter artifacts matched, the synthetic evidence check passed and Stage 1 remains on HOLD. All twelve preflight gaps and nine custody bindings remain open. No live provider was contacted.
+
+Separate fault injections exposed false passes in the tests and the regeneration instructions. The retained evidence in the checkout was unchanged. Review the report and refresh its independent pin after any README change because the report includes its digest.
+
+#### Approved cancellation decision
+
+The user selected option 1. The final cancellation check is the cutoff for rollback on cancellation. A signal received after that check can still result in a successful publication, even before the generator removes the recovery record. Removing that record remains the commit point. The generator stays unchanged. This decision brings the total to 17 recommended patches.
+
+#### Recommended patches
+
+- [ ] [Review][Patch] **High · Failed recapture can publish mixed runs.** The shell commands continue after either capture fails. A prior valid file can be reused by generation. Require both commands to succeed first. In a disposable copy a failed second capture left the prior comparison intact. The snippet published a new report and exited 0, silently presenting an old run as freshly captured. [infrastructure/identity-event-sink/README.md:86-94]
+- [ ] [Review][Patch] **Medium · Cancellation cutoff.** Document the final cancellation check and add a regression test that sends SIGTERM immediately before recovery record removal. Verify successful exit and the reported digest against the installed pair. [infrastructure/identity-event-sink/README.md:39, infrastructure/identity-event-sink/test_sink.py:1249-1276]
+- [ ] [Review][Patch] **Medium · Failed setup leaks fixture.** A client or publisher construction error after binding skips tearDown. Register workspace and fixture cleanups at acquisition. Forcing client construction to fail left the fixture open and its database present after unittest returned. [infrastructure/identity-event-sink/test_sink.py:50-86, infrastructure/identity-event-sink/test_sink.py:51-74]
+- [ ] [Review][Patch] **Medium · Missing checksum never omitted.** Every failing checksum example supplies a checksum. A fixture accepting absent checksums can pass. Check rejection without a created version. [infrastructure/identity-event-sink/test_sink.py:274-294]
+- [ ] [Review][Patch] **Medium · Lost acknowledgement accepts any history entry.** The test permits genesis or takeover as the returned publication receipt. Match the precise committed head, generation and writer fence. Returning genesis from publish after the real write kept this test green. The separate harness checks a different run. [infrastructure/identity-event-sink/test_sink.py:444-456, infrastructure/identity-event-sink/test_sink.py:451-456]
+- [ ] [Review][Patch] **Medium · Head marker follows a rogue object.** Observer refusal already has the same reason before adding the marker, so the second case does not isolate it. [infrastructure/identity-event-sink/test_sink.py:633-647]
+- [ ] [Review][Patch] **Medium · Aggregate coverage counts.** A row can have the wrong fields or claims despite correct totals. Compare exact expected sets by row. [infrastructure/identity-event-sink/test_sink.py:983-1000]
+- [ ] [Review][Patch] **Medium · Reader failures accepted as expected refusal.** Timeout kills or crashes satisfy the nonzero assertion. Check exit status and refusal reason and fail on timeout. A reader exiting 75 after announcing contention passed. Killed readers satisfy the same check. [infrastructure/identity-event-sink/test_sink.py:1310-1319, infrastructure/identity-event-sink/test_sink.py:1309-1318]
+- [ ] [Review][Patch] **Medium · Short body has unrelated header defects.** Missing checksum, storage and encryption headers can also cause 400. Supply valid headers for the actual bytes and isolate framing. [infrastructure/identity-event-sink/test_sink.py:1528-1541]
+- [ ] [Review][Patch] **Medium · Substitution also duplicates version IDs.** Copying the source probe into another leaves duplicate fixture versions. The generic refusal assertion would accept the unrelated duplicate guard. Swap evidence or bind exact refusal. Both substitutions currently give malformed-capture. Since source IDs remain duplicated, reused-probe-fixture could replace that reason unnoticed after a regression. [infrastructure/identity-event-sink/test_sink.py:909-915]
+- [ ] [Review][Patch] **Medium · Boolean revision masks epoch.** Both fields are False at genesis. Takeover tests True revision only. Test each epoch separately with valid revision. [infrastructure/identity-event-sink/test_sink.py:1951-1984]
+- [ ] [Review][Patch] **Medium · Stray marker bypasses tested path.** Deleting the head fails before the prefix inventory scan. Test an unrelated marker with valid references, unchanged history and observer horizon zero. [infrastructure/identity-event-sink/test_sink.py:633-647]
+- [ ] [Review][Patch] **Medium · Wrong version on successful GET.** 404 and 405 or missing references do not exercise a 200 with a valid body and different receipt ID. Exercise conflict reconciliation and require exact-version-mismatch with unchanged inventory. [infrastructure/identity-event-sink/test_sink.py:562-575, infrastructure/identity-event-sink/test_sink.py:1605-1613]
+- [ ] [Review][Patch] **Medium · Head conflict status unverified.** A natural 412 also raises head-cas-conflict. Check the injected 409 status on the exception and one wire PUT and confirm history is unchanged. [infrastructure/identity-event-sink/test_sink.py:2008-2029]
+- [ ] [Review][Patch] **Medium · Epoch reuse not isolated.** Identical captures fail other checks. Individually replay two independent captures that share only their epoch and require comparison to refuse. [infrastructure/identity-event-sink/test_sink.py:714-722, infrastructure/identity-event-sink/test_sink.py:830-839, infrastructure/identity-event-sink/test_sink.py:1024-1041]
+- [ ] [Review][Patch] **Low · Depth boundary untested.** The parser test only tries nesting beyond the documented threshold. Check 127 and 128 levels. [infrastructure/identity-event-sink/test_sink.py:710-712]
+- [ ] [Review][Patch] **Low · Single socket read for status.** A partial TCP status line causes spurious failures. Parse complete status lines before checking status. [infrastructure/identity-event-sink/test_sink.py:1481-1545, infrastructure/identity-event-sink/test_sink.py:1491-1541]
+
+#### Rejected
+
+- `R4` (Client objects survive restarts, `false`) — The reused clients hold scope, role, token and timeout only. Each request opens a new connection. No checkpoint data survives in the clients.
+- `R5` (Two malformed heads share a history, `false`) — The latest head references the original cut directly with a bogus version. Both readers follow that reference before inventory reconciliation and cannot reach the earlier corrupt digest.
+- `R12` (Invalid generation members confound anchor checks, `false`) — Both paths validate anchor and fence before members. Bad members yield checkpoint-membership-mismatch instead of the specifically asserted unexplained-generation.
+- `R26` (Companion deliverables outside the diff, `false`) — The selected group deliberately omits the previously reviewed modules and artifacts, all present and exercised by the seven verification steps.
+- `R27` (Restart retains transport and fence, `false`) — The reused clients hold scope, role, token and timeout only. Each request opens a new connection. No checkpoint data survives in the clients.
+- `R28` (Baseline replay separate from compatibility, `false`) — The ticket requires offline protocol behavior and separate preservation of the historical exporter. It does not require the exporter to run against the new fixture. The baseline byte checks passed.
+- `R29` (Stale exact transition returns receipt, `false`) — The original publication was already accepted. Reconciliation returns its receipt without advancing history. Competing stale transitions are refused.
+- `R30` (Marker create leaves a version, `false`) — The fixture creates a version over a marker and the adapter refuses the nonunique result, as documented in the approved Group 1 and 3 decisions.
+- `R31` (Head version follows digest fault, `false`) — The latest head references the original cut directly with a bogus version. Both readers follow that reference before inventory reconciliation and cannot reach the earlier corrupt digest.
+- `R33` (Fresh and retained evidence checked separately, `false`) — The ticket permits independent offline checks. The two retained runs replayed and the documented boundary checks all passed. Only the draft is required to remain in memory.

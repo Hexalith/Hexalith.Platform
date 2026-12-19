@@ -25,10 +25,20 @@
   ],
   "ownerReview": "pending",
   "pinnedInputs": {
+    "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json": "sha256:9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json": "sha256:e8df0abe16512ec393b6f71188c9d2629e278565cd6157b262f61f6413a668e3",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/synthetic-evidence.json": "sha256:69c53db60947de7a82612ee4a2ab20d883bfaf865bbd6f922b4bcf08f1ec37a1",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py": "sha256:809a7e20da5853100b481b81d19f15c2e83bf6f078af86f489baf5c2794f0332",
+    "infrastructure/identity-event-exporter/evidence/build-receipt.json": "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946",
+    "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+    "infrastructure/identity-event-exporter/evidence/isolated-offline.json": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+    "infrastructure/identity-event-exporter/evidence/observations.json": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+    "infrastructure/identity-event-exporter/evidence/staging-intended.json": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+    "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
     "infrastructure/identity-event-sink/adapter.py": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9",
-    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:500a00748861da9f7bfd36a6c5c6b98052426214ab0e07ae0b67595b2d7b90d1",
-    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:d6400e939c7f984f2031d6793d689c33752b64649f7fef424355781413f8bf21",
-    "infrastructure/identity-event-sink/evidence/report.json": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:b15aa8e1dd85a3a381fccd89e41eb92edd7db755daef29e233c3bba826139588",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:568107f3a380cc6aa5006d2746f22af5a630cd666127742e1c04cd1d04130f58",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
   },
   "pinnedInputsVerified": 14,
   "providerIdentitySinkBound": true,
@@ -91,7 +101,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
+          "sha256": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -152,7 +162,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
+          "sha256": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -175,6 +185,7 @@
   "story": "4.33",
   "story414HoldsIntact": true,
   "uncovered": [
+    "A proven timeline entry records the last checkpoint the observer could verify. A refused or unresolved write can leave that checkpoint unchanged.",
     "Administrator review pending (`ownerReview: pending`). All 12 Story 4.30 technical bindings remain unresolved and freeze remains withheld.",
     "Exercises an isolated loopback Python stdlib S3 HTTP/XML fixture with SQLite backing; no live AWS/Scaleway account, hosted bucket, KMS/OpenBao custody, or vendor SDK in src/ was used.",
     "The 9 live custody bindings (account, bucket, checkpointStoreId, endpoint, kmsKeyRef, prefix, region, retention, sinkStoreId) remain open and are intentionally excluded from row 6-7 covers.",

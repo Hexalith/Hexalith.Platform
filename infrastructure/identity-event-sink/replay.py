@@ -7,12 +7,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import re
 
 from adapter import (
     CapturedVersionView,
     Refused,
-    _valid_version_id,
     encode,
     event_object,
     generation_object,
@@ -22,13 +20,12 @@ from adapter import (
     raw_digest,
     read_generation,
     reconcile_snapshot,
+    sha256_b64,
 )
 
 
-CAPTURE_SCHEMA = "hexalith.identity-sink.capture.v1"
+CAPTURE_SCHEMA = "hexalith.identity-sink.capture.v3"
 MAX_JSON_DEPTH = 128
-SHA256_RE = re.compile(r"sha256:[0-9a-f]{64}")
-
 EXPECTED_MAIN_STEPS = (
     ("missing-head-before-genesis", "refused", "head-missing", -1, 0),
     ("genesis", "proven", None, -1, 0),
@@ -55,6 +52,8 @@ EXPECTED_PROBES = (
     ("tampered-sha256-mismatch", "refused", "exact-version-mismatch", 0),
     ("tampered-non-unique-version", "refused", "unexplained-object-version", 0),
     ("tampered-unexplained-extra-object", "refused", "unexplained-object-version", 0),
+    ("lost-event-before-commit", "proven", None, 0),
+    ("lost-generation-after-commit", "proven", None, 0),
 )
 
 
@@ -71,14 +70,17 @@ def digest(raw: bytes) -> str:
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
+def producer_digests() -> dict[str, str]:
+    return {
+        "harnessSha256": digest(Path(__file__).with_name("harness.py").read_bytes()),
+        "fixtureSha256": digest(Path(__file__).with_name("s3_fixture.py").read_bytes()),
+    }
+
+
 def canonical_digest(obj: object) -> str:
     return digest(
         json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     )
-
-
-def valid_prefixed_sha256(value: object) -> bool:
-    return isinstance(value, str) and SHA256_RE.fullmatch(value) is not None
 
 
 def _check_depth_and_values(value: object, depth: int = 0) -> None:
@@ -133,65 +135,197 @@ def load_capture(path: Path) -> dict:
     return parse_strict_json(path.read_bytes())
 
 
+def _fields(obj: dict, names: str) -> None:
+    check(isinstance(obj, dict) and obj.keys() == set(names.split()), "capture-fields-invalid")
+
+
+def _same(actual, expected, reason: str) -> None:
+    # JSON equality must distinguish zero from false, and integers from floats.
+    check(encode(actual) == encode(expected), reason)
+
+
 def _verify_pages(pages: list[dict], inventory: list[dict]) -> None:
-    check(isinstance(pages, list) and bool(pages), "pagination-missing")
-    total = 0
-    for idx, page in enumerate(pages):
-        is_last = idx == len(pages) - 1
-        truncated = page.get("isTruncated")
-        check(type(truncated) is bool, "pagination-invalid")
-        if is_last:
-            check(truncated is False, "pagination-truncated")
-        else:
-            check(
-                truncated is True
-                and isinstance(page.get("nextKeyMarker"), str)
-                and bool(page["nextKeyMarker"])
-                and isinstance(page.get("nextVersionIdMarker"), str)
-                and bool(page["nextVersionIdMarker"]),
-                "pagination-markers-missing",
-            )
-            nxt = pages[idx + 1]
-            check(
-                nxt.get("keyMarker") == page["nextKeyMarker"]
-                and nxt.get("versionIdMarker") == page["nextVersionIdMarker"],
-                "pagination-marker-continuity-broken",
-            )
-        check(type(page.get("count")) is int and page["count"] >= 0, "pagination-invalid")
-        total += page["count"]
-    check(total == len(inventory), "pagination-count-mismatch")
+    expected = []
+    key = version = ""
+    for start in range(0, len(inventory), 2):
+        rows = inventory[start:start + 2]
+        more = start + len(rows) < len(inventory)
+        next_key = rows[-1]["key"] if more else ""
+        next_version = rows[-1]["version"] if more else ""
+        expected.append({
+            "keyMarker": key, "versionIdMarker": version, "isTruncated": more,
+            "nextKeyMarker": next_key, "nextVersionIdMarker": next_version, "count": len(rows),
+        })
+        key, version = next_key, next_version
+    check(bool(expected), "pagination-missing")
+    _same(pages, expected, "pagination-inventory-mismatch")
 
 
-def _verify_opaque_etags(snapshot: dict) -> None:
-    for entry, content in zip(snapshot["inventory"], snapshot["exact"], strict=True):
-        if entry["deleted"]:
-            check(content is None, "delete-marker-has-body")
-            continue
-        check(isinstance(content, str), "inventory-readback-mismatch")
-        body_sha = raw_digest(content.encode("ascii"))
-        etag = entry["etag"]
-        check(isinstance(etag, str) and bool(etag) and etag.strip('"') != body_sha, "etag-not-opaque")
+def _readback(version) -> dict:
+    return {"requestedVersionId": version.version, "versionId": version.version,
+            "bodySha256": raw_digest(version.body)}
+
+
+def _snapshot(snap: dict, scope: dict, previous: dict, *, rollback=False, headless=False) -> dict:
+    """Check all rows before reconciliation can stop at an expected refusal."""
+    _fields(snap, "bucket prefix inventory exact headVersion pages writes readbacks")
+    prefix = scope["prefix"]
+    check(snap["prefix"] == prefix and snap["bucket"] == scope["bucket"], "cross-run-swap")
+    rows = snap["inventory"]
+    _verify_pages(snap["pages"], rows)
+    view = CapturedVersionView(prefix, rows, snap["exact"])
+    versions = {}
+    readbacks = []
+    last_key = ""
+    latest_head = None
+    for row in rows:
+        _fields(row, "key version etag deleted isLatest")
+        key, vid = row["key"], row["version"]
+        check(key >= last_key and row["isLatest"] is (key != last_key), "inventory-order-invalid")
+        last_key = key
+        check(vid not in versions, "duplicate-version-id")
+        version = view.get(key, version=vid)
+        versions[vid] = version
+        if key == prefix + "head.json" and row["isLatest"]:
+            latest_head = vid
+        if version.body is not None:
+            parsed = parse_strict_json(version.body)
+            check(encode(parsed) == version.body, "noncanonical-body")
+            check(version.etag.strip('"') != raw_digest(version.body), "etag-not-opaque")
+            readbacks.append(_readback(version))
+    _same(snap["readbacks"], readbacks, "exact-readback-drift")
+    heads = [v for v in versions.values() if v.key == prefix + "head.json" and v.body is not None]
+    for i, head in enumerate(heads):
+        predecessor = heads[i + 1].reference() if i + 1 < len(heads) else None
+        check(parse_strict_json(head.body)["previousHead"] == predecessor, "head-order-invalid")
+    check((latest_head is None) == headless and (rollback or snap["headVersion"] == latest_head), "head-selection-invalid")
+    check([v for vid, v in versions.items() if vid in previous] == list(previous.values()),
+          "immutable-version-drift")
+    return versions
 
 
 def _verify_source_cuts(source_cuts: list[dict], source_scope: dict[str, str]) -> None:
     check(isinstance(source_cuts, list) and len(source_cuts) == 5, "source-cuts-incomplete")
-    prev_records: dict[str, dict] = {}
+    prior = {}
     for horizon, item in enumerate(source_cuts):
-        check(isinstance(item, dict) and set(item) == {"cut", "records"}, "source-cut-malformed")
-        cut = item["cut"]
+        _fields(item, "cut records")
         records = item["records"]
-        check(
-            cut["horizon"] == horizon
-            and cut["scope"] == source_scope
-            and cut["recordsSha256"] == raw_digest(encode(records)),
-            "source-cut-digest-mismatch",
-        )
-        for k, ev in prev_records.items():
-            check(records.get(k) == ev, "source-cut-non-monotonic")
-        for k, ev in records.items():
-            expected_key = raw_digest(encode([ev["instance"], ev["realm"], ev["stream"], ev["native"]]))
-            check(k == expected_key and ev["realm"] == source_scope["realm"], "source-record-mismatch")
-        prev_records = records
+        check(isinstance(records, dict) and len(records) == len(prior) + 2, "source-count-invalid")
+        _same({k: records[k] for k in prior}, prior, "source-cut-non-monotonic")
+        ranges = {}
+        for offset, (stream, tag, kinds, resource) in enumerate((
+            ("admin", "adm", ("GROUP_MEMBERSHIP_DELETE", "GROUP_MEMBERSHIP_CREATE"), "group-ordinary"),
+            ("user", "usr", ("LOGIN", "LOGOUT"), "session-01"),
+        )):
+            native = f"{tag}-{horizon:02d}"
+            ts = 100 + 10 * horizon + offset
+            instance, realm = source_scope["instance"], source_scope["realm"]
+            key = raw_digest(encode([instance, realm, stream, native]))
+            _same(records[key], {
+                "instance": instance, "realm": realm, "stream": stream, "native": native,
+                "actor": "synthetic-actor", "subject": "subject-01", "generation": horizon,
+                "effectMs": ts, "timestamp": ts, "operation": "op-" + native,
+                "resource": resource, "kind": kinds[horizon % 2],
+            }, "source-record-mismatch")
+            ranges[stream] = {"count": horizon + 1, "first": [100 + offset, tag + "-00"], "last": [ts, native]}
+        _same(item["cut"], {
+            "horizon": horizon, "scope": source_scope, "recordsSha256": raw_digest(encode(records)),
+            "ranges": ranges,
+        }, "source-cut-digest-mismatch")
+        prior = records
+
+
+def _put(scope, key, body, *, stored=None, match=None, status=200, fault=None,
+         listed=None, read=True, bad_receipt=None):
+    """Expected sanitized wire record from the independently observed version."""
+    head = key == scope["prefix"] + "head.json"
+    success = status == 200 and stored is not None
+    proof = {
+        "bucket": scope["bucket"], "key": key, "role": "head-publisher" if head else "object-writer",
+        "ifNoneMatch": "*" if match is None else None, "ifMatch": match,
+        "checksumSha256": sha256_b64(body), "storageClass": "STANDARD",
+        "sse": "aws:kms", "kmsKeyRef": "offline-fixture-kms-key-01",
+        "status": status, "fault": fault, "versionId": bad_receipt if bad_receipt is not None else (stored.version if success else None),
+        "etag": stored.etag if success else None,
+        "committedVersionId": stored.version if fault == "drop-after-commit" else None,
+    }
+    if listed is not None:
+        proof["listed"] = listed
+    if stored is not None and read:
+        proof["read"] = _readback(stored)
+    return proof
+
+
+def _head_recovery(write, versions):
+    heads = [v for v in versions.values() if v.key == write["key"]]
+    reads = [_readback(v) for v in heads]
+    reads[0]["requestedVersionId"] = None  # Start at the current head, then walk exact predecessors.
+    write.pop("read", None)
+    write.update(listed=len(heads), historyReads=reads)
+
+
+def _stored_put(scope, v, *, conflict=False, drop=False, match=None):
+    head = v.key == scope["prefix"] + "head.json"
+    return _put(scope, v.key, v.body, stored=v, match=match,
+                status=None if drop else (412 if conflict else 200),
+                fault="drop-after-commit" if drop else None,
+                listed=None if head else 1)
+
+
+def _new_versions(versions, previous):
+    return [v for vid, v in versions.items() if vid not in previous]
+
+
+def _publication_writes(scope, versions, previous, cuts, horizon, *, restart=False, takeover=False):
+    """Expected exporter pass, including scoped reconciliation of existing members."""
+    prefix = scope["prefix"]
+    objects = {v.key: v for v in versions.values()}
+    writes = []
+    for k in sorted(cuts[horizon]["records"]):
+        v = objects[event_object(prefix, k)]
+        writes.append(_stored_put(scope, v, conflict=v.version in previous))
+    added = _new_versions(versions, previous)
+    generation, = [v for v in added if v.key.startswith(prefix + "generations/")]
+    writes.append(_stored_put(scope, generation))
+    if restart:
+        # The second exporter must reuse every already prepared immutable version.
+        for write in list(writes):
+            writes.append(_stored_put(scope, objects[write["key"]], conflict=True))
+    heads = [v for v in added if v.key == prefix + "head.json"]
+    check(len(heads) == (2 if takeover else 1), "publication-count-invalid")
+    # The takeover callback completes before the interrupted PUT logs its socket drop.
+    for i, head in enumerate(heads):
+        predecessor = parse_strict_json(head.body)["previousHead"]
+        writes.append(_stored_put(scope, head, match=versions[predecessor["version"]].etag,
+                                  drop=takeover and i == 1))
+    if takeover:
+        _head_recovery(writes[-1], versions)
+    return writes
+
+
+def _check_writes(snap, expected, versions, previous, *, injected=()):
+    _same(snap["writes"], expected, "wire-proof-invalid")
+    committed = [w["committedVersionId"] or w["versionId"] for w in expected
+                 if w["status"] == 200 or w["committedVersionId"]]
+    _same(sorted(committed + list(injected)), sorted(set(versions) - set(previous)), "inventory-delta-invalid")
+
+
+def _baseline(probe, scope, cuts):
+    base = probe["baselineSnapshot"]
+    versions = _snapshot(base, scope, {})
+    history = {"scope": None, "head": None, "generation": None, "horizon": -1, "epoch": 0}
+    decision = _replay_step_snapshot(base, cuts, history)
+    _same(probe["baselineDecision"], decision, "probe-baseline-drift")
+    check(decision["status"] == "proven" and decision["horizon"] == 0 and decision["epoch"] == 1,
+          "probe-baseline-drift")
+    heads = [v for v in versions.values() if v.key == scope["prefix"] + "head.json"]
+    published, takeover, genesis = heads
+    check(parse_strict_json(published.body)["fence"]["owner"] == "probe-writer", "probe-fence-invalid")
+    seed = {v.version: v for v in (genesis, takeover)}
+    writes = [_stored_put(scope, genesis), _stored_put(scope, takeover, match=genesis.etag)]
+    writes.extend(_publication_writes(scope, versions, seed, cuts, 0))
+    _check_writes(base, writes, versions, {})
+    return versions, history
 
 
 def _replay_step_snapshot(snapshot: dict, source_cuts: list[dict], historical: dict) -> dict:
@@ -225,19 +359,185 @@ def _replay_step_snapshot(snapshot: dict, source_cuts: list[dict], historical: d
     }
 
 
+def _prepared_probe(probe, scope, cuts, base, versions):
+    """Reconstruct exactly the prepared successor and the one intended defect."""
+    label = probe["label"]
+    prefix = scope["prefix"]
+    by_key = {v.key: v for v in base.values()}
+    added = _new_versions(versions, base)
+    anchor = base[probe["baselineSnapshot"]["headVersion"]]
+    head = parse_strict_json(anchor.body)
+    new_keys = sorted(set(cuts[1]["records"]) - set(cuts[0]["records"]))
+    manual = label in ("tampered-wrong-version-id", "tampered-sha256-mismatch", "lost-generation-after-commit")
+    writes, injected, extras = [], [], {}
+    members = {}
+    for key, event in sorted(cuts[1]["records"].items()):
+        path = event_object(prefix, key)
+        if key in new_keys:
+            version, = [v for v in added if v.key == path]
+            check(version.body == encode(event), "prepared-event-invalid")
+            writes.append(_stored_put(scope, version))
+        else:
+            version = by_key[path]
+            if not manual:
+                writes.append(_stored_put(scope, version, conflict=True))
+        members[key] = version.reference()
+
+    first = min(cuts[0]["records"])
+    original = by_key[event_object(prefix, first)]
+    if label == "tampered-wrong-version-id":
+        check("v999999-wrong" not in versions, "wrong-version-present")
+        for key in new_keys:
+            members[key]["version"] = "v999999-wrong"
+        extras["publisherRefusal"] = "exact-version-mismatch"
+    elif label == "tampered-sha256-mismatch":
+        members[first]["sha256"] = "0" * 64
+        extras.update(
+            corruptRead={**_readback(original), "bodySha256": raw_digest(original.body + b" "),
+                         "fault": "corrupt-readback-body"},
+            wireReadbackRefusal="readback-checksum-mismatch", publisherRefusal="exact-version-mismatch",
+        )
+
+    body = encode({"preparedAt": anchor.reference(), "fence": head["fence"],
+                   "predecessor": head["generation"], "cut": cuts[1]["cut"], "members": members})
+    generation, = [v for v in added if v.key == generation_object(prefix, body)]
+    check(generation.body == body, "probe-generation-invalid")
+    lost = label == "lost-generation-after-commit"
+    writes.append(_stored_put(scope, generation, drop=lost))
+    if lost:
+        extras["reconciledRef"] = generation.reference()
+    else:
+        extras["attempted"] = {"fence": head["fence"], "predecessor": head["generation"],
+                               "generation": generation.reference()}
+
+    if label == "lost-head-ack-before-commit":
+        candidate = encode({**head, "previousHead": anchor.reference(), "revision": head["revision"] + 1,
+                            "generation": generation.reference()})
+        writes.append(_put(scope, anchor.key, candidate, match=anchor.etag, status=None,
+                           fault="drop-before-commit"))
+        _head_recovery(writes[-1], versions)
+        extras.update(headPutCount=1, headRefusal="head-update-unresolved")
+    elif label == "tampered-non-unique-version":
+        duplicate, = [v for v in added if v.key == original.key]
+        check(duplicate.body == original.body, "probe-non-unique-invalid")
+        injected.append(duplicate.version)
+        extras["publisherRefusal"] = "immutable-version-conflict"
+    elif label == "tampered-unexplained-extra-object":
+        rogue, = [v for v in added if v.key == prefix + "extra/rogue.json"]
+        check(rogue.body == encode({"rogue": True}) and rogue.key == probe["rogueKey"], "probe-rogue-key-invalid")
+        injected.append(rogue.version)
+        extras.update(rogueKey=rogue.key, publisherRefusal="unexplained-object-version")
+    elif label == "conflict-delete-marker-and-pagination":
+        path = prefix + "events/marker.json"
+        live, marker = [v for v in added if v.key == path]
+        head_marker, = [v for v in added if v.key == anchor.key]
+        check(marker.body is None and head_marker.body is None
+              and live.body == encode(cuts[1]["records"][new_keys[0]])
+              and probe["snapshot"]["headVersion"] == head_marker.version, "probe-delete-marker-invalid")
+        injected.extend([marker.version, head_marker.version])
+        writes.extend([
+            _put(scope, path, live.body, status=412, fault="conflict-412", listed=1),
+            _put(scope, path, live.body, stored=live, listed=2, read=False),
+            _put(scope, anchor.key, encode({"afterDm": True}), match=anchor.etag, status=412),
+        ])
+        extras.update(
+            deleteMarkerVersionId=marker.version, headDeleteMarkerVersionId=head_marker.version,
+            putConflictStatus=412, putCount=1, putRefusal="delete-marker-conflict", versionsAfterInjected412=1,
+            natural200Status=200, natural200PutCount=1, natural200Refusal="delete-marker-conflict",
+            headIfMatchStatus=412, headIfMatchPutCount=1, headIfMatchRefusal="conditional-conflict",
+            publisherRefusal="delete-marker-conflict",
+        )
+    _check_writes(probe["snapshot"], writes, versions, base, injected=injected)
+    return extras
+
+
+def _replay_probe(probe, scope, cuts, expected, seen_versions):
+    label, status, reason, horizon = expected
+    prefix = scope["prefix"]
+    check(probe["label"] == label and probe["prefix"] == prefix, "probe-order-or-scope-mismatch")
+    headless = label == "empty-and-null-version-id"
+    base = {}
+    history = {"scope": None, "head": None, "generation": None, "horizon": -1, "epoch": 0}
+    fields = "label prefix decision"
+    if not headless:
+        base, history = _baseline(probe, scope, cuts)
+        fields += " baselineSnapshot baselineDecision"
+    if label == "truncated-list-scan":
+        _fields(probe, fields + " page refusal")
+        _same(probe["page"], {
+            "bucket": scope["bucket"], "prefix": prefix, "role": "read-only-observer", "status": 200,
+            "maxKeys": 2, "keyMarker": "", "versionIdMarker": "", "isTruncated": True,
+            "nextKeyMarker": "", "nextVersionIdMarker": "", "returned": 2, "fault": "truncate-list",
+        }, "probe-truncation-invalid")
+        check(probe["refusal"] == reason, "probe-truncation-invalid")
+        versions = base
+        result = {"status": status, "reason": reason, "horizon": history["horizon"]}
+    else:
+        snap = probe["snapshot"]
+        versions = _snapshot(snap, scope, base, headless=headless)
+        result = _replay_step_snapshot(snap, cuts, history)
+        if headless or label == "conflict-409-conditional":
+            _same(probe["observerDecision"], result, "probe-observation-drift")
+            check(result["horizon"] == horizon and result["status"] == ("refused" if headless else "proven"),
+                  "probe-observation-drift")
+            result = {"status": status, "reason": reason, "horizon": horizon}
+            fields += " observerDecision"
+
+        if headless:
+            writes = []
+            for i, (name, invalid) in enumerate((("empty", ""), ("null", "null")), 1):
+                key = prefix + f"events/{name}-vid.json"
+                stored, = [v for v in versions.values() if v.key == key]
+                check(stored.body == encode({"a": i}), "probe-version-id-invalid")
+                writes.append(_put(scope, key, stored.body, stored=stored, read=False,
+                                   fault="bad-version-id", bad_receipt=invalid))
+            _same(snap["writes"], writes, "probe-version-id-invalid")
+            check(len(versions) == 2, "probe-version-id-invalid")
+            extras = {"emptyVersionRefusal": reason, "nullVersionRefusal": reason}
+        elif label == "conflict-409-conditional":
+            path = event_object(prefix, min(cuts[0]["records"]))
+            stored, = [v for v in base.values() if v.key == path]
+            _same(probe["reconciledRef"], stored.reference(), "probe-409-invalid")
+            writes = [_put(scope, path, body, stored=stored, status=409, fault="conflict-409", listed=1)
+                      for body in (stored.body, encode({"tampered": True}))]
+            _check_writes(snap, writes, versions, base)
+            extras = dict(matchingStatus=409, matchingPutCount=1, mismatchStatus=409, mismatchPutCount=1,
+                          mismatchRefusal=reason, reconciledRef=stored.reference())
+        elif label == "lost-event-before-commit":
+            key = min(set(cuts[1]["records"]) - set(cuts[0]["records"]))
+            write = _put(scope, event_object(prefix, key), encode(cuts[1]["records"][key]),
+                         status=None, fault="drop-before-commit", listed=0)
+            _check_writes(snap, [write], versions, base)
+            extras = {"eventRefusal": "immutable-write-unresolved"}
+        else:
+            extras = _prepared_probe(probe, scope, cuts, base, versions)
+        _fields(probe, fields + " snapshot " + " ".join(extras))
+        _same({k: probe[k] for k in extras}, extras, "probe-proof-invalid")
+
+    check(not seen_versions.intersection(versions), "reused-probe-fixture")
+    seen_versions.update(versions)
+    _same(probe["decision"], result, "probe-decision-drift")
+    check((result["status"], result["reason"], result["horizon"]) == (status, reason, horizon),
+          "probe-unexpected-decision")
+    return dict(result, label=label)
+
+
 def replay_capture(packet: dict) -> dict:
     """Deterministically reproduce every publisher and observer decision in a capture."""
     try:
         return _replay_checked(packet)
     except ReplayRefusal:
         raise
-    except (KeyError, IndexError, TypeError, AttributeError, ValueError) as exc:
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError, RecursionError, Refused, StopIteration) as exc:
         raise ReplayRefusal("malformed-capture") from exc
 
 
 def _replay_checked(packet: dict) -> dict:
     check(packet.get("schema") == CAPTURE_SCHEMA, "schema-invalid")
+    _fields(packet, "schema scope protocol adapter producer sourceCuts mainLineage negativeProbes teardown")
+    _same(packet["producer"], producer_digests(), "capture-producer-drift")
     scope = packet["scope"]
+    _fields(scope, "runId attemptId bucket prefix sourceScope")
     run_id = scope["runId"]
     attempt_id = scope["attemptId"]
     bucket = scope["bucket"]
@@ -250,13 +550,14 @@ def _replay_checked(packet: dict) -> dict:
         and prefix == namespace(run_id, attempt_id)
         and set(source_scope) == {"instance", "realm", "epoch", "baseline"}
         and all(identifier(v) for v in source_scope.values())
+        and source_scope["instance"] == f"offline-source-{attempt_id}"
         and source_scope["realm"] == f"hx419-{run_id}-{attempt_id}",
         "scope-invalid",
     )
 
     protocol = packet["protocol"]
-    check(
-        protocol == {
+    _same(
+        protocol, {
             "service": "offline-s3-http-xml-fixture",
             "storageClass": "STANDARD",
             "sse": "aws:kms",
@@ -271,16 +572,17 @@ def _replay_checked(packet: dict) -> dict:
     )
 
     adapter_info = packet["adapter"]
+    _fields(adapter_info, "path sha256")
     check(
         adapter_info["path"] == "infrastructure/identity-event-sink/adapter.py"
-        and valid_prefixed_sha256(adapter_info["sha256"]),
+        and adapter_info["sha256"] == digest(Path(__file__).with_name("adapter.py").read_bytes()),
         "adapter-pin-invalid",
     )
 
     teardown = packet["teardown"]
-    check(
-        teardown == {
-            "fixtureCount": 10,
+    _same(
+        teardown, {
+            "fixtureCount": 1 + len(EXPECTED_PROBES),
             "allClosed": True,
             "survivingSockets": 0,
             "survivingFiles": 0,
@@ -306,11 +608,25 @@ def _replay_checked(packet: dict) -> dict:
     seen_versions: set[str] = set()
     cut1_head_ref: dict[str, str] | None = None
 
-    for step, expected in zip(main_steps, EXPECTED_MAIN_STEPS, strict=True):
+    previous = {}
+    step_fields = (
+        "observed headReadStatuses", "putProof", "refusal putCount", "preContactSocketsOpened preContactRefusals serverHttpStatuses",
+        "fence putCount", "eventPutHeadersChecked generationRef headRef", "lostEventAck lostGenBeforeCommit",
+        "reconciledCut1HeadRef subsequentTakeoverFence subsequentTakeoverHeadRef headPutCountIncludingTakeover",
+        "refusals submittedFence reusedOwners", "preparedPredecessorRef preparedGenerationRef reconciledGenerationRef headRef",
+        "generationRef headRef", "generationRef headRef paginationPageCount", "replayedHeadVersion",
+    )
+    for step, expected, fields in zip(main_steps, EXPECTED_MAIN_STEPS, step_fields, strict=True):
         exp_label, exp_status, exp_reason, exp_horizon, exp_epoch = expected
         check(step["label"] == exp_label and step["prefix"] == prefix, "step-order-or-scope-mismatch")
 
-        if exp_label == "missing-head-before-genesis":
+        missing = exp_label == "missing-head-before-genesis"
+        _fields(step, "label kind prefix decision " + fields + ("" if missing else " snapshot"))
+        check(step["kind"] == ("refusal" if missing else "observation"), "step-kind-invalid")
+        if missing:
+            _same(step["headReadStatuses"], [404, 404], "missing-head-read-invalid")
+            _fields(step["decision"], "status reason horizon epoch")
+            check(type(step["decision"]["epoch"]) is int and type(step["decision"]["horizon"]) is int, "decision-drift")
             check(
                 step["observed"] == {"historyRefusal": "head-missing", "takeoverRefusal": "head-missing"}
                 and step["decision"] == {"status": "refused", "reason": "head-missing", "horizon": -1, "epoch": 0},
@@ -320,11 +636,15 @@ def _replay_checked(packet: dict) -> dict:
             continue
 
         snap = step["snapshot"]
-        check(snap["prefix"] == prefix, "cross-run-swap")
-        _verify_pages(snap["pages"], snap["inventory"])
-        _verify_opaque_etags(snap)
-        for entry in snap["inventory"]:
-            seen_versions.add(str(entry["version"]))
+        rollback = exp_label == "older-head-replay-refused"
+        versions = _snapshot(snap, scope, previous, rollback=rollback)
+        seen_versions.update(versions)
+        prior_head = historical["head"]
+        prior_generation = historical["generation"]
+        writes = []
+        for field in ("putCount", "preContactSocketsOpened", "headPutCountIncludingTakeover", "paginationPageCount"):
+            if field in step:
+                check(type(step[field]) is int, "invalid-count")
 
         recomputed = _replay_step_snapshot(snap, source_cuts, historical)
         check(canonical_digest(recomputed) == canonical_digest(step["decision"]), "decision-drift")
@@ -339,6 +659,10 @@ def _replay_checked(packet: dict) -> dict:
         # Step-specific invariants
         if exp_label == "genesis":
             proof = step["putProof"]
+            _fields(proof, "ifNoneMatch storageClass sse etag etagDistinctFromSha256 putCount versionId")
+            check(type(proof["putCount"]) is int, "genesis-proof-invalid")
+            genesis = versions[snap["headVersion"]]
+            writes = [_stored_put(scope, genesis)]
             head_entries = [e for e in snap["inventory"] if e["key"] == prefix + "head.json"]
             check(
                 len(head_entries) == 1
@@ -356,7 +680,8 @@ def _replay_checked(packet: dict) -> dict:
             check(step["refusal"] == "cannot-reinitialize-existing-head" and step["putCount"] == 0, "reinit-proof-invalid")
         elif exp_label == "isolation-and-roles":
             check(
-                step["preContactSocketsOpened"] == 0
+                all(type(x) is int for x in step["serverHttpStatuses"].values())
+                and step["preContactSocketsOpened"] == 0
                 and step["preContactRefusals"] == {
                     "foreignEndpoint": "foreign-endpoint-refused",
                     "foreignPort": "foreign-endpoint-refused",
@@ -379,7 +704,10 @@ def _replay_checked(packet: dict) -> dict:
                 "isolation-proof-invalid",
             )
         elif exp_label == "takeover-epoch-1":
-            check(step["fence"] == {"epoch": 1, "owner": "writer-1"} and step["putCount"] == 1, "takeover-proof-invalid")
+            active = versions[snap["headVersion"]]
+            writes = [_stored_put(scope, active, match=genesis.etag)]
+            _same(step["fence"], parse_strict_json(active.body)["fence"], "takeover-proof-invalid")
+            check(type(step["fence"]["epoch"]) is int and step["fence"] == {"epoch": 1, "owner": "writer-1"} and step["putCount"] == 1, "takeover-proof-invalid")
         elif exp_label == "cut-0-normal":
             check(
                 step["eventPutHeadersChecked"] is True
@@ -392,6 +720,10 @@ def _replay_checked(packet: dict) -> dict:
             view = CapturedVersionView(prefix, snap["inventory"], snap["exact"])
             new_keys = sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"]))
             ev0_key = event_object(prefix, new_keys[0])
+            _fields(step["lostEventAck"], "key reconciledRef putCount")
+            _fields(step["lostGenBeforeCommit"], "key refusal putCount")
+            check(all(type(step[k]["putCount"]) is int for k in ("lostEventAck", "lostGenBeforeCommit")),
+                  "lost-ack-proof-invalid")
             ev0_ref = step["lostEventAck"]["reconciledRef"]
             ev0_ver = view.get(ev0_ref["key"], version=ev0_ref["version"]) if isinstance(ev0_ref, dict) else None
             check(
@@ -425,6 +757,12 @@ def _replay_checked(packet: dict) -> dict:
                 }
             )
             expected_gen1_key = generation_object(prefix, expected_gen1_body)
+            writes = [_stored_put(scope, versions[members_cut1[k]["version"]], drop=i == 0)
+                      for i, k in enumerate(new_keys)]
+            writes.extend(_stored_put(scope, versions[members_cut1[k]["version"]], conflict=True)
+                          for k in sorted(members_cut1))
+            writes.append(_put(scope, expected_gen1_key, expected_gen1_body,
+                               status=None, fault="drop-before-commit", listed=0))
             check(
                 step["lostGenBeforeCommit"]["key"] == expected_gen1_key
                 and all(e["key"] != expected_gen1_key for e in snap["inventory"]),
@@ -442,8 +780,20 @@ def _replay_checked(packet: dict) -> dict:
             # Independently verify committed cut-1 head is in the accepted ancestry of epoch-2 head!
             view = CapturedVersionView(prefix, snap["inventory"], snap["exact"])
             chain = head_history(view, prefix, view.get(prefix + "head.json", version=snap["headVersion"]))
-            check(any(ver.reference() == cut1_head_ref for ver, _ in chain), "post-takeover-ancestry-missing")
+            committed, publication = chain[-2]
+            _same(step["subsequentTakeoverFence"], chain[-1][1]["fence"], "post-takeover-proof-invalid")
+            check(committed.reference() == cut1_head_ref
+                  and publication["previousHead"] == prior_head
+                  and publication["fence"] == {"epoch": 1, "owner": "writer-1"}
+                  and publication["generation"] == recomputed["generation"]
+                  and recomputed["generation"]["key"] == expected_gen1_key,
+                  "post-takeover-ancestry-missing")
         elif exp_label == "stale-writer-and-token-reuse-refused":
+            _same(step["submittedFence"], publication["fence"], "stale-writer-proof-invalid")
+            check(step["submittedFence"] != chain[-1][1]["fence"]
+                  and step["reusedOwners"] == [h["fence"]["owner"] for _, h in chain[-2:]]
+                  and genesis.etag != versions[snap["headVersion"]].etag, "stale-writer-proof-invalid")
+            writes = [_put(scope, genesis.key, encode({"stale": True}), match=genesis.etag, status=412)]
             check(
                 step["refusals"] == {
                     "staleWriter": "stale-writer",
@@ -455,7 +805,9 @@ def _replay_checked(packet: dict) -> dict:
             )
         elif exp_label == "cut-2-empty-state-restart-before-head-cas":
             check(
-                step["reconciledGenerationRef"] == recomputed["generation"]
+                step["preparedPredecessorRef"] == prior_generation
+                and step["preparedGenerationRef"] == step["reconciledGenerationRef"]
+                and step["reconciledGenerationRef"] == recomputed["generation"]
                 and step["headRef"] == recomputed["head"],
                 "cut2-proof-invalid",
             )
@@ -481,142 +833,20 @@ def _replay_checked(packet: dict) -> dict:
                 "older-head-proof-invalid",
             )
 
+        if exp_label.startswith("cut-") and exp_label != "cut-1-lost-event-ack-and-lost-gen-before-commit":
+            writes = _publication_writes(scope, versions, previous, source_cuts, exp_horizon,
+                                         restart=exp_horizon == 2, takeover=exp_horizon == 1)
+        _check_writes(snap, writes, versions, previous)
+        previous = versions
         main_results.append(dict(recomputed, label=exp_label))
 
     # Replay negativeProbes
     probes = packet["negativeProbes"]
     check(isinstance(probes, list) and len(probes) == len(EXPECTED_PROBES), "missing-negative-probe")
-    probe_results: list[dict] = []
-
-    for probe, expected in zip(probes, EXPECTED_PROBES, strict=True):
-        exp_label, exp_status, exp_reason, exp_horizon = expected
-        check(probe["label"] == exp_label and probe["prefix"] == prefix, "probe-order-or-scope-mismatch")
-
-        if exp_label == "conflict-409-conditional":
-            k0 = sorted(source_cuts[0]["records"])[0]
-            ref = probe["reconciledRef"]
-            check(
-                probe["matchingStatus"] == 409
-                and probe["matchingPutCount"] == 1
-                and probe["mismatchStatus"] == 409
-                and probe["mismatchPutCount"] == 1
-                and probe["mismatchRefusal"] == "immutable-content-conflict"
-                and isinstance(ref, dict)
-                and ref.keys() == {"key", "version", "sha256"}
-                and ref["key"] == event_object(prefix, k0)
-                and _valid_version_id(ref["version"])
-                and ref["sha256"] == raw_digest(encode(source_cuts[0]["records"][k0]))
-                and probe["decision"] == {"status": "refused", "reason": "immutable-content-conflict", "horizon": 0},
-                "probe-409-invalid",
-            )
-            seen_versions.add(str(ref["version"]))
-            probe_results.append(dict(probe["decision"], label=exp_label))
-            continue
-
-        if exp_label == "empty-and-null-version-id":
-            check(
-                probe["emptyVersionRefusal"] == "invalid-version-receipt"
-                and probe["nullVersionRefusal"] == "invalid-version-receipt"
-                and probe["decision"] == {"status": "refused", "reason": "invalid-version-receipt", "horizon": -1},
-                "probe-version-id-invalid",
-            )
-            probe_results.append(dict(probe["decision"], label=exp_label))
-            continue
-
-        if exp_label == "truncated-list-scan":
-            check(
-                probe["refusal"] == "inventory-pagination-truncated"
-                and probe["decision"] == {"status": "refused", "reason": "inventory-pagination-truncated", "horizon": 0},
-                "probe-truncation-invalid",
-            )
-            probe_results.append(dict(probe["decision"], label=exp_label))
-            continue
-
-        # Snapshot-bearing probes: replay baseline (proves horizon 0), then replay tampered/faulted snapshot!
-        probe_hist: dict[str, object] = {
-            "scope": None,
-            "head": None,
-            "generation": None,
-            "horizon": -1,
-            "epoch": 0,
-        }
-        base_snap = probe["baselineSnapshot"]
-        check(base_snap["prefix"] == prefix, "cross-run-swap")
-        _verify_pages(base_snap["pages"], base_snap["inventory"])
-        _verify_opaque_etags(base_snap)
-        for entry in base_snap["inventory"]:
-            seen_versions.add(str(entry["version"]))
-        base_recomputed = _replay_step_snapshot(base_snap, source_cuts, probe_hist)
-        check(
-            canonical_digest(base_recomputed) == canonical_digest(probe["baselineDecision"])
-            and base_recomputed["status"] == "proven"
-            and base_recomputed["horizon"] == 0,
-            "probe-baseline-drift",
-        )
-
-        snap = probe["snapshot"]
-        check(snap["prefix"] == prefix, "cross-run-swap")
-        _verify_pages(snap["pages"], snap["inventory"])
-        _verify_opaque_etags(snap)
-        for entry in snap["inventory"]:
-            seen_versions.add(str(entry["version"]))
-        recomputed = _replay_step_snapshot(snap, source_cuts, probe_hist)
-        check(canonical_digest(recomputed) == canonical_digest(probe["decision"]), "probe-decision-drift")
-        check(
-            recomputed["status"] == exp_status
-            and recomputed["reason"] == exp_reason
-            and recomputed["horizon"] == exp_horizon,
-            "probe-unexpected-decision",
-        )
-
-        if exp_label == "conflict-delete-marker-and-pagination":
-            dm_by_key = {e["key"]: e["version"] for e in snap["inventory"] if e["deleted"] is True}
-            k1 = sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"]))[0]
-            ev1_key = event_object(prefix, k1)
-            ev1_entries = [e for e in snap["inventory"] if e["key"] == ev1_key]
-            base_head_count = sum(1 for e in base_snap["inventory"] if e["key"] == prefix + "head.json")
-            after_head_entries = [e for e in snap["inventory"] if e["key"] == prefix + "head.json"]
-            check(
-                dm_by_key == {ev1_key: probe["deleteMarkerVersionId"], prefix + "head.json": probe["headDeleteMarkerVersionId"]}
-                and len(snap["pages"]) >= 2
-                and probe["putConflictStatus"] == 412
-                and probe["putCount"] == 1
-                and probe["putRefusal"] == "delete-marker-conflict"
-                and probe["versionsAfterInjected412"] == 1
-                and probe["natural200Status"] == 200
-                and probe["natural200PutCount"] == 1
-                and probe["natural200Refusal"] == "delete-marker-conflict"
-                and len(ev1_entries) == 2
-                and probe["headIfMatchStatus"] == 412
-                and probe["headIfMatchPutCount"] == 1
-                and probe["headIfMatchRefusal"] == "conditional-conflict"
-                and len(after_head_entries) == base_head_count + 1,
-                "probe-delete-marker-invalid",
-            )
-        elif exp_label == "lost-head-ack-before-commit":
-            check(
-                probe["headPutCount"] == 1 and probe["headRefusal"] == "head-update-unresolved",
-                "probe-lost-head-invalid",
-            )
-        elif exp_label == "tampered-wrong-version-id":
-            check(probe["publisherRefusal"] == "exact-version-mismatch", "probe-wrong-version-invalid")
-        elif exp_label == "tampered-sha256-mismatch":
-            check(
-                probe["wireReadbackRefusal"] == "readback-checksum-mismatch"
-                and probe["publisherRefusal"] == "exact-version-mismatch",
-                "probe-sha256-invalid",
-            )
-        elif exp_label == "tampered-non-unique-version":
-            check(probe["publisherRefusal"] == "immutable-version-conflict", "probe-non-unique-invalid")
-        elif exp_label == "tampered-unexplained-extra-object":
-            check(
-                probe["rogueKey"].startswith(prefix)
-                and any(e["key"] == probe["rogueKey"] for e in snap["inventory"])
-                and probe["publisherRefusal"] == "unexplained-object-version",
-                "probe-rogue-key-invalid",
-            )
-
-        probe_results.append(dict(recomputed, label=exp_label))
+    probe_results = [
+        _replay_probe(probe, scope, source_cuts, expected, seen_versions)
+        for probe, expected in zip(probes, EXPECTED_PROBES, strict=True)
+    ]
 
     return {
         "scope": scope,
@@ -705,9 +935,11 @@ def verify_file(path: Path, expected_digest: str) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("capture", type=Path)
-    parser.add_argument("--expected-digest", required=True)
+    parser.add_argument("--expected-digest", required=True, action="append")
     args = parser.parse_args()
-    result = verify_file(args.capture, args.expected_digest)
+    if len(args.expected_digest) != 1:
+        parser.error("supply --expected-digest exactly once")
+    result = verify_file(args.capture, args.expected_digest[0])
     print(
         f"Replayed {result['scope']['attemptId']}: "
         f"{len(result['mainLineage'])} main steps, {len(result['negativeProbes'])} negative probes."

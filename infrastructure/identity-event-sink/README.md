@@ -21,6 +21,25 @@ This isolated directory proves the S3 wire-protocol adapter and fenced checkpoin
 | [`test_sink.py`](test_sink.py) | `unittest` suite covering every AC1–AC6 matrix row with zero skips. |
 | [`evidence/`](evidence/) | Two independent captures (`ledger.json`, `comparison.json`) with distinct prefixes/epochs/buckets, plus `report.json` and `preflight.json`. |
 
+## Capture v3
+
+The harness and replay accept only `hexalith.identity-sink.capture.v3`. Each capture uses twelve disposable fixtures for one main lineage and eleven probes. The report and handoff remain v1. To review a historical v1 or v2 capture, use the matching Git revision.
+
+- Each observation includes the validated bucket, version inventory, page boundaries and exact readbacks. The harness separates writer operations from subsequent observer reads. It retains only selected synthetic request fields, checksums, conditions, receipts and fault outcomes. No authorization headers or capability tokens are exported.
+- Replay checks the captured digests of the local harness, fixture and adapter, reconstructs the five source cuts and verifies conditional writes against the observed versions and predecessor ETags. It checks all six event, generation and head drops before and after commit, including the exact head recovered after takeover. The fixture logs the takeover callback's completed PUT before recording the interrupted PUT.
+- Replay validates the evidence for each refusal as well as the refusal code. A prepared generation must survive restart unchanged. A rollback observation may select the older head but must preserve every inventory entry and body.
+- Semantic checks alone cannot authenticate a capture. Verify the retained report against the independently recorded digest in the story plan. Hashing the current local report only checks consistency.
+
+## Handoff and recovery
+
+The sink checks the approved Story 4.30 draft digest before assigning the scope or enriching rows 6 and 7 in memory. The index lists all 14 inputs, comprising the ten historical pins plus the two captures, adapter and report. The report also records the draft and the source files used for verification. A change to the draft requires review before updating its independent pin.
+
+The report credits only claims supported by replay of both captures. A `proven` timeline entry can mean the observer still verifies a previous checkpoint after an operation failed. Read the corresponding claim for the attempted operation and its outcome.
+
+On Linux, `--generate` takes an exclusive lock on the evidence directory. Verification takes a shared lock. Publication installs the report before the index so Story 4.30 can read the exact bytes. After checking both files it commits by removing the recovery record. A cancellation before commit restores the previous pair. After commit the generator returns the new digest.
+
+The only publication state beside the outputs is the durable prior pair in `.handoff-recovery.json` and the same-filesystem rename slot `.handoff-install`. If interrupted, rerun `--generate` to recover before publishing. Verification refuses a pending recovery. If recovery fails, preserve the record and correct the filesystem error before retrying. Readers that bypass the lock may see a partial pair. Regenerate captures separately, with no concurrent publication. Recovery covers the report and index only.
+
 ## Reproducible verification
 
 Run all commands from the repository root under `run-with-temp`:
@@ -30,8 +49,9 @@ Run all commands from the repository root under `run-with-temp`:
 run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-sink -p 'test_*.py' -v
 
 # 2. Verify retained captures, deterministic replay, report digest, and in-memory Story 4.30 handoff
-run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py \
-  --expected-digest "$(sha256sum infrastructure/identity-event-sink/evidence/report.json | awk '{print "sha256:"$1}')"
+plan=_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-the-s3-sink-and-checkpoint-lineage-adapter-offline-plan.md
+pin=$(awk -F'`' '$2 == "infrastructure/identity-event-sink/evidence/report.json" {print $4}' "$plan")
+run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest "$pin"
 
 # 3. Verify Story 4.30 withheld preflight remains intact
 run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py
@@ -59,6 +79,8 @@ run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage
 ```
 
 ### Regenerating fresh captures and review artifacts
+
+Recapture both runs when the harness, fixture or adapter changes. Review the new report and its digest before refreshing the retained pins in the story plan. A freshly generated packet cannot pass verification against a different approved digest.
 
 ```bash
 run-with-temp python3 -B infrastructure/identity-event-sink/harness.py \

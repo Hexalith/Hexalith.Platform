@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from copy import deepcopy
 import http.client
+import importlib.util
 import json
 from pathlib import Path
+import re
+import select
+import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -123,12 +128,11 @@ class _FixtureTestBase(unittest.TestCase):
 class TestAC1IsolationAndRoles(_FixtureTestBase):
     def test_foreign_targets_and_role_violations_open_zero_sockets_pre_contact(self) -> None:
         sockets_opened = 0
-        real_connect = socket.create_connection
 
         def spy(*args, **kwargs):
             nonlocal sockets_opened
             sockets_opened += 1
-            return real_connect(*args, **kwargs)
+            self.fail("unexpected-connection-attempt")
 
         with patch.object(socket, "create_connection", side_effect=spy):
             for bad_endpoint in (
@@ -685,6 +689,16 @@ class TestAC5WrongVersionsAndExtras(_FixtureTestBase):
             self.assertEqual((dec["status"], dec["reason"], dec["horizon"]), ("refused", "observation-overlapped-change", 0))
 
 
+def _plan_digest() -> str:
+    plan = handoff.REPO / (
+        "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/"
+        "tickets/story-prove-the-s3-sink-and-checkpoint-lineage-adapter-offline-plan.md"
+    )
+    pin, = re.findall(r"`infrastructure/identity-event-sink/evidence/report\.json`: `(sha256:[0-9a-f]{64})`",
+                      plan.read_text(encoding="utf-8"))
+    return pin
+
+
 class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
     def test_strict_json_rejects_duplicate_keys_non_finite_floats_and_deep_nesting(self) -> None:
         with self.assertRaisesRegex(replay.ReplayRefusal, "duplicate-json-key"):
@@ -807,15 +821,153 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
         with self.assertRaisesRegex(replay.ReplayRefusal, "probe-rogue-key-invalid"):
             replay.replay_capture(t)
 
-        # 7. Overlapping negativeProbes versionId across captures refused by compare_captures
+        # A made-up conflict receipt is now rejected during individual replay.
         t_comp = deepcopy(comparison)
         t_comp["negativeProbes"][idx_409]["reconciledRef"]["version"] = primary["negativeProbes"][idx_409]["reconciledRef"]["version"]
+        with self.assertRaisesRegex(replay.ReplayRefusal, "probe-409-invalid"):
+            replay.compare_captures(primary, t_comp)
+
+        # Use a version with no generation references to test cross-run disjointness independently.
+        idx = _by_label(primary["negativeProbes"], "empty-and-null-version-id")
+        shared = primary["negativeProbes"][idx]["snapshot"]["inventory"][0]["version"]
+        t_comp = deepcopy(comparison)
+        snap = t_comp["negativeProbes"][idx]["snapshot"]
+        snap["inventory"][0]["version"] = shared
+        snap["readbacks"][0].update(requestedVersionId=shared, versionId=shared)
+        replay.replay_capture(t_comp)
         with self.assertRaisesRegex(replay.ReplayRefusal, "reused-capture"):
             replay.compare_captures(primary, t_comp)
 
+    def test_v3_rejects_altered_capture_fields_and_wire_evidence(self) -> None:
+        primary = replay.load_capture(handoff.LEDGER)
+        other = replay.load_capture(handoff.COMPARISON)
+        self.assertEqual(primary["schema"], "hexalith.identity-sink.capture.v3")
+        self.assertEqual(primary["teardown"]["fixtureCount"], 12)
+        self.assertEqual(len(primary["negativeProbes"]), 11)
+        # Each mutation has to fail independently, before the report digest is checked.
+        cases = {
+            "v1": lambda c, m, n: c.update(schema="hexalith.identity-sink.capture.v1"),
+            "v2": lambda c, m, n: c.update(schema="hexalith.identity-sink.capture.v2"),
+            "missing producer": lambda c, m, n: c.pop("producer"),
+            "harness": lambda c, m, n: c["producer"].update(harnessSha256="sha256:" + "0" * 64),
+            "fixture": lambda c, m, n: c["producer"].update(fixtureSha256="sha256:" + "0" * 64),
+            "adapter": lambda c, m, n: c["adapter"].update(sha256="sha256:" + "0" * 64),
+            "bucket": lambda c, m, n: c["scope"].update(bucket="invented"),
+            "boolean retries": lambda c, m, n: c["protocol"].update(sdkWriteRetries=False),
+            "numeric flag": lambda c, m, n: c["teardown"].update(allClosed=1),
+            "float count": lambda c, m, n: m[1]["putProof"].update(putCount=1.0),
+            "missing kind": lambda c, m, n: m[2].pop("kind"),
+            "extra field": lambda c, m, n: m[3].update(unexpected=True),
+            "source range": lambda c, m, n: c["sourceCuts"][0]["cut"]["ranges"]["admin"].update(count=999),
+            "foreign pages": lambda c, m, n: m[5]["snapshot"].update(pages=other["mainLineage"][5]["snapshot"]["pages"]),
+            "first marker": lambda c, m, n: m[5]["snapshot"]["pages"][0].update(keyMarker="skipped"),
+            "last marker": lambda c, m, n: m[5]["snapshot"]["pages"][-1].update(nextVersionIdMarker="more"),
+            "latest": lambda c, m, n: m[1]["snapshot"]["inventory"][0].pop("isLatest"),
+            "etag drift": lambda c, m, n: m[2]["snapshot"]["inventory"][0].update(etag="changed"),
+            "rollback body": lambda c, m, n: m[-1]["snapshot"]["exact"].__setitem__(0, "{}"),
+            "embedded depth": lambda c, m, n: m[1]["snapshot"].update(exact=["[" * 1500 + "]" * 1500]),
+            "missing GET": lambda c, m, n: m[5]["snapshot"]["readbacks"].pop(),
+            "foreign GET": lambda c, m, n: m[5]["snapshot"]["writes"][0]["read"].update(requestedVersionId="other"),
+            "missing head": lambda c, m, n: m[0]["headReadStatuses"].pop(),
+            "conditional create": lambda c, m, n: m[5]["snapshot"]["writes"][0].update(ifNoneMatch=None),
+            "checksum": lambda c, m, n: m[10]["snapshot"]["writes"][0].update(checksumSha256="wrong"),
+            "head CAS": lambda c, m, n: m[11]["snapshot"]["writes"][-1].update(ifMatch="wrong"),
+            "stale fence": lambda c, m, n: m[8]["submittedFence"].update(epoch=2),
+            "prepared generation": lambda c, m, n: m[9]["preparedGenerationRef"].update(version="other"),
+            "lost event": lambda c, m, n: m[6]["snapshot"]["writes"][0].update(fault=None),
+            "lost generation": lambda c, m, n: m[6]["snapshot"]["writes"][-1].update(listed=1),
+            "lost head": lambda c, m, n: m[7]["snapshot"]["writes"][-1]["historyReads"].pop(),
+            "409": lambda c, m, n: n[0]["reconciledRef"].update(version="never-issued"),
+            "marker head": lambda c, m, n: n[1]["snapshot"].update(headVersion="invented"),
+            "marker publication": lambda c, m, n: n[1].pop("publisherRefusal"),
+            "absent preparation": lambda c, m, n: n[2].update(snapshot=n[2]["baselineSnapshot"]),
+            "valid receipt": lambda c, m, n: n[3]["snapshot"]["writes"][1].update(versionId="valid"),
+            "complete page": lambda c, m, n: n[4]["page"].update(isTruncated=False),
+            "attempt": lambda c, m, n: n[5]["attempted"]["generation"].update(version="wrong"),
+            "readback": lambda c, m, n: n[6]["corruptRead"].update(fault=None),
+            "rogue key": lambda c, m, n: n[8].update(rogueKey=n[8]["baselineSnapshot"]["inventory"][0]["key"]),
+            "extra PUT": lambda c, m, n: n[9]["snapshot"]["writes"].append(n[9]["snapshot"]["writes"][0]),
+            "generation receipt": lambda c, m, n: n[10]["reconciledRef"].update(version="other"),
+        }
+        for name, mutate in cases.items():
+            with self.subTest(name=name):
+                packet = deepcopy(primary)
+                mutate(packet, packet["mainLineage"], packet["negativeProbes"])
+                with self.assertRaises(replay.ReplayRefusal):
+                    replay.replay_capture(packet)
+
+    def test_v3_rejects_coordinated_substitutions(self) -> None:
+        primary = replay.load_capture(handoff.LEDGER)
+        packet = deepcopy(primary)
+        steps = packet["mainLineage"]
+        genesis = steps[1]["decision"]["head"]
+        steps[7]["reconciledCut1HeadRef"] = genesis
+        steps[-1]["replayedHeadVersion"] = steps[-1]["snapshot"]["headVersion"] = genesis["version"]
+        with self.assertRaisesRegex(replay.ReplayRefusal, "post-takeover-ancestry-missing"):
+            replay.replay_capture(packet)
+
+        for target, source in ((5, 6), (7, 8)):
+            packet = deepcopy(primary)
+            probes = packet["negativeProbes"]
+            for field in ("baselineSnapshot", "baselineDecision", "snapshot", "decision", "attempted"):
+                probes[target][field] = probes[source][field]
+            with self.subTest(target=target), self.assertRaises(replay.ReplayRefusal):
+                replay.replay_capture(packet)
+
+        packet = deepcopy(primary)
+        marker = packet["negativeProbes"][1]["snapshot"]
+        i = next(i for i, row in enumerate(marker["inventory"]) if row["key"].endswith("/marker.json"))
+        marker["inventory"][i].update(deleted=True, etag="")
+        marker["exact"][i] = None
+        marker["readbacks"].pop(i)
+        with self.assertRaisesRegex(replay.ReplayRefusal, "probe-delete-marker-invalid"):
+            replay.replay_capture(packet)
+
+    def test_missing_event_drop_aborts_capture(self) -> None:
+        arm = LocalVersionedS3Fixture.arm_fault
+
+        def suppress_event_drop(fixture, rule):
+            if rule.action == "drop-after-commit" and rule.relative_key.startswith("events/"):
+                return
+            arm(fixture, rule)
+
+        with patch.object(LocalVersionedS3Fixture, "arm_fault", suppress_event_drop):
+            with self.assertRaisesRegex(RuntimeError, "event-drop-not-observed"):
+                harness.run_capture(run_id="offline", attempt_id="suppressed", bucket="offline-bucket",
+                                    epoch="epoch-test", baseline="base-test")
+
+    def test_seed_failures_release_listener_and_database(self) -> None:
+        scope = replay.load_capture(handoff.LEDGER)["scope"]
+        cuts = harness.build_source_cuts(scope["sourceScope"])
+        fixtures = []
+
+        def track(**kwargs):
+            fixture = LocalVersionedS3Fixture(**kwargs)
+            fixtures.append(fixture)
+            self.addCleanup(fixture.close)
+            return fixture
+
+        for owner, method in ((harness, "_make_clients"), (S3Exporter, "publish_next"), (S3AuditObserver, "observe")):
+            with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:
+                with patch.object(harness, "LocalVersionedS3Fixture", side_effect=track), \
+                     patch.object(owner, method, side_effect=RuntimeError("seed-failed")):
+                    with self.assertRaisesRegex(RuntimeError, "seed-failed"):
+                        harness._seed_cut0_fixture(scope["bucket"], scope["prefix"], scope["sourceScope"], cuts, Path(tmp))
+                fixture = fixtures[-1]
+                self.assertTrue(fixture.closed)
+                self.assertFalse(fixture.db_path.exists())
+                with self.assertRaises(OSError):
+                    with socket.create_connection(("127.0.0.1", fixture.port), timeout=0.5):
+                        self.fail("seed-listener-still-active")
+
     def test_handoff_report_and_in_memory_story_430_partition_and_holds(self) -> None:
-        report_digest = replay.digest(handoff.REPORT.read_bytes())
-        doc = handoff.verify(report_digest)
+        doc = handoff.verify(_plan_digest())
+        historical = handoff.preflight.load_json_file(handoff.DRAFT_MANIFEST)["pinnedInputs"]
+        additions = {path.relative_to(handoff.REPO).as_posix(): replay.digest(path.read_bytes())
+                     for path in (handoff.REPORT, handoff.ADAPTER, handoff.LEDGER, handoff.COMPARISON)}
+        self.assertEqual(len(historical), 10)
+        self.assertEqual(len(doc["pinnedInputs"]), 14)
+        self.assertEqual(doc["pinnedInputs"], historical | additions)
         self.assertEqual(doc["schema"], "hexalith.story-433.fixture-handoff.v1")
         self.assertEqual(doc["ownerReview"], "pending")
         self.assertEqual(doc["status"], "WITHHELD_INCOMPLETE_EVIDENCE")
@@ -871,14 +1023,15 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
 
     def test_fresh_harness_capture_replays_and_leaves_zero_surviving_resources(self) -> None:
         fresh = harness.run_capture(
-            run_id="offline",
-            attempt_id="s433-fresh-test",
-            bucket="hx433-fresh-bucket",
+            # Exercise collisions with the default negative targets.
+            run_id="other",
+            attempt_id="attempt",
+            bucket="foreign-bucket",
             epoch="epoch-fresh-01",
             baseline="baseline-fresh-01",
         )
         replayed = replay.replay_capture(fresh)
-        self.assertEqual(replayed["scope"]["attemptId"], "s433-fresh-test")
+        self.assertEqual(replayed["scope"]["attemptId"], "attempt")
         self.assertEqual(fresh["teardown"]["survivingSockets"], 0)
         self.assertEqual(fresh["teardown"]["survivingFiles"], 0)
         self.assertTrue(fresh["teardown"]["allClosed"])
@@ -886,6 +1039,285 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
         primary = replay.load_capture(handoff.LEDGER)
         compared = replay.compare_captures(primary, fresh)
         self.assertTrue(compared["decisionsMatch"])
+
+
+class TestHandoffPublication(unittest.TestCase):
+    def setUp(self) -> None:
+        # Keep every fault, including abrupt child exits, inside a disposable checkout.
+        repo = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="hx433-handoff-")))
+        draft = handoff.preflight.load_json_file(handoff.DRAFT_MANIFEST)
+        for src in (handoff.DRAFT_MANIFEST, handoff.VERIFY_PREFLIGHT_PATH,
+                    *(handoff.REPO / rel for rel in draft["pinnedInputs"])):
+            dest = repo / src.relative_to(handoff.REPO)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+        self.sink = repo / HERE.relative_to(handoff.REPO)
+        shutil.copytree(HERE, self.sink, ignore=shutil.ignore_patterns("__pycache__"))
+        spec = importlib.util.spec_from_file_location("test_publication", self.sink / "handoff.py")
+        self.h = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.h)
+        self.pin = _plan_digest()
+        self.original = self.pair()
+
+    def pair(self):
+        return self.h.REPORT.read_bytes(), self.h.INDEX.read_bytes()
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, "-B", *args], cwd=self.sink, capture_output=True, text=True, timeout=30)
+
+    def change_source(self):
+        self.h.README.write_bytes(self.h.README.read_bytes() + b"\n")
+
+    def test_generate_and_verify_independently_pinned_packet(self):
+        self.change_source()
+        result = self.cli("handoff.py", "--generate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        new_pin = result.stdout.splitlines()[0]
+        self.assertEqual(new_pin, replay.digest(self.h.REPORT.read_bytes()))
+        self.h.verify(new_pin)
+        with self.assertRaisesRegex(replay.ReplayRefusal, "report-digest-mismatch"):
+            self.h.verify(self.pin)
+        self.assertFalse(self.h.RECOVERY.exists())
+        self.assertFalse(self.h.INSTALL.exists())
+
+    def test_isolated_artifact_and_reporting_source_drift(self):
+        h = self.h
+        for path, error in (
+            (h.LEDGER, "capture-digest-mismatch"), (h.COMPARISON, "capture-digest-mismatch"),
+            (h.REPORT, "report-digest-mismatch"), (h.INDEX, "preflight-index-drift"),
+            (self.sink / "handoff.py", "report-content-drift"), (h.VERIFY_PREFLIGHT_PATH, "report-content-drift"),
+        ):
+            with self.subTest(path=path):
+                data = path.read_bytes()
+                path.write_bytes(data + b"\n")
+                with self.assertRaisesRegex(replay.ReplayRefusal, error):
+                    h.verify(self.pin)
+                path.write_bytes(data)
+        for name in ("harness.py", "s3_fixture.py"):
+            path = self.sink / name
+            data = path.read_bytes()
+            path.write_bytes(data + b"\n")
+            result = self.cli("handoff.py", "--generate")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("capture-producer-drift", result.stderr)
+            path.write_bytes(data)
+        self.assertEqual(self.pair(), self.original)
+
+    def test_duplicate_digest_options_refused_in_either_order(self):
+        wrong = "sha256:" + "0" * 64
+        for args, pin in ((["handoff.py"], self.pin),
+                          (["replay.py", str(self.h.LEDGER)], replay.digest(self.h.LEDGER.read_bytes()))):
+            for first, last in ((wrong, pin), (pin, wrong), (pin, pin)):
+                result = self.cli(*args, "--expected-digest", first, "--expected-digest", last)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("exactly once", result.stderr)
+
+    def test_draft_repin_and_assigned_rows_refused(self):
+        h = self.h
+        draft = h.preflight.load_json_file(h.DRAFT_MANIFEST)
+        rel = next(path for path in draft["pinnedInputs"] if path.endswith("verify_synthetic_evidence.py"))
+        src = h.REPO / rel
+        src.write_bytes(src.read_bytes() + b"\n")
+        raw = h.DRAFT_MANIFEST.read_bytes()
+        h.DRAFT_MANIFEST.write_bytes(raw.replace(draft["pinnedInputs"][rel].encode(), replay.digest(src.read_bytes()).encode()))
+        with self.assertRaisesRegex(replay.ReplayRefusal, "historical-draft-drift"):
+            h.publish()
+        self.assertEqual(self.pair(), self.original)
+        h.DRAFT_MANIFEST.write_bytes(raw)
+        primary, _, report = h.review_inputs()
+        for field in ("runId", "attemptId", "owner", "binding", "evidence"):
+            assigned = deepcopy(draft)
+            if field in ("runId", "attemptId"):
+                assigned[field] = "assigned"
+            else:
+                assigned["bindings"][5][field] = "assigned"
+            with patch.object(h.preflight, "load_json_bytes", return_value=assigned):
+                with self.assertRaisesRegex(replay.ReplayRefusal, "draft-already-scoped|draft-row-assigned"):
+                    h.build_handoff(primary, report)
+
+    def test_claim_credit_requires_exact_contract_and_observations(self):
+        h = self.h
+        compared = json.loads(h.REPORT.read_bytes())["comparison"]
+        with patch.dict(h.ROW_CLAIMS["6"], {"extra": ("unobserved", "open")}):
+            with self.assertRaisesRegex(replay.ReplayRefusal, "claim-set-drift"):
+                h.review_inputs()
+        with patch.dict(h.OFFLINE_ADAPTER_FIELDS, {"7": ("provider", "account")}):
+            with self.assertRaisesRegex(replay.ReplayRefusal, "adapter-field-drift"):
+                h._check_claims(compared)
+        for key in ("timeline", "probeTimeline"):
+            altered = deepcopy(compared)
+            altered[key][0]["horizon"] = 999
+            with self.assertRaisesRegex(replay.ReplayRefusal, "claim-evidence-missing"):
+                h._check_claims(altered)
+            altered[key].pop(0)
+            with self.assertRaisesRegex(replay.ReplayRefusal, "claim-evidence-missing"):
+                h._check_claims(altered)
+
+    def test_real_preflight_missing_sink_digest_is_a_blocker(self):
+        h = self.h
+        verify = h.preflight.verify_manifest
+        blockers = []
+
+        def omit_digest(draft, **kwargs):
+            if draft["providerIdentities"]["sink"]:
+                draft["providerIdentities"]["sink"].pop("sha256")
+                self.assertIn("sha256", draft["bindings"][6]["binding"]["provider"])
+            result = verify(draft, **kwargs)
+            blockers.extend(result["blockers"])
+            return result
+
+        with patch.object(h.preflight, "verify_manifest", side_effect=omit_digest):
+            with self.assertRaisesRegex(replay.ReplayRefusal, "preflight-hold-invariant"):
+                h.verify(self.pin)
+        self.assertIn("provider-identity-digest-missing:sink", blockers)
+
+    def test_persistent_rename_failure_preserves_previous_pair(self):
+        h = self.h
+        self.change_source()
+        replace = Path.replace
+        for denied in (h.REPORT, h.INDEX):
+            attempts = []
+
+            def fail(path, dest):
+                if dest == denied:
+                    attempts.append(dest)
+                    raise OSError("rename-denied")
+                return replace(path, dest)
+
+            with self.subTest(denied=denied), patch.object(Path, "replace", fail):
+                with self.assertRaisesRegex(OSError, "rename-denied"):
+                    h.publish()
+                self.assertEqual(attempts, [denied])
+                self.assertEqual(self.pair(), self.original)
+                self.assertFalse(h.RECOVERY.exists())
+                self.assertFalse(h.INSTALL.exists())
+
+    def test_rollback_after_replacements_and_first_publication(self):
+        h = self.h
+        self.change_source()
+        for method in ("build_handoff", "_verify_unlocked"):
+            with patch.object(h, method, side_effect=ValueError("injected")):
+                with self.assertRaisesRegex(ValueError, "injected"):
+                    h.publish()
+            self.assertEqual(self.pair(), self.original)
+        h.REPORT.unlink()
+        h.INDEX.unlink()
+        with patch.object(h, "_verify_unlocked", side_effect=ValueError("injected")):
+            with self.assertRaisesRegex(ValueError, "injected"):
+                h.publish()
+        self.assertFalse(h.REPORT.exists() or h.INDEX.exists() or h.RECOVERY.exists())
+
+    def test_failed_index_restore_still_restores_report_and_retains_recovery(self):
+        h = self.h
+        self.change_source()
+        install = h._install
+
+        def fail_restore(path, data):
+            if path == h.INDEX and data == self.original[1]:
+                raise OSError("restore-denied")
+            install(path, data)
+
+        with patch.object(h, "_install", fail_restore), patch.object(h, "_verify_unlocked", side_effect=ValueError("bad-index")):
+            with self.assertRaises(ExceptionGroup) as failure:
+                h.publish()
+        original, recovery = failure.exception.exceptions
+        self.assertEqual(str(original), "bad-index")
+        self.assertEqual(str(recovery.exceptions[0]), "restore-denied")
+        self.assertEqual(h.REPORT.read_bytes(), self.original[0])
+        self.assertTrue(h.RECOVERY.exists())
+        with self.assertRaisesRegex(replay.ReplayRefusal, "publication-recovery-required"):
+            h.verify(self.pin)
+        self.check_restart()
+
+    def check_restart(self):
+        with patch.object(self.h, "review_inputs", side_effect=ValueError("stop-after-recovery")):
+            with self.assertRaisesRegex(ValueError, "stop-after-recovery"):
+                self.h.publish()
+        self.assertEqual(self.pair(), self.original)
+        self.assertFalse(self.h.RECOVERY.exists() or self.h.INSTALL.exists())
+
+    def test_abrupt_exit_after_either_replace_recovers_before_next_run(self):
+        self.change_source()
+        for method in ("build_handoff", "_verify_unlocked"):
+            result = self.cli("-c", f"import handoff as h, os; h.{method} = lambda *a: os._exit(71); h.publish()")
+            self.assertEqual(result.returncode, 71, result.stderr)
+            self.assertNotEqual(self.pair()[0], self.original[0])
+            self.assertEqual(self.pair()[1] == self.original[1], method == "build_handoff")
+            self.assertTrue(self.h.RECOVERY.exists())
+            self.check_restart()
+
+    def test_termination_before_and_after_commit(self):
+        self.change_source()
+        before = """
+import handoff as h, signal
+build = h.build_handoff
+def cancel(*args):
+    signal.raise_signal(signal.SIGTERM)
+    return build(*args)
+h.build_handoff = cancel
+h.main()
+"""
+        result = self.cli("-c", before, "--generate")
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertEqual(self.pair(), self.original)
+        after = """
+import handoff as h, signal
+sync = h._sync_dir
+def cancel(directory):
+    sync(directory)
+    if not h.RECOVERY.exists():
+        signal.raise_signal(signal.SIGTERM)
+h._sync_dir = cancel
+h.main()
+"""
+        result = self.cli("-c", after, "--generate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.h.verify(result.stdout.splitlines()[0])
+
+    def test_failed_writer_cannot_rollback_over_waiting_writer_or_expose_partial_pair(self):
+        h = self.h
+        self.change_source()
+        # The children prove contention with a nonblocking lock attempt before waiting.
+        child = """
+import fcntl, handoff as h
+lock = fcntl.flock
+def contend(fd, mode):
+    try:
+        lock(fd, mode | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(mode, flush=True)
+        return lock(fd, mode)
+    raise RuntimeError("expected lock contention")
+fcntl.flock = contend
+h.main()
+"""
+        children = []
+
+        def compete(*args):
+            for flag, mode in ((["--generate"], h.fcntl.LOCK_EX), (["--expected-digest", self.pin], h.fcntl.LOCK_SH)):
+                process = subprocess.Popen([sys.executable, "-B", "-c", child, *flag], cwd=self.sink,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                children.append(process)
+                self.assertTrue(select.select([process.stdout], [], [], 10)[0])
+                self.assertEqual(process.stdout.readline().strip(), str(mode))
+            raise ValueError("first-writer-failed")
+
+        try:
+            with patch.object(h, "build_handoff", compete):
+                with self.assertRaisesRegex(ValueError, "first-writer-failed"):
+                    h.publish()
+        finally:
+            for process in children:
+                try:
+                    process.communicate(timeout=30)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+        self.assertEqual(children[0].returncode, 0)
+        # Either acquisition order must refuse the old digest after input drift.
+        self.assertNotEqual(children[1].returncode, 0)
+        self.assertNotEqual(self.pair(), self.original)
+        h.verify(replay.digest(h.REPORT.read_bytes()))
 
 
 class TestGroup1WireAndFixtureHardening(_FixtureTestBase):

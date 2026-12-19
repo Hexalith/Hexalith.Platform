@@ -478,19 +478,19 @@ class LocalVersionedS3Fixture:
             self._send_bytes(handler, 400, _xml_error("BadDigest", "SHA-256 checksum header missing or mismatched."))
             return
 
+        # Keep the actual validated request fields for both successes and faults.
+        put_fields = {
+            "method": "PUT", "role": role, "bucket": bucket, "key": key,
+            "ifNoneMatch": if_none_match, "ifMatch": if_match,
+            "checksumSha256": checksum_hdr, "storageClass": storage_class,
+            "sse": sse, "kmsKeyRef": kms_key,
+        }
         # Fault before commit: abrupt socket close with zero store mutation.
         pre_fault = self._consume_fault("PUT", relative, ("drop-before-commit",))
         if pre_fault is not None:
             self._record_wire(
                 {
-                    "method": "PUT",
-                    "key": key,
-                    "role": role,
-                    "ifNoneMatch": if_none_match,
-                    "ifMatch": if_match,
-                    "checksumSha256": checksum_hdr,
-                    "storageClass": storage_class,
-                    "sse": sse,
+                    **put_fields,
                     "status": None,
                     "fault": "drop-before-commit",
                 }
@@ -517,15 +517,10 @@ class LocalVersionedS3Fixture:
                         error_code = "ConditionalRequestConflict" if status_code == 409 else "PreconditionFailed"
                         self._record_wire(
                             {
-                                "method": "PUT",
-                                "key": key,
-                                "role": role,
-                                "ifNoneMatch": if_none_match,
-                                "checksumSha256": checksum_hdr,
-                                "storageClass": storage_class,
-                                "sse": sse,
+                                **put_fields,
                                 "status": status_code,
                                 "error": error_code,
+                                "fault": conflict_fault.action if conflict_fault else None,
                                 "againstDeleteMarker": bool(latest["is_delete_marker"]),
                             }
                         )
@@ -538,15 +533,10 @@ class LocalVersionedS3Fixture:
                         error_code = "ConditionalRequestConflict" if status_code == 409 else "PreconditionFailed"
                         self._record_wire(
                             {
-                                "method": "PUT",
-                                "key": key,
-                                "role": role,
-                                "ifMatch": if_match,
-                                "checksumSha256": checksum_hdr,
-                                "storageClass": storage_class,
-                                "sse": sse,
+                                **put_fields,
                                 "status": status_code,
                                 "error": error_code,
+                                "fault": conflict_fault.action if conflict_fault else None,
                                 "againstDeleteMarker": bool(latest["is_delete_marker"]) if latest is not None else False,
                             }
                         )
@@ -580,14 +570,7 @@ class LocalVersionedS3Fixture:
                 post_fault.after_commit_callback()
             self._record_wire(
                 {
-                    "method": "PUT",
-                    "key": key,
-                    "role": role,
-                    "ifNoneMatch": if_none_match,
-                    "ifMatch": if_match,
-                    "checksumSha256": checksum_hdr,
-                    "storageClass": storage_class,
-                    "sse": sse,
+                    **put_fields,
                     "status": None,
                     "committedVersionId": version_id,
                     "fault": "drop-after-commit",
@@ -599,14 +582,7 @@ class LocalVersionedS3Fixture:
         returned_version_id = post_fault.value if (post_fault is not None and post_fault.action == "bad-version-id") else version_id
         self._record_wire(
             {
-                "method": "PUT",
-                "key": key,
-                "role": role,
-                "ifNoneMatch": if_none_match,
-                "ifMatch": if_match,
-                "checksumSha256": checksum_hdr,
-                "storageClass": storage_class,
-                "sse": sse,
+                **put_fields,
                 "status": 200,
                 "versionId": returned_version_id,
                 "etag": etag,
@@ -713,6 +689,9 @@ class LocalVersionedS3Fixture:
                 "key": key,
                 "versionId": row["version_id"],
                 "role": role,
+                "bucket": bucket,
+                "requestedVersionId": requested_version,
+                "bodySha256": sha256_hex(body),
                 "checksumMode": checksum_mode or None,
                 "status": 200,
                 "etag": row["etag"],
@@ -838,6 +817,7 @@ class LocalVersionedS3Fixture:
         self._record_wire(
             {
                 "method": "LIST_VERSIONS",
+                "bucket": self.bucket,
                 "prefix": prefix,
                 "role": role,
                 "maxKeys": max_keys,
