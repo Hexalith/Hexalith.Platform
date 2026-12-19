@@ -1,0 +1,44 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Authorize a Development UI caller across Works restarts"
+description = "Platform Identity enables an ordinary caller for independent Registry qualification. The authorized operator provisions and renews access across both starts."
+verify = "Observe the four public actions, status and permitted reads on both starts, reject stale or broader authority and inspect redacted cleanup evidence."
+covers = ["E13-REQ-01", "E13-REQ-02", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/contracts/realm-contract-v1.md", "docs/works-host-parity.md", "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/contracts/realm-contract-v1.md"]
+after = ["2.4", "3.4", "3.5"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Qualify the live Registry before the Works race"
+description = "With the approved caller and owner permission, Platform and EventStore demonstrate admission, fenced creation and replay independently. The joint review receives one hosted evidence set."
+verify = "Read the run ledger for both starts and persisted A1, A2, C1, C2 and C3 results, then remove a callback and confirm deployment refusal."
+covers = ["E13-REQ-03", "E13-REQ-04", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/works-host-parity.md", "_bmad-output/initiative-platform/plan-works-registry-parent-admission.md", "docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["proof — _bmad-output/initiative-platform/plan-works-registry-parent-admission.md", "contract — docs/works-host-parity.md"]
+after = [1, "2.1", "2.8", "2.14", "3.1", "3.2", "3.3"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Record joint acceptance of the Works Registry candidate"
+description = "Works, Platform and EventStore assess the independent deployment evidence against one exact selection. Works receives a recorded decision on whether Step 6 may proceed."
+verify = "Match three authenticated decisions to the latest gate-issued hosted attempt and all four protocols, then verify refusal on a changed revision or absent decision."
+covers = ["E13-REQ-05", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/contracts/candidate-and-attachment-policy-v1.md", "docs/works-host-parity.md", "_bmad-output/initiative-platform/plan-works-registry-parent-admission.md"]
+references = ["policy — docs/contracts/candidate-and-attachment-policy-v1.md", "contract — docs/works-host-parity.md"]
+after = [2]
+hitl = true
+risk = "high"
+refine = true

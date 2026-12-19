@@ -81,3 +81,11 @@ slug = "epic-enroll-the-agents-host-composition-ext-host-1"
 title = "Enroll the Agents host composition (EXT-HOST-1) *(post-MVP)*"
 covers = []
 after = [{ epic = 1, needs = "Use the enrolled declaration contract." }, { epic = 2, needs = "Qualify through the approved real-service mechanism." }, { epic = 3, needs = "Use the existing Platform composition and module binding." }]
+
+[[epic]]
+id = 13
+slug = "epic-qualify-the-works-registry"
+title = "Qualify the Works Registry"
+description = "Works receives a joint decision on the exact Development deployment before its Story 6.1 race."
+covers = ["R4", "R12"]
+after = [{ epic = 2, needs = "Run ownership, isolation, package-mode CI and candidate policy." }, { epic = 3, needs = "Realm generation, synthetic tenant, catalog and candidate selection." }]

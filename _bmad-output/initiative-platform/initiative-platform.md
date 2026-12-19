@@ -110,3 +110,5 @@ These measures operationalize the five brief outcomes and the disaster recovery 
 - Action item: F4: Repair package and owner negative fixtures without weakening provenance guards; complete the reference matrix and meaningful broad composition verification; retain the unresolved live timeout. · Epic 1 · Owner Platform test maintainer · open.
 - Action item: F5: Add final integrated runtime-tuple and reachable-source evidence checks to Stories 2.8/3.11; require rerun or explicit accepted deviation for current-pin live claims. · Epic 1 · Owner Platform and Builds maintainers · open.
 - Action item: F6: Resolve the existing local-versus-deployed parties GET /ready grant decision and align declaration scope, deploy ACL and tests before hosted qualification. · Epic 1 · Owner Tenants maintainer · open.
+
+- Decision: 2026-12-19. [Epic 13](tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md) owns Works 6.1 Step 5b under R4 and R12. Pin completed deliverables from Epics 2 and 3 because their broader qualification work remains open. Preserve their gates and the Works plan.
