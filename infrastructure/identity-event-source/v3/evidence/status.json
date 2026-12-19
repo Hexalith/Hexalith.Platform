@@ -1,0 +1,91 @@
+{
+  "schema": "hexalith.identity-source.offline-progress.v3",
+  "date": "2026-12-19",
+  "status": "WITHHELD_INCOMPLETE_EVIDENCE",
+  "blocker": null,
+  "captures": [
+    {
+      "path": "ledger.json",
+      "sha256": "sha256:51b03444b5927c846675ba01aec1912290abe6579c5643a35ef8708e15566720",
+      "decisions": 40,
+      "distinctRealms": 6
+    },
+    {
+      "path": "comparison.json",
+      "sha256": "sha256:f01d5fc4ef5b9c6791df764549d1778611243320312fa4fcd4cc9f9da7da3432",
+      "decisions": 40,
+      "distinctRealms": 6
+    }
+  ],
+  "checks": {
+    "modelDecisionsPerLedger": [
+      40,
+      40
+    ],
+    "historicalDecisionsPerLedger": [
+      13,
+      13
+    ],
+    "v3TestsPassed": 20,
+    "freshEvidenceTestsSkipped": 0,
+    "historicalTestsPassed": 51,
+    "exporterAndPreflightTestsPassed": 61,
+    "syntheticVerdictsMatched": 30,
+    "javac": "21.0.13.1",
+    "independentMatchingBuilds": 2,
+    "verifiedDisposal": true,
+    "exporterParity": true
+  },
+  "cases": {
+    "async-and-error-transactions": {
+      "observed": "Audited membership, session changes and transaction receipts matched the outcome map through generation 9. Removing a mandatory event failed coverage at 10.",
+      "open": "Denial, rollback and the secondary write use fixture injections. Other producer paths remain open."
+    },
+    "concurrent-commits": {
+      "observed": "A membership and a logout commit during paging appeared in the following cut.",
+      "open": "Only the scheduled callbacks were exercised. Shared load and arbitrary interleavings remain open."
+    },
+    "pending-and-late-writers": {
+      "observed": "After the worker aborted, both streams held at 1 across separate restarts. One retry closed both at 4. Withholding retry kept both at 1.",
+      "open": "The permanent-loss case ends at disposal. Uncontrolled dispatch and production recovery remain open."
+    },
+    "quiet-and-empty-cuts": {
+      "observed": "Both readers reached terminal pages at baseline, with the user stream quiet at 5 and both streams quiet at 8.",
+      "open": "This bounded read does not qualify long periods of inactivity or retention expiry."
+    },
+    "request-continuation": {
+      "observed": "Keycloak resumed the original login after rotation and refused missing, substituted, ambiguous and spent form proof.",
+      "open": "Other browser paths, brokers and cross-replica continuations remain open."
+    },
+    "reset-and-retention-loss": {
+      "observed": "After each independent breach, restoring identical data and restarting the reader left old seals invalid. A complete new baseline allowed resumption.",
+      "open": "These are controlled SQL changes on one primary. Failover and retention policy remain open."
+    },
+    "tied-pages": {
+      "observed": "Each stream crossed a tied boundary on pages of two with matching Hibernate and SQL keys.",
+      "open": "Timestamps were injected. A live partially unresolved tie group remains open."
+    }
+  },
+  "ownerReview": "pending",
+  "stagingEquivalence": "open",
+  "historicalPins": 10,
+  "unresolvedCount": 12,
+  "appointment": "PENDING_ADMINISTRATOR_APPOINTMENT",
+  "placement": "UNRESOLVED_PLACEMENT_PENDING",
+  "authorization": null,
+  "runReady": false,
+  "ratifiedMaximumMs": null,
+  "frozenManifestSha256": null,
+  "outstandingAccessChecks": 17,
+  "liveChecks": 0,
+  "report": {
+    "path": "report.json",
+    "sha256": "sha256:dc6f573ca1b3900f3ec59362a6f1032a55667705f36926d10de317f1d17281d5"
+  },
+  "missingOwnerProof": [
+    "async-and-error-transactions",
+    "pending-and-late-writers",
+    "request-continuation",
+    "reset-and-retention-loss"
+  ]
+}
