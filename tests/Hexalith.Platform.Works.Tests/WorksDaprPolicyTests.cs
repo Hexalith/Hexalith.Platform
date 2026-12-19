@@ -173,6 +173,21 @@ public sealed class WorksDaprPolicyTests
         ]);
     }
 
+    /// <summary>The retained 7.2.0 host has no second replay receiver. All effective grants remain identical.</summary>
+    [Fact]
+    public void RetainedReplayPolicyDiffersOnlyByTheAbsentReceiver()
+    {
+        YamlMappingNode current = Spec("accesscontrol.works.yaml");
+        YamlMappingNode retained = Spec("retained/accesscontrol.works.yaml");
+        YamlMappingNode acl = (YamlMappingNode)current["accessControl"];
+        YamlMappingNode operations = ((YamlSequenceNode)acl["policies"]).Cast<YamlMappingNode>()
+            .Single(policy => Scalar(policy, "appId") == "eventstore-operations");
+        YamlSequenceNode grants = (YamlSequenceNode)operations["operations"];
+        grants.Children.Remove(grants.Children.Cast<YamlMappingNode>()
+            .Single(grant => Scalar(grant, "name") == "/work-tree/events")).ShouldBeTrue();
+        retained.Equals(current).ShouldBeTrue();
+    }
+
     private static YamlMappingNode Spec(string file)
     {
         YamlStream stream = new();

@@ -32,6 +32,61 @@ These deterministic controls do not replace a fresh complete live qualification.
 
 The Works-owned CI bootstrap supplies root-declared dependencies and an exact public SDK export to this verifier; it owns no topology or proof implementation. For isolated execution, `works_host_snapshot.create(..., upstream_origin=...)` additionally binds the original owner working overlay to a run-owned Git origin and its execution export. Admission and final closure verify all three ordinary source inventories and selected revisions, while the existing dependency-link/catalog binding remains on the isolated origin/export. Any relevant original-owner, isolated-origin or execution-export drift refuses qualification. Default snapshot callers retain their existing binding contract.
 
+## Registry qualification in Development
+
+The Works coordinator may advance its Platform reference after the reviewed Works product
+revision is selected. The deployment reads the committed Platform gitlink and checks out that
+exact revision in an ordinary, clean `references/Hexalith.Works` directory. The coordinator
+and the deployed owner retain separate revision and source checks. The archived 7.2.0
+preflight uses [the retained Works receiver policy](../DaprComponents/retained/accesscontrol.works.yaml)
+because its catalog authenticates only the original subscriber. The active Works receiver
+keeps both authenticated replay routes.
+
+For the Registry race, the verifier prebuilds one Works writer, the remote Platform
+EventStoreHost, Operations and Admin in a separate Release output. Platform and Works
+must select the same published SDK, including support for the second subscriber domain and
+the `EventStoreSubscriptionProcessed` request feature. SDK 7.2.0 lacks these capabilities.
+The single Operations process receives `EventStoreOperations__AdditionalSubscriberDomains__0=work-tree`.
+The two data topics use separate subscriber dead-letter actors and the existing replay grants.
+The lane rejects proof assemblies, startup hooks, fixture environment callbacks, alternate
+identity providers and extra writers.
+
+The Works process receives one Platform `IReminderDelegationTokenProvider` and the
+SDK workload assertion issuer. EventStoreHost authenticates the Keycloak assertion
+for workload `works`, audience `eventstore` and the trusted-effect operation alone.
+The same-user pipe carries one bounded request per connection. Its name confers no
+authority. Each attempt, including a retained retry, reads the source actor again
+and checks its contiguous committed history. The deployed Works.Server reconstructs
+the command from the addressed envelope. Only a Registry `ChildRequested` can
+authorize `works.registry-admit` for the original parent and request.
+
+EventStoreHost signs a fresh 60-second RS256 delegation for `eventstore-gateway`.
+Only the delegation verifier trusts this per-process key. The SDK checks the signed
+effect, source, causation, target and canonical intent. Platform also verifies the
+exact command bytes and derived message and idempotency keys on all six Registry
+commands. The effect identity survives retry. A restart requires fresh issuance.
+
+Before dispatch, the actor requires all twenty live intents, exactly one owner
+evidence adapter and the composed authority and retention services. Each start
+records the catalog file digest in both processes. Their digests must match.
+The race uses a single tenant with depth 32 and quota 1. The verifier compares
+the writer's effective settings with that policy on both starts. Keep credentials,
+delegations, command bytes and source events out of evidence.
+
+The operator supplies one disposable `WORKS_REGISTRY_TENANT` beginning with `sdk415-tree-`
+and an absolute `WORKS_REGISTRY_BEARER_FILE` outside the source and evidence directories.
+The private file must contain an ordinary short-lived user credential for the composed realm
+and selected tenant. The owner must provision the caller and refresh the file across restart.
+Never put the bearer itself in the environment or the evidence. A workload identity cannot
+substitute for the ordinary user.
+
+The sole race result belongs in `gate/platform-recovery.xml`. Other recovery tests retain
+their fixture runtime in `gate/platform-recovery-fixtures.xml`. Both starts must be healthy
+and bind to distinct managed processes. A file in `gate/registry-callbacks/` binds both
+successful SDK deliveries to one of the observed Works process IDs and the selected tenant.
+Replay, duplicate acknowledgements and skipped messages cannot satisfy this check.
+The existing persisted-state matrix, reconciliation, isolation and full rollback are still required.
+
 ## Historical qualification records
 
 The qualification records below preserve their exact historical revisions and profiles. New source or profile changes require fresh complete runs; these older packets are not relabeled.

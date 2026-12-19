@@ -470,6 +470,26 @@ public sealed class WorksPreviewModelTests : IDisposable
         }
     }
 
+    /// <summary>A Registry launch may never inherit the fixture authority, a second writer or a partial catalog.</summary>
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(1, true)]
+    public void RegistryRejectsMultipleWritersAndInjectedIdentity(int replicas, bool syntheticIdentity)
+    {
+        IDistributedApplicationBuilder builder = Builder("Development", replicas);
+        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+        builder.Configuration["Platform:Works:SyntheticIdentity"] = syntheticIdentity.ToString();
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.Compose(builder))
+            .Message.ShouldContain("one Works writer and no proof runtime");
+        builder.Resources.ShouldBeEmpty();
+    }
+
+    /// <summary>The target cannot use an assembly lacking Registry declarations.</summary>
+    [Fact]
+    public void RegistryRefusesIncompleteCatalog()
+        => Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RequireRegistryDeclarations(typeof(WorksPreviewModel).Assembly))
+            .Message.ShouldContain("Works live intent");
+
     /// <summary>Invalid Work-Tree policy settings refuse composition before any resources are created.</summary>
     [Theory]
     [InlineData("Platform:Works:WorkTree:DefaultMaxDepth", "0")]

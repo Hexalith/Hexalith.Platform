@@ -183,12 +183,14 @@ internal static class PlatformEventStoreExtensionBindings
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
         CompositionWorkspace.CreatePrivateDirectory(directory);
         string props = Path.Combine(directory, "works-registry.props");
+        string binding = Path.Combine(platformRoot, "src", "Hexalith.Platform.EventStoreHost", "WorksRegistry.props");
+        if (!File.Exists(binding))
+            throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor binding.");
         new XDocument(new XElement("Project",
-            new XElement("PropertyGroup", new XElement("DefineConstants", "$(DefineConstants);HEXALITH_WORKS_REGISTRY")),
-            new XElement("ItemGroup",
-                new XElement("AssemblyMetadata", new XAttribute("Include", "WorksRegistryOwnerRevision"), new XAttribute("Value", revision)),
-                new XElement("ProjectReference", new XAttribute("Include", Escape(server))),
-                new XElement("ProjectReference", new XAttribute("Include", Escape(runtime)))))).Save(props);
+            new XElement("PropertyGroup",
+                new XElement("RegistryBindingRevision", revision),
+                new XElement("RegistryBindingRoot", Escape(worksRoot))),
+            new XElement("Import", new XAttribute("Project", Escape(binding))))).Save(props);
         return props;
     }
 

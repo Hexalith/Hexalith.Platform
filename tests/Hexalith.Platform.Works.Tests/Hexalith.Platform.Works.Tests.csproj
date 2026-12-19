@@ -24,6 +24,7 @@
     <PackageReference Include="Hexalith.EventStore.Server" Condition="'$(HexalithWorksRegistryQualification)' != 'true'" />
     <PackageReference Include="Hexalith.EventStore.Gateway" Condition="'$(HexalithWorksRegistryQualification)' != 'true'" />
     <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(WorksRegistryOwnerRevision)" />
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksDelegation*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryActorServices.cs" Link="WorksRegistryActorServices.cs" />
     <ProjectReference Include="$(WorksRegistryOwnerRoot)/src/Hexalith.Works/Hexalith.Works.csproj" />
     <None Include="$(WorksRegistryOwnerRoot)/tests/Hexalith.Works.IntegrationTests/SchemaEvolution/EventPersisterGolden/*.v1.json"

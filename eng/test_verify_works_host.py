@@ -227,13 +227,13 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
     def test_r10_points_at_the_current_workload_policy_and_attaches_all_live_commands(self):
         self.assertEqual(ROWS['R10'][3], 'src/Hexalith.Works/Runtime/WorksDomainAdapters.cs')
-        names = ['retained-host-preflight', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection']
+        names = ['retained-host-preflight', 'platform-registry', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection']
         commands = [{'name': name, 'exitCode': 0} for name in names + ['build-only']]
         self.assertEqual(verify_works_host.target_commands(commands), commands[:-1])
 
     def test_proof_rows_scope_target_commands_to_each_rows_actual_live_lanes(self):
         self.assertEqual(verify_works_host.required_phases(), set(verify_works_host.PHASE_COMMANDS))
-        names = ['retained-host-preflight', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection']
+        names = ['retained-host-preflight', 'platform-registry', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection']
         commands = [{'name': name, 'exitCode': 0} for name in names + ['build-only']]
         expected_by_row = {
             'R1': ['platform-recovery', 'platform-historical'],
@@ -465,6 +465,10 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 output = artifacts / 'runtime/bin' / project.stem / 'release'
                 output.mkdir(parents=True)
                 (output / (project.stem + '.dll')).write_bytes(b'actual post-reference Works body')
+            if name.startswith('registry-Hexalith.'):
+                output = artifacts / 'registry-runtime/bin' / name.removeprefix('registry-') / 'release'
+                output.mkdir(parents=True)
+                (output / 'Hexalith.Works.Server.dll').write_bytes(b'owner')
             if name == 'works-consumer-supporting':
                 consumer = json.loads((artifacts / 'ledger.json').read_text())['consumer']
                 self.assertEqual(Path(consumer['root']), Path(arguments[0]).parent)
@@ -510,12 +514,17 @@ class WorksEvidenceGateTests(unittest.TestCase):
                     patch('verify_works_host.works_host_snapshot.verify', side_effect=snapshot_verify_stub))
             if monotonic_clock is not None:
                 final_checks.enter_context(patch('verify_works_host.time.monotonic', side_effect=lambda: monotonic_clock[0]))
+            final_checks.enter_context(patch('verify_works_host.works_host_snapshot.pinned_owner', return_value='a' * 40))
+            final_checks.enter_context(patch('verify_works_host.works_host_snapshot.registry_owner_identity',
+                                             return_value={'root': str(works), 'commit': 'a' * 40}))
+            final_checks.enter_context(patch.dict(os.environ, {'WORKS_REGISTRY_TENANT': 'sdk415-tree-probe',
+                                                               'WORKS_REGISTRY_BEARER_FILE': str(works.parent / 'credential')}))
             final_checks.enter_context(patch('verify_works_host.file_host_sdk_identity', return_value=producers))
             final_checks.enter_context(patch('verify_works_host.runtime_source_snapshot',
                                              side_effect=lambda root: snapshot | {'root': str(root)}))
             final_checks.enter_context(patch('verify_works_host.qualify_runtime_source', return_value={}))
             for target, value in (('require_identical_runtime', {}), ('retained_works_host.prepare', {}),
-                                  ('verify_host_records', []), ('isolated_daprd.verify', {})):
+                                  ('verify_host_records', []), ('registry_callbacks', []), ('isolated_daprd.verify', {})):
                 final_checks.enter_context(patch('verify_works_host.' + target, return_value=value))
             closure = final_checks.enter_context(patch('verify_works_host.require_unchanged_inputs', side_effect=final_error))
             outcomes = final_checks.enter_context(patch('verify_works_host.bind_persisted_outcomes', return_value={'complete': True}))
@@ -722,6 +731,38 @@ class WorksEvidenceGateTests(unittest.TestCase):
         for environment in observed:
             self.assertFalse('GITHUB_TOKEN' in environment)
 
+    def test_registry_rejects_proof_injection_and_unbound_tenant(self):
+        root = self.directory()
+        inputs = {"WORKS_REGISTRY_TENANT": "sdk415-tree-a", "WORKS_REGISTRY_BEARER_FILE": str(root / "identity")}
+        for key in (*verify_works_host.FIXTURE_SETTINGS, "WORKS_SDK_REGISTRY_PROOF", "WORKS_SDK_PROOF_CALLBACKS",
+                    "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", "DOTNET_STARTUP_HOOKS", "RegistryBindingRoot",
+                    "Works__Authentication__DevSigningKey", "Authentication__WorkloadJwtBearer__SigningKey"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "injection"):
+                verify_works_host.registry_environment({key: "x"}, root, root, root, inputs)
+        with self.assertRaisesRegex(ValueError, "synthetic tenant"):
+            verify_works_host.registry_environment({}, root, root, root, {})
+        with self.assertRaisesRegex(ValueError, "outside source and evidence"):
+            verify_works_host.registry_environment({}, root, root, root, inputs)
+
+    def test_registry_lane_has_physical_owner_runtime_and_no_proof_reference(self):
+        environments = []
+        ledger, artifacts, _ = self.run_until_live_lanes(b'qualified runtime', finish=True,
+                                                         observed_runtime_envs=environments)
+        selected = [env for env in environments if "WORKS_REGISTRY_TENANT" in env]
+        self.assertEqual(len(selected), 1)
+        self.assertTrue(set(verify_works_host.FIXTURE_SETTINGS).isdisjoint(selected[0]))
+        self.assertEqual(selected[0]["WORKS_PLATFORM_RUNTIME_ARTIFACTS"], str(artifacts / "registry-runtime"))
+        builds = [item["command"] for item in ledger["commands"] if item["name"].startswith("registry-Hexalith.")]
+        self.assertEqual(len(builds), 4)
+        self.assertFalse(any("Proof" in arg for command in builds for arg in command))
+        live = next(item["command"] for item in ledger["commands"] if item["name"] == "platform-registry")
+        fixtures = next(item["command"] for item in ledger["commands"] if item["name"] == "platform-recovery")
+        race = verify_works_host.REGISTRY_CLASS + "." + verify_works_host.REGISTRY_METHOD
+        self.assertEqual(live[live.index("-method") + 1], race)
+        self.assertEqual(fixtures[fixtures.index("-method-") + 1], race)
+        self.assertEqual(live[-1], str(artifacts / "platform-recovery.xml"))
+        self.assertEqual(fixtures[-1], str(artifacts / "platform-recovery-fixtures.xml"))
+
     def test_complete_pipeline_checks_final_inputs_before_accepting_persisted_evidence(self):
         ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', finish=True)
         self.assertEqual(ledger['status'], 'passed-disposable-synthetic-parity-and-rollback')
@@ -729,7 +770,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
         self.assertNotIn('failure', ledger)
         self.assertEqual(
             [entry['name'] for entry in verify_works_host.target_commands(ledger['commands'])],
-            ['retained-host-preflight', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection'],
+            ['retained-host-preflight', 'platform-registry', 'platform-recovery', 'platform-historical', 'platform-ha', 'platform-mtls', 'platform-projection'],
         )
         expected_by_row = {
             'R1': ['platform-recovery', 'platform-historical'],
@@ -1050,6 +1091,88 @@ class WorksEvidenceGateTests(unittest.TestCase):
                                    control_plane_ports=control_plane_ports, managed_inventory=managed_inventory,
                                    proof_manifest={'path': str(root / 'proof-runtime.json'), 'sha256': sha256(root / 'proof-runtime.json'),
                                        'document': json.loads((root / 'proof-runtime.json').read_bytes())})
+
+    def test_registry_callbacks_require_both_topics_in_one_bound_process(self):
+        directory = self.directory() / "callbacks"
+        directory.mkdir(mode=0o700)
+        starts = [{"hostingStartups": {"works": {"pid": pid}}} for pid in (42, 43)]
+        tenant = "sdk415-tree-probe"
+
+        def verify():
+            return verify_works_host.registry_callbacks(directory, starts, tenant)
+
+        both = {"pid": 42, "tenant": tenant, "topics": ["work.events", "work-tree.events"],
+                "routes": ["/work/events", "/work-tree/events"]}
+        with self.assertRaisesRegex(ValueError, "No Works process"):
+            verify()
+        path = directory / "42.json"
+        for field, invalid in (("pid", 43), ("tenant", "foreign"), ("topics", ["work.events"]),
+                               ("routes", ["/work/events", "/work/events"])):
+            path.write_text(json.dumps(both | {field: invalid}))
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Unbound"):
+                verify()
+        path.write_text(json.dumps(both))
+        self.assertEqual(verify(), [both])
+        (directory / "43.json").symlink_to(path)
+        with self.assertRaisesRegex(ValueError, "Unbound"):
+            verify()
+
+    def test_registry_binds_exact_child_processes_and_binaries_before_and_after_restart(self):
+        root = self.directory()
+        assembly, start = self.host_record(root, role="platform-registry")
+        tenant = "sdk415-tree-test"
+        runtime = assembly.parent / "Hexalith.Platform.Works.Runtime.dll"
+        starts, files = [], {}
+        for generation in range(2):
+            record = copy.deepcopy(start)
+            for guard in record["compositionGuard"].values():
+                guard.update(fixtureKeys=[], permittedOverlaps=[])
+            record["managedRuntime"] = {"host": {"pid": 42}, "resources": []}
+            for offset, module in enumerate(record["runtimeModules"]):
+                name = module["resource"]
+                pid = generation * 10 + offset + 1
+                record["managedRuntime"]["resources"].append({"resource": name, "pid": pid})
+                if name not in ("works", "eventstore"):
+                    continue
+                project = (root / "references/Hexalith.Works/src/Hexalith.Works/Hexalith.Works.csproj"
+                           if name == "works" else root / "src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj")
+                entry = assembly.parent / (project.stem + ".dll")
+                entry.write_bytes(assembly.read_bytes())
+                module.update(project=str(project), entry=str(entry))
+                record["hostingStartups"][name] = {
+                    "resource": name, "pid": pid, "tenant": tenant,
+                    "catalogSha256": "a" * 64, "topologyQuota": 1, "maxDepth": 32,
+                    "startup": verify_works_host.PLATFORM_RUNTIME if name == "works" else "",
+                    "location": str(runtime), "sha256": sha256(runtime), "environment": compositions()[name],
+                }
+            starts.append(record)
+        files = {str(path): sha256(path) for path in assembly.parent.iterdir() if path.is_file()}
+
+        def verify(records):
+            path = root / "registry-starts.jsonl"
+            path.write_text("".join(json.dumps(item) + "\n" for item in records))
+            with patch("verify_works_host.works_managed_runtime.require_start"):
+                return verify_host_records(path, assembly, root, VERSION, files, runtime, LITERALS,
+                                           managed_inventory={}, registry_tenant=tenant)
+
+        self.assertEqual(len(verify(starts)), 2)
+        changed = copy.deepcopy(starts)
+        changed[0]["compositionGuard"]["works"]["fixtureKeys"].append("WORKS_SDK_PROOF")
+        with self.assertRaisesRegex(ValueError, "fixture callbacks"):
+            verify(changed)
+        for key, value in (("catalogSha256", "b" * 64), ("topologyQuota", 0), ("topologyQuota", 2),
+                           ("topologyQuota", True), ("maxDepth", 31)):
+            changed = copy.deepcopy(starts)
+            changed[1]["hostingStartups"]["works"][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "same catalog"):
+                verify(changed)
+        for key, value in (("pid", 999), ("tenant", "foreign"), ("startup", "proof"), ("sha256", DIGEST)):
+            changed = copy.deepcopy(starts)
+            changed[1]["hostingStartups"]["works"][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Registry startup identity"):
+                verify(changed)
+        with self.assertRaisesRegex(ValueError, "distinct complete resource fleets"):
+            verify([starts[0], starts[0]])
 
     def test_platform_and_retained_starts_require_actual_managed_runtime_evidence(self):
         root = self.directory()
@@ -2169,6 +2292,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         # Platform tree
         write(platform / 'apphost.cs', '// file host')
+        write(platform / 'src/Hexalith.Platform.EventStoreHost/WorksRegistry.props', '<Project />')
         catalog_props = '<HexalithAspireHostingDaprVersion>1.0.0</HexalithAspireHostingDaprVersion>'
         if dapr_runtime_version is not None:
             catalog_props += (
@@ -2283,6 +2407,10 @@ class WorksEvidenceGateTests(unittest.TestCase):
                     (output / ('Hexalith.Works.IntegrationTests' + suffix)).write_text('qualified consumer output')
                 (output / 'Hexalith.Platform.Works.Runtime.dll').write_bytes(b'deterministic-platform-runtime')
                 (output / 'Hexalith.Platform.Identity.dll').write_bytes(b'identity-assembly')
+            elif name.startswith('registry-Hexalith.'):
+                output = artifacts / 'registry-runtime/bin' / name.removeprefix('registry-') / 'release'
+                output.mkdir(parents=True)
+                (output / 'Hexalith.Works.Server.dll').write_bytes(b'owner')
             elif name.startswith('runtime-release-prebuild-'):
                 project = next(Path(arg) for arg in arguments if str(arg).endswith('.csproj'))
                 output = artifacts / 'runtime/bin' / project.stem / 'release'
@@ -2304,9 +2432,14 @@ class WorksEvidenceGateTests(unittest.TestCase):
                                 'prepare_only': False, 'profile': 'ci'})()
         clean_env = {k: v for k, v in os.environ.items() if k not in ('HexalithBuildsRoot', 'HexalithEventStoreRoot')}
         clean_env['WORKS_PLATFORM_DAPRD'] = str(runtime_bin)
+        clean_env['WORKS_REGISTRY_TENANT'] = 'sdk415-tree-probe'
+        clean_env['WORKS_REGISTRY_BEARER_FILE'] = str(workspace / 'identity')
 
         patches = [
             patch.object(verify_works_host, '__file__', str(fake_verifier)),
+            patch('verify_works_host.works_host_snapshot.pinned_owner', return_value='a' * 40),
+            patch('verify_works_host.works_host_snapshot.registry_owner_identity',
+                  return_value={'root': str(works), 'commit': 'a' * 40}),
             patch('verify_works_host.subprocess.check_output', side_effect=fake_check_output),
             patch('verify_works_host.selected_sdk_version', return_value=VERSION),
             patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}),
@@ -2321,6 +2454,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             patch('verify_works_host.host_reserved_port_ranges', return_value=((20000, 20999),)),
             patch('verify_works_host.select_control_plane_ports', return_value={'sentry': 41001, 'placement': 41002, 'scheduler': 41003}),
             patch('verify_works_host.verify_host_records', return_value=[]),
+            patch('verify_works_host.registry_callbacks', return_value=[]),
             patch('verify_works_host.platform_composition_literals', return_value={}),
             patch('verify_works_host.isolated_daprd.verify', return_value={}),
             patch.dict(os.environ, clean_env, clear=True),
@@ -2347,6 +2481,10 @@ class WorksEvidenceGateTests(unittest.TestCase):
         self.assertEqual(ledger['rollback'], {'complete': True})
         outcomes.assert_called_once()
 
+        def mutate_registry_owner(name, artifacts, works, platform):
+            if name == 'platform-recovery':
+                (artifacts / 'registry-runtime/bin/Hexalith.Works/release/Hexalith.Works.Server.dll').write_bytes(b'other')
+
         def mutate_runtime_artifact(name, artifacts, works, platform):
             if name == 'platform-recovery':
                 (artifacts / 'runtime/bin/Hexalith.EventStore/release/Hexalith.EventStore.dll').write_bytes(b'tampered-eventstore')
@@ -2362,6 +2500,11 @@ class WorksEvidenceGateTests(unittest.TestCase):
                 manifest.write_text('{}')
 
         cases = (
+            (
+                'registry_owner',
+                mutate_registry_owner,
+                lambda artifacts: 'A qualified runtime artifact membership or bytes changed during execution',
+            ),
             (
                 'runtime_artifact',
                 mutate_runtime_artifact,
