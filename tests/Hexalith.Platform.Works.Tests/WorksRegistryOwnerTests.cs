@@ -117,14 +117,17 @@ public sealed class WorksRegistryActorHostTests
 {
     private const string BootstrapPrefix = "EventStore__RouteCatalog__DevelopmentBootstrap__";
 
+    /// <summary>Builds a run-scoped catalog and receipt, optionally excluding one route for a refusal check.</summary>
     internal static (Dictionary<string, string> Environment, RouteCatalogEnvelope Catalog, string Root, string Instance)
-        PrepareCatalog(string directory, string revision)
+        PrepareCatalog(string directory, string revision, string? excludedRouteId = null)
     {
+        var routes = WorksCatalogDeclarations.Routes.Where(route => route.RouteId != excludedRouteId).ToArray();
         var catalog = VersionedRouteCatalogBuilder.Build(new(1, "Development",
-            WorksCatalogDeclarations.Routes, WorksCatalogDeclarations.Operations,
-            [.. WorksCatalogDeclarations.Routes.Select(route => new RouteCompositionBinding(
+            routes, [.. WorksCatalogDeclarations.Operations.Where(operation => operation.RouteId != excludedRouteId)],
+            [.. routes.Select(route => new RouteCompositionBinding(
                 route.RouteId, "works", WorksCatalogDeclarations.ReceiverMethods[route.RouteId], "v1", false, "*"))],
-            [.. WorksCatalogDeclarations.Commands.Select(command => DevelopmentIdempotencyBindings.Bind(command, 1))]));
+            [.. WorksCatalogDeclarations.Commands.Where(command => command.Route.RouteId != excludedRouteId)
+                .Select(command => DevelopmentIdempotencyBindings.Bind(command, 1))]));
         string root = RouteCatalogCodec.ComputeRootDigest(catalog);
         string instance = Guid.NewGuid().ToString("N");
         string path = Path.Combine(directory, "catalog.json");
@@ -184,56 +187,42 @@ public sealed class WorksRegistryActorHostTests
             Hash(server).ShouldBe(Hash(Path.Combine(prepared, "Hexalith.Works.Server.dll")));
             Hash(typeof(WorksCatalogDeclarations).Assembly.Location).ShouldBe(Hash(Path.Combine(prepared, "Hexalith.Works.dll")));
 
-            var catalog = VersionedRouteCatalogBuilder.Build(new(1, "Development",
-                WorksCatalogDeclarations.Routes, WorksCatalogDeclarations.Operations,
-                [.. WorksCatalogDeclarations.Routes.Select(route => new RouteCompositionBinding(
-                    route.RouteId, "works", WorksCatalogDeclarations.ReceiverMethods[route.RouteId], "v1", false, "*"))],
-                [.. WorksCatalogDeclarations.Commands.Select(command => DevelopmentIdempotencyBindings.Bind(command, 1))]));
-            string root = RouteCatalogCodec.ComputeRootDigest(catalog);
-            string instance = Guid.NewGuid().ToString("N");
-            string path = Path.Combine(directory, "catalog.json");
-            File.WriteAllBytes(path, RouteCatalogCodec.Encode(catalog));
-            File.WriteAllBytes(Path.Combine(directory, "receipt.json"),
-                JsonSerializer.SerializeToUtf8Bytes(new { instanceId = instance, rootDigest = root, bindingVersion = 2 }));
-            const string prefix = "EventStore__RouteCatalog__DevelopmentBootstrap__";
-            var environment = WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables().ToDictionary(pair => pair.Key, pair => pair.Value);
-            environment["DOTNET_ENVIRONMENT"] = "Development";
-            environment["Platform__Works__RegistryAdmission"] = "true";
-            environment["Platform__Works__RegistryAuditDirectory"] = directory;
-            environment["Platform__Works__RegistryOwnerRevision"] = revision;
-            environment["EventStore__DomainService__AppId"] = "eventstore";
-            environment[prefix + "HostId"] = "eventstore";
-            environment[prefix + "CoordinatorHostId"] = "eventstore";
-            environment[prefix + "RequiredHostIds__0"] = "eventstore";
-            environment[prefix + "RequiredHostIds__1"] = "works";
-            environment[prefix + "Directory"] = directory;
-            environment[prefix + "CatalogPath"] = path;
-            environment[prefix + "InstanceId"] = instance;
-            environment[prefix + "AttemptId"] = instance;
-            environment[prefix + "BindingVersion"] = "2";
-            environment[prefix + "RootDigest"] = root;
-            environment[prefix + "OwnerAssemblies__0"] = typeof(WorksCatalogDeclarations).Assembly.Location;
-            environment[prefix + "AdapterAssemblies__0"] = typeof(WorksCatalogDeclarations).Assembly.Location;
-
-            async Task RequireRefusal(string reason)
+            WorksPreviewModel.RequireRegistryDeclarations(typeof(WorksCatalogDeclarations).Assembly);
+            var (environment, catalog, root, instance) = PrepareCatalog(directory, revision);
+            catalog.Idempotency.Count.ShouldBe(20);
+            var registryIntents = WorksTrustedEffectPolicy.RegistryIntents.Select(intent =>
             {
-                var start = CompositionProcess.CreateStartInfo("dotnet", [actor], directory, environment);
+                var entry = catalog.Idempotency.Single(item => item.Domain == intent.Domain && item.CommandType == intent.Command);
+                return $"{entry.Domain}/{entry.CommandType}";
+            }).ToArray();
+
+            async Task<string> RequireRefusalAsync(Dictionary<string, string> settings, string reason)
+            {
+                var start = CompositionProcess.CreateStartInfo("dotnet", [actor], directory, settings);
                 var actual = await CompositionProcess.RunAsync(start, TimeSpan.FromSeconds(45), TestContext.Current.CancellationToken);
                 actual.TimedOut.ShouldBeFalse();
                 actual.ExitCode.ShouldNotBe(0);
                 actual.ErrorOutput.ShouldContain(reason, customMessage: actual.Output + actual.ErrorOutput);
+                return reason;
             }
 
-            // This diagnostic uses the pending Works implementation. Offline intents must
-            // never be added to make the actor pass this check.
-            string missing = Should.Throw<InvalidOperationException>(() =>
-                WorksPreviewModel.RequireRegistryDeclarations(typeof(WorksCatalogDeclarations).Assembly)).Message;
-            missing.ShouldStartWith("DependencyNotAvailable: Works live intent");
-            await RequireRefusal(missing);
-            environment[WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix + "10__CommandType"] = "CreateWorkItem";
-            await RequireRefusal("Works Registry actor host policy differs");
-            environment[prefix + "RootDigest"] = new string('0', 64);
-            await RequireRefusal("The catalog instance differs");
+            // Successful service resolution is exercised by WorksRegistryStartupTests without starting listeners.
+            // Keep the full compiled adapter set, but give the actor a valid catalog lacking AdmitChild.
+            string admission = catalog.Idempotency.Single(item => item.Domain == "work" && item.CommandType == nameof(AdmitChild)).RouteId;
+            string partialDirectory = Directory.CreateDirectory(Path.Combine(directory, "incomplete")).FullName;
+            var (partialEnvironment, incomplete, incompleteRoot, _) = PrepareCatalog(partialDirectory, revision, admission);
+            incomplete.Idempotency.Count.ShouldBe(19);
+            incompleteRoot.ShouldNotBe(root);
+            string incompleteCatalog = await RequireRefusalAsync(partialEnvironment,
+                "DependencyNotAvailable: Works Registry declared adapters differ from catalog.");
+            string changedGrant = await RequireRefusalAsync(new(environment)
+            {
+                [WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix + "10__CommandType"] = "CreateWorkItem",
+            }, "Works Registry actor host policy differs from the composed policy.");
+            string corruptedRoot = await RequireRefusalAsync(new(environment)
+            {
+                [BootstrapPrefix + "RootDigest"] = new string('0', 64),
+            }, "The catalog instance differs from this environment descriptor binding.");
             if (Environment.GetEnvironmentVariable("WORKS_REGISTRY_HOST_REPORT") is { } output)
             {
                 var report = new
@@ -244,7 +233,9 @@ public sealed class WorksRegistryActorHostTests
                     worksRevision = revision, actorSha256 = Hash(actor), catalogRoot = root, instance,
                     worksSha256 = Hash(typeof(WorksCatalogDeclarations).Assembly.Location),
                     worksServerSha256 = Hash(server),
-                    intentCount = catalog.Idempotency.Count, missing,
+                    intentCount = catalog.Idempotency.Count, registryIntents,
+                    incompleteIntentCount = incomplete.Idempotency.Count, incompleteRoot,
+                    refusals = new { incompleteCatalog, changedGrant, corruptedRoot },
                 };
                 await File.WriteAllBytesAsync(output, JsonSerializer.SerializeToUtf8Bytes(report), TestContext.Current.CancellationToken);
             }

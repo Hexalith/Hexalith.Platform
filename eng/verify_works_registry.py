@@ -916,7 +916,7 @@ def run_qualification(
         if official and scope == "deployment" and not ledger["worksDelivery"]["gaps"]:
             diagnostics = ["bash", "eng/check-works-registry-owner.sh", str(owner), str(artifacts_path / "owner-sdk")]
             missing = ledger["missingOwnerCapabilities"]
-            if "live Registry intents" in missing and not {"AdmitChild", "RegistryChildCreationEvidenceAdapter"}.intersection(missing):
+            if not missing:
                 diagnostics.append("--live-diagnostic")
             _run_checked(diagnostics, root, run_env, logs_dir / "owner-sdk.log",
                          commands_ledger=ledger["commands"], timeout=1200)
