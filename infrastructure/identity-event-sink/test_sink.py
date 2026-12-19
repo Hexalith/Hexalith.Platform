@@ -80,8 +80,31 @@ class _FixtureTestBase(unittest.TestCase):
         self._tmp.cleanup()
         self.assertFalse(self.workspace.exists())
 
-    def _raw_http(self, method: str, path: str, *, role: str | None, body: bytes = b"", headers: dict[str, str] | None = None) -> tuple[int, bytes]:
-        req_headers = {"Content-Length": str(len(body))}
+    def _raw_http(
+        self,
+        method: str,
+        path: str,
+        *,
+        role: str | None,
+        body: bytes = b"",
+        headers: dict[str, str] | None = None,
+    ) -> tuple[int, bytes]:
+        status, _, raw = self._raw_http_full(method, path, role=role, body=body, headers=headers)
+        return status, raw
+
+    def _raw_http_full(
+        self,
+        method: str,
+        path: str,
+        *,
+        role: str | None,
+        body: bytes = b"",
+        headers: dict[str, str] | None = None,
+        include_content_length: bool | None = None,
+    ) -> tuple[int, dict[str, str], bytes]:
+        req_headers: dict[str, str] = {}
+        if include_content_length is True or (include_content_length is None and (body or method in ("PUT", "POST"))):
+            req_headers["Content-Length"] = str(len(body))
         if role is not None:
             req_headers["Authorization"] = f"{AUTH_SCHEME} role={role},token={self.fixture.token_for(role)}"
         if headers:
@@ -90,7 +113,9 @@ class _FixtureTestBase(unittest.TestCase):
         try:
             conn.request(method, path, body=body if body else None, headers=req_headers)
             resp = conn.getresponse()
-            return resp.status, resp.read()
+            raw = resp.read()
+            resp_headers = {k.lower(): v for k, v in resp.getheaders()}
+            return resp.status, resp_headers, raw
         finally:
             conn.close()
 
@@ -861,6 +886,799 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
         primary = replay.load_capture(handoff.LEDGER)
         compared = replay.compare_captures(primary, fresh)
         self.assertTrue(compared["decisionsMatch"])
+
+
+class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
+    def test_s3_checksum_mode_and_standard_storage_class_wire_semantics(self) -> None:
+        key = event_object(self.prefix, "wire01")
+        body = encode({"wire": 1})
+        put_headers = {
+            "If-None-Match": "*",
+            "x-amz-checksum-sha256": sha256_b64(body),
+            "x-amz-storage-class": "STANDARD",
+            "x-amz-server-side-encryption": "aws:kms",
+            "x-amz-server-side-encryption-aws-kms-key-id": harness.KMS_KEY_REF,
+        }
+        status, resp_headers, _ = self._raw_http_full(
+            "PUT", f"/{self.bucket}/{key}", role="object-writer", body=body, headers=put_headers
+        )
+        self.assertEqual(status, 200)
+        # Amazon S3 omits x-amz-storage-class for STANDARD objects on PutObject and GetObject.
+        self.assertNotIn("x-amz-storage-class", resp_headers)
+        vid = resp_headers["x-amz-version-id"]
+
+        # Raw GET without x-amz-checksum-mode: ENABLED omits x-amz-checksum-sha256 and x-amz-storage-class.
+        status_no_mode, hdrs_no_mode, raw_no_mode = self._raw_http_full(
+            "GET", f"/{self.bucket}/{key}?versionId={vid}", role="read-only-observer"
+        )
+        self.assertEqual(status_no_mode, 200)
+        self.assertEqual(raw_no_mode, body)
+        self.assertNotIn("x-amz-checksum-sha256", hdrs_no_mode)
+        self.assertNotIn("x-amz-storage-class", hdrs_no_mode)
+
+        # Raw GET with x-amz-checksum-mode: ENABLED returns x-amz-checksum-sha256.
+        status_mode, hdrs_mode, _ = self._raw_http_full(
+            "GET",
+            f"/{self.bucket}/{key}?versionId={vid}",
+            role="read-only-observer",
+            headers={"x-amz-checksum-mode": "ENABLED"},
+        )
+        self.assertEqual(status_mode, 200)
+        self.assertEqual(hdrs_mode.get("x-amz-checksum-sha256"), sha256_b64(body))
+        self.assertNotIn("x-amz-storage-class", hdrs_mode)
+
+        # Adapter accepts absent OR explicit "STANDARD", and rejects "" or "STANDARD_IA".
+        exact = self.ro_client.get(key, version=vid)
+        assert exact is not None
+        self.assertEqual(exact.storage_class, "STANDARD")
+        base_ok_headers = {
+            "etag": exact.etag,
+            "x-amz-version-id": vid,
+            "x-amz-checksum-sha256": sha256_b64(body),
+            "x-amz-server-side-encryption": "aws:kms",
+            "x-amz-server-side-encryption-aws-kms-key-id": harness.KMS_KEY_REF,
+        }
+        with patch.object(
+            self.ro_client,
+            "_request",
+            return_value=(200, {**base_ok_headers, "x-amz-storage-class": "STANDARD"}, body),
+        ):
+            self.assertEqual(self.ro_client.get(key, version=vid).storage_class, "STANDARD")
+        for bad_sc in ("", "STANDARD_IA"):
+            with patch.object(
+                self.ro_client,
+                "_request",
+                return_value=(200, {**base_ok_headers, "x-amz-storage-class": bad_sc}, body),
+            ):
+                with self.assertRaisesRegex(Refused, "storage-class-mismatch"):
+                    self.ro_client.get(key, version=vid)
+            with patch.object(
+                self.writer,
+                "_request",
+                return_value=(200, {**base_ok_headers, "x-amz-storage-class": bad_sc}, b""),
+            ):
+                with self.assertRaisesRegex(Refused, "storage-class-mismatch"):
+                    self.writer.put_immutable(event_object(self.prefix, "wire02"), body)
+
+    def test_endpoint_boolean_header_key_and_observer_hardening(self) -> None:
+        # Malformed endpoints raise Refused instead of ValueError
+        for bad_ep in ("http://[::1", "http://127.0.0.1:99999", "http://127.0.0.1:abc", "http://127.0.0.1:0"):
+            with self.assertRaisesRegex(Refused, "foreign-endpoint-refused"):
+                S3TargetScope(endpoint=bad_ep, bucket=self.bucket, prefix=self.prefix, kms_key_ref=harness.KMS_KEY_REF)
+
+        # Python bool/int bypass refused for expected_port, sdk_write_retries, timeout, and max_keys
+        with self.assertRaisesRegex(Refused, "foreign-port-refused"):
+            S3TargetScope(
+                endpoint="http://127.0.0.1:1",
+                bucket=self.bucket,
+                prefix=self.prefix,
+                kms_key_ref=harness.KMS_KEY_REF,
+                expected_port=True,  # type: ignore[arg-type]
+            )
+        with self.assertRaisesRegex(Refused, "write-retries-must-be-zero"):
+            S3TargetScope(
+                endpoint=self.fixture.endpoint,
+                bucket=self.bucket,
+                prefix=self.prefix,
+                kms_key_ref=harness.KMS_KEY_REF,
+                sdk_write_retries=False,  # type: ignore[arg-type]
+            )
+        with self.assertRaisesRegex(Refused, "invalid-timeout"):
+            S3ReadOnlyObserver(self.scope, token="tok", timeout=True)  # type: ignore[arg-type]
+        with self.assertRaisesRegex(Refused, "invalid-max-keys"):
+            self.ro_client.inventory_pages(max_keys=True)  # type: ignore[arg-type]
+
+        # Header injection / whitespace / control chars rejected on kms_key_ref, role, token, if_match
+        for bad_kms in ("", "   ", "key\r\nX-Injected: 1", "key with space", "key\x00"):
+            with self.assertRaisesRegex(Refused, "kms-key-ref-invalid"):
+                S3TargetScope(endpoint=self.fixture.endpoint, bucket=self.bucket, prefix=self.prefix, kms_key_ref=bad_kms)
+        with self.assertRaisesRegex(Refused, "invalid-role"):
+            adapter._S3RoleClient(self.scope, role="bad role\r\n", token="tok")
+        for bad_tok in ("", "tok,role=fault-admin", "tok=1", "tok\r\n", "tok space"):
+            with self.assertRaisesRegex(Refused, "invalid-token"):
+                S3ReadOnlyObserver(self.scope, token=bad_tok)
+        for bad_match in ("", "*", ' "etag" ', '"etag"\r\nX: 1', '"etag"\x00'):
+            with self.assertRaisesRegex(Refused, "conditional-put-required"):
+                self.head_client.put_head_cas(b"{}", if_match=bad_match)
+
+        # event_object validates key; object-writer refuses bare events/ or generations/ keys client & server side
+        for bad_key in ("", "../escape", "a/b", "UPPER", "a" * 65, "has space"):
+            with self.assertRaisesRegex(Refused, "invalid-event-key"):
+                event_object(self.prefix, bad_key)
+        for bad_rel in ("events/", "generations/", "events/sub/x.json", "generations/sub/x.json"):
+            with self.assertRaisesRegex(Refused, "immutable-writer-scope"):
+                self.writer.put_immutable(self.prefix + bad_rel, b"{}")
+            status, _ = self._raw_http(
+                "PUT",
+                f"/{self.bucket}/{self.prefix}{bad_rel}",
+                role="object-writer",
+                body=b"{}",
+                headers={"If-None-Match": "*"},
+            )
+            self.assertEqual(status, 403)
+
+        # S3ReadOnlyObserver overrides _put_once to fail closed
+        with self.assertRaisesRegex(Refused, "observer-read-only"):
+            self.ro_client._put_once(self.prefix + "events/a.json", b"{}", if_none_match="*")
+
+    def test_http_framing_truncated_body_duplicate_headers_delete_marker_get_and_error_sanitization(self) -> None:
+        self.publisher.initialize()
+        body = encode({"f": 1})
+        valid_headers = {
+            "If-None-Match": "*",
+            "x-amz-checksum-sha256": sha256_b64(body),
+            "x-amz-storage-class": "STANDARD",
+            "x-amz-server-side-encryption": "aws:kms",
+            "x-amz-server-side-encryption-aws-kms-key-id": harness.KMS_KEY_REF,
+        }
+
+        # GET request from adapter omits Content-Length header
+        sent_headers: list[dict[str, str]] = []
+        orig_request = http.client.HTTPConnection.request
+
+        def spy_request(conn_self, method, url, body=None, headers=None, **kw):
+            sent_headers.append(dict(headers or {}))
+            return orig_request(conn_self, method, url, body=body, headers=headers or {}, **kw)
+
+        with patch.object(http.client.HTTPConnection, "request", autospec=True, side_effect=spy_request):
+            self.ro_client.get(self.prefix + "head.json")
+        self.assertTrue(sent_headers)
+        self.assertNotIn("Content-Length", sent_headers[0])
+
+        # Fixture HTTP framing checks on PUT: missing Content-Length -> 411, duplicate CL -> 400, Transfer-Encoding -> 400, bad CL -> 400
+        self.fixture.clear_wire_log()
+        with socket.create_connection((self.fixture.host, self.fixture.port), timeout=5.0) as sock:
+            raw_no_cl = (
+                f"PUT /{self.bucket}/{self.prefix}events/cl1.json HTTP/1.1\r\n"
+                f"Host: 127.0.0.1:{self.fixture.port}\r\n"
+                f"Authorization: {AUTH_SCHEME} role=object-writer,token={self.fixture.token_for('object-writer')}\r\n"
+                f"If-None-Match: *\r\n\r\n"
+            ).encode("ascii")
+            sock.sendall(raw_no_cl)
+            sock.shutdown(socket.SHUT_WR)
+            resp_411 = sock.recv(4096)
+        self.assertIn(b"411 ", resp_411)
+
+        with socket.create_connection((self.fixture.host, self.fixture.port), timeout=5.0) as sock:
+            raw_dup_cl = (
+                f"PUT /{self.bucket}/{self.prefix}events/cl-dup.json HTTP/1.1\r\n"
+                f"Host: 127.0.0.1:{self.fixture.port}\r\n"
+                f"Authorization: {AUTH_SCHEME} role=object-writer,token={self.fixture.token_for('object-writer')}\r\n"
+                f"If-None-Match: *\r\n"
+                f"Content-Length: 2\r\n"
+                f"Content-Length: 2\r\n\r\n"
+                f"{{}}"
+            ).encode("ascii")
+            sock.sendall(raw_dup_cl)
+            sock.shutdown(socket.SHUT_WR)
+            resp_dup_cl = sock.recv(4096)
+        self.assertIn(b"400 ", resp_dup_cl)
+
+        st_te, _ = self._raw_http(
+            "PUT",
+            f"/{self.bucket}/{self.prefix}events/cl2.json",
+            role="object-writer",
+            body=body,
+            headers={**valid_headers, "Transfer-Encoding": "chunked"},
+        )
+        self.assertEqual(st_te, 400)
+
+        st_bad_cl, _ = self._raw_http_full(
+            "PUT",
+            f"/{self.bucket}/{self.prefix}events/cl3.json",
+            role="object-writer",
+            body=b"",
+            headers={**valid_headers, "Content-Length": "not-a-number"},
+            include_content_length=False,
+        )[:2]
+        self.assertEqual(st_bad_cl, 400)
+
+        # Short body read -> 400 (raw socket sending Content-Length: 100 then EOF after 2 bytes)
+        with socket.create_connection((self.fixture.host, self.fixture.port), timeout=5.0) as sock:
+            raw_req = (
+                f"PUT /{self.bucket}/{self.prefix}events/short.json HTTP/1.1\r\n"
+                f"Host: 127.0.0.1:{self.fixture.port}\r\n"
+                f"Authorization: {AUTH_SCHEME} role=object-writer,token={self.fixture.token_for('object-writer')}\r\n"
+                f"If-None-Match: *\r\n"
+                f"Content-Length: 100\r\n\r\n"
+                f"{{}}"
+            ).encode("ascii")
+            sock.sendall(raw_req)
+            sock.shutdown(socket.SHUT_WR)
+            resp_bytes = sock.recv(4096)
+        self.assertIn(b"400 ", resp_bytes)
+
+        logged_statuses = [e["status"] for e in self.fixture.wire_log() if e["method"] == "PUT"]
+        self.assertIn(411, logged_statuses)
+        self.assertGreaterEqual(logged_statuses.count(400), 3)
+
+        # Truncated HTTP response body raises Uncertain (not plain Refused) -> PUT reconciles cleanly
+        class _FakeResp:
+            def __init__(self, status: int, hdrs: list[tuple[str, str]], data: bytes):
+                self.status = status
+                self._hdrs = hdrs
+                self._data = data
+
+            def getheaders(self):
+                return list(self._hdrs)
+
+            def read(self):
+                return self._data
+
+        with patch.object(
+            http.client.HTTPConnection,
+            "getresponse",
+            return_value=_FakeResp(200, [("Content-Length", "10")], b"short"),
+        ), patch.object(http.client.HTTPConnection, "request", return_value=None):
+            with self.assertRaisesRegex(Uncertain, "truncated-http-body"):
+                self.writer._put_once(event_object(self.prefix, "trunc"), body, if_none_match="*")
+
+        # Duplicate HTTP response header raises Uncertain("duplicate-http-header")
+        with patch.object(
+            http.client.HTTPConnection,
+            "getresponse",
+            return_value=_FakeResp(200, [("ETag", '"a"'), ("etag", '"b"'), ("Content-Length", "0")], b""),
+        ), patch.object(http.client.HTTPConnection, "request", return_value=None):
+            with self.assertRaisesRegex(Uncertain, "duplicate-http-header"):
+                self.ro_client._request("GET", f"/{self.bucket}/{self.prefix}head.json")
+
+        # Transient read/inventory errors & missing readback during write reconciliation raise Uncertain
+        ev_key = event_object(self.prefix, "reconcile-uncertain")
+        with patch.object(self.writer, "put_immutable", side_effect=Uncertain("write-outcome-uncertain")), patch.object(
+            self.writer, "inventory", side_effect=Uncertain("inventory-transport-error")
+        ):
+            with self.assertRaisesRegex(Uncertain, "immutable-write-unresolved"):
+                create_immutable(self.writer, self.writer, ev_key, body, max_keys=2)
+        with patch.object(self.writer, "put_immutable", side_effect=Uncertain("write-outcome-uncertain")), patch.object(
+            self.writer, "inventory", return_value=[{"key": ev_key, "version": "v1", "etag": '"e"', "deleted": False}]
+        ), patch.object(self.writer, "get", return_value=None):
+            with self.assertRaisesRegex(Uncertain, "immutable-write-unresolved"):
+                create_immutable(self.writer, self.writer, ev_key, body, max_keys=2)
+        prev_ver, prev_doc = self.publisher.history()[-1]
+        with patch.object(self.head_client, "put_head_cas", side_effect=Uncertain("write-outcome-uncertain")), patch.object(
+            self.publisher, "history", side_effect=Uncertain("read-transport-error")
+        ):
+            with self.assertRaisesRegex(Uncertain, "head-update-unresolved"):
+                self.publisher._cas(prev_ver, prev_doc)
+
+        # HTTP 200 carrying x-amz-delete-marker: true refused
+        with patch.object(
+            self.ro_client,
+            "_request",
+            return_value=(200, {"x-amz-delete-marker": "true", "x-amz-version-id": "v1"}, b""),
+        ):
+            with self.assertRaisesRegex(Refused, "delete-marker-conflict"):
+                self.ro_client.get(self.prefix + "head.json")
+
+        # 404/405 delete-marker responses enforce vid == requested version
+        for status_code in (404, 405):
+            with patch.object(
+                self.ro_client,
+                "_request",
+                return_value=(status_code, {"x-amz-delete-marker": "true", "x-amz-version-id": "v-other"}, b""),
+            ):
+                with self.assertRaisesRegex(Refused, "exact-version-mismatch"):
+                    self.ro_client.get(self.prefix + "head.json", version="v-requested")
+
+        # Untrusted S3 XML <Code> sanitized to UnknownError (never interpolated verbatim)
+        evil_xml = b"<Error><Code>SECRET_TOKEN_LEAK_XYZ</Code><Message>bad</Message></Error>"
+        with patch.object(self.ro_client, "_request", return_value=(403, {}, evil_xml)):
+            with self.assertRaises(Refused) as ctx:
+                self.ro_client.get(self.prefix + "head.json")
+            self.assertEqual(str(ctx.exception), "http-403-UnknownError")
+            self.assertNotIn("SECRET_TOKEN_LEAK_XYZ", str(ctx.exception))
+
+    def test_inventory_xml_envelope_islatest_and_bounded_pagination(self) -> None:
+        # Wrong root tag, wrong bucket Name, wrong Prefix, .. key, and invalid IsLatest counts refused
+        bad_xmls = [
+            b"<WrongRoot><Name>x</Name></WrongRoot>",
+            f'<ListVersionsResult><Name>other-bucket</Name><Prefix>{self.prefix}</Prefix><IsTruncated>false</IsTruncated></ListVersionsResult>'.encode(),
+            f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>hx419/other/prefix/</Prefix><IsTruncated>false</IsTruncated></ListVersionsResult>'.encode(),
+            f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}</Prefix><IsTruncated>false</IsTruncated><Version><Key>{self.prefix}../escape</Key><VersionId>v1</VersionId><IsLatest>true</IsLatest><ETag>"e"</ETag><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>'.encode(),
+            # Two IsLatest=true on same key
+            f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}</Prefix><IsTruncated>false</IsTruncated><Version><Key>{self.prefix}head.json</Key><VersionId>v1</VersionId><IsLatest>true</IsLatest><ETag>"e1"</ETag><StorageClass>STANDARD</StorageClass></Version><Version><Key>{self.prefix}head.json</Key><VersionId>v2</VersionId><IsLatest>true</IsLatest><ETag>"e2"</ETag><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>'.encode(),
+            # Zero IsLatest=true on key
+            f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}</Prefix><IsTruncated>false</IsTruncated><Version><Key>{self.prefix}head.json</Key><VersionId>v1</VersionId><IsLatest>false</IsLatest><ETag>"e1"</ETag><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>'.encode(),
+        ]
+        for idx, xml_body in enumerate(bad_xmls):
+            with patch.object(self.ro_client, "_request", return_value=(200, {}, xml_body)):
+                with self.assertRaises(Refused, msg=f"bad_xmls[{idx}] should refuse"):
+                    self.ro_client.inventory_pages()
+
+        # Truncated empty page refuses immediately instead of looping
+        empty_trunc = (
+            f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}</Prefix>'
+            f'<IsTruncated>true</IsTruncated><NextKeyMarker>k1</NextKeyMarker><NextVersionIdMarker>v1</NextVersionIdMarker>'
+            f'</ListVersionsResult>'
+        ).encode()
+        with patch.object(self.ro_client, "_request", return_value=(200, {}, empty_trunc)):
+            with self.assertRaisesRegex(Refused, "inventory-pagination-truncated"):
+                self.ro_client.inventory_pages()
+
+        # Endless for_key-filtered pages bounded by MAX_VERSIONS
+        page_counter = [0]
+
+        def endless_filtered(*args, **kwargs):
+            page_counter[0] += 1
+            n = page_counter[0]
+            xml = (
+                f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}head.json</Prefix>'
+                f'<IsTruncated>true</IsTruncated><NextKeyMarker>{self.prefix}head.json.{n}</NextKeyMarker>'
+                f'<NextVersionIdMarker>v{n}</NextVersionIdMarker>'
+                f'<Version><Key>{self.prefix}head.json.{n}</Key><VersionId>v{n}</VersionId><IsLatest>true</IsLatest>'
+                f'<ETag>"e{n}"</ETag><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>'
+            ).encode()
+            return 200, {}, xml
+
+        with patch.object(adapter, "MAX_VERSIONS", 5), patch.object(
+            self.ro_client, "_request", side_effect=endless_filtered
+        ):
+            with self.assertRaisesRegex(Refused, "inventory-budget-exhausted"):
+                self.ro_client.inventory_pages(for_key=self.prefix + "head.json")
+
+    def test_fixture_fault_consumption_cross_role_auth_lifecycle_and_delete_logging(self) -> None:
+        # 1. Conflict fault armed on non-existent key is NOT consumed by initial 200 PUT; still fires on conflict
+        key = event_object(self.prefix, "arm-check")
+        rel = key.removeprefix(self.prefix)
+        body = encode({"k": 1})
+        self.fixture.arm_fault(FaultRule(action="conflict-409", method="PUT", relative_key=rel))
+        ref = create_immutable(self.writer, self.writer, key, body, max_keys=2)
+        self.fixture.clear_wire_log()
+        self.assertEqual(create_immutable(self.writer, self.writer, key, body, max_keys=2), ref)
+        put_409 = next(e for e in self.fixture.wire_log() if e["method"] == "PUT" and e["key"] == key)
+        self.assertEqual(put_409["status"], 409)
+
+        # 2. default_max_keys rejects bool True, 0, >1000; arm_fault rejects remaining <= 0
+        for bad_mk in (True, False, 0, -1, 1001):
+            with self.assertRaises(ValueError):
+                LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix, default_max_keys=bad_mk)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            self.fixture.arm_fault(FaultRule(action="conflict-409", remaining=0))
+        rule = FaultRule(action="conflict-409", method="PUT", relative_key=rel, remaining=1)
+        self.fixture.arm_fault(rule)
+        rule.remaining = 0
+        self.assertIsNone(self.fixture._consume_fault("PUT", rel, ("conflict-409",)))
+
+        # 3. mkdtemp cleaned up on init error
+        created_dirs: list[Path] = []
+        orig_mkdtemp = tempfile.mkdtemp
+
+        def track_mkdtemp(*args, **kwargs):
+            d = orig_mkdtemp(*args, **kwargs)
+            created_dirs.append(Path(d))
+            return d
+
+        with patch.object(tempfile, "mkdtemp", side_effect=track_mkdtemp), patch.object(
+            LocalVersionedS3Fixture, "_init_db", side_effect=RuntimeError("boom")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "boom"):
+                LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix)
+        self.assertEqual(len(created_dirs), 1)
+        self.assertFalse(created_dirs[0].exists())
+
+        # 4. inject_* reject bare prefix and .. traversal
+        for bad_k in (self.prefix, self.prefix + "../escape.json", "hx419/other/attempt/a.json"):
+            with self.assertRaises(ValueError):
+                self.fixture.inject_delete_marker(bad_k)
+            with self.assertRaises(ValueError):
+                self.fixture.inject_raw_version(bad_k, b"{}")
+
+        # 5. HTTP DELETE by fault-admin logs method="DELETE", status=204; ListObjectVersions 400s logged
+        self.fixture.clear_wire_log()
+        st_del, _ = self._raw_http("DELETE", f"/{self.bucket}/{key}", role="fault-admin")
+        self.assertEqual(st_del, 204)
+        del_entries = [e for e in self.fixture.wire_log() if e.get("key") == key]
+        self.assertTrue(any(e["method"] == "DELETE" and e["status"] == 204 for e in del_entries))
+        self.assertFalse(any(e["method"] == "ADMIN_INJECT_DELETE_MARKER" for e in del_entries))
+
+        self.fixture.clear_wire_log()
+        for bad_qs in (
+            f"versions&prefix={self.prefix}&max-keys=abc",
+            f"versions&prefix={self.prefix}&max-keys=0",
+            f"versions&prefix={self.prefix}&version-id-marker=v1",
+            f"versions&prefix={self.prefix}&key-marker={key}&version-id-marker=v-unknown",
+        ):
+            st, _ = self._raw_http("GET", f"/{self.bucket}?{bad_qs}", role="read-only-observer")
+            self.assertEqual(st, 400)
+        list_400s = [e for e in self.fixture.wire_log() if e["method"] == "LIST_VERSIONS" and e["status"] == 400]
+        self.assertEqual(len(list_400s), 4)
+
+        # 6. Cross-role token binding and object-writer create-only (If-Match / unconditional PUT) -> 403
+        cross_auth = f"{AUTH_SCHEME} role=head-publisher,token={self.fixture.token_for('object-writer')}"
+        st_cross, _ = self._raw_http(
+            "GET",
+            f"/{self.bucket}/{key}",
+            role=None,
+            headers={"Authorization": cross_auth},
+        )
+        self.assertEqual(st_cross, 403)
+        put_base = {
+            "x-amz-checksum-sha256": sha256_b64(body),
+            "x-amz-storage-class": "STANDARD",
+            "x-amz-server-side-encryption": "aws:kms",
+            "x-amz-server-side-encryption-aws-kms-key-id": harness.KMS_KEY_REF,
+        }
+        st_ifmatch, _ = self._raw_http(
+            "PUT",
+            f"/{self.bucket}/{self.prefix}events/ow1.json",
+            role="object-writer",
+            body=body,
+            headers={**put_base, "If-Match": '"etag"'},
+        )
+        self.assertEqual(st_ifmatch, 403)
+        st_uncond, _ = self._raw_http(
+            "PUT",
+            f"/{self.bucket}/{self.prefix}events/ow2.json",
+            role="object-writer",
+            body=body,
+            headers=put_base,
+        )
+        self.assertEqual(st_uncond, 403)
+
+
+class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
+    def _seed_cut0(self):
+        self.publisher.initialize()
+        fence, _ = self.publisher.takeover("writer-1")
+        exporter = S3Exporter(self.cut_fn, self.writer, self.publisher, fence, max_keys=2)
+        gen0_ref, head0_ref, _ = exporter.publish_next()
+        _, dec0 = self.observer.observe(self.cuts)
+        self.assertEqual((dec0["status"], dec0["horizon"]), ("proven", 0))
+        return fence, exporter, gen0_ref, head0_ref
+
+    def test_uncommitted_generations_captured_view_and_reconcile_edge_cases(self) -> None:
+        fence, exporter, gen0_ref, head0_ref = self._seed_cut0()
+
+        # 1. Valid uncommitted generation prepared at current head accepted by observer AND publisher
+        pred, gen1_ref, _ = exporter.prepare_next()
+        _, dec_ok = self.observer.observe(self.cuts)
+        self.assertEqual((dec_ok["status"], dec_ok["horizon"]), ("proven", 0))
+
+        # 2. Malformed preparedAt (None, string, missing version) in uncommitted generation refuses (never crashes)
+        for bad_anchor in (None, "not-a-dict", {}, {"key": "k", "version": "", "sha256": "s"}):
+            with tempfile.TemporaryDirectory(prefix="hx433-anchor-") as tmp:
+                fx = LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix, workspace=Path(tmp))
+                try:
+                    _, wr, hc, ro = harness._make_clients(fx)
+                    pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
+                    obs = S3AuditObserver(ro, max_keys=2)
+                    pub.initialize()
+                    f1, _ = pub.takeover("w1")
+                    exp = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2)
+                    g0, _, _ = exp.publish_next()
+                    p1, g1, _ = exp.prepare_next()
+                    bad_gen = encode(
+                        {
+                            "preparedAt": bad_anchor,
+                            "fence": f1,
+                            "predecessor": g0,
+                            "cut": self.cuts[1]["cut"],
+                            "members": {},
+                        }
+                    )
+                    fx.inject_raw_version(generation_object(self.prefix, bad_gen), bad_gen)
+                    with self.assertRaisesRegex(Refused, "unexplained-generation"):
+                        pub.publish(f1, p1, g1, cut_provider=self.cut_fn)
+                    _, dec_bad = obs.observe(self.cuts)
+                    self.assertEqual((dec_bad["status"], dec_bad["reason"]), ("refused", "unexplained-generation"))
+                finally:
+                    fx.close()
+
+        # 3. Uncommitted generation with wrong fence refused by publisher and observer
+        bad_fence_gen = encode(
+            {
+                "preparedAt": head0_ref,
+                "fence": {"epoch": 99, "owner": "rogue"},
+                "predecessor": gen0_ref,
+                "cut": self.cuts[1]["cut"],
+                "members": {},
+            }
+        )
+        self.fixture.inject_raw_version(generation_object(self.prefix, bad_fence_gen), bad_fence_gen)
+        with self.assertRaisesRegex(Refused, "unexplained-generation"):
+            self.publisher.publish(fence, pred, gen1_ref, cut_provider=self.cut_fn)
+        _, dec_fence = self.observer.observe(self.cuts)
+        self.assertEqual((dec_fence["status"], dec_fence["reason"]), ("refused", "unexplained-generation"))
+
+        # 4. CapturedVersionView rejects malformed entries, string "false", .. keys, and bad ETags with Refused
+        bad_views = [
+            ([{"key": self.prefix + "head.json"}], ["{}"]),  # missing keys
+            (["not-a-dict"], ["{}"]),
+            ([{"key": self.prefix + "head.json", "version": "v1", "etag": '"e"', "deleted": "false"}], ["{}"]),
+            ([{"key": self.prefix + "../escape.json", "version": "v1", "etag": '"e"', "deleted": False}], ["{}"]),
+            ([{"key": self.prefix + "head.json", "version": "v1", "etag": "", "deleted": False}], ["{}"]),
+            ([{"key": self.prefix + "head.json", "version": "v1", "etag": '"nonempty"', "deleted": True}], [None]),
+        ]
+        for inv, ex in bad_views:
+            with self.assertRaises(Refused):
+                adapter.CapturedVersionView(self.prefix, inv, ex)  # type: ignore[arg-type]
+
+        # 5. reconcile_snapshot rejects negative/bool historical horizon, bool cut horizon, and deleted None-valued record
+        snap = self.observer.collect()
+        # Clean snapshot without the bad uncommitted generation
+        with tempfile.TemporaryDirectory(prefix="hx433-rec-") as tmp:
+            fx = LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix, workspace=Path(tmp))
+            try:
+                _, wr, hc, ro = harness._make_clients(fx)
+                pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
+                obs = S3AuditObserver(ro, max_keys=2)
+                pub.initialize()
+                f1, _ = pub.takeover("w1")
+                g0, h0, _ = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2).publish_next()
+                clean_snap = obs.collect()
+
+                for bad_h in (-1, False, True, "0"):
+                    with self.assertRaisesRegex(Refused, "accepted-frontier-regressed"):
+                        adapter.reconcile_snapshot(
+                            clean_snap,
+                            self.cuts,
+                            {"scope": self.source_scope, "head": h0, "generation": g0, "horizon": bad_h},
+                        )
+
+                bool_cuts = deepcopy(self.cuts)
+                bool_cuts[0]["cut"]["horizon"] = False
+                with self.assertRaisesRegex(Refused, "source-cut-mismatch"):
+                    adapter.reconcile_snapshot(clean_snap, bool_cuts, {})
+
+                none_cuts = [
+                    {"cut": {"horizon": 0, "scope": self.source_scope}, "records": {"k0": None}},
+                    {"cut": {"horizon": 1, "scope": self.source_scope}, "records": {}},
+                ]
+                with self.assertRaisesRegex(Refused, "source-reset-or-retention-loss"):
+                    adapter.reconcile_snapshot(clean_snap, none_cuts, {})
+            finally:
+                fx.close()
+        self.assertIsNotNone(snap)
+
+    def test_exporter_scope_mismatch_epoch0_fence_and_prewrite_validation(self) -> None:
+        # 1. Scope mismatch between object_writer and publisher refused
+        other_scope = S3TargetScope(
+            endpoint=self.fixture.endpoint,
+            bucket=self.bucket,
+            prefix=namespace("offline", "other-attempt"),
+            kms_key_ref=harness.KMS_KEY_REF,
+            expected_port=self.fixture.port,
+        )
+        other_writer = S3ObjectWriter(other_scope, token=self.fixture.token_for("object-writer"))
+        with self.assertRaisesRegex(Refused, "scope-mismatch"):
+            S3Exporter(self.cut_fn, other_writer, self.publisher, {"epoch": 1, "owner": "w1"})
+
+        # 2. Epoch-0 genesis fence refused before writing any objects
+        self.publisher.initialize()
+        self.fixture.clear_wire_log()
+        genesis_exp = S3Exporter(self.cut_fn, self.writer, self.publisher, {"epoch": 0, "owner": None}, max_keys=2)
+        with self.assertRaisesRegex(Refused, "stale-writer"):
+            genesis_exp.prepare_next()
+        self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
+
+        # 3. Bad horizon, wrong scope, non-monotonic records, and invalid event key refuse with 0 PUTs
+        fence, _ = self.publisher.takeover("writer-1")
+        bad_providers = [
+            (lambda h: ({"horizon": 99, "scope": self.source_scope}, self.cuts[0]["records"]), "checkpoint-cut-mismatch"),
+            (lambda h: ({"horizon": 0, "scope": {**self.source_scope, "epoch": "wrong"}}, self.cuts[0]["records"]), "checkpoint-cut-mismatch"),
+            (lambda h: (self.cuts[0]["cut"], {"INVALID/KEY": {"a": 1}}), "invalid-event-key"),
+        ]
+        for provider, expected_err in bad_providers:
+            self.fixture.clear_wire_log()
+            exp = S3Exporter(provider, self.writer, self.publisher, fence, max_keys=2)
+            with self.assertRaisesRegex(Refused, expected_err):
+                exp.prepare_next()
+            self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
+
+        # Publish cut 0 cleanly, then test non-monotonic cut 1 refuses with 0 PUTs
+        S3Exporter(self.cut_fn, self.writer, self.publisher, fence, max_keys=2).publish_next()
+        non_mono_cut1 = deepcopy(self.cuts[1])
+        first_k = next(iter(self.cuts[0]["records"]))
+        non_mono_cut1["records"].pop(first_k)
+
+        def non_mono_provider(h: int):
+            return (self.cuts[0]["cut"], self.cuts[0]["records"]) if h == 0 else (non_mono_cut1["cut"], non_mono_cut1["records"])
+
+        self.fixture.clear_wire_log()
+        with self.assertRaisesRegex(Refused, "source-reset-or-retention-loss"):
+            S3Exporter(non_mono_provider, self.writer, self.publisher, fence, max_keys=2).prepare_next()
+        self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
+
+    def test_head_history_non_adjacent_owner_reuse_and_boolean_revision_refused(self) -> None:
+        self.publisher.initialize()
+        self.publisher.takeover("writer-a")
+        self.publisher.takeover("writer-b")
+        latest_ver, latest_head = self.publisher.history()[-1]
+        forged_reuse = {
+            **latest_head,
+            "revision": latest_head["revision"] + 1,
+            "previousHead": latest_ver.reference(),
+            "fence": {"epoch": latest_head["fence"]["epoch"] + 1, "owner": "writer-a"},
+        }
+        self.fixture.inject_raw_version(self.prefix + "head.json", encode(forged_reuse))
+        with self.assertRaisesRegex(Refused, "invalid-takeover"):
+            self.publisher.history()
+        _, dec = self.observer.observe(self.cuts)
+        self.assertEqual((dec["status"], dec["reason"]), ("refused", "invalid-takeover"))
+
+        # Boolean revision / epoch in genesis and takeover refused
+        bool_genesis = encode(
+            {
+                "revision": False,
+                "previousHead": None,
+                "fence": {"epoch": False, "owner": None},
+                "generation": None,
+                "sourceScope": self.source_scope,
+            }
+        )
+        v_gen = adapter.Version(self.prefix + "head.json", "v1", '"e1"', bool_genesis)
+        with self.assertRaisesRegex(Refused, "head-genesis-invalid"):
+            adapter.head_history(
+                adapter.CapturedVersionView(
+                    self.prefix,
+                    [{"key": self.prefix + "head.json", "version": "v1", "etag": '"e1"', "deleted": False}],
+                    [bool_genesis.decode("ascii")],
+                ),
+                self.prefix,
+                v_gen,
+            )
+
+        real_gen = encode({**adapter.GENESIS, "sourceScope": self.source_scope})
+        real_gen_ref = adapter.Version(self.prefix + "head.json", "v1", '"e1"', real_gen).reference()
+        bool_rev = encode(
+            {
+                "revision": True,
+                "previousHead": real_gen_ref,
+                "fence": {"epoch": 1, "owner": "writer-a"},
+                "generation": None,
+                "sourceScope": self.source_scope,
+            }
+        )
+        v_rev = adapter.Version(self.prefix + "head.json", "v2", '"e2"', bool_rev)
+        with self.assertRaisesRegex(Refused, "head-revision-regressed"):
+            adapter.head_history(
+                adapter.CapturedVersionView(
+                    self.prefix,
+                    [
+                        {"key": self.prefix + "head.json", "version": "v1", "etag": '"e1"', "deleted": False},
+                        {"key": self.prefix + "head.json", "version": "v2", "etag": '"e2"', "deleted": False},
+                    ],
+                    [real_gen.decode("ascii"), bool_rev.decode("ascii")],
+                ),
+                self.prefix,
+                v_rev,
+            )
+
+    def test_cas_conflicts_publish_preconditions_delete_marker_405_init_races_and_etag_checks(self) -> None:
+        # 1. Item 25: initialize() drop-before-commit -> Uncertain; concurrent Conflict -> Refused
+        self.fixture.arm_fault(FaultRule(action="drop-before-commit", method="PUT", relative_key="head.json"))
+        with self.assertRaisesRegex(Uncertain, "genesis-write-unresolved"):
+            self.publisher.initialize()
+        with patch.object(self.head_client, "put_head_genesis", side_effect=Conflict("conditional-conflict", status=412)):
+            with self.assertRaisesRegex(Refused, "cannot-reinitialize-existing-head"):
+                self.publisher.initialize()
+
+        # 2. Item 21: _cas() 412/409 conflict reconciliation (matching body in history succeeds; losing race raises Conflict)
+        self.publisher.initialize()
+        gen_ver, gen_doc = self.publisher.history()[-1]
+        fence_1, head_tk1 = self.publisher.takeover("writer-1")
+        # Re-submitting identical takeover body against stale genesis ETag hits 412 -> reconciles from history!
+        same_takeover_body = {
+            **gen_doc,
+            "revision": 1,
+            "previousHead": gen_ver.reference(),
+            "fence": fence_1,
+        }
+        self.assertEqual(self.publisher._cas(gen_ver, same_takeover_body), head_tk1)
+        # Competing takeover body against stale genesis ETag hits 409 -> Conflict("head-cas-conflict")
+        competing_body = {
+            **gen_doc,
+            "revision": 1,
+            "previousHead": gen_ver.reference(),
+            "fence": {"epoch": 1, "owner": "writer-loser"},
+        }
+        self.fixture.arm_fault(FaultRule(action="conflict-409", method="PUT", relative_key="head.json"))
+        with self.assertRaisesRegex(Conflict, "head-cas-conflict"):
+            self.publisher._cas(gen_ver, competing_body)
+
+        # 3. Item 22: publish() direct preconditions (stale fence, epoch-0, wrong predecessor, generation-lineage, successor horizon)
+        exporter = S3Exporter(self.cut_fn, self.writer, self.publisher, fence_1, max_keys=2)
+        pred0, gen0_ref, _ = exporter.prepare_next()
+        with self.assertRaisesRegex(Refused, "stale-writer"):
+            self.publisher.publish({"epoch": 0, "owner": None}, pred0, gen0_ref, cut_provider=self.cut_fn)
+        with self.assertRaisesRegex(Refused, "stale-writer"):
+            self.publisher.publish({"epoch": 9, "owner": "other"}, pred0, gen0_ref, cut_provider=self.cut_fn)
+        with self.assertRaisesRegex(Refused, "checkpoint-predecessor-changed"):
+            self.publisher.publish(fence_1, gen0_ref, gen0_ref, cut_provider=self.cut_fn)
+        # Generation with wrong fence / preparedAt -> generation-lineage-invalid
+        bad_lineage_body = encode(
+            {
+                "preparedAt": gen_ver.reference(),  # stale head, not current head_tk1
+                "fence": fence_1,
+                "predecessor": None,
+                "cut": self.cuts[0]["cut"],
+                "members": {},
+            }
+        )
+        bad_lineage_ref = create_immutable(
+            self.writer, self.writer, generation_object(self.prefix, bad_lineage_body), bad_lineage_body, max_keys=2
+        )
+        with self.assertRaisesRegex(Refused, "generation-lineage-invalid"):
+            self.publisher.publish(fence_1, None, bad_lineage_ref, cut_provider=self.cut_fn)
+        # verify_successor directly refuses non-0 first horizon, +2 jump, and scope change
+        with self.assertRaisesRegex(Refused, "checkpoint-cut-mismatch"):
+            adapter.verify_successor(None, {"cut": {"horizon": 1, "scope": self.source_scope}})
+        with self.assertRaisesRegex(Refused, "checkpoint-cut-mismatch"):
+            adapter.verify_successor(
+                {"cut": {"horizon": 0, "scope": self.source_scope}},
+                {"cut": {"horizon": 2, "scope": self.source_scope}},
+            )
+        with self.assertRaisesRegex(Refused, "checkpoint-cut-mismatch"):
+            adapter.verify_successor(
+                {"cut": {"horizon": 0, "scope": self.source_scope}},
+                {"cut": {"horizon": 1, "scope": {**self.source_scope, "epoch": "changed"}}},
+            )
+
+        # 4. Item 24: exact-version delete-marker readback (HTTP 405) and generation referencing delete marker
+        dm_key = event_object(self.prefix, "dm-405")
+        dm_vid = self.fixture.inject_delete_marker(dm_key)
+        st_405, _ = self._raw_http("GET", f"/{self.bucket}/{dm_key}?versionId={dm_vid}", role="read-only-observer")
+        self.assertEqual(st_405, 405)
+        dm_ver = self.ro_client.get(dm_key, version=dm_vid)
+        self.assertIsNotNone(dm_ver)
+        assert dm_ver is not None
+        self.assertIsNone(dm_ver.body)
+        self.assertEqual(dm_ver.version, dm_vid)
+        with self.assertRaisesRegex(Refused, "exact-version-mismatch"):
+            adapter.read_exact(self.ro_client, {"key": dm_key, "version": dm_vid, "sha256": "0" * 64})
+
+        # 5. Item 29: ETag mismatch between inventory and get() refused in create_immutable recovery & _verify_prefix_inventory
+        ev_key = event_object(self.prefix, "etag-check")
+        ev_body = encode({"etag": "check"})
+        ev_ref = create_immutable(self.writer, self.writer, ev_key, ev_body, max_keys=2)
+        with patch.object(self.writer, "put_immutable", side_effect=Conflict("conditional-conflict", status=412)), patch.object(
+            self.writer,
+            "inventory",
+            return_value=[{"key": ev_key, "version": ev_ref["version"], "etag": '"tampered-etag"', "deleted": False}],
+        ):
+            with self.assertRaisesRegex(Refused, "immutable-content-conflict"):
+                create_immutable(self.writer, self.writer, ev_key, ev_body, max_keys=2)
+
+        with tempfile.TemporaryDirectory(prefix="hx433-etag-") as tmp:
+            fx = LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix, workspace=Path(tmp))
+            try:
+                _, wr, hc, _ = harness._make_clients(fx)
+                pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
+                pub.initialize()
+                f1, _ = pub.takeover("w1")
+                p0, g0, _ = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2).prepare_next()
+                real_inv = hc.inventory(max_keys=2)
+                tampered_inv = [
+                    ({**e, "etag": '"wrong-inv-etag"'} if e["key"].startswith(self.prefix + "events/") else e)
+                    for e in real_inv
+                ]
+                with patch.object(hc, "inventory", side_effect=lambda for_key=None, max_keys=None: (
+                    [e for e in real_inv if e["key"] == for_key] if for_key is not None else tampered_inv
+                )):
+                    with self.assertRaisesRegex(Refused, "inventory-event-content-mismatch"):
+                        pub.publish(f1, p0, g0, cut_provider=self.cut_fn)
+            finally:
+                fx.close()
 
 
 if __name__ == "__main__":

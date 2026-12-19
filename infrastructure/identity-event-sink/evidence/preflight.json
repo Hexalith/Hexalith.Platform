@@ -25,10 +25,10 @@
   ],
   "ownerReview": "pending",
   "pinnedInputs": {
-    "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
-    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f",
-    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526",
-    "infrastructure/identity-event-sink/evidence/report.json": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+    "infrastructure/identity-event-sink/adapter.py": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9",
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:500a00748861da9f7bfd36a6c5c6b98052426214ab0e07ae0b67595b2d7b90d1",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:d6400e939c7f984f2031d6793d689c33752b64649f7fef424355781413f8bf21",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
   },
   "pinnedInputsVerified": 14,
   "providerIdentitySinkBound": true,
@@ -91,7 +91,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+          "sha256": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -111,7 +111,7 @@
         "provider": {
           "artifactPath": "infrastructure/identity-event-sink/adapter.py",
           "id": "offline-s3-sink-adapter-v1",
-          "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+          "sha256": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9"
         },
         "region": "offline-loopback-unassigned",
         "retention": "offline-disposable-fixture-only-unassigned",
@@ -135,7 +135,7 @@
       ],
       "evidence": [
         {
-          "bindingSha256": "sha256:73ea3c0124954b8af5dc792866e1e5116c2dfc3c8a657b25b7210dca48d4c428",
+          "bindingSha256": "sha256:11146c96e5fc39e07cd771873e172c258df567d49e253209a7e7aadbaae07d99",
           "covers": [
             "checksum-bound-conditional-create",
             "conditional-conflicts",
@@ -152,7 +152,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+          "sha256": "sha256:9f43b7e0a62ba82800180cfb37a6260d68b86e8cc9b86cac183f7699befa7c50"
         }
       ],
       "omittedOpenCustodyFields": [

@@ -90,7 +90,7 @@ class LocalVersionedS3Fixture:
             raise ValueError("invalid-bucket")
         if not prefix or not prefix.endswith("/") or ".." in prefix.split("/"):
             raise ValueError("invalid-prefix")
-        if default_max_keys <= 0:
+        if type(default_max_keys) is not int or default_max_keys <= 0 or default_max_keys > 1000:
             raise ValueError("invalid-max-keys")
 
         self.bucket = bucket
@@ -109,35 +109,50 @@ class LocalVersionedS3Fixture:
         self._wire_log: list[dict] = []
         self._tokens = {role: secrets.token_hex(16) for role in ROLES}
         self._closed = False
-        self._init_db()
+        self._server = None
+        try:
+            self._init_db()
 
-        fixture = self
+            fixture = self
 
-        class _Handler(BaseHTTPRequestHandler):
-            protocol_version = "HTTP/1.1"
+            class _Handler(BaseHTTPRequestHandler):
+                protocol_version = "HTTP/1.1"
 
-            def log_message(self, format: str, *args: object) -> None:  # noqa: A002
-                return
+                def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+                    return
 
-            def do_PUT(self) -> None:  # noqa: N802
-                fixture._handle_put(self)
+                def do_PUT(self) -> None:  # noqa: N802
+                    fixture._handle_put(self)
 
-            def do_GET(self) -> None:  # noqa: N802
-                fixture._handle_get(self)
+                def do_GET(self) -> None:  # noqa: N802
+                    fixture._handle_get(self)
 
-            def do_DELETE(self) -> None:  # noqa: N802
-                fixture._handle_delete(self)
+                def do_DELETE(self) -> None:  # noqa: N802
+                    fixture._handle_delete(self)
 
-        class _Server(ThreadingHTTPServer):
-            daemon_threads = True
-            allow_reuse_address = False
+            class _Server(ThreadingHTTPServer):
+                daemon_threads = True
+                allow_reuse_address = False
 
-        self._server = _Server(("127.0.0.1", 0), _Handler)
-        self.host = "127.0.0.1"
-        self.port = int(self._server.server_address[1])
-        self.endpoint = f"http://{self.host}:{self.port}"
-        self._thread = threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
-        self._thread.start()
+            self._server = _Server(("127.0.0.1", 0), _Handler)
+            self.host = "127.0.0.1"
+            self.port = int(self._server.server_address[1])
+            self.endpoint = f"http://{self.host}:{self.port}"
+            self._thread = threading.Thread(
+                target=self._server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+            )
+            self._thread.start()
+        except BaseException:
+            if self._server is not None:
+                try:
+                    self._server.server_close()
+                except OSError:
+                    pass
+            if self._owns_dir:
+                shutil.rmtree(self._dir, ignore_errors=True)
+            else:
+                self.db_path.unlink(missing_ok=True)
+            raise
 
     def __enter__(self) -> LocalVersionedS3Fixture:
         return self
@@ -163,6 +178,8 @@ class LocalVersionedS3Fixture:
             self._wire_log.clear()
 
     def arm_fault(self, rule: FaultRule) -> None:
+        if type(rule.remaining) is not int or rule.remaining <= 0:
+            raise ValueError("invalid-fault-remaining")
         with self._lock:
             self._faults.append(rule)
 
@@ -172,12 +189,20 @@ class LocalVersionedS3Fixture:
 
     def _consume_fault(self, method: str, relative_key: str | None, actions: tuple[str, ...]) -> FaultRule | None:
         with self._lock:
-            for idx, rule in enumerate(self._faults):
+            idx = 0
+            while idx < len(self._faults):
+                rule = self._faults[idx]
+                if type(rule.remaining) is not int or rule.remaining <= 0:
+                    self._faults.pop(idx)
+                    continue
                 if rule.action not in actions:
+                    idx += 1
                     continue
                 if rule.method is not None and rule.method != method:
+                    idx += 1
                     continue
                 if rule.relative_key is not None and rule.relative_key != relative_key:
+                    idx += 1
                     continue
                 rule.remaining -= 1
                 if rule.remaining <= 0:
@@ -285,10 +310,13 @@ class LocalVersionedS3Fixture:
         opaque = hashlib.sha256(b"hx433-opaque-etag\x00" + version_id.encode("ascii") + b"\x00" + body).hexdigest()[:32]
         return version_id, f'"{opaque}"'
 
-    def inject_delete_marker(self, key: str) -> str:
-        """Test/harness fault-admin helper: insert a delete marker directly."""
-        if not key.startswith(self.prefix):
+    def _validate_scoped_key(self, key: object) -> str:
+        if not isinstance(key, str) or not key.startswith(self.prefix) or key == self.prefix or ".." in key.split("/"):
             raise ValueError("key-out-of-scope")
+        return key
+
+    def _insert_delete_marker(self, key: str) -> str:
+        scoped_key = self._validate_scoped_key(key)
         with self._lock:
             with self._db() as db:
                 next_seq = (db.execute("SELECT COALESCE(MAX(seq), 0) FROM versions").fetchone()[0]) + 1
@@ -297,8 +325,13 @@ class LocalVersionedS3Fixture:
                     """INSERT INTO versions(bucket, key, version_id, etag, body, checksum_sha256,
                                             storage_class, sse, kms_key_ref, is_delete_marker)
                        VALUES (?, ?, ?, '', NULL, NULL, NULL, NULL, NULL, 1)""",
-                    (self.bucket, key, version_id),
+                    (self.bucket, scoped_key, version_id),
                 )
+        return version_id
+
+    def inject_delete_marker(self, key: str) -> str:
+        """Test/harness fault-admin helper: insert a delete marker directly."""
+        version_id = self._insert_delete_marker(key)
         self._record_wire(
             {
                 "method": "ADMIN_INJECT_DELETE_MARKER",
@@ -312,8 +345,7 @@ class LocalVersionedS3Fixture:
 
     def inject_raw_version(self, key: str, body: bytes, *, etag: str | None = None) -> tuple[str, str]:
         """Test/harness fault-admin helper: insert an arbitrary version bypassing conditional checks."""
-        if not key.startswith(self.prefix):
-            raise ValueError("key-out-of-scope")
+        scoped_key = self._validate_scoped_key(key)
         checksum = sha256_b64(body)
         with self._lock:
             with self._db() as db:
@@ -326,7 +358,7 @@ class LocalVersionedS3Fixture:
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)""",
                     (
                         self.bucket,
-                        key,
+                        scoped_key,
                         version_id,
                         final_etag,
                         body,
@@ -339,7 +371,7 @@ class LocalVersionedS3Fixture:
         self._record_wire(
             {
                 "method": "ADMIN_INJECT_VERSION",
-                "key": key,
+                "key": scoped_key,
                 "role": "fault-admin",
                 "status": 200,
                 "versionId": version_id,
@@ -348,21 +380,17 @@ class LocalVersionedS3Fixture:
         )
         return version_id, final_etag
 
+    @staticmethod
+    def _is_valid_immutable_relative_key(relative: str) -> bool:
+        for folder in ("events/", "generations/"):
+            if relative.startswith(folder):
+                leaf = relative.removeprefix(folder)
+                return bool(leaf) and "/" not in leaf and leaf not in (".", "..")
+        return False
+
     def _handle_put(self, handler: BaseHTTPRequestHandler) -> None:
         role = self._authenticate(handler)
         bucket, key, _ = self._parse_target(handler.path)
-        content_length_raw = handler.headers.get("Content-Length")
-        body = b""
-        if content_length_raw is not None:
-            try:
-                length = int(content_length_raw)
-            except ValueError:
-                length = -1
-            if length < 0:
-                self._send_bytes(handler, 400, _xml_error("InvalidRequest", "Invalid Content-Length."))
-                return
-            if length > 0:
-                body = handler.rfile.read(length)
         if role is None:
             self._record_wire({"method": "PUT", "bucket": bucket, "key": key, "role": None, "status": 403, "error": "AccessDenied"})
             self._send_bytes(handler, 403, _xml_error("AccessDenied", "Missing or invalid capability token."))
@@ -386,7 +414,7 @@ class LocalVersionedS3Fixture:
             self._send_bytes(handler, 403, _xml_error("AccessDenied", "Observer role is strictly read-only."))
             return
         if role == "object-writer":
-            if not relative.startswith(("events/", "generations/")) or if_none_match != "*" or if_match is not None:
+            if not self._is_valid_immutable_relative_key(relative) or if_none_match != "*" or if_match is not None:
                 self._record_wire({"method": "PUT", "key": key, "role": role, "status": 403, "error": "AccessDenied"})
                 self._send_bytes(handler, 403, _xml_error("AccessDenied", "Object writer may only create immutable event or generation objects."))
                 return
@@ -398,6 +426,31 @@ class LocalVersionedS3Fixture:
         elif role != "fault-admin":
             self._record_wire({"method": "PUT", "key": key, "role": role, "status": 403, "error": "AccessDenied"})
             self._send_bytes(handler, 403, _xml_error("AccessDenied", "Unauthorized role."))
+            return
+
+        # Strict HTTP framing checks after authentication and role authorization.
+        if handler.headers.get("Transfer-Encoding") is not None:
+            self._record_wire({"method": "PUT", "key": key, "role": role, "status": 400, "error": "InvalidRequest"})
+            self._send_bytes(handler, 400, _xml_error("InvalidRequest", "Transfer-Encoding is not supported on PUT."))
+            return
+        cl_values = handler.headers.get_all("Content-Length") or []
+        if not cl_values:
+            self._record_wire({"method": "PUT", "key": key, "role": role, "status": 411, "error": "MissingContentLength"})
+            self._send_bytes(handler, 411, _xml_error("MissingContentLength", "Content-Length header is required."))
+            return
+        if len(cl_values) != 1 or not (cl_values[0].isascii() and cl_values[0].isdigit()):
+            self._record_wire({"method": "PUT", "key": key, "role": role, "status": 400, "error": "InvalidRequest"})
+            self._send_bytes(handler, 400, _xml_error("InvalidRequest", "Invalid Content-Length."))
+            return
+        length = int(cl_values[0])
+        if length > 1024 * 1024:
+            self._record_wire({"method": "PUT", "key": key, "role": role, "status": 413, "error": "InvalidRequest"})
+            self._send_bytes(handler, 413, _xml_error("InvalidRequest", "Payload too large."))
+            return
+        body = handler.rfile.read(length) if length > 0 else b""
+        if len(body) != length:
+            self._record_wire({"method": "PUT", "key": key, "role": role, "status": 400, "error": "InvalidRequest"})
+            self._send_bytes(handler, 400, _xml_error("InvalidRequest", "Short read on request body."))
             return
 
         # Required S3 protocol headers.
@@ -445,8 +498,6 @@ class LocalVersionedS3Fixture:
             self._abort_socket(handler)
             return
 
-        conflict_fault = self._consume_fault("PUT", relative, ("conflict-409", "conflict-412"))
-
         with self._lock:
             with self._db() as db:
                 latest = db.execute(
@@ -455,10 +506,13 @@ class LocalVersionedS3Fixture:
                 ).fetchone()
                 if has_none_match:
                     is_live_object = latest is not None and not bool(latest["is_delete_marker"])
-                    is_injected_dm_conflict = (
-                        latest is not None and bool(latest["is_delete_marker"]) and conflict_fault is not None
+                    is_dm = latest is not None and bool(latest["is_delete_marker"])
+                    conflict_fault = (
+                        self._consume_fault("PUT", relative, ("conflict-409", "conflict-412"))
+                        if (is_live_object or is_dm)
+                        else None
                     )
-                    if is_live_object or is_injected_dm_conflict:
+                    if is_live_object or (is_dm and conflict_fault is not None):
                         status_code = 409 if (conflict_fault is not None and conflict_fault.action == "conflict-409") else 412
                         error_code = "ConditionalRequestConflict" if status_code == 409 else "PreconditionFailed"
                         self._record_wire(
@@ -479,6 +533,7 @@ class LocalVersionedS3Fixture:
                         return
                 else:
                     if latest is None or bool(latest["is_delete_marker"]) or latest["etag"] != if_match:
+                        conflict_fault = self._consume_fault("PUT", relative, ("conflict-409", "conflict-412"))
                         status_code = 409 if (conflict_fault is not None and conflict_fault.action == "conflict-409") else 412
                         error_code = "ConditionalRequestConflict" if status_code == 409 else "PreconditionFailed"
                         self._record_wire(
@@ -516,9 +571,10 @@ class LocalVersionedS3Fixture:
                         kms_key,
                     ),
                 )
+            # Consume post-commit fault under self._lock to avoid races between concurrent PUTs,
+            # then run any callback outside the lock so callbacks (e.g. takeover) do not deadlock.
+            post_fault = self._consume_fault("PUT", relative, ("drop-after-commit", "bad-version-id"))
 
-        # Post-commit fault hooks (run outside DB lock so callbacks like concurrent takeover can execute!).
-        post_fault = self._consume_fault("PUT", relative, ("drop-after-commit", "bad-version-id"))
         if post_fault is not None and post_fault.action == "drop-after-commit":
             if callable(post_fault.after_commit_callback):
                 post_fault.after_commit_callback()
@@ -557,19 +613,21 @@ class LocalVersionedS3Fixture:
                 "fault": post_fault.action if post_fault is not None else None,
             }
         )
+        put_resp_headers = {
+            "ETag": etag,
+            "x-amz-version-id": returned_version_id if returned_version_id is not None else "",
+            "x-amz-checksum-sha256": actual_checksum,
+            "x-amz-server-side-encryption": sse,
+            "x-amz-server-side-encryption-aws-kms-key-id": kms_key,
+        }
+        if storage_class != REQUIRED_STORAGE_CLASS:
+            put_resp_headers["x-amz-storage-class"] = storage_class
         self._send_bytes(
             handler,
             200,
             b"",
             content_type="application/octet-stream",
-            headers={
-                "ETag": etag,
-                "x-amz-version-id": returned_version_id if returned_version_id is not None else "",
-                "x-amz-checksum-sha256": actual_checksum,
-                "x-amz-storage-class": storage_class,
-                "x-amz-server-side-encryption": sse,
-                "x-amz-server-side-encryption-aws-kms-key-id": kms_key,
-            },
+            headers=put_resp_headers,
         )
 
     def _handle_get(self, handler: BaseHTTPRequestHandler) -> None:
@@ -638,12 +696,24 @@ class LocalVersionedS3Fixture:
         read_fault = self._consume_fault("GET", relative, ("corrupt-readback-body",))
         if read_fault is not None:
             body = body + b" "
+        checksum_mode = (handler.headers.get("x-amz-checksum-mode") or "").upper()
+        get_resp_headers = {
+            "ETag": row["etag"],
+            "x-amz-version-id": row["version_id"],
+            "x-amz-server-side-encryption": row["sse"],
+            "x-amz-server-side-encryption-aws-kms-key-id": row["kms_key_ref"],
+        }
+        if checksum_mode == "ENABLED":
+            get_resp_headers["x-amz-checksum-sha256"] = row["checksum_sha256"]
+        if row["storage_class"] != REQUIRED_STORAGE_CLASS:
+            get_resp_headers["x-amz-storage-class"] = row["storage_class"]
         self._record_wire(
             {
                 "method": "GET",
                 "key": key,
                 "versionId": row["version_id"],
                 "role": role,
+                "checksumMode": checksum_mode or None,
                 "status": 200,
                 "etag": row["etag"],
                 "fault": read_fault.action if read_fault is not None else None,
@@ -654,14 +724,7 @@ class LocalVersionedS3Fixture:
             200,
             body,
             content_type="application/json",
-            headers={
-                "ETag": row["etag"],
-                "x-amz-version-id": row["version_id"],
-                "x-amz-checksum-sha256": row["checksum_sha256"],
-                "x-amz-storage-class": row["storage_class"],
-                "x-amz-server-side-encryption": row["sse"],
-                "x-amz-server-side-encryption-aws-kms-key-id": row["kms_key_ref"],
-            },
+            headers=get_resp_headers,
         )
 
     def _handle_list_versions(self, handler: BaseHTTPRequestHandler, role: str, query: dict[str, list[str]]) -> None:
@@ -674,15 +737,18 @@ class LocalVersionedS3Fixture:
         try:
             max_keys = int(max_keys_raw)
         except ValueError:
+            self._record_wire({"method": "LIST_VERSIONS", "prefix": prefix, "role": role, "status": 400, "error": "InvalidArgument"})
             self._send_bytes(handler, 400, _xml_error("InvalidArgument", "max-keys must be a positive integer."))
             return
         if max_keys <= 0 or max_keys > 1000:
+            self._record_wire({"method": "LIST_VERSIONS", "prefix": prefix, "role": role, "status": 400, "error": "InvalidArgument"})
             self._send_bytes(handler, 400, _xml_error("InvalidArgument", "max-keys out of bounds."))
             return
 
         key_marker = query.get("key-marker", [""])[0]
         version_id_marker = query.get("version-id-marker", [""])[0]
         if version_id_marker and not key_marker:
+            self._record_wire({"method": "LIST_VERSIONS", "prefix": prefix, "role": role, "status": 400, "error": "InvalidArgument"})
             self._send_bytes(handler, 400, _xml_error("InvalidArgument", "version-id-marker requires key-marker."))
             return
 
@@ -702,6 +768,7 @@ class LocalVersionedS3Fixture:
                             (self.bucket, key_marker, version_id_marker),
                         ).fetchone()
                         if marker_row is None:
+                            self._record_wire({"method": "LIST_VERSIONS", "prefix": prefix, "role": role, "status": 400, "error": "InvalidArgument"})
                             self._send_bytes(handler, 400, _xml_error("InvalidArgument", "Unknown version-id-marker."))
                             return
                         marker_seq = marker_row["seq"]
@@ -797,7 +864,17 @@ class LocalVersionedS3Fixture:
             self._record_wire({"method": "DELETE", "bucket": bucket, "key": key, "role": role, "status": 403, "error": "AccessDenied"})
             self._send_bytes(handler, 403, _xml_error("AccessDenied", "Delete key outside authorized scope."))
             return
-        version_id = self.inject_delete_marker(key)
+        version_id = self._insert_delete_marker(key)
+        self._record_wire(
+            {
+                "method": "DELETE",
+                "bucket": bucket,
+                "key": key,
+                "role": role,
+                "status": 204,
+                "versionId": version_id,
+            }
+        )
         self._send_bytes(
             handler,
             204,
