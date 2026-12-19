@@ -6,9 +6,11 @@ import os
 import re
 import signal
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import nullcontext
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -350,6 +352,24 @@ class Tests(unittest.TestCase):
     def setUpClass(cls):
         cls.packets = [model(1), model(20)]
         cls.cuts = {i["label"]: i for i in cls.packets[0]["runs"]["recovery"]["cuts"]}
+        cls.stream_seals = {}
+        for packet in cls.packets:
+            for run in packet["runs"].values():
+                state = replay.initial(run["cuts"][0]["scope"])
+                for cut in run["cuts"]:
+                    decision = replay.decide(state, cut)
+                    if decision["status"] == "closed":
+                        cls.stream_seals[decision["seal"]] = copy.deepcopy(
+                            state["streamSeals"][-1][1]
+                        )
+
+    def state_for(self, item):
+        state = replay.initial(item["scope"])
+        state["seals"] = copy.deepcopy(item["seals"])
+        state["streamSeals"] = [
+            [g, copy.deepcopy(self.stream_seals[d])] for g, d in item["seals"]
+        ]
+        return state
 
     def test_decisions(self):
         for packet in self.packets:
@@ -561,8 +581,7 @@ class Tests(unittest.TestCase):
                     handoff.handoff(packet, report)
 
     def decide(self, item, expected):
-        state = replay.initial(item["scope"])
-        state["seals"] = copy.deepcopy(item["seals"])
+        state = self.state_for(item)
         before = state["seals"][-1][0] if state["seals"] else None
         result = replay.decide(state, item)
         self.assertEqual(result["status"], expected)
@@ -580,10 +599,7 @@ class Tests(unittest.TestCase):
             item = copy.deepcopy(self.cuts["retry"])
             item["operations"][1]["requests"]["login-post"][key] = new
             self.assertNotEqual(
-                replay.decide(
-                    dict(replay.initial(item["scope"]), seals=item["seals"].copy()),
-                    item,
-                )["status"],
+                replay.decide(self.state_for(item), item)["status"],
                 "closed",
             )
         for field in range(5):
@@ -670,9 +686,47 @@ class Tests(unittest.TestCase):
         for item in (replaced, lost):
             # Each standalone cut is internally consistent. Only the prior
             # observations reveal the change.
-            clean = dict(replay.initial(item["scope"]), seals=item["seals"].copy())
+            clean = self.state_for(item)
             self.assertEqual(replay.decide(clean, item)["status"], "closed")
             self.assertEqual(replay.decide(state, item)["status"], "pending-drift")
+        # Retained-event drift on o2 is also caught even when witness facts match,
+        # and prior event digests survive intermediate range/reconcile refusals + restart.
+        altered_o2 = copy.deepcopy(self.cuts["retry"])
+        rows = replay.flatten(altered_o2)
+        for row in rows:
+            if row["op"] == "o2":
+                row["rowDigest"] = replay.canonical("altered-o2-event")
+        altered_o2["ranges"] = ranges(rows, "retry", altered_o2["snapshotTx"])
+        self.assertEqual(
+            replay.decide(self.state_for(altered_o2), altered_o2)["status"], "closed"
+        )
+        self.assertEqual(replay.decide(state, altered_o2)["status"], "pending-drift")
+        saved_o2_events = state["pending"]["operations"]["o2"]["events"]
+        self.assertIsNotNone(saved_o2_events)
+        ranged_state = copy.deepcopy(state)
+        ranged = copy.deepcopy(self.cuts["reader"])
+        ranged["snapshotTx"] += 1
+        ranged["observedMs"] += 1
+        ranged["pendingAgeMs"]["o1"] = (
+            ranged["observedMs"] - ranged["operations"][0]["started"]
+        )
+        ranged["ranges"]["user"]["pages"].pop()
+        self.assertEqual(
+            replay.decide(ranged_state, ranged)["status"], "incomplete-range"
+        )
+        self.assertEqual(
+            ranged_state["pending"]["operations"]["o2"]["events"], saved_o2_events
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, ranged_state)
+            ranged_state = load(path)
+        altered_after = copy.deepcopy(altered_o2)
+        altered_after["snapshotTx"] = ranged["snapshotTx"] + 5
+        altered_after["observedMs"] = ranged["observedMs"] + 5
+        self.assertEqual(
+            replay.decide(ranged_state, altered_after)["status"], "pending-drift"
+        )
         self.assertEqual(replay.decide(state, self.cuts["retry"])["status"], "closed")
 
     def test_receipt_and_audit(self):
@@ -721,6 +775,18 @@ class Tests(unittest.TestCase):
                     row["tx"] = req_tx
             item["ranges"] = ranges(rows, label, item["snapshotTx"])
             self.decide(item, "event-transaction")
+        # Missing event receipt on rollback / login-rollback fails event-transaction.
+        for label, number, path in (
+            ("admin-only", 5, "removal"),
+            ("transactions", 14, "login-post"),
+        ):
+            item = copy.deepcopy(self.cuts[label])
+            item["operations"][number - 1]["requests"][path]["attempts"] = [
+                row
+                for row in item["operations"][number - 1]["requests"][path]["attempts"]
+                if row[0] != "event"
+            ]
+            self.decide(item, "event-transaction")
 
     def test_logout_refresh_follows_issuing_transaction(self):
         item = copy.deepcopy(self.cuts["paged"])
@@ -732,8 +798,7 @@ class Tests(unittest.TestCase):
         index = next(i for i, c in enumerate(changes) if c["tx"] > issued)
         refresh = dict(changes[index], verb="REFRESH", tx=issued + 1)
         changes.insert(index, refresh)
-        state = replay.initial(item["scope"])
-        state["seals"] = item["seals"].copy()
+        state = self.state_for(item)
         self.assertEqual(replay.decide(state, item)["status"], "closed")
         for tx in (issued - 1, issued, issued + 2):
             refresh["tx"] = tx
@@ -798,6 +863,33 @@ class Tests(unittest.TestCase):
             state = load(path)
         tampered = copy.deepcopy(self.cuts["retry"])
         tampered["operations"][0]["outbox"][2] = "f" * 64
+        self.assertEqual(replay.decide(state, tampered)["status"], "pending-drift")
+        # When state["pending"] is non-empty, range_error propagates pending-drift
+        # (never swallowing it) and keeps state["pending"] intact, while a valid
+        # snapshot with a range error still persists newly witnessed operations.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        self.assertEqual(replay.decide(state, self.cuts["baseline"])["status"], "closed")
+        self.assertEqual(
+            replay.decide(state, self.cuts["blocked"])["status"], "pending-event"
+        )
+        saved_pending = copy.deepcopy(state["pending"])
+        drifted_incomplete = copy.deepcopy(self.cuts["later"])
+        drifted_incomplete["operations"][0]["outbox"][2] = "f" * 64
+        drifted_incomplete["ranges"]["user"]["pages"].pop()
+        self.assertEqual(
+            replay.decide(state, drifted_incomplete)["status"], "pending-drift"
+        )
+        self.assertEqual(state["pending"], saved_pending)
+        valid_incomplete = copy.deepcopy(self.cuts["later"])
+        valid_incomplete["ranges"]["user"]["pages"].pop()
+        self.assertEqual(
+            replay.decide(state, valid_incomplete)["status"], "incomplete-range"
+        )
+        self.assertEqual(set(state["pending"]["operations"]), {"o1", "o2"})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, state)
+            state = load(path)
         self.assertEqual(replay.decide(state, tampered)["status"], "pending-drift")
         # Count mismatch on blocked followed by later and restart also protects o1.
         state = replay.initial(self.cuts["baseline"]["scope"])
@@ -913,11 +1005,85 @@ class Tests(unittest.TestCase):
             if join[1] == "o19":
                 join[2] += 1
         self.assertEqual(replay.decide(state, bad_orphan)["status"], "orphan")
+        # post_loop=False must not freeze empty events on unresolved o19.
+        self.assertIsNone(state["pending"]["operations"]["o19"]["events"])
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "reader.json"
             reader.persist(path, state)
             state = load(path)
         self.assertEqual(replay.decide(state, dropped)["status"], "pending-drift")
+        self.assertEqual(replay.decide(state, reconciled)["status"], "closed")
+        self.assertEqual(state["pending"], {})
+        # Mid-reconcile unregistered-write on contradiction also leaves o19 events
+        # unfrozen so a later reconciled snapshot closes horizon 10.
+        state = replay.initial(self.cuts["baseline"]["scope"])
+        for label in (
+            "baseline",
+            "blocked",
+            "later",
+            "aborted",
+            "producer",
+            "reader",
+            "retry",
+            "admin-only",
+            "paged",
+            "deferred",
+            "quiet",
+            "transactions",
+        ):
+            self.assertEqual(
+                replay.decide(state, self.cuts[label]), self.cuts[label]["decision"]
+            )
+        stray_contradiction = copy.deepcopy(self.cuts["contradiction"])
+        stray_rows = replay.flatten(stray_contradiction) + [extra]
+        stray_contradiction["ranges"] = ranges(
+            stray_rows, "contradiction", stray_contradiction["snapshotTx"]
+        )
+        self.assertEqual(
+            replay.decide(state, stray_contradiction)["status"], "unregistered-write"
+        )
+        self.assertIsNone(state["pending"]["operations"]["o19"]["events"])
+        self.assertEqual(replay.decide(state, dropped)["status"], "pending-drift")
+        self.assertEqual(replay.decide(state, reconciled)["status"], "closed")
+        # Witnessed hx_refusal rows persist across restarts (including range errors)
+        # so an invalid-continuation cut cannot close after wiping hx_refusal.
+        inv_cuts = copy.deepcopy(self.packets[0]["runs"]["invalid"]["cuts"])
+        inv_state = replay.initial(inv_cuts[0]["scope"])
+        self.assertEqual(replay.decide(inv_state, inv_cuts[0])["status"], "closed")
+        self.assertEqual(
+            replay.decide(inv_state, inv_cuts[1])["status"], "invalid-continuation"
+        )
+        self.assertEqual(inv_state["pending"]["refusals"], inv_cuts[1]["refusals"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reader.json"
+            reader.persist(path, inv_state)
+            inv_state = load(path)
+        wiped = copy.deepcopy(inv_cuts[1])
+        wiped["snapshotTx"] += 10
+        wiped["observedMs"] += 10
+        wiped["refusals"] = []
+        self.assertEqual(replay.decide(inv_state, wiped)["status"], "pending-drift")
+        self.assertEqual(inv_state["pending"]["refusals"], inv_cuts[1]["refusals"])
+        still_refused = copy.deepcopy(inv_cuts[1])
+        still_refused["snapshotTx"] += 10
+        still_refused["observedMs"] += 10
+        self.assertEqual(
+            replay.decide(inv_state, still_refused)["status"], "invalid-continuation"
+        )
+        # Refusals are also persisted when the first refused read has a range error.
+        inv_state2 = replay.initial(inv_cuts[0]["scope"])
+        self.assertEqual(replay.decide(inv_state2, inv_cuts[0])["status"], "closed")
+        ranged_refusal = copy.deepcopy(inv_cuts[1])
+        ranged_refusal["ranges"]["user"]["pages"].pop()
+        self.assertEqual(
+            replay.decide(inv_state2, ranged_refusal)["status"], "incomplete-range"
+        )
+        self.assertEqual(inv_state2["pending"]["refusals"], inv_cuts[1]["refusals"])
+        wiped_ranged = copy.deepcopy(wiped)
+        wiped_ranged["ranges"]["user"]["pages"].pop()
+        self.assertEqual(
+            replay.decide(inv_state2, wiped_ranged)["status"], "pending-drift"
+        )
 
     def test_breach_detection_survives_incomplete_other_stream_and_horizon_zero(self):
         for case in ("changed", "deleted"):
@@ -933,6 +1099,83 @@ class Tests(unittest.TestCase):
                 reader.persist(path, state)
                 state = load(path)
             self.assertEqual(replay.decide(state, cuts[3])["status"], "invalidated")
+        # Tampered sealed witness during single-stream or both-stream range errors
+        # must raise continuity-loss and never poison state["pending"].
+        for drop_streams in (("user",), ("admin", "user")):
+            cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
+            state = replay.initial(cuts[0]["scope"])
+            for cut in cuts[:2]:
+                self.assertEqual(replay.decide(state, cut)["status"], "closed")
+            tampered_witness = copy.deepcopy(cuts[3])
+            tampered_witness["invalidated"] = []
+            tampered_witness["operations"][0]["started"] += 1
+            tampered_witness["entries"][0]["started"] += 1
+            for s in drop_streams:
+                tampered_witness["ranges"][s]["pages"].pop()
+            self.assertEqual(
+                replay.decide(state, tampered_witness)["status"], "continuity-loss"
+            )
+            self.assertEqual(state["pending"], {})
+            self.assertEqual(state["invalidated"], [cuts[0]["scope"]["baseline"]])
+        # stream_seal itself commits sealed witness records even when stream events match.
+        sealed_cut = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"][1])
+        admin_rows = replay.flatten_stream(sealed_cut, "admin")
+        before_seal = replay.stream_seal(
+            sealed_cut["scope"], sealed_cut, admin_rows, "admin", 2
+        )
+        mutated_cut = copy.deepcopy(sealed_cut)
+        mutated_cut["operations"][0]["started"] += 1
+        after_seal = replay.stream_seal(
+            mutated_cut["scope"], mutated_cut, admin_rows, "admin", 2
+        )
+        self.assertNotEqual(before_seal, after_seal)
+        # Confirmed sealed-row loss is caught on jpa-page-disagreement and non-bad
+        # unresolved-tie (duplicate sealed key, out-of-order, count < len).
+        for mode in ("jpa-disagree", "duplicate", "out-of-order", "count-low"):
+            cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
+            state = replay.initial(cuts[0]["scope"])
+            for cut in cuts[:2]:
+                self.assertEqual(replay.decide(state, cut)["status"], "closed")
+            broken = copy.deepcopy(cuts[2])
+            admin_extent = broken["ranges"]["admin"]
+            if mode == "jpa-disagree":
+                admin_extent["jpaKeys"] = copy.deepcopy(
+                    cuts[1]["ranges"]["admin"]["jpaKeys"]
+                )
+            elif mode == "duplicate":
+                row = copy.deepcopy(cuts[1]["ranges"]["admin"]["pages"][0][0])
+                admin_extent["pages"][0] = [row, copy.deepcopy(row)]
+                admin_extent["jpaKeys"][0] = [[row["time"], row["native"]]] * 2
+            elif mode == "out-of-order":
+                admin_extent["pages"][0].reverse()
+                admin_extent["jpaKeys"][0].reverse()
+            else:
+                admin_extent["count"] = 1
+            self.assertEqual(
+                replay.decide(state, broken)["status"], "continuity-loss", mode
+            )
+            self.assertEqual(
+                replay.decide(state, cuts[3])["status"], "invalidated", mode
+            )
+        # Unsealed jpa-page-disagreement must not falsely invalidate a valid baseline.
+        unsealed_jpa = copy.deepcopy(self.cuts["paged"])
+        unsealed_jpa["ranges"]["admin"]["jpaKeys"][-2][-1][0] += 1
+        self.decide(unsealed_jpa, "jpa-page-disagreement")
+        # Fallback continuity check without streamSeals handles an empty complete stream
+        # without raising KeyError ("malformed").
+        cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
+        state = replay.initial(cuts[0]["scope"])
+        for cut in cuts[:2]:
+            self.assertEqual(replay.decide(state, cut)["status"], "closed")
+        state["streamSeals"] = []
+        fallback_broken = copy.deepcopy(cuts[2])
+        self.assertEqual(fallback_broken["ranges"]["user"]["count"], 0)
+        fallback_broken["ranges"]["admin"]["pages"][0][0]["time"] = 0
+        fallback_broken["ranges"]["admin"]["jpaKeys"][0][0][0] = 0
+        self.assertEqual(
+            replay.decide(state, fallback_broken)["status"], "continuity-loss"
+        )
+        self.assertEqual(state["invalidated"], [cuts[0]["scope"]["baseline"]])
         # Intact admin with incomplete user stream must not falsely invalidate.
         cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
         state = replay.initial(cuts[0]["scope"])
@@ -980,6 +1223,12 @@ class Tests(unittest.TestCase):
         invalid_run["cuts"][-1]["refusals"][2] = invalid_run["cuts"][-1]["refusals"][0]
         with self.assertRaisesRegex(ValueError, "denial-proof"):
             replay.verify_run("invalid", invalid_run)
+        # Overlapping refusal intervals with distinct strictly increasing txids also fail.
+        for offset in (0, -1):
+            overlap = copy.deepcopy(self.packets[0]["runs"]["invalid"])
+            overlap["denials"][1][2]["tx"] = overlap["denials"][0][3]["tx"] + offset
+            with self.assertRaisesRegex(ValueError, "denial-proof"):
+                replay.verify_run("invalid", overlap)
         # Reusing the first login's session alias after logout must be rejected.
         paged = copy.deepcopy(self.cuts["paged"])
         first_session = paged["effects"]["o2"]["after"]["state"]
@@ -1000,12 +1249,86 @@ class Tests(unittest.TestCase):
         recovery_run["permitReuse"].pop()
         with self.assertRaisesRegex(ValueError, "permit-reuse"):
             replay.verify_run("recovery", recovery_run)
-        # Driver.reuse_permit refuses non-403, leftover permit, changed state or new enrollment.
-        for status, permits, after_state, after_ops in (
-            (204, 0, False, 1),
-            (403, 1, False, 1),
-            (403, 0, True, 1),
-            (403, 0, False, 2),
+        invalid_with_reuse = copy.deepcopy(self.packets[0]["runs"]["invalid"])
+        invalid_with_reuse["permitReuse"].append(
+            ["DELETE", 403, {"tx": 10, "state": False}, {"tx": 11, "state": False}]
+        )
+        with self.assertRaisesRegex(ValueError, "permit-reuse"):
+            replay.verify_run("invalid", invalid_with_reuse)
+        for mutate in (
+            lambda r: r["permitReuse"][1].__setitem__(0, "DELETE"),
+            lambda r: r["permitReuse"][0].__setitem__(1, 204),
+            lambda r: (
+                r["permitReuse"][0][2].__setitem__("state", True),
+                r["permitReuse"][0][3].__setitem__("state", True),
+            ),
+            lambda r: r["permitReuse"][0][3].__setitem__("state", True),
+            lambda r: (
+                r["permitReuse"][1][2].__setitem__("state", False),
+                r["permitReuse"][1][3].__setitem__("state", False),
+            ),
+            lambda r: r["permitReuse"][0][3].__setitem__(
+                "tx", r["permitReuse"][0][2]["tx"]
+            ),
+            lambda r: r["permitReuse"][0][2].__setitem__(
+                "tx",
+                next(c for c in r["cuts"] if c["label"] == "aborted")["snapshotTx"],
+            ),
+            lambda r: r["permitReuse"][0][3].__setitem__(
+                "tx",
+                next(c for c in r["cuts"] if c["label"] == "producer")["snapshotTx"],
+            ),
+            lambda r: r["permitReuse"][1][2].__setitem__(
+                "tx",
+                next(c for c in r["cuts"] if c["label"] == "admin-only")["effects"][
+                    "o4"
+                ]["after"]["tx"],
+            ),
+            lambda r: r["permitReuse"][1][3].__setitem__(
+                "tx",
+                next(
+                    e["before"]["tx"]
+                    for e in next(
+                        c for c in r["cuts"] if c["label"] == "admin-only"
+                    )["entries"]
+                    if e["op"] == "o5"
+                ),
+            ),
+        ):
+            tampered_run = copy.deepcopy(self.packets[0]["runs"]["recovery"])
+            mutate(tampered_run)
+            with self.assertRaisesRegex(ValueError, "permit-reuse"):
+                replay.verify_run("recovery", tampered_run)
+        for mutate in (
+            lambda r: r["permitReuse"][0][2].__setitem__(
+                "tx",
+                next(c for c in r["cuts"] if c["label"] == "sealed")["effects"]["o1"][
+                    "after"
+                ]["tx"],
+            ),
+            lambda r: r["permitReuse"][0][3].__setitem__(
+                "tx",
+                next(
+                    e["before"]["tx"]
+                    for e in next(c for c in r["cuts"] if c["label"] == "sealed")[
+                        "entries"
+                    ]
+                    if e["op"] == "o2"
+                ),
+            ),
+        ):
+            tampered_fault = copy.deepcopy(self.packets[0]["runs"]["changed"])
+            mutate(tampered_fault)
+            with self.assertRaisesRegex(ValueError, "permit-reuse"):
+                replay.verify_run("changed", tampered_fault)
+        # Driver.reuse_permit refuses non-403, leftover permit, changed state,
+        # new enrollment (ops or requests), or foreign target, and records valid DELETE/PUT.
+        for status, permits, after_state, after_ops, after_reqs in (
+            (204, 0, False, 1, 1),
+            (403, 1, False, 1, 1),
+            (403, 0, True, 1, 1),
+            (403, 0, False, 2, 1),
+            (403, 0, False, 1, 2),
         ):
             d = object.__new__(fixture.Driver)
             d.oidc = "http://127.0.0.1:8000/realms/fake/protocol/openid-connect/"
@@ -1016,7 +1339,7 @@ class Tests(unittest.TestCase):
             d.db = Mock()
             d.db.execute.side_effect = [
                 Mock(fetchone=Mock(return_value=(1, 1, permits))),
-                Mock(fetchone=Mock(return_value=(after_ops, 1))),
+                Mock(fetchone=Mock(return_value=(after_ops, after_reqs))),
             ]
             d.observe = Mock(
                 side_effect=[
@@ -1027,156 +1350,367 @@ class Tests(unittest.TestCase):
             d.trial = Mock(permit_reuses=[])
             with self.assertRaisesRegex(ValueError, "permit-reuse"):
                 d.reuse_permit()
+        for method, member_state in (("DELETE", False), ("PUT", True)):
+            d = object.__new__(fixture.Driver)
+            d.oidc = "http://127.0.0.1:8000/realms/fake/protocol/openid-connect/"
+            d.member = "http://127.0.0.1:8000/admin/realms/fake/ordinary"
+            d.spent_permit = (method, d.member, {"X-Fixture-Permit": "spent"})
+            d.writer = Mock(refresh_at=10**18)
+            d.writer.request.return_value = Mock(status_code=403)
+            d.db = Mock()
+            d.db.execute.side_effect = [
+                Mock(fetchone=Mock(return_value=(1, 1, 0))),
+                Mock(fetchone=Mock(return_value=(1, 1))),
+            ]
+            d.observe = Mock(
+                side_effect=[
+                    {"tx": 10, "state": member_state},
+                    {"tx": 11, "state": member_state},
+                ]
+            )
+            d.trial = Mock(permit_reuses=[])
+            d.reuse_permit()
+            self.assertEqual(
+                d.trial.permit_reuses,
+                [
+                    [
+                        method,
+                        403,
+                        {"tx": 10, "state": member_state},
+                        {"tx": 11, "state": member_state},
+                    ]
+                ],
+            )
+        d = object.__new__(fixture.Driver)
+        d.oidc = "http://127.0.0.1:8000/realms/fake/protocol/openid-connect/"
+        d.member = "http://127.0.0.1:8000/admin/realms/fake/ordinary"
+        d.spent_permit = (
+            "PUT",
+            "http://127.0.0.1:8000/admin/realms/other/ordinary",
+            {"X-Fixture-Permit": "spent"},
+        )
+        d.writer = Mock(refresh_at=10**18)
+        d.db = Mock()
+        with self.assertRaisesRegex(ValueError, "foreign-target"):
+            d.reuse_permit()
+        d.writer.request.assert_not_called()
+        d.db.execute.assert_not_called()
 
     def test_malformed_empty_native_key_persists_continuity_loss(self):
         cuts = copy.deepcopy(self.packets[0]["runs"]["deleted"]["cuts"])
         aliases = reader.SafeAliases()
         self.assertEqual(aliases.rank(""), "")
         self.assertEqual(aliases.ids, {})
+        for invalid in (None, 123):
+            with self.assertRaises(TypeError):
+                aliases.rank(invalid)
+
+        # Exercise the real reader.read() -> reader.snapshot() -> SafeAliases ->
+        # original.read_stream() wiring without mocking reader.snapshot().
+        def fake_db(cut, admin_rows):
+            state_cursor = {"admin": 0, "user": 0}
+
+            class FakeResult:
+                def __init__(self, rows):
+                    self._rows = rows
+
+                def __iter__(self):
+                    return iter(self._rows)
+
+                def fetchone(self):
+                    return self._rows[0] if self._rows else None
+
+                def fetchall(self):
+                    return list(self._rows)
+
+            class FakeDB:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+                def transaction(self):
+                    return nullcontext()
+
+                def execute(self, sql, params=()):
+                    q = " ".join(sql.split()).lower()
+                    if q.startswith("set transaction"):
+                        return FakeResult([])
+                    if "from hx_fence" in q:
+                        return FakeResult(
+                            [(cut["realm"], cut["epoch"], cut["horizon"] + 1)]
+                        )
+                    if "current_setting('transaction_isolation')" in q:
+                        return FakeResult(
+                            [
+                                (
+                                    cut["isolation"],
+                                    cut["readonly"],
+                                    cut["snapshotTx"],
+                                    cut["observedMs"],
+                                )
+                            ]
+                        )
+                    if "from hx_change" in q:
+                        return FakeResult(
+                            [
+                                (
+                                    c["verb"],
+                                    c["category"],
+                                    "subj" if c["subject"] == "subject" else "other",
+                                    "grp" if c["target"] == "ordinary" else c["target"],
+                                    c["tx"],
+                                )
+                                for c in cut["changes"]
+                            ]
+                        )
+                    if "from user_group_membership" in q:
+                        return FakeResult(
+                            [(cut["state"][0], [], cut["snapshotTx"])]
+                        )
+                    if "from pg_locks" in q:
+                        return FakeResult([(x,) for x in cut["blocked"]])
+                    if "from hx_op" in q:
+                        return FakeResult(
+                            [
+                                (o["op"], o["path"], o["generation"], o["started"], o["tx"])
+                                for o in cut["operations"]
+                            ]
+                        )
+                    if "from hx_receipts" in q:
+                        (op_name,) = params
+                        op = next(o for o in cut["operations"] if o["op"] == op_name)
+                        rows = []
+                        for route, req in op["requests"].items():
+                            for phase, xid, status in req["attempts"]:
+                                rows.append(
+                                    (
+                                        route,
+                                        req["entered"],
+                                        req["current"],
+                                        req["binding"],
+                                        req["released"],
+                                        phase,
+                                        xid,
+                                        status,
+                                    )
+                                )
+                        return FakeResult(rows)
+                    if "from hx_continuation" in q:
+                        return FakeResult([])
+                    if "from hx_pending" in q:
+                        return FakeResult([])
+                    if "from hx_join" in q:
+                        return FakeResult(
+                            [
+                                ("nat-" + j[1], j[1], j[2], j[3], j[4])
+                                for j in cut["joins"]
+                            ]
+                        )
+                    if "pg_export_snapshot" in q:
+                        return FakeResult([("snap-1",)])
+                    if "select count(*) from admin_event_entity" in q:
+                        return FakeResult([(len(admin_rows),)])
+                    if "select count(*) from event_entity" in q:
+                        return FakeResult([(0,)])
+                    if "from admin_event_entity" in q:
+                        pos = state_cursor["admin"]
+                        batch = admin_rows[pos : pos + 2]
+                        state_cursor["admin"] = pos + len(batch)
+                        return FakeResult(batch)
+                    if "from event_entity" in q:
+                        return FakeResult([])
+                    if "from hx_refusal" in q:
+                        return FakeResult([(t,) for t in cut["refusals"]])
+                    raise AssertionError(f"unexpected sql: {q}")
+
+            return FakeDB()
+
+        def admin_tuples(cut, empty_first=False):
+            rows = []
+            for row in replay.flatten_stream(cut, "admin"):
+                native = "" if (empty_first and row["op"] == "o1") else "nat-" + row["op"]
+                rows.append(
+                    (
+                        row["time"],
+                        native,
+                        row["op"],
+                        row["tx"],
+                        row["error"],
+                        row["kind"],
+                        row["actor"],
+                        row["client"],
+                        row["resource"],
+                        row["details"],
+                        row["session"],
+                        row["rowDigest"].removeprefix("sha256:"),
+                    )
+                )
+            return rows
+
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "history"
             driver = Mock()
-            driver.entries = []
-            driver.effects = {}
-            for cut in cuts[:2]:
-                driver.pages.pid = cut["reader"]
-                driver.entries = cut["entries"]
-                driver.effects = cut["effects"]
-                raw = {
-                    k: v
-                    for k, v in cut.items()
-                    if k
-                    not in (
-                        "seals",
-                        "scope",
-                        "invalidated",
-                        "fresh",
-                        "renewal",
-                        "label",
-                        "decision",
-                        "entries",
-                        "effects",
-                        "reader",
-                    )
-                }
-                with patch.object(reader, "snapshot", return_value=raw):
+            driver.realm = cuts[0]["realm"]
+            driver.subject = "subj"
+            driver.group = "grp"
+            driver.actor = "actor"
+            driver.client_id = "client"
+            driver.resource = "resource"
+            with patch.object(
+                reader.original,
+                "compare_keys",
+                side_effect=lambda _pages, rows: [r[:2] for r in rows],
+            ):
+                for cut in cuts[:2]:
+                    driver.pages.pid = cut["reader"]
+                    driver.entries = cut["entries"]
+                    driver.effects = cut["effects"]
+                    rows = admin_tuples(cut)
+                    driver.connect = lambda _u, c=cut, r=rows: fake_db(c, r)
                     observed = reader.read(path, cut["scope"], driver, cut["label"])
-                self.assertEqual(observed["decision"]["status"], "closed")
-            malformed = copy.deepcopy(cuts[2])
-            row = copy.deepcopy(cuts[1]["ranges"]["admin"]["pages"][0][0])
-            row["native"] = ""
-            malformed["ranges"]["admin"]["pages"][0].insert(0, row)
-            malformed["ranges"]["admin"]["jpaKeys"][0].insert(0, [row["time"], ""])
-            malformed["ranges"]["admin"]["count"] = 2
-            driver.pages.pid = malformed["reader"]
-            driver.entries = malformed["entries"]
-            driver.effects = malformed["effects"]
-            raw = {
-                k: v
-                for k, v in malformed.items()
-                if k
-                not in (
-                    "seals",
-                    "scope",
-                    "invalidated",
-                    "fresh",
-                    "renewal",
-                    "label",
-                    "decision",
-                    "entries",
-                    "effects",
-                    "reader",
-                )
-            }
-            with patch.object(reader, "snapshot", return_value=raw):
+                    self.assertEqual(observed["decision"]["status"], "closed")
+                malformed = copy.deepcopy(cuts[2])
+                malformed_rows = admin_tuples(cuts[1], empty_first=True)
+                driver.pages.pid = malformed["reader"]
+                driver.entries = malformed["entries"]
+                driver.effects = malformed["effects"]
+                driver.connect = lambda _u: fake_db(malformed, malformed_rows)
                 observed = reader.read(path, malformed["scope"], driver, "breach")
-            self.assertEqual(observed["decision"]["status"], "continuity-loss")
-            restored = cuts[3]
-            driver.pages.pid = restored["reader"]
-            driver.entries = restored["entries"]
-            driver.effects = restored["effects"]
-            raw = {
-                k: v
-                for k, v in restored.items()
-                if k
-                not in (
-                    "seals",
-                    "scope",
-                    "invalidated",
-                    "fresh",
-                    "renewal",
-                    "label",
-                    "decision",
-                    "entries",
-                    "effects",
-                    "reader",
+                self.assertEqual(observed["decision"]["status"], "continuity-loss")
+                self.assertEqual(
+                    observed["ranges"]["admin"]["pages"][0][0]["native"], ""
                 )
-            }
-            with patch.object(reader, "snapshot", return_value=raw):
+                self.assertNotIn("", load(path)["aliases"])
+                restored = cuts[3]
+                restored_rows = admin_tuples(cuts[1])
+                driver.pages.pid = restored["reader"]
+                driver.entries = restored["entries"]
+                driver.effects = restored["effects"]
+                driver.connect = lambda _u: fake_db(restored, restored_rows)
                 observed = reader.read(path, restored["scope"], driver, "restored")
-            self.assertEqual(observed["decision"]["status"], "invalidated")
+                self.assertEqual(observed["decision"]["status"], "invalidated")
 
     def test_handoff_publish_defers_sigterm_across_pair_and_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             report_path = root / "report.json"
             index_path = root / "preflight.json"
-            report_path.write_bytes(b'{"old":1}\n')
-            index_path.write_bytes(b'{"old":2}\n')
             new_report = {"new": 1}
             new_index = {"new": 2}
             expected_report = handoff.render(new_report)
             expected_index = handoff.render(new_index)
             expected_digest = replay.digest(expected_report)
 
-            def sigterm_between(_packet, _report):
-                signal.raise_signal(signal.SIGTERM)
-                return new_index
+            # SIGTERM, SIGINT, and SIGHUP are all deferred across pair replacement
+            # and fsync is invoked on staged files, backups, and evidence directory.
+            for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+                report_path.write_bytes(b'{"old":1}\n')
+                index_path.write_bytes(b'{"old":2}\n')
+                fsynced = []
+                real_fsync = os.fsync
 
-            def verify_pair(digest_value):
-                self.assertEqual(digest_value, expected_digest)
+                def track_fsync(fd):
+                    fsynced.append(fd)
+                    return real_fsync(fd)
+
+                def signal_between(_packet, _report, s=sig):
+                    signal.raise_signal(s)
+                    return new_index
+
+                def verify_pair(digest_value):
+                    self.assertEqual(digest_value, expected_digest)
+                    self.assertEqual(report_path.read_bytes(), expected_report)
+                    self.assertEqual(index_path.read_bytes(), expected_index)
+
+                with (
+                    patch.multiple(
+                        handoff,
+                        EVIDENCE=root,
+                        REPORT=report_path,
+                        INDEX=index_path,
+                        review_inputs=lambda: ({}, new_report),
+                        handoff=signal_between,
+                        verify=verify_pair,
+                    ),
+                    patch.object(handoff.os, "fsync", side_effect=track_fsync),
+                    self.assertRaises(SystemExit) as stopped,
+                ):
+                    handoff.publish()
+                self.assertEqual(stopped.exception.code, 128 + sig)
                 self.assertEqual(report_path.read_bytes(), expected_report)
                 self.assertEqual(index_path.read_bytes(), expected_index)
+                # 2 backups + 2 staged files + 1 directory sync = 5 fsync calls.
+                self.assertGreaterEqual(len(fsynced), 5)
 
-            with (
-                patch.multiple(
-                    handoff,
-                    EVIDENCE=root,
-                    REPORT=report_path,
-                    INDEX=index_path,
-                    review_inputs=lambda: ({}, new_report),
-                    handoff=sigterm_between,
-                    verify=verify_pair,
-                ),
-                self.assertRaises(SystemExit) as stopped,
-            ):
-                handoff.publish()
-            self.assertEqual(stopped.exception.code, 143)
-            self.assertEqual(report_path.read_bytes(), expected_report)
-            self.assertEqual(index_path.read_bytes(), expected_index)
-
-            # A failure plus SIGTERM during rollback still restores the original pair.
+            # Existing SIG_IGN handlers must be preserved rather than overwritten.
             report_path.write_bytes(b'{"old":1}\n')
             index_path.write_bytes(b'{"old":2}\n')
+            prev_hup = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            try:
+                seen_hup = []
 
-            def fail_after_sigterm(_packet, _report):
-                signal.raise_signal(signal.SIGTERM)
-                raise ValueError("handoff-failed")
+                def check_ign(_packet, _report):
+                    seen_hup.append(signal.getsignal(signal.SIGHUP))
+                    return new_index
 
-            with (
-                patch.multiple(
+                with patch.multiple(
                     handoff,
                     EVIDENCE=root,
                     REPORT=report_path,
                     INDEX=index_path,
                     review_inputs=lambda: ({}, new_report),
-                    handoff=fail_after_sigterm,
-                ),
-                self.assertRaisesRegex(ValueError, "handoff-failed"),
-            ):
-                handoff.publish()
-            self.assertEqual(report_path.read_bytes(), b'{"old":1}\n')
-            self.assertEqual(index_path.read_bytes(), b'{"old":2}\n')
+                    handoff=check_ign,
+                    verify=lambda _d: None,
+                ):
+                    handoff.publish()
+                self.assertEqual(seen_hup, [signal.SIG_IGN])
+                self.assertEqual(signal.getsignal(signal.SIGHUP), signal.SIG_IGN)
+            finally:
+                signal.signal(signal.SIGHUP, prev_hup)
+
+            # A failure plus SIGTERM during rollback still restores the original pair
+            # and fsyncs the directory; failure during verify rolls back both files.
+            for fail_stage in ("handoff", "verify"):
+                report_path.write_bytes(b'{"old":1}\n')
+                index_path.write_bytes(b'{"old":2}\n')
+                fsynced = []
+                real_fsync = os.fsync
+
+                def track_fsync(fd):
+                    fsynced.append(fd)
+                    return real_fsync(fd)
+
+                def fail_handoff(_packet, _report):
+                    signal.raise_signal(signal.SIGTERM)
+                    raise ValueError("handoff-failed")
+
+                def fail_verify(_digest):
+                    signal.raise_signal(signal.SIGINT)
+                    raise ValueError("verify-failed")
+
+                with (
+                    patch.multiple(
+                        handoff,
+                        EVIDENCE=root,
+                        REPORT=report_path,
+                        INDEX=index_path,
+                        review_inputs=lambda: ({}, new_report),
+                        handoff=fail_handoff
+                        if fail_stage == "handoff"
+                        else (lambda _p, _r: new_index),
+                        verify=fail_verify
+                        if fail_stage == "verify"
+                        else (lambda _d: None),
+                    ),
+                    patch.object(handoff.os, "fsync", side_effect=track_fsync),
+                    self.assertRaisesRegex(ValueError, f"{fail_stage}-failed"),
+                ):
+                    handoff.publish()
+                self.assertEqual(report_path.read_bytes(), b'{"old":1}\n')
+                self.assertEqual(index_path.read_bytes(), b'{"old":2}\n')
+                self.assertGreaterEqual(len(fsynced), 4)
 
     def test_invalid_sealed_timestamp_survives_restoration(self):
         cuts = copy.deepcopy(self.packets[0]["runs"]["changed"]["cuts"])
@@ -1253,7 +1787,24 @@ class Tests(unittest.TestCase):
                 self.assertIsNone(replay.decide(state, missing)["seal"])
             self.assertEqual(replay.decide(state, cuts[4])["status"], "closed")
             self.assertEqual(state["archive"][0][1], cuts[3]["seals"])
+            self.assertEqual(
+                [g for g, _ in state["streamSeals"]], [cuts[4]["horizon"]]
+            )
             self.assertIsNone(replay.decide(state, cuts[3])["seal"])
+            # Fresh streamSeals checks resumed reads against the new baseline only.
+            resumed_incomplete = copy.deepcopy(cuts[5])
+            resumed_incomplete["ranges"]["user"]["pages"].pop()
+            self.assertEqual(
+                replay.decide(copy.deepcopy(state), resumed_incomplete)["status"],
+                "incomplete-range",
+            )
+            resumed_breach = copy.deepcopy(resumed_incomplete)
+            resumed_breach["ranges"]["admin"]["pages"][0][0]["time"] += 1
+            resumed_breach["ranges"]["admin"]["jpaKeys"][0][0][0] += 1
+            self.assertEqual(
+                replay.decide(copy.deepcopy(state), resumed_breach)["status"],
+                "continuity-loss",
+            )
 
     def test_decision_subprocess(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1289,6 +1840,328 @@ class Tests(unittest.TestCase):
                 self.assertEqual(observed["decision"], cut["decision"])
             self.assertEqual(len(load(path)["archive"]), 1)
 
+    def test_gate_enter_refusal_and_sql_error_separation(self):
+        gate_jar = handoff.BINARIES["gate"]
+        gate_sha = replay.digest(gate_jar.read_bytes()).removeprefix("sha256:")
+        stubs = {
+            "jakarta/ws/rs/WebApplicationException.java": (
+                "package jakarta.ws.rs;\n"
+                "public class WebApplicationException extends RuntimeException {}\n"
+            ),
+            "jakarta/ws/rs/ForbiddenException.java": (
+                "package jakarta.ws.rs;\n"
+                "public class ForbiddenException extends WebApplicationException {}\n"
+            ),
+            "jakarta/persistence/EntityManager.java": "package jakarta.persistence; public interface EntityManager {}\n",
+            "org/keycloak/events/EventStoreProvider.java": "package org.keycloak.events; public interface EventStoreProvider {}\n",
+            "org/keycloak/events/admin/AdminEvent.java": "package org.keycloak.events.admin; public class AdminEvent {}\n",
+            "org/keycloak/models/KeycloakSessionFactory.java": "package org.keycloak.models; public interface KeycloakSessionFactory {}\n",
+            "jakarta/ws/rs/core/MultivaluedMap.java": (
+                "package jakarta.ws.rs.core;\n"
+                "import java.util.*;\n"
+                "public interface MultivaluedMap<K, V> extends Map<K, List<V>> { V getFirst(K key); }\n"
+            ),
+            "jakarta/ws/rs/core/HttpHeaders.java": (
+                "package jakarta.ws.rs.core;\n"
+                "public interface HttpHeaders {}\n"
+            ),
+            "org/keycloak/http/HttpRequest.java": (
+                "package org.keycloak.http;\n"
+                "import jakarta.ws.rs.core.MultivaluedMap;\n"
+                "public interface HttpRequest { MultivaluedMap<String, String> getDecodedFormParameters(); }\n"
+            ),
+            "org/keycloak/models/RealmModel.java": (
+                "package org.keycloak.models;\n"
+                "public interface RealmModel { String getId(); }\n"
+            ),
+            "org/keycloak/models/ClientModel.java": (
+                "package org.keycloak.models;\n"
+                "public interface ClientModel { String getId(); }\n"
+            ),
+            "org/keycloak/models/ClientProvider.java": (
+                "package org.keycloak.models;\n"
+                "public interface ClientProvider { ClientModel getClientByClientId(RealmModel r, String id); }\n"
+            ),
+            "org/keycloak/models/KeycloakUriInfo.java": (
+                "package org.keycloak.models;\n"
+                "import jakarta.ws.rs.core.MultivaluedMap;\n"
+                "public class KeycloakUriInfo {\n"
+                "  private final MultivaluedMap<String, String> q;\n"
+                "  public KeycloakUriInfo(MultivaluedMap<String, String> q) { this.q = q; }\n"
+                "  public MultivaluedMap<String, String> getQueryParameters() { return q; }\n"
+                "}\n"
+            ),
+            "org/keycloak/models/KeycloakContext.java": (
+                "package org.keycloak.models;\n"
+                "import jakarta.ws.rs.core.HttpHeaders;\n"
+                "import org.keycloak.http.HttpRequest;\n"
+                "public interface KeycloakContext {\n"
+                "  RealmModel getRealm();\n"
+                "  KeycloakUriInfo getUri();\n"
+                "  HttpRequest getHttpRequest();\n"
+                "  HttpHeaders getRequestHeaders();\n"
+                "}\n"
+            ),
+            "org/keycloak/models/KeycloakTransaction.java": "package org.keycloak.models; public interface KeycloakTransaction {}\n",
+            "org/keycloak/models/AbstractKeycloakTransaction.java": (
+                "package org.keycloak.models;\n"
+                "public abstract class AbstractKeycloakTransaction implements KeycloakTransaction {\n"
+                "  protected abstract void commitImpl();\n"
+                "  protected abstract void rollbackImpl();\n"
+                "}\n"
+            ),
+            "org/keycloak/models/KeycloakTransactionManager.java": (
+                "package org.keycloak.models;\n"
+                "public interface KeycloakTransactionManager {\n"
+                "  void enlistAfterCompletion(KeycloakTransaction tx);\n"
+                "  void setRollbackOnly();\n"
+                "}\n"
+            ),
+            "org/keycloak/models/KeycloakSession.java": (
+                "package org.keycloak.models;\n"
+                "public interface KeycloakSession {\n"
+                "  KeycloakContext getContext();\n"
+                "  ClientProvider clients();\n"
+                "  KeycloakTransactionManager getTransactionManager();\n"
+                "  void setAttribute(String name, Object value);\n"
+                "}\n"
+            ),
+            "org/keycloak/sessions/RootAuthenticationSessionModel.java": (
+                "package org.keycloak.sessions;\n"
+                "public interface RootAuthenticationSessionModel { String getId(); }\n"
+            ),
+            "org/keycloak/sessions/AuthenticationSessionModel.java": (
+                "package org.keycloak.sessions;\n"
+                "import org.keycloak.models.*;\n"
+                "public interface AuthenticationSessionModel {\n"
+                "  String getAuthNote(String name);\n"
+                "  RealmModel getRealm();\n"
+                "  RootAuthenticationSessionModel getParentSession();\n"
+                "  ClientModel getClient();\n"
+                "  String getTabId();\n"
+                "}\n"
+            ),
+            "org/keycloak/services/managers/AuthenticationSessionManager.java": (
+                "package org.keycloak.services.managers;\n"
+                "import org.keycloak.models.*;\n"
+                "import org.keycloak.sessions.AuthenticationSessionModel;\n"
+                "public class AuthenticationSessionManager {\n"
+                "  public static AuthenticationSessionModel current;\n"
+                "  public AuthenticationSessionManager(KeycloakSession s) {}\n"
+                "  public AuthenticationSessionModel getCurrentAuthenticationSession(RealmModel r, ClientModel c, String tab) {\n"
+                "    return current;\n"
+                "  }\n"
+                "}\n"
+            ),
+            "org/keycloak/services/resources/admin/UserResource.java": "package org.keycloak.services.resources.admin; public class UserResource {}\n",
+            "org/keycloak/services/resources/admin/AdminEventBuilder.java": "package org.keycloak.services.resources.admin; public class AdminEventBuilder {}\n",
+            "org/keycloak/services/resources/LoginActionsService.java": "package org.keycloak.services.resources; public class LoginActionsService {}\n",
+            "org/keycloak/protocol/oidc/endpoints/LogoutEndpoint.java": "package org.keycloak.protocol.oidc.endpoints; public class LogoutEndpoint {}\n",
+            "org/keycloak/protocol/oidc/endpoints/AuthorizationEndpoint.java": "package org.keycloak.protocol.oidc.endpoints; public class AuthorizationEndpoint {}\n",
+            "org/keycloak/events/jpa/JpaEventStoreProvider.java": "package org.keycloak.events.jpa; public class JpaEventStoreProvider {}\n",
+            "GateBehaviorTest.java": """
+import fixture.Gate;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.core.MultivaluedMap;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.sql.*;
+import java.util.*;
+import java.util.logging.Logger;
+import org.keycloak.models.*;
+import org.keycloak.services.managers.AuthenticationSessionManager;
+import org.keycloak.sessions.*;
+
+public final class GateBehaviorTest {
+    static boolean realmKnown = true;
+    static SQLException enterFailure = null;
+    static int refusals = 0;
+    static int enterCalls = 0;
+    static int uriCalls = 0;
+
+    static final class MapStub extends HashMap<String, List<String>> implements MultivaluedMap<String, String> {
+        @Override public String getFirst(String k) {
+            var v = get(k);
+            return (v == null || v.isEmpty()) ? null : v.get(0);
+        }
+        void putOne(String k, String v) { put(k, List.of(v)); }
+    }
+
+    static <T> T proxy(Class<T> iface, java.lang.reflect.InvocationHandler h) {
+        return iface.cast(Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] { iface }, h));
+    }
+
+    static Connection fakeConnection() {
+        return proxy(Connection.class, (p, m, args) -> switch (m.getName()) {
+            case "close" -> null;
+            case "createStatement" -> proxy(Statement.class, (sp, sm, sa) -> {
+                if ("execute".equals(sm.getName()) && sa[0].toString().contains("hx_refusal")) {
+                    refusals++;
+                    return false;
+                }
+                return null;
+            });
+            case "prepareStatement" -> {
+                String sql = args[0].toString();
+                yield proxy(PreparedStatement.class, (pp, pm, pa) -> {
+                    if ("close".equals(pm.getName()) || "setString".equals(pm.getName())) return null;
+                    if ("executeQuery".equals(pm.getName()) && sql.contains("hx_fence")) {
+                        return proxy(ResultSet.class, (rp, rm, ra) -> {
+                            if ("next".equals(rm.getName())) return realmKnown;
+                            return null;
+                        });
+                    }
+                    if ("execute".equals(pm.getName()) && sql.contains("hx_enter")) {
+                        enterCalls++;
+                        if (enterFailure != null) throw enterFailure;
+                        return true;
+                    }
+                    return null;
+                });
+            }
+            default -> null;
+        });
+    }
+
+    static KeycloakSession fakeSession(String realmId, boolean validRecover) throws Exception {
+        RealmModel realm = proxy(RealmModel.class, (p, m, a) -> "getId".equals(m.getName()) ? realmId : null);
+        ClientModel client = proxy(ClientModel.class, (p, m, a) -> "getId".equals(m.getName()) ? "cid" : null);
+        RootAuthenticationSessionModel root = proxy(RootAuthenticationSessionModel.class,
+            (p, m, a) -> "getId".equals(m.getName()) ? "root" : null);
+        String state = String.join("\\n", realmId, "login-post", "root", "cid", "tab", "code");
+        String proof = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(state.getBytes(StandardCharsets.UTF_8)));
+        AuthenticationSessionManager.current = proxy(AuthenticationSessionModel.class, (p, m, a) -> switch (m.getName()) {
+            case "getAuthNote" -> "active_code".equals(a[0]) ? "code" : ("hx-proof".equals(a[0]) ? proof : null);
+            case "getRealm" -> realm;
+            case "getParentSession" -> root;
+            case "getClient" -> client;
+            case "getTabId" -> "tab";
+            default -> null;
+        });
+        MapStub q = new MapStub();
+        if (validRecover) {
+            q.putOne("client_id", "browser");
+            q.putOne("tab_id", "tab");
+            q.putOne("session_code", "code");
+        }
+        KeycloakUriInfo uri = new KeycloakUriInfo(q);
+        KeycloakContext ctx = proxy(KeycloakContext.class, (p, m, a) -> switch (m.getName()) {
+            case "getRealm" -> realm;
+            case "getUri" -> { uriCalls++; yield uri; }
+            default -> null;
+        });
+        ClientProvider clients = proxy(ClientProvider.class, (p, m, a) -> client);
+        return proxy(KeycloakSession.class, (p, m, a) -> switch (m.getName()) {
+            case "getContext" -> ctx;
+            case "clients" -> clients;
+            default -> null;
+        });
+    }
+
+    static void check(boolean ok, String msg) {
+        if (!ok) throw new AssertionError(msg);
+    }
+
+    public static void main(String[] args) throws Exception {
+        DriverManager.registerDriver(new Driver() {
+            @Override public Connection connect(String url, Properties info) { return fakeConnection(); }
+            @Override public boolean acceptsURL(String url) { return "jdbc:hxtest:gate".equals(url); }
+            @Override public DriverPropertyInfo[] getPropertyInfo(String u, Properties i) { return new DriverPropertyInfo[0]; }
+            @Override public int getMajorVersion() { return 1; }
+            @Override public int getMinorVersion() { return 0; }
+            @Override public boolean jdbcCompliant() { return false; }
+            @Override public Logger getParentLogger() { return Logger.getGlobal(); }
+        });
+
+        // 1. Foreign realm on -post fails before recover() and never writes hx_refusal.
+        realmKnown = false; enterFailure = null; refusals = 0; enterCalls = 0; uriCalls = 0;
+        try {
+            Gate.enter(fakeSession("foreign-realm", false), "login-post");
+            check(false, "expected unknown-realm");
+        } catch (IllegalStateException e) {
+            check("unknown-realm".equals(e.getMessage()), "foreign-msg:" + e.getMessage());
+        }
+        check(uriCalls == 0 && enterCalls == 0 && refusals == 0, "foreign-side-effect");
+
+        // 2. In-realm recover() ForbiddenException on -post records hx_refusal and rethrows 403.
+        realmKnown = true; enterFailure = null; refusals = 0; enterCalls = 0; uriCalls = 0;
+        try {
+            Gate.enter(fakeSession("fixture", false), "login-post");
+            check(false, "expected ForbiddenException");
+        } catch (ForbiddenException expected) {}
+        check(uriCalls == 1 && enterCalls == 0 && refusals == 1, "recover-refusal");
+
+        // 3. In-realm hx_enter P0002 on -post records hx_refusal and throws ForbiddenException.
+        realmKnown = true; enterFailure = new SQLException("no_data_found", "P0002"); refusals = 0; enterCalls = 0;
+        try {
+            Gate.enter(fakeSession("fixture", true), "login-post");
+            check(false, "expected ForbiddenException on P0002");
+        } catch (ForbiddenException expected) {}
+        check(enterCalls == 1 && refusals == 1, "p0002-refusal");
+
+        // 4. Operational SQL errors (40001, P0001) on -post rethrow SQLException with zero hx_refusal.
+        for (String sqlState : new String[] { "40001", "P0001" }) {
+            realmKnown = true; enterFailure = new SQLException("op-err", sqlState); refusals = 0; enterCalls = 0;
+            try {
+                Gate.enter(fakeSession("fixture", true), "login-post");
+                check(false, "expected SQLException " + sqlState);
+            } catch (SQLException e) {
+                check(sqlState.equals(e.getSQLState()), "sqlstate:" + e.getSQLState());
+            }
+            check(enterCalls == 1 && refusals == 0, "op-err-refusal:" + sqlState);
+        }
+
+        // 5. P0002 on non--post route rethrows SQLException with zero hx_refusal.
+        realmKnown = true; enterFailure = new SQLException("no_data_found", "P0002"); refusals = 0; enterCalls = 0;
+        try {
+            Gate.enter(fakeSession("fixture", true), "login");
+            check(false, "expected SQLException on non-post");
+        } catch (SQLException e) {
+            check("P0002".equals(e.getSQLState()), "non-post-state");
+        }
+        check(enterCalls == 1 && refusals == 0, "non-post-refusal");
+        System.out.println("GATE-BEHAVIOR-OK");
+    }
+}
+""",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sources = []
+            for rel, code in stubs.items():
+                dest = root / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(code, encoding="utf-8")
+                sources.append(str(dest))
+            subprocess.run(
+                ["javac", "-cp", str(gate_jar), "-d", str(root), *sources],
+                check=True,
+                timeout=30,
+            )
+            env = dict(
+                os.environ,
+                KC_DB_URL="jdbc:hxtest:gate",
+                KC_DB_USERNAME="u",
+                KC_DB_PASSWORD="p",
+            )
+            result = subprocess.run(
+                [
+                    "java",
+                    "-cp",
+                    f"{root}{os.pathsep}{gate_jar}",
+                    "GateBehaviorTest",
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("HX-GATE " + gate_sha, result.stdout)
+            self.assertIn("GATE-BEHAVIOR-OK", result.stdout)
+
     def test_independent_captures(self):
         pins = [
             os.environ.get(k)
@@ -1310,4 +2183,11 @@ class Tests(unittest.TestCase):
         for path, pin in zip((handoff.LEDGER, handoff.SECOND), pins):
             replay.verify(path, pin)
         handoff.verify(pins[2])
-        self.perturb([load(handoff.LEDGER), load(handoff.SECOND)])
+        report = load(handoff.REPORT)
+        ledgers = [load(handoff.LEDGER), load(handoff.SECOND)]
+        for capture, packet in zip(report["captures"], ledgers, strict=True):
+            for case, run in packet["runs"].items():
+                self.assertEqual(
+                    capture["runs"][case]["permitReuse"], run["permitReuse"]
+                )
+        self.perturb(ledgers)

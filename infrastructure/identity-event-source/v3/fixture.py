@@ -849,6 +849,7 @@ def inventory(d, kc, artifact):
     ).fetchall()
     require(grants == writer_roles, "writer-scope")
     probe = d.permit("DELETE")
+    deleted = 0
     try:
         for method, target in (
             ("DELETE", d.member + "/other"),
@@ -859,9 +860,10 @@ def inventory(d, kc, artifact):
             )
             require(response.status_code == 403, "gate-denial")
     finally:
-        db.execute(
+        deleted = db.execute(
             "delete from hx_permit where secret=%s", (probe["X-Fixture-Permit"],)
-        )
+        ).rowcount
+    require(deleted == 1, "gate-denial")
     denial = d.writer.get(
         d.member.split("/users/")[0] + "/users", timeout=10, allow_redirects=False
     )

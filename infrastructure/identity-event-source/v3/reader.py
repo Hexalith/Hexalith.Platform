@@ -148,8 +148,10 @@ class SafeAliases(original.Aliases):
     """Preserve malformed empty native keys so replay can record sealed-row loss."""
 
     def rank(self, native):
-        if not isinstance(native, str) or not native:
+        if native == "":
             return ""
+        if not isinstance(native, str):
+            raise TypeError("native-id")
         return super().rank(native)
 
 

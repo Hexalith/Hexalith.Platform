@@ -131,16 +131,23 @@ public final class Gate {
     public static void enter(KeycloakSession session, String path) throws Exception {
         String key = UUID.randomUUID().toString();
         var ctx = session.getContext();
+        String realmId = ctx.getRealm() == null ? null : ctx.getRealm().getId();
+        if (realmId == null) throw new IllegalStateException("unknown-realm");
         try (var db = open();
+             var scope = db.prepareStatement("select 1 from hx_fence where realm=?");
              var call = db.prepareStatement("select hx_enter(?,?,?,?)");
              var wait = db.prepareStatement("""
                 select coalesce(mode,'normal') from hx_request left join hx_fault using(op)
                 where ticket=? and released
                 """)) {
+            scope.setString(1, realmId);
+            try (var found = scope.executeQuery()) {
+                if (!found.next()) throw new IllegalStateException("unknown-realm");
+            }
             try {
                 call.setString(1, key);
                 call.setString(2, path);
-                call.setString(3, ctx.getRealm().getId());
+                call.setString(3, realmId);
                 call.setString(4, path.endsWith("-post") ? recover(session, path) : null);
                 call.execute();
             } catch (ForbiddenException failure) {

@@ -1,6 +1,6 @@
 # Offline Keycloak common cut, Story 4.32
 
-**Offline evidence for Administrator review, 2026-12-19.** The [first ledger](evidence/ledger.json) and [comparison](evidence/comparison.json) each reproduce 40 decisions in six fresh realms. The [report](evidence/report.json) records the source inventory, loaded hooks, decisions and limits for all seven cases. The [preflight index](evidence/preflight.json) preserves the four pending owner proofs. Story 4.30 owns sign-off.
+**Offline evidence for Administrator review, 2026-12-19.** The [first ledger](evidence/ledger.json) and [comparison](evidence/comparison.json) each reproduce 40 decisions in six fresh realms. The [report](evidence/report.json) records the source inventory, loaded hooks, consumed-permit reuse proofs, decisions and limits for all seven cases. The [preflight index](evidence/preflight.json) preserves the four pending owner proofs. Story 4.30 owns sign-off.
 
 Both streams stayed at generation **1** after the committed removal, even though the generation 3 login was visible. Killing the owned producer aborted the blocked event transaction. The original enrollment, event alias, payload digest, worker transaction and age survived separate producer and reader restarts. A single retry closed both streams at **4** without repeating the removal. With delivery withheld, both stayed at **1** through disposal.
 
@@ -10,7 +10,7 @@ The [PostgreSQL check](check_schema.py) used minimal tables and placeholder brow
 
 The disposable database sets `client_connection_check_interval=200ms`. With the default of zero, a disconnected writer remained blocked and committed when the advisory lock was released. The regression check stops a loopback TCP `psql` client while its deferred commit waits on that lock. It requires the same transaction to abort before unlock, verifies the event and join are absent, then retries once. The capture inventory records the interval after the version, fsync and synchronous commit settings.
 
-Run the tests from `infrastructure/identity-event-source`. By default they read the three regression digests from the [Story 4.32 plan](../../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-the-four-remaining-keycloak-common-cut-cases-offline-plan.md). For independent review, supply all three environment variables below from a trusted copy outside the evidence under review. The SQL check requires the local pinned PostgreSQL image. Neither check requires Java.
+Run the tests from `infrastructure/identity-event-source`. By default they read the three regression digests from the [Story 4.32 plan](../../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-the-four-remaining-keycloak-common-cut-cases-offline-plan.md). For independent review, supply all three environment variables below from a trusted copy outside the evidence under review. The SQL check requires the local pinned PostgreSQL image and does not require Java. The v3 unit tests also run an offline Java behavioral check against `v3/evidence/gate.jar`.
 
 ```bash
 run-with-temp python3 -B -m unittest discover -s v3 -v
