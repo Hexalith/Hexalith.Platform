@@ -127,3 +127,54 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 - `run-with-temp bash -eu -c 'c=infrastructure/identity-event-exporter; python3 -B "$c/build.py" --output "$TMPDIR/c"; for f in build-receipt.json isolated-offline.json staging-intended.json identity-event-exporter.pyz; do cmp "$TMPDIR/c/$f" "$c/evidence/$f"; done; "$TMPDIR/c/identity-event-exporter.pyz" demo --workspace "$TMPDIR/s" --evidence "$TMPDIR/o.json"; cmp "$TMPDIR/o.json" "$c/evidence/observations.json"; "$TMPDIR/c/identity-event-exporter.pyz" replay "$c/evidence/observations.json" --state "$TMPDIR/m.sqlite"'` -- expected: exits 0, byte-for-byte match.
 - `run-with-temp python3 -B _bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py` -- expected: exits 0, 30 fixture verdicts match, 13 template bindings unresolved, holds unchanged.
 - `run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/check_package.py` -- expected: exits 0, 17 planned denials, 0 live checks, Stage 1 held.
+
+## Code Review
+
+### 2026-12-19 (Group 1: `adapter.py`, `s3_fixture.py`)
+
+> **Code review complete.** 1 `decision-needed`, 34 `patch`, 0 `defer`, 6 rejected.
+
+- [ ] [Review][Patch] Align `GetObject` `x-amz-checksum-mode: ENABLED` and `PutObject`/`GetObject` absent-or-`STANDARD` `x-amz-storage-class` responses with documented Amazon S3 wire semantics (resolved from Decision Option 1) [infrastructure/identity-event-sink/adapter.py:273-321, 516; infrastructure/identity-event-sink/s3_fixture.py:601, 672-673]
+- [ ] [Review][Patch] Malformed `preparedAt` in uncommitted generations crashes publisher and observer instead of refusing [infrastructure/identity-event-sink/adapter.py:949-951, 1157-1159]
+- [ ] [Review][Patch] `S3Exporter.prepare_next()` accepts epoch-0 genesis fence and permanently bricks the attempt prefix [infrastructure/identity-event-sink/adapter.py:988-990]
+- [ ] [Review][Patch] `S3Exporter.prepare_next()` writes immutable objects before validating cut horizon, scope, and monotonic records [infrastructure/identity-event-sink/adapter.py:986-1023]
+- [ ] [Review][Patch] `head_history()` allows non-adjacent writer token reuse across takeovers (`A -> B -> A`) [infrastructure/identity-event-sink/adapter.py:758-762]
+- [ ] [Review][Patch] Truncated HTTP response body raises plain `Refused` instead of `Uncertain`, skipping PUT reconciliation [infrastructure/identity-event-sink/adapter.py:255-260]
+- [ ] [Review][Patch] Python `bool`/`int` equality bypass accepts JSON booleans for revision, genesis, horizon, and config integers [infrastructure/identity-event-sink/adapter.py:144, 154, 724, 744, 1097]
+- [ ] [Review][Patch] `_parse_loopback_endpoint()` raises unhandled `ValueError` on out-of-range/non-numeric port or malformed IPv6 brackets [infrastructure/identity-event-sink/adapter.py:117-131]
+- [ ] [Review][Patch] Transient read/inventory errors or missing readback during write reconciliation in `create_immutable()` and `_cas()` raise plain `Refused` instead of `Uncertain` [infrastructure/identity-event-sink/adapter.py:641-652, 847-856]
+- [ ] [Review][Patch] Unbounded pagination loop in `_S3RoleClient.inventory_pages()` on truncated empty or `for_key`-filtered pages [infrastructure/identity-event-sink/adapter.py:357-449]
+- [ ] [Review][Patch] Missing XML envelope/prefix/`..` validation and `IsLatest` consistency checks in `inventory_pages()` [infrastructure/identity-event-sink/adapter.py:381-432]
+- [ ] [Review][Patch] Versioned `GET` omits `vid == version` check on `404`/`405` delete-marker responses [infrastructure/identity-event-sink/adapter.py:293-306]
+- [ ] [Review][Patch] `_S3RoleClient.get()` accepts HTTP `200` carrying `x-amz-delete-marker: true` as a live object [infrastructure/identity-event-sink/adapter.py:305-315]
+- [ ] [Review][Patch] `S3Exporter.__init__()` does not verify `object_writer.scope == publisher.client.scope` [infrastructure/identity-event-sink/adapter.py:972-984]
+- [ ] [Review][Patch] `event_object()` does not validate `key`, and `object-writer` accepts bare `events/` or `generations/` directory keys [infrastructure/identity-event-sink/adapter.py:93-94, 564-565; infrastructure/identity-event-sink/s3_fixture.py:389]
+- [ ] [Review][Patch] `CapturedVersionView.__init__()` raises unhandled `KeyError`/`TypeError`, coerces string `"false"` to `True`, and omits `..`/live-ETag checks [infrastructure/identity-event-sink/adapter.py:1049-1071]
+- [ ] [Review][Patch] `reconcile_snapshot()` allows negative or non-int `historical["horizon"]`, indexing `accepted` from the end [infrastructure/identity-event-sink/adapter.py:1133-1137]
+- [ ] [Review][Patch] Fixture `_handle_put()` consumes armed `conflict-409`/`conflict-412` fault before checking DB conflict state [infrastructure/identity-event-sink/s3_fixture.py:449-500]
+- [ ] [Review][Patch] Fixture `_handle_put()` consumes `post_fault` outside `self._lock`, creating a race on concurrent PUTs [infrastructure/identity-event-sink/s3_fixture.py:521]
+- [ ] [Review][Patch] Missing header-injection/whitespace/control-char validation on `kms_key_ref`, `role`, `token`, and `if_match` [infrastructure/identity-event-sink/adapter.py:151, 218-223, 472]
+- [ ] [Review][Patch] Verification gap: `S3CheckpointPublisher._cas()` `412`/`409` conflict reconciliation and `head-cas-conflict` path untested [infrastructure/identity-event-sink/adapter.py:843-857]
+- [ ] [Review][Patch] Verification gap: `S3CheckpointPublisher.publish()` direct fence, epoch-0, predecessor, and successor-horizon preconditions untested [infrastructure/identity-event-sink/adapter.py:886-899, 684-698]
+- [ ] [Review][Patch] Verification gap: unaccepted `generations/` validation in `_verify_prefix_inventory()` and `reconcile_snapshot()` untested [infrastructure/identity-event-sink/adapter.py:947-962, 1155-1171]
+- [ ] [Review][Patch] Verification gap: exact-version delete-marker readback (HTTP 405) and generation/head referencing a delete marker untested [infrastructure/identity-event-sink/adapter.py:303-306, 608-617; infrastructure/identity-event-sink/s3_fixture.py:615-635]
+- [ ] [Review][Patch] Verification gap: `S3CheckpointPublisher.initialize()` `drop-before-commit` (`genesis-write-unresolved`) and concurrent `Conflict` race untested [infrastructure/identity-event-sink/adapter.py:811-819]
+- [ ] [Review][Patch] Verification gap: fixture cross-role token binding and `object-writer` create-only (`If-Match`/unconditional PUT) denials untested [infrastructure/identity-event-sink/s3_fixture.py:226-232, 388-392]
+- [ ] [Review][Patch] Unsanitized S3 XML `<Code>` interpolated verbatim into refusal reasons [infrastructure/identity-event-sink/adapter.py:107-114]
+- [ ] [Review][Patch] Duplicate HTTP response headers silently overwritten in `_S3RoleClient._request()` [infrastructure/identity-event-sink/adapter.py:254]
+- [ ] [Review][Patch] Missing ETag consistency check against inventory in `create_immutable()` recovery and `_verify_prefix_inventory()` [infrastructure/identity-event-sink/adapter.py:649-652, 944-949]
+- [ ] [Review][Patch] `reconcile_snapshot()` uses `recs.get(k) == ev`, missing key deletion if a prior value were `None` [infrastructure/identity-event-sink/adapter.py:1099-1103]
+- [ ] [Review][Patch] `S3ReadOnlyObserver` inherits `_put_once()` without overriding it to fail closed [infrastructure/identity-event-sink/adapter.py:540-550]
+- [ ] [Review][Patch] HTTP framing hygiene in fixture `_handle_put()` (pre-auth read, missing `Content-Length`/`Transfer-Encoding`/short-read checks) and `Content-Length: 0` on `GET` [infrastructure/identity-event-sink/s3_fixture.py:354-366; infrastructure/identity-event-sink/adapter.py:246]
+- [ ] [Review][Patch] Fixture lifecycle/logging hygiene (`mkdtemp` leak on init error, missing `400`/mislabeled `DELETE` wire-log entries, `inject_*` key validation) [infrastructure/identity-event-sink/s3_fixture.py:98-137, 298-355, 693-741, 787-804]
+- [ ] [Review][Patch] `LocalVersionedS3Fixture.__init__()` allows `default_max_keys > 1000` or boolean `True` [infrastructure/identity-event-sink/s3_fixture.py:93-94]
+- [ ] [Review][Patch] `LocalVersionedS3Fixture._consume_fault()` executes `FaultRule` with `remaining <= 0` once before removal [infrastructure/identity-event-sink/s3_fixture.py:173-186]
+
+#### Rejected
+
+- `R14` (`low`): `S3AuditObserver.collect()` only re-checks `head.json` — torn non-head reads already fail closed without advancing frontier, mirrors Story 4.29 `observer.py`, and re-scanning full inventory adds unnecessary complexity.
+- `R23` (`low`): Redundant S3 readbacks in `_verify_prefix_inventory()` — zero correctness impact on local fixtures, and refactoring alters captured wire counts without fixing a defect.
+- `R48` (`false`): Companion Story 4.33 files missing from Group 1 diff — artifact of user-selected Group 1 chunking; `harness.py`, `replay.py`, `handoff.py`, `test_sink.py`, `README.md`, and `evidence/*` exist in commit `043cdad1` and are queued for Groups 2–4.
+- `R49` (`false`): Custom capability auth, loopback-only HTTP, and stdlib no-SDK design — explicitly approved by Story 4.33 Decision 2026-12-19 and the frozen plan; live AWS/Scaleway custody and transport remain open in Story 4.30 Row 7.
+- `R53` (`false`): `If-None-Match: *` returning 200 over a delete marker without a fault hook — intentional Amazon S3 semantics matching Story 4.29 `storage.py` and pass-1 review triage log.
+- `R54` (`false`): Caller-provided `workspace` lifecycle in `LocalVersionedS3Fixture` — `close()` cleanly deletes `s3_versions.sqlite` while leaving caller-owned directory cleanup to the caller's `TemporaryDirectory` context manager.
