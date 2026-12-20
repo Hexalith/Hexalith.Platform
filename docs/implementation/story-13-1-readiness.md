@@ -2,7 +2,7 @@
 
 **Preparation approved · Live qualification on hold as of 2026-12-20.**
 The contributor approved [proposal 1](story-13-1-operator-decision.md) for
-preparation only. Continue with offline input checks and disabled adapters.
+preparation only. The adapters below are disabled and tested offline.
 Live qualification still needs protected providers, owner adoption, qualified
 infrastructure, authorization and two observed starts. Keep the existing refusal
 paths in place. No race, recovery XML, Story 13.2 deployment or acceptance
@@ -20,7 +20,7 @@ subsequent authorization work, original untracked files and final repairs.
 
 | Repository | Engineering revision | Change since the historical selection |
 | --- | --- | --- |
-| Platform | `368aeb7a1f76ea7c231408127cdaca4337b15b8a` | Default-off client and realm import, isolated selection, custody, browser callback, protected authority interface, renewal, teardown, generated owner binding, verifier and tests including CI selection |
+| Platform | `963bdfdab34002768bacd1f9cbc2ed00ad99c6d0` | Default-off client and realm import, isolated selection, custody, browser callback, protected operator observations, token introspection, rotation and cleanup checks, generated owner binding, verifier and tests including CI selection |
 | Works | `a1c880c9e57913fe6792e041f0d6c36a9072453e` | Owner command shape and address policy, early harness and signing refusals, tests |
 | EventStore | `4d5a30f2fbb3546f0629cd249819ef69f6e2dcf0` | Dedicated human scheme, versioned ownership archive, corresponding submit and status responses, stream restrictions and tests |
 
@@ -33,7 +33,7 @@ A different implementation requires a new comparison and guard review.
 ```bash
 (
   set -eu
-  p=368aeb7a1f76ea7c231408127cdaca4337b15b8a
+  p=963bdfdab34002768bacd1f9cbc2ed00ad99c6d0
   w=../works-registry-13-1
   e=../eventstore-registry-13-1
   for repo in . "$w" "$e"; do
@@ -74,7 +74,7 @@ owner binding, and isolated preview selection with its activation stop.
 The [inert check](../works-host-parity.md#server-and-gateway-integration)
 must still exit 1 without writing evidence. Never pass it real credentials.
 
-## 2. Implement the missing adapters with activation disabled
+## 2. Connect the protected providers with activation disabled
 
 Use the existing run-owned Aspire composition, one dedicated Development
 gateway and the [realm template](../contracts/realm-contract-v1.md#development-works-registry-ui-template).
@@ -86,22 +86,74 @@ or orchestration framework. Each row describes work still needed.
 | Platform and operator | Reserve an isolated Linux VM with .NET SDK 11.0.100, Aspire CLI 17.0.0, the selected Dapr runtime, Keycloak 26.6.4, synchronized clock, browser, trusted DNS and certificate facilities. Resolve both proposed DNS names privately to non-loopback addresses. Keep browser, confidential server and gateway in the same loopback network context as the published realm port. | Confirm exact issuer from discovery on both starts. Check certificate chain, hostnames, isolation and expiry. Refuse mismatches, redirection or proxy fallback. |
 | Platform host | Add a dedicated HTTPS gateway listener to the HTTP-only preview. Keep internal traffic isolated and prevent human access over HTTP. Configure the exact callback host, authentication, authorization and antiforgery. Have the existing operator session authenticate independently, for example with an approved client certificate mapped to the operator. Supply a protected same-origin POST to `/login`. | Verify approved origin, operator role, POST and antiforgery together. Confirm the selected browser delivers the Secure, HttpOnly, SameSite=None host cookie and issuer `form_post` with `iss`, state and code to the exact callback. Verify S256, one use and a 30-second bound. Disable request, form, header, URL and trace capture across the path. |
 | Realm operator | Implement a protected run service that reads the two decisions, verifies scope and expiry and resolves the ordinary subject. Restrict its administration capability to the disposable realm. Verify the read-only attribute prefix `KC_SPI_USER_PROFILE__DECLARATIVE_USER_PROFILE__READ_ONLY_ATTRIBUTES=hexalith-works-registry-*` and prevent user edits or inherited grants. Use the template's independent run secret through protected delivery. | Verify the actual client, audience, sole UI mapper, access-only grants and disabled flows. Check RS256, `azp=works-registry-ui`, no extra privileges and only absent, empty or `openid` scope. Require a fresh realm instance, key and secret and the same approved subject ID across recreation. A changed subject stops the run. |
-| Identity and gateway | Implement [IWorksRegistryAuthority](../../src/Hexalith.Platform.Identity/IWorksRegistryAuthority.cs) as an immutable view of the protected decision and ready realm. Pin the verified public key independently of incoming claims. Give the gateway exactly one interface instance before `WorksRegistryActorServices.Register`. Supply the same selection to [BindAsync](../../src/Hexalith.Platform.Identity/WorksRegistryServer.cs). | `IsCurrentAsync` must check current readiness, approvals, grants, subject and revocation for the exact enrollment and realm on every call. With a token ID require a direct active human session. Deny missing data, changed policy, expired decisions and service outages. Never give the gateway the client secret or realm administration authority. |
-| Identity | Add an in-process exchange hook for the session check described below. Keep refresh material exclusively in server memory. Use a private Linux tmpfs directory owned by the server, mode 0700, and a single-link 0400 or 0600 regular access file, 1–32768 bytes. Exclude every source, build checkout and evidence root. | Check physical paths, current inode, same-directory atomic replacement and removal of retired links and staging files. Revalidate before refresh and each submission, poll and individual page. A replacement process must refuse a stale file. |
-| Operator | Implement idempotent `revokeAndVerify` keyed by enrollment and realm instance plus an independent expiry and crash cleanup job. Maintain a protected inventory of issued run resources before provisioning. | Verify revocation against the original session, including after a failed bind, timeout or partial transition. Return success only on positive confirmation. Preserve an independent record of completed teardown so a later callback for the retired realm can verify it. |
+| Identity and gateway | Connect [WorksRegistryRunAuthority](../../src/Hexalith.Platform.Identity/WorksRegistryRunAuthority.cs) to the protected decisions and ready realm. Pin the verified public key independently of incoming claims. Give the gateway exactly one interface instance before `WorksRegistryActorServices.Register`. Supply the same selection to [BindAsync](../../src/Hexalith.Platform.Identity/WorksRegistryServer.cs). | `IsCurrentAsync` must check current readiness, approvals, grants, subject and revocation for the exact enrollment and realm on every call. With a token ID require a direct active human session. Deny missing data, changed policy, expired decisions and service outages. Never give the gateway the client secret or realm administration authority. |
+| Identity | Qualify the in-process session check below with the selected issuer and browser. Keep refresh material exclusively in server memory. Use a private Linux tmpfs directory owned by the server, mode 0700, and a single-link 0400 or 0600 regular access file, 1–32768 bytes. Exclude every source, build checkout and evidence root. | Check physical paths, current inode, same-directory atomic replacement and removal of retired links and staging files. Revalidate before refresh and each submission, poll and individual page. A replacement process must refuse a stale file. |
+| Operator | Connect the cleanup adapter to the operator inventory and an independent expiry and crash cleanup job. Maintain a protected inventory of issued run resources before provisioning. | Verify revocation against the original session, including after a failed bind, timeout or partial transition. Return success only on positive confirmation. Preserve an independent record of completed teardown so a later callback for the retired realm can verify it. |
 | Platform and Works | Add the standalone, server-side caller exercise to the existing host lifecycle with no call into the race or harness. Use fixed matrix operations and an authenticated, read-only observer for effect counters and stream heads. | Keep `WORKS_REGISTRY_TENANT` and `WORKS_REGISTRY_BEARER_FILE` as the only verifier caller inputs. Neither CLI nor test runner consumes bearer contents. Confirm zero launch on missing prerequisites. Require distinct evidence for a request rejected locally and one denied at the gateway. |
 
-**Session check implementation.** [Keycloak introspection](https://www.keycloak.org/securing-apps/oidc-layers)
-requires the token and a confidential client. The current interface supplies
-only a token ID. Within the confidential server, associate the just-exchanged
-token privately with the candidate session before the first current-session
-check. Validate the signed claims and introspect that exact token before
-publishing. Activate the mapping only on successful publication, retire the
-previous mapping on rotation and erase pending data on failure. Give the
-gateway a bounded, authenticated local decision call keyed by enrollment,
-realm and token ID. It must recheck the active token and current protected
-grants without caching a previous success. Reject unknown or indirect
-sessions. Do not send tokens through that decision call.
+### Adapter integration
+
+The following steps describe the implemented interfaces. No client, realm,
+listener, operator account, trust material or cleanup job is created by the
+adapters. The [approved design](story-13-1-operator-decision.md) cannot be
+used as an input granting authority.
+
+1. **Operator reader.** Resolve the signed Identity, realm operator and
+   execution decisions outside the application. Check the actual approvers,
+   validity intervals, candidate, enrollment, exact endpoints, approved IDs
+   and provider configuration. Use the intersection of those windows for
+   `WorksRegistryRun`. Supply the verified public RSA key as canonical base64
+   SubjectPublicKeyInfo in `WorksRegistryStart`. Never generate missing
+   decision IDs or infer readiness from the approval document.
+2. **Confidential process.** Call `WorksRegistryRunAuthority.ForServer`
+   with that selection and an authenticated `ReadRegistryStart` implementation.
+   Each call must read the live grants, including inherited grants, and
+   return a fresh `WorksRegistryObservation`. Resolve the selected session
+   independently and report only a direct active ordinary session. Return
+   no observation on missing evidence. Bind that authority once using
+   `WorksRegistryServer.BindAsync`. Require direct TLS and the exact Origin
+   header for login, with the separate operator and antiforgery checks.
+3. **Gateway.** Supply the same protected start independently. Call
+   `WorksRegistryRunAuthority.ForGateway` with an authenticated private
+   connection to `ReadForGatewayAsync`. Register the result as the sole
+   `IWorksRegistryAuthority` before actor registration. Restrict the channel
+   to the two processes. The request carries enrollment ID, realm instance
+   and token ID. Only a current decision returns the matching protected
+   selection. Keep the selection off public routes and out of logs. No
+   bearer, refresh token or client secret crosses this decision channel.
+   The gateway checks the HTTPS host and TLS connection on the human
+   bearer scheme. The workload scheme retains its own validation.
+4. **Session.** The server checks signed claims and the direct session, then
+   uses [Keycloak introspection](https://www.keycloak.org/securing-apps/oidc-layers)
+   with the confidential client. Confirm that the selected issuer supplies
+   `active`, `iss`, `sub`, `client_id`, `jti`, `sid` and `exp` matching the token.
+   A missing field blocks use. Only successful atomic file publication
+   makes the ID eligible. Each use rechecks the published ID, current
+   decision, direct session and issuer response. Rotation withdraws the old
+   ID before exchange. The server renews before a request in the final
+   30 seconds of validity. After idle expiry, start a new approved login.
+   A new realm requires a new key, secret, enrollment, instance and distinct
+   work addresses under the same run decisions.
+5. **Cleanup.** Register each `WorksRegistryResource` in the protected
+   inventory before any provisioning. Give [WorksRegistryCleanup](../../src/Hexalith.Platform.Identity/WorksRegistryCleanup.cs)
+   separate idempotent removal and independent observation callbacks.
+   Supply `RevokeAndVerifyAsync` to server binding and restart. A matching
+   inventory entry must exist before removal. Revocation needs positive
+   session and grant confirmation. The operator calls `RemoveAndVerifyAsync`
+   separately to check every removal field, including private files and
+   isolated resources, even on process loss or expiry. Keep this capability
+   outside the gateway. A missing or mismatched entry requires quarantine
+   and operator reconciliation.
+
+**Offline results.** The preparation run passed 408 distinct checks on
+Linux with SDK 11.0.100. These include 120 joined Identity and gateway
+cases, 12 Works policy, 90 realm, 24 access, 5 startup, 142 host and 15
+Registry verifier cases. The 118 package-mode Identity cases also passed
+and overlap the joined suite. The generated EventStoreHost source build
+passed with zero errors and warnings. Test builds still report existing
+Aspire deprecations. All provider calls, TLS features and gateway effects
+were simulated in process. No protected transport or external operator
+service has been qualified.
 
 **Activation boundary.** Preserve the stops in `WorksPreviewModel.Compose`,
 `PreparedRealm.AddResource`, `require_registry_access` and the Works harness.

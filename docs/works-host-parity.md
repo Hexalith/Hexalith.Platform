@@ -125,18 +125,21 @@ starting the fleet and refuses fixture signing for this tenant family.
   completes S256 exchange inside the server and returns no credential.
   Await `WaitForLoginAsync` before using the server on each start.
   A failed or timed-out attempt requires teardown and a new approved login.
-* Supply an immutable `IWorksRegistryAuthority` from the protected operator
-  decision to the confidential server and register exactly one instance
-  under that interface on the dedicated gateway before actor registration.
+* Use `WorksRegistryRunAuthority.ForServer` with the protected operator
+  reader and a separate `ForGateway` view of the same selection. Register
+  exactly one gateway instance as `IWorksRegistryAuthority` before actor
+  registration. The human bearer requires the approved HTTPS authority and
+  a TLS connection. Login also requires the exact same-origin POST.
   The gateway needs only this read-only view, never the client secret.
   Pin the run signing key, loopback issuer, ready realm instance, approved
   subject, tenant, decision expiry and maximum access lifetime. The
   current-authority callback must check readiness, grants, revocation and
   approval for that decision and realm. With a token ID it must additionally
   confirm that exact active human session and reject indirect origins.
-  Use a unique opaque enrollment ID per subject and approval. Preserve it
-  across starts only if the same decision still applies. Never derive it
-  from caller data.
+  Use a unique opaque enrollment ID, realm instance and signing key on each
+  start under the same run decisions. Never derive them from caller data.
+  The [adapter instructions](implementation/story-13-1-readiness.md#adapter-integration)
+  describe the protected reads and independent cleanup checks.
 * `WorksRegistryUiGateway` takes the approved exact stream addresses
   from that same protected selection. Source binding requires EventStore
   `RestrictedHumanGateway` and `CommandStatusOwnership` plus Works

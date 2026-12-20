@@ -219,3 +219,13 @@ These checks used simulated session and storage decisions and no live listener.
 No provider, package adoption, exact-source CI, real login, persisted effect
 or verified operator cleanup is established. Story 13.1 remains open,
 Story 13.2 and Step 5b remain on hold.
+
+#### 2026-12-20 · Approved offline preparation
+
+Platform `963bdfda` adds separate confidential and gateway authority views,
+direct-session introspection, proactive renewal, TLS and Origin checks and
+independently verified cleanup callbacks. The [adapter instructions](../../../../../docs/implementation/story-13-1-readiness.md#adapter-integration)
+record 408 distinct passing checks for this change and the remaining work.
+Works and EventStore remain at the reviewed engineering commits. The
+protected service, authenticated channel, live infrastructure and operational
+evidence remain outstanding. Preparation confers no execution authority.
