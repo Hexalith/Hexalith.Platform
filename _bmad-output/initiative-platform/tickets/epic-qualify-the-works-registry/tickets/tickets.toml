@@ -14,6 +14,231 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 4
+type = "story"
+title = "Verify protected Registry decisions in the operator service"
+description = "The operator service authenticates one bounded selection for realm enrollment, private clients and readiness using the built caller contract."
+verify = "Check one verified selection, revoke a role, then confirm the next read denies it without a realm or listener."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Enroll and revoke the ordinary Registry subject"
+description = "The operator service uses the verified selection to manage one disposable Keycloak enrollment and supply current observations to the confidential server and cleanup job."
+verify = "Replay two realm lifecycles against recorded protocol fixtures and confirm grant drift, stale sessions and changed subjects stop access."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [4]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Connect the confidential host and gateway privately"
+description = "The dedicated host authenticates the operator independently and connects current enrollment to the restricted gateway for both starts."
+verify = "Exercise the complete in-memory call chain with correct and swapped peers, then revoke access during a poll."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [5]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Recover abandoned Registry resources independently"
+description = "A separate cleanup job retires the enrolled resources and private connections after interruption or expiry and supplies verified closure to the host."
+verify = "Stop the simulated owner at each durable boundary and require independent readback for both resource sets."
+covers = ["E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [6]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Prepare two isolated Development starts"
+description = "The run owner can prepare two isolated starts with the protected hosts and independent cleanup armed before allocation."
+verify = "Render both starts offline, inject port, trust and storage conflicts and confirm no allocation or fallback."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md","docs/works-development-catalog-profile.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [7]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "Observe gateway effects and test archive ownership"
+description = "The caller exercise receives independent counts and heads for restricted requests and a repeatable component check for the exact archive store."
+verify = "Compare allowed and denied traces, interleave ordinary replacement and compile the live store checks without starting a sidecar."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Prove Works compatibility and supply caller cases"
+description = "Works supplies verified typed cases for the caller exercise and a repeatable compatibility report for the selected writer."
+verify = "Replay old and new wire vectors in both directions and check four allowed and sixteen excluded intents."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "Rehearse the released Registry binding offline"
+description = "The prebuild and launcher consume the same rehearsed owner packages and private authority so the standalone exercise can run without sibling fallback."
+verify = "Compare source and disposable package results, then substitute an old package and require refusal."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md","eng/tuple-source-preparation.md","docs/package-catalog-qualification.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [6,9,10]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 18
+type = "story"
+title = "Qualify Works package inputs independently of the race"
+description = "Owners can verify exactly which candidate package checks are independent of full parity before readiness requests any release."
+verify = "Render the delivered workflows offline and prove package evidence cannot satisfy parity or authorize a release by itself."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [11]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Exercise both caller starts without the race"
+description = "The standalone host uses the isolated starts, owner cases and independent observer to produce a caller report for readiness review."
+verify = "Simulate both starts through the actual branch and require complete case observations with zero race calls."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [8,11]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 13
+type = "story"
+title = "Check Registry readiness and redact evidence automatically"
+description = "A read-only check assembles the owner, environment and caller records for each decision and identifies the next missing prerequisite."
+verify = "Run offline against the current inputs and mutated reports and confirm stage-specific refusals without side effects."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [12,18]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 14
+type = "story"
+title = "Release the approved owner inputs in dependency order"
+description = "Authorized owners release the rehearsed package graph identified by readiness for exact Platform adoption."
+verify = "Match each stable archive and tag to the approved producer and the rendered consumer configuration."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md","eng/tuple-source-preparation.md","docs/package-catalog-qualification.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [13]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 15
+type = "story"
+title = "Align and qualify the exact Registry source selection"
+description = "The owners approve one exact candidate for component preparation after Platform adopts the released inputs and Works selects its coordinator."
+verify = "Recompute the binding and verify exact-source CI and owner evidence against final commits and trees."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md","eng/tuple-source-preparation.md","docs/package-catalog-qualification.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [14]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 16
+type = "story"
+title = "Qualify the isolated Development infrastructure"
+description = "An authorized operator verifies the exact candidate on the isolated VM and supplies component evidence for a separate caller decision."
+verify = "Check trusted endpoints, cleanup drills and the selected Dapr store under interruption before any caller enrollment."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md","docs/works-development-catalog-profile.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [15]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 17
+type = "story"
+title = "Witness the protected two-start caller matrix"
+description = "The authorized operator and ordinary human exercise the qualified host twice and submit independent evidence for the original caller review."
+verify = "Review both complete matrices, transition, revocation and cleanup against Story 13.1 with zero race invocations."
+covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/realm-contract-v1.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [16]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
 id = 2
 type = "story"
 title = "Qualify the live Registry before the Works race"
@@ -23,7 +248,7 @@ covers = ["E13-REQ-03", "E13-REQ-04", "E13-REQ-06"]
 invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
 context = ["docs/works-host-parity.md", "_bmad-output/initiative-platform/plan-works-registry-parent-admission.md", "docs/contracts/candidate-and-attachment-policy-v1.md"]
 references = ["proof — _bmad-output/initiative-platform/plan-works-registry-parent-admission.md", "contract — docs/works-host-parity.md"]
-after = [1, "2.1", "2.8", "2.14", "3.1", "3.2", "3.3"]
+after = [1, 17, "2.1", "2.8", "2.14", "3.1", "3.2", "3.3"]
 hitl = true
 risk = "high"
 refine = true
