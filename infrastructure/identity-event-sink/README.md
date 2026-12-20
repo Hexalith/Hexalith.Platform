@@ -34,9 +34,11 @@ The harness and replay accept only `hexalith.identity-sink.capture.v3`. Each cap
 
 The sink checks the approved Story 4.30 draft digest before assigning the scope or enriching rows 6 and 7 in memory. The index lists all 14 inputs, comprising the ten historical pins plus the two captures, adapter and report. The report also records the draft and the source files used for verification. A change to the draft requires review before updating its independent pin.
 
+Both publication and takeover recheck each accepted generation against its sealed source cut and exact event versions. The prefix scan must include every referenced version. It allows valid preparations and partial next-cut writes left by an interrupted writer. Each truncated page must continue from its last raw entry, including when a key filter hides that entry.
+
 The report credits only claims supported by replay of both captures. A `proven` timeline entry can mean the observer still verifies a previous checkpoint after an operation failed. Read the corresponding claim for the attempted operation and its outcome.
 
-On Linux, `--generate` takes an exclusive lock on the evidence directory. Verification takes a shared lock. Publication installs the report before the index so Story 4.30 can read the exact bytes. After checking both files it commits by removing the recovery record. A cancellation before commit restores the previous pair. After commit the generator returns the new digest.
+On Linux, `--generate` takes an exclusive lock on the evidence directory. Verification takes a shared lock. Publication installs the report before the index so Story 4.30 can read the exact bytes. After verifying both files, the generator checks for cancellation one last time. Cancellation detected by that check rolls back the pair. A signal received after the check can still result in successful publication, even if the recovery record is still present. Removing the recovery record commits the verified pair and the generator returns its digest.
 
 The only publication state beside the outputs is the durable prior pair in `.handoff-recovery.json` and the same-filesystem rename slot `.handoff-install`. If interrupted, rerun `--generate` to recover before publishing. Verification refuses a pending recovery. If recovery fails, preserve the record and correct the filesystem error before retrying. Readers that bypass the lock may see a partial pair. Regenerate captures separately, with no concurrent publication. Recovery covers the report and index only.
 
@@ -80,16 +82,16 @@ run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage
 
 ### Regenerating fresh captures and review artifacts
 
-Recapture both runs when the harness, fixture or adapter changes. Review the new report and its digest before refreshing the retained pins in the story plan. A freshly generated packet cannot pass verification against a different approved digest.
+Recapture both runs when the harness, fixture or adapter changes. Run the commands as one chain so generation requires two successful captures. If either capture fails, rerun the entire chain. Review the new report and its digest before refreshing the retained pins in the story plan and test suite. A freshly generated packet cannot pass verification against a different approved digest.
 
 ```bash
 run-with-temp python3 -B infrastructure/identity-event-sink/harness.py \
   --output infrastructure/identity-event-sink/evidence/ledger.json \
   --attempt-id s433-capture-a --bucket hx433-offline-bucket-a \
-  --epoch epoch-a-01 --baseline baseline-a-01
+  --epoch epoch-a-01 --baseline baseline-a-01 &&
 run-with-temp python3 -B infrastructure/identity-event-sink/harness.py \
   --output infrastructure/identity-event-sink/evidence/comparison.json \
   --attempt-id s433-capture-b --bucket hx433-offline-bucket-b \
-  --epoch epoch-b-02 --baseline baseline-b-02
+  --epoch epoch-b-02 --baseline baseline-b-02 &&
 run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --generate
 ```

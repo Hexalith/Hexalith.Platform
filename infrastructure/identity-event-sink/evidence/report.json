@@ -2,7 +2,7 @@
   "adapter": {
     "id": "offline-s3-sink-adapter-v1",
     "path": "infrastructure/identity-event-sink/adapter.py",
-    "sha256": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9"
+    "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
   },
   "authorization": null,
   "captures": [
@@ -21,7 +21,7 @@
           "realm": "hx419-offline-s433-capture-a"
         }
       },
-      "sha256": "sha256:568107f3a380cc6aa5006d2746f22af5a630cd666127742e1c04cd1d04130f58",
+      "sha256": "sha256:affcd075f6ac46815b4b656e1996ee811d8e0b1c4d33b487869a95c8c8a1486e",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
@@ -45,7 +45,7 @@
           "realm": "hx419-offline-s433-capture-b"
         }
       },
-      "sha256": "sha256:b15aa8e1dd85a3a381fccd89e41eb92edd7db755daef29e233c3bba826139588",
+      "sha256": "sha256:ce46183b595382169fac1afff2d23cf5c60de036c1a057a71dba2f605b56062d",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
@@ -377,7 +377,7 @@
       "provider": {
         "artifactPath": "infrastructure/identity-event-sink/adapter.py",
         "id": "offline-s3-sink-adapter-v1",
-        "sha256": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9"
+        "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
       },
       "region": "offline-loopback-unassigned",
       "retention": "offline-disposable-fixture-only-unassigned",
@@ -389,12 +389,12 @@
   "sources": {
     "infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json": "sha256:5d508fdb37139a3d7981b7c5cafc8df68c3e17d4bef0a902d7c88f2bc6427ea1",
     "infrastructure/identity-event-exporter/preflight/verify_preflight.py": "sha256:8364da6e1b7f0bf0b52eda6667bf06aa2b4e2ffc5ab55071476a3a9ed861bb24",
-    "infrastructure/identity-event-sink/README.md": "sha256:02e5d71f2e50d8eaaadc1ef3694e429b573792043c0c82fc71c645e4a84909fd",
-    "infrastructure/identity-event-sink/adapter.py": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9",
+    "infrastructure/identity-event-sink/README.md": "sha256:15172ee11d67dc866eaad9bb5d637184c387d9d48f375a90b7a4feaa0775a457",
+    "infrastructure/identity-event-sink/adapter.py": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb",
     "infrastructure/identity-event-sink/handoff.py": "sha256:93ffcf7ef4df76d821fbb00b16078a7ae52bbd95bbaf052fcb704179e6eb026c",
-    "infrastructure/identity-event-sink/harness.py": "sha256:3727864cc45cfcc485f62f455913abf2ed3901af79a1e16ec23f8c4b4f6d0ccd",
+    "infrastructure/identity-event-sink/harness.py": "sha256:cdd19922105bec9d019c6ad691caf56dd15debc45cd2b4e9ac33a57c80920725",
     "infrastructure/identity-event-sink/replay.py": "sha256:25d949d220e43e8c69144e5dacc0512b4780b7501737f31bc8b44bd1f58665b5",
-    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:5ee181e65dfc539091101561ad8e2b5ef4f823c6cd6aa9fb4f0e0284320d911a"
+    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:015a4775769111c355d1d78ee3d499cbcc942594a24feb809e905b0a411e4d9b"
   },
   "stagingProfilePin": {
     "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",

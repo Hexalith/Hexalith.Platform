@@ -123,15 +123,9 @@ def _cut_provider(cuts: list[dict]):
 
 
 def _assert_teardown(fixture: LocalVersionedS3Fixture, workspace_dir: Path) -> dict[str, object]:
-    port = fixture.port
     db_path = fixture.db_path
     fixture.close()
-    socket_closed = False
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-            socket_closed = False
-    except OSError:
-        socket_closed = True
+    socket_closed = fixture.sockets_closed
     db_removed = not db_path.exists()
     if not (fixture.closed and socket_closed and db_removed):
         raise RuntimeError("fixture-teardown-incomplete")
@@ -201,9 +195,9 @@ def _writes(log: list[dict]) -> list[dict]:
     """Project only validated PUTs and their own reconciliation reads, never auth headers."""
     writes = []
     for entry in log:
+        if entry["method"] in ("PUT", "DELETE") and entry["status"] == 403:
+            raise RuntimeError("unexpected-write-denial")
         if entry["method"] == "PUT":
-            if entry["status"] == 403:  # Separately recorded role-denial requests.
-                continue
             write = {k: entry.get(k) for k in (
                 "role", "bucket", "key", "ifNoneMatch", "ifMatch", "checksumSha256",
                 "storageClass", "sse", "kmsKeyRef", "status", "fault", "versionId",
@@ -237,6 +231,8 @@ def _observe(fixture, observer, cuts, **kwargs):
     snap, decision = observer.observe(cuts, **kwargs)
     reads = fixture.wire_log()
     fixture.clear_wire_log()
+    if any(entry["method"] in ("PUT", "DELETE") for entry in reads):
+        raise RuntimeError("unexpected-observer-write")
     snap["writes"] = _writes(operations)
     snap["readbacks"] = [
         _exact_read(e) for e in reads if e["method"] == "GET" and e.get("requestedVersionId")
@@ -274,7 +270,7 @@ def _run_main_lineage(
 
             # 1. Missing head before genesis
             history_err = _expect_refusal(publisher.history)
-            takeover_err = _expect_refusal(lambda: publisher.takeover("writer-1"))
+            takeover_err = _expect_refusal(lambda: publisher.takeover("writer-1", cut_provider=cut_fn))
             missing_reads = [e["status"] for e in fixture.wire_log()
                              if e["method"] == "GET" and e["key"] == prefix + "head.json"]
             steps.append(
@@ -376,15 +372,29 @@ def _run_main_lineage(
                 "x-amz-server-side-encryption": "aws:kms",
                 "x-amz-server-side-encryption-aws-kms-key-id": KMS_KEY_REF,
             }
-            http_checks = {
-                "outOfPrefixGet": _raw_http_request(fixture, "GET", f"/{bucket}/{foreign_prefix}head.json", role="read-only-observer"),
-                "writerHeadPut": _raw_http_request(fixture, "PUT", f"/{bucket}/{prefix}head.json", role="object-writer", body=b"{}", headers=create_headers),
-                "headEventPut": _raw_http_request(fixture, "PUT", f"/{bucket}/{prefix}events/bad.json", role="head-publisher", body=b"{}", headers=create_headers),
-                "observerPut": _raw_http_request(fixture, "PUT", f"/{bucket}/{prefix}events/bad.json", role="read-only-observer", body=b"{}", headers=create_headers),
-                "observerDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="read-only-observer"),
-                "writerDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="object-writer"),
-                "headDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="head-publisher"),
-            }
+            probes = (
+                ("outOfPrefixGet", "GET", "read-only-observer", foreign_prefix + "head.json"),
+                ("writerHeadPut", "PUT", "object-writer", prefix + "head.json"),
+                ("headEventPut", "PUT", "head-publisher", prefix + "events/bad.json"),
+                ("observerPut", "PUT", "read-only-observer", prefix + "events/bad.json"),
+                ("observerDelete", "DELETE", "read-only-observer", prefix + "head.json"),
+                ("writerDelete", "DELETE", "object-writer", prefix + "head.json"),
+                ("headDelete", "DELETE", "head-publisher", prefix + "head.json"),
+            )
+            http_checks = {}
+            for name, method, role, key in probes:
+                status = _raw_http_request(
+                    fixture, method, f"/{bucket}/{key}", role=role,
+                    body=b"{}" if method == "PUT" else b"",
+                    headers=create_headers if method == "PUT" else None,
+                )
+                log = fixture.wire_log()
+                if status != 403 or len(log) != 1 or (
+                    log[0]["method"], log[0]["role"], log[0]["key"], log[0]["status"]
+                ) != (method, role, key, status):
+                    raise RuntimeError("role-probe-mismatch")
+                http_checks[name] = status
+                fixture.clear_wire_log()
             snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
@@ -409,7 +419,7 @@ def _run_main_lineage(
             )
 
             # 5. Takeover to epoch 1 (writer-1)
-            fence_1, _ = publisher.takeover("writer-1")
+            fence_1, _ = publisher.takeover("writer-1", cut_provider=cut_fn)
             takeover_1_log = fixture.wire_log()
             snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
@@ -517,7 +527,7 @@ def _run_main_lineage(
 
             def concurrent_takeover() -> None:
                 pub_2 = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
-                fence_2_val, head_2_ref = pub_2.takeover("writer-2")
+                fence_2_val, head_2_ref = pub_2.takeover("writer-2", cut_provider=cut_fn)
                 takeover_holder["fence"] = fence_2_val
                 takeover_holder["headRef"] = head_2_ref
 
@@ -557,8 +567,8 @@ def _run_main_lineage(
                 lambda: head_client.put_head_cas(encode({"stale": True}), if_match=genesis_put["etag"]),
                 exc_type=Conflict,
             )
-            reused_token_1_err = _expect_refusal(lambda: publisher_r1.takeover("writer-1"))
-            reused_token_2_err = _expect_refusal(lambda: publisher_r1.takeover("writer-2"))
+            reused_token_1_err = _expect_refusal(lambda: publisher_r1.takeover("writer-1", cut_provider=cut_fn))
+            reused_token_2_err = _expect_refusal(lambda: publisher_r1.takeover("writer-2", cut_provider=cut_fn))
             snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
@@ -669,7 +679,7 @@ def _seed_cut0_fixture(bucket: str, prefix: str, source_scope: dict[str, str], s
         publisher = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
         observer = S3AuditObserver(ro_client, max_keys=LIST_MAX_KEYS)
         publisher.initialize()
-        fence, _ = publisher.takeover("probe-writer")
+        fence, _ = publisher.takeover("probe-writer", cut_provider=_cut_provider(source_cuts))
         exporter = S3Exporter(_cut_provider(source_cuts), writer, publisher, fence, max_keys=LIST_MAX_KEYS)
         gen0_ref, head0_ref, _ = exporter.publish_next()
         base_snap, base_dec = _observe(fixture, observer, source_cuts)

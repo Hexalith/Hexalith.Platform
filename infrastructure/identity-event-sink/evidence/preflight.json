@@ -35,10 +35,10 @@
     "infrastructure/identity-event-exporter/evidence/observations.json": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
     "infrastructure/identity-event-exporter/evidence/staging-intended.json": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
     "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
-    "infrastructure/identity-event-sink/adapter.py": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9",
-    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:b15aa8e1dd85a3a381fccd89e41eb92edd7db755daef29e233c3bba826139588",
-    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:568107f3a380cc6aa5006d2746f22af5a630cd666127742e1c04cd1d04130f58",
-    "infrastructure/identity-event-sink/evidence/report.json": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
+    "infrastructure/identity-event-sink/adapter.py": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb",
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:ce46183b595382169fac1afff2d23cf5c60de036c1a057a71dba2f605b56062d",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:affcd075f6ac46815b4b656e1996ee811d8e0b1c4d33b487869a95c8c8a1486e",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
   },
   "pinnedInputsVerified": 14,
   "providerIdentitySinkBound": true,
@@ -101,7 +101,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
+          "sha256": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -121,7 +121,7 @@
         "provider": {
           "artifactPath": "infrastructure/identity-event-sink/adapter.py",
           "id": "offline-s3-sink-adapter-v1",
-          "sha256": "sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9"
+          "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
         },
         "region": "offline-loopback-unassigned",
         "retention": "offline-disposable-fixture-only-unassigned",
@@ -145,7 +145,7 @@
       ],
       "evidence": [
         {
-          "bindingSha256": "sha256:11146c96e5fc39e07cd771873e172c258df567d49e253209a7e7aadbaae07d99",
+          "bindingSha256": "sha256:c9f15261c1aee82595bbf57e42f006138a2eed8a36a4d6c447e089c591d0259a",
           "covers": [
             "checksum-bound-conditional-create",
             "conditional-conflicts",
@@ -162,7 +162,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378"
+          "sha256": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
         }
       ],
       "omittedOpenCustodyFields": [

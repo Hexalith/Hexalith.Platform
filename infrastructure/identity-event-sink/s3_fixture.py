@@ -74,6 +74,45 @@ class FaultRule:
     after_commit_callback: object = None
 
 
+class _Server(ThreadingHTTPServer):
+    # ThreadingMixIn.server_close joins all non-daemon handlers. Track accepted
+    # sockets before dispatch so even a worker still starting can be unblocked.
+    daemon_threads = False
+    allow_reuse_address = False
+
+    def __init__(self, address, handler):
+        self._lock = threading.Lock()
+        self._connections = set()
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        with self._lock:
+            self._connections.add(request)
+        super().process_request(request, client_address)
+
+    def shutdown_request(self, request):
+        try:
+            super().shutdown_request(request)
+        finally:
+            with self._lock:
+                self._connections.discard(request)
+
+    def drain(self):
+        # The accept loop has exited. No new sockets can enter the set.
+        with self._lock:
+            for connection in self._connections:
+                try:
+                    connection.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass  # The worker may already have closed this socket.
+        self.server_close()
+
+    @property
+    def drained(self):
+        with self._lock:
+            return self.fileno() == -1 and not self._connections
+
+
 class LocalVersionedS3Fixture:
     """Disposable loopback S3 HTTP/XML server backed by a fresh SQLite DB."""
 
@@ -110,7 +149,10 @@ class LocalVersionedS3Fixture:
         self._tokens = {role: secrets.token_hex(16) for role in ROLES}
         self._closed = False
         self._server = None
+        reserved = False
         try:
+            self.db_path.touch(mode=0o600, exist_ok=False)
+            reserved = True
             self._init_db()
 
             fixture = self
@@ -130,9 +172,12 @@ class LocalVersionedS3Fixture:
                 def do_DELETE(self) -> None:  # noqa: N802
                     fixture._handle_delete(self)
 
-            class _Server(ThreadingHTTPServer):
-                daemon_threads = True
-                allow_reuse_address = False
+                def handle(self):
+                    try:
+                        super().handle()
+                    except ConnectionError:
+                        # Shutdown may interrupt an incomplete HTTP request.
+                        self.close_connection = True
 
             self._server = _Server(("127.0.0.1", 0), _Handler)
             self.host = "127.0.0.1"
@@ -150,7 +195,7 @@ class LocalVersionedS3Fixture:
                     pass
             if self._owns_dir:
                 shutil.rmtree(self._dir, ignore_errors=True)
-            else:
+            elif reserved:
                 self.db_path.unlink(missing_ok=True)
             raise
 
@@ -231,7 +276,7 @@ class LocalVersionedS3Fixture:
 
     @contextmanager
     def _db(self, *, read_only: bool = False):
-        uri = self.db_path.resolve().as_uri() + ("?mode=ro" if read_only else "?mode=rwc")
+        uri = self.db_path.resolve().as_uri() + ("?mode=ro" if read_only else "?mode=rw")
         conn = sqlite3.connect(uri, uri=True, isolation_level=None, timeout=5.0)
         conn.row_factory = sqlite3.Row
         try:
@@ -863,16 +908,20 @@ class LocalVersionedS3Fixture:
             headers={"x-amz-delete-marker": "true", "x-amz-version-id": version_id},
         )
 
+    @property
+    def sockets_closed(self) -> bool:
+        return not self._thread.is_alive() and self._server.drained
+
     def close(self) -> None:
         if self._closed:
             return
+        self._server.shutdown()
+        self._thread.join()
+        self._server.drain()
+        if not self.sockets_closed:
+            raise RuntimeError("fixture-teardown-incomplete")
+        if self._owns_dir:
+            shutil.rmtree(self._dir)
+        else:
+            self.db_path.unlink(missing_ok=True)
         self._closed = True
-        try:
-            self._server.shutdown()
-        finally:
-            self._server.server_close()
-            self._thread.join(timeout=5.0)
-            if self._owns_dir:
-                shutil.rmtree(self._dir, ignore_errors=True)
-            else:
-                self.db_path.unlink(missing_ok=True)

@@ -426,7 +426,7 @@ class _S3RoleClient:
         version_id_marker = ""
         seen_markers: set[tuple[str, str]] = set()
         seen_entries: set[tuple[str, str]] = set()
-        latest_counts: dict[str, int] = {}
+        previous_key = ""
 
         while True:
             require(len(pages) < MAX_VERSIONS, "inventory-budget-exhausted")
@@ -456,10 +456,9 @@ class _S3RoleClient:
             require(root.tag in ("ListVersionsResult", f"{S3_NS}ListVersionsResult"), "inventory-xml-invalid")
 
             def _text(elem: ET.Element, tag: str) -> str:
-                node = elem.find(f"{S3_NS}{tag}")
-                if node is None:
-                    node = elem.find(tag)
-                return "" if node is None or node.text is None else node.text
+                nodes = elem.findall(f"{S3_NS}{tag}") + elem.findall(tag)
+                require(len(nodes) <= 1, "inventory-xml-invalid")
+                return (nodes[0].text or "") if nodes else ""
 
             require(_text(root, "Name") == self.scope.bucket, "inventory-xml-invalid")
             require(_text(root, "Prefix") == list_prefix, "inventory-xml-invalid")
@@ -470,12 +469,11 @@ class _S3RoleClient:
             next_version_id_marker = _text(root, "NextVersionIdMarker")
 
             page_entries: list[dict[str, object]] = []
-            raw_page_count = 0
+            boundary = None
             for child in list(root):
                 tag = child.tag.removeprefix(S3_NS)
                 if tag not in ("Version", "DeleteMarker"):
                     continue
-                raw_page_count += 1
                 k = _text(child, "Key")
                 vid = _text(child, "VersionId")
                 is_latest_raw = _text(child, "IsLatest").lower()
@@ -486,10 +484,11 @@ class _S3RoleClient:
                 require((k, vid) not in seen_entries, "inventory-duplicate-version")
                 seen_entries.add((k, vid))
                 require(len(seen_entries) <= MAX_VERSIONS, "inventory-budget-exhausted")
+                require(k >= previous_key, "inventory-pagination-invalid")
                 is_latest = is_latest_raw == "true"
-                latest_counts[k] = latest_counts.get(k, 0) + (1 if is_latest else 0)
-                if for_key is not None and k != for_key:
-                    continue
+                require(is_latest == (k != previous_key), "inventory-xml-invalid")
+                previous_key = k
+                boundary = (k, vid)
                 if tag == "Version":
                     etag = _text(child, "ETag")
                     storage_class = _text(child, "StorageClass")
@@ -510,6 +509,8 @@ class _S3RoleClient:
                         "deleted": True,
                         "isLatest": is_latest,
                     }
+                if for_key is not None and k != for_key:
+                    continue
                 page_entries.append(item)
                 entries.append(item)
                 require(len(entries) <= MAX_VERSIONS, "inventory-budget-exhausted")
@@ -525,10 +526,14 @@ class _S3RoleClient:
                 }
             )
 
+            require(_text(root, "KeyMarker") == key_marker
+                    and _text(root, "VersionIdMarker") == version_id_marker, "inventory-pagination-invalid")
             if not is_truncated:
+                require(not next_key_marker and not next_version_id_marker, "inventory-pagination-invalid")
+                require(not key_marker or boundary is not None, "inventory-pagination-truncated")
                 break
             require(
-                raw_page_count > 0 and bool(next_key_marker) and bool(next_version_id_marker),
+                boundary == (next_key_marker, next_version_id_marker),
                 "inventory-pagination-truncated",
             )
             cursor = (next_key_marker, next_version_id_marker)
@@ -536,7 +541,6 @@ class _S3RoleClient:
             seen_markers.add(cursor)
             key_marker, version_id_marker = cursor
 
-        require(all(count == 1 for count in latest_counts.values()), "inventory-xml-invalid")
         return entries, pages
 
     def inventory(
@@ -772,7 +776,7 @@ def document(version: Version | None, fields: set[str]) -> dict:
     try:
         body = json.loads(version.body.decode("ascii"), parse_constant=_reject_constant)
         canonical = encode(body)
-    except (ValueError, UnicodeError, TypeError) as exc:
+    except (ValueError, UnicodeError, TypeError, RecursionError) as exc:
         raise Refused("checkpoint-invalid") from exc
     require(isinstance(body, dict) and body.keys() == fields and canonical == version.body, "checkpoint-invalid")
     return body
@@ -886,7 +890,7 @@ def head_history(reader, prefix: str, latest: Version | None) -> list[tuple[Vers
             )
             generation = read_generation(reader, prefix, after["generation"])
             require(
-                generation["fence"] == fence
+                encode(generation["fence"]) == encode(fence)
                 and generation["predecessor"] == before["generation"]
                 and generation["preparedAt"] == after["previousHead"],
                 "generation-lineage-invalid",
@@ -961,6 +965,7 @@ class S3CheckpointPublisher:
         return chain
 
     def _cas(self, previous: Version, body: dict) -> dict[str, str]:
+        require(body["revision"] < MAX_RECORDS * 4, "head-history-budget-exhausted")
         readback = encode(body)
         try:
             receipt = self.client.put_head_cas(readback, if_match=previous.etag)
@@ -979,12 +984,13 @@ class S3CheckpointPublisher:
         require(receipt.key == self.key and receipt.body == readback, "head-receipt-mismatch")
         return read_exact(self.client, receipt.reference()).reference()
 
-    def takeover(self, owner: str | None = None) -> tuple[dict[str, object], dict[str, str]]:
+    def takeover(self, owner: str | None = None, *, cut_provider) -> tuple[dict[str, object], dict[str, str]]:
         owner_id = uuid4().hex[:16] if owner is None else owner
         require(identifier(owner_id), "invalid-writer-fence")
         chain = self.history()
         require(all(entry["fence"]["owner"] != owner_id for _, entry in chain), "writer-token-reused")
         previous, head = chain[-1]
+        self._verify_prefix_inventory(chain, cut_provider)
         fence: dict[str, object] = {"epoch": head["fence"]["epoch"] + 1, "owner": owner_id}
         head_ref = self._cas(
             previous,
@@ -1011,17 +1017,14 @@ class S3CheckpointPublisher:
         require(head["generation"] == predecessor, "checkpoint-predecessor-changed")
         generation = read_generation(self.client, self.prefix, generation_ref, unique=True, max_keys=self.max_keys)
         require(
-            generation["fence"] == fence
+            encode(generation["fence"]) == encode(fence)
             and generation["predecessor"] == predecessor
             and generation["preparedAt"] == previous.reference(),
             "generation-lineage-invalid",
         )
         prior = read_generation(self.client, self.prefix, predecessor) if predecessor is not None else None
         verify_successor(prior, generation)
-        cut, records = cut_provider(generation["cut"]["horizon"])
-        require(cut == generation["cut"] and cut["scope"] == self.source_scope, "checkpoint-cut-mismatch")
-        verify_members(self.client, self.prefix, generation, records, unique=True, max_keys=self.max_keys)
-        self._verify_prefix_inventory(chain, generation_ref, records, cut_provider)
+        self._verify_prefix_inventory(chain, cut_provider, generation_ref)
         return self._cas(
             previous,
             {
@@ -1035,68 +1038,102 @@ class S3CheckpointPublisher:
     def _verify_prefix_inventory(
         self,
         chain: list[tuple[Version, dict]],
-        generation_ref: dict[str, str],
-        records: dict[str, dict],
         cut_provider,
+        candidate: dict[str, str] | None = None,
     ) -> None:
-        accepted_keys: set[tuple[str, str]] = {(generation_ref["key"], generation_ref["version"])}
-        prepared: dict[str, tuple[dict[str, str], dict, int]] = {}
-        accepted_gens: list[dict[str, str]] = []
-        horizon = -1
-        for version, head in chain:
-            accepted_keys.add((version.key, version.version))
-            ref = head["generation"]
-            if ref is not None and (not accepted_gens or ref != accepted_gens[-1]):
-                horizon += 1
-                accepted_gens.append(ref)
-                accepted_keys.add((ref["key"], ref["version"]))
-            prepared[version.version] = (version.reference(), head, horizon + 1)
-
-        known_events = {event_object(self.prefix, k): encode(ev) for k, ev in records.items()}
+        # Resolve all references *through the complete listing*. A successful
+        # key-specific GET cannot make up for a hole in the prefix inventory.
+        inventory = self.client.inventory(max_keys=self.max_keys)
+        exact = []
         immutable_keys: set[str] = set()
-        for entry in self.client.inventory(max_keys=self.max_keys):
-            require(not bool(entry["deleted"]), "delete-marker-conflict")
-            key = str(entry["key"])
-            vid = str(entry["version"])
+        for row in inventory:
+            require(not row["deleted"], "delete-marker-conflict")
+            key = row["key"]
             if key != self.key:
                 require(key not in immutable_keys, "immutable-version-conflict")
                 immutable_keys.add(key)
-            if (key, vid) in accepted_keys:
+            version = self.client.get(key, version=row["version"])
+            require(version is not None and version.body is not None and version.key == key
+                    and version.version == row["version"] and version.etag == row["etag"],
+                    "inventory-event-content-mismatch" if key.startswith(self.prefix + "events/")
+                    else "inventory-readback-mismatch")
+            try:
+                exact.append(version.body.decode("ascii"))
+            except UnicodeError as exc:
+                raise Refused("non-ascii-object-body") from exc
+        view = CapturedVersionView(self.prefix, inventory, exact)
+        prepared = {}
+        accepted = set()
+        seals = {}
+
+        def sealed(horizon):
+            if horizon not in seals:
+                cut, records = cut_provider(horizon)
+                require(isinstance(cut, dict) and type(cut.get("horizon")) is int
+                        and cut["horizon"] == horizon and cut.get("scope") == self.source_scope
+                        and isinstance(records, dict), "checkpoint-cut-mismatch")
+                if horizon:
+                    prior = seals[horizon - 1][1]
+                    require(all(k in records and encode(records[k]) == encode(v) for k, v in prior.items()),
+                            "source-reset-or-retention-loss")
+                seals[horizon] = cut, records
+            return seals[horizon]
+
+        def verify_generation(ref, horizon):
+            generation = read_generation(view, self.prefix, ref)
+            cut, records = sealed(horizon)
+            require(encode(cut) == encode(generation["cut"]), "checkpoint-cut-mismatch")
+            verify_members(view, self.prefix, generation, records)
+            accepted.add((ref["key"], ref["version"]))
+
+        following = 0
+        for version, head in chain:
+            listed = read_exact(view, version.reference())
+            require(listed.etag == version.etag, "inventory-readback-mismatch")
+            accepted.add((version.key, version.version))
+            ref = head["generation"]
+            if ref is not None and (ref["key"], ref["version"]) not in accepted:
+                verify_generation(ref, following)
+                following += 1
+            prepared[version.version] = (version.reference(), head, following)
+
+        if candidate is not None:
+            verify_generation(candidate, following)
+
+        # A writer may have stopped after creating only some next-cut events,
+        # or after preparing a generation against an earlier writer fence.
+        known_events = {}
+
+        def include_events(horizon):
+            _, records = sealed(horizon)
+            known_events.update({event_object(self.prefix, k): encode(v) for k, v in records.items()})
+
+        if seals:
+            include_events(max(seals))
+        for row in inventory:
+            key, vid = row["key"], row["version"]
+            if (key, vid) in accepted:
                 continue
-            if key in known_events:
-                result = self.client.get(key, version=vid)
-                require(
-                    result is not None and result.body == known_events[key] and result.etag == entry["etag"],
-                    "inventory-event-content-mismatch",
-                )
+            result = view.get(key, version=vid)
+            if key.startswith(self.prefix + "events/"):
+                if key not in known_events and following not in seals:
+                    include_events(following)
+                require(key in known_events, "unexplained-object-version")
+                require(result.body == known_events[key], "inventory-event-content-mismatch")
             elif key.startswith(self.prefix + "generations/"):
-                result = self.client.get(key, version=vid)
-                require(
-                    result is not None and result.body is not None and result.etag == entry["etag"],
-                    "unexplained-object-version",
-                )
-                gen = read_generation(self.client, self.prefix, result.reference())
+                gen = read_generation(view, self.prefix, result.reference())
                 anchor = gen["preparedAt"]
-                require(
-                    isinstance(anchor, dict)
-                    and anchor.keys() == {"key", "version", "sha256"}
-                    and all(isinstance(v, str) and bool(v) for v in anchor.values())
-                    and _valid_version_id(anchor["version"]),
-                    "unexplained-generation",
-                )
+                require(isinstance(anchor, dict) and _valid_version_id(anchor.get("version")),
+                        "unexplained-generation")
                 prepare = prepared.get(anchor["version"])
                 require(prepare is not None, "unexplained-generation")
-                ref, head, following = prepare
-                following_cut, following_records = cut_provider(following)
-                require(
-                    ref == anchor
-                    and gen["fence"] == head["fence"]
-                    and head["fence"]["epoch"] > 0
-                    and gen["predecessor"] == head["generation"]
-                    and gen["cut"] == following_cut,
-                    "unexplained-generation",
-                )
-                verify_members(self.client, self.prefix, gen, following_records)
+                ref, head, horizon = prepare
+                require(ref == anchor and encode(gen["fence"]) == encode(head["fence"])
+                        and head["fence"]["epoch"] > 0 and gen["predecessor"] == head["generation"],
+                        "unexplained-generation")
+                cut, records = sealed(horizon)
+                require(encode(gen["cut"]) == encode(cut), "unexplained-generation")
+                verify_members(view, self.prefix, gen, records)
             else:
                 raise Refused("unexplained-object-version")
 
@@ -1141,7 +1178,7 @@ class S3Exporter:
             old_generation = read_generation(self.writer, self.writer.prefix, predecessor, max_keys=self.max_keys)
             old_cut = old_generation["cut"]
             old_provider_cut, prior_records = self.cut_provider(old_cut["horizon"])
-            require(old_provider_cut == old_cut, "source-reset-or-retention-loss")
+            require(encode(old_provider_cut) == encode(old_cut), "source-reset-or-retention-loss")
             verify_members(self.writer, self.writer.prefix, old_generation, prior_records, max_keys=self.max_keys)
             horizon = old_provider_cut["horizon"] + 1
         cut, records = self.cut_provider(horizon)
@@ -1155,7 +1192,7 @@ class S3Exporter:
         )
         if prior_records is not None:
             require(
-                all(k in records and records[k] == ev for k, ev in prior_records.items()),
+                all(k in records and encode(records[k]) == encode(ev) for k, ev in prior_records.items()),
                 "source-reset-or-retention-loss",
             )
         encoded_events: list[tuple[str, str, bytes]] = []
@@ -1283,7 +1320,7 @@ def reconcile_snapshot(
         )
         if idx > 0:
             require(
-                all(k in recs and recs[k] == ev for k, ev in records_by_horizon[idx - 1].items()),
+                all(k in recs and encode(recs[k]) == encode(ev) for k, ev in records_by_horizon[idx - 1].items()),
                 "source-reset-or-retention-loss",
             )
     if historical.get("scope") is not None:
@@ -1309,7 +1346,7 @@ def reconcile_snapshot(
         if ref is not None and (not accepted or ref != accepted[-1]):
             generation = read_generation(view, prefix, ref)
             horizon += 1
-            require(horizon < len(cuts) and generation["cut"] == cuts[horizon], "checkpoint-cut-mismatch")
+            require(horizon < len(cuts) and encode(generation["cut"]) == encode(cuts[horizon]), "checkpoint-cut-mismatch")
             verify_members(view, prefix, generation, records_by_horizon[horizon])
             accepted.append(ref)
             accepted_keys.add((ref["key"], ref["version"]))
@@ -1356,11 +1393,11 @@ def reconcile_snapshot(
             ref, head, following = prepare
             require(
                 ref == anchor
-                and generation["fence"] == head["fence"]
+                and encode(generation["fence"]) == encode(head["fence"])
                 and head["fence"]["epoch"] > 0
                 and generation["predecessor"] == head["generation"]
                 and following < len(cuts)
-                and generation["cut"] == cuts[following],
+                and encode(generation["cut"]) == encode(cuts[following]),
                 "unexplained-generation",
             )
             verify_members(view, prefix, generation, records_by_horizon[following])

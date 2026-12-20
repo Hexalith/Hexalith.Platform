@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -48,8 +49,7 @@ from s3_fixture import AUTH_SCHEME, FaultRule, LocalVersionedS3Fixture, sha256_b
 
 class _FixtureTestBase(unittest.TestCase):
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(prefix="hx433-test-")
-        self.workspace = Path(self._tmp.name)
+        self.workspace = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="hx433-test-")))
         self.bucket = "hx433-test-bucket"
         self.run_id = "offline"
         self.attempt_id = "unit-attempt"
@@ -69,21 +69,16 @@ class _FixtureTestBase(unittest.TestCase):
             workspace=self.workspace,
             default_max_keys=2,
         )
+        self.addCleanup(self._close_fixture)
         self.scope, self.writer, self.head_client, self.ro_client = harness._make_clients(self.fixture)
         self.publisher = S3CheckpointPublisher(self.head_client, self.source_scope, max_keys=2)
         self.observer = S3AuditObserver(self.ro_client, max_keys=2)
 
-    def tearDown(self) -> None:
-        port = self.fixture.port
-        db_path = self.fixture.db_path
+    def _close_fixture(self):
         self.fixture.close()
         self.assertTrue(self.fixture.closed)
-        self.assertFalse(db_path.exists())
-        with self.assertRaises(OSError):
-            with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-                pass
-        self._tmp.cleanup()
-        self.assertFalse(self.workspace.exists())
+        self.assertTrue(self.fixture.sockets_closed)
+        self.assertFalse(self.fixture.db_path.exists())
 
     def _raw_http(
         self,
@@ -123,6 +118,66 @@ class _FixtureTestBase(unittest.TestCase):
             return resp.status, resp_headers, raw
         finally:
             conn.close()
+
+
+class TestFixtureLifecycle(_FixtureTestBase):
+    def test_workspace_reuse_preserves_existing_database(self):
+        self.publisher.initialize()
+        previous = self.fixture.db_path.read_bytes()
+        with self.assertRaises(FileExistsError):
+            LocalVersionedS3Fixture(bucket=self.bucket, prefix=self.prefix, workspace=self.workspace)
+        self.assertEqual(self.fixture.db_path.read_bytes(), previous)
+        self.assertEqual(len(self.publisher.history()), 1)
+
+    def test_failed_setup_releases_fixture_and_workspace(self):
+        case = self.__class__("test_workspace_reuse_preserves_existing_database")
+        with patch.object(harness, "_make_clients", side_effect=RuntimeError("setup-failed")):
+            result = case.run()
+        self.assertEqual(len(result.errors), 1)
+        self.assertIn("setup-failed", result.errors[0][1])
+        self.assertTrue(case.fixture.sockets_closed)
+        self.assertTrue(case.fixture.closed)
+        self.assertFalse(case.workspace.exists())
+
+    def test_close_unblocks_and_joins_incomplete_put(self):
+        started = threading.Event()
+        handler_threads = []
+        handle = self.fixture._handle_put
+
+        def track(handler):
+            handler_threads.append(threading.current_thread())
+            started.set()
+            handle(handler)
+
+        with patch.object(self.fixture, "_handle_put", track), socket.create_connection(
+            (self.fixture.host, self.fixture.port), timeout=5
+        ) as sock:
+            sock.sendall((
+                f"PUT /{self.bucket}/{self.prefix}events/block.json HTTP/1.1\r\n"
+                f"Authorization: {AUTH_SCHEME} role=object-writer,token={self.fixture.token_for('object-writer')}\r\n"
+                "If-None-Match: *\r\nContent-Length: 100\r\n\r\n{}"
+            ).encode())
+            self.assertTrue(started.wait(5))
+            with patch.object(socket, "create_connection", side_effect=AssertionError("released-port-probe")):
+                harness._assert_teardown(self.fixture, self.workspace)
+            self.assertFalse(handler_threads[0].is_alive())
+            self.assertEqual(sock.recv(1), b"")
+            self.assertFalse(self.fixture.db_path.exists())
+
+    def test_unexpected_denied_writes_abort_capture(self):
+        with self.assertRaisesRegex(RuntimeError, "unexpected-write-denial"):
+            harness._writes([{"method": "PUT", "status": 403}])
+
+        request = harness._raw_http_request
+        def doubled(*args, **kwargs):
+            if args[1] == "PUT":
+                request(*args, **kwargs)
+            return request(*args, **kwargs)
+
+        with patch.object(harness, "_raw_http_request", doubled):
+            with self.assertRaisesRegex(RuntimeError, "role-probe-mismatch"):
+                harness.run_capture(run_id="offline", attempt_id="duplicate", bucket=self.bucket,
+                                    epoch="e", baseline="b")
 
 
 class TestAC1IsolationAndRoles(_FixtureTestBase):
@@ -280,6 +335,13 @@ class TestAC2CreatesReadbackAndPaging(_FixtureTestBase):
             "x-amz-server-side-encryption": "aws:kms",
             "x-amz-server-side-encryption-aws-kms-key-id": harness.KMS_KEY_REF,
         }
+        missing = dict(base)
+        del missing["x-amz-checksum-sha256"]
+        status, response = self._raw_http("PUT", f"/{self.bucket}/{self.prefix}events/h0.json",
+                                          role="object-writer", body=body, headers=missing)
+        self.assertEqual(status, 400)
+        self.assertIn(b"<Code>BadDigest</Code>", response)
+        self.assertEqual(self.ro_client.inventory(), [])
         # Bad checksum -> 400
         bad_cs = dict(base, **{"x-amz-checksum-sha256": sha256_b64(b"other")})
         status, _ = self._raw_http("PUT", f"/{self.bucket}/{self.prefix}events/h1.json", role="object-writer", body=body, headers=bad_cs)
@@ -318,6 +380,26 @@ class TestAC2CreatesReadbackAndPaging(_FixtureTestBase):
 
 
 class TestAC3ConflictsAndUncertainWrites(_FixtureTestBase):
+    def test_conflict_readback_with_wrong_success_receipt(self):
+        key = event_object(self.prefix, "existing")
+        self.writer.put_immutable(key, b"{}")
+        before = self.writer.inventory()
+        request = self.writer._request
+
+        def wrong_receipt(method, path, **kwargs):
+            status, headers, body = request(method, path, **kwargs)
+            if method == "GET" and "versionId=" in path:
+                self.assertEqual((status, body), (200, b"{}"))
+                headers["x-amz-version-id"] = "unrelated-version"
+            return status, headers, body
+
+        self.fixture.clear_wire_log()
+        with patch.object(self.writer, "_request", wrong_receipt):
+            with self.assertRaisesRegex(Refused, "^exact-version-mismatch$"):
+                create_immutable(self.writer, self.writer, key, b"{}")
+        self.assertEqual([e["status"] for e in self.fixture.wire_log() if e["method"] == "PUT"], [412])
+        self.assertEqual(self.writer.inventory(), before)
+
     def test_412_and_409_conflicts_including_delete_marker_with_zero_retries(self) -> None:
         self.publisher.initialize()
         key = event_object(self.prefix, "c1")
@@ -378,7 +460,7 @@ class TestAC3ConflictsAndUncertainWrites(_FixtureTestBase):
 
     def test_lost_responses_before_and_after_commit_on_event_generation_and_head(self) -> None:
         self.publisher.initialize()
-        fence_1, _ = self.publisher.takeover("writer-1")
+        fence_1, _ = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
 
         # Event lost BEFORE commit -> Uncertain, 1 PUT attempt, nothing stored
         k0 = sorted(self.cuts[0]["records"])[0]
@@ -442,7 +524,7 @@ class TestAC3ConflictsAndUncertainWrites(_FixtureTestBase):
 
         def do_takeover() -> None:
             pub2 = S3CheckpointPublisher(self.head_client, self.source_scope, max_keys=2)
-            takeover_done["result"] = pub2.takeover("writer-2")
+            takeover_done["result"] = pub2.takeover("writer-2", cut_provider=self.cut_fn)
 
         self.fixture.clear_wire_log()
         self.fixture.arm_fault(
@@ -451,9 +533,16 @@ class TestAC3ConflictsAndUncertainWrites(_FixtureTestBase):
         committed_head_ref = self.publisher.publish(fence_1, pred, gen0_ref, cut_provider=self.cut_fn)
         self.assertEqual(harness._count_puts(self.fixture.wire_log(), key=self.prefix + "head.json"), 2)
         self.assertIn("result", takeover_done)
-        _, latest_after_takeover = self.publisher.history()[-1]
-        self.assertEqual(latest_after_takeover["fence"], {"epoch": 2, "owner": "writer-2"})
-        self.assertTrue(any(v.reference() == committed_head_ref for v, _ in self.publisher.history()))
+        chain = self.publisher.history()
+        self.assertEqual(len(chain), 4)
+        committed, publication = chain[-2]
+        _, takeover = chain[-1]
+        self.assertEqual(takeover["fence"], {"epoch": 2, "owner": "writer-2"})
+        self.assertEqual(takeover["previousHead"], committed_head_ref)
+        self.assertEqual(committed.reference(), committed_head_ref)
+        self.assertEqual(publication["generation"], gen0_ref)
+        self.assertEqual(publication["fence"], fence_1)
+        self.assertEqual(publication["previousHead"], chain[-3][0].reference())
 
 
 class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
@@ -476,7 +565,7 @@ class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
 
         def concurrent_takeover() -> None:
             pub2 = S3CheckpointPublisher(self.head_client, self.source_scope, max_keys=2)
-            takeover_done["result"] = pub2.takeover("writer-1")
+            takeover_done["result"] = pub2.takeover("writer-1", cut_provider=self.cut_fn)
 
         self.fixture.arm_fault(
             FaultRule(action="drop-after-commit", method="PUT", relative_key="head.json", after_commit_callback=concurrent_takeover)
@@ -493,7 +582,7 @@ class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
         with self.assertRaisesRegex(Refused, "head-missing"):
             self.publisher.history()
         with self.assertRaisesRegex(Refused, "head-missing"):
-            self.publisher.takeover("writer-1")
+            self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
 
         # Genesis succeeds once; reinit refused with history intact
         genesis_ref = self.publisher.initialize()
@@ -503,10 +592,10 @@ class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
         self.assertEqual(self.publisher.history()[0][0].reference(), genesis_ref)
 
         # Takeover advances epoch via If-Match; reused token refused
-        fence_1, _ = self.publisher.takeover("writer-1")
+        fence_1, _ = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
         self.assertEqual(fence_1, {"epoch": 1, "owner": "writer-1"})
         with self.assertRaisesRegex(Refused, "writer-token-reused"):
-            self.publisher.takeover("writer-1")
+            self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
 
         # Restart #1: discard local state before generation commit
         pub_a = S3CheckpointPublisher(self.head_client, self.source_scope, max_keys=2)
@@ -534,7 +623,7 @@ class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
         self.assertEqual((dec2["status"], dec2["horizon"]), ("proven", 2))
 
         # Takeover to writer-2 fences out stale writer-1
-        fence_2, _ = pub_c.takeover("writer-2")
+        fence_2, _ = pub_c.takeover("writer-2", cut_provider=self.cut_fn)
         self.assertEqual(fence_2, {"epoch": 2, "owner": "writer-2"})
         with self.assertRaisesRegex(Refused, "stale-writer"):
             exp_c.publish_next()
@@ -552,12 +641,126 @@ class TestAC4GenesisRestartTakeoverAndNonRegression(_FixtureTestBase):
 class TestAC5WrongVersionsAndExtras(_FixtureTestBase):
     def _seed_cut0(self):
         self.publisher.initialize()
-        fence, _ = self.publisher.takeover("writer-1")
+        fence, _ = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
         exporter = S3Exporter(self.cut_fn, self.writer, self.publisher, fence, max_keys=2)
         gen0_ref, head0_ref, _ = exporter.publish_next()
         _, dec0 = self.observer.observe(self.cuts)
         self.assertEqual((dec0["status"], dec0["horizon"]), ("proven", 0))
         return fence, exporter, gen0_ref, head0_ref
+
+    def _assert_transitions_refused(self, fence, pred, gen, reason, provider=None):
+        provider = provider or self.cut_fn
+        before = self.publisher.history()
+        self.fixture.clear_wire_log()
+        with self.assertRaisesRegex(Refused, reason):
+            self.publisher.publish(fence, pred, gen, cut_provider=provider)
+        with self.assertRaisesRegex(Refused, reason):
+            self.publisher.takeover("next", cut_provider=provider)
+        self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
+        self.assertEqual(self.publisher.history(), before)
+
+    def test_stray_marker_prevents_advance_with_intact_references(self):
+        fence, exporter, _, _ = self._seed_cut0()
+        pred, gen, _ = exporter.prepare_next()
+        self.fixture.inject_delete_marker(self.prefix + "elsewhere.json")
+        self._assert_transitions_refused(fence, pred, gen, "delete-marker-conflict")
+        _, dec = self.observer.observe(self.cuts)
+        self.assertEqual((dec["status"], dec["reason"], dec["horizon"]),
+                         ("refused", "unexplained-object-version", 0))
+
+    def test_partial_events_and_prior_writer_preparations_survive_takeover(self):
+        self._seed_cut0()
+        key = min(self.cuts[1]["records"].keys() - self.cuts[0]["records"].keys())
+        self.writer.put_immutable(event_object(self.prefix, key), encode(self.cuts[1]["records"][key]))
+        fence, _ = self.publisher.takeover("second", cut_provider=self.cut_fn)
+        S3Exporter(self.cut_fn, self.writer, self.publisher, fence).prepare_next()
+        fence, _ = self.publisher.takeover("third", cut_provider=self.cut_fn)
+        S3Exporter(self.cut_fn, self.writer, self.publisher, fence).publish_next()
+        _, decision = self.observer.observe(self.cuts)
+        self.assertEqual((decision["status"], decision["horizon"]), ("proven", 1))
+
+    def test_both_transitions_require_all_listed_references(self):
+        fence, exporter, _, head = self._seed_cut0()
+        pred, gen, _ = exporter.prepare_next()
+        inventory = self.head_client.inventory
+        member = next(iter(adapter.read_generation(self.writer, self.prefix, pred)["members"].values()))
+        for ref in (head, pred, member):
+            def incomplete(**kwargs):
+                rows = inventory(**kwargs)
+                return rows if kwargs.get("for_key") else [r for r in rows if r["version"] != ref["version"]]
+            with self.subTest(key=ref["key"]), patch.object(self.head_client, "inventory", incomplete):
+                self._assert_transitions_refused(fence, pred, gen, "exact-version-mismatch")
+        # A proposed generation is required even if its key-specific GET succeeds.
+        ref = gen
+        with patch.object(self.head_client, "inventory", incomplete):
+            with self.assertRaisesRegex(Refused, "exact-version-mismatch"):
+                self.publisher.publish(fence, pred, gen, cut_provider=self.cut_fn)
+
+    def test_older_seal_drift_prevents_both_transitions(self):
+        fence, exporter, _, _ = self._seed_cut0()
+        exporter.publish_next()
+        pred, gen, _ = exporter.prepare_next()
+        altered = deepcopy(self.cuts)
+        altered[0]["cut"]["ranges"]["admin"]["count"] = True
+        self._assert_transitions_refused(fence, pred, gen, "checkpoint-cut-mismatch",
+                                         harness._cut_provider(altered))
+        _, dec = self.observer.observe(altered)
+        self.assertEqual((dec["reason"], dec["horizon"]), ("checkpoint-cut-mismatch", 0))
+
+    def test_bad_accepted_event_cannot_be_hidden_by_clean_successor(self):
+        fence, exporter, _, _ = self._seed_cut0()
+        pred, gen, _ = exporter.prepare_next()
+        prepared = adapter.read_generation(self.writer, self.prefix, gen)
+        member = next(iter(prepared["members"].values()))
+        member["version"] = "missing"
+        raw = encode(prepared)
+        bad = self.writer.put_immutable(generation_object(self.prefix, raw), raw).reference()
+        previous, head = self.publisher.history()[-1]
+        forged = dict(head, revision=head["revision"] + 1, generation=bad, previousHead=previous.reference())
+        anchor = self.head_client.put_head_cas(encode(forged), if_match=previous.etag)
+        members = {k: create_immutable(self.writer, self.writer, event_object(self.prefix, k), encode(v))
+                   for k, v in self.cuts[2]["records"].items()}
+        successor = encode(dict(prepared, preparedAt=anchor.reference(), predecessor=bad,
+                                cut=self.cuts[2]["cut"], members=members))
+        candidate = self.writer.put_immutable(generation_object(self.prefix, successor), successor).reference()
+        self._assert_transitions_refused(fence, bad, candidate, "exact-version-mismatch")
+        _, decision = self.observer.observe(self.cuts)
+        self.assertEqual((decision["reason"], decision["horizon"]), ("exact-version-mismatch", 0))
+
+    def test_history_budget_checked_before_either_cas(self):
+        self._seed_cut0()
+        fence, _ = self.publisher.takeover("second", cut_provider=self.cut_fn)
+        pred, gen, _ = S3Exporter(self.cut_fn, self.writer, self.publisher, fence).prepare_next()
+        with patch.object(adapter, "MAX_RECORDS", 1):
+            self._assert_transitions_refused(fence, pred, gen, "head-history-budget-exhausted")
+
+    def test_deep_head_refuses_without_advancing_observer(self):
+        self._seed_cut0()
+        self.fixture.inject_raw_version(self.prefix + "head.json", b"[" * 2000 + b"0" + b"]" * 2000)
+        with self.assertRaisesRegex(Refused, "checkpoint-invalid"):
+            self.publisher.history()
+        _, decision = self.observer.observe(self.cuts)
+        self.assertEqual((decision["reason"], decision["horizon"]), ("checkpoint-invalid", 0))
+
+    def _bad_generation(self, mutate, reason):
+        self.publisher.initialize()
+        fence, _ = self.publisher.takeover("first", cut_provider=self.cut_fn)
+        pred, gen, _ = S3Exporter(self.cut_fn, self.writer, self.publisher, fence).prepare_next()
+        prepared = adapter.read_generation(self.writer, self.prefix, gen)
+        mutate(prepared)
+        body = encode(prepared)
+        bad = self.writer.put_immutable(generation_object(self.prefix, body), body).reference()
+        with self.assertRaisesRegex(Refused, reason):
+            self.publisher.publish(fence, pred, bad, cut_provider=self.cut_fn)
+        self._assert_transitions_refused(fence, pred, gen, "unexplained-generation")
+        _, decision = self.observer.observe(self.cuts)
+        self.assertEqual((decision["reason"], decision["horizon"]), ("unexplained-generation", -1))
+
+    def test_boolean_generation_epoch_is_not_integer_one(self):
+        self._bad_generation(lambda g: g["fence"].update(epoch=True), "generation-lineage-invalid")
+
+    def test_boolean_generation_count_is_not_integer_one(self):
+        self._bad_generation(lambda g: g["cut"]["ranges"]["admin"].update(count=True), "checkpoint-cut-mismatch")
 
     def test_generation_wrong_version_id_and_sha256_mismatch(self) -> None:
         fence, _, gen0_ref, head0_ref = self._seed_cut0()
@@ -630,16 +833,17 @@ class TestAC5WrongVersionsAndExtras(_FixtureTestBase):
         _, dec = self.observer.observe(self.cuts)
         self.assertEqual((dec["status"], dec["reason"], dec["horizon"]), ("refused", "unexplained-object-version", 0))
 
-    def test_delete_marker_and_unexplained_extra_object_hold_frontier(self) -> None:
+    def test_unexplained_extra_object_holds_frontier(self) -> None:
         fence, exporter, _, _ = self._seed_cut0()
         pred, gen1_ref, _ = exporter.prepare_next()
         self.fixture.inject_raw_version(self.prefix + "extra/unexplained.json", encode({"x": 1}))
-        with self.assertRaisesRegex(Refused, "unexplained-object-version"):
-            self.publisher.publish(fence, pred, gen1_ref, cut_provider=self.cut_fn)
+        self._assert_transitions_refused(fence, pred, gen1_ref, "unexplained-object-version")
         _, dec = self.observer.observe(self.cuts)
         self.assertEqual((dec["status"], dec["reason"], dec["horizon"]), ("refused", "unexplained-object-version", 0))
 
-        # Delete marker on head.json also refused by both publisher.publish() and observer
+    def test_head_delete_marker_holds_frontier(self) -> None:
+        fence, exporter, _, _ = self._seed_cut0()
+        pred, gen1_ref, _ = exporter.prepare_next()
         self.fixture.inject_delete_marker(self.prefix + "head.json")
         with self.assertRaisesRegex(Refused, "delete-marker-conflict"):
             self.publisher.publish(fence, pred, gen1_ref, cut_provider=self.cut_fn)
@@ -678,7 +882,7 @@ class TestAC5WrongVersionsAndExtras(_FixtureTestBase):
         def racing_inventory_pages(*args, **kwargs):
             res = orig_inventory_pages(*args, **kwargs)
             counter[0] += 1
-            self.publisher.takeover(f"concurrent-writer-{counter[0]}")
+            self.publisher.takeover(f"concurrent-writer-{counter[0]}", cut_provider=self.cut_fn)
             return res
 
         with patch.object(self.ro_client, "inventory_pages", side_effect=racing_inventory_pages):
@@ -687,6 +891,9 @@ class TestAC5WrongVersionsAndExtras(_FixtureTestBase):
         with patch.object(self.ro_client, "inventory_pages", side_effect=racing_inventory_pages):
             _, dec = self.observer.observe(self.cuts)
             self.assertEqual((dec["status"], dec["reason"], dec["horizon"]), ("refused", "observation-overlapped-change", 0))
+
+
+REVIEWED_REPORT = "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
 
 
 def _plan_digest() -> str:
@@ -707,9 +914,10 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
             replay.parse_strict_json(b'{"a":NaN}')
         with self.assertRaisesRegex(replay.ReplayRefusal, "non-finite-float"):
             replay.parse_strict_json(b'{"a":Infinity}')
-        deep = b"[" * 130 + b"0" + b"]" * 130
+        deep = b'{"a":' * 127 + b"0" + b"}" * 127
+        self.assertEqual(replay.parse_strict_json(deep), json.loads(deep))
         with self.assertRaisesRegex(replay.ReplayRefusal, "nesting-limit-exceeded"):
-            replay.parse_strict_json(b'{"deep":' + deep + b"}")
+            replay.parse_strict_json(b'{"a":' + deep + b"}")
 
     def test_retained_captures_replay_and_refuse_omission_alteration_and_swap(self) -> None:
         primary = replay.load_capture(handoff.LEDGER)
@@ -910,8 +1118,8 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
             packet = deepcopy(primary)
             probes = packet["negativeProbes"]
             for field in ("baselineSnapshot", "baselineDecision", "snapshot", "decision", "attempted"):
-                probes[target][field] = probes[source][field]
-            with self.subTest(target=target), self.assertRaises(replay.ReplayRefusal):
+                probes[target][field], probes[source][field] = probes[source][field], probes[target][field]
+            with self.subTest(target=target), self.assertRaisesRegex(replay.ReplayRefusal, "^malformed-capture$"):
                 replay.replay_capture(packet)
 
         packet = deepcopy(primary)
@@ -956,12 +1164,11 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
                 fixture = fixtures[-1]
                 self.assertTrue(fixture.closed)
                 self.assertFalse(fixture.db_path.exists())
-                with self.assertRaises(OSError):
-                    with socket.create_connection(("127.0.0.1", fixture.port), timeout=0.5):
-                        self.fail("seed-listener-still-active")
+                self.assertTrue(fixture.sockets_closed)
 
     def test_handoff_report_and_in_memory_story_430_partition_and_holds(self) -> None:
-        doc = handoff.verify(_plan_digest())
+        self.assertEqual(_plan_digest(), REVIEWED_REPORT)
+        doc = handoff.verify(REVIEWED_REPORT)
         historical = handoff.preflight.load_json_file(handoff.DRAFT_MANIFEST)["pinnedInputs"]
         additions = {path.relative_to(handoff.REPO).as_posix(): replay.digest(path.read_bytes())
                      for path in (handoff.REPORT, handoff.ADAPTER, handoff.LEDGER, handoff.COMPARISON)}
@@ -989,15 +1196,14 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
             doc["remainingRowGaps"]["durable-inventory-unproven"],
             sorted(["missing-offline-owner-evidence"] + [f"owner-proof-missing:{f}" for f in handoff.OPEN_CUSTODY_BINDINGS]),
         )
-        self.assertEqual(len(doc["openCustodyBindings"]), 9)
-        self.assertEqual(
-            len(doc["rows"]["6"]["coveredClaims"]) + len(doc["rows"]["7"]["coveredClaims"]),
-            11,
-        )
-        self.assertEqual(
-            len(doc["rows"]["6"]["coveredAdapterFields"]) + len(doc["rows"]["7"]["coveredAdapterFields"]),
-            4,
-        )
+        custody = {"account", "bucket", "checkpointStoreId", "endpoint", "kmsKeyRef",
+                   "prefix", "region", "retention", "sinkStoreId"}
+        self.assertCountEqual(doc["openCustodyBindings"], custody)
+        for row, refusal in (("6", "checkpoint-lineage-unproven"), ("7", "durable-inventory-unproven")):
+            fields = handoff.preflight.BINDING_FIELDS[refusal].keys() - custody
+            self.assertCountEqual(doc["rows"][row]["coveredClaims"], handoff.preflight.INTEGRATION_CLAIMS[refusal])
+            self.assertCountEqual(doc["rows"][row]["coveredAdapterFields"], fields)
+            self.assertCountEqual(doc["offlineAdapterFields"][refusal], fields)
 
         # Wrong report digest refused
         with self.assertRaisesRegex(replay.ReplayRefusal, "report-digest-mismatch"):
@@ -1020,6 +1226,18 @@ class TestAC6ReplayAndStory430Handoff(unittest.TestCase):
         with self.assertRaisesRegex(replay.ReplayRefusal, "preflight-hold-invariant"):
             handoff._check_withheld(bad_result, 14, sink_bound=True)
 
+
+    def test_independent_replays_sharing_only_epoch_fail_comparison(self):
+        primary = replay.load_capture(handoff.LEDGER)
+        shared = harness.run_capture(
+            run_id="different", attempt_id="distinct", bucket="unique-bucket",
+            epoch=primary["scope"]["sourceScope"]["epoch"], baseline="different-baseline",
+        )
+        first = replay.replay_capture(primary)
+        second = replay.replay_capture(shared)
+        self.assertTrue(set(first["versionIds"]).isdisjoint(second["versionIds"]))
+        with self.assertRaisesRegex(replay.ReplayRefusal, "^reused-capture$"):
+            replay.compare_captures(primary, shared)
 
     def test_fresh_harness_capture_replays_and_leaves_zero_surviving_resources(self) -> None:
         fresh = harness.run_capture(
@@ -1274,6 +1492,28 @@ h.main()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.h.verify(result.stdout.splitlines()[0])
 
+    def test_termination_between_final_check_and_recovery_unlink_commits(self):
+        self.change_source()
+        result = self.cli("-c", """
+from pathlib import Path
+import handoff as h, signal, sys
+unlink = Path.unlink
+def cancel(path, *args, **kwargs):
+    if path == h.RECOVERY:
+        signal.raise_signal(signal.SIGTERM)
+        print("sent", file=sys.stderr)
+    return unlink(path, *args, **kwargs)
+Path.unlink = cancel
+h.main()
+""", "--generate")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.strip(), "sent")
+        self.assertFalse(self.h.RECOVERY.exists())
+        self.assertNotEqual(self.pair(), self.original)
+        digest = result.stdout.splitlines()[0]
+        self.assertEqual(digest, replay.digest(self.h.REPORT.read_bytes()))
+        self.h.verify(digest)
+
     def test_failed_writer_cannot_rollback_over_waiting_writer_or_expose_partial_pair(self):
         h = self.h
         self.change_source()
@@ -1307,15 +1547,23 @@ h.main()
                 with self.assertRaisesRegex(ValueError, "first-writer-failed"):
                     h.publish()
         finally:
+            errors = []
+            timed_out = []
             for process in children:
                 try:
-                    process.communicate(timeout=30)
+                    _, stderr = process.communicate(timeout=30)
                 except subprocess.TimeoutExpired:
+                    timed_out.append(process.args)
                     process.kill()
-                    process.communicate()
-        self.assertEqual(children[0].returncode, 0)
-        # Either acquisition order must refuse the old digest after input drift.
-        self.assertNotEqual(children[1].returncode, 0)
+                    _, stderr = process.communicate()
+                errors.append(stderr)
+            self.assertFalse(timed_out, timed_out)
+        self.assertEqual(children[0].returncode, 0, errors[0])
+        # Depending on acquisition order the reader sees the restored report
+        # with changed source bytes, or the successful writer's new digest.
+        self.assertEqual(children[1].returncode, 1, errors[1])
+        self.assertRegex(errors[1].splitlines()[-1],
+                         r"^replay\.ReplayRefusal: report-(content-drift|digest-mismatch)$")
         self.assertNotEqual(self.pair(), self.original)
         h.verify(replay.digest(h.REPORT.read_bytes()))
 
@@ -1488,8 +1736,9 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
             ).encode("ascii")
             sock.sendall(raw_no_cl)
             sock.shutdown(socket.SHUT_WR)
-            resp_411 = sock.recv(4096)
-        self.assertIn(b"411 ", resp_411)
+            with http.client.HTTPResponse(sock) as response:
+                response.begin()
+                self.assertEqual(response.status, 411)
 
         with socket.create_connection((self.fixture.host, self.fixture.port), timeout=5.0) as sock:
             raw_dup_cl = (
@@ -1503,8 +1752,9 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
             ).encode("ascii")
             sock.sendall(raw_dup_cl)
             sock.shutdown(socket.SHUT_WR)
-            resp_dup_cl = sock.recv(4096)
-        self.assertIn(b"400 ", resp_dup_cl)
+            with http.client.HTTPResponse(sock) as response:
+                response.begin()
+                self.assertEqual(response.status, 400)
 
         st_te, _ = self._raw_http(
             "PUT",
@@ -1532,13 +1782,20 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
                 f"Host: 127.0.0.1:{self.fixture.port}\r\n"
                 f"Authorization: {AUTH_SCHEME} role=object-writer,token={self.fixture.token_for('object-writer')}\r\n"
                 f"If-None-Match: *\r\n"
+                f"x-amz-checksum-sha256: {sha256_b64(b'{}')}\r\n"
+                f"x-amz-storage-class: STANDARD\r\n"
+                f"x-amz-server-side-encryption: aws:kms\r\n"
+                f"x-amz-server-side-encryption-aws-kms-key-id: {harness.KMS_KEY_REF}\r\n"
                 f"Content-Length: 100\r\n\r\n"
                 f"{{}}"
             ).encode("ascii")
             sock.sendall(raw_req)
             sock.shutdown(socket.SHUT_WR)
-            resp_bytes = sock.recv(4096)
-        self.assertIn(b"400 ", resp_bytes)
+            with http.client.HTTPResponse(sock) as response:
+                response.begin()
+                self.assertEqual(response.status, 400)
+                self.assertIn(b"Short read on request body.", response.read())
+        self.assertIsNone(self.ro_client.get(self.prefix + "events/short.json"))
 
         logged_statuses = [e["status"] for e in self.fixture.wire_log() if e["method"] == "PUT"]
         self.assertIn(411, logged_statuses)
@@ -1620,6 +1877,32 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
             self.assertEqual(str(ctx.exception), "http-403-UnknownError")
             self.assertNotIn("SECRET_TOKEN_LEAK_XYZ", str(ctx.exception))
 
+    def test_pagination_requires_exact_raw_boundary_and_terminal_page(self):
+        target = self.prefix + "events/a"
+        keys = [target, target + "a", target + "b"]
+        for key in keys:
+            self.fixture.inject_delete_marker(key)
+        entries, pages = self.ro_client.inventory_pages(for_key=target, max_keys=2)
+        self.assertEqual([row["key"] for row in entries], [target])
+        self.assertEqual(pages[0]["nextKeyMarker"], keys[1])
+        self.assertEqual(pages[1]["count"], 0)
+
+        request = self.ro_client._request
+        for tag in ("NextKeyMarker", "NextVersionIdMarker", "KeyMarker", "VersionIdMarker", "terminal"):
+            def tamper(method, path, **kwargs):
+                status, headers, raw = request(method, path, **kwargs)
+                if tag == "terminal" and b"<IsTruncated>false" in raw:
+                    raw = raw.replace(b"</ListVersionsResult>", b"<NextKeyMarker>extra</NextKeyMarker></ListVersionsResult>")
+                elif tag != "terminal":
+                    start = f"<{tag}>".encode()
+                    raw = raw.replace(start, start + b"bad-")
+                return status, headers, raw
+
+            reason = "inventory-pagination-truncated" if tag.startswith("Next") else "inventory-pagination-invalid"
+            with self.subTest(tag=tag), patch.object(self.ro_client, "_request", tamper):
+                with self.assertRaisesRegex(Refused, reason):
+                    self.ro_client.inventory_pages(for_key=target, max_keys=2)
+
     def test_inventory_xml_envelope_islatest_and_bounded_pagination(self) -> None:
         # Wrong root tag, wrong bucket Name, wrong Prefix, .. key, and invalid IsLatest counts refused
         bad_xmls = [
@@ -1655,7 +1938,8 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
             n = page_counter[0]
             xml = (
                 f'<ListVersionsResult><Name>{self.bucket}</Name><Prefix>{self.prefix}head.json</Prefix>'
-                f'<IsTruncated>true</IsTruncated><NextKeyMarker>{self.prefix}head.json.{n}</NextKeyMarker>'
+                + (f'<KeyMarker>{self.prefix}head.json.{n-1}</KeyMarker><VersionIdMarker>v{n-1}</VersionIdMarker>' if n > 1 else '')
+                + f'<IsTruncated>true</IsTruncated><NextKeyMarker>{self.prefix}head.json.{n}</NextKeyMarker>'
                 f'<NextVersionIdMarker>v{n}</NextVersionIdMarker>'
                 f'<Version><Key>{self.prefix}head.json.{n}</Key><VersionId>v{n}</VersionId><IsLatest>true</IsLatest>'
                 f'<ETag>"e{n}"</ETag><StorageClass>STANDARD</StorageClass></Version></ListVersionsResult>'
@@ -1771,7 +2055,7 @@ class TestGroup1WireAndFixtureHardening(_FixtureTestBase):
 class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
     def _seed_cut0(self):
         self.publisher.initialize()
-        fence, _ = self.publisher.takeover("writer-1")
+        fence, _ = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
         exporter = S3Exporter(self.cut_fn, self.writer, self.publisher, fence, max_keys=2)
         gen0_ref, head0_ref, _ = exporter.publish_next()
         _, dec0 = self.observer.observe(self.cuts)
@@ -1795,7 +2079,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
                     pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
                     obs = S3AuditObserver(ro, max_keys=2)
                     pub.initialize()
-                    f1, _ = pub.takeover("w1")
+                    f1, _ = pub.takeover("w1", cut_provider=self.cut_fn)
                     exp = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2)
                     g0, _, _ = exp.publish_next()
                     p1, g1, _ = exp.prepare_next()
@@ -1855,7 +2139,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
                 pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
                 obs = S3AuditObserver(ro, max_keys=2)
                 pub.initialize()
-                f1, _ = pub.takeover("w1")
+                f1, _ = pub.takeover("w1", cut_provider=self.cut_fn)
                 g0, h0, _ = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2).publish_next()
                 clean_snap = obs.collect()
 
@@ -1904,7 +2188,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
         self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
 
         # 3. Bad horizon, wrong scope, non-monotonic records, and invalid event key refuse with 0 PUTs
-        fence, _ = self.publisher.takeover("writer-1")
+        fence, _ = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
         bad_providers = [
             (lambda h: ({"horizon": 99, "scope": self.source_scope}, self.cuts[0]["records"]), "checkpoint-cut-mismatch"),
             (lambda h: ({"horizon": 0, "scope": {**self.source_scope, "epoch": "wrong"}}, self.cuts[0]["records"]), "checkpoint-cut-mismatch"),
@@ -1931,10 +2215,22 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
             S3Exporter(non_mono_provider, self.writer, self.publisher, fence, max_keys=2).prepare_next()
         self.assertEqual(harness._count_puts(self.fixture.wire_log()), 0)
 
+    def test_boolean_epochs_refused_independently_of_revision(self):
+        genesis = {**adapter.GENESIS, "sourceScope": self.source_scope}
+        key = self.prefix + "head.json"
+        bad = adapter.Version(key, "v1", '"e1"', encode(dict(genesis, fence={"epoch": False, "owner": None})))
+        with self.assertRaisesRegex(Refused, "head-genesis-invalid"):
+            adapter.head_history(self.ro_client, self.prefix, bad)
+        previous = self.publisher.initialize()
+        takeover = dict(genesis, revision=1, fence={"epoch": True, "owner": "second"}, previousHead=previous)
+        bad = adapter.Version(key, "v2", '"e2"', encode(takeover))
+        with self.assertRaisesRegex(Refused, "invalid-writer-fence"):
+            adapter.head_history(self.ro_client, self.prefix, bad)
+
     def test_head_history_non_adjacent_owner_reuse_and_boolean_revision_refused(self) -> None:
         self.publisher.initialize()
-        self.publisher.takeover("writer-a")
-        self.publisher.takeover("writer-b")
+        self.publisher.takeover("writer-a", cut_provider=self.cut_fn)
+        self.publisher.takeover("writer-b", cut_provider=self.cut_fn)
         latest_ver, latest_head = self.publisher.history()[-1]
         forged_reuse = {
             **latest_head,
@@ -1953,7 +2249,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
             {
                 "revision": False,
                 "previousHead": None,
-                "fence": {"epoch": False, "owner": None},
+                "fence": {"epoch": 0, "owner": None},
                 "generation": None,
                 "sourceScope": self.source_scope,
             }
@@ -2008,7 +2304,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
         # 2. Item 21: _cas() 412/409 conflict reconciliation (matching body in history succeeds; losing race raises Conflict)
         self.publisher.initialize()
         gen_ver, gen_doc = self.publisher.history()[-1]
-        fence_1, head_tk1 = self.publisher.takeover("writer-1")
+        fence_1, head_tk1 = self.publisher.takeover("writer-1", cut_provider=self.cut_fn)
         # Re-submitting identical takeover body against stale genesis ETag hits 412 -> reconciles from history!
         same_takeover_body = {
             **gen_doc,
@@ -2024,9 +2320,15 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
             "previousHead": gen_ver.reference(),
             "fence": {"epoch": 1, "owner": "writer-loser"},
         }
+        before = self.publisher.history()
+        self.fixture.clear_wire_log()
         self.fixture.arm_fault(FaultRule(action="conflict-409", method="PUT", relative_key="head.json"))
-        with self.assertRaisesRegex(Conflict, "head-cas-conflict"):
+        with self.assertRaisesRegex(Conflict, "head-cas-conflict") as failure:
             self.publisher._cas(gen_ver, competing_body)
+        self.assertEqual(failure.exception.status, 409)
+        self.assertEqual([(e["key"], e["status"]) for e in self.fixture.wire_log() if e["method"] == "PUT"],
+                         [(self.prefix + "head.json", 409)])
+        self.assertEqual(self.publisher.history(), before)
 
         # 3. Item 22: publish() direct preconditions (stale fence, epoch-0, wrong predecessor, generation-lineage, successor horizon)
         exporter = S3Exporter(self.cut_fn, self.writer, self.publisher, fence_1, max_keys=2)
@@ -2097,7 +2399,7 @@ class TestGroup1ProtocolAndVerificationGaps(_FixtureTestBase):
                 _, wr, hc, _ = harness._make_clients(fx)
                 pub = S3CheckpointPublisher(hc, self.source_scope, max_keys=2)
                 pub.initialize()
-                f1, _ = pub.takeover("w1")
+                f1, _ = pub.takeover("w1", cut_provider=self.cut_fn)
                 p0, g0, _ = S3Exporter(self.cut_fn, wr, pub, f1, max_keys=2).prepare_next()
                 real_inv = hc.inventory(max_keys=2)
                 tampered_inv = [

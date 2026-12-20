@@ -3,7 +3,7 @@ title: 'Story 4.33 · Prove the S3 sink and checkpoint-lineage adapter offline'
 type: feature
 ticket: 33
 created: '2026-12-19'
-status: built
+status: in-review
 baseline_revision: 'b9119f091e94408cbba7e8eee5acde4d8a79517c'
 route: full
 route_source: auto
@@ -11,7 +11,7 @@ risk: high
 review: quick
 review_source: pinned
 lenses_ran: [quick]
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - infrastructure/identity-event-exporter/README.md
   - infrastructure/identity-event-exporter/evidence/staging-intended.json
@@ -72,6 +72,10 @@ context:
 - [x] `infrastructure/identity-event-sink/evidence/{ledger.json,comparison.json,report.json,preflight.json}` & `infrastructure/identity-event-sink/README.md` -- Capture two independent runs, publish `report.json` + `preflight.json`, and document reproducible verification commands -- Retains offline review evidence (AC6).
 - [x] `infrastructure/identity-event-sink/test_sink.py` -- Add `unittest` suite covering every matrix row (socket-spy isolation, role denials, wire headers, multi-page markers/delete markers, `412`/`409`/delete-marker conflicts, lost acks + post-takeover head recovery, 3 empty-state restarts, stale writers, older-head replay, wrong versions/extras, capture tamper/swap, and in-memory 4.30 handoff) -- Verifies AC1–AC6 with 0 skips.
 
+- [x] `infrastructure/identity-event-sink/adapter.py` and callers in `harness.py`, `test_sink.py` — Validate sealed cuts and exact members for every accepted generation before publication and takeover. Check the complete prefix including pending records, required versions and raw pagination boundaries. Enforce canonical field types, history budget before CAS and controlled deep JSON refusal. Add targeted regression cases for each.
+- [x] `infrastructure/identity-event-sink/s3_fixture.py` and `harness.py` — Reserve a fresh database exclusively, close pending connections, join handlers, check closure without connecting to a released port and reconcile all denied writes with explicit role probes. Test workspace reuse and incomplete requests.
+- [x] `infrastructure/identity-event-sink/test_sink.py` and `README.md` — Complete all 17 approved Group 4 items below. Regenerate both captures and derived files, inspect the report and update the independent test and plan pins. Run all seven verification commands.
+
 **Acceptance Criteria:**
 - R3, C3: WHEN running captures or tests, the harness shall keep all scratch under `run-with-temp`, leave zero surviving fixture sockets/files, and make zero connections outside the bound disposable fixture.
 - R15, C2: WHEN replaying both retained captures and verifying `handoff.py`, every row 6–7 claim and adapter field shall match exact observed wire decisions while leaving all 9 custody bindings open and all 12 Story 4.30 gaps, 10 pins, 5 Story 4.29 artifacts, and Story 4.14 holds intact.
@@ -80,15 +84,18 @@ context:
 
 - Implemented isolated pure-Python stdlib S3 sink adapter, disposable versioned S3 HTTP/XML fixture, capture harness, strict deterministic replay verifier, Administrator handoff generator/verifier, README, retained captures, and `unittest` suite under `infrastructure/identity-event-sink/`.
 - Loaded `infrastructure/identity-event-exporter/preflight/verify_preflight.py` via `importlib.util.spec_from_file_location` in `handoff.py` so `sys.path` is never polluted with `infrastructure/identity-event-exporter/` (avoiding `harness` module name shadowing).
-- Retained artifact digests (refreshed after Group 3 code review patches):
-  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378`
-  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:dd7b6925355d65557f923f8895b1f3428d3ef990dc55f8b82c2bde013efb7c4d`
-  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:568107f3a380cc6aa5006d2746f22af5a630cd666127742e1c04cd1d04130f58`
-  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:b15aa8e1dd85a3a381fccd89e41eb92edd7db755daef29e233c3bba826139588`
-  - `infrastructure/identity-event-sink/adapter.py`: `sha256:e088e95591f034379c08b04ebdae0143f07ab81b60c4a507e98d76086af370b9`
-- Verification results (2026-12-19, post-Group-3 review patches, under `run-with-temp`):
-  - Story 4.33 `unittest` suite: 48 passed, 0 skips. All 21 replay, handoff and publication tests also passed with Python optimization enabled.
-  - `handoff.py --expected-digest sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378`: passed (both captures replayed identically, `provider-identity-unbound:sink` cleared in-memory, 11 claims + 4 offline adapter fields partitioned from 9 open custody bindings, all 12 Story 4.30 gaps withheld, Story 4.14 holds intact).
+- Publication and takeover now verify all accepted cuts and members against a complete prefix inventory before CAS. The publisher accepts valid partial preparations and requires the sealed cut provider on takeover. Tests cover missing inventory rows, raw pagination boundaries, canonical fence and cut types, excessive nesting and the last readable history revision.
+- The fixture reserves its database exclusively, drains accepted sockets and joins handler threads. Teardown inspects the listener and connections directly. Harness role probes reconcile each denial to its wire request and unexpected denied writes halt capture.
+- Completed all 17 Group 4 patches and retained the approved cancellation cutoff. Failure injection confirmed the README command chain skips generation if either capture fails. Both v3 captures replayed with matching decisions for 13 steps and 11 probes each. Across 24 fixtures no sockets or files survived.
+- Retained artifact digests (refreshed after Group 4 and review iteration 1):
+  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b`
+  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:54fa7e58562040e1aa0156389c73e9314ad3eb1eb9e149a957ce0dbb9832084b`
+  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:affcd075f6ac46815b4b656e1996ee811d8e0b1c4d33b487869a95c8c8a1486e`
+  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:ce46183b595382169fac1afff2d23cf5c60de036c1a057a71dba2f605b56062d`
+  - `infrastructure/identity-event-sink/adapter.py`: `sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb`
+- Verification results (2026-12-19, after Group 4 and review iteration 1, under `run-with-temp`):
+  - Story 4.33 `unittest` suite: 67 passed, 0 skips. All 23 replay, handoff and publication tests also passed with Python optimization enabled.
+  - `handoff.py --expected-digest sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b`: passed (both captures replayed identically, `provider-identity-unbound:sink` cleared in-memory, 11 claims + 4 offline adapter fields partitioned from 9 open custody bindings, all 12 Story 4.30 gaps withheld, Story 4.14 holds intact).
   - `verify_preflight.py`: `WITHHELD_INCOMPLETE_EVIDENCE`, 10 verified pins, 12 unresolved bindings, holds intact.
   - Story 4.29 + 4.30 `unittest` suite: 61 passed, 0 skips.
   - Story 4.29 `build.py` + `demo` + `replay`: byte-for-byte match across all 5 artifacts, 7 observations reconciled.
@@ -96,6 +103,10 @@ context:
   - Story 4.14 `check_package.py`: 20 inputs checked, 8 synthetic version cases passed, 17 planned denials, 0 live tests, Stage 1 held.
 
 ## Plan Change Log
+
+### Review iteration 1 · 2026-12-19
+
+A takeover could commit despite damaged inventory, and teardown could leave a live handler. The original tasks omitted the corresponding checks. No uncommitted implementation edits existed to revert on resume. Rework the affected paths from the checked-in implementation. KEEP the approved protocol, valid pending generations and lost-ack reconciliation after takeover, distinct capabilities, zero retries, independent observer, existing capture format, locked publication and approved final cancellation cutoff. Keep all earlier review fixes and historical boundaries.
 
 ## Review Triage Log
 
@@ -111,6 +122,30 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 | Medium | Patch | `adapter.py` (`S3AuditObserver.collect`) did not re-read `head.json` after scanning inventory/exact versions (unlike Story 4.29 `observer.py`), misclassifying benign concurrent head updates as `unexplained-object-version`. Re-read `head.json` after the scan and raise `Refused("observation-overlapped-change")` if it changed, with a unit test. |
 | Medium | Patch | `adapter.py` (`S3TargetScope.__post_init__`, `_valid_version_id`) accepted broad/non-canonical prefixes (`hx419/`, `hx419/run/./attempt/`) and whitespace-padded `" null "`. Enforce exact `hx419/<run>/<attempt>/` (`identifier` segments) in `S3TargetScope` and reject leading/trailing whitespace in `_valid_version_id`, with unit tests. |
 
+Quick review on resumption, before iteration 1. The Group 4 list below contains the previously approved test and documentation changes.
+
+| Verdict | Route | Evidence and action |
+| --- | --- | --- |
+| High | Bad plan | Takeover calls history then CAS without checking accepted event references or prefix extras. Publication skips previously accepted generations. Verify both transitions against sealed cuts and the full inventory. |
+| High | Patch | Python equality equates true to epoch or count 1. Compare canonical generation fences and cuts on publisher and observer paths. |
+| High | Bad plan | Pagination trusts arbitrary fresh cursors and ignores final continuations. The prefix scan only checks returned rows. Bind cursors to raw page boundaries and require all known references. |
+| Medium | Patch | A revision equal to the history limit commits one more version than restart can read. Refuse before CAS. |
+| Medium | Patch | document omits RecursionError and verify_snapshot handles only Refused. Normalize excessive nesting. |
+| High | Bad plan | Daemon handlers can outlive shutdown while blocked in read. Drain accepted sockets and join workers before removing scratch. Checking the released port can contact a different listener. |
+| High | Patch | Caller workspace initialization failure unlinks an existing database. Reserve the path exclusively before acquiring cleanup responsibility. |
+| Medium | Patch | Test setup constructs clients before teardown registration. Register cleanups on acquisition. |
+| High | Patch | _writes silently drops any denied PUT. Isolate the explicit role checks and reject any other denied PUT. |
+| High | Patch | Independent shell commands can feed one stale capture to generation after a failure. Require both successful captures. |
+| Medium | Patch | README promises cancellation up to commit despite the approved earlier cutoff. Correct the wording and test the gap. |
+| Medium | Patch | Concurrent reader accepts crashes and timeouts. Require the precise verification refusal and exit. |
+| Medium | Patch | Missing checksum, short body, lost acknowledgement and 409 cases permit unrelated outcomes. Isolate each input and assert the exact result. |
+
+### Review iteration 1 verification
+
+All 13 findings above were addressed. All seven verification commands passed on rerun, including 67 sink tests and 61 historical tests with no skips. The six acceptance cases ran in `TestAC1IsolationAndRoles`, `TestAC2CreatesReadbackAndPaging`, `TestAC3ConflictsAndUncertainWrites`, `TestAC4GenesisRestartTakeoverAndNonRegression`, `TestAC5WrongVersionsAndExtras` and `TestAC6ReplayAndStory430Handoff`. The lifecycle, wire, protocol and publication suites also passed. The two retained captures each reported 12 closed fixtures and zero surviving sockets or files.
+
+The initial Quick review completed. An automated safety check stopped the independent post-change review and its limited coverage follow-up before either returned a result. The plan stays in review pending that check. Administrator review remains pending separately.
+
 ## Design Notes
 
 - **Sibling layout (`infrastructure/identity-event-sink/`):** Mirrors Stories 4.31–4.32 (`infrastructure/identity-event-source/`) so Story 4.29 `build.py` `FILES`, Story 4.30 `unittest discover` (61 tests), and Story 4.31/4.32 disk hashes stay untouched.
@@ -121,7 +156,7 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 
 **Commands:**
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-sink -p 'test_*.py' -v` -- expected: all Story 4.33 tests pass, 0 skips.
-- `run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest sha256:284d2742b5701584e377e99a4bc22ab589588d5987ea112939b9eeff965fc378` verifies both retained captures and the in-memory Story 4.30 handoff against the independent report digest. All 12 gaps remain withheld.
+- `run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b` verifies both retained captures and the in-memory Story 4.30 handoff against the independent report digest. All 12 gaps remain withheld.
 - `run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- expected: exits 0, `WITHHELD_INCOMPLETE_EVIDENCE`, 10 pins, 12 unresolved bindings, holds intact.
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-exporter -p 'test_*.py' -v` -- expected: 61 passed (27 Story 4.29 + 34 Story 4.30), 0 skips.
 - `run-with-temp bash -eu -c 'c=infrastructure/identity-event-exporter; python3 -B "$c/build.py" --output "$TMPDIR/c"; for f in build-receipt.json isolated-offline.json staging-intended.json identity-event-exporter.pyz; do cmp "$TMPDIR/c/$f" "$c/evidence/$f"; done; "$TMPDIR/c/identity-event-exporter.pyz" demo --workspace "$TMPDIR/s" --evidence "$TMPDIR/o.json"; cmp "$TMPDIR/o.json" "$c/evidence/observations.json"; "$TMPDIR/c/identity-event-exporter.pyz" replay "$c/evidence/observations.json" --state "$TMPDIR/m.sqlite"'` -- expected: exits 0, byte-for-byte match.
@@ -357,23 +392,23 @@ The user selected option 1. The final cancellation check is the cutoff for rollb
 
 #### Recommended patches
 
-- [ ] [Review][Patch] **High · Failed recapture can publish mixed runs.** The shell commands continue after either capture fails. A prior valid file can be reused by generation. Require both commands to succeed first. In a disposable copy a failed second capture left the prior comparison intact. The snippet published a new report and exited 0, silently presenting an old run as freshly captured. [infrastructure/identity-event-sink/README.md:86-94]
-- [ ] [Review][Patch] **Medium · Cancellation cutoff.** Document the final cancellation check and add a regression test that sends SIGTERM immediately before recovery record removal. Verify successful exit and the reported digest against the installed pair. [infrastructure/identity-event-sink/README.md:39, infrastructure/identity-event-sink/test_sink.py:1249-1276]
-- [ ] [Review][Patch] **Medium · Failed setup leaks fixture.** A client or publisher construction error after binding skips tearDown. Register workspace and fixture cleanups at acquisition. Forcing client construction to fail left the fixture open and its database present after unittest returned. [infrastructure/identity-event-sink/test_sink.py:50-86, infrastructure/identity-event-sink/test_sink.py:51-74]
-- [ ] [Review][Patch] **Medium · Missing checksum never omitted.** Every failing checksum example supplies a checksum. A fixture accepting absent checksums can pass. Check rejection without a created version. [infrastructure/identity-event-sink/test_sink.py:274-294]
-- [ ] [Review][Patch] **Medium · Lost acknowledgement accepts any history entry.** The test permits genesis or takeover as the returned publication receipt. Match the precise committed head, generation and writer fence. Returning genesis from publish after the real write kept this test green. The separate harness checks a different run. [infrastructure/identity-event-sink/test_sink.py:444-456, infrastructure/identity-event-sink/test_sink.py:451-456]
-- [ ] [Review][Patch] **Medium · Head marker follows a rogue object.** Observer refusal already has the same reason before adding the marker, so the second case does not isolate it. [infrastructure/identity-event-sink/test_sink.py:633-647]
-- [ ] [Review][Patch] **Medium · Aggregate coverage counts.** A row can have the wrong fields or claims despite correct totals. Compare exact expected sets by row. [infrastructure/identity-event-sink/test_sink.py:983-1000]
-- [ ] [Review][Patch] **Medium · Reader failures accepted as expected refusal.** Timeout kills or crashes satisfy the nonzero assertion. Check exit status and refusal reason and fail on timeout. A reader exiting 75 after announcing contention passed. Killed readers satisfy the same check. [infrastructure/identity-event-sink/test_sink.py:1310-1319, infrastructure/identity-event-sink/test_sink.py:1309-1318]
-- [ ] [Review][Patch] **Medium · Short body has unrelated header defects.** Missing checksum, storage and encryption headers can also cause 400. Supply valid headers for the actual bytes and isolate framing. [infrastructure/identity-event-sink/test_sink.py:1528-1541]
-- [ ] [Review][Patch] **Medium · Substitution also duplicates version IDs.** Copying the source probe into another leaves duplicate fixture versions. The generic refusal assertion would accept the unrelated duplicate guard. Swap evidence or bind exact refusal. Both substitutions currently give malformed-capture. Since source IDs remain duplicated, reused-probe-fixture could replace that reason unnoticed after a regression. [infrastructure/identity-event-sink/test_sink.py:909-915]
-- [ ] [Review][Patch] **Medium · Boolean revision masks epoch.** Both fields are False at genesis. Takeover tests True revision only. Test each epoch separately with valid revision. [infrastructure/identity-event-sink/test_sink.py:1951-1984]
-- [ ] [Review][Patch] **Medium · Stray marker bypasses tested path.** Deleting the head fails before the prefix inventory scan. Test an unrelated marker with valid references, unchanged history and observer horizon zero. [infrastructure/identity-event-sink/test_sink.py:633-647]
-- [ ] [Review][Patch] **Medium · Wrong version on successful GET.** 404 and 405 or missing references do not exercise a 200 with a valid body and different receipt ID. Exercise conflict reconciliation and require exact-version-mismatch with unchanged inventory. [infrastructure/identity-event-sink/test_sink.py:562-575, infrastructure/identity-event-sink/test_sink.py:1605-1613]
-- [ ] [Review][Patch] **Medium · Head conflict status unverified.** A natural 412 also raises head-cas-conflict. Check the injected 409 status on the exception and one wire PUT and confirm history is unchanged. [infrastructure/identity-event-sink/test_sink.py:2008-2029]
-- [ ] [Review][Patch] **Medium · Epoch reuse not isolated.** Identical captures fail other checks. Individually replay two independent captures that share only their epoch and require comparison to refuse. [infrastructure/identity-event-sink/test_sink.py:714-722, infrastructure/identity-event-sink/test_sink.py:830-839, infrastructure/identity-event-sink/test_sink.py:1024-1041]
-- [ ] [Review][Patch] **Low · Depth boundary untested.** The parser test only tries nesting beyond the documented threshold. Check 127 and 128 levels. [infrastructure/identity-event-sink/test_sink.py:710-712]
-- [ ] [Review][Patch] **Low · Single socket read for status.** A partial TCP status line causes spurious failures. Parse complete status lines before checking status. [infrastructure/identity-event-sink/test_sink.py:1481-1545, infrastructure/identity-event-sink/test_sink.py:1491-1541]
+- [x] [Review][Patch] **High · Failed recapture can publish mixed runs.** The shell commands continue after either capture fails. A prior valid file can be reused by generation. Require both commands to succeed first. In a disposable copy a failed second capture left the prior comparison intact. The snippet published a new report and exited 0, silently presenting an old run as freshly captured. [infrastructure/identity-event-sink/README.md:86-94]
+- [x] [Review][Patch] **Medium · Cancellation cutoff.** Document the final cancellation check and add a regression test that sends SIGTERM immediately before recovery record removal. Verify successful exit and the reported digest against the installed pair. [infrastructure/identity-event-sink/README.md:39, infrastructure/identity-event-sink/test_sink.py:1249-1276]
+- [x] [Review][Patch] **Medium · Failed setup leaks fixture.** A client or publisher construction error after binding skips tearDown. Register workspace and fixture cleanups at acquisition. Forcing client construction to fail left the fixture open and its database present after unittest returned. [infrastructure/identity-event-sink/test_sink.py:50-86, infrastructure/identity-event-sink/test_sink.py:51-74]
+- [x] [Review][Patch] **Medium · Missing checksum never omitted.** Every failing checksum example supplies a checksum. A fixture accepting absent checksums can pass. Check rejection without a created version. [infrastructure/identity-event-sink/test_sink.py:274-294]
+- [x] [Review][Patch] **Medium · Lost acknowledgement accepts any history entry.** The test permits genesis or takeover as the returned publication receipt. Match the precise committed head, generation and writer fence. Returning genesis from publish after the real write kept this test green. The separate harness checks a different run. [infrastructure/identity-event-sink/test_sink.py:444-456, infrastructure/identity-event-sink/test_sink.py:451-456]
+- [x] [Review][Patch] **Medium · Head marker follows a rogue object.** Observer refusal already has the same reason before adding the marker, so the second case does not isolate it. [infrastructure/identity-event-sink/test_sink.py:633-647]
+- [x] [Review][Patch] **Medium · Aggregate coverage counts.** A row can have the wrong fields or claims despite correct totals. Compare exact expected sets by row. [infrastructure/identity-event-sink/test_sink.py:983-1000]
+- [x] [Review][Patch] **Medium · Reader failures accepted as expected refusal.** Timeout kills or crashes satisfy the nonzero assertion. Check exit status and refusal reason and fail on timeout. A reader exiting 75 after announcing contention passed. Killed readers satisfy the same check. [infrastructure/identity-event-sink/test_sink.py:1310-1319, infrastructure/identity-event-sink/test_sink.py:1309-1318]
+- [x] [Review][Patch] **Medium · Short body has unrelated header defects.** Missing checksum, storage and encryption headers can also cause 400. Supply valid headers for the actual bytes and isolate framing. [infrastructure/identity-event-sink/test_sink.py:1528-1541]
+- [x] [Review][Patch] **Medium · Substitution also duplicates version IDs.** Copying the source probe into another leaves duplicate fixture versions. The generic refusal assertion would accept the unrelated duplicate guard. Swap evidence or bind exact refusal. Both substitutions currently give malformed-capture. Since source IDs remain duplicated, reused-probe-fixture could replace that reason unnoticed after a regression. [infrastructure/identity-event-sink/test_sink.py:909-915]
+- [x] [Review][Patch] **Medium · Boolean revision masks epoch.** Both fields are False at genesis. Takeover tests True revision only. Test each epoch separately with valid revision. [infrastructure/identity-event-sink/test_sink.py:1951-1984]
+- [x] [Review][Patch] **Medium · Stray marker bypasses tested path.** Deleting the head fails before the prefix inventory scan. Test an unrelated marker with valid references, unchanged history and observer horizon zero. [infrastructure/identity-event-sink/test_sink.py:633-647]
+- [x] [Review][Patch] **Medium · Wrong version on successful GET.** 404 and 405 or missing references do not exercise a 200 with a valid body and different receipt ID. Exercise conflict reconciliation and require exact-version-mismatch with unchanged inventory. [infrastructure/identity-event-sink/test_sink.py:562-575, infrastructure/identity-event-sink/test_sink.py:1605-1613]
+- [x] [Review][Patch] **Medium · Head conflict status unverified.** A natural 412 also raises head-cas-conflict. Check the injected 409 status on the exception and one wire PUT and confirm history is unchanged. [infrastructure/identity-event-sink/test_sink.py:2008-2029]
+- [x] [Review][Patch] **Medium · Epoch reuse not isolated.** Identical captures fail other checks. Individually replay two independent captures that share only their epoch and require comparison to refuse. [infrastructure/identity-event-sink/test_sink.py:714-722, infrastructure/identity-event-sink/test_sink.py:830-839, infrastructure/identity-event-sink/test_sink.py:1024-1041]
+- [x] [Review][Patch] **Low · Depth boundary untested.** The parser test only tries nesting beyond the documented threshold. Check 127 and 128 levels. [infrastructure/identity-event-sink/test_sink.py:710-712]
+- [x] [Review][Patch] **Low · Single socket read for status.** A partial TCP status line causes spurious failures. Parse complete status lines before checking status. [infrastructure/identity-event-sink/test_sink.py:1481-1545, infrastructure/identity-event-sink/test_sink.py:1491-1541]
 
 #### Rejected
 
