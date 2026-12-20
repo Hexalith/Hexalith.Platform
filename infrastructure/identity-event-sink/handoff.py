@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import base64
+from contextlib import contextmanager
+import fcntl
 import importlib.util
 import json
 import os
 from pathlib import Path
 import signal
-import tempfile
 
 import replay
 
@@ -41,6 +43,8 @@ preflight = _load_verify_preflight()
 
 
 REPORT_SCHEMA = "hexalith.identity-sink.review.v1"
+# Canonical digest of the ten reviewed Story 4.30 path/digest pairs.
+HISTORICAL_PINS_SHA256 = "sha256:7d2a0b6cb6627d9059a7df500fd06431ebe6bbdce5f37ca5fbe40128f75f3cc7"
 HANDOFF_SCHEMA = "hexalith.story-433.fixture-handoff.v1"
 
 REFUSALS = {
@@ -112,7 +116,7 @@ ROW_CLAIMS = {
             "Real S3 conditional conflict edge cases under multi-region/high contention remain open.",
         ),
         "uncertain-writes": (
-            "Abrupt socket drops before and after commit on event, generation, and head PUTs never triggered automatic retries (sdkWriteRetries=0) and reconciled strictly via exact version inventory/readback or halted fail-closed.",
+            "Both captures cover a lost event response after commit, generation loss before commit and head loss before and after commit. The separate test_sink.py suite also exercises event loss before commit and generation loss after commit. Verification of the captures alone does not run those tests.",
             "Real TLS/TCP timeout recovery and live observability remain open.",
         ),
     },
@@ -137,6 +141,8 @@ def _source_digests() -> dict[str, str]:
         ROOT / "s3_fixture.py",
         ROOT / "harness.py",
         ROOT / "replay.py",
+        ROOT / "handoff.py",
+        ROOT / "test_sink.py",
         README,
     )
     return {path.relative_to(REPO).as_posix(): replay.digest(path.read_bytes()) for path in files}
@@ -305,6 +311,10 @@ def review_inputs() -> tuple[dict, dict, dict]:
 def build_handoff(primary: dict, report: dict) -> dict:
     """Exercise the checked-in Story 4.30 draft in memory only; never mutate disk files."""
     draft = preflight.load_json_file(DRAFT_MANIFEST)
+    replay.check(
+        replay.canonical_digest(draft["pinnedInputs"]) == HISTORICAL_PINS_SHA256,
+        "historical-pins-drift",
+    )
     baseline_result = preflight.verify_manifest(draft, repo_root=REPO)
     _check_withheld(baseline_result, 10, sink_bound=False)
     replay.check(len(draft["pinnedInputs"]) == 10, "draft-pin-count")
@@ -393,7 +403,7 @@ def build_handoff(primary: dict, report: dict) -> dict:
     }
 
 
-def verify(expected_digest: str) -> dict:
+def _verify_locked(expected_digest: str) -> dict:
     raw = REPORT.read_bytes()
     replay.check(replay.digest(raw) == expected_digest, "report-digest-mismatch")
     primary, _, report = review_inputs()
@@ -403,19 +413,64 @@ def verify(expected_digest: str) -> dict:
     return handoff_doc
 
 
-def _write_durable(path: Path, data: bytes) -> None:
-    with path.open("wb") as out:
-        out.write(data)
-        out.flush()
-        os.fsync(out.fileno())
-
-
-def _sync_dir(directory: Path) -> None:
-    fd = os.open(directory, os.O_DIRECTORY)
+def _replace(path: Path, data: bytes, directory_fd: int) -> None:
+    # All writers hold the evidence directory lock. Keep renames on this filesystem.
+    staged = EVIDENCE / ".handoff-stage.tmp"
     try:
-        os.fsync(fd)
+        with staged.open("xb") as out:
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        staged.replace(path)
+        os.fsync(directory_fd)
     finally:
-        os.close(fd)
+        staged.unlink(missing_ok=True)
+
+
+def _finish(journal: Path, directory_fd: int) -> None:
+    journal.unlink()
+    os.fsync(directory_fd)
+
+
+def _recover(journal: Path, directory_fd: int) -> None:
+    """Restore both previous byte strings. Leave the journal for retry on any error."""
+    if not journal.exists():
+        return
+    backups = replay.parse_strict_json(journal.read_bytes())
+    errors = []
+    for path in (INDEX, REPORT):
+        try:
+            original = backups[path.name]
+            if original is None:
+                path.unlink(missing_ok=True)
+            else:
+                _replace(path, base64.b64decode(original, validate=True), directory_fd)
+        except Exception as exc:
+            errors.append(exc)
+    if errors:
+        raise ExceptionGroup("handoff-restore-failed", errors)
+    os.fsync(directory_fd)
+    _finish(journal, directory_fd)
+
+
+@contextmanager
+def _locked_evidence():
+    # A process exit releases flock. Recover an unfinished pair before any reader
+    # or writer uses it, including after a hard kill between the two renames.
+    directory_fd = os.open(EVIDENCE, os.O_DIRECTORY)
+    try:
+        fcntl.flock(directory_fd, fcntl.LOCK_EX)
+        (EVIDENCE / ".handoff-stage.tmp").unlink(missing_ok=True)
+        journal = EVIDENCE / ".handoff-rollback.json"
+        _recover(journal, directory_fd)
+        yield directory_fd, journal
+    finally:
+        os.close(directory_fd)
+
+
+def verify(expected_digest: str) -> dict:
+    with _locked_evidence():
+        return _verify_locked(expected_digest)
 
 
 def publish() -> str:
@@ -430,46 +485,27 @@ def publish() -> str:
         if handler != signal.SIG_IGN:
             previous[sig] = signal.signal(sig, _defer)
     try:
-        primary, _, report = review_inputs()
-        raw_report = render(report)
-        expected = replay.digest(raw_report)
-        if terminated:
-            raise SystemExit(128 + terminated[0])
+        with _locked_evidence() as (directory_fd, journal):
+            primary, _, report = review_inputs()
+            raw_report = render(report)
+            expected = replay.digest(raw_report)
+            if terminated:
+                raise SystemExit(128 + terminated[0])
 
-        EVIDENCE.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=EVIDENCE) as tmp:
-            backups: dict[Path, Path] = {}
-            for path in (REPORT, INDEX):
-                if path.exists():
-                    backup = Path(tmp) / ("old-" + path.name)
-                    _write_durable(backup, path.read_bytes())
-                    backups[path] = backup
-            replaced: list[Path] = []
+            backups = {
+                path.name: base64.b64encode(path.read_bytes()).decode("ascii") if path.exists() else None
+                for path in (REPORT, INDEX)
+            }
+            _replace(journal, render(backups), directory_fd)
             try:
-                staged_report = Path(tmp) / REPORT.name
-                _write_durable(staged_report, raw_report)
-                replaced.append(REPORT)
-                staged_report.replace(REPORT)
-                _sync_dir(EVIDENCE)
-
-                # Now REPORT is on disk so verify_preflight hashes the exact new bytes.
-                raw_index = render(build_handoff(primary, report))
-                staged_index = Path(tmp) / INDEX.name
-                _write_durable(staged_index, raw_index)
-                replaced.append(INDEX)
-                staged_index.replace(INDEX)
-                _sync_dir(EVIDENCE)
-
-                verify(expected)
+                # The preflight verifier must hash the new report at its retained path.
+                _replace(REPORT, raw_report, directory_fd)
+                _replace(INDEX, render(build_handoff(primary, report)), directory_fd)
+                _verify_locked(expected)
             except BaseException:
-                for path in reversed(replaced):
-                    if path in backups:
-                        backups[path].replace(path)
-                    else:
-                        path.unlink(missing_ok=True)
-                if replaced:
-                    _sync_dir(EVIDENCE)
+                _recover(journal, directory_fd)
                 raise
+            _finish(journal, directory_fd)
         if terminated:
             raise SystemExit(128 + terminated[0])
         return expected

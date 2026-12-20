@@ -23,15 +23,20 @@ This isolated directory proves the S3 wire-protocol adapter and fenced checkpoin
 
 ## Reproducible verification
 
-Run all commands from the repository root under `run-with-temp`:
+Use Linux and Python 3.11 or later. Run the commands from the repository root under `run-with-temp`. The [implementation notes](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-the-s3-sink-and-checkpoint-lineage-adapter-offline-plan.md#implementation-notes) retain the expected report digest independently of the generated bundle. Use a trusted copy of that plan when checking a different checkout.
+
+Both captures cover event loss after commit, generation loss before commit, and head loss before and after commit. The unit suite separately exercises event loss before commit and generation loss after commit. Run both checks to cover all six outcomes.
+
+Replay checks the dropped head response against the committed version and compares the prepared inventory with the publication after restart. The probes retain the stale and current validators, conditional request checksums, malformed receipts, marker history, truncated page and corrupted readback digests. The fixture joins its request threads on shutdown. The harness requires connection refusal and an empty workspace before recording successful cleanup.
 
 ```bash
 # 1. Story 4.33 unit & integration suite (0 skips)
 run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-sink -p 'test_*.py' -v
 
 # 2. Verify retained captures, deterministic replay, report digest, and in-memory Story 4.30 handoff
-run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py \
-  --expected-digest "$(sha256sum infrastructure/identity-event-sink/evidence/report.json | awk '{print "sha256:"$1}')"
+plan=_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prove-the-s3-sink-and-checkpoint-lineage-adapter-offline-plan.md
+digest=$(awk -F'`' '$2 == "infrastructure/identity-event-sink/evidence/report.json" {print $4}' "$plan")
+run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest "$digest"
 
 # 3. Verify Story 4.30 withheld preflight remains intact
 run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py
@@ -59,6 +64,10 @@ run-with-temp python3 -B _bmad-output/initiative-platform/walkthrough-s414-stage
 ```
 
 ### Regenerating fresh captures and review artifacts
+
+These commands replace the retained captures and generate a new report digest. Run them in a disposable copy for experiments. For an intentional refresh, review the new report and update the four evidence digests in the plan before running the retained verification suite. Generation never updates the plan.
+
+Generation and verification take an exclusive lock on the evidence directory. If publication stops between replacements, the next invocation restores the previous report and index from `.handoff-rollback.json` before proceeding. Keep the journal until recovery succeeds. This protects the report and index only. Finish both capture commands before starting publication.
 
 ```bash
 run-with-temp python3 -B infrastructure/identity-event-sink/harness.py \

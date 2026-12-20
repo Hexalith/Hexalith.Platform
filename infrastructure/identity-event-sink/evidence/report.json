@@ -21,7 +21,7 @@
           "realm": "hx419-offline-s433-capture-a"
         }
       },
-      "sha256": "sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526",
+      "sha256": "sha256:17d28f6f1c8e034ecf9f43a59d0f90725430557d590c85e4a910e153b8a5b2fc",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
@@ -45,7 +45,7 @@
           "realm": "hx419-offline-s433-capture-b"
         }
       },
-      "sha256": "sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f",
+      "sha256": "sha256:f62985bd72151f97582e1f9f9d8e4c69c7c90c1f95e0c55ede03c55e8050c579",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
@@ -124,7 +124,7 @@
       },
       "uncertain-writes": {
         "demonstratedOffline": true,
-        "observed": "Abrupt socket drops before and after commit on event, generation, and head PUTs never triggered automatic retries (sdkWriteRetries=0) and reconciled strictly via exact version inventory/readback or halted fail-closed.",
+        "observed": "Both captures cover a lost event response after commit, generation loss before commit and head loss before and after commit. The separate test_sink.py suite also exercises event loss before commit and generation loss after commit. Verification of the captures alone does not run those tests.",
         "open": "Real TLS/TCP timeout recovery and live observability remain open.",
         "ownerProof": "pending",
         "staging": "open"
@@ -375,11 +375,13 @@
   "runReady": false,
   "schema": "hexalith.identity-sink.review.v1",
   "sources": {
-    "infrastructure/identity-event-sink/README.md": "sha256:f7b6c6d7dbbd11ae7a88a1afb6b7f616eb540f2261c9e4bd720d9461434bfbd2",
+    "infrastructure/identity-event-sink/README.md": "sha256:4926aac22bd1ad7490bf804d70dfd387a0557e027e2d0e6ab3ea2d000daaa5d5",
     "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
-    "infrastructure/identity-event-sink/harness.py": "sha256:ed8b6afce76ce39a499fde77d5e0fd38ed8eb2709544eef64b181843214b3100",
-    "infrastructure/identity-event-sink/replay.py": "sha256:2eadfb42083b02760248449fe1485ecd0e679cb89a6dea27b9b6bc3def0be76d",
-    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:9cae5581d97b9c2127a7776238cce9b11ef6b95c28dbb491188f70cc25a2e0d8"
+    "infrastructure/identity-event-sink/handoff.py": "sha256:0e7c3b7e6c54abbd9f8e39d5a29f5a0b66201d5c2b4c8555d3f308b6958143bc",
+    "infrastructure/identity-event-sink/harness.py": "sha256:efbf894f87dbbacf8d9f2a404fb1fdbc92d1a3d321b4f60461f39de89e64432f",
+    "infrastructure/identity-event-sink/replay.py": "sha256:4604313106fe4f590d957ebe3886e430f6519877c1276439d6d384e3fcb0cb90",
+    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:99ab830707ac9cc1cbffe591a8315bb15bf5a4e3ddbbbfb27bb8fe5bc4d38fb5",
+    "infrastructure/identity-event-sink/test_sink.py": "sha256:1d00b248637c1d111a43ac2922e50e0e6c6fd1f2df5c4c400ee85b7cca67740b"
   },
   "stagingProfilePin": {
     "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",

@@ -26,9 +26,9 @@
   "ownerReview": "pending",
   "pinnedInputs": {
     "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
-    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f",
-    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526",
-    "infrastructure/identity-event-sink/evidence/report.json": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:f62985bd72151f97582e1f9f9d8e4c69c7c90c1f95e0c55ede03c55e8050c579",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:17d28f6f1c8e034ecf9f43a59d0f90725430557d590c85e4a910e153b8a5b2fc",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
   },
   "pinnedInputsVerified": 14,
   "providerIdentitySinkBound": true,
@@ -91,7 +91,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+          "sha256": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -152,7 +152,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb"
+          "sha256": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
         }
       ],
       "omittedOpenCustodyFields": [

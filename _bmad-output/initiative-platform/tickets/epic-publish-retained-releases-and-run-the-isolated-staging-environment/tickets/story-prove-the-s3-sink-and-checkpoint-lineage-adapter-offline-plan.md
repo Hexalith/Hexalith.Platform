@@ -81,10 +81,10 @@ context:
 - Implemented isolated pure-Python stdlib S3 sink adapter, disposable versioned S3 HTTP/XML fixture, capture harness, strict deterministic replay verifier, Administrator handoff generator/verifier, README, retained captures, and `unittest` suite under `infrastructure/identity-event-sink/`.
 - Loaded `infrastructure/identity-event-exporter/preflight/verify_preflight.py` via `importlib.util.spec_from_file_location` in `handoff.py` so `sys.path` is never polluted with `infrastructure/identity-event-exporter/` (avoiding `harness` module name shadowing).
 - Retained artifact digests:
-  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:1ec244a5de8638680606dda4a89adb453b1de49afa80b76af6b14e5c8cb2d6cb`
-  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:fc94d73ef63b9b4db51bbafe9f7cc16595da33612fdcdc20fceee179f995e5fb`
-  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:58e8926d10edbbf9336ccb309b78a8531aaaf87fc5e1c74eb69a52dbfce21526`
-  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:946a72b2708f5912dba28bf84d113cf12218c355023d45ea30565c54b814d97f`
+  - `infrastructure/identity-event-sink/evidence/report.json`: `sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713`
+  - `infrastructure/identity-event-sink/evidence/preflight.json`: `sha256:074d07c93a3178fc1e737f71b9e3e476abe3bc3e7d10ee00f17cfac04298d4c7`
+  - `infrastructure/identity-event-sink/evidence/ledger.json`: `sha256:17d28f6f1c8e034ecf9f43a59d0f90725430557d590c85e4a910e153b8a5b2fc`
+  - `infrastructure/identity-event-sink/evidence/comparison.json`: `sha256:f62985bd72151f97582e1f9f9d8e4c69c7c90c1f95e0c55ede03c55e8050c579`
   - `infrastructure/identity-event-sink/adapter.py`: `sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5`
 - Verification results (2026-12-19, post-review fixes, under `run-with-temp`):
   - Story 4.33 `unittest` suite: 23 passed, 0 skips.
@@ -121,7 +121,7 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 
 **Commands:**
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-sink -p 'test_*.py' -v` -- expected: all Story 4.33 tests pass, 0 skips.
-- `run-with-temp python3 -B infrastructure/identity-event-sink/handoff.py --expected-digest "$(sha256sum infrastructure/identity-event-sink/evidence/report.json | awk '{print "sha256:"$1}')"` -- expected: exits 0, both captures replay identically, digests match (also verify verbatim digest recorded in Implementation Notes), and in-memory Story 4.30 handoff keeps all 12 gaps withheld.
+- Use the [retained verification command](../../../../../infrastructure/identity-event-sink/README.md#reproducible-verification) with the report digest in Implementation Notes. Both captures must replay identically and all 12 Story 4.30 gaps must remain withheld.
 - `run-with-temp python3 -B infrastructure/identity-event-exporter/preflight/verify_preflight.py` -- expected: exits 0, `WITHHELD_INCOMPLETE_EVIDENCE`, 10 pins, 12 unresolved bindings, holds intact.
 - `run-with-temp python3 -B -m unittest discover -s infrastructure/identity-event-exporter -p 'test_*.py' -v` -- expected: 61 passed (27 Story 4.29 + 34 Story 4.30), 0 skips.
 - `run-with-temp bash -eu -c 'c=infrastructure/identity-event-exporter; python3 -B "$c/build.py" --output "$TMPDIR/c"; for f in build-receipt.json isolated-offline.json staging-intended.json identity-event-exporter.pyz; do cmp "$TMPDIR/c/$f" "$c/evidence/$f"; done; "$TMPDIR/c/identity-event-exporter.pyz" demo --workspace "$TMPDIR/s" --evidence "$TMPDIR/o.json"; cmp "$TMPDIR/o.json" "$c/evidence/observations.json"; "$TMPDIR/c/identity-event-exporter.pyz" replay "$c/evidence/observations.json" --state "$TMPDIR/m.sqlite"'` -- expected: exits 0, byte-for-byte match.
@@ -188,14 +188,14 @@ All 23 existing tests passed and the retained handoff matched its pinned digest.
 #### High severity
 
 - [ ] [Review][Patch] Require the recovered cut-1 head to be the exact publication immediately before takeover, and reject coordinated substitution of an older ancestor [infrastructure/identity-event-sink/replay.py:433-445, 476-481]
-- [ ] [Review][Patch] Bind each pagination cursor and page size to the corresponding inventory entries and reject pages swapped between captures [infrastructure/identity-event-sink/replay.py:136-162]
+- [x] [Review][Patch] Bind each pagination cursor and page size to the corresponding inventory entries and reject pages swapped between captures [infrastructure/identity-event-sink/replay.py:136-162]
 - [ ] [Review][Patch] Retain the 409 probe’s inventory and exact readback so fabricated or exchanged version IDs fail reconciliation [infrastructure/identity-event-sink/replay.py:197-225, 494-514, 630-702; infrastructure/identity-event-sink/harness.py:649-679]
 - [ ] [Review][Patch] Require evidence of the dropped event acknowledgement and its committed version, and test that disabling the drop invalidates the proof [infrastructure/identity-event-sink/harness.py:385-390, 422-425, 458-462; infrastructure/identity-event-sink/replay.py:391-407]
-- [ ] [Review][Patch] Distinguish wrong version IDs from wrong digests by inspecting the affected member and reject reuse of the same evidence for both [infrastructure/identity-event-sink/replay.py:543-569, 601-608]
+- [x] [Review][Patch] Distinguish wrong version IDs from wrong digests by inspecting the affected member and reject reuse of the same evidence for both [infrastructure/identity-event-sink/replay.py:543-569, 601-608]
 - [ ] [Review][Patch] Verify that the duplicate-version probe contains a duplicate and that the extra-object probe names the actual unexplained key [infrastructure/identity-event-sink/replay.py:609-617]
 - [ ] [Review][Patch] Require the prepared cut-1 generation and unchanged head in the lost-head-before-commit probe [infrastructure/identity-event-sink/replay.py:596-600]
-- [ ] [Review][Patch] Verify the exact new event bytes and delete-marker history after the successful PUT over a marker [infrastructure/identity-event-sink/replay.py:572-595]
-- [ ] [Review][Patch] Retain malformed version receipts and the truncated page so replay can derive each refusal [infrastructure/identity-event-sink/replay.py:516-533]
+- [x] [Review][Patch] Verify the exact new event bytes and delete-marker history after the successful PUT over a marker [infrastructure/identity-event-sink/replay.py:572-595]
+- [x] [Review][Patch] Retain malformed version receipts and the truncated page so replay can derive each refusal [infrastructure/identity-event-sink/replay.py:516-533]
 - [ ] [Review][Patch] Record and verify individual event and generation PUT headers and checksums so an empty log cannot pass [infrastructure/identity-event-sink/harness.py:372-379]
 - [ ] [Review][Patch] Validate each inventory entry’s isLatest flag against version order and the observed head, accounting for the intentional older-head probe [infrastructure/identity-event-sink/replay.py:165-173]
 - [ ] [Review][Patch] Reject ETag changes for the same key and version across observations of one fixture [infrastructure/identity-event-sink/replay.py:322-329]
@@ -204,9 +204,9 @@ All 23 existing tests passed and the retained handoff matched its pinned digest.
 #### Medium severity
 
 - [ ] [Review][Patch] Check the local adapter digest during standalone replay even when both captures declare the same digest [infrastructure/identity-event-sink/replay.py:273-278]
-- [ ] [Review][Patch] Retain the prepared generation and predecessor for replay and check them across restart even under Python optimization [infrastructure/identity-event-sink/harness.py:542-560]
+- [x] [Review][Patch] Retain the prepared generation and predecessor for replay and check them across restart even under Python optimization [infrastructure/identity-event-sink/harness.py:542-560]
 - [ ] [Review][Patch] Close the fixture if probe setup fails and test cleanup when initialization raises [infrastructure/identity-event-sink/harness.py:617-653]
-- [ ] [Review][Patch] Distinguish connection refusal from inconclusive socket errors and verify the whole fixture workspace before reporting cleanup [infrastructure/identity-event-sink/harness.py:124-142]
+- [x] [Review][Patch] Distinguish connection refusal from inconclusive socket errors and verify the whole fixture workspace before reporting cleanup [infrastructure/identity-event-sink/harness.py:124-142]
 - [ ] [Review][Patch] Derive foreign bucket and prefix examples that cannot collide with the active fixture [infrastructure/identity-event-sink/harness.py:291-311]
 - [ ] [Review][Patch] Require exact JSON types for protocol values, teardown flags, counters and recorded decisions [infrastructure/identity-event-sink/replay.py:243-290, 309-321]
 - [ ] [Review][Patch] Send an otherwise valid conditional PUT in the writer-to-head denial probe so a missing header cannot account for the 403 [infrastructure/identity-event-sink/harness.py:312]
@@ -218,3 +218,88 @@ All 23 existing tests passed and the retained handoff matched its pinned digest.
 - `R40` (`false`) — Handoff absent from partial diff. The chosen group excludes handoff.py, retained evidence and tests. They are present and the pinned handoff verified successfully.
 - `R44` (`false`) — No wrong generation reference in a head. AC5 allows a generation or head. The generation-member variant is captured and separate head-reference tests exist at test_sink.py:563. A second specific pointer variant is not required.
 - `R46` (`false`) — Temporary location does not establish wrapper use. The recorded field is allTempScoped. It reports temp directory containment, not wrapper identity. The approved commands supply run-with-temp externally, and TemporaryDirectory selects that root.
+
+### 2026-12-20 (Group 3: `handoff.py`, `test_sink.py`, `README.md`, `report.json`, `preflight.json`)
+
+> **Code review complete.** 0 `decision-needed`, 19 `patch`, 0 `defer`, 2 rejected.
+
+All 23 sink tests and 61 exporter and preflight tests passed. The retained report matched the digest in the implementation notes. The five offline boundary checks passed, all 12 preflight gaps remain open, and Stage 1 remains on HOLD.
+
+In disposable copies, the original report still verified after a historical verifier and all its digest references in the draft changed together. Regeneration accepted genesis as the recovered publication in both captures and carried an unexpected scope field into the report. An interrupted generation left the report and index on different revisions. These reproduction checks left the retained evidence unchanged.
+
+#### Patch verification
+
+Applied all 19 Group 3 patches on 2026-12-20. Regenerated the two fixture captures with HTTP 409 inventory and readbacks, observer head PUT denial and drop evidence. Updated the report, preflight index and four retained digests in Implementation Notes. The independent verification command checks the plan digest. Publication now serializes access and restores interrupted report and index updates on the next invocation.
+
+All 35 sink tests and 61 exporter and preflight tests passed with no skips. Both captures reproduced the same 13 steps and 9 probes. All 10 historical pins verified, the five exporter artifacts matched byte for byte, and all 30 synthetic cases matched. All 12 gaps remain open, owner review is pending and Stage 1 stays on HOLD with 17 outstanding access checks. No live checks ran.
+
+The checks below refer to the reviewed revision. The independent review of the two captures remains in Group 4.
+
+#### High severity
+
+- [x] [Review][Patch] Bind the ten historical path and digest pairs to the reviewed baseline and reject a changed input even when the draft pin and citations change with it [infrastructure/identity-event-sink/handoff.py:305-310,378-381; infrastructure/identity-event-sink/test_sink.py:829-844]
+- [x] [Review][Patch] Use an independently retained report digest for verification and test that a regenerated bundle with exchanged captures fails against it [infrastructure/identity-event-sink/README.md:32-34; infrastructure/identity-event-sink/test_sink.py:791-793]
+- [x] [Review][Patch] Distinguish the four replayed socket losses from the two cases covered only in tests, event loss before commit and generation loss after commit [infrastructure/identity-event-sink/handoff.py:114-116,286-298; infrastructure/identity-event-sink/evidence/report.json:125-130; infrastructure/identity-event-sink/test_sink.py:350-427]
+- [x] [Review][Patch] Assert that the recovered receipt is the exact writer-1 publication immediately preceding takeover, with the expected generation and fence. Cover the coordinated genesis substitution from Group 2 [infrastructure/identity-event-sink/test_sink.py:422-427; infrastructure/identity-event-sink/handoff.py:215-216]
+- [x] [Review][Patch] Extend the Group 2 HTTP 409 regression coverage to reject a fresh version ID absent from the probe’s inventory, even when its key and digest match [infrastructure/identity-event-sink/test_sink.py:771-789]
+- [x] [Review][Patch] Reject unexpected scope fields in either capture before copying metadata into the sanitized report [infrastructure/identity-event-sink/handoff.py:258-272]
+- [x] [Review][Patch] Serialize generation through backup, replacement, verification and rollback so a failed publisher cannot overwrite another publisher’s successful result [infrastructure/identity-event-sink/handoff.py:440-471]
+- [x] [Review][Patch] Attempt both restores if one fails and preserve unrecovered backups outside automatic cleanup [infrastructure/identity-event-sink/handoff.py:464-472]
+
+#### Medium severity
+
+- [x] [Review][Patch] Recover an interrupted publication before consuming the report and index so they cannot remain on different revisions after a crash [infrastructure/identity-event-sink/handoff.py:439-463; infrastructure/identity-event-sink/handoff.py:451-472]
+- [x] [Review][Patch] Include the handoff generator and test suite in the report’s source digests so reviewers can identify the code behind test-only results [infrastructure/identity-event-sink/handoff.py:134-142]
+- [x] [Review][Patch] Register fixture and workspace cleanup as each resource is allocated so a client setup failure cannot leave a listener or database behind [infrastructure/identity-event-sink/test_sink.py:45-81; infrastructure/identity-event-sink/test_sink.py:60-69]
+- [x] [Review][Patch] Make the isolation test record and refuse socket attempts without calling the real connector [infrastructure/identity-event-sink/test_sink.py:100-108]
+- [x] [Review][Patch] Exercise an otherwise valid observer PUT to the head and require HTTP 403 with unchanged version history [infrastructure/identity-event-sink/test_sink.py:188-200]
+- [x] [Review][Patch] Accept the takeover in the observer first, then replay the previous writer’s head at the same horizon and verify the accepted fence and frontier stay unchanged [infrastructure/identity-event-sink/test_sink.py:507-518]
+- [x] [Review][Patch] Test the head delete marker in a clean prefix so an unexplained object cannot mask the observer’s response [infrastructure/identity-event-sink/test_sink.py:604-618]
+- [x] [Review][Patch] Exercise the Group 1 stale-fence check directly at the publisher, with a current predecessor, zero head PUTs and unchanged history [infrastructure/identity-event-sink/test_sink.py:507-511; infrastructure/identity-event-sink/handoff.py:80-82]
+- [x] [Review][Patch] Exercise the Group 1 publisher conflict paths with a competing takeover and HTTP 409 and 412 responses. Verify that the losing write reports a conflict and creates no version [infrastructure/identity-event-sink/test_sink.py:292-348; infrastructure/identity-event-sink/handoff.py:110-112]
+- [x] [Review][Patch] Alter a temporary preflight index and require verification to reject the changed review status with the correct report digest [infrastructure/identity-event-sink/handoff.py:396-403; infrastructure/identity-event-sink/test_sink.py:791-844]
+- [x] [Review][Patch] Inject a failure after report replacement and assert byte-for-byte restoration of the previous report and index [infrastructure/identity-event-sink/handoff.py:439-472; infrastructure/identity-event-sink/test_sink.py:791-844]
+
+#### Rejected
+
+- `R11` (`false`) — An earlier corrupt digest may mask a bad version ID. The second head links directly to the bogus version, never through the corrupt digest head. Both readers follow that pointer first and refuse the missing version before inspecting disconnected history.
+- `R33` (`false`) — The handoff omits results of the five separate boundary commands. The story requires running the checks, not embedding their results in the handoff. The README documents them and all five passed.
+
+### 2026-12-20 (Group 4, retained S3 captures)
+
+> **Code review complete.** 0 `decision-needed`, 11 `patch`, 0 `defer`, 3 rejected.
+
+The two retained captures match their plan digests. Both replayed 13 steps and nine probes, and their pagination markers matched their inventory entries. The pinned handoff, 35 sink tests, 61 exporter and preflight tests, and all five offline boundary checks passed. All 12 preflight gaps remain open and Stage 1 remains on HOLD.
+
+Replay accepted an ordinary HTTP 200 response in place of a lost head acknowledgement during a fresh fixture run. A second run returned two empty version IDs and produced the same probe as the empty and literal `null` pair. In memory, replay also accepted pagination records from the other capture and checksum evidence substituted for the wrong-version case. These checks concern what a new report can certify before its digest is pinned. The retained files were unchanged.
+
+#### Patch verification
+
+Applied all 11 Group 4 patches on 2026-12-20. Regenerated the two captures, report and preflight index and updated the four digests in Implementation Notes. Both captures replayed 13 steps and nine probes. The new tests reject the successful head response, duplicated empty receipts, exchanged pagination records and substituted member faults described above. A fresh run with Python assertions disabled also rejected a changed restart predecessor.
+
+All 43 sink tests and 61 exporter and preflight tests passed with no skips. All 10 historical pins verified. The five exporter artifacts matched byte for byte, all 30 synthetic cases matched, and Stage 1 remains on HOLD with 17 outstanding access checks. Owner review remains pending, all 12 preflight gaps and nine custody bindings remain open, and no live checks ran.
+
+The line references below identify the two captures before regeneration. Six matching Group 2 items are also checked off for pagination, member faults, delete markers, malformed responses, restart and teardown.
+
+#### High severity
+
+- [x] [Review][Patch] Retain the dropped head response, verify its committed version against the recovered publication immediately before takeover, and reject a normal HTTP 200 control [infrastructure/identity-event-sink/evidence/ledger.json:514-529]
+- [x] [Review][Patch] Capture the stale CAS request’s If-Match, current head ETag and HTTP status. Verify that the validators differ and the conflict preserves the head [infrastructure/identity-event-sink/evidence/ledger.json:699-704]
+- [x] [Review][Patch] Retain the prepared cut-2 generation, predecessor and unchanged head before restart. Verify that publication reuses that generation [infrastructure/identity-event-sink/evidence/ledger.json:875-883]
+- [x] [Review][Patch] Preserve the marker inventory immediately after the injected 412. Check that the subsequent 200 added the expected event bytes over that same marker [infrastructure/identity-event-sink/evidence/ledger.json:2202-2215,2337]
+- [x] [Review][Patch] Retain the target and returned VersionId for each malformed receipt. Reject two empty values in place of the empty and literal `null` pair [infrastructure/identity-event-sink/evidence/ledger.json:2581-2591]
+- [x] [Review][Patch] Capture the truncated page, missing continuation markers and accepted baseline. Derive the refusal and verify the observer keeps the prior head and horizon [infrastructure/identity-event-sink/evidence/ledger.json:2593-2601]
+- [x] [Review][Patch] Retain the corrupted GET target, advertised checksum and digest of received bytes so replay can verify the wire failure independently of the bad generation reference [infrastructure/identity-event-sink/evidence/ledger.json:3083]
+
+#### Medium severity
+
+- [x] [Review][Patch] Retain both HTTP 409 request keys and body digests. Compare each with the observed object to derive the matching and conflicting outcomes [infrastructure/identity-event-sink/evidence/ledger.json:1992-2004]
+- [x] [Review][Patch] Check the full fixture workspace and remaining connections before reporting zero surviving files and sockets. Treat inconclusive socket errors as unverified [infrastructure/identity-event-sink/evidence/ledger.json:4221-4226]
+- [x] [Review][Patch] Exchange only the HTTP 409 probe’s pagination records between captures in a regression test. Require each cursor to match its own inventory boundary [infrastructure/identity-event-sink/evidence/ledger.json:2058-2083]
+- [x] [Review][Patch] Substitute the checksum probe’s snapshots and decisions for the wrong-version case in a regression test. Require replay to distinguish the two member faults [infrastructure/identity-event-sink/evidence/ledger.json:2717,2958]
+
+#### Rejected
+
+- `R1` (`false`) — The lost-event PUT count covers one create call. The adapter reconciles that call through reads. Later export attempts are separate operations.
+- `R20` (`false`) — Group 4 covers only the two captures. The companion verifier, tests and independent report digest exist and the pinned verification passed.
+- `R21` (`false`) — The separate handoff and preflight files contain the claim partition and withheld status. All five boundary checks passed.

@@ -129,8 +129,15 @@ class LocalVersionedS3Fixture:
                 fixture._handle_delete(self)
 
         class _Server(ThreadingHTTPServer):
-            daemon_threads = True
+            # server_close joins every request thread after it closes its socket.
+            daemon_threads = False
+            block_on_close = True
             allow_reuse_address = False
+
+            def get_request(self):
+                conn, address = super().get_request()
+                conn.settimeout(5.0)
+                return conn, address
 
         self._server = _Server(("127.0.0.1", 0), _Handler)
         self.host = "127.0.0.1"
@@ -646,6 +653,8 @@ class LocalVersionedS3Fixture:
                 "role": role,
                 "status": 200,
                 "etag": row["etag"],
+                "checksumSha256": row["checksum_sha256"],
+                "bodySha256": sha256_b64(body),
                 "fault": read_fault.action if read_fault is not None else None,
             }
         )
@@ -780,6 +789,7 @@ class LocalVersionedS3Fixture:
                 "nextKeyMarker": next_key_marker,
                 "nextVersionIdMarker": next_version_id_marker,
                 "returned": len(page),
+                "entries": [{"key": row["key"], "version": row["version_id"]} for row in page],
                 "status": 200,
                 "fault": list_fault.action if list_fault is not None else None,
             }
@@ -814,7 +824,7 @@ class LocalVersionedS3Fixture:
             self._server.shutdown()
         finally:
             self._server.server_close()
-            self._thread.join(timeout=5.0)
+            self._thread.join()
             if self._owns_dir:
                 shutil.rmtree(self._dir, ignore_errors=True)
             else:
