@@ -10,6 +10,7 @@ internal static class WorksRegistryRedirect
             || uri.HostNameType != UriHostNameType.Dns || uri.IsLoopback || !uri.Host.Contains('.')
             || uri.Host.EndsWith(".localhost", StringComparison.Ordinal) || uri.Host.EndsWith('.')
             || uri.Port == 0 || uri.AbsoluteUri != value || uri.AbsolutePath == "/"
+            || uri.AbsolutePath.Contains("//", StringComparison.Ordinal)
             || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0
             || value.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not (':' or '/' or '-' or '_' or '.')))
             throw new InvalidDataException("Registry UI requires one exact non-loopback HTTPS callback.");

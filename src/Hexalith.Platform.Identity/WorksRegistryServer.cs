@@ -6,6 +6,11 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Identity;
 using Hexalith.EventStore.Contracts.Streams;
@@ -16,7 +21,7 @@ using static WorksRegistryEnrollment;
 /// One confidential server session per approved login and realm start. The host binds the callback to
 /// this session and supplies the trusted run endpoints. No caller-supplied transport, URL or headers.
 /// </summary>
-internal sealed class WorksRegistryServer : IAsyncDisposable
+public sealed class WorksRegistryServer : IAsyncDisposable
 {
     private WorksRegistryEnrollment _approval;
     private readonly WorksRegistryCredentialFile _file;
@@ -35,14 +40,74 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private readonly TimeSpan _timeout;
     private CancellationTokenSource? _login;
+    private volatile TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _revocationFailed;
     private bool _started;
     private bool _disposed;
+
+    /// <summary>
+    /// Binds one dedicated Development server to an approved host. The owner supplies protected
+    /// decisions and teardown. No client secret, token or subject is read from configuration.
+    /// The caller must dispose the returned server on every exit.
+    /// </summary>
+    public static async Task<WorksRegistryServer> BindAsync(WebApplication host, string loginPath,
+        IWorksRegistryAuthority authority, string secret,
+        string path, IReadOnlyCollection<string> sources, string evidence,
+        Func<ClaimsPrincipal, CancellationToken, Task<bool>> authorizeOperator,
+        Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(authority);
+        string redirect = authority.RedirectUri;
+        Uri gateway = authority.GatewayOrigin;
+        ArgumentNullException.ThrowIfNull(revokeAndVerify);
+        if (!host.Environment.IsDevelopment()) throw Denied();
+        RequireSettings(host.Configuration, authority);
+
+        var approval = WorksRegistryEnrollment.FromAuthority(authority);
+        var protection = host.Services.GetRequiredService<IAntiforgery>();
+        var server = new WorksRegistryServer(approval, secret, redirect, gateway, path, sources, evidence,
+            Teardown(approval, revokeAndVerify));
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(server._timeout);
+            await approval.RequireCurrentAsync(null, timeout.Token).ConfigureAwait(false);
+            new WorksRegistryBrowserLogin(server, protection, authorizeOperator).Map(host, loginPath);
+            return server;
+        }
+        catch
+        {
+            await server.DisposeAsync().ConfigureAwait(false);
+            cancellation.ThrowIfCancellationRequested();
+            throw Denied();
+        }
+    }
+
+    private static Func<CancellationToken, Task> Teardown(WorksRegistryEnrollment approval,
+        Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify) => async token =>
+    {
+        if (!await revokeAndVerify(approval.Id, approval.Realm, token).ConfigureAwait(false))
+            throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure);
+    };
+
+    /// <summary>Retires the prior realm and requires a fresh protected login on the same host.</summary>
+    public Task RestartAsync(IWorksRegistryAuthority authority, string secret,
+        Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation)
+        => GuardAsync(async token =>
+        {
+            if (authority.RedirectUri != _redirect || authority.GatewayOrigin?.AbsoluteUri != _gateway.AbsoluteUri)
+                throw Denied();
+            var next = WorksRegistryEnrollment.FromAuthority(authority);
+            ArgumentNullException.ThrowIfNull(revokeAndVerify);
+            return await ChangeRealmAsync(next, secret, Teardown(next, revokeAndVerify), token).ConfigureAwait(false);
+        }, cancellation);
 
     internal WorksRegistryServer(WorksRegistryEnrollment approval, string secret, string redirect, Uri gateway,
         string path, IReadOnlyCollection<string> sources, string evidence, Func<CancellationToken, Task> endSession,
         HttpMessageHandler? testTransport = null, TimeSpan? timeout = null)
     {
-        if (string.IsNullOrWhiteSpace(secret) || !gateway.IsAbsoluteUri || gateway.Scheme != Uri.UriSchemeHttps
+        if (string.IsNullOrWhiteSpace(secret) || gateway is null || !gateway.IsAbsoluteUri || gateway.Scheme != Uri.UriSchemeHttps
             || gateway.UserInfo.Length != 0 || gateway.AbsoluteUri != gateway.GetLeftPart(UriPartial.Authority) + "/")
             throw Denied();
         _timeout = timeout ?? TimeSpan.FromSeconds(30);
@@ -59,36 +124,72 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
         }) { MaxResponseContentBufferSize = 4 * 1024 * 1024 };
     }
 
+    internal Uri Callback => new(_redirect);
+
     private string Protocol => _approval.Issuer + "/protocol/openid-connect/";
 
-    internal Task<Uri> BeginAsync(CancellationToken cancellation) => GuardAsync(async token =>
+    /// <summary>Waits for the current start's protected callback and publication before making requests.</summary>
+    public async Task WaitForLoginAsync(CancellationToken cancellation)
+    {
+        var ready = _ready;
+        try
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (!await ready.Task.WaitAsync(_timeout, cancellation).ConfigureAwait(false)
+                || ready != _ready || _shutdown.IsCancellationRequested)
+                throw Denied();
+        }
+        catch (TimeoutException)
+        {
+            await _shutdown.CancelAsync().ConfigureAwait(false);
+            throw new TimeoutException("Registry readiness or renewal timed out.");
+        }
+        catch (OperationCanceledException)
+        {
+            await _shutdown.CancelAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    internal Task<Uri> BeginAsync(CancellationToken cancellation, Action? retireBinding = null) => GuardAsync(async token =>
     {
         if (_started) throw Denied();
         _started = true;
         _login = new CancellationTokenSource(_timeout);
+        if (retireBinding is not null) _login.Token.Register(retireBinding);
         await _approval.RequireCurrentAsync(null, token).ConfigureAwait(false);
         _state = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         _verifier = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         string challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(_verifier)));
-        return new Uri(Protocol + "auth?response_type=code&prompt=login&client_id=" + Client
+        return new Uri(Protocol + "auth?response_type=code&response_mode=form_post&prompt=login&client_id=" + Client
             + "&redirect_uri=" + Uri.EscapeDataString(_redirect) + "&state=" + _state
             + "&code_challenge_method=S256&code_challenge=" + challenge);
     }, cancellation);
 
     // Keep ownership of the published inode. A previous refresh cannot cross this boundary.
     internal Task RestartAsync(WorksRegistryEnrollment next, string secret, Func<CancellationToken, Task> endSession,
-        CancellationToken cancellation) => GuardAsync(async token =>
+        CancellationToken cancellation) => GuardAsync(token => ChangeRealmAsync(next, secret, endSession, token), cancellation);
+
+    private async Task<bool> ChangeRealmAsync(WorksRegistryEnrollment next, string secret,
+        Func<CancellationToken, Task> endSession, CancellationToken token)
     {
         if (!_started || next.Realm == _approval.Realm || next.Subject != _approval.Subject || next.Tenant != _approval.Tenant
             || string.IsNullOrWhiteSpace(secret) || secret == _secret || endSession is null) throw Denied();
         ClearSession();
-        await _endSession(token).WaitAsync(token).ConfigureAwait(false);
+        try { await _endSession(token).WaitAsync(token).ConfigureAwait(false); }
+        catch
+        {
+            _revocationFailed = true;
+            throw;
+        }
         _approval = next;
         _secret = secret;
         _endSession = endSession;
+        await next.RequireCurrentAsync(null, token).ConfigureAwait(false);
+        _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _started = false;
         return true;
-    }, cancellation);
+    }
 
     internal Task CompleteAsync(string issuer, string state, string code, CancellationToken cancellation) =>
         GuardAsync(async token =>
@@ -101,21 +202,32 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
             if (login.IsCancellationRequested) throw new TimeoutException();
             string verifier = _verifier ?? throw Denied();
             _state = _verifier = null;
-            return await ExchangeAsync(new()
+            try
             {
-                ["grant_type"] = "authorization_code", ["code"] = code,
-                ["code_verifier"] = verifier, ["redirect_uri"] = _redirect,
-            }, handoff.Token).ConfigureAwait(false);
+                await ExchangeAsync(new()
+                {
+                    ["grant_type"] = "authorization_code", ["code"] = code,
+                    ["code_verifier"] = verifier, ["redirect_uri"] = _redirect,
+                }, handoff.Token).ConfigureAwait(false);
+                handoff.Token.ThrowIfCancellationRequested();
+                _ready.TrySetResult(true);
+                return true;
+            }
+            catch (OperationCanceledException) when (login.IsCancellationRequested)
+            {
+                throw new TimeoutException();
+            }
         }, cancellation);
 
-    internal Task RenewAsync(CancellationToken cancellation) => GuardAsync(async token =>
+    /// <summary>Rotates access for the current authorized session without reusing refresh material.</summary>
+    public Task RenewAsync(CancellationToken cancellation) => GuardAsync(async token =>
     {
         string refresh = _refresh ?? throw Denied();
         string active = _active ?? throw Denied();
         _refresh = null;
         _active = null;
+        if (await _approval.ValidateAsync(_file.ReadAccess(), token).ConfigureAwait(false) != active) throw Denied();
         _file.Verify();
-        await _approval.RequireCurrentAsync(active, token).ConfigureAwait(false);
         return await ExchangeAsync(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, token)
             .ConfigureAwait(false);
     }, cancellation);
@@ -150,7 +262,8 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
         finally { CryptographicOperations.ZeroMemory(bytes); }
     }
 
-    internal Task<string> SubmitAsync(SubmitCommandRequest command, CancellationToken cancellation) =>
+    /// <summary>Submits a command from the protected host to the restricted gateway.</summary>
+    public Task<string> SubmitAsync(SubmitCommandRequest command, CancellationToken cancellation) =>
         GuardAsync(async token =>
         {
             if (command.Tenant != _approval.Tenant || command.Extensions is not null) throw Denied();
@@ -162,25 +275,30 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
                 ? accepted.MessageId : throw Denied();
         }, cancellation);
 
-    internal Task<string> StatusAsync(string messageId, CancellationToken cancellation) => GuardAsync(async token =>
+    /// <summary>Reads the status of an enrolled command from the restricted gateway.</summary>
+    public Task<string> StatusAsync(string messageId, CancellationToken cancellation) => GuardAsync(async token =>
     {
         if (!MessageIdGrammar.IsValid(messageId, 1)) throw Denied();
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(_gateway, "api/v1/commands/status/" + messageId));
         request.Headers.Add("X-Hexalith-Tenant", _approval.Tenant);
         var status = await SendAsync<Hexalith.EventStore.Models.CommandStatusResponse>(request, HttpStatusCode.OK, token)
             .ConfigureAwait(false);
-        return status.MessageId == messageId && status.TenantId == _approval.Tenant ? status.Status : throw Denied();
+        return status.MessageId == messageId && status.TenantId == _approval.Tenant
+            && Enum.IsDefined((CommandStatus)status.StatusCode) && ((CommandStatus)status.StatusCode).ToString() == status.Status
+            ? status.Status : throw Denied();
     }, cancellation);
 
-    internal Task<StreamReadPage> ReadAsync(string domain, string aggregate, long cursor, CancellationToken cancellation) =>
+    /// <summary>Reads one authorized stream page with freshly checked access.</summary>
+    public Task<StreamReadPage> ReadAsync(string domain, string aggregate, long cursor, CancellationToken cancellation) =>
         GuardAsync(async token =>
         {
             if (string.IsNullOrWhiteSpace(aggregate) || cursor < 0) throw Denied();
+            var read = new StreamReadRequest(_approval.Tenant, domain, aggregate, cursor);
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_gateway, "api/v1/streams/read"))
-                { Content = JsonContent.Create(new StreamReadRequest(_approval.Tenant, domain, aggregate, cursor)) };
+                { Content = JsonContent.Create(read) };
             var page = await SendAsync<StreamReadPage>(request, HttpStatusCode.OK, token).ConfigureAwait(false);
-            return page.Tenant == _approval.Tenant && page.Domain == domain && page.AggregateId == aggregate
-                ? page : throw Denied();
+            _ = StreamReadPageValidator.ValidateAndGetNextSequence(read, page);
+            return page;
         }, cancellation);
 
     private async Task<T> SendAsync<T>(HttpRequestMessage request, HttpStatusCode expected, CancellationToken token)
@@ -201,6 +319,10 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
 
     private void ClearSession()
     {
+        if (_ready.Task.IsCompletedSuccessfully && _ready.Task.Result)
+            _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_started || _disposed) _ready.TrySetResult(false);
+        _login?.Cancel();
         _login?.Dispose();
         _login = null;
         _state = _verifier = _active = _refresh = null;
@@ -218,7 +340,7 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
             try
             {
                 deadline.Token.ThrowIfCancellationRequested();
-                if (_disposed) throw Denied();
+                if (_disposed || _revocationFailed) throw Denied();
                 T result = await action(deadline.Token).ConfigureAwait(false);
                 deadline.Token.ThrowIfCancellationRequested();
                 return result;
@@ -235,13 +357,14 @@ internal sealed class WorksRegistryServer : IAsyncDisposable
             // A cancelled waiter cannot safely clear state owned by the current operation.
             // Retire this server and cancel any in-flight use before surfacing cancellation.
             if (!acquired) await _shutdown.CancelAsync().ConfigureAwait(false);
-            if (_file.CleanupFailed) throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure);
+            if (_file.CleanupFailed || _revocationFailed) throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure);
             cancellation.ThrowIfCancellationRequested();
             throw !_shutdown.IsCancellationRequested && (deadline.IsCancellationRequested || error is TimeoutException)
                 ? new TimeoutException("Registry readiness or renewal timed out.") : Denied();
         }
     }
 
+    /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
         await _shutdown.CancelAsync().ConfigureAwait(false);

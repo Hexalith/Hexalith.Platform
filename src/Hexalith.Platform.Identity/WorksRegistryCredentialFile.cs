@@ -67,9 +67,16 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
             File.Move(staging, Target(), overwrite: _digest is not null);
             staged = false;
             _digest = digest;
-            _owned?.Dispose();
+            using SafeFileHandle? previous = _owned;
             _owned = stagedFile;
             stagedFile = null;
+            if (previous is not null)
+            {
+                // A concurrent link after the final check must not silently survive rotation.
+                CleanupFailed = true;
+                if (Inspect(previous).Links != 0) throw new InvalidOperationException(CleanupFailure);
+                CleanupFailed = false;
+            }
             Verify(target, digest, _owned);
         }
         finally

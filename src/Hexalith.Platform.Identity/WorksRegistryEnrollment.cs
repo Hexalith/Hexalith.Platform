@@ -2,6 +2,7 @@ namespace Hexalith.Platform.Identity;
 
 using System.Text.Json;
 using Hexalith.EventStore.Contracts.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
@@ -20,6 +21,30 @@ internal sealed class WorksRegistryEnrollment
     internal string Subject { get; }
     internal string Tenant { get; }
     internal string Issuer { get; }
+
+    internal static void RequireSettings(IConfiguration configuration, IWorksRegistryAuthority authority)
+    {
+        var ui = configuration.GetSection("Platform:Works:RegistryUi");
+        if (ui.Value is not null || ui.GetChildren().Any(setting => setting.GetChildren().Any()
+                || !(setting.Key.Equals("Enabled", StringComparison.OrdinalIgnoreCase)
+                    || setting.Key.Equals("RedirectUri", StringComparison.OrdinalIgnoreCase)))
+            || !ui.GetValue<bool>("Enabled") || ui["RedirectUri"] != authority.RedirectUri
+            || !configuration.GetValue<bool>("Platform:Works:RegistryAdmission")
+            || configuration["Platform:Works:SyntheticTenantId"] != authority.Tenant
+            || configuration.GetSection("Platform:Works:ProductionProfile").Exists()
+            || configuration.GetValue<bool>("Platform:FoldersProbe:Enabled")
+            || configuration.GetValue<bool>("Platform:Identity:Enabled")
+            || configuration.GetValue<bool>("Platform:Works:SyntheticIdentity"))
+            throw Denied();
+    }
+
+    internal static WorksRegistryEnrollment FromAuthority(IWorksRegistryAuthority authority)
+    {
+        ArgumentNullException.ThrowIfNull(authority);
+        if (authority.ExpiresAt <= DateTimeOffset.UtcNow || authority.VerificationKey is null) throw Denied();
+        return new(authority.EnrollmentId, authority.RealmInstance, authority.Subject, authority.Tenant, authority.Issuer,
+            authority.ExpiresAt, authority.MaximumAccessLifetime, authority.VerificationKey, authority.IsCurrentAsync);
+    }
 
     internal WorksRegistryEnrollment(Guid id, Guid realm, string subject, string tenant, string issuer,
         DateTimeOffset expires, TimeSpan maximumLifetime, SecurityKey signingKey, Func<Guid, Guid, string?, CancellationToken, Task<bool>> current)
@@ -58,6 +83,7 @@ internal sealed class WorksRegistryEnrollment
             || !await _current(Id, Realm, tokenId, cancellation).WaitAsync(cancellation).ConfigureAwait(false)
             || _expires <= DateTimeOffset.UtcNow)
             throw Denied();
+        cancellation.ThrowIfCancellationRequested();
     }
 
     // The gateway also checks against the run key. An older realm can have exactly the same issuer URL.

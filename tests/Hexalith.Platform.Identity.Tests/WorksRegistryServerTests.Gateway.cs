@@ -2,6 +2,9 @@
 namespace Hexalith.Platform.Identity.Tests;
 
 using System.Text.Json;
+using System.Net;
+using Hexalith.EventStore.Authentication;
+using Microsoft.AspNetCore.Builder;
 using Dapr.Actors;
 using Dapr.Actors.Client;
 using Hexalith.EventStore.Authorization;
@@ -33,9 +36,119 @@ using Shouldly;
 public sealed partial class WorksRegistryServerTests
 {
     [Fact]
+    public async Task ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var authority = Authority();
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        var services = builder.Services;
+        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+        builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+        builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = Redirect;
+        builder.Configuration["Platform:Works:SyntheticTenantId"] = Tenant;
+        services.AddSingleton(authority);
+        services.AddControllers().AddApplicationPart(typeof(CommandsController).Assembly);
+        services.AddEventStoreHttpHostSecurity();
+        services.AddAuthentication("Bearer").AddJwtBearer(options =>
+        {
+            new ConfigureJwtBearerOptions(Options.Create(new EventStoreAuthenticationOptions
+            {
+                AllowedAlgorithms = [SecurityAlgorithms.RsaSha256],
+                Authority = Issuer, Issuer = Issuer, Audience = "hexalith-eventstore", RequireHttpsMetadata = false,
+            }), NullLoggerFactory.Instance).Configure(options);
+            // Pin discovery locally so no listener or external service is needed.
+            options.Authority = null;
+            options.TokenValidationParameters.IssuerSigningKey = authority.VerificationKey;
+        });
+        WorksRegistryUiGateway.Register(services, builder.Configuration);
+        var mediator = Substitute.For<IMediator>();
+        var archive = Substitute.For<ICommandArchiveStore>();
+        var status = Substitute.For<ICommandStatusStore>();
+        var proxies = Substitute.For<IActorProxyFactory>();
+        var actor = Substitute.For<IAggregateActor>();
+        proxies.CreateActorProxy<IAggregateActor>(Arg.Any<ActorId>(), "AggregateActor", Arg.Any<ActorProxyOptions?>()).Returns(actor);
+        actor.GetStreamMetadataAsync().Returns(new AggregateStreamMetadata(true, 1));
+        actor.ReadEventsRangeAsync(1, null, 101).Returns([]);
+        services.AddSingleton(proxies);
+        services.AddSingleton<Hexalith.EventStore.Authorization.ITenantValidator, ClaimsTenantValidator>();
+        services.AddSingleton<IRbacValidator, ClaimsRbacValidator>();
+        services.AddSingleton(mediator);
+        services.AddSingleton(archive);
+        services.AddSingleton(status);
+        services.AddSingleton(new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())));
+        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var c = call.Arg<SubmitCommand>();
+            var receipt = new CommandStatusOwnership(authority.EnrollmentId, Tenant, c.MessageId, c.Domain, c.AggregateId,
+                c.CommandType, c.CorrelationId, DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
+            archive.ReadStatusOwnershipAsync(Tenant, c.MessageId, Arg.Any<CancellationToken>()).Returns(receipt);
+            archive.ReadOwnedCommandAsync(receipt, Arg.Any<CancellationToken>()).Returns(c.ToArchivedCommand());
+            status.ReadStatusAsync(Tenant, c.MessageId, Arg.Any<CancellationToken>()).Returns(
+                new Hexalith.EventStore.Contracts.Commands.CommandStatusRecord(Hexalith.EventStore.Contracts.Commands.CommandStatus.Completed,
+                    DateTimeOffset.UtcNow, c.AggregateId, 1, null, null, null, c.MessageId, c.CorrelationId) { Domain = c.Domain });
+            return new SubmitCommandResult(c.CorrelationId, MessageId: c.MessageId);
+        });
+        await using var app = builder.Build();
+        var pipeline = new ApplicationBuilder(app.Services);
+        pipeline.UseRouting();
+        pipeline.UseAuthentication();
+        pipeline.UseAuthorization();
+        pipeline.UseEndpoints(endpoints => endpoints.MapControllers());
+        var handle = pipeline.Build();
+        async Task<HttpResponseMessage> Send(HttpRequestMessage request)
+        {
+            if (request.RequestUri!.Host == "127.0.0.1") return await RespondAsync(request);
+            await using var scope = app.Services.CreateAsyncScope();
+            var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = Token };
+            http.Request.Method = request.Method.Method;
+            http.Request.Scheme = "https";
+            http.Request.Host = new HostString(request.RequestUri.Host);
+            http.Request.Path = request.RequestUri.AbsolutePath;
+            foreach (var header in request.Headers) http.Request.Headers[header.Key] = header.Value.ToArray();
+            if (request.Content is not null)
+            {
+                var bytes = await request.Content.ReadAsByteArrayAsync(Token);
+                http.Request.Body = new MemoryStream(bytes);
+                http.Request.ContentLength = bytes.Length;
+                http.Request.ContentType = "application/json";
+            }
+            using var response = new MemoryStream();
+            http.Response.Body = response;
+            http.Features.Set(Substitute.For<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>());
+            await handle(http);
+            return new HttpResponseMessage((HttpStatusCode)http.Response.StatusCode) { Content = new ByteArrayContent(response.ToArray()) };
+        }
+        await using var server = Open(Send, approval: WorksRegistryEnrollment.FromAuthority(authority));
+        await LoginAsync(server);
+        var tenant = new TenantId(Tenant);
+        var root = new WorkItemId("root");
+        var binding = new ExecutorBinding(new PartyId("operator"), Channel.Cli, AuthorityLevel.Contribute);
+        object[] commands = [new CreateWorkItem(tenant, root, "Synthetic root"), new AssignWorkItem(tenant, root, binding),
+            new ClaimWorkItem(tenant, root, binding), new RequestChild("req", new ChildRequest(tenant, root,
+                new WorkItemId("child"), new Obligation("Synthetic child")))];
+        foreach (object command in commands)
+        {
+            string type = command.GetType().Name;
+            bool tree = command is RequestChild;
+            string id = await server.SubmitAsync(new SubmitCommandRequest(type, Tenant, tree ? "work-tree" : "work",
+                tree ? "registry" : "root", type, JsonSerializer.SerializeToElement(command)), Token);
+            (await server.StatusAsync(id, Token)).ShouldBe("Completed");
+        }
+        await server.ReadAsync("work", "root", 1, Token);
+        await server.RenewAsync(Token);
+        await server.ReadAsync("work-tree", "registry", 1, Token);
+        await actor.Received(2).ReadEventsRangeAsync(1, null, 101);
+        _current = false;
+        await RefusesAsync(() => server.StatusAsync("CreateWorkItem", Token));
+        await mediator.Received(4).Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
+        await status.Received(4).ReadStatusAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task JoinedGatewayChecksSignedIdentityAndOwnerShapeBeforeMediator()
     {
-        var approval = Approval();
+        var approval = Authority();
+        Guid enrollmentId = approval.EnrollmentId;
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAuthentication("Bearer").AddJwtBearer(options =>
@@ -50,11 +163,13 @@ public sealed partial class WorksRegistryServerTests
         });
         var settings = new ConfigurationManager();
         settings["Platform:Works:RegistryUi:Enabled"] = "true";
+        settings["Platform:Works:RegistryUi:RedirectUri"] = Redirect;
+        settings["Platform:Works:RegistryAdmission"] = "true";
         settings["Platform:Works:SyntheticTenantId"] = Tenant;
         var archive = Substitute.For<ICommandArchiveStore>();
         services.AddSingleton(archive);
         Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, settings));
-        services.AddSingleton(new WorksRegistryUiGateway(approval, [("work", "root"), ("work-tree", "registry")]));
+        services.AddSingleton(approval);
         settings["Platform:Works:SyntheticTenantId"] = "other";
         Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, settings));
         settings["Platform:Works:SyntheticTenantId"] = Tenant;
@@ -86,7 +201,15 @@ public sealed partial class WorksRegistryServerTests
         await AuthenticateAsync(Signed(c => c["azp"] = "other"), false);
         var context = await AuthenticateAsync(Signed(), true);
         var mediator = Substitute.For<IMediator>();
-        mediator.Send(Arg.Any<SubmitCommand>(), Token).Returns(new SubmitCommandResult("trace"));
+        mediator.Send(Arg.Any<SubmitCommand>(), Token).Returns(call =>
+        {
+            var c = call.Arg<SubmitCommand>();
+            var receipt = new CommandStatusOwnership(enrollmentId, Tenant, c.MessageId, c.Domain, c.AggregateId,
+                c.CommandType, c.CorrelationId, DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
+            archive.ReadStatusOwnershipAsync(Tenant, c.MessageId, Token).Returns(receipt);
+            archive.ReadOwnedCommandAsync(receipt, Token).Returns(c.ToArchivedCommand());
+            return new SubmitCommandResult("trace");
+        });
         var controller = new CommandsController(mediator, new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
             NullLogger<CommandsController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
         var tenant = new TenantId(Tenant);
@@ -122,14 +245,14 @@ public sealed partial class WorksRegistryServerTests
         (await controller.Submit(request with { Payload = JsonSerializer.SerializeToElement(parented) }, Token)).ShouldBeOfType<ForbidResult>();
         mediator.ReceivedCalls().ShouldBeEmpty();
         (await controller.Submit(request, Token)).ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(1).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == approval.Id
+        await mediator.Received(1).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId
             && c.AuthenticatedSubject == "human"), Token);
         var binding = new ExecutorBinding(new PartyId("operator"), Channel.Cli, AuthorityLevel.Contribute);
         object[] permitted = [create, new AssignWorkItem(tenant, root, binding), new ClaimWorkItem(tenant, root, binding),
             new RequestChild("req", childRequest)];
         foreach (object command in permitted.Skip(1))
             (await controller.Submit(Envelope(command), Token)).ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(4).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == approval.Id), Token);
+        await mediator.Received(4).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId), Token);
 
         var submitted = mediator.ReceivedCalls().Select(call => call.GetArguments()[0]).OfType<SubmitCommand>().First();
         var status = Substitute.For<ICommandStatusStore>();
@@ -139,7 +262,18 @@ public sealed partial class WorksRegistryServerTests
             { ControllerContext = new ControllerContext { HttpContext = statusHttp } };
         (await poll.GetStatus("unrelated", Token)).ShouldBeOfType<ForbidResult>();
         status.ReceivedCalls().ShouldBeEmpty();
-        archive.ReadCommandAsync(Tenant, "id", Token).Returns(submitted.ToArchivedCommand());
+        await archive.DidNotReceiveWithAnyArgs().ReadCommandAsync(default!, default!, Token);
+        var owner = new CommandStatusOwnership(
+            enrollmentId, Tenant, "id", "work", "root", nameof(CreateWorkItem), submitted.CorrelationId,
+            DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
+        archive.ReadStatusOwnershipAsync(Tenant, "id", Token).Returns(owner);
+        archive.ReadOwnedCommandAsync(owner, Token).Returns(submitted.ToArchivedCommand() with
+        {
+            Payload = JsonSerializer.SerializeToUtf8Bytes(parented),
+        });
+        (await poll.GetStatus("id", Token)).ShouldBeOfType<ForbidResult>();
+        status.ReceivedCalls().ShouldBeEmpty();
+        archive.ReadOwnedCommandAsync(owner, Token).Returns(submitted.ToArchivedCommand());
         status.ReadStatusAsync(Tenant, "id", Token).Returns(new Hexalith.EventStore.Contracts.Commands.CommandStatusRecord(
             Hexalith.EventStore.Contracts.Commands.CommandStatus.Completed, DateTimeOffset.UtcNow, "root", 1, null, null, null,
             "id", submitted.CorrelationId) { Domain = "work" });

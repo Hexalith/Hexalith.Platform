@@ -4,7 +4,7 @@
   <ItemGroup><PackageReference Include="xunit.v3" /><PackageReference Include="xunit.runner.visualstudio" /><PackageReference Include="Microsoft.NET.Test.Sdk" /><PackageReference Include="Shouldly" /><PackageReference Include="NSubstitute" /></ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
   <!-- Joined source checks only. The published gateway and Works pins predate this optional contract. -->
-  <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' and '$(WorksRegistryOwnerBin)' != '' and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore/Authorization/RestrictedHumanGateway.cs')">
+  <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' and '$(WorksRegistryOwnerBin)' != '' and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore/Authorization/RestrictedHumanGateway.cs') and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Server/Commands/CommandStatusOwnership.cs')">
     <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
     <TestWorksRegistryUi>true</TestWorksRegistryUi>
   </PropertyGroup>

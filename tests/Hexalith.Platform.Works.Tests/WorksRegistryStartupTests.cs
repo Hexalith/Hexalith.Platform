@@ -44,6 +44,12 @@ public sealed class WorksRegistryStartupTests
             builder.Services.AddEventStore();
             builder.Services.AddEventStoreServer(builder.Configuration);
             builder.Services.AddEventStoreRunScopedCatalogGateway(builder.Configuration);
+            // The prepared owner binaries have no joined UI binding. Explicit opt-in
+            // must fail here before actor services are installed, even in Development.
+            builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+            Should.Throw<InvalidOperationException>(() => WorksRegistryActorServices.Register(builder, true))
+                .Message.ShouldBe("DependencyNotAvailable: Registry UI owner bindings.");
+            builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "false";
             WorksRegistryActorServices.Register(builder, true);
             if (adapterCount == 0) builder.Services.RemoveAll<IRegistryChildCreationEvidenceAdapter>();
             if (adapterCount == 2) builder.Services.AddSingleton<IRegistryChildCreationEvidenceAdapter, RegistryChildCreationEvidenceAdapter>();

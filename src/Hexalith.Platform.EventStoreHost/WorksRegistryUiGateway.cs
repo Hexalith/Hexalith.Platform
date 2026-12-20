@@ -9,7 +9,6 @@ using Microsoft.Extensions.Configuration;
 internal sealed class WorksRegistryUiGateway
 {
     private readonly RestrictedHumanGateway _policy;
-    private readonly string _tenant;
 
     internal WorksRegistryUiGateway(WorksRegistryEnrollment enrollment, IEnumerable<(string Domain, string Aggregate)> streams)
     {
@@ -18,23 +17,19 @@ internal sealed class WorksRegistryUiGateway
             || string.IsNullOrWhiteSpace(target.Aggregate) || target.Aggregate.Contains('*')))
             throw WorksRegistryEnrollment.Denied();
 
-        _tenant = enrollment.Tenant;
         _policy = new(enrollment.Id, enrollment.Tenant, enrollment.Subject, enrollment.AcceptsAsync,
-            RegistryUiCommandPolicy.Allows, targets);
+            RegistryUiCommandPolicy.Allows, RegistryUiCommandPolicy.AllowsAddress, targets);
     }
 
     internal static void Register(IServiceCollection services, IConfiguration configuration)
     {
         IConfigurationSection ui = configuration.GetSection("Platform:Works:RegistryUi");
         if (!ui.Exists()) return;
-        if (ui.Value is not null || !ui.GetValue<bool>("Enabled")
-            || configuration.GetValue<bool>("Platform:Identity:Enabled")
-            || configuration.GetValue<bool>("Platform:Works:SyntheticIdentity"))
+        if (services.Where(d => d.ServiceType == typeof(IWorksRegistryAuthority)).ToArray()
+            is not [{ ImplementationInstance: IWorksRegistryAuthority authority }])
             throw WorksRegistryEnrollment.Denied();
-        string? tenant = configuration["Platform:Works:SyntheticTenantId"];
-        if (services.Where(d => d.ServiceType == typeof(WorksRegistryUiGateway)).ToArray()
-            is not [{ ImplementationInstance: WorksRegistryUiGateway binding }] || binding._tenant != tenant)
-            throw WorksRegistryEnrollment.Denied();
+        WorksRegistryEnrollment.RequireSettings(configuration, authority);
+        var binding = new WorksRegistryUiGateway(WorksRegistryEnrollment.FromAuthority(authority), authority.Streams);
         binding._policy.Register(services);
     }
 }
