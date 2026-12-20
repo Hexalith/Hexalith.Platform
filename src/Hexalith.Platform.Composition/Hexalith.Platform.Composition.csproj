@@ -75,4 +75,6 @@
   <ItemGroup><Compile Include="../Hexalith.Platform.CatalogBuilder/OwnerPackageLock.cs" Link="OwnerPackageLock.cs" /></ItemGroup>
   <!-- Records the package root this build restored owner packages into; owner admission reads their archives there. -->
   <ItemGroup><AssemblyMetadata Include="OwnerPackageRoot" Value="$(NuGetPackageRoot)" /></ItemGroup>
+  <ItemGroup><Compile Include="../Hexalith.Platform.Identity/WorksRegistryCredentialFile.cs" Link="WorksRegistryCredentialFile.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Hexalith.Platform.Identity/WorksRegistryRedirect.cs" Link="WorksRegistryRedirect.cs" /></ItemGroup>
 </Project>

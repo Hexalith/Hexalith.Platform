@@ -21,6 +21,11 @@ using Microsoft.Extensions.Options;
 
 internal static class WorksRegistryActorServices
 {
+    private static bool IsRegistryUiDisabled(IConfigurationSection section) =>
+        section.Value is null && section.GetChildren().ToArray() is [var enabled]
+        && enabled.Key.Equals("Enabled", StringComparison.OrdinalIgnoreCase) && !enabled.GetChildren().Any()
+        && bool.TryParse(enabled.Value, out bool value) && !value;
+
     internal static void Register(WebApplicationBuilder builder, bool enabled)
     {
         IConfiguration configuration = builder.Configuration;
@@ -39,6 +44,15 @@ internal static class WorksRegistryActorServices
             || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES"))
             || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOTNET_STARTUP_HOOKS")))
             throw new InvalidOperationException("DependencyNotAvailable: confirmed Works Registry Development owner, catalog and audit.");
+
+#if HEXALITH_WORKS_REGISTRY_UI
+        if (!IsRegistryUiDisabled(configuration.GetSection("Platform:Works:RegistryUi")))
+            WorksRegistryUiGateway.Register(builder.Services, configuration);
+#else
+        if (configuration.GetSection("Platform:Works:RegistryUi").Exists()
+            && !IsRegistryUiDisabled(configuration.GetSection("Platform:Works:RegistryUi")))
+            throw new InvalidOperationException("DependencyNotAvailable: Registry UI owner bindings.");
+#endif
 
         // AddEventStore installs JWT delegation. Keep the SDK gateway's declared intent registry
         // and the actor's receipt-first fence unchanged.

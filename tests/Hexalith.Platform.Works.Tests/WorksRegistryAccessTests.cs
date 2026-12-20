@@ -290,6 +290,64 @@ public sealed class WorksRegistryAccessTests : IDisposable
         }
     }
 
+    [Fact]
+    public void SourceLaunchUsesTheSameBindingAsThePrebuild()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        string host = Directory.CreateDirectory(Path.Combine(Source, "src", "Hexalith.Platform.EventStoreHost")).FullName;
+        string binding = Path.Combine(host, "WorksRegistry.props");
+        foreach (string project in new[] { "Hexalith.Works.Server", "Hexalith.Platform.Works.Runtime" })
+        {
+            string dir = Directory.CreateDirectory(Path.Combine(Source, "src", project)).FullName;
+            File.WriteAllText(Path.Combine(dir, project + ".csproj"), "<Project />");
+        }
+        string revision = new('a', 40);
+        Should.Throw<InvalidOperationException>(() =>
+            PlatformEventStoreExtensionBindings.WriteWorksRegistry(Evidence, Source, Source, revision));
+        File.WriteAllText(binding, "<Project />");
+        var props = System.Xml.Linq.XDocument.Load(
+            PlatformEventStoreExtensionBindings.WriteWorksRegistry(Evidence, Source, Source, revision));
+        props.Descendants("Import").Single().Attribute("Project")!.Value.ShouldBe(binding);
+        props.Descendants("RegistryBindingRoot").Single().Value.ShouldBe(Source);
+        props.Descendants("RegistryBindingRevision").Single().Value.ShouldBe(revision);
+    }
+
+    [Fact]
+    public async Task CleanupUsesHeldDirectoryAfterParentMoves()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        string folder = Directory.CreateDirectory(Path.Combine(_root, "private"), UnixFileMode.UserRead
+            | UnixFileMode.UserWrite | UnixFileMode.UserExecute).FullName;
+        string moved = Path.Combine(_root, "moved");
+        using (var access = Open(Path.Combine(folder, "access")))
+        {
+            await PublishAsync(access, Login());
+            Directory.Move(folder, moved);
+            await DeniedAsync(() => access.CheckAsync(_page, Token));
+        }
+        Directory.GetFiles(moved).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task InterruptedPublicationReportsMovedStagingAndPreservesForeignReplacement()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var access = Open();
+        string? staged = null;
+        var error = await Should.ThrowAsync<InvalidOperationException>(() => access.RenewAsync(
+            (_, _) => Task.FromResult(Login()), Token, () =>
+            {
+                staged = Directory.GetFiles(_root).Single();
+                File.Move(staged, Path.Combine(_root, "moved"));
+                File.WriteAllText(staged, "unrelated");
+                throw new IOException("inert-private-value");
+            }));
+        error.Message.ShouldBe(CleanupFailure);
+        error.InnerException.ShouldBeNull();
+        File.ReadAllText(staged!).ShouldBe("unrelated");
+        Should.Throw<InvalidOperationException>(access.Dispose).Message.ShouldBe(CleanupFailure);
+    }
+
     [DllImport("libc", EntryPoint = "link")]
     private static extern int Link(string path, string destination);
 

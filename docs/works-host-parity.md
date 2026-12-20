@@ -86,35 +86,79 @@ uses Platform `5943841526f68eb754888c7069035d765b874da7`,
 Works `c64fd8387379d8ab3fe06978d135f79d5032e7f5`,
 Builds 6.22.2 `13b0e048675ee8e3aa2a97eaa9e322d87bad680c` and
 EventStore 7.4.0 `713f7c77071133f39b4246d3fc15b7ec63d9880f`.
-The successor changes two of the eight reviewed guards,
-`WorksPreviewModel.cs` and `eng/verify_works_host.py`. It adds the
-[default-off realm template](contracts/realm-contract-v1.md#development-works-registry-ui-template),
-offline access checks, regression tests and operator instructions. The
-five Dapr guards, actor binding props, owner pins and catalog policies
-remain unchanged. Re-review all deltas on the exact candidate.
+The Platform changes include the [default-off realm template](contracts/realm-contract-v1.md#development-works-registry-ui-template),
+the confidential server component, the verifier and the optional Registry
+actor binding. Re-review the guard hashes and all three source revisions
+before qualification. The five Dapr guards, owner pins and catalog policies
+remain unchanged.
 
-Two owner decisions prevent activation.
+### Server and gateway integration
 
-* Identity and Works must establish an approved confidential server boundary
-  for login, file and consumer. The pinned Works xUnit harness reads access
-  itself and caches it across stream pages. Tokens must remain on the server,
-  out of browsers, CLI clients, test runners, CI inputs, arguments, environment,
-  logs, source and evidence. Never give the harness a real credential.
-* EventStore and Works must enforce exact scope before privileged reads,
-  dispatch or append. Type matching alone cannot distinguish parentless
-  Create from parented Create. The aggregate checks parentage after dispatch.
-  Status currently covers the tenant. JWT validity alone cannot establish
-  current enrollment or revocation. No header or correct audience may
-  override a missing, duplicate or wrong authenticated surface or a more
-  restrictive agent or service origin, including through a chain.
+The pinned Works harness still consumes credentials directly and the
+pinned gateway still permits tenant-wide status. Never supply the harness
+with a credential. The companion Works and EventStore changes require
+owner review and adoption. The verifier retains only the tenant in its
+child environment. The updated Works harness refuses Registry before
+starting the fleet and refuses fixture signing for this tenant family.
+
+* The approved confidential host must own one `WorksRegistryServer`,
+  the file and every gateway request. Bind the HTTPS callback to the
+  initiating browser session. Only the authorization redirect and code
+  flow traverse the browser. Supply a separate client secret, approved
+  HTTPS gateway origin, exact redirect and bounded session teardown
+  through protected server integration. Do not expose a forwarding endpoint.
+* Construct `WorksRegistryEnrollment` from the protected operator decision.
+  Pin the run signing key, loopback issuer, ready realm instance, approved
+  subject, tenant, decision expiry and maximum access lifetime. The
+  current-authority callback must check readiness, grants, revocation and
+  approval for that decision and realm. With a token ID it must additionally
+  confirm that exact active human session and reject indirect origins.
+  Use a unique opaque enrollment ID per subject and approval. Preserve it
+  across starts only if the same decision still applies. Never derive it
+  from caller data.
+* Supply a single `WorksRegistryUiGateway` instance with independently
+  approved exact stream addresses to the dedicated Development gateway.
+  Its owner source binding requires EventStore `RestrictedHumanGateway`
+  and Works `RegistryUiCommandPolicy`. Missing owners or enrollment refuse
+  activation. Only submit, status and aggregate stream pages are eligible
+  on the human scheme. Existing catalog and authorization checks still run.
+  Polling requires the matching enrolled command archive and status record.
+  **Open EventStore decision.** The current offline binding reads the archived
+  payload to determine correspondence. It withholds unrelated status but does
+  not prove denial before a privileged archive read. Before live use, require
+  an owner-approved enrollment-to-message receipt or a metadata-only lookup
+  that verifies ownership before loading the payload. Test unrelated polls
+  with zero payload and status reads on the selected owner implementation.
+  Missing, legacy or expired archive evidence denies polling. Replay cannot
+  inherit the enrollment. Domain-wide reads and projection rebuilds are
+  excluded.
+* On restart use `RestartAsync` with the next protected enrollment and
+  fresh client secret and distinct realm instance. This ends the previous session and retains custody
+  of the prior inode. Complete a fresh interactive login before replacing it.
+  Dispose the server on every exit and verify operator cleanup separately.
+
+The callback host, authoritative enrollment checks and session revocation
+must come from the approved run. There is no default implementation that
+asserts approval, no deployment of these local owner changes, and no
+live enablement through the verifier.
 
 Run this standalone check with **inert data only**. It accepts just the two
 named caller inputs, checks the tenant and Linux file metadata without
 reading contents, then exits 1 with the custody and enforcement prerequisite.
 It creates no host, race, recovery XML or evidence. The offline
 `WorksRegistryAccessTests` exercise file contents, rotation and cancellation
-using random markers and simulated owner decisions. They cannot establish
-gateway behavior or actual login.
+using random markers and simulated owner decisions. The Identity suite
+uses ephemeral signatures and in-memory HTTP responses. With both owner
+changes, build Works UnitTests in Release, then run the
+`Hexalith.Platform.Identity.Tests.WorksRegistryServerTests` class with
+`UseHexalithProjectReferences=true`, `HexalithEventStoreRoot` pointing to
+the selected EventStore source and `WorksRegistryOwnerBin` pointing to
+the Works test output. Confirm the joined gateway test ran. It exercises
+JWT authentication, all four permitted and 16 excluded command types, the
+status controller and a stream page with a substitute mediator, stores and
+actor. Supplying `WorksRegistryOwnerBin` requests the joined check and
+requires compatible EventStore source and Works assemblies.
+These checks do not qualify a live login or durable effects.
 
 ```bash
 run-with-temp bash -eu -c '
@@ -126,7 +170,7 @@ run-with-temp bash -eu -c '
 '
 ```
 
-The following procedure is pending owner implementation and human approval.
+The following procedure requires owner integration and human approval.
 
 1. Reproduce the exact selection and agree on source with Works. Complete
    [all pre-launch checks](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#checks-before-live-work)
@@ -139,7 +183,8 @@ The following procedure is pending owner implementation and human approval.
    probe and fixture injection. Keep the two caller inputs shown above.
    The file must have an absolute physical Linux path inside the server,
    outside all source and evidence roots, in a 0700 directory owned by the
-   server user. Require
+   server user. Include Platform, Works and EventStore in the protected list
+   of source roots, including any separate build checkouts. Require
    a single-link regular file owned by the server user, 0400 or 0600,
    1–32768 bytes. Reject linked components, blank or malformed contents.
 3. Keep one confidential server running across both realm starts. A new
@@ -153,8 +198,11 @@ The following procedure is pending owner implementation and human approval.
    change or enrollment change. Before every submission, poll and individual
    stream page reread access and validate signature, run issuer, audience,
    subject, client, surface, current grants, revocation and lifetime. Stop
-   immediately on failure, cancellation or timeout. Never fall back to stale
-   access.
+   immediately on failure, cancellation or timeout. The 30-second interactive
+   deadline includes the callback and exchange. Check the current human
+   session again before refresh. A cancelled operation waiting for the
+   session lock retires the server. Dispose it and verify cleanup before
+   starting a replacement. Never fall back to stale access.
 4. On both starts exercise independent roots without contention against the
    [entire caller matrix](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md#verification).
    Confirm denied requests cause no privileged read, dispatch or append

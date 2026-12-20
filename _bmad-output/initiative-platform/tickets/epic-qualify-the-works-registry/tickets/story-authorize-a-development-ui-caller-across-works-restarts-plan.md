@@ -97,3 +97,47 @@ Run in isolated direct-reference copies under `run-with-temp`.
 - `python3 -B -m unittest discover -s eng -p 'test_*works_host*.py'` and `python3 -B eng/verify-platform-pins.py` must pass.
 - `for pair in Composition:PlatformLocalRealmTests Works:WorksRegistryAccessTests; do p=Hexalith.Platform.${pair%:*}.Tests; dotnet test --project tests/$p/$p.csproj -c Release --artifacts-path "$TMPDIR/$p" -- --filter-class "$p.${pair#*:}" || exit 1; done` must pass.
 - Only after [pre-launch checks](../epic-qualify-the-works-registry.md#checks-before-live-work), source agreement and recorded Identity and operator approvals, verify independent roots twice. Retain sanitized issuer and policy IDs, decisions, renewal and cleanup outcomes. Require fresh access per run.
+
+## Code Review
+
+### 2026-12-20
+
+Thorough review across Platform, Works and EventStore found 6 decisions, 18 patches, 0 deferred and 3 rejected reports. Locations refer to the reviewed input. The prior checks cover local engineering only.
+
+- [ ] [Review][Decision] High · Activation blocked [WorksPreviewModel.cs:183] — Realm composition and the verifier intentionally refuse even approved inputs while integration is absent. Keep activation blocked until the complete integration is reviewed. Enabling now would omit custody.
+- [ ] [Review][Decision] High · Protected host absent [WorksRegistryServer.cs:38] — There is no approved callback, current decision provider or session teardown implementation. Identity and the realm operator must select the protected host, callback, current authority and teardown providers before implementation.
+- [ ] [Review][Decision] High · Owner deployment absent [WorksRegistryUiGateway.cs:24] — Only the joined test registers an enrollment. The selected owner commits predate the two local patches. Seek source agreement on all three successors and repeat affected guard checks before selecting a candidate.
+- [ ] [Review][Decision] High · Authorization before status [RestrictedHumanGateway.cs:116] — The gateway reads a full archived payload to establish correspondence. A protected ownership check must precede that read. Obtain EventStore agreement on a protected enrollment-to-message lookup before payload access, or an approved metadata-only store operation.
+- [ ] [Review][Decision] Medium · Two starts [WorksRegistryServerTests.cs:105] — No real grants, realm restart, persisted heads, or verified operator cleanup are present. Require authorized two-start observations with cleanup before any handoff.
+- [ ] [Review][Decision] Medium · Deployment coverage [test_verify_works_host.py:519] — Mocked historical flow gives no evidence that the actual gate can pass. Require a separate approved standalone exercise. Keep the historical parity test mocked.
+- [x] [Review][Patch] High · Renewal cancellation [WorksRegistryServer.cs:194] — A cancelled waiter misses state invalidation and can leave earlier access usable.
+- [x] [Review][Patch] High · Session revocation [WorksRegistryServer.cs:101] — Renewal consults only the enrollment before sending refresh and misses revocation of the active session.
+- [x] [Review][Patch] High · Staging cleanup [WorksRegistryCredentialFile.cs:47] — The file is pinned after revalidation. A failed publication may remove a replacement or miss a surviving link.
+- [x] [Review][Patch] High · Moved parent cleanup [WorksRegistryCredentialFile.cs:161] — Target rejects the moved directory before its own published file is removed.
+- [x] [Review][Patch] High · Fallback domain [SubmitCommandHandler.cs:620] — Received status lacks Domain and a corresponding poll fails the new comparison, terminating access.
+- [x] [Review][Patch] High · Login deadline [WorksRegistryServer.cs:59] — Pending state outlives the deadline. Complete starts a new timeout.
+- [x] [Review][Patch] High · Source exclusions [WorksRegistryCredentialFile.cs:16] — A single excluded source directory cannot express three separate owner checkouts.
+- [x] [Review][Patch] High · Launch binding drift [PlatformEventStoreExtensionBindings.cs:190] — The generated project omits the optional binding used by the static prebuild.
+- [x] [Review][Patch] Medium · Shutdown [WorksRegistryServer.cs:218] — Disposal queues without cancelling a pending request, delaying revocation.
+- [x] [Review][Patch] Medium · Realm transition [WorksRegistryServer.cs:73] — Restart accepts a repeated realm and tests do not distinguish realm keys and decisions.
+- [x] [Review][Patch] Medium · Joined test selection [Hexalith.Platform.Identity.Tests.csproj:7] — A requested joined build silently loses the test when an owner is missing.
+- [x] [Review][Patch] Medium · Status and stream coverage [WorksRegistryServerTests.Gateway.cs:48] — Only Submit is authenticated. The joined path omits page, status and other allowed commands.
+- [x] [Review][Patch] Medium · Server fixture [WorksRegistryServerTests.cs:113] — An empty Claim and unrelated message identity never prove the actual wire contract.
+- [x] [Review][Patch] Medium · Excluded command shapes [WorksRegistryServerTests.Gateway.cs:75] — Create payloads cannot detect accidental admission of valid excluded commands.
+- [x] [Review][Patch] Medium · Input inheritance [verify_works_host.py:1649] — Early helper processes can inherit the private path before child filtering.
+- [x] [Review][Patch] Medium · Harness start [WorksSdkRecoveryPipelineSmokeTests.cs:280] — Direct explicit entry can start Redis before the harness refuses.
+- [x] [Review][Patch] Medium · Disabled selection [WorksRegistryActorServices.cs:43] — Actor and preview disagree about explicit false.
+- [x] [Review][Patch] Low · Plan evidence [story plan:77] — The prior plan records only the earlier subset of tests.
+
+#### Offline remediation and verification
+
+The server bounds login through callback and exchange, checks the active session before renewal, retires access on queued cancellation and cancels pending operations on disposal. Linux publication pins staging before callbacks, reports incomplete cleanup and follows the original directory on removal. Source launch imports the same Registry binding as prebuild. The verifier withholds both caller inputs from helpers. Works refuses even a direct explicit entry before Redis preparation. EventStore writes the domain on fallback status records and tests initial and completed polling through the handler stores.
+
+The reviewed successor consists of uncommitted changes over Platform `56fe2462`, Works `c64fd838` and EventStore `713f7c77`. Local Linux Release checks used SDK 11.0.100. The realm suite passed 90 cases, file and restart rehearsal 24, host checks 142, Registry checks 15, joined Identity and gateway 28, Works policy 5, Works harness helpers 103 and the extended EventStore suite 348. Those 755 cases count the subset runs once. The joined test exercises typed owner payloads, authenticated controllers and substitutes. A disposable build using the generated Registry binding compiled the three owner components. Platform pins matched and the inert standalone gate refused with exit 1 and no evidence directory.
+
+No signed decision, live login, real deployment, durable outcome or successful teardown is established by these checks. Keep the [handoff](../../../../../docs/works-host-parity.md#registry-access-handoff-for-story-132) blocked pending the decisions above, guard re-review, EventStore G1 and AD-26, Works G5 and a separately authorized two-start exercise.
+
+#### Rejected
+
+- R10 and R27, false — The second harness guard protects a separately callable builder entry point.
+- R5, false — A failed session can be disposed and replaced after verified operator cleanup. Automatic same-session recovery is outside the approved plan.

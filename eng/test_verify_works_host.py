@@ -749,6 +749,19 @@ class WorksEvidenceGateTests(unittest.TestCase):
                     child.assert_not_called()
                     self.assertFalse(artifacts.exists())
 
+    def test_registry_path_is_absent_during_snapshot_and_restored_after_failure(self):
+        inputs = dict(zip(verify_works_host.REGISTRY_INPUTS, ("sdk415-tree-probe", "/private/marker")))
+
+        def snapshot(args, original):
+            self.assertTrue(inputs.keys().isdisjoint(os.environ))
+            self.assertEqual(inputs, original)
+            raise ValueError("snapshot stopped")
+
+        with patch.dict(os.environ, inputs, clear=True), patch("verify_works_host._run_verification", side_effect=snapshot):
+            with self.assertRaisesRegex(ValueError, "snapshot stopped"):
+                verify_works_host.run_verification(None)
+            self.assertEqual(inputs, dict(os.environ))
+
     def test_registry_rejects_proof_injection_and_unbound_tenant(self):
         root = self.directory()
         inputs = {"WORKS_REGISTRY_TENANT": "sdk415-tree-a", "WORKS_REGISTRY_BEARER_FILE": str(root / "identity")}
@@ -766,6 +779,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
         environments = []
         ledger, artifacts, _ = self.run_until_live_lanes(b'qualified runtime', finish=True,
                                                          observed_runtime_envs=environments)
+        self.assertTrue(all("WORKS_REGISTRY_BEARER_FILE" not in env for env in environments))
         selected = [env for env in environments if "WORKS_REGISTRY_TENANT" in env]
         self.assertEqual(len(selected), 1)
         self.assertTrue(set(verify_works_host.FIXTURE_SETTINGS).isdisjoint(selected[0]))

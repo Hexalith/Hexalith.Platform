@@ -289,18 +289,7 @@ internal sealed class PlatformRealmContract
     internal static JsonElement ReadWorksPreviewPrincipals() =>
         JsonSerializer.Deserialize<JsonElement>(ReadEmbedded("PlatformWorksPreviewPrincipals"));
 
-    internal static string RequireRegistryRedirect(string? value)
-    {
-        // Accept an exact canonical DNS callback. Identity must separately approve its destination.
-        if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps
-            || uri.HostNameType != UriHostNameType.Dns || uri.IsLoopback || !uri.Host.Contains('.')
-            || uri.Host.EndsWith(".localhost", StringComparison.Ordinal) || uri.Host.EndsWith('.')
-            || uri.Port == 0 || uri.AbsoluteUri != value || uri.AbsolutePath == "/"
-            || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0
-            || value.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not (':' or '/' or '-' or '_' or '.')))
-            throw new InvalidDataException("Registry UI requires one exact non-loopback HTTPS callback.");
-        return value;
-    }
+    internal static string RequireRegistryRedirect(string? value) => Identity.WorksRegistryRedirect.Require(value);
 
     internal static IEnumerable<JsonElement> SelectDeclarations(IEnumerable<PlatformModuleDeclaration> declarations) =>
         declarations.Select(declaration => declaration.Declaration);

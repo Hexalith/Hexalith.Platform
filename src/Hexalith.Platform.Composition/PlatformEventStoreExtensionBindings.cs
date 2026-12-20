@@ -186,13 +186,24 @@ internal static class PlatformEventStoreExtensionBindings
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
         CompositionWorkspace.CreatePrivateDirectory(directory);
         string props = Path.Combine(directory, "works-registry.props");
+        if (preparedOwnerBin is null)
+        {
+            // Use the same actor dependencies and conditional UI contract as the serial prebuild.
+            string binding = Path.Combine(platformRoot, "src", "Hexalith.Platform.EventStoreHost", "WorksRegistry.props");
+            if (!File.Exists(binding)) throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor binding.");
+            new XDocument(new XElement("Project",
+                new XElement("PropertyGroup",
+                    new XElement("RegistryBindingRoot", Escape(worksRoot)),
+                    new XElement("RegistryBindingRevision", revision)),
+                new XElement("Import", new XAttribute("Project", Escape(binding))))).Save(props);
+            return props;
+        }
+
         new XDocument(new XElement("Project",
             new XElement("PropertyGroup", new XElement("DefineConstants", "$(DefineConstants);HEXALITH_WORKS_REGISTRY")),
             new XElement("ItemGroup",
                 new XElement("AssemblyMetadata", new XAttribute("Include", "WorksRegistryOwnerRevision"), new XAttribute("Value", revision)),
-                preparedOwnerBin is null
-                    ? new XElement("ProjectReference", new XAttribute("Include", Escape(server)))
-                    : new XElement("Reference", new XAttribute("Include", "Hexalith.Works.Server"), new XAttribute("HintPath", Escape(server))),
+                new XElement("Reference", new XAttribute("Include", "Hexalith.Works.Server"), new XAttribute("HintPath", Escape(server))),
                 new XElement("ProjectReference", new XAttribute("Include", Escape(runtime)))))).Save(props);
         return props;
     }

@@ -564,7 +564,7 @@ def reject_registry_overrides(names):
 
 
 def registry_environment(base, runtime, owner, artifacts, inputs):
-    """Use a fresh non-fixture deployment and expose only a path to the user credential."""
+    """Validate both verifier inputs. Never pass the private file location to child processes."""
     blocked = {name.casefold() for name in (*FIXTURE_SETTINGS, "DOTNET_STARTUP_HOOKS",
                "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", "WORKS_SDK_REGISTRY_PROOF",
                "Platform__Works__SyntheticIdentity", "PlatformEventStoreExtensionBindings",
@@ -590,8 +590,8 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
             raise ValueError
     except (OSError, ValueError, RuntimeError):
         raise ValueError("Registry credential must be outside source and evidence directories on a physical path") from None
-    return base | {
-        "WORKS_REGISTRY_TENANT": tenant, "WORKS_REGISTRY_BEARER_FILE": path,
+    return {k: v for k, v in base.items() if k.upper() != "WORKS_REGISTRY_BEARER_FILE"} | {
+        "WORKS_REGISTRY_TENANT": tenant,
         "WORKS_PLATFORM_WORKS_ROOT": str(owner), "Platform__Works__SourceRoot": str(owner),
         "WORKS_PLATFORM_HOST_EVIDENCE": str(artifacts / "registry-starts.jsonl"),
         "Platform__Works__RegistryCallbacks": str(artifacts / "registry-callbacks"),
@@ -617,10 +617,10 @@ def require_registry_access(environment):
     raise ValueError(REGISTRY_BLOCKED)
 
 
-def registry_access_gate(platform, artifacts, base):
-    live = registry_environment(base, artifacts / "registry-runtime", platform / "references/Hexalith.Works",
-                                artifacts, os.environ)
-    require_registry_access(live)
+def registry_access_gate(platform, artifacts, base, inputs):
+    registry_environment(base, artifacts / "registry-runtime", platform / "references/Hexalith.Works",
+                         artifacts, inputs)
+    require_registry_access(inputs)
 
 
 def check_registry_access(args):
@@ -630,7 +630,7 @@ def check_registry_access(args):
     base = {"WORKS_PLATFORM_WORKS_ROOT": str(args.works_root),
             "WORKS_PLATFORM_SDK_SOURCE_ROOT": str(args.runtime_sdk_root or platform / "references/Hexalith.EventStore")}
     try:
-        registry_access_gate(platform, artifacts, base)
+        registry_access_gate(platform, artifacts, base, os.environ)
     except ValueError as error:
         print(str(error))
         return 1
@@ -691,14 +691,15 @@ def registry_callbacks(directory, starts, tenant):
 
 
 def run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter, environment,
-                 assembly, host_runtime, summary):
-    registry_access_gate(platform, artifacts, environment)
+                 assembly, host_runtime, summary, inputs=None):
+    inputs = os.environ if inputs is None else inputs
+    registry_access_gate(platform, artifacts, environment, inputs)
     expected = works_host_snapshot.pinned_owner(platform)
     identity = works_host_snapshot.registry_owner_identity(platform, expected)
     owner = Path(identity["root"])
     require_consumer_pins(owner, version)
     runtime = artifacts / "registry-runtime"
-    live = registry_environment(environment, runtime, owner, artifacts, os.environ)
+    live = registry_environment(environment, runtime, owner, artifacts, inputs)
     binding = platform / "src/Hexalith.Platform.EventStoreHost/WorksRegistry.props"
     child_projects = [owner / "src/Hexalith.Works/Hexalith.Works.csproj",
                       binding.parent / "Hexalith.Platform.EventStoreHost.csproj",
@@ -1652,6 +1653,17 @@ def run_verification(args):
     except ValueError as error:
         print(str(error))
         return 1
+    # Snapshot helpers also launch subprocesses without an explicit env. Keep the two
+    # caller inputs private for the entire CLI invocation, including preparation.
+    inputs = dict(os.environ)
+    private = {key: os.environ.pop(key) for key in REGISTRY_INPUTS if key in os.environ}
+    try:
+        return _run_verification(args, inputs)
+    finally:
+        os.environ.update(private)
+
+
+def _run_verification(args, registry_inputs):
     platform = Path(__file__).resolve().parents[1]
     profile = verification_profile(getattr(args, "profile", "full"))
     works = args.works_root.resolve()
@@ -1960,7 +1972,7 @@ def run_verification(args):
             summary["retainedPreflightRuntime"], summary["retainedPreflightStarts"])
         save()
         registry_starts = run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter,
-                                       registry_base, assembly, host_runtime, summary)
+                                       registry_base, assembly, host_runtime, summary, registry_inputs)
         summary["registryStarts"] = registry_starts
         xml = artifacts / "platform-recovery-fixtures.xml"
         run("platform-recovery", [executable, "-noLogo", "-explicit", "on", "-class", REGISTRY_CLASS,
