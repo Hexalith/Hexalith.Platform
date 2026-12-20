@@ -115,3 +115,42 @@ Pin historical Works `7e7d622e746625ea7df54068b8acf1de0dd7a47a`, tree `c41b46eac
 ## Verification
 
 Run [ticket commands](story-prove-works-compatibility-and-supply-caller-cases.md#verification) and `python3 -B -m unittest discover -s scripts/tests -p test_verify_registry_g5.py` under [Epic conventions](../epic-qualify-the-works-registry.md#verification-conventions) in a clean successor copy under `run-with-temp bash -eu`. Include direct Platform and Parties, lock-verified HexalithBuildsPublishedToolRoot and WORKS_GOLDEN_SOURCE_ROOT. G5 must select WorksAppHostSmokeHarnessTests methods RegistryPrerequisiteRefusesBeforePreparingResources, RegistryCallsNeverFallBackToFixtureSigning and RegistryCallerCannotUseTheFixtureIssuer. Require exact discovery (12 policy, 17 golden, 4 refusal rows plus additions), zero skips. Keep raw output in scratch. Save only sanitized reports in fresh external `$EVIDENCE`. No CI or live acceptance.
+
+## Code Review
+
+### 2026-12-20
+
+**Code review complete.** 0 decision-needed, 15 patch recommendations, 0 deferred, 8 rejected reports. Four independent reviewers identified one high, thirteen medium and one low finding after consolidation. All patches remain open. No implementation was changed.
+
+**Recommendation for [13.11 · Package rehearsal](story-rehearse-the-released-registry-binding-offline.md).** Use `feat/registry-13-10` at `f52027da10aa4ae0c4f3f605bd77339b50854c4d` as the single Works base. It preserves all fifteen shared command samples byte for byte, checks exact Web parent and child identities and provides a reproducible checkout. Carry the useful additional controls from the unstaged implementation into a single reviewed successor. Resolve the catalog mismatch risk before relying on G5. Pin the resulting commit and rerun offline against that commit. Repeat G5 on final released inputs.
+
+Both variants start at `56ec483194a6efc7481c750fb8d1a88c7e24e5c7`. The branch tree is `b037631a07285e673344f9fba36027774b764fd8`. The three modified and six untracked Works files over the base gitlinks reproduce `7240150df0c51ea92c7c5fc58882dddfa89cc755`. The fourteen local submodule differences are outside the story. The two retained reports match their own tree identities. This review used offline inspection only. Earlier runs grant no release, deployment or writer authority.
+
+Locations below refer to Works at the branch unless marked unstaged. The same issue applies to both versions unless a difference is specified.
+
+- [ ] [Review][Patch] High · Check the complete operation and route identity [scripts/registry-g5/Probe.cs:183] — G5 joins on route ID alone. A new RequestChild operation with a changed domain and recomputed digest can pass while the SDK rejects the join. Require the SDK's version, kind, domain and discriminator agreement. Exercise a mismatched operation with a valid digest.
+- [ ] [Review][Patch] Medium · Compare fenced command intents [scripts/registry-g5/Probe.cs:57] — Shared samples are unfenced. Check both adapters on the same fenced CreateWorkItem and SpawnChild bytes. Vary only authorization and require a semantic change. Retain the unstaged ordering, added-member, target and retention checks on all twenty successor intents.
+- [ ] [Review][Patch] Medium · Anchor the five added policies independently [scripts/registry-g5/Probe.cs:54] — Each local adapter agrees with its own declaration by construction. Check reviewed policy, descriptor and operation identities. A change to RequestChild policy version alone must fail.
+- [ ] [Review][Patch] Medium · Verify the loaded discovery client [scripts/registry-g5/Probe.cs:42] — The three checked SDK assemblies omit EventStore.Client. Require the expected discovery assembly version and location in both processes. Check refusal of a mismatched client.
+- [ ] [Review][Patch] Medium · Extract the verified Builds archive [scripts/verify-registry-g5.py:221] — The branch opens the cache path again after hashing. Use the same verified bytes for extraction. Keep the unstaged lock mismatch control and cover replacement of the path between operations.
+- [ ] [Review][Patch] Medium · Recheck the inputs actually built [scripts/verify-registry-g5.py:310] — The last check inspects only the initiating checkout. Detect changed tracked inputs in the prepared copies, allowing only the specified historical Builds substitution. Exercise a scratch-only change.
+- [ ] [Review][Patch] Medium · Bound the effective offline restore configuration [scripts/verify-registry-g5.py:231] — The inherited home can supply independent audit sources. Require local inputs for restore and audits and refuse unavailable data. Check with an inert configuration naming a nonlocal source, without making requests.
+- [ ] [Review][Patch] Medium · Keep independent Web expectations [unstaged scripts/registry-g5/Probe.cs:251] — A round-trip can reproduce an already incorrect first decode. Retain the branch's exact Web parent, child, no-authorization and bookkeeping assertions alongside the unstaged Web round-trip and historical writer replay.
+- [ ] [Review][Patch] Medium · Check assignment before claim [tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs:346] — Claim overwrites the assignment binding. Verify both steps with a second valid subject on each start and require a wrong assignee to fail.
+- [ ] [Review][Patch] Medium · Establish valid excluded inputs independently [tests/Hexalith.Works.UnitTests/RegistryUiCommandPolicyTests.cs:112] — A zero progress delta would round-trip and earn denial credit despite domain rejection. Check generated excluded commands against appropriate isolated state, including a positive progress control.
+- [ ] [Review][Patch] Medium · Cover ordinary parented creation without proof [tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs:406] — The wrapper test selects only the authorized shape. Check both parented forms for ordinary refusal and unchanged state before trusted replay on both starts.
+- [ ] [Review][Patch] Medium · Require both cross-reads for a successful report [scripts/verify-registry-g5.py:250] — Both calls exist, but the report is fixed. Exercise each reader failing or missing after successful writes. Require a directional refusal without success claims.
+- [ ] [Review][Patch] Medium · Keep known vector identifiers in failures [scripts/verify-registry-g5.py:260] — A missing exchange file can report only `vectors`. A catalog or corpus failure can report only a stage. Return the source, phase and known failing check while keeping unexpected names and raw output private.
+- [ ] [Review][Patch] Medium · Distinguish reader policy from deployment evidence [scripts/verify-registry-g5.py:325] — Mark old readers incompatible and exclusion required. The offline result cannot attest fleet composition. Keep writer clearance withheld.
+- [ ] [Review][Patch] Low · Retain exact sample comparisons [unstaged scripts/registry-g5/Probe.cs:194] — The unstaged summary drops raw bytes for twelve commands without standalone exact fixtures. Keep the branch's scratch-only byte comparison so a property reorder remains observable.
+
+#### Rejected
+
+- False · The policy test's counters exercise the owner predicates as planned. Gateway access ordering belongs to Platform.
+- False · Successful replay through pure handlers follows the plan. Positive authenticated delivery has a separate boundary.
+- Low · A process timeout requires reliable group supervision and cleanup. Synchronous waiting preserves the approved cleanup behavior.
+- False · The unstaged reproduction guide explicitly requires a clean successor. The branch supplies a more complete preparation example.
+- False · A second observation about archive reads describes the same deliberate separation between the Works checks and gateway observation.
+- False · Realm renewal and live restart evidence are excluded from this offline story.
+- False · Only the successor has Registry fences and occurrence vectors. The historical comparison covers shared contracts and expected incompatibilities.
+- False · Refusing to use a dirty checkout as a committed candidate enforces the source requirement.
