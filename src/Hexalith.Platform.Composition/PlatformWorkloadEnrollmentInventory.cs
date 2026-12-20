@@ -20,6 +20,9 @@ public static class PlatformWorkloadEnrollmentInventory
     /// <param name="selectedTenant">The actual selected fixture tenant.</param>
     /// <returns>A credential-free exact resource and probe inventory.</returns>
     public static JsonElement Create(IDistributedApplicationBuilder builder, string selectedTenant)
+        => Create(builder, selectedTenant, bootstrap: false);
+
+    internal static JsonElement Create(IDistributedApplicationBuilder builder, string selectedTenant, bool bootstrap)
     {
         ArgumentNullException.ThrowIfNull(builder);
         if (!TenantCanonicalizer.TryCanonicalize(selectedTenant, out string tenant) || tenant != selectedTenant) throw Refused();
@@ -46,6 +49,10 @@ public static class PlatformWorkloadEnrollmentInventory
                 })
                     Probe(receiver, "domain-service:query", new() { [BindingPrefix + "tenant"] = storageTenant, [BindingPrefix + "domain"] = domain,
                         [BindingPrefix + "query-authority-v1"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(workload + "|" + domain + "|" + storageTenant))) });
+                if (bootstrap)
+                    foreach (string domain in new[] { "tenants", "global-administrators" })
+                        Probe(AppId("tenants"), "domain-service:process", new() { [BindingPrefix + "tenant"] = TenantCanonicalizer.ReservedStorageTenant,
+                            [BindingPrefix + "domain"] = domain, [BindingPrefix + "actor"] = "admin-user" });
             }
             else if (resource.Name == "tenants")
             {
@@ -59,8 +66,11 @@ public static class PlatformWorkloadEnrollmentInventory
             }
             clients.Add(new { resource = resource.Name, clientId = workload, workload, probes });
         }
-        JsonElement inventory = JsonSerializer.SerializeToElement(new { tenant, receivers = cohort.Select(item => item.Name).Order(StringComparer.Ordinal), clients });
-        Validate(cohort, [.. inventory.GetProperty("clients").EnumerateArray()], tenant);
+        var receivers = cohort.Select(item => item.Name).Order(StringComparer.Ordinal);
+        JsonElement inventory = bootstrap
+            ? JsonSerializer.SerializeToElement(new { tenant, receivers, clients, profile = "folders-bootstrap-v1" })
+            : JsonSerializer.SerializeToElement(new { tenant, receivers, clients });
+        Validate(cohort, [.. inventory.GetProperty("clients").EnumerateArray()], tenant, bootstrap);
         return inventory;
     }
 
@@ -90,6 +100,9 @@ public static class PlatformWorkloadEnrollmentInventory
     /// <param name="clients">The protected client probe inventory.</param>
     /// <param name="selectedTenant">The fixture tenant, when selected.</param>
     public static void Validate(ProjectResource[] cohort, JsonElement[] clients, string? selectedTenant)
+        => Validate(cohort, clients, selectedTenant, includeBootstrap: false);
+
+    internal static void Validate(ProjectResource[] cohort, JsonElement[] clients, string? selectedTenant, bool includeBootstrap)
     {
         JsonElement Client(string resource) => clients.Single(client => Text(client, "resource") == resource);
         static string AppId(ProjectResource resource) => resource.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar
@@ -103,6 +116,14 @@ public static class PlatformWorkloadEnrollmentInventory
                 || Text(binding, BindingPrefix + "domain") != domain || !binding.TryGetProperty(BindingPrefix + "tenant", out JsonElement boundTenant)
                 || !binding.TryGetProperty(BindingPrefix + "query-authority-v1", out JsonElement digest) || !Hex(digest.GetString())) return false;
             return !string.IsNullOrWhiteSpace(boundTenant.GetString()) && !boundTenant.GetString()!.Contains('*') && (tenant is null || boundTenant.GetString() == tenant);
+        }
+        static bool Administrator(JsonElement probe, string domain)
+        {
+            JsonElement bindings = probe.GetProperty("bindings");
+            return bindings.ValueKind == JsonValueKind.Object && bindings.EnumerateObject().Count() == 3
+                && Text(bindings, BindingPrefix + "domain") == domain
+                && Text(bindings, BindingPrefix + "tenant") == TenantCanonicalizer.ReservedStorageTenant
+                && Text(bindings, BindingPrefix + "actor") == "admin-user";
         }
         const string gatewayAudience = "eventstore";
         string SourceTenant(JsonElement probe, string operation)
@@ -141,10 +162,13 @@ public static class PlatformWorkloadEnrollmentInventory
             if (gateway.Count(probe => Pair(probe, folders, "domain-service:query") && Query(probe, "folders", tenant)) != 1) throw Refused();
         foreach (string domain in new[] { "tenants", "global-administrators" })
             if (gateway.Count(probe => Pair(probe, owner, "domain-service:query") && Query(probe, domain, TenantCanonicalizer.ReservedStorageTenant)) != 1) throw Refused();
-        if (gateway.Any(probe => !((Text(probe, "audience") == folders || Text(probe, "audience") == owner)
-            && callbacks.Contains(Text(probe, "operation"), StringComparer.Ordinal) && Unbound(probe))
-            && !(Pair(probe, folders, "domain-service:query") && tenants.Any(tenant => Query(probe, "folders", tenant)))
-            && !(Pair(probe, owner, "domain-service:query") && (Query(probe, "tenants", TenantCanonicalizer.ReservedStorageTenant) || Query(probe, "global-administrators", TenantCanonicalizer.ReservedStorageTenant))))) throw Refused();
+        // All required probes above are distinct. Require exactly one additional bound callback
+        // per platform domain only for the verified disposable bootstrap lease.
+        if (includeBootstrap)
+            foreach (string domain in new[] { "tenants", "global-administrators" })
+                if (gateway.Count(probe => Pair(probe, owner, "domain-service:process")
+                    && Administrator(probe, domain)) != 1) throw Refused();
+        if (folders == owner || gateway.Length != 2 * callbacks.Length + tenants.Length + 2 + (includeBootstrap ? 2 : 0)) throw Refused();
     }
 
     private static string Text(JsonElement value, string name) => value.GetProperty(name).GetString() ?? throw Refused();

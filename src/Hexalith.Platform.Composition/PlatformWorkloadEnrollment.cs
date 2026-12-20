@@ -67,7 +67,9 @@ public static class PlatformWorkloadEnrollment
             ProjectResource[] callers = cohort;
             if (clients.Length != callers.Length || clients.Select(item => Text(item, "resource")).Distinct(StringComparer.Ordinal).Count() != callers.Length
                 || !clients.Select(item => Text(item, "resource")).Order(StringComparer.Ordinal).SequenceEqual(callers.Select(item => item.Name).Order(StringComparer.Ordinal), StringComparer.Ordinal)) throw Refused();
-            PlatformWorkloadEnrollmentInventory.Validate(cohort, clients, selectedTenant);
+            bool bootstrap = builder.Services.Any(service => service.ImplementationInstance is PlatformRunOwnedWorkloadEnrollment lease
+                && lease.BootstrapManifestDigest == digest);
+            PlatformWorkloadEnrollmentInventory.Validate(cohort, clients, selectedTenant, bootstrap);
 
             // Default HttpClient TLS validation is mandatory, including prelaunch run-owned trust.
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };

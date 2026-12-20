@@ -23,6 +23,29 @@ from run_owned_component import inventory, lifecycle_controls, nonstandard_calle
 
 
 class RunOwnedTests(unittest.TestCase):
+    def test_disposable_folders_bootstrap_callbacks_require_exact_actor_and_domains(self):
+        model = inventory()
+        model["profile"] = "folders-bootstrap-v1"
+        clients = {client["resource"]: client for client in model["clients"]}
+        probes = clients["eventstore"]["probes"]
+        for domain in ("tenants", "global-administrators"):
+            probes.append(dict(grantId="bootstrap-" + domain, revision=1, audience=clients["tenants"]["workload"],
+                operation="domain-service:process", bindings={"eventstore:bound-tenant": "system",
+                    "eventstore:bound-domain": domain, "eventstore:bound-actor": "admin-user"}))
+        owned.validate_inventory(model)
+        for field in ("actor", "tenant", "domain", "extra"):
+            changed = copy.deepcopy(model)
+            changed["clients"][0]["probes"][-1]["bindings"]["eventstore:bound-" + field] = "foreign"
+            with self.assertRaises(RuntimeError):
+                owned.validate_inventory(changed)
+        with self.assertRaises(RuntimeError):
+            owned.validate_inventory(model, owned.PROJECTS_OWNER)
+        with self.assertRaises(RuntimeError):
+            owned.validate_inventory({key: value for key, value in model.items() if key != "profile"})
+        probes.pop()
+        with self.assertRaises(RuntimeError):
+            owned.validate_inventory(model)
+
     def test_projects_enrollment_requires_exact_cohort_and_operations(self):
         model = owned.projects_inventory("ordinary-selected")
         self.assertEqual(set(owned.PROJECTS_COHORT), set(owned.validate_inventory(model, owned.PROJECTS_OWNER)))

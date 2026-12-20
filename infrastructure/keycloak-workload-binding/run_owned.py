@@ -161,7 +161,11 @@ def projects_inventory(tenant):
 
 
 def validate_inventory(inventory, owner=OWNER):
-    if not isinstance(inventory, dict) or set(inventory) != {"tenant", "receivers", "clients"}:
+    bootstrap = owner == OWNER and isinstance(inventory, dict) and inventory.get("profile") == "folders-bootstrap-v1"
+    fields = {"tenant", "receivers", "clients"}
+    if bootstrap:
+        fields.add("profile")
+    if not isinstance(inventory, dict) or set(inventory) != fields:
         refuse("inventory-fields")
     tenant, receivers, clients = inventory["tenant"], inventory["receivers"], inventory["clients"]
     if not isinstance(tenant, str) or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?", tenant) or tenant == "system":
@@ -215,6 +219,10 @@ def validate_inventory(inventory, owner=OWNER):
         }
     else:
         expected_by_resource = folders_permissions(tenant, workloads)
+        if bootstrap:
+            for domain in ("tenants", "global-administrators"):
+                expected_by_resource["eventstore"].append((workloads["tenants"], "domain-service:process",
+                    {"eventstore:bound-tenant": "system", "eventstore:bound-domain": domain, "eventstore:bound-actor": "admin-user"}))
     for client in clients:
         remaining = list(expected_by_resource[client["resource"]])
         for probe in client["probes"]:

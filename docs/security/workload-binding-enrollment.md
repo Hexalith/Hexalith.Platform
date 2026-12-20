@@ -164,6 +164,14 @@ normalized reserved storage tenant `system`), and separate Tenants unbound
 bootstrap/source probes. The disposable fixture also checks its selected tenant
 is included. Run-owned enrollment binds exactly one selected canonical tenant. Missing or unrelated probes refuse before any profile is enabled.
 
+The disposable Folders fixture can select `Folders:WorkloadEnrollment:Profile=folders-bootstrap-v1`
+before adoption. Its verified child lease binds the protected manifest digest.
+The issuer and consumer then require two additional EventStore-to-Tenants
+`domain-service:process` grants. Both bind actor `admin-user` and storage tenant
+`system`, one for `global-administrators` and one for `tenants`. External enrollment,
+the cold fixture and Projects retain their existing inventories. The profile does
+not confer human administrator authority.
+
 ## Disposable run-owned enrollment
 
 For the Folders and Projects acceptance fixtures' selected tenant and Dapr callers, use

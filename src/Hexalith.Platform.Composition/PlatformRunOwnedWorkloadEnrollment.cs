@@ -8,6 +8,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Hexalith.Platform.Composition;
@@ -19,6 +20,8 @@ public sealed class PlatformRunOwnedWorkloadEnrollment : IAsyncDisposable
     public const string ReceiptEnvironmentVariable = "HEXALITH_RUN_OWNED_WORKLOAD_RECEIPT";
     /// <summary>The one-use capability inherited from the disposable launcher.</summary>
     public const string CapabilityEnvironmentVariable = "HEXALITH_RUN_OWNED_WORKLOAD_CAPABILITY";
+    internal string? BootstrapManifestDigest { get; private set; }
+
     private readonly string _directory;
     private readonly string _runId;
     private readonly string _capability;
@@ -86,7 +89,8 @@ public sealed class PlatformRunOwnedWorkloadEnrollment : IAsyncDisposable
                     || !File.ReadAllText(hostTrustFile).Contains(Encoding.UTF8.GetString(launchTrust), StringComparison.Ordinal))) throw Refused("host-trust-must-merge-launch-trust");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { throw Refused("host-trust-must-merge-launch-trust"); }
-            JsonElement inventory = PlatformWorkloadEnrollmentInventory.Create(builder, selectedTenant);
+            bool bootstrap = builder.Configuration[PlatformWorkloadEnrollment.ConfigurationPrefix + "Profile"] == "folders-bootstrap-v1";
+            JsonElement inventory = PlatformWorkloadEnrollmentInventory.Create(builder, selectedTenant, bootstrap);
             string inventorySha256 = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(inventory.GetRawText())));
             byte[] request = JsonSerializer.SerializeToUtf8Bytes(new { runId, capability, childPid, childIdentity, deadline, inventory, inventorySha256 });
             try
@@ -129,7 +133,7 @@ public sealed class PlatformRunOwnedWorkloadEnrollment : IAsyncDisposable
                 _ = ReadProtected(secret, 4096);
             }
             // Re-read the final model: no cohort or selected tenant may change during provisioning.
-            if (inventory.GetRawText() != PlatformWorkloadEnrollmentInventory.Create(builder, selectedTenant).GetRawText()) throw Refused("changed-final-cohort");
+            if (inventory.GetRawText() != PlatformWorkloadEnrollmentInventory.Create(builder, selectedTenant, bootstrap).GetRawText()) throw Refused("changed-final-cohort");
             CheckDeadline(deadline);
             foreach (ProjectResource resource in PlatformWorkloadEnrollmentInventory.Cohort(builder))
                 builder.CreateResourceBuilder(resource).WithEnvironment("SSL_CERT_FILE", hostTrustFile ?? trustFile);
@@ -139,6 +143,12 @@ public sealed class PlatformRunOwnedWorkloadEnrollment : IAsyncDisposable
                 [PlatformWorkloadEnrollment.ConfigurationPrefix + "ManifestSha256"] = manifestSha256,
             });
             Console.WriteLine("WORKLOAD_ENROLLMENT_CONTEXT qualification=run-owned enrollment resources=" + clients.Length);
+            if (bootstrap)
+            {
+                // Only this verified child can attach the lease. A configured profile alone grants nothing.
+                lease.BootstrapManifestDigest = manifestSha256;
+                builder.Services.AddSingleton(lease);
+            }
             return lease;
         }
         catch
@@ -151,6 +161,7 @@ public sealed class PlatformRunOwnedWorkloadEnrollment : IAsyncDisposable
     /// <summary>Requests exact producer cleanup; directory absence acknowledges both container removal and private-material removal.</summary>
     public async ValueTask DisposeAsync()
     {
+        BootstrapManifestDigest = null;
         if (!Directory.Exists(_directory)) return;
         try
         {
