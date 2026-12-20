@@ -6,6 +6,8 @@ import io
 import json
 import os
 import socket
+import stat
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -548,8 +550,17 @@ def require_platform_composition(record, literals):
 REGISTRY_CLASS = "Hexalith.Works.IntegrationTests.WorksSdkRecoveryPipelineSmokeTests"
 REGISTRY_METHOD = "TwoParentsRaceThroughRegistryAndPersistOneChildAndAttachedEdge"
 REGISTRY_INPUTS = ("WORKS_REGISTRY_TENANT", "WORKS_REGISTRY_BEARER_FILE")
+REGISTRY_BLOCKED = "Registry requires approved server custody and exact gateway enforcement"
 FIXTURE_SETTINGS = ("Platform__Works__ProofRuntimeManifest", "HexalithWorksProofAssembly",
                     "CustomAfterMicrosoftCommonTargets", "WORKS_PLATFORM_QUALIFIED_RUNTIME_MANIFEST")
+
+
+def reject_registry_overrides(names):
+    for name in names:
+        key = name.replace("__", ":").casefold()
+        if (key == "platform:works:registryui" or key.startswith("platform:works:registryui:")
+                or (name.upper().startswith("WORKS_REGISTRY_") and name not in REGISTRY_INPUTS)):
+            raise ValueError("Unexpected Registry caller input")
 
 
 def registry_environment(base, runtime, owner, artifacts, inputs):
@@ -559,18 +570,26 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
                "Platform__Works__SyntheticIdentity", "PlatformEventStoreExtensionBindings",
                "Works__Authentication__DevSigningKey", "Authentication__JwtBearer__SigningKey",
                "Authentication__WorkloadJwtBearer__SigningKey", "RegistryBindingRoot", "RegistryBindingRevision")}
-    if any(value and (name.casefold() in blocked or
+    reject_registry_overrides((*base, *inputs))
+    if any(value and (name.replace(":", "__").casefold() in blocked or
+           (name.replace(":", "__").casefold() == "platform__identity__enabled" and value.casefold() != "false") or
            (name.upper().startswith("WORKS_SDK_PROOF_") and name != "WORKS_SDK_PROOF_EVIDENCE_PATH"))
-           for name, value in base.items()):
+           for source in (base, inputs) for name, value in source.items()):
         raise ValueError("Registry forbids inherited proof settings or injection")
     tenant, path = (inputs.get(name) for name in REGISTRY_INPUTS)
-    if not re.fullmatch("sdk415-tree-[A-Za-z0-9-]+", tenant or "") or not path or not Path(path).is_absolute():
+    if (not re.fullmatch("sdk415-tree-[a-z0-9-]{0,51}[a-z0-9]", tenant or "")
+            or not path or not Path(path).is_absolute()):
         raise ValueError("Registry requires one synthetic tenant and a private user credential path")
     credential = Path(path)
-    excluded = [owner, artifacts, *(Path(base[key]) for key in ("WORKS_PLATFORM_ROOT", "WORKS_PLATFORM_WORKS_ROOT")
-                                    if base.get(key))]
-    if credential.resolve() != credential or any(credential.is_relative_to(root) for root in excluded):
-        raise ValueError("Registry credential must be outside source and evidence directories on a physical path")
+    excluded = [owner, artifacts, runtime, Path(__file__).resolve().parents[1],
+                *(Path(base[key]) for key in ("WORKS_PLATFORM_ROOT", "WORKS_PLATFORM_WORKS_ROOT",
+                                               "WORKS_PLATFORM_SDK_SOURCE_ROOT") if base.get(key))]
+    try:
+        if (str(credential) != path or credential.resolve() != credential
+                or any(credential.is_relative_to(root.resolve()) for root in excluded)):
+            raise ValueError
+    except (OSError, ValueError, RuntimeError):
+        raise ValueError("Registry credential must be outside source and evidence directories on a physical path") from None
     return base | {
         "WORKS_REGISTRY_TENANT": tenant, "WORKS_REGISTRY_BEARER_FILE": path,
         "WORKS_PLATFORM_WORKS_ROOT": str(owner), "Platform__Works__SourceRoot": str(owner),
@@ -579,6 +598,43 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
         "ArtifactsPath": str(runtime), "WORKS_PLATFORM_RUNTIME_ARTIFACTS": str(runtime),
         "PathMap": str(runtime) + "=" + DETERMINISTIC_BUILD_ROOT,
     }
+
+
+def require_registry_access(environment):
+    """Metadata only. The verifier is outside the confidential server and must never read access bytes."""
+    try:
+        path = Path(environment["WORKS_REGISTRY_BEARER_FILE"])
+        parent = path.parent.lstat()
+        info = path.lstat()
+        if (sys.platform != "linux" or not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.geteuid()
+                or stat.S_IMODE(parent.st_mode) != 0o700
+                or not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) not in (0o400, 0o600)
+                or not 1 <= info.st_size <= 32768):
+            raise ValueError
+    except (OSError, ValueError):
+        raise ValueError("Registry requires a private bounded regular file") from None
+    raise ValueError(REGISTRY_BLOCKED)
+
+
+def registry_access_gate(platform, artifacts, base):
+    live = registry_environment(base, artifacts / "registry-runtime", platform / "references/Hexalith.Works",
+                                artifacts, os.environ)
+    require_registry_access(live)
+
+
+def check_registry_access(args):
+    """Standalone fail-closed handoff for 13.2. No host, test runner or evidence writer."""
+    platform = Path(__file__).resolve().parents[1]
+    artifacts = args.artifacts_path or platform
+    base = {"WORKS_PLATFORM_WORKS_ROOT": str(args.works_root),
+            "WORKS_PLATFORM_SDK_SOURCE_ROOT": str(args.runtime_sdk_root or platform / "references/Hexalith.EventStore")}
+    try:
+        registry_access_gate(platform, artifacts, base)
+    except ValueError as error:
+        print(str(error))
+        return 1
+    return 1
 
 
 def require_registry_start(record, platform, tenant, files, host_runtime):
@@ -636,6 +692,7 @@ def registry_callbacks(directory, starts, tenant):
 
 def run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter, environment,
                  assembly, host_runtime, summary):
+    registry_access_gate(platform, artifacts, environment)
     expected = works_host_snapshot.pinned_owner(platform)
     identity = works_host_snapshot.registry_owner_identity(platform, expected)
     owner = Path(identity["root"])
@@ -1590,6 +1647,11 @@ def require_unchanged_inputs(summary, works, platform, snapshot_manifest, epheme
 
 
 def run_verification(args):
+    try:
+        reject_registry_overrides(os.environ)
+    except ValueError as error:
+        print(str(error))
+        return 1
     platform = Path(__file__).resolve().parents[1]
     profile = verification_profile(getattr(args, "profile", "full"))
     works = args.works_root.resolve()
@@ -1619,7 +1681,7 @@ def run_verification(args):
     def run(name, command, cwd=platform, environment=None):
         if name != "platform-registry":
             inherited = os.environ if environment is None else environment
-            environment = {key: value for key, value in inherited.items() if key not in REGISTRY_INPUTS}
+            environment = {key: value for key, value in inherited.items() if not key.upper().startswith("WORKS_REGISTRY_")}
         log = artifacts / (name + ".log")
         entry = {"name": name, "command": [str(value) for value in command], "cwd": str(cwd), "log": log.name,
                  "startedAtUtc": datetime.now(timezone.utc).isoformat()}
@@ -1858,8 +1920,7 @@ def run_verification(args):
             "Platform__Works__EventStoreSourceRoot": str(runtime_sdk), "WORKS_PLATFORM_SDK_SOURCE_ROOT": str(runtime_sdk),
             "WORKS_PLATFORM_HOST_EVIDENCE": str(artifacts / "host-starts.jsonl"),
             "WORKS_SDK_PROOF_EVIDENCE_PATH": str(artifacts / "persisted-states.jsonl"), "WORKS_APPHOST_TEST_STARTUP_TIMEOUT_SECONDS": "180"}
-        for key in REGISTRY_INPUTS:
-            environment.pop(key, None)
+        environment = {key: value for key, value in environment.items() if not key.upper().startswith("WORKS_REGISTRY_")}
         registry_base = environment | {key: value for key, value in runtime_environment.items() if key not in FIXTURE_SETTINGS}
         environment.update(runtime_environment)
         summary["runtimeEnvironment"] = runtime_environment
@@ -1947,8 +2008,11 @@ def main():
     parser.add_argument("--runtime-sdk-root", type=Path, help="Explicit producer source directory; independently qualified against official commit trees and exact Git blobs")
     parser.add_argument("--platform-source-binding", type=Path, help="Explicit adjacent manifest for this run-owned immutable Platform export; exact export and current canonical bytes must remain equal")
     parser.add_argument("--prepare-only", action="store_true", help="Run build/profile checks only; never accepts parity")
+    parser.add_argument("--registry-access", action="store_true", help="Check Registry caller prerequisites without launch")
     parser.add_argument("--profile", choices=("full", "ci"), default="full", help="full: source Debug plus package Release; ci: package Release only; both require every live proof and complete rollback")
     args = parser.parse_args()
+    if args.registry_access:
+        return check_registry_access(args)
     return run_verification(args)
 
 

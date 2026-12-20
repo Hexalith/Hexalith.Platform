@@ -3,14 +3,14 @@ title: 'Authorize a Development UI caller across Works restarts'
 type: feature
 ticket: 1
 created: '2026-12-20'
-status: in-progress
+status: built
 baseline_revision: 'bd9058270fce5b54f8155ce8aa9766ae5af211ae'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [docs/contracts/realm-contract-v1.md, docs/works-host-parity.md, _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md, docs/contracts/candidate-and-attachment-policy-v1.md]
 ---
@@ -50,11 +50,11 @@ Works lacks an ordinary Registry UI caller. Prepare default-off realm support an
 
 ## Tasks & Acceptance
 
-- [ ] `docs/contracts/schemas/hexalith.realm-contract.v1.json`, `src/Hexalith.Platform.Composition/{Declarations/realm-contract.v1.json,PlatformRealmContract.cs,PlatformLocalRealm.cs,WorksPreviewModel.cs}` — validate value-free opt-in, S256 and protected subject grants. Refuse activation while owner dependencies remain.
-- [ ] `src/Hexalith.Platform.Composition/WorksRegistryAccess.cs` — exercise bounded readiness, renewal and teardown offline with inert data. Require Linux absolute physical owner-only regular files outside source and evidence, 1–32768 bytes.
-- [ ] `eng/verify_works_host.py` — separate standalone access checks from race execution. Accept only WORKS_REGISTRY_TENANT and WORKS_REGISTRY_BEARER_FILE. Stop before launch pending an approved server consumer and gateway enforcement.
-- [ ] `tests/Hexalith.Platform.{Composition.Tests/PlatformLocalRealmTests,Works.Tests/WorksRegistryAccessTests}.cs`, `eng/test_verify_works_host.py` — cover matrix, interrupted replacement, cleanup and zero race calls.
-- [ ] `docs/{contracts/realm-contract-v1,works-host-parity}.md` — record deltas, owner gaps, approvals, setup, rotation, teardown and standalone handoff to 13.2.
+- [x] `docs/contracts/schemas/hexalith.realm-contract.v1.json`, `src/Hexalith.Platform.Composition/{Declarations/realm-contract.v1.json,PlatformRealmContract.cs,PlatformLocalRealm.cs,WorksPreviewModel.cs}` — validate value-free opt-in, S256 and protected subject grants. Refuse activation while owner dependencies remain.
+- [x] `src/Hexalith.Platform.Composition/WorksRegistryAccess.cs` — exercise bounded readiness, renewal and teardown offline with inert data. Require Linux absolute physical owner-only regular files outside source and evidence, 1–32768 bytes.
+- [x] `eng/verify_works_host.py` — separate standalone access checks from race execution. Accept only WORKS_REGISTRY_TENANT and WORKS_REGISTRY_BEARER_FILE. Stop before launch pending an approved server consumer and gateway enforcement.
+- [x] `tests/Hexalith.Platform.{Composition.Tests/PlatformLocalRealmTests,Works.Tests/WorksRegistryAccessTests}.cs`, `eng/test_verify_works_host.py` — cover matrix, interrupted replacement, cleanup and zero race calls.
+- [x] `docs/{contracts/realm-contract-v1,works-host-parity}.md` — record deltas, owner gaps, approvals, setup, rotation, teardown and standalone handoff to 13.2.
 
 **Acceptance criteria**
 
@@ -65,9 +65,26 @@ Works lacks an ordinary Registry UI caller. Prepare default-off realm support an
 
 ## Implementation Notes
 
+- Reproduced the [reviewed selection](../epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering) in a disposable clone. The bundle hash, required base, Platform commit and tree, Works tree, 18 direct checkouts and eight guard hashes matched. Git warned about missing commit-graph files. The checkouts and content checks succeeded. Two planning commits preceded the implementation baseline. The plan was independently committed at `5b19b2eae9c9b616343a66bf08f909044c01a774`.
+- Chose `Platform:Works:RegistryUi:Enabled` and `RedirectUri` for the offline template. The host refuses live activation. The [operator handoff](../../../../../docs/works-host-parity.md#registry-access-handoff-for-story-132) explains why the standalone metadata check must also refuse. Recorded the dependency on Story 13.2.
+- Offline matrix coverage uses the ordinary and opt-in realm tests for selection and conflicts, the Works access tests for both simulated starts, exact permissions, rotation, cleanup and invalid files, and the Python verifier tests for refusal without launch or disclosure. The 20 action names match the reviewed catalog. Live gateway effects and actual session cleanup remain unverified.
+
+- After review, isolated Linux checks passed on SDK 11.0.100 with the lock-matched Builds tool. Release passed 90 realm and 21 access cases without skips. Python passed 141 host and 15 Registry cases. Platform pins matched. Existing Aspire AddProject deprecation warnings remain. Standalone missing-input and inert-file calls each exited 1 with the expected prerequisite and no evidence output.
+- Checkmarks cover offline tasks only. Live activation remains blocked on Identity and Works server custody, EventStore and Works permission enforcement, Identity and operator approvals, source agreement, G1, AD-26, G5 and fresh proof on both starts.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick review found 0 high, 4 medium, 0 low, 1 false and 0 maybe-false.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Stale marker on coordinator restart | false | Reject. The two starts recreate the realm under one run-owned confidential consumer. Its existing marker is replaced after fresh login. An unrelated new consumer must refuse to overwrite a file it cannot establish it owns. Document and test that distinction. |
+| Shared parent directory | medium | Patch. Both implementations checked the file but accepted a shared enclosing directory. Require a private owner directory. |
+| Incomplete cleanup | medium | Patch. An alias could survive disposal without a report. Verify ownership and report incomplete removal without deleting foreign content. |
+| Inherited UI settings | medium | Patch. The command filter excluded only WORKS_REGISTRY_* before preparation. Refuse unexpected caller settings before any subprocess. Keep the Registry gate after retained preflight. |
+| RequestChild address | medium | Patch. The offline check matched only the work-tree domain. Require the exact Registry aggregate and cover absent and wrong targets. |
 
 ## Design Notes
 

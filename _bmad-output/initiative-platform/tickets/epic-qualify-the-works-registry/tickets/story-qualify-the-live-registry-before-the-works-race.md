@@ -76,3 +76,4 @@ Run the following matrix on the exact candidate. Compare persisted outcomes with
 ## Notes
 
 High risk because synthetic evidence could mask an unauthorized append. Additionally cancel a run mid-restart and verify that cleanup leaves no active writer or reusable pass.
+- Story 13.1 handoff in docs/works-host-parity.md, Registry access handoff for Story 13.2 — keep deployment blocked while --registry-access refuses. Require approved server custody, exact gateway enforcement and fresh two-start access evidence before live work.

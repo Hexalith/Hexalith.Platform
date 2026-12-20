@@ -31,6 +31,34 @@ public static class WorksPreviewModel
         ("EventStore__RateLimiting__ConsumerPermitLimits__anonymous", "8192"),
     ];
 
+    internal static string? RegistryUiRedirect(IDistributedApplicationBuilder builder, bool registry)
+    {
+        IConfigurationSection ui = builder.Configuration.GetSection("Platform:Works:RegistryUi");
+        if (!ui.Exists()) return null;
+        if (ui.Value is not null || ui.GetChildren().Any(setting =>
+                !(setting.Key.Equals("Enabled", StringComparison.OrdinalIgnoreCase)
+                  || setting.Key.Equals("RedirectUri", StringComparison.OrdinalIgnoreCase)) || setting.GetChildren().Any()))
+            throw new InvalidDataException("Invalid Registry UI settings.");
+        if (!bool.TryParse(ui["Enabled"], out bool enabled))
+            throw new InvalidDataException("Invalid Registry UI opt-in.");
+        if (!enabled && ui["RedirectUri"] is null) return null;
+        if (!enabled || !registry || !builder.Environment.IsDevelopment()
+            || !builder.ExecutionContext.IsRunMode || builder.Configuration["Platform:Works:ProductionProfile"] is not null
+            || builder.Configuration.GetValue<bool>("Platform:Identity:Enabled")
+            || builder.Configuration.GetValue<bool>("Platform:Works:SyntheticIdentity")
+            || builder.Configuration.GetValue<bool>(PlatformAppModel.FoldersProbeSetting))
+            throw new InvalidOperationException("Registry UI requires isolated Development Registry admission.");
+        return PlatformRealmContract.RequireRegistryRedirect(ui["RedirectUri"]);
+    }
+
+    internal static void RequireRegistryUiPolicy(WorksWorkTreePolicy policy, string tenant, int replicas)
+    {
+        if (replicas != 1 || !WorksRegistryAccess.IsRegistryTenant(tenant) || policy.Tenants.Count != 1
+            || !policy.Tenants.TryGetValue(tenant, out var selected) || selected.TenantId != tenant
+            || (selected.MaxDepth ?? policy.DefaultMaxDepthLimit) != 32 || selected.TopologyQuota != 1)
+            throw new InvalidOperationException("Registry UI requires one writer and one disposable tenant at depth 32 with quota one.");
+    }
+
     /// <summary>Adds the existing Works graph.</summary>
     public static void Compose(IDistributedApplicationBuilder builder)
         => Compose(builder, validateAmbientDaprTools: false);
@@ -46,6 +74,7 @@ public static class WorksPreviewModel
         // The Works migration lane resolves sibling source projects until producer packages and a clean-checkout
         // deployment contract exist. A missing source tree is a failed composition, never an empty green host.
         bool registry = builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission");
+        string? registryRedirect = RegistryUiRedirect(builder, registry);
         string worksRoot = Path.GetFullPath(builder.Configuration["Platform:Works:SourceRoot"]
             ?? (registry ? Path.Combine(builder.AppHostDirectory, "references", "Hexalith.Works")
                 : Path.Combine(builder.AppHostDirectory, "..", "works")));
@@ -146,8 +175,12 @@ public static class WorksPreviewModel
         if (registry && (configuredTenant is null || workTreePolicy.Tenants.Count != 1
             || !workTreePolicy.Tenants.ContainsKey(syntheticTenantId)))
             throw new InvalidOperationException("Registry admission requires one explicit synthetic tenant with positive topology quota.");
+        if (registryRedirect is not null)
+            RequireRegistryUiPolicy(workTreePolicy, syntheticTenantId, developmentProfile.Replicas);
         var preparedRealm = PlatformLocalRealm.PrepareWorksPreview(
-            Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"), controlPorts.UiHttp, syntheticTenantId);
+            Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"), controlPorts.UiHttp, syntheticTenantId, registryRedirect);
+        if (registryRedirect is not null)
+            throw new InvalidOperationException(PlatformLocalRealm.RegistryBlocked);
         if (configuredTenant is null)
         {
             // Nothing persists this tenant yet (Story 3.5). A retained profile reads its streams only under the same tenant.

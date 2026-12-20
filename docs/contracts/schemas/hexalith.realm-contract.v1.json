@@ -66,6 +66,27 @@
     "client": {
       "type": "object",
       "additionalProperties": false,
+      "if": {
+        "anyOf": [
+          { "properties": { "id": { "const": "works-registry-ui" } } },
+          { "properties": { "classes": { "const": ["ui"] } } }
+        ]
+      },
+      "then": {
+        "const": {
+          "id": "works-registry-ui",
+          "classes": ["ui"],
+          "fullScopeAllowed": false,
+          "scopes": [],
+          "claims": ["eventstore:surface", "eventstore:tenant", "eventstore:domain", "eventstore:permission"],
+          "audiences": ["hexalith-eventstore"],
+          "roles": [],
+          "operations": [],
+          "standardFlow": true,
+          "tokenExchange": false,
+          "pkce": "S256"
+        }
+      },
       "required": ["id", "classes", "fullScopeAllowed", "scopes", "claims", "audiences", "roles", "operations", "standardFlow", "tokenExchange"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])$", "maxLength": 64 },

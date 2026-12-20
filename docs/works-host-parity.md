@@ -9,6 +9,12 @@ The explicitly enumerated SDK 4.0.2, 4.0.3 and 4.0.4 capability branches preserv
 
 ## Canonical local and CI profiles
 
+All profiles, including preparation, reject unexpected Registry caller
+overrides before starting children or creating evidence. With ordinary
+inputs, both live profiles retain telemetry and retained-host preflight
+before stopping at the Registry access gate ahead of Registry launch.
+Preparation and offline checks give no live qualification credit.
+
 `eng/verify-works-host.sh --profile full` is the default local gate. It runs source Debug and public-package Release consumer checks, followed by every explicit live R1–R11 proof and complete-fleet rollback. `--profile ci` runs only the public-package Release consumer configuration. The explicitly accepted test-only source exceptions are unpublished Platform.Identity, Platform.Composition, conditional Platform.Works.Runtime and the eleven linked Parties authority/query sources compiled into Works IntegrationTests. Parties.Client and Parties.Contracts remain catalog-selected public NuGet packages. `linkedFixtureSources` binds the exact linked authority/query bytes from `HexalithPartiesRoot`. The Composition exception is hash-bound from the Platform tree the consumer compiles (`PlatformWorksRuntimeRoot`), including its linked `DaprSelfHostedMtls.cs`. Runtime SDK executables still build in Release from independently qualified exact public producer source with packaged external dependencies.
 
 The Builds catalog (`HexalithDaprRuntimeVersion` and `HexalithDaprCliVersion`) is the single Dapr version authority for the Works fleet: `WorksPreviewModel` composes Sentry, Placement and Scheduler from it through `CompositionToolchainPins`, and `eng/works_toolchain.py` derives the sidecar runtime and CLI from the same catalog, resolved exactly like `HexalithBuildsRoot`. Platform binds the selected version to the SHA-256 of the Linux `daprd` executable. The [1.19.2 record](../config/works-proof-toolchains/1.19.2.json) and the [1.19.1 record](../config/works-proof-toolchain.json) support their corresponding Builds releases. An unrecognized catalog runtime fails the toolchain check. CI reads the derived pins through `eng/works_toolchain.py` for both the parity lane and the ordinary lane (`dapr-version` and `dapr-runtime-version`). The canonical gate checks the installed version and runtime hash, requires that the toolchain came from the same catalog that selects the SDK, and refuses either isolated launcher (live fleet or retained preflight) unless it executes those exact bytes, all before any live lane; the Works CI coordinator independently requires the executed hash to equal the Platform pin. An owned local self-invocation comparison of the exact hosted 1.18.3 binary showed missing caller attribution and preservation of a spoofed `dapr-caller-app-id`; the qualified 1.18.7 binary stamps the actual `works` caller and overwrites the spoof. That probe did not enable mTLS and does not qualify a production deployment. The production profile requires `daprRuntimeVersion >= 1.18.7` as a numeric qualified floor (1.18.8, 1.18.10, 1.19.0 and 2.0.0 admissible; 1.9.0 and 1.18.6 refused), and its JSON schema is tested against the same cases; preview admission remains closed. Hosted run [39674116771](https://github.com/Hexalith/Hexalith.Works/actions/runs/39674116771) passed the Release/package CI profile on the earlier pins; the Builds-derived toolchain, the 3.127.0 producer selection and the changed verifier inputs require fresh complete qualification; the earlier 3.126.1 selection's qualification is recorded with the Works Story 4.9 evidence.
@@ -73,14 +79,96 @@ The race uses a single tenant with depth 32 and quota 1. The verifier compares
 the writer's effective settings with that policy on both starts. Keep credentials,
 delegations, command bytes and source events out of evidence.
 
-The operator supplies one disposable `WORKS_REGISTRY_TENANT` beginning with `sdk415-tree-`
-and an absolute `WORKS_REGISTRY_BEARER_FILE` outside the source and evidence directories.
-The private file must contain an ordinary short-lived user credential for the composed realm
-and selected tenant. The owner must provision the caller and refresh the file across restart.
-Never put the bearer itself in the environment or the evidence. A workload identity cannot
-substitute for the ordinary user.
+### Registry access handoff for Story 13.2
 
-The sole race result belongs in `gate/platform-recovery.xml`. Other recovery tests retain
+**Step 5b remains blocked.** The [reviewed selection](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering)
+uses Platform `5943841526f68eb754888c7069035d765b874da7`,
+Works `c64fd8387379d8ab3fe06978d135f79d5032e7f5`,
+Builds 6.22.2 `13b0e048675ee8e3aa2a97eaa9e322d87bad680c` and
+EventStore 7.4.0 `713f7c77071133f39b4246d3fc15b7ec63d9880f`.
+The successor changes two of the eight reviewed guards,
+`WorksPreviewModel.cs` and `eng/verify_works_host.py`. It adds the
+[default-off realm template](contracts/realm-contract-v1.md#development-works-registry-ui-template),
+offline access checks, regression tests and operator instructions. The
+five Dapr guards, actor binding props, owner pins and catalog policies
+remain unchanged. Re-review all deltas on the exact candidate.
+
+Two owner decisions prevent activation.
+
+* Identity and Works must establish an approved confidential server boundary
+  for login, file and consumer. The pinned Works xUnit harness reads access
+  itself and caches it across stream pages. Tokens must remain on the server,
+  out of browsers, CLI clients, test runners, CI inputs, arguments, environment,
+  logs, source and evidence. Never give the harness a real credential.
+* EventStore and Works must enforce exact scope before privileged reads,
+  dispatch or append. Type matching alone cannot distinguish parentless
+  Create from parented Create. The aggregate checks parentage after dispatch.
+  Status currently covers the tenant. JWT validity alone cannot establish
+  current enrollment or revocation. No header or correct audience may
+  override a missing, duplicate or wrong authenticated surface or a more
+  restrictive agent or service origin, including through a chain.
+
+Run this standalone check with **inert data only**. It accepts just the two
+named caller inputs, checks the tenant and Linux file metadata without
+reading contents, then exits 1 with the custody and enforcement prerequisite.
+It creates no host, race, recovery XML or evidence. The offline
+`WorksRegistryAccessTests` exercise file contents, rotation and cancellation
+using random markers and simulated owner decisions. They cannot establish
+gateway behavior or actual login.
+
+```bash
+run-with-temp bash -eu -c '
+  umask 077
+  export WORKS_REGISTRY_TENANT=sdk415-tree-probe
+  export WORKS_REGISTRY_BEARER_FILE="$TMPDIR/access"
+  printf "%s" inert > "$WORKS_REGISTRY_BEARER_FILE"
+  python3 -B eng/verify_works_host.py --registry-access --artifacts-path "$TMPDIR/evidence"
+'
+```
+
+The following procedure is pending owner implementation and human approval.
+
+1. Reproduce the exact selection and agree on source with Works. Complete
+   [all pre-launch checks](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#checks-before-live-work)
+   including EventStore G1 and AD-26 and Works G5. Record Identity approval
+   of client, callback, custody, grants and renewal, plus authorized realm
+   operator approval of the ordinary subject and disposable tenant. Record
+   approver, role, time, scope, expiry and decision reference without secrets.
+2. Select one Development writer, one canonical tenant, depth 32 and quota
+   one. Exclude Platform Identity, synthetic identity, test issuers, Folders
+   probe and fixture injection. Keep the two caller inputs shown above.
+   The file must have an absolute physical Linux path inside the server,
+   outside all source and evidence roots, in a 0700 directory owned by the
+   server user. Require
+   a single-link regular file owned by the server user, 0400 or 0600,
+   1–32768 bytes. Reject linked components, blank or malformed contents.
+3. Keep one confidential server running across both realm starts. A new
+   server cannot take over an unknown stale file. The operator must first
+   revoke old access, remove stale files and verify cleanup.
+   Wait for realm readiness on **each** start under a finite deadline.
+   Verify protected enrollment and log in through the approved server.
+   Rotate access by atomic replacement at the same path with a private
+   same-directory file. Keep refresh material separate and rotate with zero
+   reuse. Require a new login or re-enrollment on realm recreation, issuer
+   change or enrollment change. Before every submission, poll and individual
+   stream page reread access and validate signature, run issuer, audience,
+   subject, client, surface, current grants, revocation and lifetime. Stop
+   immediately on failure, cancellation or timeout. Never fall back to stale
+   access.
+4. On both starts exercise independent roots without contention against the
+   [entire caller matrix](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md#verification).
+   Confirm denied requests cause no privileged read, dispatch or append
+   and leave stream heads unchanged. Retain sanitized per-start issuer and
+   policy identifiers, decisions, renewal and cleanup outcomes only.
+5. On every exit revoke disposable grants and sessions, remove the run
+   client, credentials, staging files and disposable realm, and verify
+   cleanup. Report incomplete cleanup and withhold the handoff. Require
+   fresh access for each run. Independent deployment belongs to 13.2,
+   joint acceptance to 13.3. Neither is authorized by the offline checks.
+
+### Later race evidence requirements
+
+Only after separate authorization, the sole race result belongs in `gate/platform-recovery.xml`. Other recovery tests retain
 their fixture runtime in `gate/platform-recovery-fixtures.xml`. Both starts must be healthy
 and bind to distinct managed processes. A file in `gate/registry-callbacks/` binds both
 successful SDK deliveries to one of the observed Works process IDs and the selected tenant.
