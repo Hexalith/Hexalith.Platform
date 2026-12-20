@@ -672,6 +672,9 @@ public static class PlatformAppModel
             if (options.RunPlan is { } securityRun)
                 foreach (var control in new[] { sentry, placement, scheduler }) control.WithContainerRuntimeArgs("--label", $"{CompositionEnvironment.ContainerRunLabel}={securityRun.RunId}");
             PlatformFixtureProtection? fixtureProtection = fixturePackageTest ? PlatformFixtureProtection.Attach(builder, options) : null;
+            // Standalone Parties debug launches parallel source builds sharing the same transitive projects.
+            // Isolate their outputs and delay actor discovery until the applications respond through the proxy.
+            bool partiesSourceRun = options.RunPlan?.PlatformActiveModule == "parties" && options.Mapping.Mode == WorkspaceMode.Source;
             Dictionary<string, IResourceBuilder<ProjectResource>> projects = new(StringComparer.Ordinal);
             Dictionary<string, IResourceBuilder<ContainerResource>> containers = new(StringComparer.Ordinal);
             foreach (PlatformServerBinding server in servers)
@@ -709,7 +712,7 @@ public static class PlatformAppModel
                             project.WithArgs("--artifacts-path", RetentionArtifactsPath(options, server));
                         else if (options.CurrentOwnerProof is { } measured && server.ResourceId == "parties")
                             project.WithArgs("--artifacts-path", measured.Artifacts);
-                        else if (options.RunPlan is { } buildRun && (buildRun.SelectedTest is not null || options.CompleteRunner))
+                        else if (options.RunPlan is { } buildRun && (buildRun.SelectedTest is not null || options.CompleteRunner || partiesSourceRun))
                             project.WithArgs("--artifacts-path", Path.Combine(buildRun.Workspace, "project-builds", server.ResourceId));
                     }
                     if (server.ResourceId == "timesheets")
@@ -796,7 +799,7 @@ public static class PlatformAppModel
                         // still compiling and drops actor/subscription discovery forever. Excluded for memories because
                         // Hexalith.Memories.Server tags DaprSidecarHealthCheck with "live", which deadlocks /alive -> daprd.
                         bool discoverViaAppHealth = server.ResourceId == "folders-workers"
-                            || ((options.CompleteRunner || options.UseGeneratedRealm)
+                            || ((options.CompleteRunner || options.UseGeneratedRealm || partiesSourceRun)
                                 && server.ResourceId is "eventstore" or "memories-access-telemetry" or "parties");
                         resource.WithDaprSidecar(sidecar =>
                         {
