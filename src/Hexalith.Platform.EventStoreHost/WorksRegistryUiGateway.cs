@@ -5,7 +5,8 @@ using Hexalith.Works.Server.Aggregates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Hosting;
 
 /// <summary>One protected enrollment supplied by the approved server integration, never by configuration.</summary>
 internal sealed class WorksRegistryUiGateway
@@ -21,6 +22,26 @@ internal sealed class WorksRegistryUiGateway
 
         _policy = new(enrollment.Id, enrollment.Tenant, enrollment.Subject, enrollment.AcceptsAsync,
             RegistryUiCommandPolicy.Allows, RegistryUiCommandPolicy.AllowsAddress, targets);
+    }
+
+    internal static async Task BootstrapAsync(WebApplicationBuilder builder, bool admission,
+        Func<CancellationToken, Task<WorksRegistryRunAuthority>> connect)
+    {
+        var ui = builder.Configuration.GetSection("Platform:Works:RegistryUi");
+        if (!ui.Exists() || ui.Value is null && ui.GetChildren().ToArray() is [var enabled]
+            && enabled.Key.Equals("Enabled", StringComparison.OrdinalIgnoreCase) && !enabled.GetChildren().Any()
+            && bool.TryParse(enabled.Value, out bool value) && !value) return;
+        bool Installed() => builder.Services.Any(s => s.ServiceType == typeof(IWorksRegistryAuthority));
+        if (!builder.Environment.IsDevelopment() || !admission || !ui.GetValue<bool>("Enabled") || Installed())
+            throw WorksRegistryEnrollment.Denied();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var authority = await connect(limit.Token).WaitAsync(limit.Token).ConfigureAwait(false);
+        if (authority is not { IsGateway: true } || Installed()) throw WorksRegistryEnrollment.Denied();
+        WorksRegistryEnrollment.RequireSettings(builder.Configuration, authority);
+        if (!await authority.IsCurrentAsync(authority.EnrollmentId, authority.RealmInstance, null, limit.Token)
+                .ConfigureAwait(false) || Installed() || limit.IsCancellationRequested)
+            throw WorksRegistryEnrollment.Denied();
+        builder.Services.AddSingleton<IWorksRegistryAuthority>(authority);
     }
 
     internal static void Register(IServiceCollection services, IConfiguration configuration)
@@ -43,8 +64,7 @@ internal sealed class WorksRegistryUiGateway
             options.Events.OnTokenValidated = context =>
             {
                 var request = context.Request;
-                if (!request.IsHttps || request.Host.Value != origin.Authority
-                    || context.HttpContext.Features.Get<ITlsConnectionFeature>() is null)
+                if (!WorksRegistryPeerTransport.Direct(request, origin))
                 {
                     context.Fail("Registry requires the approved HTTPS listener.");
                     return Task.CompletedTask;

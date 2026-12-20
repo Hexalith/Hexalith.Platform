@@ -60,8 +60,9 @@ public sealed class WorksRegistryRunAuthority : IWorksRegistryAuthority
     private readonly Func<Guid, Guid, string?, CancellationToken, Task<WorksRegistryStart?>>? _query;
     /// <summary>True only for a read-only gateway connection.</summary>
     public bool IsGateway => _query is not null;
-    private sealed class Publication(string id, string session, Func<CancellationToken, Task<bool>> check)
+    internal sealed class Publication(string id, string session, Func<CancellationToken, Task<bool>> check)
     {
+        internal CancellationTokenSource Withdrawn { get; } = new();
         internal string Id => id;
         internal string Session => session;
         internal Task<bool> CheckAsync(CancellationToken cancellation) => check(cancellation);
@@ -69,7 +70,7 @@ public sealed class WorksRegistryRunAuthority : IWorksRegistryAuthority
 
     private Publication? _published;
     private int _claimed;
-    private int _retired;
+    private readonly CancellationTokenSource _retired = new();
     internal WorksRegistryStart Selection { get; }
 
     private WorksRegistryRunAuthority(WorksRegistryStart start, ReadRegistryStart? inspect,
@@ -149,25 +150,54 @@ public sealed class WorksRegistryRunAuthority : IWorksRegistryAuthority
         }
     }
 
-    private bool InWindow => Volatile.Read(ref _retired) == 0
+    private bool InWindow => !_retired.IsCancellationRequested
         && Selection.Run.ValidFrom <= DateTimeOffset.UtcNow && DateTimeOffset.UtcNow < ExpiresAt;
 
-    internal void Claim(WorksRegistryRunAuthority? previous)
+    internal void RequireStart(WorksRegistryRunAuthority? previous)
     {
         if (_inspect is null || !InWindow || (previous is null ? Selection.Number != 1
             : previous.Selection.Number != 1 || Selection.Number != 2 || previous.Selection.Run != Selection.Run
             || previous.RealmInstance == RealmInstance || previous.EnrollmentId == EnrollmentId
             || previous.Selection.SigningKey == Selection.SigningKey
             || previous.Streams.Intersect(Streams).Any(address => address.Domain == "work"))
-            || Interlocked.Exchange(ref _claimed, 1) != 0) throw Denied();
+            || Volatile.Read(ref _claimed) != 0) throw Denied();
     }
 
-    internal void Withdraw() => Interlocked.Exchange(ref _published, null);
+    internal void Claim(WorksRegistryRunAuthority? previous)
+    {
+        RequireStart(previous);
+        if (Interlocked.Exchange(ref _claimed, 1) != 0) throw Denied();
+    }
+
+    internal Publication? Detach()
+    {
+        var active = Interlocked.Exchange(ref _published, null);
+        active?.Withdrawn.Cancel();
+        return active;
+    }
+
+    // Only the exact publication may outlive validation until the last byte is written.
+    internal CancellationToken DecisionLifetime(string? tokenId)
+    {
+        if (!InWindow) throw Denied();
+        if (tokenId is null) return _retired.Token;
+        var active = Volatile.Read(ref _published);
+        return active?.Id == tokenId ? active.Withdrawn.Token : throw Denied();
+    }
+
+    internal async Task<bool> ValidatePublicationAsync(Publication active, CancellationToken token, bool detached)
+    {
+        bool Current() => InWindow && !token.IsCancellationRequested
+            && ReferenceEquals(detached ? null : active, Volatile.Read(ref _published));
+        return Current() && await InspectAsync(active.Session, token).ConfigureAwait(false)
+            && Current() && await active.CheckAsync(token).WaitAsync(token).ConfigureAwait(false)
+            && Current() && await InspectAsync(active.Session, token).ConfigureAwait(false) && Current();
+    }
 
     internal void Retire()
     {
-        Interlocked.Exchange(ref _retired, 1);
-        Withdraw();
+        _retired.Cancel();
+        Detach();
     }
 
     internal void Publish(string id, string session, Func<CancellationToken, Task<bool>> check)
@@ -189,7 +219,8 @@ public sealed class WorksRegistryRunAuthority : IWorksRegistryAuthority
     public async Task<WorksRegistryStart?> ReadForGatewayAsync(Guid enrollment, Guid realm, string? tokenId,
         CancellationToken cancellation) =>
         _inspect is not null && await IsCurrentAsync(enrollment, realm, tokenId, cancellation).ConfigureAwait(false)
-            ? Selection : null;
+            && InWindow && !cancellation.IsCancellationRequested
+            && (tokenId is null || Volatile.Read(ref _published)?.Id == tokenId) ? Selection : null;
 
     /// <inheritdoc/>
     public async Task<bool> IsCurrentAsync(Guid enrollmentId, Guid realmInstance, string? tokenId, CancellationToken cancellation)
@@ -208,11 +239,7 @@ public sealed class WorksRegistryRunAuthority : IWorksRegistryAuthority
             if (tokenId is null) return await InspectAsync(null, token).ConfigureAwait(false);
             var active = Volatile.Read(ref _published);
             return active is not null && tokenId == active.Id
-                && await InspectAsync(active.Session, token).ConfigureAwait(false)
-                && ReferenceEquals(active, Volatile.Read(ref _published))
-                && await active.CheckAsync(token).WaitAsync(token).ConfigureAwait(false)
-                && await InspectAsync(active.Session, token).ConfigureAwait(false)
-                && !token.IsCancellationRequested && ReferenceEquals(active, Volatile.Read(ref _published));
+                && await ValidatePublicationAsync(active, token, detached: false).ConfigureAwait(false);
         }
         catch (Exception)
         {

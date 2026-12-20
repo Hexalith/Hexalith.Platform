@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from operator_service import (
     _PROPOSAL as POLICY, _canonical, _parse, _private_bytes, _reject, _require, _unique, _uuid,
+    _deadline, _remaining,
 )
 
 
@@ -73,7 +74,7 @@ def _spki(jwk):
     return der(0x30, bytes.fromhex("300d06092a864886f70d0101010500") + der(3, b"\x00" + key))
 
 
-def _verify_admin(token, key, kid, principal, now):
+def _verify_admin(token, key, kid, principal, now, deadline):
     # The independent operator supplies a short-lived, realm-local capability.
     # Authenticate it before sending it anywhere, including over loopback.
     header, payload, signature = token.split(".")
@@ -83,7 +84,7 @@ def _verify_admin(token, key, kid, principal, now):
             ["/usr/bin/openssl", "dgst", "-sha256", "-keyform", "DER", "-verify",
              f"/proc/self/fd/{pin}", "-signature", f"/proc/self/fd/{sig}"],
             pass_fds=(pin, sig), input=(header + "." + payload).encode("ascii"),
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={}, timeout=3)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={}, timeout=_remaining(3, deadline))
         _require(result.returncode == 0)
     claims = _parse(_decode(payload))
     _match(claims, iss=POLICY["issuer"], sub=principal, azp="works-registry-operator",
@@ -215,7 +216,7 @@ class KeycloakAdmin:
     def __init__(self, entry, token, clock):
         self.entry = entry
         self.clock = clock
-        self.deadline = time.monotonic() + POLICY["operationSeconds"]
+        self.deadline = min(_deadline.get(), time.monotonic() + POLICY["operationSeconds"])
         self.token = token
         self.user = "/users/" + _uuid(entry["subject"])
         self.username = "registry-" + _uuid(entry["resource"]["EnrollmentId"])
@@ -235,7 +236,7 @@ class KeycloakAdmin:
         _require(self.kid and sum(k["kid"] == self.kid for k in keys) == 1)
         key = _spki(jwk)
         _require(base64.b64encode(key).decode("ascii") == entry["key"])
-        self.expires = _verify_admin(token, key, self.kid, entry["principal"], clock())
+        self.expires = _verify_admin(token, key, self.kid, entry["principal"], clock(), self.deadline)
         self.fence()
 
     def _request(self, method, path, body=None, *, public=False, absent=False):
@@ -246,13 +247,14 @@ class KeycloakAdmin:
             headers["Authorization"] = "Bearer " + self.token
         if body is not None:
             headers["Content-Type"] = "application/json"
-        timeout = min(3, self.deadline - time.monotonic())
-        _require(timeout > 0)
-        connection = HTTPConnection("127.0.0.1", 19090, timeout=timeout)
+        data = None if body is None else _canonical(body)
+        connection = HTTPConnection("127.0.0.1", 19090, timeout=_remaining(3, self.deadline))
         try:
-            connection.request(method, (_PUBLIC if public else _ADMIN) + path,
-                               None if body is None else _canonical(body), headers)
+            _remaining(end=self.deadline)
+            connection.request(method, (_PUBLIC if public else _ADMIN) + path, data, headers)
+            _remaining(end=self.deadline)
             reply = connection.getresponse()
+            _remaining(end=self.deadline)
             if reply.status == 409 and path == "/partialImport":
                 raise ImportConflict()
             data = reply.read(_LIMIT + 1)

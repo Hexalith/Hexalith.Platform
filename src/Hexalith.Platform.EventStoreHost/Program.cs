@@ -54,6 +54,9 @@ if (!string.IsNullOrEmpty(builder.Configuration["EventStore:RouteCatalog:Develop
 
 bool registryAdmission = builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission");
 #if HEXALITH_WORKS_REGISTRY
+#if HEXALITH_WORKS_REGISTRY_UI
+await WorksRegistryUiGateway.BootstrapAsync(builder, registryAdmission, WorksRegistryPeerTransport.ConnectGatewayAsync);
+#endif
 WorksRegistryActorServices.Register(builder, registryAdmission);
 #else
 if (registryAdmission)

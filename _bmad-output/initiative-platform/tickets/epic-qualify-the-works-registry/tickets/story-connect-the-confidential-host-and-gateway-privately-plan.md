@@ -3,14 +3,14 @@ title: 'Connect the confidential host and gateway privately'
 type: feature
 ticket: '6'
 created: '2026-12-20'
-status: in-progress
+status: built
 baseline_revision: '7db175c3a20560293d90ef14afc20f679b8c1f58'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - docs/implementation/story-13-1-readiness.md
@@ -72,12 +72,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `infrastructure/works-registry/{enrollment,peers,test_peers}.py` — Deliver the current selection independently to both roles. Separate server-only secret bootstrap, observation by direct session ID and fenced revocation. Test both starts, expired authority and authenticated gateway denial on removal, admin and secret methods.
-- [ ] `src/Hexalith.Platform.Identity/WorksRegistryPeerTransport.cs` — Implement private role-pinned TLS, exact endpoint validation and bounded request and response codecs shared with Python. Use `P1ReceiptHttpTrust.cs` as a reference. Bind responses to operation, fresh request ID, selection and deadline. Exclude credentials from decisions.
-- [ ] `src/Hexalith.Platform.Identity/WorksRegistry{Server,RunAuthority,BrowserLogin}.cs` — Guard against a second bind, reject forwarded headers and ambiguous paths, and expose the ready authority without taking the request lock. Detach the old publication before renewal validation and validate the captured session before exchange.
-- [ ] `src/Hexalith.Platform.WorksRegistryHost/{Program.cs,Hexalith.Platform.WorksRegistryHost.csproj}` — Compose the Development executable with independent operator certificate authentication, antiforgery issuance and validation, one server binding and a separate private gateway handler. Add it to `Hexalith.Platform.slnx`, `eng/current_catalog_view.py`, `eng/test_current_catalog_view.py` and the Identity test project.
-- [ ] `src/Hexalith.Platform.EventStoreHost/{Program,WorksRegistryUiGateway}.cs` — Before actor registration check Development, admission and opt-in, reject duplicate authority, verify independent selection with a null-ID readiness call and install one gateway instance. Reject forwarding on the human scheme. Preserve workload validation and absent or disabled UI behavior.
-- [ ] `tests/Hexalith.Platform.Identity.Tests/WorksRegistryServerTests.{Peers,Gateway,Authority,Browser}.cs` — Exercise the matrix through the real host, peer transports, Python wire fixtures and joined owner gateway. Pause validation through renewal and restart, including a callback during a held request. Check redaction and zero public decision routes.
+- [x] `infrastructure/works-registry/{enrollment,peers,test_peers}.py` — Deliver the current selection independently to both roles. Separate server-only secret bootstrap, observation by direct session ID and fenced revocation. Test both starts, expired authority and authenticated gateway denial on removal, admin and secret methods.
+- [x] `src/Hexalith.Platform.Identity/WorksRegistryPeerTransport.cs` — Implement private role-pinned TLS, exact endpoint validation and bounded request and response codecs shared with Python. Use `P1ReceiptHttpTrust.cs` as a reference. Bind responses to operation, fresh request ID, selection and deadline. Exclude credentials from decisions.
+- [x] `src/Hexalith.Platform.Identity/WorksRegistry{Server,RunAuthority,BrowserLogin}.cs` — Guard against a second bind, reject forwarded headers and ambiguous paths, and expose the ready authority without taking the request lock. Detach the old publication before renewal validation and validate the captured session before exchange.
+- [x] `src/Hexalith.Platform.WorksRegistryHost/{Program.cs,Hexalith.Platform.WorksRegistryHost.csproj}` — Compose the Development executable with independent operator certificate authentication, antiforgery issuance and validation, one server binding and a separate private gateway handler. Add it to `Hexalith.Platform.slnx`, `eng/current_catalog_view.py`, `eng/test_current_catalog_view.py` and the Identity test project.
+- [x] `src/Hexalith.Platform.EventStoreHost/{Program,WorksRegistryUiGateway}.cs` — Before actor registration check Development, admission and opt-in, reject duplicate authority, verify independent selection with a null-ID readiness call and install one gateway instance. Reject forwarding on the human scheme. Preserve workload validation and absent or disabled UI behavior.
+- [x] `tests/Hexalith.Platform.Identity.Tests/WorksRegistryServerTests.{Peers,Gateway,Authority,Browser}.cs` — Exercise the matrix through the real host, peer transports, Python wire fixtures and joined owner gateway. Pause validation through renewal and restart, including a callback during a held request. Check redaction and zero public decision routes.
 
 **Acceptance Criteria:**
 - E13-REQ-01 — WHEN login starts, the host shall require the authenticated operator, approved origin, direct TLS and a valid antiforgery POST together.
@@ -89,9 +89,32 @@ context:
 
 ## Implementation Notes
 
+The private peers use TLS 1.3 and a closed HTTP/1.1 request per connection. The browser operator and operator service use distinct certificate pins. Python uses cryptography for SPKI extraction. The executable does not open listeners. The protected host still owns external trust deployment.
+
+The baseline had 120 Release Identity cases and 122 with joined sources. The implementation passed 135 and 138 respectively, including the browser login, Python interoperability, private route denial, renewal, paused restart, joined MVC and bootstrap cases. All 59 operator tests including five peer tests, eight catalog tests and 12 Works policy cases passed with zero skips. The eight guards, historical bundle, 18 direct checkouts, pinned Builds tool and inert refusal passed. Local verification supplies no candidate or runtime acceptance.
+
+After review, all eight findings were corrected. The focused run passed 56 .NET cases and seven Python peer cases. The full isolated run passed 140 Release Identity cases, 143 with joined owners, 61 Python operator cases including the seven peer checks, 12 Works policy cases and eight catalog cases. The joined and package totals overlap. Individual xUnit reports confirmed the extra MVC, owner policy and bootstrap cases with zero skips. The denial path returned 1 and created no evidence.
+
+The cross-runtime fixture uses one .NET to Python TLS connection per operation over anonymous pipes. It translates only the inert test window to the consuming clock and checks confidential selection, secret bootstrap, the direct session and verified revocation. The operator dependency is recorded in `infrastructure/works-registry/requirements.txt` and matched the isolated Python interpreter. Production trust, browser delivery and runtime acceptance remain outside these checks.
+
+The additional source-bound EventStoreHost Release build passed with zero warnings and zero errors using the full pinned Builds exports. Reading the compiled startup method confirmed ConnectGatewayAsync and BootstrapAsync precede actor registration. No listener or live realm was started. Story 13.1 remains open, with Story 13.2 and Step 5b on hold.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick review raised eight findings. Four high and four medium findings went to local corrections within the existing contracts. No findings were deferred or rejected.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Browser form policy | High | Patch. The form suppressed referrer information even for the same-origin POST and allowed only self for an issuer redirect. Preserve Origin for the form and allow the approved authorization target. |
+| Preparation entry point | High | Patch. A configured invocation could reach BindAsync and then revoke during immediate disposal. Refuse before loading trust or contacting the operator. |
+| Bootstrap order | High | Patch. ServerAsync fetched the secret before BindAsync checked the local settings. Check the selection and expected start before secret delivery. |
+| Pending reply | High | Patch. Publication checks preceded the asynchronous response write. Cancel a pending write on withdrawal or retirement. |
+| Private operation budget | Medium | Patch. The peer checked expiry around dispatch but KeycloakAdmin created a new 30-second budget. Cap operator work at the peer deadline. |
+| Callback budget | Medium | Patch. Reading the form after consuming a cookie received another 30 seconds. Carry the original login budget through parsing and lock acquisition. |
+| Explicit certificate usage | Medium | Patch. The chain checks alone permit absent EKU. Require the applicable explicit leaf usage in both runtimes. |
+| Confidential wire coverage | Medium | Patch. The Python exchange exercised selection only. Use the same UUID session format and check the remaining protected operations through the in-memory connection. |
 
 ## Design Notes
 

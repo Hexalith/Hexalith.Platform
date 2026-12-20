@@ -5,6 +5,7 @@
   <Project Path="tests/fixtures/Hexalith.Platform.TestExtension/Hexalith.Platform.TestExtension.csproj" />
   <Project Path="tests/Hexalith.Platform.Works.Tests/Hexalith.Platform.Works.Tests.csproj" />
   <Project Path="src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" />
+  <Project Path="src/Hexalith.Platform.WorksRegistryHost/Hexalith.Platform.WorksRegistryHost.csproj" />
   <Project Path="src/Hexalith.Platform.EventStoreHost/Hexalith.Platform.EventStoreHost.csproj" />
   <Project Path="tests/Hexalith.Platform.Identity.Tests/Hexalith.Platform.Identity.Tests.csproj" />
   <Project Path="src/Hexalith.Platform.Custody/Hexalith.Platform.Custody.csproj" />

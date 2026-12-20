@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsPackable>false</IsPackable><OutputType>Exe</OutputType></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" />
+    <ProjectReference Include="../../src/Hexalith.Platform.WorksRegistryHost/Hexalith.Platform.WorksRegistryHost.csproj" />
+  </ItemGroup>
   <ItemGroup><PackageReference Include="xunit.v3" /><PackageReference Include="xunit.runner.visualstudio" /><PackageReference Include="Microsoft.NET.Test.Sdk" /><PackageReference Include="Shouldly" /><PackageReference Include="NSubstitute" /></ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
   <!-- Joined source checks only. The published gateway and Works pins predate this optional contract. -->

@@ -97,6 +97,7 @@ def _clock():
 
 
 def _admin(entry):
+    decisions._remaining()
     token = _private(f"admin-{entry['number']}").decode("ascii")
     return KeycloakAdmin(entry, token, _clock)
 
@@ -150,6 +151,7 @@ def _bound(entry):
 def _append(directory, name, value):
     data = _canonical(value | {"phase": name})
     _require(len(data) <= 32768)
+    decisions._remaining()
     fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
     try:
         _require(os.write(fd, data) == len(data))
@@ -287,16 +289,46 @@ def enroll(run_id: str, number: int) -> WorksRegistryObservation | None:
         return None
 
 
-def read_registry_start(enrollment: str, realm: str, session_id: str | None = None) -> WorksRegistryObservation | None:
+def _active(entries, resource=None):
+    state = entries[len(entries)]
+    entry = state["intent"]
+    _require("active" in state and "withdrawing" not in state
+             and (resource is None or entry["resource"] == asdict(resource)))
+    return state
+
+
+def _fresh(state, session_id):
+    entry = state["intent"]
+    _bound(entry)
+    return _observation(entry, _admin(entry), session_id, state["active"])[0]
+
+
+def selection(run_id: str) -> WorksRegistryStart:
+    """Independent, secret-free bootstrap for either authenticated process."""
+    with _inventory() as (_, entries):
+        state = _active(entries)
+        _require(state["intent"]["resource"]["RunId"] == run_id)
+        return _fresh(state, None).Selection
+
+
+def confidential_bootstrap(resource: WorksRegistryResource):
+    """Server only. Check the same active entry before and after fresh observation."""
+    with _inventory() as (_, entries):
+        state = _active(entries, resource)
+        selected = _fresh(state, None).Selection
+        _, secret, _ = _bound(state["intent"])
+        return selected, secret
+
+
+def read_registry_start(enrollment: str, realm: str, session_id: str | None = None,
+                        *, run_id: str | None = None) -> WorksRegistryObservation | None:
     try:
         with _inventory() as (_, entries):
-            state = entries[len(entries)]
-            entry = state["intent"]
-            _require("active" in state and "withdrawing" not in state
-                     and entry["resource"]["EnrollmentId"] == enrollment
-                     and entry["resource"]["RealmInstance"] == realm)
-            _bound(entry)
-            return _observation(entry, _admin(entry), session_id, state["active"])[0]
+            state = _active(entries)
+            resource = state["intent"]["resource"]
+            _require(resource["EnrollmentId"] == enrollment and resource["RealmInstance"] == realm
+                     and (run_id is None or resource["RunId"] == run_id))
+            return _fresh(state, session_id)
     except Exception:
         return None
 

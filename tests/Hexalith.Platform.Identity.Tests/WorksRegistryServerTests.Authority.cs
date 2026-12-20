@@ -334,6 +334,62 @@ public sealed partial class WorksRegistryServerTests
     }
 
     [Fact]
+    public async Task OutstandingGatewayDecisionCannotCrossPausedRestart()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var start = SelectedStart();
+        var first = Confidential(start);
+        var inspecting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resuming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var switching = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task<HttpResponseMessage> Send(HttpRequestMessage request)
+        {
+            var response = await WithIntrospectionAsync(request);
+            if (_introspections == 3)
+            {
+                inspecting.TrySetResult();
+                await resuming.Task.WaitAsync(Token);
+            }
+            return response;
+        }
+        await using var server = Open(Send, approval: WorksRegistryEnrollment.FromAuthority(first));
+        await LoginAsync(server);
+        string previous = _lastId.ShouldNotBeNull();
+        var decision = first.ReadForGatewayAsync(start.EnrollmentId, start.RealmInstance, previous, Token);
+        await inspecting.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+        using var key = RSA.Create(2048);
+        var next = start with
+        {
+            Number = 2, EnrollmentId = Guid.NewGuid(), RealmInstance = Guid.NewGuid(),
+            TaskId = "second", ParentId = "second-parent", ChildId = "second-child",
+            SigningKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()),
+        };
+        var second = WorksRegistryRunAuthority.ForServer(next, async (_, _, _, cancellation) =>
+        {
+            switching.TrySetResult();
+            await release.Task.WaitAsync(cancellation);
+            return Observe(next);
+        });
+        var restart = server.RestartAsync(second, "inert-two", (_, _, _) => Task.FromResult(true), Token);
+        try
+        {
+            await switching.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+            (await first.ReadForGatewayAsync(start.EnrollmentId, start.RealmInstance, previous, Token)).ShouldBeNull();
+            (await server.ReadForGatewayAsync(next.EnrollmentId, next.RealmInstance, null, Token)).ShouldBeNull();
+            resuming.TrySetResult();
+            (await decision.WaitAsync(TimeSpan.FromSeconds(5), Token)).ShouldBeNull();
+        }
+        finally
+        {
+            resuming.TrySetResult();
+            release.TrySetResult();
+            await restart;
+        }
+        (await server.ReadForGatewayAsync(next.EnrollmentId, next.RealmInstance, null, Token)).ShouldBe(next);
+    }
+
+    [Fact]
     public async Task CleanupRequiresIndependentConfirmationAndSurvivesRealmRemoval()
     {
         var subject = new WorksRegistryResource(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

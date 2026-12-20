@@ -26,7 +26,7 @@ PLATFORM_CONSUMERS = (
     "Hexalith.Platform.Secrets.Runtime", "Hexalith.Platform.Secrets.Runtime.Tests",
     "Hexalith.Platform.TenantRegistry.Host", "Hexalith.Platform.TestExtension",
     "Hexalith.Platform.TestExtension.Qualification.Tests", "Hexalith.Platform.Works.Runtime",
-    "Hexalith.Platform.Works.Tests",
+    "Hexalith.Platform.Works.Tests", "Hexalith.Platform.WorksRegistryHost",
 )
 UNKNOWN_CONSUMERS = ("Unqualified.Consumer", "Hexalith.Platform.Unqualified", "Hexalith.Platform.Composition.Future")
 CURRENT_OWNER_CONSUMERS = (

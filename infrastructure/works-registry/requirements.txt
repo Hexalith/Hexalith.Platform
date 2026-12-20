@@ -1,0 +1,2 @@
+# Registry peer certificate checks and disposable in-memory TLS fixtures.
+cryptography==46.0.5

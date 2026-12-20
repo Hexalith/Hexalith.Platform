@@ -28,6 +28,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -40,16 +41,17 @@ public sealed partial class WorksRegistryServerTests
     public async Task ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var start = SelectedStart();
-        var confidential = Confidential(start);
-        IWorksRegistryAuthority authority = WorksRegistryRunAuthority.ForGateway(start, confidential.ReadForGatewayAsync);
-        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        await using var peers = new Peers(this);
+        RequestDelegate? handle = null;
+        IServiceProvider? provider = null;
+        await using var confidential = await peers.BindAsync(Send);
+        var builder = Settings();
+        builder.Logging.ClearProviders();
         var services = builder.Services;
-        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
-        builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
-        builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = Redirect;
-        builder.Configuration["Platform:Works:SyntheticTenantId"] = Tenant;
-        services.AddSingleton(authority);
+        await WorksRegistryUiGateway.BootstrapAsync(builder, true, peers.Gateway.GatewayAsync);
+        var authority = (IWorksRegistryAuthority)services.Single(s =>
+            s.ServiceType == typeof(IWorksRegistryAuthority)).ImplementationInstance!;
+        await RefusesAsync(() => WorksRegistryUiGateway.BootstrapAsync(builder, true, peers.Gateway.GatewayAsync));
         services.AddControllers().AddApplicationPart(typeof(CommandsController).Assembly);
         services.AddEventStoreHttpHostSecurity();
         services.AddAuthentication("Bearer").AddJwtBearer(options =>
@@ -97,11 +99,12 @@ public sealed partial class WorksRegistryServerTests
         pipeline.UseAuthentication();
         pipeline.UseAuthorization();
         pipeline.UseEndpoints(endpoints => endpoints.MapControllers());
-        var handle = pipeline.Build();
+        handle = pipeline.Build();
+        provider = app.Services;
         async Task<HttpResponseMessage> Send(HttpRequestMessage request)
         {
             if (request.RequestUri!.Host == "127.0.0.1") return await WithIntrospectionAsync(request);
-            await using var scope = app.Services.CreateAsyncScope();
+            await using var scope = provider!.CreateAsyncScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = Token };
             http.Request.Method = request.Method.Method;
             http.Request.Scheme = "https";
@@ -119,10 +122,10 @@ public sealed partial class WorksRegistryServerTests
             using var response = new MemoryStream();
             http.Response.Body = response;
             http.Features.Set(Substitute.For<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>());
-            await handle(http);
+            await handle!(http);
             return new HttpResponseMessage((HttpStatusCode)http.Response.StatusCode) { Content = new ByteArrayContent(response.ToArray()) };
         }
-        await using var server = Open(Send, approval: WorksRegistryEnrollment.FromAuthority(confidential));
+        var server = confidential.Server;
         await LoginAsync(server);
         var tenant = new TenantId(Tenant);
         var root = new WorkItemId("root");
@@ -196,12 +199,14 @@ public sealed partial class WorksRegistryServerTests
             .Events.OnTokenValidated.ShouldBeSameAs(unchanged);
 
         async Task<DefaultHttpContext> AuthenticateAsync(string signed, bool expected, Type? controllerType = null,
-            string method = nameof(CommandsController.Submit), string scheme = "https", string host = "gateway.invalid", bool tls = true)
+            string method = nameof(CommandsController.Submit), string scheme = "https", string host = "gateway.invalid",
+            bool tls = true, string? forwarded = null)
         {
             var scope = provider.CreateAsyncScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
             http.Request.Scheme = scheme;
             http.Request.Host = new HostString(host);
+            if (forwarded is not null) http.Request.Headers[forwarded] = "inert";
             if (tls) http.Features.Set(Substitute.For<ITlsConnectionFeature>());
             http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new ControllerActionDescriptor
             {
@@ -216,6 +221,8 @@ public sealed partial class WorksRegistryServerTests
             return http;
         }
 
+        foreach (var header in new[] { "Forwarded", "X-Forwarded-Proto", "X-Client-Cert", "X-Original-Host", "Via" })
+            await AuthenticateAsync(Signed(), false, forwarded: header);
         await AuthenticateAsync(Signed(), false, scheme: "http");
         await AuthenticateAsync(Signed(), false, host: "other.invalid");
         await AuthenticateAsync(Signed(), false, tls: false);
@@ -322,6 +329,34 @@ public sealed partial class WorksRegistryServerTests
         _current = false;
         await AuthenticateAsync(Signed(), false, typeof(StreamsController), nameof(StreamsController.ReadStreamAsync));
         await AuthenticateAsync(Signed(), false);
+    }
+
+    [Fact]
+    public async Task GatewayRefusesAmbiguousOrUnreadyBootstrapBeforeRegistering()
+    {
+        int calls = 0;
+        var start = SelectedStart();
+        Task<WorksRegistryRunAuthority> Connect(CancellationToken token)
+        {
+            calls++;
+            return Task.FromResult(WorksRegistryRunAuthority.ForGateway(start,
+                (_, _, _, _) => Task.FromResult<WorksRegistryStart?>(start with { TaskId = "different" })));
+        }
+
+        foreach (bool disabled in new[] { false, true })
+        {
+            var empty = WebApplication.CreateSlimBuilder();
+            if (disabled) empty.Configuration["Platform:Works:RegistryUi:Enabled"] = "false";
+            await WorksRegistryUiGateway.BootstrapAsync(empty, false, Connect);
+        }
+        var production = Settings();
+        production.Environment.EnvironmentName = "Production";
+        await RefusesAsync(() => WorksRegistryUiGateway.BootstrapAsync(production, true, Connect));
+        await RefusesAsync(() => WorksRegistryUiGateway.BootstrapAsync(Settings(), false, Connect));
+        calls.ShouldBe(0);
+        var mismatch = Settings();
+        await RefusesAsync(() => WorksRegistryUiGateway.BootstrapAsync(mismatch, true, Connect));
+        mismatch.Services.Any(d => d.ServiceType == typeof(IWorksRegistryAuthority)).ShouldBeFalse();
     }
 }
 #endif

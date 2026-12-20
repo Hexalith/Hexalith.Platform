@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Identity;
 
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Antiforgery;
@@ -16,7 +17,14 @@ internal sealed class WorksRegistryBrowserLogin
     private readonly WorksRegistryServer _server;
     private readonly Func<ClaimsPrincipal, CancellationToken, Task<bool>> _operator;
     private readonly IAntiforgery _antiforgery;
-    private string? _pending;
+    private sealed class Binding(string value)
+    {
+        internal string Value => value;
+        internal CancellationToken Lifetime { get; set; }
+    }
+
+    private Binding? _pending;
+    private string _loginPath = "/login";
 
     internal WorksRegistryBrowserLogin(WorksRegistryServer server, IAntiforgery antiforgery,
         Func<ClaimsPrincipal, CancellationToken, Task<bool>> authorizeOperator)
@@ -35,6 +43,7 @@ internal sealed class WorksRegistryBrowserLogin
             || loginPath.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('/' or '-' or '_')))
             throw WorksRegistryEnrollment.Denied();
 
+        _loginPath = loginPath;
         endpoints.MapPost(loginPath, BeginAsync).RequireAuthorization();
         // The authority posts across origins. The one-use host cookie, state and PKCE bind this request.
         endpoints.MapPost(callback, CompleteAsync).AllowAnonymous();
@@ -42,8 +51,9 @@ internal sealed class WorksRegistryBrowserLogin
 
     internal async Task BeginAsync(HttpContext context)
     {
+        long started = Stopwatch.GetTimestamp();
         Prepare(context.Response);
-        if (!ValidOrigin(context.Request) || context.User.Identity?.IsAuthenticated != true
+        if (!ValidOrigin(context.Request, _loginPath) || context.User.Identity?.IsAuthenticated != true
             || context.Request.Headers.Origin.ToString() != _server.Callback.GetLeftPart(UriPartial.Authority)) return;
         try
         {
@@ -52,13 +62,17 @@ internal sealed class WorksRegistryBrowserLogin
             await _antiforgery.ValidateRequestAsync(context).WaitAsync(timeout.Token).ConfigureAwait(false);
             if (!await _operator(context.User, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false)) return;
 
-            string binding = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+            var binding = new Binding(Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32)));
             if (Interlocked.CompareExchange(ref _pending, binding, null) is not null) return;
             try
             {
-                Uri challenge = await _server.BeginAsync(timeout.Token,
-                    () => Interlocked.CompareExchange(ref _pending, null, binding)).ConfigureAwait(false);
-                context.Response.Cookies.Append(Cookie, binding, Options());
+                Uri challenge = await _server.BeginAsync(timeout.Token, lifetime =>
+                {
+                    binding.Lifetime = lifetime;
+                    lifetime.Register(() => Interlocked.CompareExchange(ref _pending, null, binding));
+                }, started).ConfigureAwait(false);
+                binding.Lifetime.ThrowIfCancellationRequested();
+                context.Response.Cookies.Append(Cookie, binding.Value, Options());
                 context.Response.Redirect(challenge.AbsoluteUri);
             }
             catch
@@ -74,22 +88,22 @@ internal sealed class WorksRegistryBrowserLogin
     {
         Prepare(context.Response);
         HttpRequest request = context.Request;
-        if (!ValidOrigin(request) || request.Path.Value != _server.Callback.AbsolutePath
-            || context.Features.Get<IHttpRequestFeature>()?.RawTarget is { Length: > 0 } raw && raw != _server.Callback.AbsolutePath
+        if (!ValidOrigin(request, _server.Callback.AbsolutePath)
             || request.ContentLength is not (> 0 and <= 8192)
             || !string.Equals(request.ContentType, "application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase))
             return;
 
-        string? pending = Volatile.Read(ref _pending);
-        if (pending is null || request.Cookies[Cookie] != pending
+        var pending = Volatile.Read(ref _pending);
+        if (pending is null || request.Headers.Cookie.ToString().Split(';').Count(
+                item => item.TrimStart().StartsWith(Cookie + "=", StringComparison.OrdinalIgnoreCase)) != 1
+            || request.Cookies[Cookie] != pending.Value
             || Interlocked.CompareExchange(ref _pending, null, pending) != pending) return;
 
         context.Response.Cookies.Delete(Cookie, Options());
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
-            timeout.CancelAfter(TimeSpan.FromSeconds(30));
-            IFormCollection form = await request.ReadFormAsync(timeout.Token).ConfigureAwait(false);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, pending.Lifetime);
+            IFormCollection form = await request.ReadFormAsync(timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
             if (form.Any(pair => pair.Key is not ("iss" or "state" or "code" or "session_state")
                 || pair.Value.Count != 1 || string.IsNullOrWhiteSpace(pair.Value[0]))
                 || !form.ContainsKey("iss") || !form.ContainsKey("state") || !form.ContainsKey("code")) return;
@@ -100,10 +114,10 @@ internal sealed class WorksRegistryBrowserLogin
         catch (Exception) { context.Response.StatusCode = StatusCodes.Status403Forbidden; }
     }
 
-    private bool ValidOrigin(HttpRequest request) =>
-        HttpMethods.IsPost(request.Method) && request.IsHttps
-        && request.HttpContext.Features.Get<ITlsConnectionFeature>() is not null && !request.PathBase.HasValue
-        && request.Host.Value == _server.Callback.Authority && !request.QueryString.HasValue;
+    private bool ValidOrigin(HttpRequest request, string path) =>
+        HttpMethods.IsPost(request.Method) && WorksRegistryPeerTransport.Direct(request, _server.Callback)
+        && request.Path.Value == path && !request.QueryString.HasValue
+        && (request.HttpContext.Features.Get<IHttpRequestFeature>()?.RawTarget is not { Length: > 0 } raw || raw == path);
 
     private static CookieOptions Options() => new()
     {

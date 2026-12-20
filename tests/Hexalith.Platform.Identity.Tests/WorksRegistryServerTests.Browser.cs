@@ -154,6 +154,22 @@ public sealed partial class WorksRegistryServerTests
     }
 
     [Fact]
+    public async Task CallbackBodyCannotExtendTheLoginWindow()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        await using var server = Open(RespondAsync, TimeSpan.FromMilliseconds(500));
+        var login = new WorksRegistryBrowserLogin(server, Substitute.For<IAntiforgery>(), (_, _) => Task.FromResult(true));
+        var (cookie, form) = await StartBrowserLoginAsync(login);
+        var http = BrowserPost("/callback", cookie, form);
+        var delayed = new System.IO.Pipelines.Pipe();
+        http.Request.Body = delayed.Reader.AsStream();
+        try { await login.CompleteAsync(http).WaitAsync(TimeSpan.FromSeconds(3), Token); }
+        finally { await delayed.Writer.CompleteAsync(); }
+        http.Response.StatusCode.ShouldBe(403);
+        File.Exists(PathName).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task BrowserBindingIsOneUseAndFreshAcrossStarts()
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -235,6 +251,15 @@ public sealed partial class WorksRegistryServerTests
     [InlineData("antiforgery")]
     [InlineData("origin")]
     [InlineData("plaintext")]
+    [InlineData("path")]
+    [InlineData("encoded")]
+    [InlineData("Forwarded")]
+    [InlineData("X-Forwarded-Proto")]
+    [InlineData("X-Forwarded-Client-Cert")]
+    [InlineData("X-Client-Cert")]
+    [InlineData("X-Original-Proto")]
+    [InlineData("X-SSL-CERT")]
+    [InlineData("Via")]
     public async Task InitiationRequiresAnApprovedOperatorAndProtectedPost(string reason)
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -244,6 +269,11 @@ public sealed partial class WorksRegistryServerTests
             protection.ValidateRequestAsync(Arg.Any<HttpContext>()).ThrowsAsync(new AntiforgeryValidationException("inert"));
         var login = new WorksRegistryBrowserLogin(server, protection, (_, _) => Task.FromResult(reason != "operator"));
         var http = BrowserPost("/login");
+        if (reason == "path") http.Request.Path = "/LOGIN/";
+        if (reason == "encoded")
+            http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestFeature>()!.RawTarget = "/%6cogin";
+        if (reason.StartsWith("X-", StringComparison.Ordinal) || reason is "Forwarded" or "Via")
+            http.Request.Headers[reason] = "inert";
         if (reason == "origin") http.Request.Headers.Origin = "https://other.invalid";
         if (reason == "plaintext") http.Features.Set<Microsoft.AspNetCore.Http.Features.ITlsConnectionFeature>(null);
         if (reason != "anonymous") http.User = new ClaimsPrincipal(new ClaimsIdentity("operator"));
@@ -259,6 +289,7 @@ public sealed partial class WorksRegistryServerTests
     [InlineData("http")]
     [InlineData("path")]
     [InlineData("encoded-path")]
+    [InlineData("forwarding")]
     [InlineData("query")]
     [InlineData("state")]
     [InlineData("issuer")]
@@ -285,6 +316,7 @@ public sealed partial class WorksRegistryServerTests
         if (reason == "host") http.Request.Host = new HostString("another.invalid");
         if (reason == "http") http.Request.Scheme = "http";
         if (reason == "path") http.Request.Path = "/another";
+        if (reason == "forwarding") http.Request.Headers["X-Forwarded-Proto"] = "https";
         if (reason == "encoded-path")
             http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestFeature>()!.RawTarget = "/%63allback";
         if (reason == "query") http.Request.QueryString = new QueryString("?code=inert");

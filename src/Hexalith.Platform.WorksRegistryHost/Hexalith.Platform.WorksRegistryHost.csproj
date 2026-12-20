@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" />
+    <InternalsVisibleTo Include="Hexalith.Platform.Identity.Tests" />
+  </ItemGroup>
+</Project>

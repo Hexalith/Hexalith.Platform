@@ -213,7 +213,7 @@ class UnifiedCatalogFaultTests(unittest.TestCase):
             "Hexalith.Platform.Agents.Host.Tests",
             "Hexalith.Platform.Agents.UiHost",
         }
-        self.assertEqual(len(PLATFORM_CONSUMERS), 33)
+        self.assertEqual(len(PLATFORM_CONSUMERS), 34)
         outside_tuple = generic_projects | opt_in_projects
         self.assertTrue(outside_tuple.isdisjoint(PLATFORM_CONSUMERS))
         self.assertEqual(names, set(PLATFORM_CONSUMERS) | outside_tuple)

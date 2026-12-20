@@ -20,6 +20,8 @@ import select
 import stat
 import subprocess
 import sys
+import time
+from contextvars import ContextVar
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
@@ -99,6 +101,27 @@ def _require(condition):
         raise ValueError("registry-unavailable")
 
 
+_deadline = ContextVar("registry_deadline", default=float("inf"))
+
+
+@contextmanager
+def _budget(end):
+    token = _deadline.set(min(_deadline.get(), end))
+    try:
+        _remaining()
+        yield
+        _remaining()
+    finally:
+        _deadline.reset(token)
+
+
+def _remaining(maximum=float("inf"), end=float("inf")):
+    limit = min(_deadline.get(), end)
+    remaining = min(maximum, limit - time.monotonic())
+    _require(remaining > 0)
+    return remaining
+
+
 def _reject(_):
     raise ValueError("registry-unavailable")
 
@@ -146,6 +169,7 @@ def _utc(value):
 
 @contextmanager
 def _directory(path, owner):
+    _remaining()
     _require(path.is_absolute() and ".." not in path.parts and path != Path("/"))
     source = Path(__file__).resolve().parents[2]
     _require(not path.is_relative_to(source))
@@ -168,6 +192,7 @@ def _stamp(info):
 
 
 def _file(directory, name, owner):
+    _remaining()
     limit = 4096 if name.endswith(".sig") else 32768
     before = os.stat(name, dir_fd=directory, follow_symlinks=False)
     _require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_uid == owner
@@ -320,7 +345,7 @@ def _verify(data, signature, pin, namespace):
         result = subprocess.run(
             ["/usr/bin/ssh-keygen", "-Y", "verify", "-f", f"/proc/self/fd/{trust}",
              "-I", principal, "-n", namespace, "-s", f"/proc/self/fd/{sig}"],
-            pass_fds=(trust, sig), input=data, timeout=5, env={},
+            pass_fds=(trust, sig), input=data, timeout=_remaining(5), env={},
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _require(result.returncode == 0)
 
