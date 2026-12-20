@@ -105,9 +105,9 @@ Run in isolated direct-reference copies under `run-with-temp`.
 Thorough review across Platform, Works and EventStore found 6 decisions, 18 patches, 0 deferred and 3 rejected reports. Locations refer to the reviewed input. The prior checks cover local engineering only.
 
 - [ ] [Review][Decision] High · Activation blocked [WorksPreviewModel.cs:183] — Realm composition and the verifier intentionally refuse even approved inputs while integration is absent. Keep activation blocked until the complete integration is reviewed. Enabling now would omit custody.
-- [ ] [Review][Decision] High · Protected host absent [WorksRegistryServer.cs:38] — There is no approved callback, current decision provider or session teardown implementation. Identity and the realm operator must select the protected host, callback, current authority and teardown providers before implementation.
-- [ ] [Review][Decision] High · Owner deployment absent [WorksRegistryUiGateway.cs:24] — Only the joined test registers an enrollment. The selected owner commits predate the two local patches. Seek source agreement on all three successors and repeat affected guard checks before selecting a candidate.
-- [ ] [Review][Decision] High · Authorization before status [RestrictedHumanGateway.cs:116] — The gateway reads a full archived payload to establish correspondence. A protected ownership check must precede that read. Obtain EventStore agreement on a protected enrollment-to-message lookup before payload access, or an approved metadata-only store operation.
+- [ ] [Review][Decision] High · Protected host selection [WorksRegistryServer.cs:38] — The protected login and callback adapters are implemented offline. A concrete run must supply the approved HTTPS host, protected operator check, authoritative enrollment and verified teardown provider.
+- [ ] [Review][Decision] High · Owner deployment absent [WorksRegistryUiGateway.cs:24] — Offline source integration was approved for the initial three commits. Re-review the follow-up changes, select a clean successor, and repeat affected guard checks before selecting a candidate.
+- [x] [Review][Decision] High · Authorization before status [RestrictedHumanGateway.cs:116] — The owner selected the protected lookup. EventStore now writes a payload-free ownership record with the restricted archive and checks it before reading the payload or status. Provider transaction, TTL and consistency behavior still require qualification.
 - [ ] [Review][Decision] Medium · Two starts [WorksRegistryServerTests.cs:105] — No real grants, realm restart, persisted heads, or verified operator cleanup are present. Require authorized two-start observations with cleanup before any handoff.
 - [ ] [Review][Decision] Medium · Deployment coverage [test_verify_works_host.py:519] — Mocked historical flow gives no evidence that the actual gate can pass. Require a separate approved standalone exercise. Keep the historical parity test mocked.
 - [x] [Review][Patch] High · Renewal cancellation [WorksRegistryServer.cs:194] — A cancelled waiter misses state invalidation and can leave earlier access usable.
@@ -141,3 +141,79 @@ No signed decision, live login, real deployment, durable outcome or successful t
 
 - R10 and R27, false — The second harness guard protects a separately callable builder entry point.
 - R5, false — A failed session can be disposed and replaced after verified operator cleanup. Automatic same-session recovery is outside the approved plan.
+
+### 2026-12-20 · Final independent review
+
+Four reviewers reported 29 observations in 24 groups. Four require operational decisions, 20 are offline patches, none deferred or rejected. Locations refer to the reviewed input. The operator requested all offline fixes and reserved live decisions for later approval.
+
+- [ ] [Review][Decision] High · Gateway TLS [WorksPreviewModel.cs:269] — The preview offers HTTP and the client requires HTTPS. No approved protected route exists.
+  - Approve the proposed design subject to separate protected authorization and evidence (recommended because offline tests cannot establish the live result).
+  - Keep the hold and revise the proposal.
+- [ ] [Review][Decision] High · Approval and providers [WorksPreviewModel.cs:183] — The approved preparation lacks real protected enrollment, revocation and host providers. Activation remains blocked.
+  - Approve the proposed design subject to separate protected authorization and evidence (recommended because offline tests cannot establish the live result).
+  - Keep the hold and revise the proposal.
+- [ ] [Review][Decision] Medium · Operational matrix [WorksRegistryServerTests.Gateway.cs:72] — Substitutes cannot establish independent persisted effects, both starts or unchanged heads.
+  - Approve the proposed design subject to separate protected authorization and evidence (recommended because offline tests cannot establish the live result).
+  - Keep the hold and revise the proposal.
+- [ ] [Review][Decision] Medium · Operational cleanup [WorksRegistryServerTests.Browser.cs:148] — Simulated callback decisions cannot establish actual operator teardown or realm recreation.
+  - Approve the proposed design subject to separate protected authorization and evidence (recommended because offline tests cannot establish the live result).
+  - Keep the hold and revise the proposal.
+- [x] [Review][Patch] High · Isolation [WorksRegistryServer.cs:63] — Direct binding accepts missing Registry admission and conflicting profiles, exposing routes before permitted.
+- [x] [Review][Patch] High · Revocation report [WorksRegistryServer.cs:157, WorksRegistryServer.cs:310] — Guard catches unconfirmed teardown and reports generic denial, masking incomplete cleanup.
+- [x] [Review][Patch] High · Stream integrity [WorksRegistryServer.cs:255] — A correct address alone admits pages with inconsistent cursors and event counts into evidence.
+- [x] [Review][Patch] High · Advisory archive [SubmitCommandHandler.cs:647] — Advisory failure leaves a dispatched submission advertising a poll that cannot be authorized.
+- [x] [Review][Patch] High · Stale ownership [DaprCommandArchiveStore.cs:42] — An ordinary write can replace the payload under an unexpired receipt. The unrelated command is read before denial.
+- [x] [Review][Patch] High · Restart readiness [WorksRegistryServer.cs:162] — A failed readiness check leaves the new realm available for a later login without another completed transition.
+- [x] [Review][Patch] High · Retired inode [WorksRegistryCredentialFile.cs:65] — The previous inode may survive rotation via a link created after the last check and disposal loses the evidence.
+- [x] [Review][Patch] Medium · Readiness [WorksRegistryServer.cs:75] — Binding returns before login and a host has no bounded way to synchronize requests. Early traffic clears pending login.
+- [x] [Review][Patch] Medium · Pending browser [WorksRegistryBrowserLogin.cs:52] — An abandoned login leaves the old cookie binding across restart. New login cannot start.
+- [x] [Review][Patch] Medium · Route overlap [WorksRegistryBrowserLogin.cs:31] — Trailing slash aliases can make the two POST routes ambiguous.
+- [x] [Review][Patch] Medium · Interactive timeout [WorksRegistryServer.cs:169] — A slow exchange outlasts the login timer while the operation timer is active, losing timeout diagnosis.
+- [x] [Review][Patch] Medium · Read consistency [DaprCommandArchiveStore.cs:88] — Default consistency can return an earlier payload after the strong ownership lookup, breaking immediate polls.
+- [x] [Review][Patch] Medium · HTTP integration [WorksRegistryServerTests.Gateway.cs:72] — Manual controller calls bypass routing and body binding and reuse authentication for several submissions.
+- [x] [Review][Patch] Medium · CI selection [tuple-ci.yml:287] — The existing Identity class filter excludes the complete server test suite.
+- [x] [Review][Patch] Medium · Active restart coverage [WorksRegistryServerTests.cs:143] — Prior refusal already cleared the session, hiding stale refresh reuse during successful transition.
+- [x] [Review][Patch] Medium · Actor registration coverage [WorksRegistryStartupTests.cs:35] — Startup tests omit UI enablement and explicit disablement. A registration regression could be missed.
+- [x] [Review][Patch] Medium · Lifetime coverage [WorksRegistryServerTests.cs:52] — All valid signatures use the allowed duration. Overlong access could escape detection.
+- [x] [Review][Patch] Medium · Shape coverage [WorksRegistryServerTests.Gateway.cs:135] — Polling previously admitted a matching archive without a negative parented payload case to prove shape enforcement.
+- [x] [Review][Patch] Medium · Execution ID coverage [WorksRegistryServerTests.cs:132] — The unkeyed matching fixture cannot detect wrong keyed polling or unkeyed mismatches.
+- [x] [Review][Patch] Low · Stale report [story-plan.md:133] — Only the previous selection and counts are reported. The new tests and review need an updated record.
+
+#### Rejected
+
+None.
+
+#### Final offline remediation and verification
+
+All 20 offline patches are addressed. The four decisions above remain open
+in the [operator proposal](../../../../../docs/implementation/story-13-1-operator-decision.md).
+See the [readiness plan](../../../../../docs/implementation/story-13-1-readiness.md)
+for full source identities, guard hashes, missing providers and the order of
+qualification. The earlier reports describe prior revisions.
+
+- EventStore `4d5a30f2` binds a payload-free receipt to a unique version, retires ownership on ordinary replacement in the dedicated store and checks the receipt again before status. An accepted command without verified correspondence advertises no poll or retry.
+- Works `a1c880c9` checks the permitted domain, target and action before archive payload lookup. Works retains responsibility for public command shapes.
+- Platform `368aeb7a` isolates opt-in, binds the browser callback, waits for login on each start and verifies session, renewal, teardown, file rotation and response integrity. The joined cases include in-memory ASP.NET routing, bearer authentication, body binding, polling and both stream domains. The Linux tuple workflow now selects the server class.
+
+| Linux offline check | Passed |
+| --- | ---: |
+| EventStore server, 21 classes | 442 |
+| Identity with joined gateway | 70 |
+| Works policy | 12 |
+| Works harness helpers | 103 |
+| Realm generation and selection | 90 |
+| Access and restart | 24 |
+| Registry actor startup | 5 |
+| Host verifier, snapshot and retention | 142 |
+| Registry verifier | 15 |
+| **Distinct tests** | **903** |
+
+The 68 package-mode Identity tests also passed and are counted once in the
+joined run. No skips. Release used SDK 11.0.100. The generated source binding
+built EventStoreHost with all three components, zero errors and zero warnings.
+Some test builds still report existing Aspire deprecations. Platform pins
+matched and the inert standalone check exited 1 without creating evidence.
+These checks used simulated session and storage decisions and no live listener.
+No provider, package adoption, exact-source CI, real login, persisted effect
+or verified operator cleanup is established. Story 13.1 remains open,
+Story 13.2 and Step 5b remain on hold.

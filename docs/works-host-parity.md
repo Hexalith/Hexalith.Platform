@@ -81,6 +81,10 @@ delegations, command bytes and source events out of evidence.
 
 ### Registry access handoff for Story 13.2
 
+For Story 13.1 use the [readiness plan](implementation/story-13-1-readiness.md)
+and [pending operator decision](implementation/story-13-1-operator-decision.md).
+The verifier has no live standalone caller yet. Keep Story 13.2 on hold.
+
 **Step 5b remains blocked.** The [reviewed selection](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering)
 uses Platform `5943841526f68eb754888c7069035d765b874da7`,
 Works `c64fd8387379d8ab3fe06978d135f79d5032e7f5`,
@@ -101,13 +105,30 @@ owner review and adoption. The verifier retains only the tenant in its
 child environment. The updated Works harness refuses Registry before
 starting the fleet and refuses fixture signing for this tenant family.
 
-* The approved confidential host must own one `WorksRegistryServer`,
-  the file and every gateway request. Bind the HTTPS callback to the
-  initiating browser session. Only the authorization redirect and code
-  flow traverse the browser. Supply a separate client secret, approved
-  HTTPS gateway origin, exact redirect and bounded session teardown
-  through protected server integration. Do not expose a forwarding endpoint.
-* Construct `WorksRegistryEnrollment` from the protected operator decision.
+* Call `WorksRegistryServer.BindAsync` once on the approved dedicated
+  Development host before serving requests. Configure authentication,
+  authorization and antiforgery services. Require the exact approved
+  redirect in both the protected decision and the UI opt-in. The protected
+  decision supplies the HTTPS gateway origin. Changing either endpoint
+  requires a new host binding. Supply the independent client secret, a
+  protected operator check and a teardown function that returns true only
+  after verified revocation.
+  Keep all request bodies, authorization URLs, cookies and form values out
+  of logs, traces and evidence. Use the returned server only within the
+  confidential process. Do not expose a forwarding endpoint.
+* The host must provide an authenticated operator session for a same-origin POST
+  with antiforgery validation. The browser receives a short-lived Secure,
+  HttpOnly host cookie. The issuer returns the code, state and issuer via
+  `form_post` to the exact HTTPS callback. Confirm browser support for this
+  cross-site POST, cookie delivery and the issuer parameter on the selected
+  realm. The callback consumes the binding once, checks state and issuer,
+  completes S256 exchange inside the server and returns no credential.
+  Await `WaitForLoginAsync` before using the server on each start.
+  A failed or timed-out attempt requires teardown and a new approved login.
+* Supply an immutable `IWorksRegistryAuthority` from the protected operator
+  decision to the confidential server and register exactly one instance
+  under that interface on the dedicated gateway before actor registration.
+  The gateway needs only this read-only view, never the client secret.
   Pin the run signing key, loopback issuer, ready realm instance, approved
   subject, tenant, decision expiry and maximum access lifetime. The
   current-authority callback must check readiness, grants, revocation and
@@ -116,31 +137,37 @@ starting the fleet and refuses fixture signing for this tenant family.
   Use a unique opaque enrollment ID per subject and approval. Preserve it
   across starts only if the same decision still applies. Never derive it
   from caller data.
-* Supply a single `WorksRegistryUiGateway` instance with independently
-  approved exact stream addresses to the dedicated Development gateway.
-  Its owner source binding requires EventStore `RestrictedHumanGateway`
-  and Works `RegistryUiCommandPolicy`. Missing owners or enrollment refuse
-  activation. Only submit, status and aggregate stream pages are eligible
-  on the human scheme. Existing catalog and authorization checks still run.
-  Polling requires the matching enrolled command archive and status record.
-  **Open EventStore decision.** The current offline binding reads the archived
-  payload to determine correspondence. It withholds unrelated status but does
-  not prove denial before a privileged archive read. Before live use, require
-  an owner-approved enrollment-to-message receipt or a metadata-only lookup
-  that verifies ownership before loading the payload. Test unrelated polls
-  with zero payload and status reads on the selected owner implementation.
-  Missing, legacy or expired archive evidence denies polling. Replay cannot
-  inherit the enrollment. Domain-wide reads and projection rebuilds are
-  excluded.
+* `WorksRegistryUiGateway` takes the approved exact stream addresses
+  from that same protected selection. Source binding requires EventStore
+  `RestrictedHumanGateway` and `CommandStatusOwnership` plus Works
+  `RegistryUiCommandPolicy`. Missing owners or enrollment refuse activation.
+  Existing catalog and authorization checks still run. Only submit, status
+  and aggregate stream pages are eligible on the human scheme.
+* On the dedicated gateway EventStore writes a payload-free receipt and a
+  unique command version in one Dapr transaction. An ordinary replacement
+  deletes the receipt atomically with the write. Other gateways retain their
+  existing archive mode. Qualify per-operation TTL, atomicity and strong
+  reads on the selected component. Check enrollment, tenant, message,
+  expiry and permitted address before loading only the enrolled version.
+  EventStore checks correspondence and shape and rereads the receipt before
+  fetching status. Verify unrelated polls cause zero payload and status reads.
+  An accepted submission with unavailable ownership may already have run.
+  Stop on `accepted-status-unavailable` and reconcile independently. Never
+  resubmit automatically or infer a poll URL.
+  Missing, legacy or expired evidence denies polling. Replay cannot inherit
+  the enrollment. Domain-wide reads and projection rebuilds remain excluded.
 * On restart use `RestartAsync` with the next protected enrollment and
-  fresh client secret and distinct realm instance. This ends the previous session and retains custody
-  of the prior inode. Complete a fresh interactive login before replacing it.
+  fresh client secret and distinct realm instance. This ends the previous
+  session and retains custody of the prior inode. Complete a fresh interactive
+  login before replacing it. Treat unverified revocation as a cleanup failure.
   Dispose the server on every exit and verify operator cleanup separately.
 
 The callback host, authoritative enrollment checks and session revocation
-must come from the approved run. There is no default implementation that
-asserts approval, no deployment of these local owner changes, and no
-live enablement through the verifier.
+must come from the approved run. Record their nonsecret references, the
+approved subject reference, tenant, scope, decision references, time and
+expiry together. Missing endpoints or providers block activation.
+No default implementation asserts approval. These local owner changes
+remain undeployed and the verifier still refuses live enablement.
 
 Run this standalone check with **inert data only**. It accepts just the two
 named caller inputs, checks the tenant and Linux file metadata without
@@ -153,10 +180,10 @@ changes, build Works UnitTests in Release, then run the
 `Hexalith.Platform.Identity.Tests.WorksRegistryServerTests` class with
 `UseHexalithProjectReferences=true`, `HexalithEventStoreRoot` pointing to
 the selected EventStore source and `WorksRegistryOwnerBin` pointing to
-the Works test output. Confirm the joined gateway test ran. It exercises
-JWT authentication, all four permitted and 16 excluded command types, the
-status controller and a stream page with a substitute mediator, stores and
-actor. Supplying `WorksRegistryOwnerBin` requests the joined check and
+the Works test output. Confirm both joined gateway tests ran. They exercise
+JWT authentication, all four permitted and 16 excluded command types,
+ASP.NET routing and binding, polls and pages from both domains with a
+substitute mediator, stores and actor. Supplying `WorksRegistryOwnerBin` requests the joined check and
 requires compatible EventStore source and Works assemblies.
 These checks do not qualify a live login or durable effects.
 
