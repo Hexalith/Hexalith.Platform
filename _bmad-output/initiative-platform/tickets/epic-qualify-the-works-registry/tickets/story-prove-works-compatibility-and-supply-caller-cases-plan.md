@@ -3,14 +3,14 @@ title: 'Prove Works compatibility and supply caller cases'
 type: feature
 ticket: 10
 created: '2026-12-20'
-status: in-progress
+status: built
 baseline_revision: '56ec483194a6efc7481c750fb8d1a88c7e24e5c7'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 context: [docs/implementation/story-13-1-readiness.md, docs/implementation/story-13-1-operator-decision.md, docs/implementation/story-13-1-approval-templates.md, docs/works-host-parity.md, _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md, docs/contracts/candidate-and-attachment-policy-v1.md, docs/contracts/realm-contract-v1.md, _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md, ../works/docs/work-tree-shape-guard.md]
 ---
@@ -49,11 +49,11 @@ Paths are relative to Works. After approval, branch from `../works` at `baseline
 
 ## Tasks & Acceptance
 
-- [ ] `src/Hexalith.Works.Server/Aggregates/RegistryUiCaller{Case,Cases}.cs` — expose typed in-memory factories and independent expected outcomes. Bind the same subject and sdk415-tree-q131-01, fresh messages, matching domains, start-specific task/parent/child IDs and valid ExecutorBinding.
-- [ ] `tests/Hexalith.Works.UnitTests/RegistryUiCommandPolicyTests.cs` — round-trip all types with concrete options-free writers and EventStorePayloadSerialization.Options. Count reads and dispatches around AllowsAddress and Allows. Cover malformed addresses, valid mismatched targets and parented Create with and without authorization.
-- [ ] `tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs` — match cases to declarations and adapters. Exercise WorkItemEventStoreAggregate and WorkTreeEventStoreAggregate with ordinary envelopes, Development depth 32 and quota one. Require all six trusted commands to throw UnauthorizedAccessException without mutation. Replay translated effects separately through pure handlers at actual envelope positions. Check WorkTreeGolden membership with GoldenCorpusFiles.AssertMatches.
-- [ ] `scripts/verify-registry-g5.py` and `scripts/registry-g5/` — verify clean explicit revisions, trees, Builds and loaded assemblies. Run separate Release processes against each compiled host without starting it. Compare validators and catalogs both ways. Generate historical CreateWorkItem and SpawnChild from WorkItemV1Catalog. Check these and WorkItemCreated and ChildSpawned against frozen command and event bytes. Reverse with fenced samples. Check Web and discriminator corpora. Require six missing-field refusals, six occurrence vectors and protected ingress.
-- [ ] `scripts/tests/test_verify_registry_g5.py` and `docs/work-tree-shape-guard.md` — test source, vector, inventory and redaction failures. Document reproduction and mandatory rerun on final released inputs.
+- [x] `src/Hexalith.Works.Server/Aggregates/RegistryUiCaller{Case,Cases}.cs` — expose typed in-memory factories and independent expected outcomes. Bind the same subject and sdk415-tree-q131-01, fresh messages, matching domains, start-specific task/parent/child IDs and valid ExecutorBinding.
+- [x] `tests/Hexalith.Works.UnitTests/RegistryUiCommandPolicyTests.cs` — round-trip all types with concrete options-free writers and EventStorePayloadSerialization.Options. Count reads and dispatches around AllowsAddress and Allows. Cover malformed addresses, valid mismatched targets and parented Create with and without authorization.
+- [x] `tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs` — match cases to declarations and adapters. Exercise WorkItemEventStoreAggregate and WorkTreeEventStoreAggregate with ordinary envelopes, Development depth 32 and quota one. Require all six trusted commands to throw UnauthorizedAccessException without mutation. Replay translated effects separately through pure handlers at actual envelope positions. Check WorkTreeGolden membership with GoldenCorpusFiles.AssertMatches.
+- [x] `scripts/verify-registry-g5.py` and `scripts/registry-g5/` — verify clean explicit revisions, trees, Builds and loaded assemblies. Run separate Release processes against each compiled host without starting it. Compare validators and catalogs both ways. Generate historical CreateWorkItem and SpawnChild from WorkItemV1Catalog. Check these and WorkItemCreated and ChildSpawned against frozen command and event bytes. Reverse with fenced samples. Check Web and discriminator corpora. Require six missing-field refusals, six occurrence vectors and protected ingress.
+- [x] `scripts/tests/test_verify_registry_g5.py` and `docs/work-tree-shape-guard.md` — test source, vector, inventory and redaction failures. Document reproduction and mandatory rerun on final released inputs.
 
 **Acceptance criteria**
 
@@ -68,9 +68,29 @@ Paths are relative to Works. After approval, branch from `../works` at `baseline
 
 The approved successor branch already exists in `../works-registry-13-10` with concurrent changes to the caller factory and tests. Preserve it as read-only. Integrate its existing work into the requesting Works checkout `../works` at the identical baseline for this implementation, leaving changes unstaged. Use disposable, isolated copies for verification including any local Git snapshots needed to test an explicit candidate. Do not edit the plan while implementing.
 
+### Isolated successor result
+
+The approved branch `feat/registry-13-10` in `../works-registry-13-10` has its own verified implementation. The review fixes are in Works `f52027da10aa4ae0c4f3f605bd77339b50854c4d`, tree `b037631a07285e673344f9fba36027774b764fd8`. This evidence applies only to that commit. The separate work in `../works` requires its own verification. Select one source before package rehearsal.
+
+On .NET SDK 11.0.100 the isolated Release run passed 15 policy cases, 22 golden cases, four harness refusal cases and 11 Python checks with zero skips. G5 passed both directions with EventStore 7.0.1 and 7.4.0. The independent task reached InProgress and each isolated Registry replay attached exactly one child. Mismatched source, an untracked input and a missing frozen CreateWorkItem fixture each produced a sanitized refusal. Keep old readers excluded and repeat G5 against the final released inputs. Writer clearance remains withheld. Story 13.2 and Step 5b remain on hold.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+### Isolated Works successor review
+
+The quick review of `feat/registry-13-10` covers the separate committed successor `906d6d5173d25fd69b00ec2053ed3b265e93b093`. The two offline reports for that revision matched. Review identified two high and three medium findings. All five are local corrections to the verification code.
+
+| Finding | Verdict | Evidence and correction |
+| --- | --- | --- |
+| Operation and adapter comparison | high | Patch. ValidateOperationContract checks for JSON objects. Compare stable peer operations and canonical intent results, including the actual host registrations. |
+| Historical Web parent | medium | Patch. The writer sample has no parent. The Web sample has a parent whose preservation and lack of Registry authority need explicit checks. |
+| Theory identity | high | Patch. Counts and distinct display names still allow substitute arguments. Match the exact starts, refusals and occurrence vectors. |
+| Failure identifiers | medium | Patch. Directory and count errors can hide the affected fixture or method. Return only known failing identifiers. |
+| Job cleanup | medium | Patch. The direct process timeout could leave compiler children alive during scratch cleanup. Wait synchronously under the job wrapper. |
+
+All five corrections passed verification with no deferrals. The successor also checks subject error redaction and excluded work addresses. The factory now returns a fixed error because AggregateIdentity can include a malformed party ID in its exception.
 
 ## Design Notes
 
