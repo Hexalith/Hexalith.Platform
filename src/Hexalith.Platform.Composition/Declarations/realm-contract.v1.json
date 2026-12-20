@@ -36,6 +36,19 @@
       "redirectUri": "http://127.0.0.1/*"
     },
     {
+      "id": "works-registry-ui",
+      "classes": ["ui"],
+      "fullScopeAllowed": false,
+      "scopes": [],
+      "claims": ["eventstore:surface", "eventstore:tenant", "eventstore:domain", "eventstore:permission"],
+      "audiences": ["hexalith-eventstore"],
+      "roles": [],
+      "operations": [],
+      "standardFlow": true,
+      "tokenExchange": false,
+      "pkce": "S256"
+    },
+    {
       "id": "eventstore",
       "classes": ["service"],
       "principal": "eventstore/gateway-workload",

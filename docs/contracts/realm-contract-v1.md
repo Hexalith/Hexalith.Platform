@@ -24,7 +24,7 @@ and `eventstore:grant-revision` workload claims. [Surface policy](https://github
 
 | Class | Access and mapping |
 | --- | --- |
-| `ui` | Confidential. The local Works preview declares no UI caller. |
+| `ui` | Confidential. The Works Registry template is excluded from normal selection. Activation remains blocked. |
 | `agent` | Public. `mcpcli` uses authorization code with PKCE S256 and `http://127.0.0.1/*`. Its only audience is `hexalith-eventstore`, with no roles. |
 | `service` | Confidential. Each selected application principal has its own service account and explicit audiences, roles and operation scopes. |
 
@@ -67,6 +67,42 @@ By default the local realm starts with empty `hexalith-admission` and
 `hexalith-synthetic-admission` groups. Keycloak stores user and admin
 events locally, including admin event details. Refresh tokens are revoked
 on use, with zero reuse, a 30-minute idle timeout and a 10-hour session limit.
+
+## Development Works Registry UI template
+
+The value-free v1 declaration adds only `works-registry-ui`. It supplies no
+subject, redirect, tenant, password or client secret. Ordinary preview and
+other profiles omit this client entirely. For offline import inspection the
+Works selector requires `Platform:Works:RegistryUi:Enabled=true` with
+`Platform:Works:RegistryUi:RedirectUri`, Development run mode and Registry
+admission. The callback must be one canonical HTTPS URL with a DNS host
+and explicit path, without loopback, wildcard, user information, query,
+fragment or escape sequences. Identity must approve the exact endpoint and
+its resolution. A syntactically valid URL confers no approval. Composition
+refuses activation before adding resources.
+
+The prepared client has a distinct random run secret bound through a Keycloak
+environment placeholder, authorization code with S256, one signed
+`eventstore:surface=ui` mapper and the sole `hexalith-eventstore` audience.
+Full scope, optional scopes, service accounts, roles, password grants, device
+grants, implicit flow and exchange are disabled. The import creates no human.
+The proposed operator enrollment uses these read-only user attributes with
+group aggregation off and access-token-only mapping.
+
+| Protected attribute | Exact value or set |
+| --- | --- |
+| `hexalith-works-registry-tenant` | One approved canonical `sdk415-tree-*` tenant |
+| `hexalith-works-registry-domain` | `work`, `work-tree` |
+| `hexalith-works-registry-permission` | `CreateWorkItem`, `AssignWorkItem`, `ClaimWorkItem`, `RequestChild`, `StreamRead` |
+
+These are candidate claim values only. Create must be parentless, RequestChild
+must use the public Registry entry, polling must correspond to this subject's
+permitted submissions and every stream must be independently authorized.
+There is no general status grant. Bind the read-only attribute prefix
+`hexalith-works-registry-*` in Keycloak and verify end users cannot edit it
+before any future enrollment. Do not copy these attributes to a client, group,
+McpCli, the Folders probe or a workload. See the [operator handoff and
+outstanding owner requirements](../works-host-parity.md#registry-access-handoff-for-story-132).
 
 ## Run-scoped Folders probe caller
 

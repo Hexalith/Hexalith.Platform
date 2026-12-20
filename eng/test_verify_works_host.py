@@ -515,6 +515,8 @@ class WorksEvidenceGateTests(unittest.TestCase):
             if monotonic_clock is not None:
                 final_checks.enter_context(patch('verify_works_host.time.monotonic', side_effect=lambda: monotonic_clock[0]))
             final_checks.enter_context(patch('verify_works_host.works_host_snapshot.pinned_owner', return_value='a' * 40))
+            # Exercise the historical parity pipeline only with the command runner mocked.
+            final_checks.enter_context(patch('verify_works_host.require_registry_access'))
             final_checks.enter_context(patch('verify_works_host.works_host_snapshot.registry_owner_identity',
                                              return_value={'root': str(works), 'commit': 'a' * 40}))
             final_checks.enter_context(patch.dict(os.environ, {'WORKS_REGISTRY_TENANT': 'sdk415-tree-probe',
@@ -731,6 +733,35 @@ class WorksEvidenceGateTests(unittest.TestCase):
         for environment in observed:
             self.assertFalse('GITHUB_TOKEN' in environment)
 
+    def test_registry_overrides_refuse_all_profiles_before_children_or_evidence(self):
+        artifacts = self.directory() / "evidence"
+        for flags in (["--profile", "full"], ["--profile", "ci"], ["--prepare-only"]):
+            for name in ("Platform__Works__RegistryUi", "Platform:Works:RegistryUi",
+                         "PLATFORM__WORKS__REGISTRYUI__Enabled", "Platform:Works:RegistryUi:Secret",
+                         "Platform__Works:RegistryUi__RedirectUri", "WORKS_REGISTRY_TOKEN"):
+                with self.subTest(flags=flags, key=name), patch.dict(os.environ, {name: "private"}, clear=True), \
+                        patch("sys.argv", ["verifier", *flags, "--artifacts-path", str(artifacts)]), \
+                        patch("verify_works_host.run_owned") as launch, patch("subprocess.Popen") as child, \
+                        patch("sys.stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(verify_works_host.main(), 1)
+                    self.assertEqual(output.getvalue(), "Unexpected Registry caller input\n")
+                    launch.assert_not_called()
+                    child.assert_not_called()
+                    self.assertFalse(artifacts.exists())
+
+    def test_registry_path_is_absent_during_snapshot_and_restored_after_failure(self):
+        inputs = dict(zip(verify_works_host.REGISTRY_INPUTS, ("sdk415-tree-probe", "/private/marker")))
+
+        def snapshot(args, original):
+            self.assertTrue(inputs.keys().isdisjoint(os.environ))
+            self.assertEqual(inputs, original)
+            raise ValueError("snapshot stopped")
+
+        with patch.dict(os.environ, inputs, clear=True), patch("verify_works_host._run_verification", side_effect=snapshot):
+            with self.assertRaisesRegex(ValueError, "snapshot stopped"):
+                verify_works_host.run_verification(None)
+            self.assertEqual(inputs, dict(os.environ))
+
     def test_registry_rejects_proof_injection_and_unbound_tenant(self):
         root = self.directory()
         inputs = {"WORKS_REGISTRY_TENANT": "sdk415-tree-a", "WORKS_REGISTRY_BEARER_FILE": str(root / "identity")}
@@ -748,6 +779,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
         environments = []
         ledger, artifacts, _ = self.run_until_live_lanes(b'qualified runtime', finish=True,
                                                          observed_runtime_envs=environments)
+        self.assertTrue(all("WORKS_REGISTRY_BEARER_FILE" not in env for env in environments))
         selected = [env for env in environments if "WORKS_REGISTRY_TENANT" in env]
         self.assertEqual(len(selected), 1)
         self.assertTrue(set(verify_works_host.FIXTURE_SETTINGS).isdisjoint(selected[0]))
@@ -762,6 +794,73 @@ class WorksEvidenceGateTests(unittest.TestCase):
         self.assertEqual(fixtures[fixtures.index("-method-") + 1], race)
         self.assertEqual(live[-1], str(artifacts / "platform-recovery.xml"))
         self.assertEqual(fixtures[-1], str(artifacts / "platform-recovery-fixtures.xml"))
+
+    def test_standalone_access_and_race_refuse_before_launch_without_disclosing_inputs(self):
+        root = self.directory()
+        credential = root / "private-marker"
+        credential.write_text("inert-marker")
+        credential.chmod(0o600)
+        artifacts = root / "evidence"
+        valid = dict(zip(verify_works_host.REGISTRY_INPUTS, ("sdk415-tree-probe", str(credential))))
+        with patch("verify_works_host.run_owned") as launch, patch("verify_works_host.run_registry") as race, \
+                patch("verify_works_host.run_verification") as parity, patch("sys.argv", [
+                    "verifier", "--registry-access", "--artifacts-path", str(artifacts)]):
+            for changes, diagnostic in [
+                ({}, verify_works_host.REGISTRY_BLOCKED),
+                ({"WORKS_REGISTRY_TENANT": ""}, "synthetic tenant"),
+                ({"WORKS_REGISTRY_TENANT": "sdk415-tree-A"}, "synthetic tenant"),
+                ({"WORKS_REGISTRY_TENANT": "sdk415-tree-a-"}, "synthetic tenant"),
+                ({"WORKS_REGISTRY_TENANT": "sdk415-tree-" + "a" * 53}, "synthetic tenant"),
+                ({"WORKS_REGISTRY_BEARER": "inert-marker"}, "Unexpected Registry"),
+                ({"Platform__Works__RegistryUi__Secret": "inert-marker"}, "Unexpected Registry"),
+                ({"Platform__Identity__Enabled": "true"}, "injection"),
+                ({"Platform__Works__SyntheticIdentity": "true"}, "injection"),
+                ({"WORKS_REGISTRY_BEARER_FILE": str(root / "absent")}, "private bounded"),
+                ({"WORKS_REGISTRY_BEARER_FILE": str(artifacts / "unsafe")}, "outside source"),
+            ]:
+                with patch.dict(os.environ, valid | changes, clear=True), patch("sys.stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(verify_works_host.main(), 1)
+                    self.assertIn(diagnostic, output.getvalue())
+                    for value in ("private-marker", "inert-marker", "sdk415-tree-probe"):
+                        self.assertNotIn(value, output.getvalue())
+            launch.assert_not_called()
+            race.assert_not_called()
+            parity.assert_not_called()
+        with patch.dict(os.environ, valid, clear=True), patch("verify_works_host.run_owned") as run:
+            with self.assertRaisesRegex(ValueError, verify_works_host.REGISTRY_BLOCKED):
+                verify_works_host.run_registry(run, run, root / "platform", artifacts, None, None, None, None,
+                                               {}, None, None, {})
+            run.assert_not_called()
+        self.assertFalse(artifacts.exists())
+
+    def test_registry_metadata_rejects_unsafe_file_without_reading_it(self):
+        root = self.directory()
+        path = root / "marker"
+        inputs = {"WORKS_REGISTRY_TENANT": "sdk415-tree-a", "WORKS_REGISTRY_BEARER_FILE": str(path)}
+        for size in (1, 32768):
+            path.write_bytes(b"x" * size)
+            path.chmod(0o600)
+            with self.assertRaisesRegex(ValueError, verify_works_host.REGISTRY_BLOCKED):
+                verify_works_host.require_registry_access(inputs)
+        with patch("os.geteuid", return_value=-1), self.assertRaisesRegex(ValueError, "private bounded"):
+            verify_works_host.require_registry_access(inputs)
+        root.chmod(0o710)
+        with self.assertRaisesRegex(ValueError, "private bounded"):
+            verify_works_host.require_registry_access(inputs)
+        root.chmod(0o700)
+        for size, mode in [(0, 0o600), (32769, 0o600), (10, 0o640)]:
+            path.write_bytes(b"x" * size)
+            path.chmod(mode)
+            with self.assertRaisesRegex(ValueError, "private bounded"):
+                verify_works_host.require_registry_access(inputs)
+        path.chmod(0o600)
+        os.link(path, root / "alias")
+        with self.assertRaisesRegex(ValueError, "private bounded"):
+            verify_works_host.require_registry_access(inputs)
+        path.unlink()
+        os.mkfifo(path, 0o600)
+        with self.assertRaisesRegex(ValueError, "private bounded"):
+            verify_works_host.require_registry_access(inputs)
 
     def test_complete_pipeline_checks_final_inputs_before_accepting_persisted_evidence(self):
         ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', finish=True)
@@ -2437,6 +2536,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         patches = [
             patch.object(verify_works_host, '__file__', str(fake_verifier)),
+            patch('verify_works_host.require_registry_access'),
             patch('verify_works_host.works_host_snapshot.pinned_owner', return_value='a' * 40),
             patch('verify_works_host.works_host_snapshot.registry_owner_identity',
                   return_value={'root': str(works), 'commit': 'a' * 40}),

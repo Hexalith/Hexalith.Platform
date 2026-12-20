@@ -52,6 +52,7 @@ internal sealed class PlatformRealmContract
 
     internal const string ConversationsReader = "conversations-tenant-access";
     internal const string GatewayUserAudience = "hexalith-eventstore";
+    internal const string RegistryUi = "works-registry-ui";
 
     private PlatformRealmContract(Declaration declaration) => Model = declaration;
 
@@ -98,7 +99,7 @@ internal sealed class PlatformRealmContract
     /// <summary>Validates a realm contract against v1 and the EventStore claim and grant invariants.</summary>
     internal static PlatformRealmContract Parse(string json)
     {
-        using JsonDocument document = JsonDocument.Parse(json);
+        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
         JsonElement root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("clients", out JsonElement clients)
             || clients.ValueKind != JsonValueKind.Array)
@@ -202,7 +203,7 @@ internal sealed class PlatformRealmContract
         return new PlatformRealmContract(declaration);
     }
 
-    internal IReadOnlyList<Client> SelectClients(IEnumerable<JsonElement> declarations)
+    internal IReadOnlyList<Client> SelectClients(IEnumerable<JsonElement> declarations, string? registryRedirect = null)
     {
         Dictionary<string, Principal> principals = new(StringComparer.Ordinal);
         HashSet<string> gatewayReceivers = new(StringComparer.Ordinal);
@@ -242,7 +243,9 @@ internal sealed class PlatformRealmContract
         {
             if (client.Principal is null)
             {
-                selected.Add(client);
+                if (client.Surface != "ui") selected.Add(client);
+                else if (registryRedirect is not null)
+                    selected.Add(client with { RedirectUri = RequireRegistryRedirect(registryRedirect) });
                 continue;
             }
 
@@ -265,6 +268,9 @@ internal sealed class PlatformRealmContract
             selected.Add(client);
         }
 
+        if (registryRedirect is not null && !selected.Any(client => client.Id == RegistryUi))
+            throw new InvalidDataException("Missing Registry UI declaration.");
+
         if (principals.Count != 0)
         {
             throw new InvalidDataException($"Realm application principal '{principals.Keys.Order(StringComparer.Ordinal).First()}' has no client mapping.");
@@ -282,6 +288,8 @@ internal sealed class PlatformRealmContract
 
     internal static JsonElement ReadWorksPreviewPrincipals() =>
         JsonSerializer.Deserialize<JsonElement>(ReadEmbedded("PlatformWorksPreviewPrincipals"));
+
+    internal static string RequireRegistryRedirect(string? value) => Identity.WorksRegistryRedirect.Require(value);
 
     internal static IEnumerable<JsonElement> SelectDeclarations(IEnumerable<PlatformModuleDeclaration> declarations) =>
         declarations.Select(declaration => declaration.Declaration);
@@ -328,6 +336,9 @@ internal sealed class PlatformRealmContract
         {
             throw ClientError(client.Id, "must use only the agent PKCE S256 loopback code flow for hexalith-eventstore with no roles");
         }
+
+        // The v1 schema pins the complete UI template, including its protected attribute claims.
+        if (client.Id == RegistryUi) return;
 
         if (client.Id == ConversationsReader)
         {

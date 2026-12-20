@@ -6,7 +6,7 @@ parent: epic-qualify-the-works-registry
 covers: [E13-REQ-03, E13-REQ-04, E13-REQ-06]
 invariants: [INV-1, INV-2, INV-3, INV-4]
 context: [docs/works-host-parity.md, _bmad-output/initiative-platform/plan-works-registry-parent-admission.md, docs/contracts/candidate-and-attachment-policy-v1.md]
-after: [1, '2.1', '2.8', '2.14', '3.1', '3.2', '3.3']
+after: [1, 17, '2.1', '2.8', '2.14', '3.1', '3.2', '3.3']
 refined: true
 hitl: true
 risk: high
@@ -76,3 +76,6 @@ Run the following matrix on the exact candidate. Compare persisted outcomes with
 ## Notes
 
 High risk because synthetic evidence could mask an unauthorized append. Additionally cancel a run mid-restart and verify that cleanup leaves no active writer or reusable pass.
+- Story 13.1 handoff in docs/works-host-parity.md, Registry access handoff for Story 13.2 — preserve the inert refusal on `--registry-access`. Require the separately approved `--registry-access-only` path, verified server custody, exact gateway enforcement and fresh two-start evidence. Obtain new access for any later hosted run.
+
+- Hold · 2026-12-20. Do not start until 13.17 supplies verified closure, 13.1 receives a separate completion decision and the owner explicitly lifts the hold. Step 5b remains NO-GO.

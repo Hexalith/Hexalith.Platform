@@ -53,9 +53,7 @@ internal static class PlatformLocalRealm
             // without restricting the operator's password alphabet or writing a resolved import.
             string encoded = JsonEncodedText.Encode(password).ToString().Replace("$", "\\u0024", StringComparison.Ordinal);
             var parameter = builder.AddParameter(PasswordParameter, () => encoded, publishValueAsDefault: false, secret: true);
-            keycloak.WithEnvironment(PasswordEnvironment, parameter)
-                // Keycloak quotes the literal prefix and expands only the trailing asterisk.
-                .WithEnvironment(ReadOnlyAttributesEnvironment, AttributePrefix + "*");
+            keycloak.WithEnvironment(PasswordEnvironment, parameter);
         }
     }
 
@@ -88,11 +86,17 @@ internal static class PlatformLocalRealm
         AllowContainerRead(path);
     }
 
-    internal static PreparedRealm PrepareWorksPreview(string eventStoreDeclarationPath, int port, string syntheticTenantId)
+    internal const string RegistryAttributePrefix = "hexalith-works-registry-";
+    internal const string RegistryBlocked = "Registry UI requires approved server custody and exact gateway enforcement.";
+
+    internal static PreparedRealm PrepareWorksPreview(string eventStoreDeclarationPath, int port, string syntheticTenantId,
+        string? registryRedirect = null)
     {
+        if (registryRedirect is not null && !WorksRegistryAccess.IsRegistryTenant(syntheticTenantId))
+            throw new InvalidDataException("Registry UI requires one canonical disposable tenant.");
         PlatformRealmContract contract = PlatformRealmContract.Load();
         JsonElement eventStore = PlatformRealmContract.ReadEventStoreDeclaration(eventStoreDeclarationPath);
-        IReadOnlyList<Client> clients = contract.SelectClients([eventStore, PlatformRealmContract.ReadWorksPreviewPrincipals()]);
+        IReadOnlyList<Client> clients = contract.SelectClients([eventStore, PlatformRealmContract.ReadWorksPreviewPrincipals()], registryRedirect);
         foreach (string issuer in new[] { "eventstore", "eventstore-admin", "works" })
         {
             if (!clients.Any(client => client.Id == issuer && client.Surface == "service"))
@@ -391,6 +395,12 @@ internal static class PlatformLocalRealm
                     mappers.Add(AudienceMapper(audience, clientAudience: false));
                 }
                 if (foldersProbe && client.Id == "mcpcli") RenderFoldersProbe(tenant, mappers, users);
+                if (client.Id == PlatformRealmContract.RegistryUi)
+                {
+                    // The realm operator alone supplies these on the approved subject after login.
+                    foreach (string suffix in new[] { "tenant", "domain", "permission" })
+                        mappers.Add(SubjectMapper(RegistryAttributePrefix, suffix, multiple: suffix != "tenant"));
+                }
             }
 
             JsonObject clientJson = new()
@@ -487,6 +497,19 @@ internal static class PlatformLocalRealm
         return root.ToJsonString(RealmJson) + "\n";
     }
 
+    private static JsonObject SubjectMapper(string prefix, string suffix, bool multiple) =>
+        PlatformOwnerServices.Mapper(prefix + suffix, "oidc-usermodel-attribute-mapper", new()
+        {
+            ["user.attribute"] = prefix + suffix,
+            ["claim.name"] = "eventstore:" + suffix,
+            ["jsonType.label"] = "String",
+            ["multivalued"] = multiple ? "true" : "false",
+            ["aggregate.attrs"] = "false",
+            ["access.token.claim"] = "true",
+            ["id.token.claim"] = "false",
+            ["userinfo.token.claim"] = "false",
+        });
+
     private static void RenderFoldersProbe(string tenant, JsonArray mappers, JsonArray users)
     {
         JsonObject attributes = new();
@@ -498,17 +521,7 @@ internal static class PlatformLocalRealm
             string attribute = FoldersProbeEnrollment.AttributePrefix + suffix;
             attributes[attribute] = new JsonArray(value);
             // These attributes are provisioned only on this subject and are read-only to end-user profiles.
-            mappers.Add(PlatformOwnerServices.Mapper(attribute, "oidc-usermodel-attribute-mapper", new()
-            {
-                ["user.attribute"] = attribute,
-                ["claim.name"] = "eventstore:" + suffix,
-                ["jsonType.label"] = "String",
-                ["multivalued"] = "false",
-                ["aggregate.attrs"] = "false",
-                ["access.token.claim"] = "true",
-                ["id.token.claim"] = "false",
-                ["userinfo.token.claim"] = "false",
-            }));
+            mappers.Add(SubjectMapper(FoldersProbeEnrollment.AttributePrefix, suffix, multiple: false));
         }
 
         users.Add(new JsonObject
@@ -614,6 +627,11 @@ internal static class PlatformLocalRealm
     {
         internal string Import => import;
 
+        // Keycloak quotes the literal prefix and expands only the trailing asterisk.
+        internal string? ReadOnlyAttributes => secrets.ContainsKey(PlatformRealmContract.RegistryUi)
+            ? RegistryAttributePrefix + "*"
+            : foldersProbe is null ? null : FoldersProbeEnrollment.AttributePrefix + "*";
+
         internal PlatformRealmTransport? Transport => transport;
 
         /// <summary>Returns one run-generated confidential client secret. It stays in the AppHost and is never written outside the realm placeholders.</summary>
@@ -696,6 +714,8 @@ internal static class PlatformLocalRealm
 
         internal RealmResource AddResource(IDistributedApplicationBuilder builder, string workspace)
         {
+            if (secrets.ContainsKey(PlatformRealmContract.RegistryUi))
+                throw new InvalidOperationException(RegistryBlocked);
             string path = Path.Combine(workspace, name + "-realm.json");
             File.WriteAllText(path, import);
             AllowContainerRead(path);
@@ -744,6 +764,8 @@ internal static class PlatformLocalRealm
                 credentials.Add(client, parameter);
             }
             foldersProbe?.Bind(builder, keycloak);
+            if (ReadOnlyAttributes is { } attributes)
+                keycloak.WithEnvironment(FoldersProbeEnrollment.ReadOnlyAttributesEnvironment, attributes);
 
             return new RealmResource(keycloak, url.AbsoluteUri, credentials,
                 boundClients.Select(client => client.Id).ToHashSet(StringComparer.Ordinal), gatewayCallers);

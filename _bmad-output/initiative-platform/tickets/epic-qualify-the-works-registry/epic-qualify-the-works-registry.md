@@ -8,13 +8,14 @@ companions: ["docs/contracts/realm-contract-v1.md", "docs/works-host-parity.md",
 after: []
 refined: true
 risk: high
+status: in-progress
 ---
 
 # Qualify the Works Registry
 
 ## Description
 
-The 19 December review stopped before launch. The Development realm lacks an eligible UI caller. The Registry verifier runs diagnostics and refuses deployment. The host verifier goes straight from preflight and input checks to the Works race.
+The 19 December review stopped before launch. Platform has since prepared offline caller adapters. The metadata check still refuses activation and the deployed pins lack owner enforcement. The existing parity path leads to the Works race. Use the independent [caller work order](#caller-work-order) below.
 
 ## Outcome
 
@@ -90,10 +91,60 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 - Decision: 2026-12-19. The caller enables live submissions. Independent hosted proof supplies the evidence for joint acceptance. Preparing the review checklist can proceed in parallel. No ticket authorizes provisioning, hosted dispatch or a race by itself.
 - Decision: 2026-12-19. Follow the later Step 5b selection for source identity. Older deployment notes describe historical pins. Preserve the admission matrix, owner boundaries and guard behavior.
 
+- Decision: 2026-12-20. Keep the approved caller intent, verification matrix and built plan unchanged. The contributor requested autonomous preparation. Split the remaining provider, owner and evidence work into separately verifiable follow-ups. No ticket was dropped and no product, screen or architecture change is needed.
+- Decision: 2026-12-20. Verify protected decisions first. Enrollment feeds private transport, whose resources must be recoverable before automating allocation. Owner evidence and cases can proceed independently. Join both owners at package rehearsal before wiring the two-start driver and readiness check.
+- Decision: 2026-12-20. Require explicit owner release and CI scope before adoption, exact source before component preparation and protected decisions before the caller exercise. A review state satisfies the board's ordinary dependencies. Keep a separate hold on 13.2 until explicit 13.1 completion and release of that hold. Step 5b stays NO-GO.
+
+- Decision: 2026-12-20. Add 13.18 before readiness. Works CI currently requires canonical parity, which requires the held race. Builds requires successful CI for the selected release commit. Rehearse a separate package check offline. No release policy changes or waivers are authorized by this replan.
+
+## Caller work order
+
+**Start at 13.4.** All rows below bind INV-1–INV-4. They supply evidence to [Story 13.1](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md), which remains open in review. Its existing plan supplies the offline adapters to the three initial tickets. No follow-up claims its acceptance. The original three-story order still governs deployment and joint acceptance. Follow table order because 13.18 was added after the release dependency surfaced.
+
+| Follow-up in build order | Repository | Requires | Covers |
+| --- | --- | --- | --- |
+| [13.4 · Verify protected Registry decisions in the operator service](tickets/story-verify-protected-registry-decisions-in-the-operator-service.md) | Platform | 13.1 | E13-REQ-01, E13-REQ-06 |
+| [13.5 · Enroll and revoke the ordinary Registry subject](tickets/story-enroll-and-revoke-the-ordinary-registry-subject.md) | Platform | 13.4 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.6 · Connect the confidential host and gateway privately](tickets/story-connect-the-confidential-host-and-gateway-privately.md) | Platform | 13.5 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.7 · Recover abandoned Registry resources independently](tickets/story-recover-abandoned-registry-resources-independently.md) | Platform | 13.6 | E13-REQ-02, E13-REQ-06 |
+| [13.8 · Prepare two isolated Development starts](tickets/story-prepare-two-isolated-development-starts.md) | Platform | 13.7 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.9 · Observe gateway effects and test archive ownership](tickets/story-observe-gateway-effects-and-test-archive-ownership.md) | EventStore | 13.1 | E13-REQ-01, E13-REQ-06 |
+| [13.10 · Prove Works compatibility and supply caller cases](tickets/story-prove-works-compatibility-and-supply-caller-cases.md) | Works | 13.1 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.11 · Rehearse the released Registry binding offline](tickets/story-rehearse-the-released-registry-binding-offline.md) | Platform | 13.6, 13.9, 13.10 | E13-REQ-01, E13-REQ-06 |
+| [13.18 · Qualify Works package inputs independently of the race](tickets/story-qualify-works-package-inputs-independently-of-the-race.md) | Works, CiCd, Builds | 13.11 | E13-REQ-01, E13-REQ-06 |
+| [13.12 · Exercise both caller starts without the race](tickets/story-exercise-both-caller-starts-without-the-race.md) | Platform | 13.8, 13.11 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.13 · Check Registry readiness and redact evidence automatically](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) | Platform | 13.12, 13.18 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.14 · Release the approved owner inputs in dependency order](tickets/story-release-the-approved-owner-inputs-in-dependency-order.md) | EventStore, Builds, Works and CiCd | 13.13 | E13-REQ-01, E13-REQ-06 |
+| [13.15 · Align and qualify the exact Registry source selection](tickets/story-align-and-qualify-the-exact-registry-source-selection.md) | Platform | 13.14 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.16 · Qualify the isolated Development infrastructure](tickets/story-qualify-the-isolated-development-infrastructure.md) | Platform | 13.15 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.17 · Witness the protected two-start caller matrix](tickets/story-witness-the-protected-two-start-caller-matrix.md) | Platform | 13.16 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+
+- **Offline engineering · 13.4–13.13 and 13.18.** Work in table order for one contributor. EventStore 13.9 and Works 13.10 can start independently using their own checkouts. No operational authority is required for these fixture-only builds.
+- **Explicit authorization · 13.14–13.16.** Owner releases and final source qualification precede the separately authorized component rehearsal. Clear a ticket’s board hold only after checking its specific authorization. A status change grants no operational authority. No human caller, selected run realm or Works writer in this phase.
+- **Protected live qualification · 13.17.** Require the [approval records](../../../../docs/implementation/story-13-1-approval-templates.md), complete [readiness checks](../../../../docs/implementation/story-13-1-readiness.md) and fresh human login on each start. The review owner checks both reports against the original matrix and confirms independent cleanup before considering completion. No automatic progression to 13.2, Step 5b or the race.
+
+**Release dependency.** The inspected Works `.github/workflows/ci.yml` runs `custom-platform-parity` on PRs, pushes to main and manual dispatch. The coordinator requires exactly one successful race. Builds 6.22.2 validates the latest eligible exact-commit CI run. Check automatic triggers before any remote action. Reuse an already qualified release where possible. Otherwise the owners must approve a compliant independent package path or keep release blocked. Preserve the full parity requirement and the race hold.
+
+## Source inventory
+
+The 20 December inspection found clean checkouts. The [eight current guard hashes and Builds comparison](../../../../docs/implementation/story-13-1-readiness.md#1-reproduce-the-engineering-inputs-offline) passed. This table records engineering inputs only. Recompute the final candidate after changes and preserve each delta.
+
+| Repository | Inspected commit | Tree | Gap |
+| --- | --- | --- | --- |
+| Platform | `7fe0cff7f52e380155f42d9963fa791aa998ffc6` | `1e9c3c1dd20c1be52e14402d367f8c62e1a759f9` | Documentation after `963bdfda`. Still pins historical Works and EventStore |
+| Works | `a1c880c9e57913fe6792e041f0d6c36a9072453e` | `fbb81b8ed844a32e820444ce5c52567b2ba416dd` | Has public shape checks and harness refusal. SDK 7.4.0 and coordinator link unchanged |
+| EventStore | `4d5a30f2fbb3546f0629cd249819ef69f6e2dcf0` | `9cbf3756c92fe465c58d7aa194d0b64cf9a3b1a0` | Has restricted Gateway and versioned ownership. Provider behavior and stable adoption pending |
+
+Platform and Works point to Builds `13b0e048`. EventStore's producer uses `7f20f3d4`. Verify producer provenance separately from the consumer catalog. Check the delivered Works configuration against the selected CiCd rendering. The historical Works test link is distinct from the deployed product. Resolve a later coordinator only after Platform pins that product.
+
+## Verification conventions
+
+Use the repository named in each ticket. Preserve the shared indexes and detached owner checkouts. Create durable successor branches before owner changes. Never initialize nested submodules. For offline verification use `run-with-temp bash -eu` with the ticket block as input inside a job that first creates clean direct-only copies beneath `$TMPDIR` and enters the named copy. Export `WORKS_ROOT` and `EVENTSTORE_ROOT` to the isolated copies of `../works-registry-13-1` and `../eventstore-registry-13-1`, and `HexalithBuildsRoot` to the matching pinned Builds export for each build. Use cached dependencies or an isolated offline feed and keep all disposable outputs under the wrapper. Save useful sanitized reports in a fresh external `$EVIDENCE` directory. Wait for child work before exit.
+
+Use .NET 11.0.100, Aspire CLI 17.0.0 and the catalog-qualified Dapr toolchain. Require actual test discovery, expected inventory, zero skips and no silent source substitution. Update applicable closed test and project inventories. Keep infrastructure providers outside composition. Reuse the existing host, issuer and Dapr bindings. Any new command in a ticket is an implementation target until its tests pass. No local check constitutes CI qualification. Operational commands require the protected host, independent cleanup and authorization specified in their ticket.
+
 ## First build prompt
 
 ```text
-bmad-build 13.1 — Authorize a Development UI caller across Works restarts in Hexalith.Platform. Read Epic 13, Story 13.1 and ../works/.artifacts/platform-61-step5b-review-20261219T204523Z-C4f8/final/RESULTS.md. Verify the reviewed bundle and work on an isolated successor of Platform 5943841526f68eb754888c7069035d765b874da7. Preserve shared work and use run-with-temp for disposable jobs.
-
-Implement only the default-off confidential UI caller, least-privilege grants, secure renewal across both starts, operator instructions and tests. Preserve every authentication, authorization and deployment guard. Stop before real provisioning or live access without explicit Identity and realm-operator approval. Report any custody or permission gap, test results and outstanding approvals. No hosted dispatch, race, competing writers or cutover. Keep Works 6.1 in progress and 6.2 on hold.
+$bmad-build 13.4 — Verify protected Registry decisions in the operator service. Work in platform-works-13-1. Read Epic 13, Story 13.4, the original 13.1 caller matrix and its unchanged plan, and docs/implementation/story-13-1-{readiness,operator-decision,approval-templates}.md. Implement only the concrete offline operator decision handler, non-listening verification mode and tests. Reuse the repository’s detached OpenSSH verification pattern and existing WorksRegistryRun contract. Use inert fixtures and run-with-temp. Preserve all activation guards. No real credentials, provisioning, listeners, workloads, package publication, live dispatch or race. Leave 13.1 open and keep 13.2 and Step 5b on hold. Report checks and remaining gates.
 ```

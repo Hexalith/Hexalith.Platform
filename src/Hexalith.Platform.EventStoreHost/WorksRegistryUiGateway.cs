@@ -1,0 +1,59 @@
+#if HEXALITH_WORKS_REGISTRY_UI
+using Hexalith.EventStore.Authorization;
+using Hexalith.Platform.Identity;
+using Hexalith.Works.Server.Aggregates;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
+
+/// <summary>One protected enrollment supplied by the approved server integration, never by configuration.</summary>
+internal sealed class WorksRegistryUiGateway
+{
+    private readonly RestrictedHumanGateway _policy;
+
+    internal WorksRegistryUiGateway(WorksRegistryEnrollment enrollment, IEnumerable<(string Domain, string Aggregate)> streams)
+    {
+        var targets = streams.ToArray();
+        if (targets.Length == 0 || targets.Any(target => target is not ("work", _) and not ("work-tree", "registry")
+            || string.IsNullOrWhiteSpace(target.Aggregate) || target.Aggregate.Contains('*')))
+            throw WorksRegistryEnrollment.Denied();
+
+        _policy = new(enrollment.Id, enrollment.Tenant, enrollment.Subject, enrollment.AcceptsAsync,
+            RegistryUiCommandPolicy.Allows, RegistryUiCommandPolicy.AllowsAddress, targets);
+    }
+
+    internal static void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        IConfigurationSection ui = configuration.GetSection("Platform:Works:RegistryUi");
+        if (!ui.Exists()) return;
+        if (services.Where(d => d.ServiceType == typeof(IWorksRegistryAuthority)).ToArray()
+            is not [{ ImplementationInstance: IWorksRegistryAuthority authority }])
+            throw WorksRegistryEnrollment.Denied();
+        WorksRegistryEnrollment.RequireSettings(configuration, authority);
+        Uri origin = authority.GatewayOrigin;
+        if (authority is not WorksRegistryRunAuthority { IsGateway: true }
+            || origin is null || !origin.IsAbsoluteUri || origin.Scheme != Uri.UriSchemeHttps
+            || origin.UserInfo.Length != 0 || origin.AbsoluteUri != origin.GetLeftPart(UriPartial.Authority) + "/")
+            throw WorksRegistryEnrollment.Denied();
+        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+            // Constrain the human bearer without changing the separate workload scheme.
+            var previous = options.Events.OnTokenValidated;
+            options.Events.OnTokenValidated = context =>
+            {
+                var request = context.Request;
+                if (!request.IsHttps || request.Host.Value != origin.Authority
+                    || context.HttpContext.Features.Get<ITlsConnectionFeature>() is null)
+                {
+                    context.Fail("Registry requires the approved HTTPS listener.");
+                    return Task.CompletedTask;
+                }
+                return previous(context);
+            };
+        });
+        var binding = new WorksRegistryUiGateway(WorksRegistryEnrollment.FromAuthority(authority), authority.Streams);
+        binding._policy.Register(services);
+    }
+}
+#endif

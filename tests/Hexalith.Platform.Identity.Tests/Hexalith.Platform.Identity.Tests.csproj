@@ -3,4 +3,19 @@
   <ItemGroup><ProjectReference Include="../../src/Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" /></ItemGroup>
   <ItemGroup><PackageReference Include="xunit.v3" /><PackageReference Include="xunit.runner.visualstudio" /><PackageReference Include="Microsoft.NET.Test.Sdk" /><PackageReference Include="Shouldly" /><PackageReference Include="NSubstitute" /></ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <!-- Joined source checks only. The published gateway and Works pins predate this optional contract. -->
+  <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' and '$(WorksRegistryOwnerBin)' != '' and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore/Authorization/RestrictedHumanGateway.cs') and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Server/Commands/CommandStatusOwnership.cs')">
+    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
+    <TestWorksRegistryUi>true</TestWorksRegistryUi>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TestWorksRegistryUi)' == 'true'">
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryUiGateway.cs" Link="WorksRegistryUiGateway.cs" />
+    <Reference Include="Hexalith.Works.Server" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll" />
+    <Reference Include="Hexalith.Works.Contracts" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll" />
+    <Reference Include="Hexalith.PolymorphicSerializations" HintPath="$(WorksRegistryOwnerBin)/Hexalith.PolymorphicSerializations.dll" />
+  </ItemGroup>
+  <Target Name="RequireJoinedRegistryOwners" BeforeTargets="CoreCompile" Condition="'$(WorksRegistryOwnerBin)' != ''">
+    <Error Condition="'$(TestWorksRegistryUi)' != 'true' or !Exists('$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll') or !Exists('$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll')"
+           Text="Joined Registry verification requires EventStore owner source and Works owner binaries." />
+  </Target>
 </Project>

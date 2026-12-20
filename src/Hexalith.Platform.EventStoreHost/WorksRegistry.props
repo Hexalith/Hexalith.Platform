@@ -9,4 +9,11 @@
     <ProjectReference Include="$(RegistryBindingRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Hexalith.Platform.Works.Runtime/Hexalith.Platform.Works.Runtime.csproj" />
   </ItemGroup>
+  <!-- Compile only against a joined owner source selection. A packaged or older SDK must refuse. -->
+  <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore/Authorization/RestrictedHumanGateway.cs') and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Server/Commands/CommandStatusOwnership.cs') and Exists('$(RegistryBindingRoot)/src/Hexalith.Works.Server/Aggregates/RegistryUiCommandPolicy.cs')">
+    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseHexalithProjectReferences)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)../Hexalith.Platform.Identity/WorksRegistryEnrollment.cs" Link="WorksRegistryEnrollment.cs" />
+  </ItemGroup>
 </Project>

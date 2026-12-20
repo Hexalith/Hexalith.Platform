@@ -10,6 +10,7 @@ using Hexalith.Builds.Tooling.CandidatePolicy;
 using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
+using Hexalith.Platform.Works.Runtime;
 using Shouldly;
 using Probe = PlatformLocalRealm.FoldersProbeEnrollment;
 
@@ -17,6 +18,118 @@ public sealed class PlatformLocalRealmTests
 {
     internal static readonly Uri RealmUrl = new("http://127.0.0.1:19273/realms/hexalith-local");
     internal const string SyntheticTenant = "realm-test-tenant";
+    private const string RegistryTenant = "sdk415-tree-probe";
+    private const string Callback = "https://registry.example.test/callback";
+
+    [Fact]
+    public void RegistryImportIsIsolatedAndCannotBeActivated()
+    {
+        var builder = CreateFoldersProbeBuilder();
+        WorksPreviewModel.RegistryUiRedirect(builder, true).ShouldBeNull();
+        builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+        builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = Callback;
+        var redirect = WorksPreviewModel.RegistryUiRedirect(builder, true);
+        redirect.ShouldBe(Callback);
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RegistryUiRedirect(builder, false));
+        string path = PreviewDeclarations()[0].Source;
+        var ordinary = PlatformLocalRealm.PrepareWorksPreview(path, RealmUrl.Port, RegistryTenant);
+        ordinary.ReadOnlyAttributes.ShouldBeNull();
+        ordinary.Import.ShouldNotContain(PlatformRealmContract.RegistryUi);
+        var prepared = PlatformLocalRealm.PrepareWorksPreview(path, RealmUrl.Port, RegistryTenant, redirect);
+        prepared.ReadOnlyAttributes.ShouldBe("hexalith-works-registry-*");
+        var realm = JsonNode.Parse(prepared.Import)!;
+        var clients = realm["clients"]!.AsArray();
+        var ui = clients.Single(c => c!["clientId"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!;
+        clients.Remove(ui);
+        JsonNode.DeepEquals(realm, JsonNode.Parse(ordinary.Import)).ShouldBeTrue();
+        ui["redirectUris"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(Callback);
+        ui["standardFlowEnabled"]!.GetValue<bool>().ShouldBeTrue();
+        ui["attributes"]!["pkce.code.challenge.method"]!.GetValue<string>().ShouldBe("S256");
+        ui["attributes"]!["standard.token.exchange.enabled"]!.GetValue<string>().ShouldBe("false");
+        foreach (string flag in new[] { "publicClient", "serviceAccountsEnabled", "directAccessGrantsEnabled",
+            "implicitFlowEnabled", "fullScopeAllowed" }) ui[flag]!.GetValue<bool>().ShouldBeFalse();
+        ui["optionalClientScopes"]!.AsArray().ShouldBeEmpty();
+        ui["secret"]!.GetValue<string>().ShouldBe("${" + PlatformLocalRealm.SecretEnvironmentName(PlatformRealmContract.RegistryUi) + "}");
+        string secret = prepared.Secret(PlatformRealmContract.RegistryUi);
+        (secret == prepared.Secret("works") || prepared.Import.Contains(secret, StringComparison.Ordinal)).ShouldBeFalse();
+        var mappers = ui["protocolMappers"]!.AsArray();
+        mappers.Count.ShouldBe(5);
+        mappers[0]!["config"]!["claim.name"]!.GetValue<string>().ShouldBe("eventstore:surface");
+        mappers[0]!["config"]!["claim.value"]!.GetValue<string>().ShouldBe("ui");
+        mappers[1]!["config"]!["included.custom.audience"]!.GetValue<string>().ShouldBe("hexalith-eventstore");
+        foreach (string suffix in new[] { "tenant", "domain", "permission" })
+        {
+            var mapper = mappers.Single(m => m!["config"]!["claim.name"]?.GetValue<string>() == "eventstore:" + suffix)!;
+            mapper["protocolMapper"]!.GetValue<string>().ShouldBe("oidc-usermodel-attribute-mapper");
+            var config = mapper["config"]!;
+            config["user.attribute"]!.GetValue<string>().ShouldBe("hexalith-works-registry-" + suffix);
+            config["multivalued"]!.GetValue<string>().ShouldBe(suffix == "tenant" ? "false" : "true");
+            config["aggregate.attrs"]!.GetValue<string>().ShouldBe("false");
+            config["claim.value"].ShouldBeNull();
+        }
+        using var workspace = new TestRealmWorkspace();
+        Should.Throw<InvalidOperationException>(() => prepared.AddResource(builder, workspace.Path))
+            .Message.ShouldBe(PlatformLocalRealm.RegistryBlocked);
+        Directory.GetFileSystemEntries(workspace.Path).ShouldBeEmpty();
+        builder.Resources.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("http://registry.example.test/callback")]
+    [InlineData("https://127.1/callback")]
+    [InlineData("https://sub.localhost/callback")]
+    [InlineData("https://[::1]/callback")]
+    [InlineData("https://user@registry.example.test/callback")]
+    [InlineData("https://registry.example.test/*")]
+    [InlineData("https://registry.example.test/%2A")]
+    [InlineData("https://registry.example.test/callback?other=1")]
+    [InlineData("https://registry.example.test/callback#fragment")]
+    public void RegistryRedirectMustBeExact(string redirect) =>
+        Should.Throw<InvalidDataException>(() => PlatformRealmContract.RequireRegistryRedirect(redirect));
+
+    [Fact]
+    public void RegistryRequiresIsolatedDevelopmentAndOneWriterWithExactQuota()
+    {
+        foreach (string conflict in new[] { "Production", "Platform:Identity:Enabled", "Platform:Works:SyntheticIdentity",
+            PlatformAppModel.FoldersProbeSetting })
+        {
+            var builder = CreateFoldersProbeBuilder(conflict == "Production" ? "Production" : "Development");
+            builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+            builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+            builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = Callback;
+            builder.Configuration[conflict] = "true";
+            Should.Throw<InvalidOperationException>(() => WorksPreviewModel.Compose(builder)).Message.ShouldContain("isolated Development");
+            builder.Resources.ShouldBeEmpty();
+        }
+        var valid = new WorksWorkTreePolicy(32, [new(RegistryTenant, 1)]);
+        WorksPreviewModel.RequireRegistryUiPolicy(valid, RegistryTenant, 1);
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RequireRegistryUiPolicy(valid, RegistryTenant, 2));
+        foreach (var invalid in new[] { new WorksWorkTreePolicy(32, [new(RegistryTenant, 2)]),
+            new WorksWorkTreePolicy(32, [new(RegistryTenant, 1, 33)]),
+            new WorksWorkTreePolicy(32, [new(RegistryTenant, 1), new(SyntheticTenant, 1)]) })
+            Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RequireRegistryUiPolicy(invalid, RegistryTenant, 1));
+    }
+
+    [Theory]
+    [InlineData("classes", "[\"agent\"]")]
+    [InlineData("id", "\"other-ui\"")]
+    [InlineData("claims", "[\"eventstore:surface\"]")]
+    [InlineData("audiences", "[\"eventstore-admin\"]")]
+    [InlineData("roles", "[\"admin\"]")]
+    [InlineData("scopes", "[\"offline_access\"]")]
+    [InlineData("operations", "[\"eventstore:trusted-effect\"]")]
+    [InlineData("tokenExchange", "true")]
+    [InlineData("standardFlow", "false")]
+    [InlineData("pkce", "\"plain\"")]
+    [InlineData("redirectUri", "\"http://127.0.0.1/*\"")]
+    [InlineData("secret", "\"forbidden\"")]
+    public void RegistryDeclarationRejectsConflictingConfiguration(string property, string value)
+    {
+        var contract = ReadContract();
+        var ui = contract["clients"]!.AsArray().Single(c => c!["id"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!;
+        ui[property] = JsonNode.Parse(value);
+        Should.Throw<InvalidDataException>(() => PlatformRealmContract.Parse(contract.ToJsonString()));
+    }
 
     [Theory]
     [InlineData(null)]
