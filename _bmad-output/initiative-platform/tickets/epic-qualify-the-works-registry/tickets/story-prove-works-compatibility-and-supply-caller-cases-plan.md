@@ -74,9 +74,25 @@ The approved branch `feat/registry-13-10` in `../works-registry-13-10` has its o
 
 On .NET SDK 11.0.100 the isolated Release run passed 15 policy cases, 22 golden cases, four harness refusal cases and 11 Python checks with zero skips. G5 passed both directions with EventStore 7.0.1 and 7.4.0. The independent task reached InProgress and each isolated Registry replay attached exactly one child. Mismatched source, an untracked input and a missing frozen CreateWorkItem fixture each produced a sanitized refusal. Keep old readers excluded and repeat G5 against the final released inputs. Writer clearance remains withheld. Story 13.2 and Step 5b remain on hold.
 
+### Requesting Works checkout result
+
+The unstaged implementation in `../works` was verified independently using an isolated Git snapshot `3fd6a33d10225e70d314634628fe216fc174cb36`, tree `7240150df0c51ea92c7c5fc58882dddfa89cc755`. The snapshot commit was disposable. The source patch reproduces this tree from the plan baseline. All five review corrections passed. The driver also validates full occurrence arguments, compares canonical intents across versions, identifies missing fixtures before or after a local commit and waits for child processes.
+
+Release on SDK 11.0.100 passed 919 unit tests including the 15 policy rows, 65 offline integration tests including 22 golden and four harness refusal rows, and 13 Python controls. Zero skips. Both G5 directions, Ruff and patch checks passed. The wrong source and missing fixture controls exited 1. This evidence grants no clearance. Select one source and repeat G5 with the final released inputs.
+
 ## Plan Change Log
 
 ## Review Triage Log
+
+Quick inspection of the requesting Works checkout identified five corrections, all scoped to the offline cases and probes. Two high and three medium, with no deferred findings.
+
+| Finding | Verdict | Evidence and correction |
+| --- | --- | --- |
+| Runtime discovery | high | Patch. Direct factory calls did not check the assembly adapter registration. The combined handler list could mask a missing work-tree inventory entry. Check both registrations and domain coverage. |
+| Cross-version operations | high | Patch. A valid local digest alone cannot detect an unexpected peer schema change. Compare stable operations and exercise payload and target binding with the typed adapters. |
+| Historical parent replay | medium | Patch. Translation refusal leaves the parent fold untested. Apply ChildSpawned to matching historical parent state and check bookkeeping. |
+| Replaced test arguments | medium | Patch. Counts could conceal a lost normalization, address or ambiguous-member case. Bind the discovered arguments to the expected inventory. |
+| Invalid subject | medium | Patch. PartyId forwards an aggregate validation exception containing input. Replace it with a fixed refusal and test for disclosure. |
 
 ### Isolated Works successor review
 
