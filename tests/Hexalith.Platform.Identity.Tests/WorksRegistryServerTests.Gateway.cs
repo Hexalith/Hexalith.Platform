@@ -24,6 +24,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,7 +40,9 @@ public sealed partial class WorksRegistryServerTests
     public async Task ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var authority = Authority();
+        var start = SelectedStart();
+        var confidential = Confidential(start);
+        IWorksRegistryAuthority authority = WorksRegistryRunAuthority.ForGateway(start, confidential.ReadForGatewayAsync);
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
         var services = builder.Services;
         builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
@@ -97,11 +100,12 @@ public sealed partial class WorksRegistryServerTests
         var handle = pipeline.Build();
         async Task<HttpResponseMessage> Send(HttpRequestMessage request)
         {
-            if (request.RequestUri!.Host == "127.0.0.1") return await RespondAsync(request);
+            if (request.RequestUri!.Host == "127.0.0.1") return await WithIntrospectionAsync(request);
             await using var scope = app.Services.CreateAsyncScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = Token };
             http.Request.Method = request.Method.Method;
             http.Request.Scheme = "https";
+            http.Features.Set(Substitute.For<ITlsConnectionFeature>());
             http.Request.Host = new HostString(request.RequestUri.Host);
             http.Request.Path = request.RequestUri.AbsolutePath;
             foreach (var header in request.Headers) http.Request.Headers[header.Key] = header.Value.ToArray();
@@ -118,7 +122,7 @@ public sealed partial class WorksRegistryServerTests
             await handle(http);
             return new HttpResponseMessage((HttpStatusCode)http.Response.StatusCode) { Content = new ByteArrayContent(response.ToArray()) };
         }
-        await using var server = Open(Send, approval: WorksRegistryEnrollment.FromAuthority(authority));
+        await using var server = Open(Send, approval: WorksRegistryEnrollment.FromAuthority(confidential));
         await LoginAsync(server);
         var tenant = new TenantId(Tenant);
         var root = new WorkItemId("root");
@@ -147,7 +151,9 @@ public sealed partial class WorksRegistryServerTests
     [Fact]
     public async Task JoinedGatewayChecksSignedIdentityAndOwnerShapeBeforeMediator()
     {
-        var approval = Authority();
+        var selected = SelectedStart();
+        IWorksRegistryAuthority approval = WorksRegistryRunAuthority.ForGateway(selected,
+            (_, _, _, _) => Task.FromResult(_current ? selected : null));
         Guid enrollmentId = approval.EnrollmentId;
         var services = new ServiceCollection();
         services.AddLogging();
@@ -169,7 +175,14 @@ public sealed partial class WorksRegistryServerTests
         var archive = Substitute.For<ICommandArchiveStore>();
         services.AddSingleton(archive);
         Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, settings));
+        services.AddSingleton<IWorksRegistryAuthority>(Confidential(selected));
+        Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, settings));
+        services.RemoveAt(services.Count - 1);
         services.AddSingleton(approval);
+        var workload = new JwtBearerEvents();
+        var unchanged = workload.OnTokenValidated;
+        services.Configure<JwtBearerOptions>(EventStoreWorkloadAuthenticationDefaults.WorkloadScheme,
+            options => options.Events = workload);
         settings["Platform:Works:SyntheticTenantId"] = "other";
         Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, settings));
         settings["Platform:Works:SyntheticTenantId"] = Tenant;
@@ -178,11 +191,18 @@ public sealed partial class WorksRegistryServerTests
         settings["Platform:Works:SyntheticIdentity"] = "false";
         WorksRegistryUiGateway.Register(services, settings);
         await using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(EventStoreWorkloadAuthenticationDefaults.WorkloadScheme)
+            .Events.OnTokenValidated.ShouldBeSameAs(unchanged);
 
-        async Task<DefaultHttpContext> AuthenticateAsync(string signed, bool expected, Type? controllerType = null, string method = nameof(CommandsController.Submit))
+        async Task<DefaultHttpContext> AuthenticateAsync(string signed, bool expected, Type? controllerType = null,
+            string method = nameof(CommandsController.Submit), string scheme = "https", string host = "gateway.invalid", bool tls = true)
         {
             var scope = provider.CreateAsyncScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            http.Request.Scheme = scheme;
+            http.Request.Host = new HostString(host);
+            if (tls) http.Features.Set(Substitute.For<ITlsConnectionFeature>());
             http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(new ControllerActionDescriptor
             {
                 MethodInfo = (controllerType ?? typeof(CommandsController)).GetMethod(method)!,
@@ -196,6 +216,9 @@ public sealed partial class WorksRegistryServerTests
             return http;
         }
 
+        await AuthenticateAsync(Signed(), false, scheme: "http");
+        await AuthenticateAsync(Signed(), false, host: "other.invalid");
+        await AuthenticateAsync(Signed(), false, tls: false);
         await AuthenticateAsync(Signed(c => c["eventstore:surface"] = new[] { "ui", "ui" }), false);
         await AuthenticateAsync(Signed(c => c["act"] = "workload"), false);
         await AuthenticateAsync(Signed(c => c["azp"] = "other"), false);

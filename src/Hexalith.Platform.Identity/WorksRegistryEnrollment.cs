@@ -21,6 +21,7 @@ internal sealed class WorksRegistryEnrollment
     internal string Subject { get; }
     internal string Tenant { get; }
     internal string Issuer { get; }
+    internal IWorksRegistryAuthority? Source { get; private init; }
 
     internal static void RequireSettings(IConfiguration configuration, IWorksRegistryAuthority authority)
     {
@@ -43,7 +44,8 @@ internal sealed class WorksRegistryEnrollment
         ArgumentNullException.ThrowIfNull(authority);
         if (authority.ExpiresAt <= DateTimeOffset.UtcNow || authority.VerificationKey is null) throw Denied();
         return new(authority.EnrollmentId, authority.RealmInstance, authority.Subject, authority.Tenant, authority.Issuer,
-            authority.ExpiresAt, authority.MaximumAccessLifetime, authority.VerificationKey, authority.IsCurrentAsync);
+            authority.ExpiresAt, authority.MaximumAccessLifetime, authority.VerificationKey, authority.IsCurrentAsync)
+            { Source = authority };
     }
 
     internal WorksRegistryEnrollment(Guid id, Guid realm, string subject, string tenant, string issuer,
@@ -95,6 +97,16 @@ internal sealed class WorksRegistryEnrollment
 
     internal async Task<string> ValidateAsync(string value, CancellationToken cancellation)
     {
+        var jwt = await ValidateClaimsAsync(value).ConfigureAwait(false);
+        await RequireCurrentAsync(jwt.Id, cancellation).ConfigureAwait(false);
+        if (jwt.ValidTo <= DateTime.UtcNow) throw Denied();
+        return jwt.Id;
+    }
+
+    // The confidential exchange must validate a candidate before publishing its ID.
+    // This check alone never authorizes an incoming request.
+    internal async Task<JsonWebToken> ValidateClaimsAsync(string value)
+    {
         if (value.Length is 0 or > 32768 || value.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '-' or '_')))
             throw Denied();
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(value, _validation).ConfigureAwait(false);
@@ -125,9 +137,7 @@ internal sealed class WorksRegistryEnrollment
                 "CreateWorkItem", "AssignWorkItem", "ClaimWorkItem", "RequestChild", "StreamRead"))
             throw Denied();
 
-        await RequireCurrentAsync(jwt.Id, cancellation).ConfigureAwait(false);
-        if (jwt.ValidTo <= DateTime.UtcNow) throw Denied();
-        return jwt.Id;
+        return jwt;
     }
 
     private static bool Exact(JsonElement claim, params string[] expected)

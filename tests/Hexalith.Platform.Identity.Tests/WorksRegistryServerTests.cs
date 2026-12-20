@@ -49,7 +49,8 @@ public sealed partial class WorksRegistryServerTests : IDisposable
         });
     }
 
-    private string Signed(Action<Dictionary<string, object>>? change = null, int lifetimeMinutes = 2)
+    private string Signed(Action<Dictionary<string, object>>? change = null, int lifetimeMinutes = 2,
+        DateTime? expires = null)
     {
         var claims = new Dictionary<string, object>
         {
@@ -61,17 +62,20 @@ public sealed partial class WorksRegistryServerTests : IDisposable
         change?.Invoke(claims);
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
-            Claims = claims, Expires = DateTime.UtcNow.AddMinutes(lifetimeMinutes),
+            Claims = claims, Expires = expires ?? DateTime.UtcNow.AddMinutes(lifetimeMinutes),
             SigningCredentials = new SigningCredentials(new RsaSecurityKey(_key), SecurityAlgorithms.RsaSha256),
         });
     }
 
     private Task End(CancellationToken _) { _ended++; return Task.CompletedTask; }
 
-    private WorksRegistryServer Open(Func<HttpRequestMessage, Task<HttpResponseMessage>> send, TimeSpan? timeout = null, WorksRegistryEnrollment? approval = null) =>
-        new(approval ?? Approval(), "inert-one", Redirect, new Uri("https://gateway.invalid/"), PathName,
+    private WorksRegistryServer Open(Func<HttpRequestMessage, Task<HttpResponseMessage>> send, TimeSpan? timeout = null, WorksRegistryEnrollment? approval = null)
+    {
+        if (approval?.Source is WorksRegistryRunAuthority run) run.Claim(null);
+        return new(approval ?? Approval(), "inert-one", Redirect, new Uri("https://gateway.invalid/"), PathName,
             [Directory.CreateDirectory(Path.Combine(_root, "source")).FullName],
             Directory.CreateDirectory(Path.Combine(_root, "evidence")).FullName, End, new Transport(send), timeout);
+    }
 
     private async Task LoginAsync(WorksRegistryServer server)
     {
@@ -101,7 +105,7 @@ public sealed partial class WorksRegistryServerTests : IDisposable
             else if (form["refresh_token"] != _rotation) throw new InvalidOperationException();
 
             _rotation = Guid.NewGuid().ToString("N");
-            string value = Signed();
+            string value = Signed(claims => claims["sid"] = _sessionId);
             _lastId = new JsonWebToken(value).Id;
             return Reply(new { access_token = value, refresh_token = _rotation, token_type = "Bearer" });
         }

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Hexalith.EventStore.Contracts.Commands;
 using Hexalith.EventStore.Contracts.Identity;
 using Hexalith.EventStore.Contracts.Streams;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using static WorksRegistryEnrollment;
 
@@ -37,6 +38,9 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     private string? _verifier;
     private string? _refresh;
     private string? _active;
+    private string? _session;
+    private DateTime _renewAt = DateTime.MaxValue;
+    private WorksRegistryRunAuthority? RunAuthority => _approval.Source as WorksRegistryRunAuthority;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly TimeSpan _timeout;
     private CancellationTokenSource? _login;
@@ -61,15 +65,18 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         string redirect = authority.RedirectUri;
         Uri gateway = authority.GatewayOrigin;
         ArgumentNullException.ThrowIfNull(revokeAndVerify);
-        if (!host.Environment.IsDevelopment()) throw Denied();
+        if (!host.Environment.IsDevelopment() || authority is not WorksRegistryRunAuthority { IsGateway: false } run)
+            throw Denied();
         RequireSettings(host.Configuration, authority);
 
         var approval = WorksRegistryEnrollment.FromAuthority(authority);
         var protection = host.Services.GetRequiredService<IAntiforgery>();
-        var server = new WorksRegistryServer(approval, secret, redirect, gateway, path, sources, evidence,
-            Teardown(approval, revokeAndVerify));
+        var teardown = Teardown(approval, revokeAndVerify);
+        run.Claim(null);
+        WorksRegistryServer? server = null;
         try
         {
+            server = new WorksRegistryServer(approval, secret, redirect, gateway, path, sources, evidence, teardown);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             timeout.CancelAfter(server._timeout);
             await approval.RequireCurrentAsync(null, timeout.Token).ConfigureAwait(false);
@@ -78,7 +85,14 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         }
         catch
         {
-            await server.DisposeAsync().ConfigureAwait(false);
+            if (server is not null) await server.DisposeAsync().ConfigureAwait(false);
+            else
+            {
+                run.Retire();
+                using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                try { await teardown(cleanup.Token).WaitAsync(cleanup.Token).ConfigureAwait(false); }
+                catch (Exception) { throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure); }
+            }
             cancellation.ThrowIfCancellationRequested();
             throw Denied();
         }
@@ -175,6 +189,9 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     {
         if (!_started || next.Realm == _approval.Realm || next.Subject != _approval.Subject || next.Tenant != _approval.Tenant
             || string.IsNullOrWhiteSpace(secret) || secret == _secret || endSession is null) throw Denied();
+        var upcoming = next.Source as WorksRegistryRunAuthority;
+        if ((RunAuthority is null) != (upcoming is null)) throw Denied();
+        upcoming?.Claim(RunAuthority);
         ClearSession();
         try { await _endSession(token).WaitAsync(token).ConfigureAwait(false); }
         catch
@@ -220,7 +237,9 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         }, cancellation);
 
     /// <summary>Rotates access for the current authorized session without reusing refresh material.</summary>
-    public Task RenewAsync(CancellationToken cancellation) => GuardAsync(async token =>
+    public Task RenewAsync(CancellationToken cancellation) => GuardAsync(RenewCoreAsync, cancellation);
+
+    private async Task<bool> RenewCoreAsync(CancellationToken token)
     {
         string refresh = _refresh ?? throw Denied();
         string active = _active ?? throw Denied();
@@ -228,9 +247,10 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         _active = null;
         if (await _approval.ValidateAsync(_file.ReadAccess(), token).ConfigureAwait(false) != active) throw Denied();
         _file.Verify();
+        RunAuthority?.Withdraw();
         return await ExchangeAsync(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, token)
             .ConfigureAwait(false);
-    }, cancellation);
+    }
 
     private async Task<bool> ExchangeAsync(Dictionary<string, string> fields, CancellationToken token)
     {
@@ -249,17 +269,69 @@ public sealed class WorksRegistryServer : IAsyncDisposable
             || refresh == access || !_rotations.Add(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refresh)))))
             throw Denied();
 
-        string id = await _approval.ValidateAsync(access, token).ConfigureAwait(false);
+        var authority = RunAuthority;
+        JsonWebToken? candidate = null;
+        string id;
+        if (authority is null)
+            id = await _approval.ValidateAsync(access, token).ConfigureAwait(false);
+        else
+        {
+            candidate = await _approval.ValidateClaimsAsync(access).ConfigureAwait(false);
+            id = candidate.Id;
+            string session = candidate.GetPayloadValue<string>("sid");
+            if (string.IsNullOrWhiteSpace(session) || (_session is not null && session != _session)) throw Denied();
+            _session = session;
+        }
         if (!_issued.Add(id)) throw Denied();
+        // Capture the original start. A late gateway check must never use the next realm's secret.
+        string secret = _secret;
+        async Task RevalidateAsync(CancellationToken ct)
+        {
+            if (authority is null)
+                await _approval.ValidateAsync(access, ct).ConfigureAwait(false);
+            else if (!await authority.InspectAsync(_session, ct).ConfigureAwait(false)
+                || !await IntrospectAsync(authority, candidate!, secret, ct).ConfigureAwait(false)) throw Denied();
+        }
+        if (authority is not null) await RevalidateAsync(token).ConfigureAwait(false);
         byte[] bytes = Encoding.ASCII.GetBytes(access);
         try
         {
-            await _file.PublishAsync(bytes, ct => _approval.ValidateAsync(access, ct), token).ConfigureAwait(false);
+            await _file.PublishAsync(bytes, RevalidateAsync, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            authority?.Publish(id, _session!, ct => IntrospectAsync(authority, candidate!, secret, ct));
+            _renewAt = candidate?.ValidTo.Subtract(_timeout) ?? DateTime.MaxValue;
             _active = id;
             _refresh = refresh;
             return true;
         }
         finally { CryptographicOperations.ZeroMemory(bytes); }
+    }
+
+    private async Task<bool> IntrospectAsync(WorksRegistryRunAuthority authority, JsonWebToken access,
+        string secret, CancellationToken token)
+    {
+        if (access.ValidTo <= DateTime.UtcNow || _shutdown.IsCancellationRequested) return false;
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["client_id"] = Client, ["client_secret"] = secret,
+            ["token"] = access.EncodedToken, ["token_type_hint"] = "access_token",
+        });
+        using var response = await _client.PostAsync(authority.Issuer + "/protocol/openid-connect/token/introspect",
+            form, token).ConfigureAwait(false);
+        if (response.StatusCode != HttpStatusCode.OK
+            || response.Content.Headers.ContentType?.MediaType != "application/json") return false;
+        using var body = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false),
+            new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 8 });
+        var data = body.RootElement;
+        return data.GetProperty("active").ValueKind == JsonValueKind.True
+            && data.GetProperty("iss").GetString() == authority.Issuer
+            && data.GetProperty("sub").GetString() == authority.Subject
+            && data.GetProperty("client_id").GetString() == Client
+            && data.GetProperty("jti").GetString() == access.Id
+            && data.GetProperty("sid").GetString() == access.GetPayloadValue<string>("sid")
+            && data.GetProperty("exp").GetInt64() == access.GetPayloadValue<long>("exp")
+            && !data.TryGetProperty("act", out _) && access.ValidTo > DateTime.UtcNow
+            && !_shutdown.IsCancellationRequested;
     }
 
     /// <summary>Submits a command from the protected host to the restricted gateway.</summary>
@@ -304,6 +376,9 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     private async Task<T> SendAsync<T>(HttpRequestMessage request, HttpStatusCode expected, CancellationToken token)
     {
         if (_active is null) throw Denied();
+        // Keep renewal under the same lock and deadline. Never retry a request after dispatch.
+        if (DateTime.UtcNow >= _renewAt)
+            await RenewCoreAsync(token).ConfigureAwait(false);
         string value = _file.ReadAccess();
         if (await _approval.ValidateAsync(value, token).ConfigureAwait(false) != _active) throw Denied();
         _file.Verify();
@@ -319,13 +394,15 @@ public sealed class WorksRegistryServer : IAsyncDisposable
 
     private void ClearSession()
     {
+        RunAuthority?.Retire();
         if (_ready.Task.IsCompletedSuccessfully && _ready.Task.Result)
             _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if (_started || _disposed) _ready.TrySetResult(false);
         _login?.Cancel();
         _login?.Dispose();
         _login = null;
-        _state = _verifier = _active = _refresh = null;
+        _state = _verifier = _active = _refresh = _session = null;
+        _renewAt = DateTime.MaxValue;
     }
 
     private async Task<T> GuardAsync<T>(Func<CancellationToken, Task<T>> action, CancellationToken cancellation)

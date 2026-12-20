@@ -4,6 +4,8 @@ using Hexalith.Platform.Identity;
 using Hexalith.Works.Server.Aggregates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 
 /// <summary>One protected enrollment supplied by the approved server integration, never by configuration.</summary>
 internal sealed class WorksRegistryUiGateway
@@ -29,6 +31,27 @@ internal sealed class WorksRegistryUiGateway
             is not [{ ImplementationInstance: IWorksRegistryAuthority authority }])
             throw WorksRegistryEnrollment.Denied();
         WorksRegistryEnrollment.RequireSettings(configuration, authority);
+        Uri origin = authority.GatewayOrigin;
+        if (authority is not WorksRegistryRunAuthority { IsGateway: true }
+            || origin is null || !origin.IsAbsoluteUri || origin.Scheme != Uri.UriSchemeHttps
+            || origin.UserInfo.Length != 0 || origin.AbsoluteUri != origin.GetLeftPart(UriPartial.Authority) + "/")
+            throw WorksRegistryEnrollment.Denied();
+        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+            // Constrain the human bearer without changing the separate workload scheme.
+            var previous = options.Events.OnTokenValidated;
+            options.Events.OnTokenValidated = context =>
+            {
+                var request = context.Request;
+                if (!request.IsHttps || request.Host.Value != origin.Authority
+                    || context.HttpContext.Features.Get<ITlsConnectionFeature>() is null)
+                {
+                    context.Fail("Registry requires the approved HTTPS listener.");
+                    return Task.CompletedTask;
+                }
+                return previous(context);
+            };
+        });
         var binding = new WorksRegistryUiGateway(WorksRegistryEnrollment.FromAuthority(authority), authority.Streams);
         binding._policy.Register(services);
     }

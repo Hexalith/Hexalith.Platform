@@ -43,7 +43,8 @@ internal sealed class WorksRegistryBrowserLogin
     internal async Task BeginAsync(HttpContext context)
     {
         Prepare(context.Response);
-        if (!ValidOrigin(context.Request) || context.User.Identity?.IsAuthenticated != true) return;
+        if (!ValidOrigin(context.Request) || context.User.Identity?.IsAuthenticated != true
+            || context.Request.Headers.Origin.ToString() != _server.Callback.GetLeftPart(UriPartial.Authority)) return;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -100,7 +101,8 @@ internal sealed class WorksRegistryBrowserLogin
     }
 
     private bool ValidOrigin(HttpRequest request) =>
-        HttpMethods.IsPost(request.Method) && request.IsHttps && !request.PathBase.HasValue
+        HttpMethods.IsPost(request.Method) && request.IsHttps
+        && request.HttpContext.Features.Get<ITlsConnectionFeature>() is not null && !request.PathBase.HasValue
         && request.Host.Value == _server.Callback.Authority && !request.QueryString.HasValue;
 
     private static CookieOptions Options() => new()

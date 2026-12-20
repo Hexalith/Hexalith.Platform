@@ -48,6 +48,8 @@ public sealed partial class WorksRegistryServerTests
     [InlineData("disabled")]
     [InlineData("redirect")]
     [InlineData("gateway")]
+    [InlineData("file")]
+    [InlineData("unprotected")]
     [InlineData("synthetic")]
     [InlineData("identity")]
     [InlineData("revoked")]
@@ -71,7 +73,7 @@ public sealed partial class WorksRegistryServerTests
         builder.Configuration["Platform:Works:SyntheticIdentity"] = (scenario == "synthetic").ToString();
         builder.Configuration["Platform:Identity:Enabled"] = (scenario == "identity").ToString();
         await using var host = builder.Build();
-        var authority = Authority();
+        IWorksRegistryAuthority authority = scenario is "gateway" or "unprotected" ? Authority() : Confidential(SelectedStart());
         if (scenario == "gateway") authority.GatewayOrigin.Returns(new Uri("https://gateway.invalid/other"));
         _current = scenario != "revoked";
         var ended = new List<(Guid, Guid)>();
@@ -82,7 +84,7 @@ public sealed partial class WorksRegistryServerTests
             return Task.FromResult(scenario != "cleanup");
         }
         Task<WorksRegistryServer> Bind() => WorksRegistryServer.BindAsync(host, scenario == "ambiguous" ? "/CALLBACK/" : "/login", authority,
-            "inert-one", PathName,
+            "inert-one", scenario == "file" ? "relative" : PathName,
             [Directory.CreateDirectory(Path.Combine(_root, "source")).FullName],
             Directory.CreateDirectory(Path.Combine(_root, "evidence")).FullName,
             (_, _) => Task.FromResult(false), EndRealm, Token);
@@ -106,7 +108,7 @@ public sealed partial class WorksRegistryServerTests
             await RefusesAsync(Bind);
             routes.DataSources.ShouldBeEmpty();
         }
-        if (scenario is "ready" or "cleanup" or "revoked" or "ambiguous")
+        if (scenario is "ready" or "cleanup" or "revoked" or "ambiguous" or "file")
             ended.Single().ShouldBe((authority.EnrollmentId, authority.RealmInstance));
         else ended.ShouldBeEmpty();
         File.Exists(PathName).ShouldBeFalse();
@@ -115,6 +117,8 @@ public sealed partial class WorksRegistryServerTests
     private static DefaultHttpContext BrowserPost(string path, string? cookie = null, string? form = null)
     {
         var http = new DefaultHttpContext { RequestAborted = Token };
+        http.Features.Set(Substitute.For<Microsoft.AspNetCore.Http.Features.ITlsConnectionFeature>());
+        if (path == "/login") http.Request.Headers.Origin = new Uri(Redirect).GetLeftPart(UriPartial.Authority);
         http.Request.Scheme = "https";
         http.Request.Method = "POST";
         http.Request.Host = new HostString(new Uri(Redirect).Authority);
@@ -229,6 +233,8 @@ public sealed partial class WorksRegistryServerTests
     [InlineData("anonymous")]
     [InlineData("operator")]
     [InlineData("antiforgery")]
+    [InlineData("origin")]
+    [InlineData("plaintext")]
     public async Task InitiationRequiresAnApprovedOperatorAndProtectedPost(string reason)
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -238,6 +244,8 @@ public sealed partial class WorksRegistryServerTests
             protection.ValidateRequestAsync(Arg.Any<HttpContext>()).ThrowsAsync(new AntiforgeryValidationException("inert"));
         var login = new WorksRegistryBrowserLogin(server, protection, (_, _) => Task.FromResult(reason != "operator"));
         var http = BrowserPost("/login");
+        if (reason == "origin") http.Request.Headers.Origin = "https://other.invalid";
+        if (reason == "plaintext") http.Features.Set<Microsoft.AspNetCore.Http.Features.ITlsConnectionFeature>(null);
         if (reason != "anonymous") http.User = new ClaimsPrincipal(new ClaimsIdentity("operator"));
         await login.BeginAsync(http);
         http.Response.StatusCode.ShouldBe(403);
