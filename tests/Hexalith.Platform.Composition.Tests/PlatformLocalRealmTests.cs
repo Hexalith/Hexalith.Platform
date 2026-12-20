@@ -1,5 +1,6 @@
 namespace Hexalith.Platform.Composition.Tests;
 
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Globalization;
@@ -20,6 +21,56 @@ public sealed class PlatformLocalRealmTests
     internal const string SyntheticTenant = "realm-test-tenant";
     private const string RegistryTenant = "sdk415-tree-probe";
     private const string Callback = "https://registry.example.test/callback";
+
+    [Fact]
+    public async Task RegistryPlaceholderImportMatchesOperatorReadbackPolicy()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+
+        var prepared = PlatformLocalRealm.PrepareWorksPreview(PreviewDeclarations()[0].Source, 19090,
+            "sdk415-tree-q131-01", "https://registry-ui.works.test/oidc/callback");
+        prepared.Import.Contains(prepared.Secret(PlatformRealmContract.RegistryUi), StringComparison.Ordinal).ShouldBeFalse();
+        var start = new ProcessStartInfo("/usr/bin/python3")
+        {
+            WorkingDirectory = Path.Combine(PlatformTestRepository.Root, "infrastructure", "works-registry"),
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            ArgumentList =
+            {
+                "-I", "-B", "-c",
+                "import sys; sys.path.insert(0, '.'); import enrollment_fixtures; " +
+                "enrollment_fixtures.check_import(sys.stdin.buffer.read())",
+            },
+        };
+        var token = TestContext.Current.CancellationToken;
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync(token);
+        var errors = process.StandardError.ReadToEndAsync(token);
+        try
+        {
+            await process.StandardInput.WriteAsync(JsonSerializer.Serialize(new
+            {
+                realm = JsonNode.Parse(prepared.Import),
+                prefix = prepared.ReadOnlyAttributes,
+            }).AsMemory(), token);
+            process.StandardInput.Close();
+            await process.WaitForExitAsync(token).WaitAsync(TimeSpan.FromSeconds(30), token);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync(CancellationToken.None);
+            }
+        }
+
+        process.ExitCode.ShouldBe(0);
+        (await output).Length.ShouldBe(0);
+        (await errors).Length.ShouldBe(0);
+    }
 
     [Fact]
     public void RegistryImportIsIsolatedAndCannotBeActivated()
