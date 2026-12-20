@@ -25,6 +25,13 @@ public sealed class PlatformFixturePackageQualificationTests
             "PlatformGatewayProtection.cs",
             "Program.cs",
             "SignedFixtureObservation.cs",
+            "WorksDelegationAuthority.cs",
+            "WorksDelegationService.cs",
+            "WorksDelegationSource.cs",
+            "WorksDelegationVerifier.cs",
+            "WorksRegistry.props",
+            "WorksRegistryActorServices.cs",
+            "WorksRegistryUiGateway.cs",
         ];
         PlatformFixturePackageQualification.HostSources(workspace.Options).ShouldBe(
             expectedHostFiles.Select(name => Digest(Path.Combine(workspace.Host, name))).ToArray());

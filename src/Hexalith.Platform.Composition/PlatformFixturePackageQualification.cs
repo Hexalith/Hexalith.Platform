@@ -157,7 +157,21 @@ internal sealed class PlatformFixturePackageQualification
         string project = PlatformEventStoreExtensionBindings.HostProjectPath(options);
         DirectoryInfo host = new(Path.GetDirectoryName(project)!);
         DirectoryInfo sources = host.Parent!;
-        string[] files = [Path.GetFileName(project), "FoldersSafeDenialHandler.cs", "PlatformGatewayProtection.cs", "Program.cs", "SignedFixtureObservation.cs"];
+        string[] files =
+        [
+            Path.GetFileName(project),
+            "FoldersSafeDenialHandler.cs",
+            "PlatformGatewayProtection.cs",
+            "Program.cs",
+            "SignedFixtureObservation.cs",
+            "WorksDelegationAuthority.cs",
+            "WorksDelegationService.cs",
+            "WorksDelegationSource.cs",
+            "WorksDelegationVerifier.cs",
+            "WorksRegistry.props",
+            "WorksRegistryActorServices.cs",
+            "WorksRegistryUiGateway.cs",
+        ];
         if (!host.Exists || host.LinkTarget is not null || sources.LinkTarget is not null
             || host.EnumerateFiles().Any(file => !files.Contains(file.Name, StringComparer.Ordinal))
             || host.EnumerateDirectories().Any(directory => directory.Name is not ("bin" or "obj") || directory.LinkTarget is not null)
