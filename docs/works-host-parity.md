@@ -634,26 +634,18 @@ duplicate or unreadable evidence must leave no terminal receipt or child append.
 
 ### Joint owner handoff
 
-The direct Works revision `4b6fd48e5a1b866329f4afc7e584fa9e0a0bcd94` contains
-the command and evidence adapter. Its delivered CI configuration matches the
-rendered Works configuration from CiCd `8bfe7833fc32108c68dc4441bc362bda9b6949d9`.
-CiCd's `builds-version`, the rendered `buildsTag` and Platform agree on v6.22.0.
-Works and Platform select the same Builds and EventStore gitlinks. The separate
-Works module CLI and its release evidence remain at 6.17.6. Platform authenticates
-its own 6.22.0 publication and compares the tooling bytes from Works' preparation.
+Platform pins Works `c64fd8387379d8ab3fe06978d135f79d5032e7f5` and checks
+its delivered configuration against CiCd `521297ea0e7869803f3c1c9707484cb9983c01b0`.
+Both owners select Builds 6.22.2 at `13b0e048675ee8e3aa2a97eaa9e322d87bad680c`
+and EventStore 7.4.0 at `713f7c77071133f39b4246d3fc15b7ec63d9880f`.
+The Works host enrolls both SDK subscriptions. The Registry producer checks
+the committed occurrence before requesting each delegation. An unavailable
+occurrence still fails closed.
 
-Registry enrollment stays closed. Works must expose the Registry command intents
-through its live declarations and adapter factory. Its current `RegistryIntents()`
-is offline, `WorksEffectPurposes.ForCommand` omits admission, and
-`WorksProcessDelegationProvider` refuses the Registry family. Works must bind
-the same committed request, occurrence, tenant and target when issuing delegation.
-EventStore owns the receipt-first execution and creation fence. Platform must
-recheck the joint owner revision and run its actual actor host and Works producer
-together before accepting deployment evidence.
-
-Platform now also carries the admission-branch Development delegation authority,
-retained Works receiver policy archive, and extra Registry launch refusals. Those
-checks still grant no deployment credit while the owner producer remains closed.
+Keep competing writers disabled. Live qualification requires the ordinary
+Development caller described above, both callbacks in one process, matching
+actor and writer catalogs, and persisted outcomes on that deployment. The
+Works coordinator must select the Platform revision that pins this owner.
 
 ### Repeating the supporting checks
 
@@ -673,9 +665,10 @@ checkout and temporary builds. The diagnostics consume the Release assemblies
 from SDK preparation and compare the loaded Works and actor-side Works.Server
 hashes with that output. Platform's CI reference checks apply to both builds.
 `actor-startup.json` identifies the actual Platform actor binary,
-compiled Works owner and SDK-generated catalog. The actor resolves its service
-graph, then refuses the missing live intent. Changing the grant or catalog
-receipt triggers separate refusals. `owner-diagnostic.json` records synthetic
+compiled Works owner and SDK-generated 20-intent catalog. The service graph
+check requires exactly one evidence adapter and one delegation verifier.
+The executable must refuse a catalog missing AdmitChild, an altered grant
+and a corrupted root digest independently. `owner-diagnostic.json` records synthetic
 admission, refusals, evidence availability, persisted stream heads, dispatch
 counts and receipt hashes after attachment and restart. This separate Dapr and
 Redis exercise uses owner bytes, seeded history and synthetic delegation.

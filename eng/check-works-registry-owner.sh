@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run from a clean Platform snapshot. An alternate local Works checkout is diagnostic only.
+# Run against the physical Works owner pinned by this clean Platform snapshot.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -15,10 +15,17 @@ export DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDDISABLENODEREUSE=1 UseShare
 unset GITHUB_ENV PlatformWorksRuntimeRoot WorksAllowLocalEventStoreCandidate
 platform_revision="$(git rev-parse HEAD)"
 works_revision="$(git -C "$owner" rev-parse HEAD)"
-if [[ "${3:-}" != "--live-diagnostic" || "${GITHUB_ACTIONS:-}" == "true" ]]; then
-    test "$(realpath "$owner")" = "$root/references/Hexalith.Works"
-    test "$works_revision" = "$(git rev-parse HEAD:references/Hexalith.Works)"
-fi
+test "$owner" = "$root/references/Hexalith.Works"
+python3 -B - "$works_revision" <<'PYTHON'
+import sys
+from pathlib import Path
+sys.path.insert(0, "eng")
+from works_host_snapshot import pinned_owner, registry_owner_identity
+root = Path.cwd()
+identity = registry_owner_identity(root, pinned_owner(root))
+if identity["commit"] != sys.argv[1]:
+    raise SystemExit("Works owner changed during preparation.")
+PYTHON
 echo "Platform $platform_revision Works $works_revision"
 python3 -B eng/verify-platform-pins.py
 python3 -B eng/run_tuple_ci.py --audit-only --suite current --evidence "$scratch/audit"
@@ -74,6 +81,7 @@ if [[ "${3:-}" == "--live-diagnostic" ]]; then
         -c Release --artifacts-path "$scratch/diagnostics" -p:HexalithWorksRegistryQualification=true
     dotnet "$scratch/diagnostics/bin/Hexalith.Platform.Works.Tests/release/Hexalith.Platform.Works.Tests.dll" \
         -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerTests \
+        -class Hexalith.Platform.Works.Tests.WorksRegistryStartupTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryActorHostTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerLiveTests \
         -result-xml "$output/owner-diagnostic.xml"
@@ -81,6 +89,7 @@ if [[ "${3:-}" == "--live-diagnostic" ]]; then
     test -s "$WORKS_REGISTRY_HOST_REPORT"
     python3 -B - "$output/owner-diagnostic.xml" <<'PYTHON'
 import os
+from collections import Counter
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -91,13 +100,14 @@ verify_owner_diagnostics(load_report(Path(os.environ["WORKS_REGISTRY_HOST_REPORT
                          os.environ["HEXALITH_WORKS_REGISTRY_RUN_ID"], os.environ["WORKS_REGISTRY_PLATFORM_REVISION"],
                          os.environ["WorksRegistryOwnerRevision"])
 tests = ET.parse(sys.argv[1]).findall(".//test")
-required = {
+required = Counter({
     "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
     "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
     "ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
     "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
-}
-if len(tests) != len(required) or {t.get("method") for t in tests if t.get("result") == "Pass"} != required:
+})
+required["ActorStartupRequiresOneOwnerAdapterAndOneDelegationVerifier"] = 5
+if Counter(t.get("method") for t in tests) != required or any(t.get("result") != "Pass" for t in tests):
     raise SystemExit("Incomplete Works Registry owner diagnostics.")
 PYTHON
 fi

@@ -94,21 +94,49 @@ def owner_gaps(owner: Path):
         if not path.is_file() or marker not in path.read_text():
             missing.append(label)
     provider = source / "Recovery/WorksProcessDelegationProvider.cs"
-    if not provider.is_file() or "Registry delegation is unavailable" in provider.read_text():
+    # A conditional refusal for an invalid occurrence is expected. Look for the
+    # committed occurrence check before the provider requests delegation.
+    code = provider.read_text() if provider.is_file() else ""
+    before, request, _ = code.partition("authority.GetDelegationTokenAsync(")
+    if not request or "streams.MatchesEffectAsync(" not in before:
         missing.append("occurrence-bound Registry producer")
     return missing
 
 
+# Only the previous Works pin used the missing-intent diagnostic.
+OFFLINE_WORKS_REVISION = "4b6fd48e5a1b866329f4afc7e584fa9e0a0bcd94"
+
+
+def verify_actor_catalog(actor, works_revision):
+    require(isinstance(actor.get("instance"), str) and re.fullmatch(r"[a-f0-9]{32}", actor["instance"]),
+            "catalog instance")
+    if works_revision == OFFLINE_WORKS_REVISION:
+        exact(actor, intentCount=15)
+        require(str(actor.get("missing")).startswith("DependencyNotAvailable: Works live intent "), "offline Works catalog")
+        return
+
+    require("missing" not in actor, "unexpected missing live intent")
+    exact(actor, intentCount=20, incompleteIntentCount=19,
+          registryIntents=["work/CreateWorkItem", "work-tree/ReserveWorkTreeEdge",
+                           "work-tree/AuthorizeChildCreation", "work-tree/AttachWorkTreeEdge",
+                           "work/SpawnChild", "work/AdmitChild", "work-tree/RequestChild"],
+          refusals={
+              "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
+              "changedGrant": "Works Registry actor host policy differs from the composed policy.",
+              "corruptedRoot": "The catalog instance differs from this environment descriptor binding.",
+          })
+    require(digest(actor.get("incompleteRoot")) and actor["incompleteRoot"] != actor["catalogRoot"],
+            "incomplete catalog root")
+
+
 def verify_owner_diagnostics(actor, owner, run_id, platform_revision, works_revision):
-    """These checks establish only owner conformance and an actual startup refusal."""
+    """Check synthetic owner outcomes and actor startup refusals without granting deployment credit."""
     bindings = dict(candidateAcceptance=False, registryDeploymentQualified=False, runId=run_id,
                     platformRevision=platform_revision, worksRevision=works_revision)
     exact(actor, kind="actor-startup-diagnostic", **bindings)
     for field in ("actorSha256", "worksSha256", "worksServerSha256", "catalogRoot"):
         require(digest(actor.get(field)), field)
-    require(type(actor.get("intentCount")) is int and actor["intentCount"] > 0
-            and re.fullmatch(r"[a-f0-9]{32}", str(actor.get("instance")))
-            and str(actor.get("missing")).startswith("DependencyNotAvailable: Works live intent "), "actor startup")
+    verify_actor_catalog(actor, works_revision)
     exact(owner, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
           sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
           admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,

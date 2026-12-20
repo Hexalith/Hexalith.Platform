@@ -396,11 +396,20 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                 self.assertEqual(bool(result["gaps"]), index is not None)
 
     def test_owner_diagnostics_are_bound_to_actual_outcomes_and_never_qualify(self):
-        common = dict(platformRevision=SAMPLE_COMMIT, worksRevision="a"*40, runId="run-1",
+        revision = "c64fd8387379d8ab3fe06978d135f79d5032e7f5"
+        common = dict(platformRevision=SAMPLE_COMMIT, worksRevision=revision, runId="run-1",
                       candidateAcceptance=False, registryDeploymentQualified=False)
         actor = dict(**common, kind="actor-startup-diagnostic", actorSha256="a"*64, worksSha256="b"*64,
-                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=15,
-                     missing="DependencyNotAvailable: Works live intent work/AdmitChild.")
+                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=20,
+                     registryIntents=["work/CreateWorkItem", "work-tree/ReserveWorkTreeEdge",
+                                      "work-tree/AuthorizeChildCreation", "work-tree/AttachWorkTreeEdge",
+                                      "work/SpawnChild", "work/AdmitChild", "work-tree/RequestChild"],
+                     incompleteIntentCount=19, incompleteRoot="f"*64,
+                     refusals={
+                         "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
+                         "changedGrant": "Works Registry actor host policy differs from the composed policy.",
+                         "corruptedRoot": "The catalog instance differs from this environment descriptor binding.",
+                     })
         owner = dict(**common, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
                      sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
                      admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
@@ -408,15 +417,45 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                      attached="EdgeAttached", replayHead=1, replayed=True, effectId="A"*51+"0", receiptSha256="a"*64,
                      replayedReceiptSha256="a"*64,
                      refusals=dict.fromkeys(("otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"), 403))
-        args = ("run-1", SAMPLE_COMMIT, "a"*40)
+        args = ("run-1", SAMPLE_COMMIT, revision)
         evidence.verify_owner_diagnostics(actor, owner, *args)
         for key, value in (("otherParentHead", 5), ("creations", 2), ("refusals", {}), ("registryDeploymentQualified", True),
                            ("replayHead", True), ("replayedReceiptSha256", "d"*64), ("runId", "old"), ("adapterStatuses", {})):
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_owner_diagnostics(actor, {**owner, key: value}, *args)
-        for key in ("actorSha256", "catalogRoot", "worksRevision", "missing", "instance", "intentCount"):
+        for key in actor:
+            bad = actor.copy()
+            del bad[key]
             with self.assertRaises(ValueError, msg=key):
-                evidence.verify_owner_diagnostics({**actor, key: None}, owner, *args)
+                evidence.verify_owner_diagnostics(bad, owner, *args)
+        for key, value in (("intentCount", 15), ("intentCount", 21), ("intentCount", 20.0),
+                           ("incompleteIntentCount", 20), ("incompleteRoot", actor["catalogRoot"]),
+                           ("incompleteRoot", "invalid"), ("instance", 10**31), ("missing", None),
+                           ("candidateAcceptance", True), ("registryDeploymentQualified", True),
+                           ("registryIntents", actor["registryIntents"][:-1])):
+            with self.assertRaises(ValueError, msg=key):
+                evidence.verify_owner_diagnostics({**actor, key: value}, owner, *args)
+        for reason in actor["refusals"]:
+            bad = copy.deepcopy(actor)
+            del bad["refusals"][reason]
+            with self.assertRaises(ValueError, msg=reason):
+                evidence.verify_owner_diagnostics(bad, owner, *args)
+            bad["refusals"][reason] = "generic startup failure"
+            with self.assertRaises(ValueError, msg=reason):
+                evidence.verify_owner_diagnostics(bad, owner, *args)
+
+        historical = {key: value for key, value in actor.items() if key not in
+                      ("registryIntents", "incompleteIntentCount", "incompleteRoot", "refusals")}
+        historical.update(intentCount=15, missing="DependencyNotAvailable: Works live intent work/AdmitChild.")
+        with self.assertRaises(ValueError):
+            evidence.verify_owner_diagnostics(historical, owner, *args)
+        previous = "4b6fd48e5a1b866329f4afc7e584fa9e0a0bcd94"
+        historical["worksRevision"] = previous
+        old_owner = dict(owner, worksRevision=previous)
+        evidence.verify_owner_diagnostics(historical, old_owner, "run-1", SAMPLE_COMMIT, previous)
+        del historical["missing"]
+        with self.assertRaises(ValueError):
+            evidence.verify_owner_diagnostics(historical, old_owner, "run-1", SAMPLE_COMMIT, previous)
 
     def test_owner_diagnostics_require_distinct_stale_and_replay_evidence(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -448,6 +487,21 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                 (root / "replayed.json").write_text(json.dumps(replayed | change))
                 with self.assertRaises(ValueError):
                     evidence.verify_owner(root, "run", SAMPLE_COMMIT, "platform")
+
+    def test_owner_gaps_distinguishes_conditional_refusal_from_missing_delegation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            provider = root / "src/Hexalith.Works/Recovery/WorksProcessDelegationProvider.cs"
+            provider.parent.mkdir(parents=True)
+            refusal = 'if (streams is null) throw new InvalidOperationException("Registry delegation is unavailable for this occurrence.");'
+            check = 'if (!await streams.MatchesEffectAsync(identity, causationId, command, payload, token)) throw new InvalidOperationException();'
+            request = 'await authority.GetDelegationTokenAsync(request, token);'
+            gap = "occurrence-bound Registry producer"
+            provider.write_text("\n".join((refusal, check, request)))
+            self.assertNotIn(gap, evidence.owner_gaps(root))
+            for incomplete in (refusal, check, request, request + check):
+                provider.write_text(incomplete)
+                self.assertIn(gap, evidence.owner_gaps(root))
 
     def test_absent_owner_and_duplicate_proof_are_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

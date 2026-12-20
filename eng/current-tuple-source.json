@@ -2,7 +2,7 @@
   "schema": "hexalith.platform.current-tuple-source.v1",
   "ownerSources": {
     "eventstore": {
-      "sourceRevision": "946688d8e2aa177e9117d54c9eef52fb5dbe836a",
+      "sourceRevision": "713f7c77071133f39b4246d3fc15b7ec63d9880f",
       "declarationSha256": "3ab802e96e18a7fa1160f4d7a2c6a13953e02eecad6c913f8c058881f069780a"
     },
     "parties": {
@@ -18,5 +18,5 @@
       "declarationSha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
     }
   },
-  "packageProvenanceSha256": "24f9fc3e961a931776b6eaaa03dad44a5239d5f0376a41116636ec091469cee9"
+  "packageProvenanceSha256": "fad15bc014e9afe856d32247c83f21cdb9e84eded24d811af4d713c1bfc33bb1"
 }
