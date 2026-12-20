@@ -1,15 +1,16 @@
 # Story 13.1 operator decision · proposal 1
 
-**Pending design approval · 2026-12-20 · Live use blocked**
+**Approved for preparation only · 2026-12-20 · Live use blocked**
 
-Approve or revise the four choices below together. Suggested response is
-**“Approve Story 13.1 proposal 1 for preparation only.”** The proposal covers
+The requesting contributor replied “approve” to the preparation-only decision
+request for proposal 1 at Platform commit `3059e07f59356a6a96f2b08ad8d17392f64fcc76`.
+Recorded at `2026-12-20T11:51:22Z`. This approval covers all four design choices for
 one disposable Development exercise of the [caller matrix](../../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md#verification).
 It grants no authority to publish, provision, launch, dispatch or proceed to
 13.2. The earlier offline approval covered different trees. No protected
 run decision has been supplied.
 
-| Decision | Recommended choice |
+| Decision | Approved design for preparation |
 | --- | --- |
 | 1 · Transport | One isolated Linux VM, local browser and dedicated ASP.NET confidential server. Use private DNS and trusted HTTPS for `https://registry-ui.works.test/login` and the sole callback `https://registry-ui.works.test/oidc/callback`. Add a private TLS listener at `https://registry-gateway.works.test/` on the dedicated gateway. Keep the issuer on the same host at `http://127.0.0.1:19090/realms/hexalith-local` subject to port reservation and exact discovery. |
 | 2 · Authority | Use an independent authenticated operator session, one protected ordinary subject, one confidential `works-registry-ui` client per realm and the [exact realm mapping](../contracts/realm-contract-v1.md#development-works-registry-ui-template). Use a protected operator service for enrollment, current grants, session checks and cleanup. Select one run window of at most 60 minutes from explicit authorization, access lifetime at most 300 seconds, proactive refresh before expiry, zero refresh reuse and 30-second login and operation limits. |
@@ -44,7 +45,7 @@ confers neither role.
 
 | Required record | State | Fields to bind |
 | --- | --- | --- |
-| Design disposition | Pending | Proposal revision, approve or revise, reviewer reference and UTC time |
+| Design disposition | Approved for preparation only | Proposal 1, contributor reply and UTC recording time above. No execution window has started. |
 | Final source agreement | Missing | Platform, Works and EventStore owner references, final commits and trees, coordinator, Builds and SDK versions, locks, catalog digest, guard manifest and exact-source CI evidence |
 | Infrastructure evidence | Missing | Run ID, isolated host and store references, DNS and trust approval, port, issuer, two state scopes, Dapr results, G1, AD-26 and G5 evidence |
 | Platform Identity decision | Missing | Approver reference, role, UTC decision time, validity interval, protected decision reference, run ID, client, callback, gateway, custody, scope, session, renewal and revocation policy |

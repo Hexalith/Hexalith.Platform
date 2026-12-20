@@ -185,8 +185,10 @@ None.
 
 #### Final offline remediation and verification
 
-All 20 offline patches are addressed. The four decisions above remain open
-in the [operator proposal](../../../../../docs/implementation/story-13-1-operator-decision.md).
+All 20 offline patches are addressed. On 2026-12-20 the contributor approved
+all four choices in [proposal 1](../../../../../docs/implementation/story-13-1-operator-decision.md)
+for preparation only. The four operational checks above remain open until
+protected authorization and live evidence exist.
 See the [readiness plan](../../../../../docs/implementation/story-13-1-readiness.md)
 for full source identities, guard hashes, missing providers and the order of
 qualification. The earlier reports describe prior revisions.

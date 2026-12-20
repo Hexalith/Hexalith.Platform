@@ -1,9 +1,10 @@
 # Story 13.1 · Live qualification readiness
 
-**Hold as of 2026-12-20.** The offline implementation and tests are committed.
+**Preparation approved · Live qualification on hold as of 2026-12-20.**
+The contributor approved [proposal 1](story-13-1-operator-decision.md) for
+preparation only. Continue with offline input checks and disabled adapters.
 Live qualification still needs protected providers, owner adoption, qualified
-infrastructure, authorization and two observed starts. The next human decision
-is [proposal 1](story-13-1-operator-decision.md). Keep the existing refusal
+infrastructure, authorization and two observed starts. Keep the existing refusal
 paths in place. No race, recovery XML, Story 13.2 deployment or acceptance
 belongs to this procedure.
 

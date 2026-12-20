@@ -82,7 +82,7 @@ delegations, command bytes and source events out of evidence.
 ### Registry access handoff for Story 13.2
 
 For Story 13.1 use the [readiness plan](implementation/story-13-1-readiness.md)
-and [pending operator decision](implementation/story-13-1-operator-decision.md).
+and [design approved for preparation only](implementation/story-13-1-operator-decision.md).
 The verifier has no live standalone caller yet. Keep Story 13.2 on hold.
 
 **Step 5b remains blocked.** The [reviewed selection](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering)
