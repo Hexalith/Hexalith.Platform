@@ -178,3 +178,43 @@ Quick review (pass 1) classified 4 high, 3 medium, 0 low, 0 false, and 0 maybe-f
 - `R49` (`false`): Custom capability auth, loopback-only HTTP, and stdlib no-SDK design — explicitly approved by Story 4.33 Decision 2026-12-19 and the frozen plan; live AWS/Scaleway custody and transport remain open in Story 4.30 Row 7.
 - `R53` (`false`): `If-None-Match: *` returning 200 over a delete marker without a fault hook — intentional Amazon S3 semantics matching Story 4.29 `storage.py` and pass-1 review triage log.
 - `R54` (`false`): Caller-provided `workspace` lifecycle in `LocalVersionedS3Fixture` — `close()` cleanly deletes `s3_versions.sqlite` while leaving caller-owned directory cleanup to the caller's `TemporaryDirectory` context manager.
+
+### 2026-12-20 (Group 2: `harness.py`, `replay.py`)
+
+> **Code review complete.** 0 `decision-needed`, 22 `patch`, 0 `defer`, 3 rejected.
+
+All 23 existing tests passed and the retained handoff matched its pinned digest. In-memory comparison still accepted exchanged pagination records and HTTP 409 version IDs. A fresh capture replayed all 13 main steps with the event response drop disabled. These findings concern what replay can prove before the report is pinned. The retained files were unchanged.
+
+#### High severity
+
+- [ ] [Review][Patch] Require the recovered cut-1 head to be the exact publication immediately before takeover, and reject coordinated substitution of an older ancestor [infrastructure/identity-event-sink/replay.py:433-445, 476-481]
+- [ ] [Review][Patch] Bind each pagination cursor and page size to the corresponding inventory entries and reject pages swapped between captures [infrastructure/identity-event-sink/replay.py:136-162]
+- [ ] [Review][Patch] Retain the 409 probe’s inventory and exact readback so fabricated or exchanged version IDs fail reconciliation [infrastructure/identity-event-sink/replay.py:197-225, 494-514, 630-702; infrastructure/identity-event-sink/harness.py:649-679]
+- [ ] [Review][Patch] Require evidence of the dropped event acknowledgement and its committed version, and test that disabling the drop invalidates the proof [infrastructure/identity-event-sink/harness.py:385-390, 422-425, 458-462; infrastructure/identity-event-sink/replay.py:391-407]
+- [ ] [Review][Patch] Distinguish wrong version IDs from wrong digests by inspecting the affected member and reject reuse of the same evidence for both [infrastructure/identity-event-sink/replay.py:543-569, 601-608]
+- [ ] [Review][Patch] Verify that the duplicate-version probe contains a duplicate and that the extra-object probe names the actual unexplained key [infrastructure/identity-event-sink/replay.py:609-617]
+- [ ] [Review][Patch] Require the prepared cut-1 generation and unchanged head in the lost-head-before-commit probe [infrastructure/identity-event-sink/replay.py:596-600]
+- [ ] [Review][Patch] Verify the exact new event bytes and delete-marker history after the successful PUT over a marker [infrastructure/identity-event-sink/replay.py:572-595]
+- [ ] [Review][Patch] Retain malformed version receipts and the truncated page so replay can derive each refusal [infrastructure/identity-event-sink/replay.py:516-533]
+- [ ] [Review][Patch] Record and verify individual event and generation PUT headers and checksums so an empty log cannot pass [infrastructure/identity-event-sink/harness.py:372-379]
+- [ ] [Review][Patch] Validate each inventory entry’s isLatest flag against version order and the observed head, accounting for the intentional older-head probe [infrastructure/identity-event-sink/replay.py:165-173]
+- [ ] [Review][Patch] Reject ETag changes for the same key and version across observations of one fixture [infrastructure/identity-event-sink/replay.py:322-329]
+- [ ] [Review][Patch] Check the source instance and recompute each stream’s count and cursor range from the captured events [infrastructure/identity-event-sink/replay.py:176-194]
+
+#### Medium severity
+
+- [ ] [Review][Patch] Check the local adapter digest during standalone replay even when both captures declare the same digest [infrastructure/identity-event-sink/replay.py:273-278]
+- [ ] [Review][Patch] Retain the prepared generation and predecessor for replay and check them across restart even under Python optimization [infrastructure/identity-event-sink/harness.py:542-560]
+- [ ] [Review][Patch] Close the fixture if probe setup fails and test cleanup when initialization raises [infrastructure/identity-event-sink/harness.py:617-653]
+- [ ] [Review][Patch] Distinguish connection refusal from inconclusive socket errors and verify the whole fixture workspace before reporting cleanup [infrastructure/identity-event-sink/harness.py:124-142]
+- [ ] [Review][Patch] Derive foreign bucket and prefix examples that cannot collide with the active fixture [infrastructure/identity-event-sink/harness.py:291-311]
+- [ ] [Review][Patch] Require exact JSON types for protocol values, teardown flags, counters and recorded decisions [infrastructure/identity-event-sink/replay.py:243-290, 309-321]
+- [ ] [Review][Patch] Send an otherwise valid conditional PUT in the writer-to-head denial probe so a missing header cannot account for the 403 [infrastructure/identity-event-sink/harness.py:312]
+- [ ] [Review][Patch] Convert excessive nesting in embedded head and generation JSON into a controlled replay refusal [infrastructure/identity-event-sink/replay.py:228-235]
+- [ ] [Review][Patch] Capture and replay the publisher’s response to a head delete marker alongside the low-level CAS conflict and observer refusal [infrastructure/identity-event-sink/harness.py:716-726]
+
+#### Rejected
+
+- `R40` (`false`) — Handoff absent from partial diff. The chosen group excludes handoff.py, retained evidence and tests. They are present and the pinned handoff verified successfully.
+- `R44` (`false`) — No wrong generation reference in a head. AC5 allows a generation or head. The generation-member variant is captured and separate head-reference tests exist at test_sink.py:563. A second specific pointer variant is not required.
+- `R46` (`false`) — Temporary location does not establish wrapper use. The recorded field is allTempScoped. It reports temp directory containment, not wrapper identity. The approved commands supply run-with-temp externally, and TemporaryDirectory selects that root.
