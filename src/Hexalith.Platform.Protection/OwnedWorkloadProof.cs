@@ -21,7 +21,7 @@ internal static class OwnedWorkloadProof
             || request.Query.AggregateId.Length>256 || string.IsNullOrWhiteSpace(request.Query.QueryType) || request.Query.QueryType.Length>300)
             throw new ArgumentException("Invalid owner query binding.");
         byte[] canonical=JsonSerializer.SerializeToUtf8Bytes(request,Json);
-        try { return Issue(new StreamReadRequest(request.Query.Tenant,request.Query.Domain,Convert.ToHexString(SHA256.HashData(canonical))),caller,privateKey,now); }
+        try { return IssueForPurpose(new StreamReadRequest(request.Query.Tenant,request.Query.Domain,Convert.ToHexString(SHA256.HashData(canonical))),"bound-owner-query",caller,privateKey,now); }
         finally { CryptographicOperations.ZeroMemory(canonical); }
     }
     internal static string Issue(BoundWorkloadCommandRequest request,string caller,ReadOnlySpan<char> privateKey,DateTimeOffset now)
@@ -31,10 +31,14 @@ internal static class OwnedWorkloadProof
             || request.Command.MessageId.Length>200 || string.IsNullOrWhiteSpace(request.Command.CommandType) || request.Command.CommandType.Length>300
             || request.Command.Payload.ValueKind!=JsonValueKind.Object) throw new ArgumentException("Invalid bound workload command.");
         byte[] canonical=JsonSerializer.SerializeToUtf8Bytes(request,Json);
-        try { return Issue(new StreamReadRequest(request.Command.Tenant,request.Command.Domain,Convert.ToHexString(SHA256.HashData(canonical))),caller,privateKey,now); }
+        try { return IssueForPurpose(new StreamReadRequest(request.Command.Tenant,request.Command.Domain,Convert.ToHexString(SHA256.HashData(canonical))),"bound-workload-command",caller,privateKey,now); }
         finally { CryptographicOperations.ZeroMemory(canonical); }
     }
     internal static string Issue(StreamReadRequest request,string caller,ReadOnlySpan<char> privateKey,DateTimeOffset now)
+        => IssueForPurpose(request,"bound-stream-read",caller,privateKey,now);
+
+    // EventStore 7.4 signs the operation purpose alongside the bound request scope.
+    private static string IssueForPurpose(StreamReadRequest request,string purpose,string caller,ReadOnlySpan<char> privateKey,DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(request);ArgumentException.ThrowIfNullOrWhiteSpace(caller);
         if(privateKey.IsWhiteSpace() || privateKey.Length>16384 || now.Offset!=TimeSpan.Zero || string.IsNullOrWhiteSpace(request.Tenant)
@@ -47,7 +51,7 @@ internal static class OwnedWorkloadProof
             if(!Convert.TryFromBase64Chars(privateKey,der,out int used)) throw new FormatException("Invalid private key encoding.");
             using var rsa=RSA.Create();rsa.ImportPkcs8PrivateKey(der.AsSpan(0,used),out _);
             if(rsa.KeySize<2048) throw new ArgumentException("Bound workload RSA key must be at least2048bits.");
-            var payload=new { version=1,caller,tenant=request.Tenant,domain=request.Domain,aggregateId=request.AggregateId,
+            var payload=new { version=1,purpose,caller,tenant=request.Tenant,domain=request.Domain,aggregateId=request.AggregateId,
                 issuedAt=now.ToUnixTimeSeconds(),expiresAt=now.AddSeconds(30).ToUnixTimeSeconds(),nonce=Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) };
             string body=Encode(JsonSerializer.SerializeToUtf8Bytes(payload,Json));
             return body+"."+Encode(rsa.SignData(Encoding.ASCII.GetBytes(body),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1));
