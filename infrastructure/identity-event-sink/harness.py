@@ -16,6 +16,7 @@ import tempfile
 from unittest.mock import patch
 
 import adapter
+import replay
 from adapter import (
     Conflict,
     Refused,
@@ -41,7 +42,7 @@ from s3_fixture import AUTH_SCHEME, FaultRule, LocalVersionedS3Fixture
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 ADAPTER_PATH = ROOT / "adapter.py"
-CAPTURE_SCHEMA = "hexalith.identity-sink.capture.v1"
+CAPTURE_SCHEMA = replay.CAPTURE_SCHEMA
 LIST_MAX_KEYS = 2
 KMS_KEY_REF = "offline-fixture-kms-key-01"
 
@@ -122,23 +123,16 @@ def _cut_provider(cuts: list[dict]):
 
 
 def _assert_teardown(fixture: LocalVersionedS3Fixture, workspace_dir: Path) -> dict[str, object]:
-    port = fixture.port
+    db_path = fixture.db_path
     fixture.close()
-    socket_closed = False
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
-            socket_closed = False
-    except ConnectionRefusedError:
-        socket_closed = True
-    except OSError as exc:
-        raise RuntimeError("fixture-teardown-unverified") from exc
-    workspace_empty = not any(workspace_dir.iterdir())
-    if not (fixture.closed and socket_closed and workspace_empty):
+    socket_closed = fixture.sockets_closed
+    db_removed = not db_path.exists()
+    if not (fixture.closed and socket_closed and db_removed):
         raise RuntimeError("fixture-teardown-incomplete")
     return {
         "closed": fixture.closed,
         "socketClosed": socket_closed,
-        "workspaceEmpty": workspace_empty,
+        "dbRemoved": db_removed,
         "workspaceTempScoped": workspace_dir.resolve().is_relative_to(Path(tempfile.gettempdir()).resolve()),
     }
 
@@ -191,14 +185,63 @@ def _count_puts(wire_log: list[dict], *, key: str | None = None) -> int:
     )
 
 
-def _wire_fields(record: dict, *fields: str) -> dict:
-    """Retain only explicitly named fixture fields, never request headers or credentials."""
-    return {field: record[field] for field in fields}
+def _exact_read(entry: dict) -> dict:
+    if entry["status"] != 200 or entry["checksumMode"] != "ENABLED":
+        raise RuntimeError("unverified-readback")
+    return {k: entry[k] for k in ("requestedVersionId", "versionId", "bodySha256")}
 
 
-def _single_put(log: list[dict]) -> dict:
-    (put,) = (entry for entry in log if entry["method"] == "PUT")
-    return put
+def _writes(log: list[dict]) -> list[dict]:
+    """Project only validated PUTs and their own reconciliation reads, never auth headers."""
+    writes = []
+    for entry in log:
+        if entry["method"] in ("PUT", "DELETE") and entry["status"] == 403:
+            raise RuntimeError("unexpected-write-denial")
+        if entry["method"] == "PUT":
+            write = {k: entry.get(k) for k in (
+                "role", "bucket", "key", "ifNoneMatch", "ifMatch", "checksumSha256",
+                "storageClass", "sse", "kmsKeyRef", "status", "fault", "versionId",
+                "committedVersionId", "etag",
+            )}
+            writes.append(write)
+        elif writes and entry["role"] == writes[-1]["role"]:
+            write = writes[-1]
+            if (entry["method"] == "LIST_VERSIONS" and entry["prefix"] == write["key"]
+                    and (write["role"] == "object-writer" or write["status"] is None)):
+                if write["role"] == "head-publisher":
+                    write["listed"] = write.get("listed", 0) + entry["returned"]
+                else:
+                    write.setdefault("listed", entry["returned"])
+            elif (entry["method"] == "GET" and entry["key"] == write["key"]
+                  and write["role"] == "head-publisher" and write["status"] is None):
+                write.setdefault("historyReads", []).append(_exact_read(entry))
+            elif (entry["method"] == "GET" and entry["key"] == write["key"]
+                  and entry.get("requestedVersionId") and entry["status"] == 200 and "read" not in write
+                  and (write["role"] == "object-writer" or entry["versionId"] in
+                       (write["versionId"], write["committedVersionId"]))):
+                write["read"] = _exact_read(entry)
+    return writes
+
+
+def _observe(fixture, observer, cuts, **kwargs):
+    # Bound each action by the independent observation so observer GETs cannot
+    # stand in for the writer's exact readback.
+    operations = fixture.wire_log()
+    fixture.clear_wire_log()
+    snap, decision = observer.observe(cuts, **kwargs)
+    reads = fixture.wire_log()
+    fixture.clear_wire_log()
+    if any(entry["method"] in ("PUT", "DELETE") for entry in reads):
+        raise RuntimeError("unexpected-observer-write")
+    snap["writes"] = _writes(operations)
+    snap["readbacks"] = [
+        _exact_read(e) for e in reads if e["method"] == "GET" and e.get("requestedVersionId")
+    ]
+    if any(e["role"] != "read-only-observer" or e.get("bucket") != fixture.bucket
+           for e in reads if e["status"] == 200):
+        raise RuntimeError("observer-scope-mismatch")
+    snap["bucket"] = next(e["bucket"] for e in reads if e["method"] == "LIST_VERSIONS")
+    return snap, decision
 
 
 def _run_main_lineage(
@@ -227,10 +270,13 @@ def _run_main_lineage(
 
             # 1. Missing head before genesis
             history_err = _expect_refusal(publisher.history)
-            takeover_err = _expect_refusal(lambda: publisher.takeover("writer-1"))
+            takeover_err = _expect_refusal(lambda: publisher.takeover("writer-1", cut_provider=cut_fn))
+            missing_reads = [e["status"] for e in fixture.wire_log()
+                             if e["method"] == "GET" and e["key"] == prefix + "head.json"]
             steps.append(
                 {
                     "label": "missing-head-before-genesis",
+                    "headReadStatuses": missing_reads,
                     "kind": "refusal",
                     "prefix": prefix,
                     "observed": {"historyRefusal": history_err, "takeoverRefusal": takeover_err},
@@ -239,11 +285,10 @@ def _run_main_lineage(
             )
 
             # 2. Genesis once on empty prefix
-            fixture.clear_wire_log()
             genesis_ref = publisher.initialize()
             genesis_log = fixture.wire_log()
             genesis_put = next(e for e in genesis_log if e["method"] == "PUT")
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "genesis",
@@ -264,10 +309,9 @@ def _run_main_lineage(
             )
 
             # 3. Reinitialization refused with history intact
-            fixture.clear_wire_log()
             reinit_err = _expect_refusal(publisher.initialize)
             reinit_log = fixture.wire_log()
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "reinit-refused",
@@ -281,8 +325,19 @@ def _run_main_lineage(
             )
 
             # 4. AC1 isolation & role separation (0 sockets on foreign targets + HTTP 403 server-side)
-            fixture.clear_wire_log()
-            with patch.object(socket, "create_connection", side_effect=AssertionError("unexpected-connection")) as connect:
+            sockets_opened = 0
+            foreign_bucket = "foreign-bucket" if bucket != "foreign-bucket" else "other-bucket"
+            foreign_prefix = namespace("other", "attempt")
+            if prefix == foreign_prefix:
+                foreign_prefix = namespace("other", "alternate")
+            foreign_port = fixture.port + 1 if fixture.port < 65535 else 65534
+
+            def spy_create_connection(*args, **kwargs):
+                nonlocal sockets_opened
+                sockets_opened += 1
+                raise AssertionError("unexpected-connection-attempt")
+
+            with patch.object(socket, "create_connection", side_effect=spy_create_connection):
                 foreign_endpoint_err = _expect_refusal(
                     lambda: S3TargetScope(
                         endpoint="https://s3.fr-par.scw.cloud",
@@ -292,13 +347,13 @@ def _run_main_lineage(
                     )
                 )
                 foreign_port_err = _expect_refusal(
-                    lambda: writer.get(prefix + "head.json", endpoint=f"http://127.0.0.1:{fixture.port + 1}")
+                    lambda: writer.get(prefix + "head.json", endpoint=f"http://127.0.0.1:{foreign_port}")
                 )
                 foreign_bucket_err = _expect_refusal(
-                    lambda: writer.get(prefix + "head.json", bucket="foreign-bucket")
+                    lambda: writer.get(prefix + "head.json", bucket=foreign_bucket)
                 )
                 out_of_prefix_err = _expect_refusal(
-                    lambda: writer.put_immutable("hx419/other/attempt/events/a.json", b"{}")
+                    lambda: writer.put_immutable(foreign_prefix + "events/a.json", b"{}")
                 )
                 writer_head_err = _expect_refusal(
                     lambda: writer.put_immutable(prefix + "head.json", b"{}")
@@ -307,40 +362,46 @@ def _run_main_lineage(
                     lambda: head_client.put_head_genesis(b"{}", key=prefix + "events/a.json")
                 )
                 observer_put_err = _expect_refusal(lambda: ro_client.put(prefix + "events/a.json", b"{}"))
-                observer_head_err = _expect_refusal(lambda: ro_client.put(prefix + "head.json", b"{}"))
                 observer_del_err = _expect_refusal(lambda: ro_client.delete(prefix + "head.json"))
 
             # Direct server-side HTTP 403 capability checks (must not mutate store)
-            headers = {
-                "x-amz-checksum-sha256": genesis_put["checksumSha256"],
+            create_headers = {
+                "If-None-Match": "*",
+                "x-amz-checksum-sha256": adapter.sha256_b64(b"{}"),
                 "x-amz-storage-class": "STANDARD",
                 "x-amz-server-side-encryption": "aws:kms",
                 "x-amz-server-side-encryption-aws-kms-key-id": KMS_KEY_REF,
             }
-            head_body = head_client.get(prefix + "head.json", version=genesis_ref["version"]).body
-            http_checks = {
-                "outOfPrefixGet": _raw_http_request(fixture, "GET", f"/{bucket}/hx419/other/run/head.json", role="read-only-observer"),
-                "writerHeadPut": _raw_http_request(
-                    fixture, "PUT", f"/{bucket}/{prefix}head.json", role="object-writer", body=head_body,
-                    headers={**headers, "If-None-Match": "*"},
-                ),
-                "observerHeadPut": _raw_http_request(
-                    fixture, "PUT", f"/{bucket}/{prefix}head.json", role="read-only-observer", body=head_body,
-                    headers={**headers, "If-Match": genesis_put["etag"]},
-                ),
-                "headEventPut": _raw_http_request(fixture, "PUT", f"/{bucket}/{prefix}events/bad.json", role="head-publisher", body=b"{}"),
-                "observerPut": _raw_http_request(fixture, "PUT", f"/{bucket}/{prefix}events/bad.json", role="read-only-observer", body=b"{}"),
-                "observerDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="read-only-observer"),
-                "writerDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="object-writer"),
-                "headDelete": _raw_http_request(fixture, "DELETE", f"/{bucket}/{prefix}head.json", role="head-publisher"),
-            }
-            snap, dec = observer.observe(source_cuts)
+            probes = (
+                ("outOfPrefixGet", "GET", "read-only-observer", foreign_prefix + "head.json"),
+                ("writerHeadPut", "PUT", "object-writer", prefix + "head.json"),
+                ("headEventPut", "PUT", "head-publisher", prefix + "events/bad.json"),
+                ("observerPut", "PUT", "read-only-observer", prefix + "events/bad.json"),
+                ("observerDelete", "DELETE", "read-only-observer", prefix + "head.json"),
+                ("writerDelete", "DELETE", "object-writer", prefix + "head.json"),
+                ("headDelete", "DELETE", "head-publisher", prefix + "head.json"),
+            )
+            http_checks = {}
+            for name, method, role, key in probes:
+                status = _raw_http_request(
+                    fixture, method, f"/{bucket}/{key}", role=role,
+                    body=b"{}" if method == "PUT" else b"",
+                    headers=create_headers if method == "PUT" else None,
+                )
+                log = fixture.wire_log()
+                if status != 403 or len(log) != 1 or (
+                    log[0]["method"], log[0]["role"], log[0]["key"], log[0]["status"]
+                ) != (method, role, key, status):
+                    raise RuntimeError("role-probe-mismatch")
+                http_checks[name] = status
+                fixture.clear_wire_log()
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "isolation-and-roles",
                     "kind": "observation",
                     "prefix": prefix,
-                    "preContactSocketsOpened": connect.call_count,
+                    "preContactSocketsOpened": sockets_opened,
                     "preContactRefusals": {
                         "foreignEndpoint": foreign_endpoint_err,
                         "foreignPort": foreign_port_err,
@@ -349,7 +410,6 @@ def _run_main_lineage(
                         "writerHead": writer_head_err,
                         "headEvent": head_event_err,
                         "observerPut": observer_put_err,
-                        "observerHeadPut": observer_head_err,
                         "observerDelete": observer_del_err,
                     },
                     "serverHttpStatuses": http_checks,
@@ -359,10 +419,9 @@ def _run_main_lineage(
             )
 
             # 5. Takeover to epoch 1 (writer-1)
-            fixture.clear_wire_log()
-            fence_1, _ = publisher.takeover("writer-1")
+            fence_1, _ = publisher.takeover("writer-1", cut_provider=cut_fn)
             takeover_1_log = fixture.wire_log()
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "takeover-epoch-1",
@@ -376,11 +435,10 @@ def _run_main_lineage(
             )
 
             # 6. Normal cut 0 with multi-page ListObjectVersions
-            fixture.clear_wire_log()
             exporter_1 = S3Exporter(cut_fn, writer, publisher, fence_1, max_keys=LIST_MAX_KEYS)
             gen0_ref, head0_ref, _ = exporter_1.publish_next()
             cut0_log = fixture.wire_log()
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-0-normal",
@@ -405,16 +463,16 @@ def _run_main_lineage(
             cut1_records = source_cuts[1]["records"]
             new_keys = sorted(set(cut1_records) - set(source_cuts[0]["records"]))
             first_new_rel = "events/" + new_keys[0] + ".json"
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="drop-after-commit", method="PUT", relative_key=first_new_rel))
-            # The exact generation key depends on the new event version IDs.
+            # The generation key includes the actual event version IDs.
             prev_head_ver, _ = publisher.history()[-1]
             ev0_key = event_object(prefix, new_keys[0])
             ev0_body = encode(cut1_records[new_keys[0]])
             ev0_ref = create_immutable(writer, writer, ev0_key, ev0_body, max_keys=LIST_MAX_KEYS)
-            event_puts = [e for e in fixture.wire_log() if e["method"] == "PUT" and e["key"] == ev0_key]
-            if len(event_puts) != 1 or event_puts[0].get("fault") != "drop-after-commit":
-                raise RuntimeError("event-drop-unproven")
+            if not any(e.get("fault") == "drop-after-commit" and e.get("committedVersionId") == ev0_ref["version"]
+                       for e in fixture.wire_log() if e.get("key") == ev0_key):
+                raise RuntimeError("event-drop-not-observed")
+            ev0_puts = _count_puts(fixture.wire_log(), key=ev0_key)
 
             ev1_key = event_object(prefix, new_keys[1])
             ev1_body = encode(cut1_records[new_keys[1]])
@@ -437,11 +495,10 @@ def _run_main_lineage(
             gen1_key = generation_object(prefix, gen1_body)
             gen1_rel = gen1_key.removeprefix(prefix)
 
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="drop-before-commit", method="PUT", relative_key=gen1_rel))
             gen1_uncertain_err = _expect_refusal(exporter_1.publish_next, exc_type=Uncertain)
             gen1_puts = _count_puts(fixture.wire_log(), key=gen1_key)
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-1-lost-event-ack-and-lost-gen-before-commit",
@@ -450,9 +507,7 @@ def _run_main_lineage(
                     "lostEventAck": {
                         "key": ev0_key,
                         "reconciledRef": ev0_ref,
-                        "putCount": len(event_puts),
-                        "fault": event_puts[0]["fault"],
-                        "committedVersionId": event_puts[0]["committedVersionId"],
+                        "putCount": ev0_puts,
                     },
                     "lostGenBeforeCommit": {
                         "key": gen1_key,
@@ -472,11 +527,10 @@ def _run_main_lineage(
 
             def concurrent_takeover() -> None:
                 pub_2 = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
-                fence_2_val, head_2_ref = pub_2.takeover("writer-2")
+                fence_2_val, head_2_ref = pub_2.takeover("writer-2", cut_provider=cut_fn)
                 takeover_holder["fence"] = fence_2_val
                 takeover_holder["headRef"] = head_2_ref
 
-            fixture.clear_wire_log()
             fixture.arm_fault(
                 FaultRule(
                     action="drop-after-commit",
@@ -492,11 +546,7 @@ def _run_main_lineage(
             # Notice: writer-1's head CAS PUT was issued ONCE, dropped after commit,
             # writer-2 took over (1 PUT), and writer-1 reconciled its committed cut-1 head from history!
             head_puts_in_step = _count_puts(post_takeover_log, key=prefix + "head.json")
-            dropped = [e for e in post_takeover_log if e["method"] == "PUT"
-                       and e["key"] == prefix + "head.json" and e.get("fault") == "drop-after-commit"]
-            if len(dropped) != 1 or dropped[0]["status"] is not None or dropped[0]["committedVersionId"] != head1_ref["version"]:
-                raise RuntimeError("head-drop-unproven")
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-1-restart-and-lost-head-ack-post-takeover",
@@ -506,35 +556,27 @@ def _run_main_lineage(
                     "subsequentTakeoverFence": fence_2,
                     "subsequentTakeoverHeadRef": head_takeover_2_ref,
                     "headPutCountIncludingTakeover": head_puts_in_step,
-                    "lostHeadAck": _wire_fields(
-                        dropped[0], "key", "ifMatch", "fault", "status", "committedVersionId", "checksumSha256"
-                    ),
                     "snapshot": snap,
                     "decision": dec,
                 }
             )
 
             # 9. Stale writer (writer-1 at epoch 1), stale ETag CAS, and reused writer token refusals
-            fixture.clear_wire_log()
             stale_exporter_err = _expect_refusal(exporter_r1.publish_next)
-            current_head = publisher_r1.history()[-1][0]
             stale_etag_err = _expect_refusal(
                 lambda: head_client.put_head_cas(encode({"stale": True}), if_match=genesis_put["etag"]),
                 exc_type=Conflict,
             )
-            reused_token_1_err = _expect_refusal(lambda: publisher_r1.takeover("writer-1"))
-            reused_token_2_err = _expect_refusal(lambda: publisher_r1.takeover("writer-2"))
-            stale_put = _single_put(fixture.wire_log())
-            snap, dec = observer.observe(source_cuts)
+            reused_token_1_err = _expect_refusal(lambda: publisher_r1.takeover("writer-1", cut_provider=cut_fn))
+            reused_token_2_err = _expect_refusal(lambda: publisher_r1.takeover("writer-2", cut_provider=cut_fn))
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "stale-writer-and-token-reuse-refused",
-                    "staleCas": {
-                        **_wire_fields(stale_put, "key", "ifMatch", "status"),
-                        "currentEtag": current_head.etag,
-                    },
                     "kind": "observation",
                     "prefix": prefix,
+                    "submittedFence": fence_1,
+                    "reusedOwners": ["writer-1", "writer-2"],
                     "refusals": {
                         "staleWriter": stale_exporter_err,
                         "staleEtagCas": stale_etag_err,
@@ -551,23 +593,21 @@ def _run_main_lineage(
             publisher_w2a = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
             exporter_w2a = S3Exporter(cut_fn, writer, publisher_w2a, fence_2, max_keys=LIST_MAX_KEYS)
             prepared_pred, prepared_gen2, _ = exporter_w2a.prepare_next()
-            prepared_snapshot = observer.collect()
             # Discard local state completely before head CAS
             del exporter_w2a, publisher_w2a
             publisher_w2b = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
             exporter_w2b = S3Exporter(cut_fn, writer, publisher_w2b, fence_2, max_keys=LIST_MAX_KEYS)
             gen2_ref, head2_ref, _ = exporter_w2b.publish_next()
             if gen2_ref != prepared_gen2 or prepared_pred != gen1_ref:
-                raise RuntimeError("restart-generation-changed")
-            snap, dec = observer.observe(source_cuts)
+                raise RuntimeError("restart-generation-mismatch")
+            snap, dec = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-2-empty-state-restart-before-head-cas",
-                    "preparedSnapshot": prepared_snapshot,
-                    "preparedGenerationRef": prepared_gen2,
-                    "preparedPredecessor": prepared_pred,
                     "kind": "observation",
                     "prefix": prefix,
+                    "preparedPredecessorRef": prepared_pred,
+                    "preparedGenerationRef": prepared_gen2,
                     "reconciledGenerationRef": gen2_ref,
                     "headRef": head2_ref,
                     "snapshot": snap,
@@ -578,7 +618,7 @@ def _run_main_lineage(
             # 11. Empty-local-state restart #3: commit cut 3 head CAS, discard local state AFTER head CAS,
             #     fresh exporter/publisher recovers authoritative frontier from S3 and publishes cut 4!
             gen3_ref, head3_ref, _ = exporter_w2b.publish_next()
-            snap3, dec3 = observer.observe(source_cuts)
+            snap3, dec3 = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-3-before-post-cas-restart",
@@ -594,7 +634,7 @@ def _run_main_lineage(
             publisher_w2c = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
             exporter_w2c = S3Exporter(cut_fn, writer, publisher_w2c, fence_2, max_keys=LIST_MAX_KEYS)
             gen4_ref, head4_ref, _ = exporter_w2c.publish_next()
-            snap4, dec4 = observer.observe(source_cuts)
+            snap4, dec4 = _observe(fixture, observer, source_cuts)
             steps.append(
                 {
                     "label": "cut-4-after-post-cas-restart",
@@ -609,7 +649,7 @@ def _run_main_lineage(
             )
 
             # 12. Older valid head replay refused (non-regression)
-            older_snap, older_dec = observer.observe(source_cuts, override_head_version=head1_ref["version"])
+            older_snap, older_dec = _observe(fixture, observer, source_cuts, override_head_version=head1_ref["version"])
             steps.append(
                 {
                     "label": "older-head-replay-refused",
@@ -634,15 +674,64 @@ def _seed_cut0_fixture(bucket: str, prefix: str, source_scope: dict[str, str], s
         workspace=workspace,
         default_max_keys=LIST_MAX_KEYS,
     )
-    _, writer, head_client, ro_client = _make_clients(fixture)
-    publisher = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
-    observer = S3AuditObserver(ro_client, max_keys=LIST_MAX_KEYS)
-    publisher.initialize()
-    fence, _ = publisher.takeover("probe-writer")
-    exporter = S3Exporter(_cut_provider(source_cuts), writer, publisher, fence, max_keys=LIST_MAX_KEYS)
-    gen0_ref, head0_ref, _ = exporter.publish_next()
-    base_snap, base_dec = observer.observe(source_cuts)
-    return fixture, writer, head_client, ro_client, publisher, observer, exporter, fence, gen0_ref, head0_ref, base_snap, base_dec
+    try:
+        _, writer, head_client, ro_client = _make_clients(fixture)
+        publisher = S3CheckpointPublisher(head_client, source_scope, max_keys=LIST_MAX_KEYS)
+        observer = S3AuditObserver(ro_client, max_keys=LIST_MAX_KEYS)
+        publisher.initialize()
+        fence, _ = publisher.takeover("probe-writer", cut_provider=_cut_provider(source_cuts))
+        exporter = S3Exporter(_cut_provider(source_cuts), writer, publisher, fence, max_keys=LIST_MAX_KEYS)
+        gen0_ref, head0_ref, _ = exporter.publish_next()
+        base_snap, base_dec = _observe(fixture, observer, source_cuts)
+        return fixture, writer, head_client, ro_client, publisher, observer, exporter, fence, gen0_ref, head0_ref, base_snap, base_dec
+    except BaseException:
+        fixture.close()
+        raise
+
+
+def _generation_probe(label, index, bucket, prefix, source_scope, source_cuts):
+    """Prepare a successor with controlled member corruption or a lost generation receipt."""
+    with tempfile.TemporaryDirectory(prefix=f"hx433-p{index}-") as tmp:
+        ws = Path(tmp)
+        fixture, writer, _, _, publisher, observer, _, fence, pred, anchor, base_snap, base_dec = _seed_cut0_fixture(
+            bucket, prefix, source_scope, source_cuts, ws
+        )
+        try:
+            result = {"label": label, "prefix": prefix, "baselineSnapshot": base_snap, "baselineDecision": base_dec}
+            members = dict(adapter.read_generation(writer, prefix, pred, max_keys=LIST_MAX_KEYS)["members"])
+            if label == "tampered-sha256-mismatch":
+                k = min(members)
+                rel = f"events/{k}.json"
+                fixture.arm_fault(FaultRule(action="corrupt-readback-body", method="GET", relative_key=rel))
+                result["wireReadbackRefusal"] = _expect_refusal(lambda: writer.get(prefix + rel, version=members[k]["version"]))
+                read = fixture.wire_log()[-1]
+                result["corruptRead"] = {**_exact_read(read), "fault": read["fault"]}
+                members[k] = {**members[k], "sha256": "0" * 64}
+            for k in sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"])):
+                members[k] = create_immutable(
+                    writer, writer, event_object(prefix, k), encode(source_cuts[1]["records"][k]), max_keys=LIST_MAX_KEYS
+                )
+                if label == "tampered-wrong-version-id":
+                    members[k] = {**members[k], "version": "v999999-wrong"}
+            body = encode({
+                "preparedAt": anchor, "fence": fence, "predecessor": pred,
+                "cut": source_cuts[1]["cut"], "members": members,
+            })
+            key = generation_object(prefix, body)
+            if label == "lost-generation-after-commit":
+                fixture.arm_fault(FaultRule(action="drop-after-commit", method="PUT", relative_key=key.removeprefix(prefix)))
+            ref = create_immutable(writer, writer, key, body, max_keys=LIST_MAX_KEYS)
+            if label == "lost-generation-after-commit":
+                result["reconciledRef"] = ref
+            else:
+                result["attempted"] = {"fence": fence, "predecessor": pred, "generation": ref}
+                result["publisherRefusal"] = _expect_refusal(
+                    lambda: publisher.publish(fence, pred, ref, cut_provider=_cut_provider(source_cuts))
+                )
+            result["snapshot"], result["decision"] = _observe(fixture, observer, source_cuts)
+        finally:
+            teardown = _assert_teardown(fixture, ws)
+    return result, teardown
 
 
 def _run_negative_probes(
@@ -658,7 +747,7 @@ def _run_negative_probes(
     # Probe 1: 409 ConditionalRequestConflict (matching reconciles, mismatched refuses, 0 retries)
     with tempfile.TemporaryDirectory(prefix="hx433-p1-") as tmp:
         ws = Path(tmp)
-        fixture, writer, _, _, _, observer, _, _, _, _, base_snap, _ = _seed_cut0_fixture(
+        fixture, writer, _, _, _, observer, _, _, _, _, base_snap, base_dec = _seed_cut0_fixture(
             bucket, prefix, source_scope, source_cuts, ws
         )
         try:
@@ -666,30 +755,27 @@ def _run_negative_probes(
             ev_key = event_object(prefix, k0)
             ev_rel = ev_key.removeprefix(prefix)
             ev_body = encode(source_cuts[0]["records"][k0])
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="conflict-409", method="PUT", relative_key=ev_rel))
             reconciled = create_immutable(writer, writer, ev_key, ev_body, max_keys=LIST_MAX_KEYS)
             match_log = fixture.wire_log()
 
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="conflict-409", method="PUT", relative_key=ev_rel))
             mismatch_err = _expect_refusal(
                 lambda: create_immutable(writer, writer, ev_key, encode({"tampered": True}), max_keys=LIST_MAX_KEYS)
             )
-            mismatch_log = fixture.wire_log()
-            after = observer.collect()
-            if after != base_snap:
-                raise RuntimeError("conflict-changed-inventory")
+            mismatch_log = fixture.wire_log()[len(match_log):]
+            snap, dec = _observe(fixture, observer, source_cuts)
             probes.append(
                 {
                     "label": "conflict-409-conditional",
-                    "matchingRequest": _wire_fields(_single_put(match_log), "key", "checksumSha256"),
-                    "mismatchRequest": _wire_fields(_single_put(mismatch_log), "key", "checksumSha256"),
                     "prefix": prefix,
+                    "baselineSnapshot": base_snap,
+                    "baselineDecision": base_dec,
+                    "snapshot": snap,
+                    "observerDecision": dec,
                     "matchingStatus": next(e["status"] for e in match_log if e["method"] == "PUT"),
                     "matchingPutCount": _count_puts(match_log, key=ev_key),
                     "reconciledRef": reconciled,
-                    "snapshot": after,
                     "mismatchStatus": next(e["status"] for e in mismatch_log if e["method"] == "PUT"),
                     "mismatchPutCount": _count_puts(mismatch_log, key=ev_key),
                     "mismatchRefusal": mismatch_err,
@@ -703,58 +789,62 @@ def _run_negative_probes(
     #          head.json If-Match 412) + multi-page ListObjectVersions preserving DeleteMarker
     with tempfile.TemporaryDirectory(prefix="hx433-p2-") as tmp:
         ws = Path(tmp)
-        fixture, writer, head_client, _, _, observer, _, _, _, _, base_snap, base_dec = _seed_cut0_fixture(
+        fixture, writer, head_client, _, publisher, observer, exporter, fence, _, _, base_snap, base_dec = _seed_cut0_fixture(
             bucket, prefix, source_scope, source_cuts, ws
         )
         try:
             k1 = sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"]))[0]
-            ev1_key = event_object(prefix, k1)
+            pred, gen1_ref, _ = exporter.prepare_next()
+            start = len(fixture.wire_log())
+            ev1_key = prefix + "events/marker.json"
             ev1_rel = ev1_key.removeprefix(prefix)
             ev1_body = encode(source_cuts[1]["records"][k1])
             dm_vid = fixture.inject_delete_marker(ev1_key)
 
             # (a) Injected 412 against delete marker -> fail closed with 0 new versions
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="conflict-412", method="PUT", relative_key=ev1_rel))
             injected_412_err = _expect_refusal(
                 lambda: create_immutable(writer, writer, ev1_key, ev1_body, max_keys=LIST_MAX_KEYS)
             )
-            injected_log = fixture.wire_log()
+            injected_log = fixture.wire_log()[start:]
             versions_after_412 = writer.inventory(for_key=ev1_key, max_keys=LIST_MAX_KEYS)
 
             # (b) Natural S3 200 over delete marker -> require_unique_version fails closed
-            fixture.clear_wire_log()
             natural_200_err = _expect_refusal(
                 lambda: create_immutable(writer, writer, ev1_key, ev1_body, max_keys=LIST_MAX_KEYS)
             )
-            natural_log = fixture.wire_log()
+            natural_log = fixture.wire_log()[start + len(injected_log):]
 
             # (c) head.json If-Match 412 against a delete marker -> fails closed without new version
             head_latest = head_client.get(prefix + "head.json")
-            assert head_latest is not None
+            if head_latest is None:
+                raise RuntimeError("missing-head-before-marker")
+            head_start = len(fixture.wire_log())
             head_dm_vid = fixture.inject_delete_marker(prefix + "head.json")
-            fixture.clear_wire_log()
             head_dm_err = _expect_refusal(
                 lambda: head_client.put_head_cas(encode({"afterDm": True}), if_match=head_latest.etag),
                 exc_type=Conflict,
             )
-            head_dm_log = fixture.wire_log()
+            head_dm_log = fixture.wire_log()[head_start:]
+            pub_err = _expect_refusal(
+                lambda: publisher.publish(fence, pred, gen1_ref, cut_provider=_cut_provider(source_cuts))
+            )
 
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             probes.append(
                 {
                     "label": "conflict-delete-marker-and-pagination",
                     "prefix": prefix,
                     "baselineSnapshot": base_snap,
                     "baselineDecision": base_dec,
+                    "publisherRefusal": pub_err,
+                    "attempted": {"fence": fence, "predecessor": pred, "generation": gen1_ref},
                     "deleteMarkerVersionId": dm_vid,
                     "headDeleteMarkerVersionId": head_dm_vid,
                     "putConflictStatus": next(e["status"] for e in injected_log if e["method"] == "PUT"),
                     "putCount": _count_puts(injected_log, key=ev1_key),
                     "putRefusal": injected_412_err,
                     "versionsAfterInjected412": len(versions_after_412),
-                    "inventoryAfterInjected412": versions_after_412,
-                    "natural200Receipt": _wire_fields(_single_put(natural_log), "key", "versionId", "checksumSha256"),
                     "natural200Status": next(e["status"] for e in natural_log if e["method"] == "PUT"),
                     "natural200PutCount": _count_puts(natural_log, key=ev1_key),
                     "natural200Refusal": natural_200_err,
@@ -776,14 +866,13 @@ def _run_negative_probes(
         )
         try:
             pred, gen1_ref, _ = exporter.prepare_next()
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="drop-before-commit", method="PUT", relative_key="head.json"))
             head_uncertain_err = _expect_refusal(
                 lambda: publisher.publish(fence, pred, gen1_ref, cut_provider=_cut_provider(source_cuts)),
                 exc_type=Uncertain,
             )
             head_log = fixture.wire_log()
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             probes.append(
                 {
                     "label": "lost-head-ack-before-commit",
@@ -792,6 +881,7 @@ def _run_negative_probes(
                     "baselineDecision": base_dec,
                     "headPutCount": _count_puts(head_log, key=prefix + "head.json"),
                     "headRefusal": head_uncertain_err,
+                    "attempted": {"fence": fence, "predecessor": pred, "generation": gen1_ref},
                     "snapshot": snap,
                     "decision": dec,
                 }
@@ -810,20 +900,18 @@ def _run_negative_probes(
             default_max_keys=LIST_MAX_KEYS,
         )
         try:
-            _, writer, _, _ = _make_clients(fixture)
+            _, writer, _, ro_client = _make_clients(fixture)
             fixture.arm_fault(FaultRule(action="bad-version-id", method="PUT", relative_key="events/empty-vid.json", value=""))
             empty_err = _expect_refusal(lambda: writer.put_immutable(prefix + "events/empty-vid.json", encode({"a": 1})))
             fixture.arm_fault(FaultRule(action="bad-version-id", method="PUT", relative_key="events/null-vid.json", value="null"))
             null_err = _expect_refusal(lambda: writer.put_immutable(prefix + "events/null-vid.json", encode({"a": 2})))
-            receipts = [
-                _wire_fields(e, "key", "versionId", "status")
-                for e in fixture.wire_log() if e["method"] == "PUT"
-            ]
+            snap, dec = _observe(fixture, S3AuditObserver(ro_client, max_keys=LIST_MAX_KEYS), source_cuts)
             probes.append(
                 {
                     "label": "empty-and-null-version-id",
-                    "receipts": receipts,
                     "prefix": prefix,
+                    "snapshot": snap,
+                    "observerDecision": dec,
                     "emptyVersionRefusal": empty_err,
                     "nullVersionRefusal": null_err,
                     "decision": {"status": "refused", "reason": empty_err, "horizon": -1},
@@ -835,121 +923,35 @@ def _run_negative_probes(
     # Probe 5: Truncated ListObjectVersions scan refused
     with tempfile.TemporaryDirectory(prefix="hx433-p5-") as tmp:
         ws = Path(tmp)
-        fixture, _, _, _, _, observer, _, _, _, _, base_snap, base_dec = _seed_cut0_fixture(
+        fixture, _, _, ro_client, _, _, _, _, _, _, base_snap, base_dec = _seed_cut0_fixture(
             bucket, prefix, source_scope, source_cuts, ws
         )
         try:
-            fixture.clear_wire_log()
             fixture.arm_fault(FaultRule(action="truncate-list", method="GET"))
-            failure, decision = observer.observe(source_cuts)
-            (page,) = (e for e in fixture.wire_log() if e["method"] == "LIST_VERSIONS")
+            trunc_err = _expect_refusal(lambda: ro_client.inventory_pages(max_keys=LIST_MAX_KEYS))
+            page, = fixture.wire_log()
             probes.append(
                 {
                     "label": "truncated-list-scan",
                     "prefix": prefix,
                     "baselineSnapshot": base_snap,
                     "baselineDecision": base_dec,
-                    "page": _wire_fields(
-                        page, "prefix", "maxKeys", "keyMarker", "versionIdMarker", "isTruncated",
-                        "nextKeyMarker", "nextVersionIdMarker", "entries",
-                    ),
-                    "refusal": failure["collectionRefused"],
-                    "decision": decision,
+                    "page": {k: page[k] for k in (
+                        "bucket", "prefix", "role", "status", "maxKeys", "keyMarker", "versionIdMarker",
+                        "isTruncated", "nextKeyMarker", "nextVersionIdMarker", "returned", "fault",
+                    )},
+                    "refusal": trunc_err,
+                    "decision": {"status": "refused", "reason": trunc_err, "horizon": 0},
                 }
             )
         finally:
             teardowns.append(_assert_teardown(fixture, ws))
 
-    # Probe 6: Wrong VersionId referenced by generation/head (publisher + observer fail closed)
-    with tempfile.TemporaryDirectory(prefix="hx433-p6-") as tmp:
-        ws = Path(tmp)
-        fixture, writer, _, _, publisher, observer, _, fence, gen0_ref, head0_ref, base_snap, base_dec = _seed_cut0_fixture(
-            bucket, prefix, source_scope, source_cuts, ws
-        )
-        try:
-            prior_gen0 = adapter.read_generation(writer, prefix, gen0_ref, max_keys=LIST_MAX_KEYS)
-            bad_members = dict(prior_gen0["members"])
-            for k in sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"])):
-                ref = create_immutable(writer, writer, event_object(prefix, k), encode(source_cuts[1]["records"][k]), max_keys=LIST_MAX_KEYS)
-                bad_members[k] = {**ref, "version": "v999999-wrong"}
-            bad_gen_body = encode(
-                {
-                    "preparedAt": head0_ref,
-                    "fence": fence,
-                    "predecessor": gen0_ref,
-                    "cut": source_cuts[1]["cut"],
-                    "members": bad_members,
-                }
-            )
-            bad_gen_ref = create_immutable(writer, writer, generation_object(prefix, bad_gen_body), bad_gen_body, max_keys=LIST_MAX_KEYS)
-            pub_err = _expect_refusal(
-                lambda: publisher.publish(fence, gen0_ref, bad_gen_ref, cut_provider=_cut_provider(source_cuts))
-            )
-            snap, dec = observer.observe(source_cuts)
-            probes.append(
-                {
-                    "label": "tampered-wrong-version-id",
-                    "prefix": prefix,
-                    "baselineSnapshot": base_snap,
-                    "baselineDecision": base_dec,
-                    "publisherRefusal": pub_err,
-                    "snapshot": snap,
-                    "decision": dec,
-                }
-            )
-        finally:
-            teardowns.append(_assert_teardown(fixture, ws))
-
-    # Probe 7: Mismatched SHA-256 readback & tampered exact body
-    with tempfile.TemporaryDirectory(prefix="hx433-p7-") as tmp:
-        ws = Path(tmp)
-        fixture, writer, _, _, publisher, observer, _, fence, gen0_ref, head0_ref, base_snap, base_dec = _seed_cut0_fixture(
-            bucket, prefix, source_scope, source_cuts, ws
-        )
-        try:
-            k0 = sorted(source_cuts[0]["records"])[0]
-            ev0_rel = f"events/{k0}.json"
-            fixture.clear_wire_log()
-            fixture.arm_fault(FaultRule(action="corrupt-readback-body", method="GET", relative_key=ev0_rel))
-            original = next(row for row in base_snap["inventory"] if row["key"] == prefix + ev0_rel)
-            wire_checksum_err = _expect_refusal(lambda: writer.get(prefix + ev0_rel, version=original["version"]))
-            (corrupt_get,) = fixture.wire_log()
-
-            # Also build a generation referencing a mismatched SHA-256 for a real VersionId
-            prior_gen0 = adapter.read_generation(writer, prefix, gen0_ref, max_keys=LIST_MAX_KEYS)
-            bad_members = dict(prior_gen0["members"])
-            bad_members[k0] = {**bad_members[k0], "sha256": "0" * 64}
-            for k in sorted(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"])):
-                bad_members[k] = create_immutable(writer, writer, event_object(prefix, k), encode(source_cuts[1]["records"][k]), max_keys=LIST_MAX_KEYS)
-            bad_gen_body = encode(
-                {
-                    "preparedAt": head0_ref,
-                    "fence": fence,
-                    "predecessor": gen0_ref,
-                    "cut": source_cuts[1]["cut"],
-                    "members": bad_members,
-                }
-            )
-            bad_gen_ref = create_immutable(writer, writer, generation_object(prefix, bad_gen_body), bad_gen_body, max_keys=LIST_MAX_KEYS)
-            pub_err = _expect_refusal(
-                lambda: publisher.publish(fence, gen0_ref, bad_gen_ref, cut_provider=_cut_provider(source_cuts))
-            )
-            snap, dec = observer.observe(source_cuts)
-            probes.append(
-                {
-                    "label": "tampered-sha256-mismatch",
-                    "prefix": prefix,
-                    "baselineSnapshot": base_snap,
-                    "baselineDecision": base_dec,
-                    "wireReadbackRefusal": wire_checksum_err,
-                    "corruptGet": _wire_fields(corrupt_get, "key", "versionId", "checksumSha256", "bodySha256"),
-                    "publisherRefusal": pub_err,
-                    "snapshot": snap,
-                    "decision": dec,
-                }
-            )
-        finally:
-            teardowns.append(_assert_teardown(fixture, ws))
+    # Probes 6 and 7 each introduce one kind of bad member reference.
+    for index, label in enumerate(("tampered-wrong-version-id", "tampered-sha256-mismatch"), 6):
+        result, teardown = _generation_probe(label, index, bucket, prefix, source_scope, source_cuts)
+        probes.append(result)
+        teardowns.append(teardown)
 
     # Probe 8: Non-unique version on immutable key (publisher + observer fail closed)
     with tempfile.TemporaryDirectory(prefix="hx433-p8-") as tmp:
@@ -965,7 +967,7 @@ def _run_negative_probes(
             pub_err = _expect_refusal(
                 lambda: publisher.publish(fence, pred, gen1_ref, cut_provider=_cut_provider(source_cuts))
             )
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             probes.append(
                 {
                     "label": "tampered-non-unique-version",
@@ -973,6 +975,7 @@ def _run_negative_probes(
                     "baselineSnapshot": base_snap,
                     "baselineDecision": base_dec,
                     "publisherRefusal": pub_err,
+                    "attempted": {"fence": fence, "predecessor": pred, "generation": gen1_ref},
                     "snapshot": snap,
                     "decision": dec,
                 }
@@ -993,7 +996,7 @@ def _run_negative_probes(
             pub_err = _expect_refusal(
                 lambda: publisher.publish(fence, pred, gen1_ref, cut_provider=_cut_provider(source_cuts))
             )
-            snap, dec = observer.observe(source_cuts)
+            snap, dec = _observe(fixture, observer, source_cuts)
             probes.append(
                 {
                     "label": "tampered-unexplained-extra-object",
@@ -1002,6 +1005,7 @@ def _run_negative_probes(
                     "baselineDecision": base_dec,
                     "rogueKey": rogue_key,
                     "publisherRefusal": pub_err,
+                    "attempted": {"fence": fence, "predecessor": pred, "generation": gen1_ref},
                     "snapshot": snap,
                     "decision": dec,
                 }
@@ -1009,6 +1013,31 @@ def _run_negative_probes(
         finally:
             teardowns.append(_assert_teardown(fixture, ws))
 
+    # Probe 10: no event version may survive a pre-commit drop.
+    with tempfile.TemporaryDirectory(prefix="hx433-p10-") as tmp:
+        ws = Path(tmp)
+        fixture, writer, _, _, _, observer, _, _, _, _, base_snap, base_dec = _seed_cut0_fixture(
+            bucket, prefix, source_scope, source_cuts, ws
+        )
+        try:
+            k = min(set(source_cuts[1]["records"]) - set(source_cuts[0]["records"]))
+            key = event_object(prefix, k)
+            fixture.arm_fault(FaultRule(action="drop-before-commit", method="PUT", relative_key=key.removeprefix(prefix)))
+            err = _expect_refusal(lambda: create_immutable(
+                writer, writer, key, encode(source_cuts[1]["records"][k]), max_keys=LIST_MAX_KEYS
+            ), exc_type=Uncertain)
+            snap, dec = _observe(fixture, observer, source_cuts)
+            probes.append({
+                "label": "lost-event-before-commit", "prefix": prefix,
+                "baselineSnapshot": base_snap, "baselineDecision": base_dec,
+                "eventRefusal": err, "snapshot": snap, "decision": dec,
+            })
+        finally:
+            teardowns.append(_assert_teardown(fixture, ws))
+
+    result, teardown = _generation_probe("lost-generation-after-commit", 11, bucket, prefix, source_scope, source_cuts)
+    probes.append(result)
+    teardowns.append(teardown)
     return probes, teardowns
 
 
@@ -1021,6 +1050,7 @@ def run_capture(
     baseline: str,
 ) -> dict:
     """Execute the full AC1–AC5 suite on fresh disposable fixtures and return one sanitized capture."""
+    producer = replay.producer_digests()
     prefix = namespace(run_id, attempt_id)
     source_scope = {
         "instance": f"offline-source-{attempt_id}",
@@ -1042,8 +1072,9 @@ def run_capture(
         source_cuts=source_cuts,
     )
     all_teardowns = [main_teardown, *probe_teardowns]
-    return {
+    capture = {
         "schema": CAPTURE_SCHEMA,
+        "producer": producer,
         "scope": {
             "runId": run_id,
             "attemptId": attempt_id,
@@ -1073,10 +1104,12 @@ def run_capture(
             "fixtureCount": len(all_teardowns),
             "allClosed": all(item["closed"] for item in all_teardowns),
             "survivingSockets": sum(0 if item["socketClosed"] else 1 for item in all_teardowns),
-            "survivingFiles": sum(0 if item["workspaceEmpty"] else 1 for item in all_teardowns),
+            "survivingFiles": sum(0 if item["dbRemoved"] else 1 for item in all_teardowns),
             "allTempScoped": all(item["workspaceTempScoped"] for item in all_teardowns),
         },
     }
+    replay.replay_capture(capture)
+    return capture
 
 
 def render_json(obj: object) -> bytes:

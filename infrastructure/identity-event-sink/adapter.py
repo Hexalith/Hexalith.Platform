@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import hashlib
 import http.client
 import json
+import math
 import re
 from urllib.parse import quote, urlencode, urlsplit
 from uuid import uuid4
@@ -35,6 +36,24 @@ GENESIS = {
     "generation": None,
 }
 KNOWN_REFUSAL_STATUSES = frozenset({400, 401, 403, 404, 405, 411, 413, 415})
+KNOWN_S3_ERROR_CODES = frozenset(
+    {
+        "AccessDenied",
+        "BadDigest",
+        "ConditionalRequestConflict",
+        "InvalidArgument",
+        "InvalidRequest",
+        "InvalidStorageClass",
+        "MalformedErrorXml",
+        "MethodNotAllowed",
+        "MissingContentLength",
+        "NoSuchBucket",
+        "NoSuchKey",
+        "NoSuchVersion",
+        "PreconditionFailed",
+        "UnknownError",
+    }
+)
 
 
 class Refused(Exception):
@@ -91,11 +110,40 @@ def namespace(run: str, attempt: str) -> str:
 
 
 def event_object(prefix: str, key: str) -> str:
+    require(
+        isinstance(prefix, str)
+        and prefix.endswith("/")
+        and isinstance(key, str)
+        and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", key) is not None,
+        "invalid-event-key",
+    )
     return prefix + "events/" + key + ".json"
 
 
 def generation_object(prefix: str, body: bytes) -> str:
     return prefix + "generations/" + raw_digest(body) + ".json"
+
+
+def _is_valid_immutable_relative_key(relative: str) -> bool:
+    for folder in ("events/", "generations/"):
+        if relative.startswith(folder):
+            leaf = relative.removeprefix(folder)
+            return bool(leaf) and "/" not in leaf and leaf not in (".", "..")
+    return False
+
+
+def _valid_header_value(value: object, *, forbid_chars: str = "") -> bool:
+    return (
+        isinstance(value, str)
+        and bool(value)
+        and all(33 <= ord(ch) <= 126 and ch not in forbid_chars for ch in value)
+    )
+
+
+def _resolve_response_storage_class(resp_headers: dict[str, str], expected: str) -> str:
+    if "x-amz-storage-class" not in resp_headers:
+        return REQUIRED_STORAGE_CLASS if expected == REQUIRED_STORAGE_CLASS else ""
+    return resp_headers["x-amz-storage-class"]
 
 
 def _valid_version_id(value: object) -> bool:
@@ -109,19 +157,24 @@ def _parse_s3_error(raw: bytes) -> tuple[str, str]:
         root = ET.fromstring(raw)
     except ET.ParseError:
         return "MalformedErrorXml", ""
-    code = root.findtext("Code") or root.findtext(f"{S3_NS}Code") or "UnknownError"
+    raw_code = root.findtext("Code") or root.findtext(f"{S3_NS}Code") or "UnknownError"
+    code = raw_code if raw_code in KNOWN_S3_ERROR_CODES else "UnknownError"
     message = root.findtext("Message") or root.findtext(f"{S3_NS}Message") or ""
     return code, message
 
 
 def _parse_loopback_endpoint(endpoint: str) -> tuple[str, int]:
     require(isinstance(endpoint, str) and bool(endpoint), "foreign-endpoint-refused")
-    parsed = urlsplit(endpoint)
+    try:
+        parsed = urlsplit(endpoint)
+        port = parsed.port
+    except ValueError as exc:
+        raise Refused("foreign-endpoint-refused") from exc
     require(
         parsed.scheme == "http"
         and parsed.hostname == "127.0.0.1"
-        and parsed.port is not None
-        and 1 <= parsed.port <= 65535
+        and port is not None
+        and 1 <= port <= 65535
         and parsed.username is None
         and parsed.password is None
         and parsed.path in ("", "/")
@@ -129,7 +182,7 @@ def _parse_loopback_endpoint(endpoint: str) -> tuple[str, int]:
         and not parsed.fragment,
         "foreign-endpoint-refused",
     )
-    return "127.0.0.1", int(parsed.port)
+    return "127.0.0.1", int(port)
 
 
 @dataclass(frozen=True)
@@ -149,7 +202,7 @@ class S3TargetScope:
         host, port = _parse_loopback_endpoint(self.endpoint)
         require(self.endpoint == f"http://{host}:{port}", "foreign-endpoint-refused")
         if self.expected_port is not None:
-            require(port == self.expected_port, "foreign-port-refused")
+            require(type(self.expected_port) is int and port == self.expected_port, "foreign-port-refused")
         require(identifier(self.bucket), "bucket-out-of-scope")
         parts = self.prefix.split("/") if isinstance(self.prefix, str) else []
         require(
@@ -161,10 +214,10 @@ class S3TargetScope:
             and parts[3] == "",
             "prefix-out-of-scope",
         )
-        require(isinstance(self.kms_key_ref, str) and bool(self.kms_key_ref.strip()), "kms-key-ref-invalid")
+        require(_valid_header_value(self.kms_key_ref), "kms-key-ref-invalid")
         require(self.storage_class == REQUIRED_STORAGE_CLASS, "storage-class-invalid")
         require(self.sse == REQUIRED_SSE, "sse-mode-invalid")
-        require(self.sdk_write_retries == 0, "write-retries-must-be-zero")
+        require(type(self.sdk_write_retries) is int and self.sdk_write_retries == 0, "write-retries-must-be-zero")
 
     @property
     def host(self) -> str:
@@ -219,13 +272,17 @@ class _S3RoleClient:
 
     def __init__(self, scope: S3TargetScope, *, role: str, token: str, timeout: float = 5.0) -> None:
         require(isinstance(scope, S3TargetScope), "invalid-target-scope")
-        require(isinstance(role, str) and bool(role), "invalid-role")
-        require(isinstance(token, str) and bool(token), "invalid-token")
+        require(identifier(role), "invalid-role")
+        require(_valid_header_value(token, forbid_chars=",="), "invalid-token")
+        require(
+            not isinstance(timeout, bool) and isinstance(timeout, (int, float)) and math.isfinite(timeout) and timeout > 0,
+            "invalid-timeout",
+        )
         self.scope = scope
         self.prefix = scope.prefix
         self.role = role
         self._token = token
-        self._timeout = timeout
+        self._timeout = float(timeout)
 
     def _auth_headers(self) -> dict[str, str]:
         return {"Authorization": f"{AUTH_SCHEME} role={self.role},token={self._token}"}
@@ -245,19 +302,26 @@ class _S3RoleClient:
         req_headers = self._auth_headers()
         if headers:
             req_headers.update(headers)
-        req_headers["Content-Length"] = str(len(body))
+        if body or method in ("PUT", "POST"):
+            req_headers["Content-Length"] = str(len(body))
         conn = http.client.HTTPConnection(self.scope.host, self.scope.port, timeout=self._timeout)
         try:
             conn.request(method, path, body=body if body else None, headers=req_headers)
             response = conn.getresponse()
             raw = response.read()
-            resp_headers = {k.lower(): v for k, v in response.getheaders()}
+            resp_headers: dict[str, str] = {}
+            for k, v in response.getheaders():
+                lk = k.lower()
+                if lk in resp_headers:
+                    raise Uncertain("duplicate-http-header")
+                resp_headers[lk] = v
             if "content-length" in resp_headers:
-                try:
-                    declared = int(resp_headers["content-length"])
-                except ValueError as exc:
-                    raise Uncertain("invalid-content-length") from exc
-                require(declared == len(raw), "truncated-http-body")
+                cl_raw = resp_headers["content-length"].strip()
+                if not (cl_raw.isascii() and cl_raw.isdigit()):
+                    raise Uncertain("invalid-content-length")
+                declared = int(cl_raw)
+                if declared != len(raw):
+                    raise Uncertain("truncated-http-body")
             return response.status, resp_headers, raw
         finally:
             conn.close()
@@ -284,17 +348,20 @@ class _S3RoleClient:
             status, headers, raw = self._request(
                 "GET",
                 self._object_path(key, version=version),
+                headers={"x-amz-checksum-mode": "ENABLED"},
                 endpoint=endpoint,
                 bucket=bucket,
             )
         except (http.client.HTTPException, OSError) as exc:
-            raise Refused("read-transport-error") from exc
+            raise Uncertain("read-transport-error") from exc
 
         is_delete_marker = headers.get("x-amz-delete-marker", "").lower() == "true"
         if status == 404:
             if is_delete_marker:
                 vid = headers.get("x-amz-version-id", "")
                 require(_valid_version_id(vid), "invalid-version-receipt")
+                if version is not None:
+                    require(vid == version, "exact-version-mismatch")
                 return Version(key=key, version=vid, etag="", body=None)
             code, _ = _parse_s3_error(raw)
             if code in ("NoSuchKey", "NoSuchVersion"):
@@ -303,11 +370,16 @@ class _S3RoleClient:
         if status == 405 and is_delete_marker:
             vid = headers.get("x-amz-version-id", "")
             require(_valid_version_id(vid), "invalid-version-receipt")
+            if version is not None:
+                require(vid == version, "exact-version-mismatch")
             return Version(key=key, version=vid, etag="", body=None)
         if status != 200:
             code, _ = _parse_s3_error(raw)
-            raise Refused(f"http-{status}-{code}")
+            if status in KNOWN_REFUSAL_STATUSES:
+                raise Refused(f"http-{status}-{code}")
+            raise Uncertain(f"http-{status}-{code}")
 
+        require(not is_delete_marker, "delete-marker-conflict")
         vid = headers.get("x-amz-version-id", "")
         require(_valid_version_id(vid), "invalid-version-receipt")
         if version is not None:
@@ -316,7 +388,7 @@ class _S3RoleClient:
         require(bool(etag), "missing-etag")
         checksum = headers.get("x-amz-checksum-sha256", "")
         require(checksum == sha256_b64(raw), "readback-checksum-mismatch")
-        storage_class = headers.get("x-amz-storage-class", "")
+        storage_class = _resolve_response_storage_class(headers, self.scope.storage_class)
         sse = headers.get("x-amz-server-side-encryption", "")
         kms_ref = headers.get("x-amz-server-side-encryption-aws-kms-key-id", "")
         require(storage_class == self.scope.storage_class, "storage-class-mismatch")
@@ -346,7 +418,7 @@ class _S3RoleClient:
         if for_key is not None:
             self.scope.require_target(key=for_key)
         if max_keys is not None:
-            require(type(max_keys) is int and max_keys > 0, "invalid-max-keys")
+            require(type(max_keys) is int and 1 <= max_keys <= 1000, "invalid-max-keys")
 
         entries: list[dict[str, object]] = []
         pages: list[dict[str, object]] = []
@@ -354,8 +426,10 @@ class _S3RoleClient:
         version_id_marker = ""
         seen_markers: set[tuple[str, str]] = set()
         seen_entries: set[tuple[str, str]] = set()
+        previous_key = ""
 
         while True:
+            require(len(pages) < MAX_VERSIONS, "inventory-budget-exhausted")
             params: list[tuple[str, str]] = [("versions", ""), ("prefix", list_prefix)]
             if max_keys is not None:
                 params.append(("max-keys", str(max_keys)))
@@ -367,22 +441,27 @@ class _S3RoleClient:
             try:
                 status, _, raw = self._request("GET", path, endpoint=endpoint, bucket=bucket)
             except (http.client.HTTPException, OSError) as exc:
-                raise Refused("inventory-transport-error") from exc
+                raise Uncertain("inventory-transport-error") from exc
             if status != 200:
                 code, _ = _parse_s3_error(raw)
-                raise Refused(f"http-{status}-{code}")
+                if status in KNOWN_REFUSAL_STATUSES:
+                    raise Refused(f"http-{status}-{code}")
+                raise Uncertain(f"http-{status}-{code}")
 
             try:
                 root = ET.fromstring(raw)
             except ET.ParseError as exc:
                 raise Refused("inventory-xml-invalid") from exc
 
-            def _text(elem: ET.Element, tag: str) -> str:
-                node = elem.find(f"{S3_NS}{tag}")
-                if node is None:
-                    node = elem.find(tag)
-                return "" if node is None or node.text is None else node.text
+            require(root.tag in ("ListVersionsResult", f"{S3_NS}ListVersionsResult"), "inventory-xml-invalid")
 
+            def _text(elem: ET.Element, tag: str) -> str:
+                nodes = elem.findall(f"{S3_NS}{tag}") + elem.findall(tag)
+                require(len(nodes) <= 1, "inventory-xml-invalid")
+                return (nodes[0].text or "") if nodes else ""
+
+            require(_text(root, "Name") == self.scope.bucket, "inventory-xml-invalid")
+            require(_text(root, "Prefix") == list_prefix, "inventory-xml-invalid")
             is_truncated_raw = _text(root, "IsTruncated").lower()
             require(is_truncated_raw in ("true", "false"), "inventory-xml-invalid")
             is_truncated = is_truncated_raw == "true"
@@ -390,6 +469,7 @@ class _S3RoleClient:
             next_version_id_marker = _text(root, "NextVersionIdMarker")
 
             page_entries: list[dict[str, object]] = []
+            boundary = None
             for child in list(root):
                 tag = child.tag.removeprefix(S3_NS)
                 if tag not in ("Version", "DeleteMarker"):
@@ -397,13 +477,18 @@ class _S3RoleClient:
                 k = _text(child, "Key")
                 vid = _text(child, "VersionId")
                 is_latest_raw = _text(child, "IsLatest").lower()
-                require(k.startswith(self.scope.prefix) and k != self.scope.prefix, "object-out-of-scope")
+                self.scope.require_target(key=k)
+                require(k.startswith(list_prefix), "object-out-of-scope")
                 require(_valid_version_id(vid), "invalid-version-receipt")
                 require(is_latest_raw in ("true", "false"), "inventory-xml-invalid")
                 require((k, vid) not in seen_entries, "inventory-duplicate-version")
                 seen_entries.add((k, vid))
-                if for_key is not None and k != for_key:
-                    continue
+                require(len(seen_entries) <= MAX_VERSIONS, "inventory-budget-exhausted")
+                require(k >= previous_key, "inventory-pagination-invalid")
+                is_latest = is_latest_raw == "true"
+                require(is_latest == (k != previous_key), "inventory-xml-invalid")
+                previous_key = k
+                boundary = (k, vid)
                 if tag == "Version":
                     etag = _text(child, "ETag")
                     storage_class = _text(child, "StorageClass")
@@ -414,7 +499,7 @@ class _S3RoleClient:
                         "version": vid,
                         "etag": etag,
                         "deleted": False,
-                        "isLatest": is_latest_raw == "true",
+                        "isLatest": is_latest,
                     }
                 else:
                     item = {
@@ -422,8 +507,10 @@ class _S3RoleClient:
                         "version": vid,
                         "etag": "",
                         "deleted": True,
-                        "isLatest": is_latest_raw == "true",
+                        "isLatest": is_latest,
                     }
+                if for_key is not None and k != for_key:
+                    continue
                 page_entries.append(item)
                 entries.append(item)
                 require(len(entries) <= MAX_VERSIONS, "inventory-budget-exhausted")
@@ -439,10 +526,14 @@ class _S3RoleClient:
                 }
             )
 
+            require(_text(root, "KeyMarker") == key_marker
+                    and _text(root, "VersionIdMarker") == version_id_marker, "inventory-pagination-invalid")
             if not is_truncated:
+                require(not next_key_marker and not next_version_id_marker, "inventory-pagination-invalid")
+                require(not key_marker or boundary is not None, "inventory-pagination-truncated")
                 break
             require(
-                bool(next_key_marker) and bool(next_version_id_marker),
+                boundary == (next_key_marker, next_version_id_marker),
                 "inventory-pagination-truncated",
             )
             cursor = (next_key_marker, next_version_id_marker)
@@ -478,7 +569,7 @@ class _S3RoleClient:
         require(isinstance(body, (bytes, bytearray)), "invalid-body")
         payload = bytes(body)
         has_none_match = if_none_match == "*" and if_match is None
-        has_match = if_none_match is None and isinstance(if_match, str) and bool(if_match) and if_match != "*"
+        has_match = if_none_match is None and _valid_header_value(if_match) and if_match != "*"
         require(has_none_match or has_match, "conditional-put-required")
 
         checksum = sha256_b64(payload)
@@ -513,7 +604,8 @@ class _S3RoleClient:
             require(bool(etag), "missing-etag")
             resp_checksum = resp_headers.get("x-amz-checksum-sha256", "")
             require(resp_checksum == checksum, "put-checksum-mismatch")
-            require(resp_headers.get("x-amz-storage-class", "") == self.scope.storage_class, "storage-class-mismatch")
+            resp_storage_class = _resolve_response_storage_class(resp_headers, self.scope.storage_class)
+            require(resp_storage_class == self.scope.storage_class, "storage-class-mismatch")
             require(
                 resp_headers.get("x-amz-server-side-encryption", "") == self.scope.sse
                 and resp_headers.get("x-amz-server-side-encryption-aws-kms-key-id", "") == self.scope.kms_key_ref,
@@ -525,7 +617,7 @@ class _S3RoleClient:
                 etag=etag,
                 body=payload,
                 checksum_sha256=checksum,
-                storage_class=self.scope.storage_class,
+                storage_class=resp_storage_class,
                 sse=self.scope.sse,
                 kms_key_ref=self.scope.kms_key_ref,
             )
@@ -543,6 +635,9 @@ class S3ReadOnlyObserver(_S3RoleClient):
 
     def __init__(self, scope: S3TargetScope, *, token: str, timeout: float = 5.0) -> None:
         super().__init__(scope, role="read-only-observer", token=token, timeout=timeout)
+
+    def _put_once(self, *args: object, **kwargs: object) -> Version:
+        raise Refused("observer-read-only")
 
     def put(self, *args: object, **kwargs: object) -> None:
         raise Refused("observer-read-only")
@@ -567,7 +662,7 @@ class S3ObjectWriter(_S3RoleClient):
     ) -> Version:
         self.scope.require_target(endpoint=endpoint, bucket=bucket, key=key)
         relative = key.removeprefix(self.scope.prefix)
-        require(relative.startswith(("events/", "generations/")), "immutable-writer-scope")
+        require(_is_valid_immutable_relative_key(relative), "immutable-writer-scope")
         return self._put_once(key, body, if_none_match="*", endpoint=endpoint, bucket=bucket)
 
 
@@ -638,7 +733,10 @@ def create_immutable(reader, writer: S3ObjectWriter, key: str, body: bytes, *, m
     try:
         receipt = writer.put_immutable(key, body)
     except (Conflict, Uncertain) as exc:
-        listed = reader.inventory(for_key=key, max_keys=max_keys)
+        try:
+            listed = reader.inventory(for_key=key, max_keys=max_keys)
+        except Uncertain as inv_exc:
+            raise Uncertain("immutable-write-unresolved") from inv_exc
         if any(entry["deleted"] for entry in listed):
             raise Refused("delete-marker-conflict") from exc
         if not listed:
@@ -646,9 +744,21 @@ def create_immutable(reader, writer: S3ObjectWriter, key: str, body: bytes, *, m
         if len(listed) != 1:
             raise Refused("immutable-version-conflict") from exc
         sole = listed[0]
-        receipt = reader.get(key, version=str(sole["version"]))
-        require(receipt is not None and receipt.body is not None, "immutable-write-unresolved")
-        require(receipt.key == key and receipt.body == body and raw_digest(receipt.body) == raw_digest(body), "immutable-content-conflict")
+        try:
+            receipt = reader.get(key, version=str(sole["version"]))
+        except Uncertain as get_exc:
+            raise Uncertain("immutable-write-unresolved") from get_exc
+        if receipt is None:
+            raise Uncertain("immutable-write-unresolved") from exc
+        if receipt.body is None:
+            raise Refused("delete-marker-conflict") from exc
+        require(
+            receipt.key == key
+            and receipt.etag == sole["etag"]
+            and receipt.body == body
+            and raw_digest(receipt.body) == raw_digest(body),
+            "immutable-content-conflict",
+        )
         return receipt.reference()
 
     require(receipt.key == key and receipt.body == body, "immutable-content-conflict")
@@ -666,7 +776,7 @@ def document(version: Version | None, fields: set[str]) -> dict:
     try:
         body = json.loads(version.body.decode("ascii"), parse_constant=_reject_constant)
         canonical = encode(body)
-    except (ValueError, UnicodeError, TypeError) as exc:
+    except (ValueError, UnicodeError, TypeError, RecursionError) as exc:
         raise Refused("checkpoint-invalid") from exc
     require(isinstance(body, dict) and body.keys() == fields and canonical == version.body, "checkpoint-invalid")
     return body
@@ -728,8 +838,16 @@ def head_history(reader, prefix: str, latest: Version | None) -> list[tuple[Vers
         previous = head["previousHead"]
         if previous is None:
             scope = head["sourceScope"]
+            genesis_fence = head["fence"]
             require(
-                head == {**GENESIS, "sourceScope": scope}
+                type(head["revision"]) is int
+                and head["revision"] == 0
+                and isinstance(genesis_fence, dict)
+                and genesis_fence.keys() == {"epoch", "owner"}
+                and type(genesis_fence["epoch"]) is int
+                and genesis_fence["epoch"] == 0
+                and genesis_fence["owner"] is None
+                and head == {**GENESIS, "sourceScope": scope}
                 and isinstance(scope, dict)
                 and scope.keys() == {"instance", "realm", "epoch", "baseline"}
                 and all(identifier(val) for val in scope.values()),
@@ -741,9 +859,12 @@ def head_history(reader, prefix: str, latest: Version | None) -> list[tuple[Vers
     require(bool(chain), "head-missing")
     chain.reverse()
     prior_generation: dict | None = None
+    seen_owners: set[str] = set()
     for (_, before), (_, after) in zip(chain, chain[1:]):
         require(
-            after["sourceScope"] == before["sourceScope"] and after["revision"] == before["revision"] + 1,
+            after["sourceScope"] == before["sourceScope"]
+            and type(after["revision"]) is int
+            and after["revision"] == before["revision"] + 1,
             "head-revision-regressed",
         )
         fence = after["fence"]
@@ -756,9 +877,12 @@ def head_history(reader, prefix: str, latest: Version | None) -> list[tuple[Vers
         )
         if after["generation"] == before["generation"]:
             require(
-                fence["epoch"] == before["fence"]["epoch"] + 1 and fence["owner"] != before["fence"]["owner"],
+                fence["epoch"] == before["fence"]["epoch"] + 1
+                and fence["owner"] != before["fence"]["owner"]
+                and fence["owner"] not in seen_owners,
                 "invalid-takeover",
             )
+            seen_owners.add(str(fence["owner"]))
         else:
             require(
                 fence == before["fence"] and fence["epoch"] > 0 and after["generation"] is not None,
@@ -766,7 +890,7 @@ def head_history(reader, prefix: str, latest: Version | None) -> list[tuple[Vers
             )
             generation = read_generation(reader, prefix, after["generation"])
             require(
-                generation["fence"] == fence
+                encode(generation["fence"]) == encode(fence)
                 and generation["predecessor"] == before["generation"]
                 and generation["preparedAt"] == after["previousHead"],
                 "generation-lineage-invalid",
@@ -841,12 +965,16 @@ class S3CheckpointPublisher:
         return chain
 
     def _cas(self, previous: Version, body: dict) -> dict[str, str]:
+        require(body["revision"] < MAX_RECORDS * 4, "head-history-budget-exhausted")
         readback = encode(body)
         try:
             receipt = self.client.put_head_cas(readback, if_match=previous.etag)
         except (Conflict, Uncertain) as exc:
             # Walk accepted prior head.json versions; accept committed transition even after a later takeover.
-            chain = self.history()
+            try:
+                chain = self.history()
+            except Uncertain as hist_exc:
+                raise Uncertain("head-update-unresolved") from hist_exc
             for version, _ in reversed(chain):
                 if version.body == readback:
                     return version.reference()
@@ -856,12 +984,13 @@ class S3CheckpointPublisher:
         require(receipt.key == self.key and receipt.body == readback, "head-receipt-mismatch")
         return read_exact(self.client, receipt.reference()).reference()
 
-    def takeover(self, owner: str | None = None) -> tuple[dict[str, object], dict[str, str]]:
+    def takeover(self, owner: str | None = None, *, cut_provider) -> tuple[dict[str, object], dict[str, str]]:
         owner_id = uuid4().hex[:16] if owner is None else owner
         require(identifier(owner_id), "invalid-writer-fence")
         chain = self.history()
         require(all(entry["fence"]["owner"] != owner_id for _, entry in chain), "writer-token-reused")
         previous, head = chain[-1]
+        self._verify_prefix_inventory(chain, cut_provider)
         fence: dict[str, object] = {"epoch": head["fence"]["epoch"] + 1, "owner": owner_id}
         head_ref = self._cas(
             previous,
@@ -888,17 +1017,14 @@ class S3CheckpointPublisher:
         require(head["generation"] == predecessor, "checkpoint-predecessor-changed")
         generation = read_generation(self.client, self.prefix, generation_ref, unique=True, max_keys=self.max_keys)
         require(
-            generation["fence"] == fence
+            encode(generation["fence"]) == encode(fence)
             and generation["predecessor"] == predecessor
             and generation["preparedAt"] == previous.reference(),
             "generation-lineage-invalid",
         )
         prior = read_generation(self.client, self.prefix, predecessor) if predecessor is not None else None
         verify_successor(prior, generation)
-        cut, records = cut_provider(generation["cut"]["horizon"])
-        require(cut == generation["cut"] and cut["scope"] == self.source_scope, "checkpoint-cut-mismatch")
-        verify_members(self.client, self.prefix, generation, records, unique=True, max_keys=self.max_keys)
-        self._verify_prefix_inventory(chain, generation_ref, records, cut_provider)
+        self._verify_prefix_inventory(chain, cut_provider, generation_ref)
         return self._cas(
             previous,
             {
@@ -912,55 +1038,102 @@ class S3CheckpointPublisher:
     def _verify_prefix_inventory(
         self,
         chain: list[tuple[Version, dict]],
-        generation_ref: dict[str, str],
-        records: dict[str, dict],
         cut_provider,
+        candidate: dict[str, str] | None = None,
     ) -> None:
-        accepted_keys: set[tuple[str, str]] = {(generation_ref["key"], generation_ref["version"])}
-        prepared: dict[str, tuple[dict[str, str], dict, int]] = {}
-        accepted_gens: list[dict[str, str]] = []
-        horizon = -1
-        for version, head in chain:
-            accepted_keys.add((version.key, version.version))
-            ref = head["generation"]
-            if ref is not None and (not accepted_gens or ref != accepted_gens[-1]):
-                horizon += 1
-                accepted_gens.append(ref)
-                accepted_keys.add((ref["key"], ref["version"]))
-            prepared[version.version] = (version.reference(), head, horizon + 1)
-
-        known_events = {event_object(self.prefix, k): encode(ev) for k, ev in records.items()}
+        # Resolve all references *through the complete listing*. A successful
+        # key-specific GET cannot make up for a hole in the prefix inventory.
+        inventory = self.client.inventory(max_keys=self.max_keys)
+        exact = []
         immutable_keys: set[str] = set()
-        for entry in self.client.inventory(max_keys=self.max_keys):
-            require(not bool(entry["deleted"]), "delete-marker-conflict")
-            key = str(entry["key"])
-            vid = str(entry["version"])
+        for row in inventory:
+            require(not row["deleted"], "delete-marker-conflict")
+            key = row["key"]
             if key != self.key:
                 require(key not in immutable_keys, "immutable-version-conflict")
                 immutable_keys.add(key)
-            if (key, vid) in accepted_keys:
+            version = self.client.get(key, version=row["version"])
+            require(version is not None and version.body is not None and version.key == key
+                    and version.version == row["version"] and version.etag == row["etag"],
+                    "inventory-event-content-mismatch" if key.startswith(self.prefix + "events/")
+                    else "inventory-readback-mismatch")
+            try:
+                exact.append(version.body.decode("ascii"))
+            except UnicodeError as exc:
+                raise Refused("non-ascii-object-body") from exc
+        view = CapturedVersionView(self.prefix, inventory, exact)
+        prepared = {}
+        accepted = set()
+        seals = {}
+
+        def sealed(horizon):
+            if horizon not in seals:
+                cut, records = cut_provider(horizon)
+                require(isinstance(cut, dict) and type(cut.get("horizon")) is int
+                        and cut["horizon"] == horizon and cut.get("scope") == self.source_scope
+                        and isinstance(records, dict), "checkpoint-cut-mismatch")
+                if horizon:
+                    prior = seals[horizon - 1][1]
+                    require(all(k in records and encode(records[k]) == encode(v) for k, v in prior.items()),
+                            "source-reset-or-retention-loss")
+                seals[horizon] = cut, records
+            return seals[horizon]
+
+        def verify_generation(ref, horizon):
+            generation = read_generation(view, self.prefix, ref)
+            cut, records = sealed(horizon)
+            require(encode(cut) == encode(generation["cut"]), "checkpoint-cut-mismatch")
+            verify_members(view, self.prefix, generation, records)
+            accepted.add((ref["key"], ref["version"]))
+
+        following = 0
+        for version, head in chain:
+            listed = read_exact(view, version.reference())
+            require(listed.etag == version.etag, "inventory-readback-mismatch")
+            accepted.add((version.key, version.version))
+            ref = head["generation"]
+            if ref is not None and (ref["key"], ref["version"]) not in accepted:
+                verify_generation(ref, following)
+                following += 1
+            prepared[version.version] = (version.reference(), head, following)
+
+        if candidate is not None:
+            verify_generation(candidate, following)
+
+        # A writer may have stopped after creating only some next-cut events,
+        # or after preparing a generation against an earlier writer fence.
+        known_events = {}
+
+        def include_events(horizon):
+            _, records = sealed(horizon)
+            known_events.update({event_object(self.prefix, k): encode(v) for k, v in records.items()})
+
+        if seals:
+            include_events(max(seals))
+        for row in inventory:
+            key, vid = row["key"], row["version"]
+            if (key, vid) in accepted:
                 continue
-            if key in known_events:
-                result = self.client.get(key, version=vid)
-                require(result is not None and result.body == known_events[key], "inventory-event-content-mismatch")
+            result = view.get(key, version=vid)
+            if key.startswith(self.prefix + "events/"):
+                if key not in known_events and following not in seals:
+                    include_events(following)
+                require(key in known_events, "unexplained-object-version")
+                require(result.body == known_events[key], "inventory-event-content-mismatch")
             elif key.startswith(self.prefix + "generations/"):
-                result = self.client.get(key, version=vid)
-                require(result is not None and result.body is not None, "unexplained-object-version")
-                gen = read_generation(self.client, self.prefix, result.reference())
+                gen = read_generation(view, self.prefix, result.reference())
                 anchor = gen["preparedAt"]
+                require(isinstance(anchor, dict) and _valid_version_id(anchor.get("version")),
+                        "unexplained-generation")
                 prepare = prepared.get(anchor["version"])
                 require(prepare is not None, "unexplained-generation")
-                ref, head, following = prepare
-                following_cut, following_records = cut_provider(following)
-                require(
-                    ref == anchor
-                    and gen["fence"] == head["fence"]
-                    and head["fence"]["epoch"] > 0
-                    and gen["predecessor"] == head["generation"]
-                    and gen["cut"] == following_cut,
-                    "unexplained-generation",
-                )
-                verify_members(self.client, self.prefix, gen, following_records)
+                ref, head, horizon = prepare
+                require(ref == anchor and encode(gen["fence"]) == encode(head["fence"])
+                        and head["fence"]["epoch"] > 0 and gen["predecessor"] == head["generation"],
+                        "unexplained-generation")
+                cut, records = sealed(horizon)
+                require(encode(gen["cut"]) == encode(cut), "unexplained-generation")
+                verify_members(view, self.prefix, gen, records)
             else:
                 raise Refused("unexplained-object-version")
 
@@ -977,6 +1150,9 @@ class S3Exporter:
         *,
         max_keys: int | None = None,
     ) -> None:
+        require(isinstance(object_writer, S3ObjectWriter), "invalid-object-writer")
+        require(isinstance(publisher, S3CheckpointPublisher), "invalid-publisher")
+        require(object_writer.scope == publisher.client.scope, "scope-mismatch")
         self.cut_provider = cut_provider
         self.writer = object_writer
         self.publisher = publisher
@@ -986,24 +1162,54 @@ class S3Exporter:
     def prepare_next(self) -> tuple[dict[str, str] | None, dict[str, str], int]:
         """Write immutable events and generation only (without committing head CAS)."""
         previous, head = self.publisher.history()[-1]
-        require(head["fence"] == self.fence, "stale-writer")
+        require(
+            isinstance(self.fence, dict)
+            and self.fence.keys() == {"epoch", "owner"}
+            and type(self.fence["epoch"]) is int
+            and self.fence["epoch"] > 0
+            and identifier(self.fence["owner"])
+            and head["fence"] == self.fence,
+            "stale-writer",
+        )
         predecessor = head["generation"]
         horizon = 0
+        prior_records: dict[str, dict] | None = None
         if predecessor is not None:
             old_generation = read_generation(self.writer, self.writer.prefix, predecessor, max_keys=self.max_keys)
             old_cut = old_generation["cut"]
-            cut, prior_records = self.cut_provider(old_cut["horizon"])
-            require(cut == old_cut, "source-reset-or-retention-loss")
+            old_provider_cut, prior_records = self.cut_provider(old_cut["horizon"])
+            require(encode(old_provider_cut) == encode(old_cut), "source-reset-or-retention-loss")
             verify_members(self.writer, self.writer.prefix, old_generation, prior_records, max_keys=self.max_keys)
-            horizon = cut["horizon"] + 1
+            horizon = old_provider_cut["horizon"] + 1
         cut, records = self.cut_provider(horizon)
-        members: dict[str, dict[str, str]] = {}
+        require(
+            isinstance(cut, dict)
+            and type(cut.get("horizon")) is int
+            and cut["horizon"] == horizon
+            and cut.get("scope") == self.publisher.source_scope
+            and isinstance(records, dict),
+            "checkpoint-cut-mismatch",
+        )
+        if prior_records is not None:
+            require(
+                all(k in records and encode(records[k]) == encode(ev) for k, ev in prior_records.items()),
+                "source-reset-or-retention-loss",
+            )
+        encoded_events: list[tuple[str, str, bytes]] = []
         for key, event in sorted(records.items()):
+            obj_key = event_object(self.writer.prefix, key)
+            try:
+                payload = encode(event)
+            except (TypeError, ValueError) as exc:
+                raise Refused("checkpoint-event-invalid") from exc
+            encoded_events.append((key, obj_key, payload))
+        members: dict[str, dict[str, str]] = {}
+        for key, obj_key, payload in encoded_events:
             members[key] = create_immutable(
                 self.writer,
                 self.writer,
-                event_object(self.writer.prefix, key),
-                encode(event),
+                obj_key,
+                payload,
                 max_keys=self.max_keys,
             )
         generation = {
@@ -1038,18 +1244,27 @@ class CapturedVersionView:
     """In-memory read-only version view used for deterministic offline replay."""
 
     def __init__(self, prefix: str, inventory: list[dict[str, object]], exact: list[str | None]) -> None:
+        require(isinstance(prefix, str) and bool(prefix) and prefix.endswith("/"), "unexplained-object-version")
+        require(isinstance(inventory, list) and isinstance(exact, list), "inventory-readback-mismatch")
         self.prefix = prefix
         self.entries = inventory
         self._versions: dict[tuple[str, str], Version] = {}
         require(len(inventory) == len(exact) <= MAX_VERSIONS, "inventory-readback-mismatch")
         for entry, content in zip(inventory, exact):
-            key = str(entry["key"])
-            vid = str(entry["version"])
-            deleted = bool(entry["deleted"])
+            require(isinstance(entry, dict), "unexplained-object-version")
+            key = entry.get("key")
+            vid = entry.get("version")
+            deleted = entry.get("deleted")
+            etag = entry.get("etag")
             require(
-                key.startswith(prefix)
+                isinstance(key, str)
+                and key.startswith(prefix)
                 and key != prefix
+                and ".." not in key.split("/")
                 and _valid_version_id(vid)
+                and type(deleted) is bool
+                and isinstance(etag, str)
+                and ((deleted and etag == "") or (not deleted and bool(etag)))
                 and (key, vid) not in self._versions
                 and deleted == (content is None)
                 and (deleted or isinstance(content, str)),
@@ -1062,7 +1277,7 @@ class CapturedVersionView:
                     body = content.encode("ascii")
                 except UnicodeError as exc:
                     raise Refused("non-ascii-object-body") from exc
-            self._versions[(key, vid)] = Version(key=key, version=vid, etag=str(entry["etag"]), body=body)
+            self._versions[(key, vid)] = Version(key=key, version=vid, etag=etag, body=body)
 
     def get(self, key: str, *, version: str | None = None) -> Version | None:
         require(version is not None, "exact-version-required")
@@ -1095,10 +1310,17 @@ def reconcile_snapshot(
     require(bool(cuts), "source-status-invalid")
     scope = cuts[0]["scope"]
     for idx, (cut, recs) in enumerate(zip(cuts, records_by_horizon)):
-        require(cut["scope"] == scope and cut["horizon"] == idx, "source-cut-mismatch")
+        require(
+            isinstance(cut, dict)
+            and cut.get("scope") == scope
+            and type(cut.get("horizon")) is int
+            and cut["horizon"] == idx
+            and isinstance(recs, dict),
+            "source-cut-mismatch",
+        )
         if idx > 0:
             require(
-                all(recs.get(k) == ev for k, ev in records_by_horizon[idx - 1].items()),
+                all(k in recs and encode(recs[k]) == encode(ev) for k, ev in records_by_horizon[idx - 1].items()),
                 "source-reset-or-retention-loss",
             )
     if historical.get("scope") is not None:
@@ -1124,15 +1346,18 @@ def reconcile_snapshot(
         if ref is not None and (not accepted or ref != accepted[-1]):
             generation = read_generation(view, prefix, ref)
             horizon += 1
-            require(horizon < len(cuts) and generation["cut"] == cuts[horizon], "checkpoint-cut-mismatch")
+            require(horizon < len(cuts) and encode(generation["cut"]) == encode(cuts[horizon]), "checkpoint-cut-mismatch")
             verify_members(view, prefix, generation, records_by_horizon[horizon])
             accepted.append(ref)
             accepted_keys.add((ref["key"], ref["version"]))
         prepared[version.version] = (version.reference(), head, horizon + 1)
 
     if historical.get("generation") is not None:
+        hist_horizon = historical.get("horizon")
         require(
-            historical["horizon"] <= horizon and accepted[historical["horizon"]] == historical["generation"],
+            type(hist_horizon) is int
+            and 0 <= hist_horizon <= horizon
+            and accepted[hist_horizon] == historical["generation"],
             "accepted-frontier-regressed",
         )
 
@@ -1156,16 +1381,23 @@ def reconcile_snapshot(
         elif key.startswith(prefix + "generations/"):
             generation = read_generation(view, prefix, result.reference())
             anchor = generation["preparedAt"]
+            require(
+                isinstance(anchor, dict)
+                and anchor.keys() == {"key", "version", "sha256"}
+                and all(isinstance(v, str) and bool(v) for v in anchor.values())
+                and _valid_version_id(anchor["version"]),
+                "unexplained-generation",
+            )
             prepare = prepared.get(anchor["version"])
             require(prepare is not None, "unexplained-generation")
             ref, head, following = prepare
             require(
                 ref == anchor
-                and generation["fence"] == head["fence"]
+                and encode(generation["fence"]) == encode(head["fence"])
                 and head["fence"]["epoch"] > 0
                 and generation["predecessor"] == head["generation"]
                 and following < len(cuts)
-                and generation["cut"] == cuts[following],
+                and encode(generation["cut"]) == encode(cuts[following]),
                 "unexplained-generation",
             )
             verify_members(view, prefix, generation, records_by_horizon[following])

@@ -25,10 +25,20 @@
   ],
   "ownerReview": "pending",
   "pinnedInputs": {
-    "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
-    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:f62985bd72151f97582e1f9f9d8e4c69c7c90c1f95e0c55ede03c55e8050c579",
-    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:17d28f6f1c8e034ecf9f43a59d0f90725430557d590c85e4a910e153b8a5b2fc",
-    "infrastructure/identity-event-sink/evidence/report.json": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
+    "_bmad-output/initiative-platform/walkthrough-s414-stage1-successor/custody/provisioning/verification.draft.json": "sha256:9cac451954b76a8a53f685c97297d106c7aa707911b8d4be74cc28ea070c684b",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/attempt-manifest.template.json": "sha256:e8df0abe16512ec393b6f71188c9d2629e278565cd6157b262f61f6413a668e3",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/synthetic-evidence.json": "sha256:69c53db60947de7a82612ee4a2ab20d883bfaf865bbd6f922b4bcf08f1ec37a1",
+    "_bmad-output/specs/spec-identity-event-capture-lag-measurement/verify_synthetic_evidence.py": "sha256:809a7e20da5853100b481b81d19f15c2e83bf6f078af86f489baf5c2794f0332",
+    "infrastructure/identity-event-exporter/evidence/build-receipt.json": "sha256:7be31b9da2fa87fb84849ba42e336ac7986632b17255e551f27425c5e08a1946",
+    "infrastructure/identity-event-exporter/evidence/identity-event-exporter.pyz": "sha256:81c928879c6e7d6c281c751cb32e7e232fa2cf33c55f87c8577ef50ecd8dfcbf",
+    "infrastructure/identity-event-exporter/evidence/isolated-offline.json": "sha256:e39492e6c0b66a596baa96459752cd13009ca60650dce90949ef21b148e958ad",
+    "infrastructure/identity-event-exporter/evidence/observations.json": "sha256:755d0c9a6a14639924b3abe59e86b1f819cf1468207e0b12b696fa6f4a72517c",
+    "infrastructure/identity-event-exporter/evidence/staging-intended.json": "sha256:aeddb2987c465be8b5649d1c3b010633877624c6ba41cfa2a42b043a1a8021bb",
+    "infrastructure/identity-event-exporter/preflight/monitor-appointment-request.draft.json": "sha256:29f15e8b08c4df76d25d62535bd67a5d01360d35dadfa8afabd84639e793ed80",
+    "infrastructure/identity-event-sink/adapter.py": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb",
+    "infrastructure/identity-event-sink/evidence/comparison.json": "sha256:ce46183b595382169fac1afff2d23cf5c60de036c1a057a71dba2f605b56062d",
+    "infrastructure/identity-event-sink/evidence/ledger.json": "sha256:affcd075f6ac46815b4b656e1996ee811d8e0b1c4d33b487869a95c8c8a1486e",
+    "infrastructure/identity-event-sink/evidence/report.json": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
   },
   "pinnedInputsVerified": 14,
   "providerIdentitySinkBound": true,
@@ -91,7 +101,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
+          "sha256": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -111,7 +121,7 @@
         "provider": {
           "artifactPath": "infrastructure/identity-event-sink/adapter.py",
           "id": "offline-s3-sink-adapter-v1",
-          "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+          "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
         },
         "region": "offline-loopback-unassigned",
         "retention": "offline-disposable-fixture-only-unassigned",
@@ -135,7 +145,7 @@
       ],
       "evidence": [
         {
-          "bindingSha256": "sha256:73ea3c0124954b8af5dc792866e1e5116c2dfc3c8a657b25b7210dca48d4c428",
+          "bindingSha256": "sha256:c9f15261c1aee82595bbf57e42f006138a2eed8a36a4d6c447e089c591d0259a",
           "covers": [
             "checksum-bound-conditional-create",
             "conditional-conflicts",
@@ -152,7 +162,7 @@
             "attemptId": "s433-capture-a",
             "runId": "offline"
           },
-          "sha256": "sha256:60469ade515b323a1f5e4a1d3b3de487e31c3791964ddbeafb214d17c8349713"
+          "sha256": "sha256:9421e49cc68ed5b4470833ed71c7f5cce4c9e6f5a6f76d10db3f37348718956b"
         }
       ],
       "omittedOpenCustodyFields": [
@@ -175,6 +185,7 @@
   "story": "4.33",
   "story414HoldsIntact": true,
   "uncovered": [
+    "A proven timeline entry records the last checkpoint the observer could verify. A refused or unresolved write can leave that checkpoint unchanged.",
     "Administrator review pending (`ownerReview: pending`). All 12 Story 4.30 technical bindings remain unresolved and freeze remains withheld.",
     "Exercises an isolated loopback Python stdlib S3 HTTP/XML fixture with SQLite backing; no live AWS/Scaleway account, hosted bucket, KMS/OpenBao custody, or vendor SDK in src/ was used.",
     "The 9 live custody bindings (account, bucket, checkpointStoreId, endpoint, kmsKeyRef, prefix, region, retention, sinkStoreId) remain open and are intentionally excluded from row 6-7 covers.",

@@ -2,7 +2,7 @@
   "adapter": {
     "id": "offline-s3-sink-adapter-v1",
     "path": "infrastructure/identity-event-sink/adapter.py",
-    "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+    "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
   },
   "authorization": null,
   "captures": [
@@ -21,11 +21,11 @@
           "realm": "hx419-offline-s433-capture-a"
         }
       },
-      "sha256": "sha256:17d28f6f1c8e034ecf9f43a59d0f90725430557d590c85e4a910e153b8a5b2fc",
+      "sha256": "sha256:affcd075f6ac46815b4b656e1996ee811d8e0b1c4d33b487869a95c8c8a1486e",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
-        "fixtureCount": 10,
+        "fixtureCount": 12,
         "survivingFiles": 0,
         "survivingSockets": 0
       }
@@ -45,11 +45,11 @@
           "realm": "hx419-offline-s433-capture-b"
         }
       },
-      "sha256": "sha256:f62985bd72151f97582e1f9f9d8e4c69c7c90c1f95e0c55ede03c55e8050c579",
+      "sha256": "sha256:ce46183b595382169fac1afff2d23cf5c60de036c1a057a71dba2f605b56062d",
       "teardown": {
         "allClosed": true,
         "allTempScoped": true,
-        "fixtureCount": 10,
+        "fixtureCount": 12,
         "survivingFiles": 0,
         "survivingSockets": 0
       }
@@ -59,35 +59,35 @@
     "checkpoint-lineage-unproven": {
       "empty-local-state-restart": {
         "demonstratedOffline": true,
-        "observed": "Discarding all local publisher/exporter state before generation commit, before head CAS, and after head CAS recovered authoritative head.json and lineage directly from S3 without duplicating cuts.",
+        "observed": "Fresh exporters received the existing writer identity and fence. They reconstructed progress from head.json and generation history after interruptions before generation commit, before head CAS and after head CAS. No cut was duplicated.",
         "open": "Process crash recovery against live S3 and real operator runbooks remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "fenced-takeover": {
         "demonstratedOffline": true,
-        "observed": "Genesis succeeded once via If-None-Match: * on an empty prefix; reinit and missing-head transitions were refused; takeover advanced epoch via If-Match; replaying an older valid head refused regression.",
+        "observed": "Genesis succeeded once on an empty prefix. Missing-head transitions and reinitialization were refused. After reinitialization was refused the observer still proved genesis. Conditional takeover advanced the epoch. The observer rejected an older head and retained cut 4.",
         "open": "Live multi-principal operational takeover procedures remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "lost-event-and-head-acks": {
         "demonstratedOffline": true,
-        "observed": "Lost event ack after commit reconciled via unique ListObjectVersions + exact GetObject(versionId); lost head ack after commit accepted from prior head.json lineage even after a concurrent writer-2 takeover; lost generation/head acks before commit halted fail-closed with 0 duplicate PUTs.",
+        "observed": "After commit, the writer reconciled a lost event acknowledgement by listing versions and reading the exact version. The publisher recovered the committed head through its history after writer-2 took over. Before commit, lost event, generation and head responses left each operation unresolved. The observer still proved cut 0 in those cases.",
         "open": "Live S3 network partitions, KMS latency, and real provider timeouts remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "stale-writers": {
         "demonstratedOffline": true,
-        "observed": "Epoch-1 stale writer publish, stale-ETag If-Match CAS, and reused writer tokens (writer-1, writer-2) were refused with history intact.",
+        "observed": "The publisher refused the stale epoch-1 submission and reused writer tokens. The fixture rejected head CAS with a stale ETag. The observer still proved cut 1 at epoch 2.",
         "open": "Live IAM role separation and concurrent multi-host fencing remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "wrong-versions": {
         "demonstratedOffline": true,
-        "observed": "Wrong VersionId references, mismatched SHA-256 readbacks, non-unique immutable versions, delete markers, and unexplained prefix objects were rejected fail-closed by both publisher and independent read-only observer while holding frontier at the last proven cut.",
+        "observed": "Only the object writer received the corrupted GET and rejected its checksum. Separately, the publisher and observer refused a generation with an incorrect member digest. Both also refused wrong VersionIds, duplicate versions, delete markers and unexplained objects, retaining cut 0.",
         "open": "Live S3 bucket policy, lifecycle/delete prohibitions, and KMS custody remain open.",
         "ownerProof": "pending",
         "staging": "open"
@@ -103,28 +103,28 @@
       },
       "conditional-conflicts": {
         "demonstratedOffline": true,
-        "observed": "412 PreconditionFailed and 409 ConditionalRequestConflict responses (including 412 against a delete marker) reconciled unique matching immutable versions and halted fail-closed on content mismatch or delete-marker conflicts with 0 duplicate PUTs.",
+        "observed": "The writer reconciled matching 409 and 412 conflicts by exact version. A 409 with mismatched content halted the write while the observer still proved cut 0. On a deleted key, an injected 412 created no version. A separate HTTP 200 stored one live event above the marker, then the adapter refused it on the uniqueness check. Head CAS returned 412. The observer refused the changed inventory and retained cut 0.",
         "open": "Real S3 conditional conflict edge cases under multi-region/high contention remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "exact-version-readback": {
         "demonstratedOffline": true,
-        "observed": "Every committed object and head version was verified via GetObject(versionId) and explicit SHA-256 digest while treating ETags strictly as opaque conditional validators.",
+        "observed": "The observer checked inventory versions using exact GetObject(versionId) reads and SHA-256 digests. The adapter used ETags only as conditional validators.",
         "open": "Independent primary-loss read and KMS decrypt proof remains open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "fenced-head-publication": {
         "demonstratedOffline": true,
-        "observed": "Sole head publisher used If-None-Match: * for genesis and If-Match: <observed-etag> for every takeover and checkpoint cut while object-writer and read-only-observer were refused pre-contact and HTTP 403.",
+        "observed": "The head publisher used If-None-Match: * for genesis and If-Match for takeover and publication. The object writer\u2019s head PUT, publisher\u2019s event PUT, observer\u2019s event PUT and observer\u2019s head DELETE were refused before contact and independently with HTTP 403. Genesis remained proven.",
         "open": "Live IAM/bucket policies and cross-account custody separation remain open.",
         "ownerProof": "pending",
         "staging": "open"
       },
       "uncertain-writes": {
         "demonstratedOffline": true,
-        "observed": "Both captures cover a lost event response after commit, generation loss before commit and head loss before and after commit. The separate test_sink.py suite also exercises event loss before commit and generation loss after commit. Verification of the captures alone does not run those tests.",
+        "observed": "Each event, generation and head PUT was interrupted before and after commit without automatic retries. Before commit each outcome remained unresolved at cut 0. After commit the event and generation were reconciled without advancing the head. The committed head was recovered after takeover at cut 1.",
         "open": "Real TLS/TCP timeout recovery and live observability remain open.",
         "ownerProof": "pending",
         "staging": "open"
@@ -143,7 +143,7 @@
       "attemptId": "s433-capture-b",
       "epoch": "epoch-b-02",
       "mainSteps": 13,
-      "negativeProbes": 9,
+      "negativeProbes": 11,
       "prefix": "hx419/offline/s433-capture-b/"
     },
     "decisionsMatch": true,
@@ -151,7 +151,7 @@
       "attemptId": "s433-capture-a",
       "epoch": "epoch-a-01",
       "mainSteps": 13,
-      "negativeProbes": 9,
+      "negativeProbes": 11,
       "prefix": "hx419/offline/s433-capture-a/"
     },
     "probeTimeline": [
@@ -208,6 +208,18 @@
         "label": "tampered-unexplained-extra-object",
         "reason": "unexplained-object-version",
         "status": "refused"
+      },
+      {
+        "horizon": 0,
+        "label": "lost-event-before-commit",
+        "reason": null,
+        "status": "proven"
+      },
+      {
+        "horizon": 0,
+        "label": "lost-generation-after-commit",
+        "reason": null,
+        "status": "proven"
       }
     ],
     "timeline": [
@@ -365,7 +377,7 @@
       "provider": {
         "artifactPath": "infrastructure/identity-event-sink/adapter.py",
         "id": "offline-s3-sink-adapter-v1",
-        "sha256": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5"
+        "sha256": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb"
       },
       "region": "offline-loopback-unassigned",
       "retention": "offline-disposable-fixture-only-unassigned",
@@ -375,13 +387,14 @@
   "runReady": false,
   "schema": "hexalith.identity-sink.review.v1",
   "sources": {
-    "infrastructure/identity-event-sink/README.md": "sha256:4926aac22bd1ad7490bf804d70dfd387a0557e027e2d0e6ab3ea2d000daaa5d5",
-    "infrastructure/identity-event-sink/adapter.py": "sha256:926a7f4b0d2a00d67ac0ebcddabea1f230436b686710db0ad158c45633aab7f5",
-    "infrastructure/identity-event-sink/handoff.py": "sha256:0e7c3b7e6c54abbd9f8e39d5a29f5a0b66201d5c2b4c8555d3f308b6958143bc",
-    "infrastructure/identity-event-sink/harness.py": "sha256:efbf894f87dbbacf8d9f2a404fb1fdbc92d1a3d321b4f60461f39de89e64432f",
-    "infrastructure/identity-event-sink/replay.py": "sha256:4604313106fe4f590d957ebe3886e430f6519877c1276439d6d384e3fcb0cb90",
-    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:99ab830707ac9cc1cbffe591a8315bb15bf5a4e3ddbbbfb27bb8fe5bc4d38fb5",
-    "infrastructure/identity-event-sink/test_sink.py": "sha256:1d00b248637c1d111a43ac2922e50e0e6c6fd1f2df5c4c400ee85b7cca67740b"
+    "infrastructure/identity-event-exporter/preflight/attempt-manifest.draft.json": "sha256:5d508fdb37139a3d7981b7c5cafc8df68c3e17d4bef0a902d7c88f2bc6427ea1",
+    "infrastructure/identity-event-exporter/preflight/verify_preflight.py": "sha256:8364da6e1b7f0bf0b52eda6667bf06aa2b4e2ffc5ab55071476a3a9ed861bb24",
+    "infrastructure/identity-event-sink/README.md": "sha256:15172ee11d67dc866eaad9bb5d637184c387d9d48f375a90b7a4feaa0775a457",
+    "infrastructure/identity-event-sink/adapter.py": "sha256:785eb9dcd4092430d1d1d632990352cf4aa3b2d7e5a77f07ffca1b41278007bb",
+    "infrastructure/identity-event-sink/handoff.py": "sha256:93ffcf7ef4df76d821fbb00b16078a7ae52bbd95bbaf052fcb704179e6eb026c",
+    "infrastructure/identity-event-sink/harness.py": "sha256:cdd19922105bec9d019c6ad691caf56dd15debc45cd2b4e9ac33a57c80920725",
+    "infrastructure/identity-event-sink/replay.py": "sha256:25d949d220e43e8c69144e5dacc0512b4780b7501737f31bc8b44bd1f58665b5",
+    "infrastructure/identity-event-sink/s3_fixture.py": "sha256:015a4775769111c355d1d78ee3d499cbcc942594a24feb809e905b0a411e4d9b"
   },
   "stagingProfilePin": {
     "path": "infrastructure/identity-event-exporter/evidence/staging-intended.json",
@@ -400,6 +413,7 @@
     "status": "in-progress"
   },
   "uncovered": [
+    "A proven timeline entry records the last checkpoint the observer could verify. A refused or unresolved write can leave that checkpoint unchanged.",
     "Administrator review pending (`ownerReview: pending`). All 12 Story 4.30 technical bindings remain unresolved and freeze remains withheld.",
     "Exercises an isolated loopback Python stdlib S3 HTTP/XML fixture with SQLite backing; no live AWS/Scaleway account, hosted bucket, KMS/OpenBao custody, or vendor SDK in src/ was used.",
     "The 9 live custody bindings (account, bucket, checkpointStoreId, endpoint, kmsKeyRef, prefix, region, retention, sinkStoreId) remain open and are intentionally excluded from row 6-7 covers.",
