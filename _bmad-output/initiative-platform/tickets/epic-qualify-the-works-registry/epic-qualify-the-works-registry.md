@@ -85,6 +85,8 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 
 ## Notes
 
+- Decision: 2026-12-20. The user approved the scope, acceptance criteria and order of Stories 13.1–13.3 in commit `2a47d1a9`. Provisioning, hosted execution and joint candidate acceptance remain pending.
+
 - Decision: 2026-12-19. The caller enables live submissions. Independent hosted proof supplies the evidence for joint acceptance. Preparing the review checklist can proceed in parallel. No ticket authorizes provisioning, hosted dispatch or a race by itself.
 - Decision: 2026-12-19. Follow the later Step 5b selection for source identity. Older deployment notes describe historical pins. Preserve the admission matrix, owner boundaries and guard behavior.
 
