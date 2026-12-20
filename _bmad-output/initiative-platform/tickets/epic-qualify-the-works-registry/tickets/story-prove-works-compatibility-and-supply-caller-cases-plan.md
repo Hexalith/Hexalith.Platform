@@ -3,7 +3,7 @@ title: 'Prove Works compatibility and supply caller cases'
 type: feature
 ticket: 10
 created: '2026-12-20'
-status: draft
+status: in-progress
 baseline_revision: '56ec483194a6efc7481c750fb8d1a88c7e24e5c7'
 route: full
 route_source: auto
@@ -42,23 +42,31 @@ Malformed commands can masquerade as policy denials. Supply reusable typed calle
 
 ## Code Map
 
-Paths below are relative to Works. Reuse Server's RegistryUiCommandPolicy, RegistryEffectEvidence.Translate and the pure replay pattern in WorkTreeAggregateTests. Compare against host WorksCatalogDeclarations and WorksCatalogAdapters. Use SchemaEvolution corpora, EventStorePayloadSerialization.Options and options-free concrete writers.
+Paths are relative to Works. After approval, branch from `../works` at `baseline_revision` in a durable worktree (tree `c62691883b626344174f9bec94fe8536ea1ff193`). Compared with [Epic 13's detached Works](../epic-qualify-the-works-registry.md#source-inventory), product and golden sources match. Record changes to CI, documentation, test runtime pins and ten gitlinks, including Builds 6.22.2 → 6.22.4. Preserve detached checkouts and shared indexes.
+
+- `src/Hexalith.Works.Server/Aggregates/` owns RegistryUiCommandPolicy, pure handlers and RegistryEffectEvidence.Translate. Reuse replay from WorkTreeAggregateTests. Replace its preclaimed parent with a Created parent and set `SuspendParentUntilChildCompletes=false`.
+- `src/Hexalith.Works/` owns Routing/WorksCatalogDeclarations.CommandTypes, WorksCatalogAdapters.Create, Recovery/WorksRecoveryEventDecoder and both EventStore aggregate wrappers. Keep host references out of Server.
 
 ## Tasks & Acceptance
 
-- [ ] `src/Hexalith.Works.Server/Aggregates/RegistryUiCallerCases.cs` and case type — supply in-memory factories with explicit expected decisions and exact identity bindings.
-- [ ] `tests/Hexalith.Works.UnitTests/RegistryUiCommandPolicyTests.cs` — exercise both sequences, state, address ordering and independent serializer checks for every exclusion.
-- [ ] `tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs` — verify catalog equality and ordinary ingress refusal for all trusted legs in process.
-- [ ] `scripts/verify-registry-g5.py` and `scripts/registry-g5/` — verify source trees, run separate binary readers and writers, check validators, frozen vectors, catalogs, protected ingress and harness refusals. Emit sanitized results.
-- [ ] `scripts/tests/test_verify_registry_g5.py` and `docs/work-tree-shape-guard.md` — cover refusal, evidence contents, reproduction and release rerun.
+- [ ] `src/Hexalith.Works.Server/Aggregates/RegistryUiCaller{Case,Cases}.cs` — expose typed in-memory factories and independent expected outcomes. Bind the same subject and sdk415-tree-q131-01, fresh messages, matching domains, start-specific task/parent/child IDs and valid ExecutorBinding.
+- [ ] `tests/Hexalith.Works.UnitTests/RegistryUiCommandPolicyTests.cs` — round-trip all types with concrete options-free writers and EventStorePayloadSerialization.Options. Count reads and dispatches around AllowsAddress and Allows. Cover malformed addresses, valid mismatched targets and parented Create with and without authorization.
+- [ ] `tests/Hexalith.Works.IntegrationTests/SchemaEvolution/WorkTreeGoldenTests.cs` — match cases to declarations and adapters. Exercise WorkItemEventStoreAggregate and WorkTreeEventStoreAggregate with ordinary envelopes, Development depth 32 and quota one. Require all six trusted commands to throw UnauthorizedAccessException without mutation. Replay translated effects separately through pure handlers at actual envelope positions. Check WorkTreeGolden membership with GoldenCorpusFiles.AssertMatches.
+- [ ] `scripts/verify-registry-g5.py` and `scripts/registry-g5/` — verify clean explicit revisions, trees, Builds and loaded assemblies. Run separate Release processes against each compiled host without starting it. Compare validators and catalogs both ways. Generate historical CreateWorkItem and SpawnChild from WorkItemV1Catalog. Check these and WorkItemCreated and ChildSpawned against frozen command and event bytes. Reverse with fenced samples. Check Web and discriminator corpora. Require six missing-field refusals, six occurrence vectors and protected ingress.
+- [ ] `scripts/tests/test_verify_registry_g5.py` and `docs/work-tree-shape-guard.md` — test source, vector, inventory and redaction failures. Document reproduction and mandatory rerun on final released inputs.
 
 **Acceptance criteria**
 
-- E13-REQ-01 WHEN either start runs offline, every excluded case shall round-trip through its own contract before counting.
-- E13-REQ-02 WHEN the candidate reads historical records, absent authorization shall confer no Registry edge.
-- E13-REQ-06 IF any required vector, validator, catalog, ingress check or test inventory differs unexpectedly, the driver shall fail closed.
+- E13-REQ-01 WHEN either sequence completes, the independent task shall be InProgress.
+- E13-REQ-01 WHEN replay finishes, the Registry shall contain exactly one Attached edge from the separate parent to its child.
+- E13-REQ-01 IF any excluded type fails its serializer round-trip, the denial shall receive no credit.
+- E13-REQ-02 WHEN reading historical bytes, the successor shall reproduce them exactly without inferring authorization or a Registry edge.
+- E13-REQ-02 WHEN reading fenced bytes, the historical reader shall retain prior fields alone and lack five new commands and six new events.
+- E13-REQ-06 IF any required result differs, G5 shall exit nonzero with sanitized source and check IDs and withhold writer clearance.
 
 ## Implementation Notes
+
+The approved successor branch already exists in `../works-registry-13-10` with concurrent changes to the caller factory and tests. Preserve it as read-only. Integrate its existing work into the requesting Works checkout `../works` at the identical baseline for this implementation, leaving changes unstaged. Use disposable, isolated copies for verification including any local Git snapshots needed to test an explicit candidate. Do not edit the plan while implementing.
 
 ## Plan Change Log
 
@@ -66,8 +74,8 @@ Paths below are relative to Works. Reuse Server's RegistryUiCommandPolicy, Regis
 
 ## Design Notes
 
-Pin Works history at `7e7d622e746625ea7df54068b8acf1de0dd7a47a`, tree `c41b46eacf559ff591ef993316c224c1c6badb29`. Record the historical rehearsal's Builds `bfa7787108f7abf82c518681b70740e893147e99` for EventStore 7.0.1 separately from its gitlink. Bind candidate Builds to the selected commit. Preserve all six occurrence vectors and missing-field refusals. Distinguish offline results from final released inputs and CI.
+Pin historical Works `7e7d622e746625ea7df54068b8acf1de0dd7a47a`, tree `c41b46eacf559ff591ef993316c224c1c6badb29`. Export rehearsal Builds `bfa7787108f7abf82c518681b70740e893147e99` into its isolated direct Builds path for EventStore 7.0.1. Record the gitlink's 7.1.0 separately. Use the successor’s own Builds gitlink and EventStore 7.4.0. Expect 15 → 20 intents, RequestChild public, SpawnChild now internal alongside four new internal commands. Fenced Create shares a public type.
 
 ## Verification
 
-Run the [ticket commands](story-prove-works-compatibility-and-supply-caller-cases.md#verification) in isolated direct-only copies under `run-with-temp bash -eu` with SDK 11.0.100 and cached packages. Require full selected inventory and zero skips. Run `python3 -B -m unittest discover -s scripts/tests -p test_verify_registry_g5.py`. Check that changed sources and missing vectors fail with bounded diagnostics. Save sanitized reports outside scratch.
+Run [ticket commands](story-prove-works-compatibility-and-supply-caller-cases.md#verification) and `python3 -B -m unittest discover -s scripts/tests -p test_verify_registry_g5.py` under [Epic conventions](../epic-qualify-the-works-registry.md#verification-conventions) in a clean successor copy under `run-with-temp bash -eu`. Include direct Platform and Parties, lock-verified HexalithBuildsPublishedToolRoot and WORKS_GOLDEN_SOURCE_ROOT. G5 must select WorksAppHostSmokeHarnessTests methods RegistryPrerequisiteRefusesBeforePreparingResources, RegistryCallsNeverFallBackToFixtureSigning and RegistryCallerCannotUseTheFixtureIssuer. Require exact discovery (12 policy, 17 golden, 4 refusal rows plus additions), zero skips. Keep raw output in scratch. Save only sanitized reports in fresh external `$EVIDENCE`. No CI or live acceptance.
