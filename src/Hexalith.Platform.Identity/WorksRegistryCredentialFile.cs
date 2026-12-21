@@ -35,30 +35,44 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
     }
 
     internal async Task PublishAsync(byte[] replacement, Func<CancellationToken, Task> revalidate,
-        CancellationToken token, Action? beforeReplace = null)
+        CancellationToken token, Action? beforeReplace = null,
+        Func<string, string, CancellationToken, Task>? track = null)
     {
-        if (replacement.Length is 0 or > 32768) throw Denied();
+        if (replacement.Length is 0 or > 32768 || track is not null && Path.GetFileName(_path) != "access")
+            throw Denied();
         byte[] digest = SHA256.HashData(replacement);
         string target = Target();
         if (_digest is not null) Verify(target, _digest, _owned!);
-        string staging = target + "." + Guid.NewGuid().ToString("N");
+        Guid nonce = Guid.NewGuid();
+        string staging = target + "." + nonce.ToString("N");
+        Task RegisterAsync(string phase, SafeFileHandle handle)
+        {
+            if (track is null) return Task.CompletedTask;
+            Status id = Inspect(handle);
+            return track(phase, FormattableString.Invariant($"{nonce:D}:{id.Device}:{id.Inode}"), token);
+        }
         if (!OperatingSystem.IsLinux()) throw Denied();
         bool staged = false;
         SafeFileHandle? stagedFile = null;
         try
         {
-            using (var file = new FileStream(staging, new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
-                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
-            }))
-            {
-                staged = true;
-                // Pin the created inode before any bytes are written or callbacks can run.
-                stagedFile = OpenAt(-100, $"/proc/self/fd/{file.SafeFileHandle.DangerousGetHandle()}", 0x200000 | 0x80000);
-                if (stagedFile.IsInvalid) throw Denied();
-                file.Write(replacement);
-            }
+            await RegisterAsync("stage", _directory).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            // Until the independent observer pins this inode, a crash must
+            // leave no name to adopt or unlink. Require Linux O_TMPFILE.
+            int directory = _directory.DangerousGetHandle().ToInt32();
+            stagedFile = OpenTemporaryAt(directory, ".", 0x410000 | 0x80000 | 2, 0x180); // O_TMPFILE | O_CLOEXEC | O_RDWR, 0600
+            Status created = Inspect(stagedFile);
+            if (created.Mode != 0x8180 || created.Links != 0 || created.Owner != EffectiveUser()
+                || created.Device != Inspect(_directory).Device || created.Size != 0) throw Denied();
+            await RegisterAsync("created", stagedFile).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (Target() != target || !created.Equals(Inspect(stagedFile))) throw Denied();
+            if (LinkAt(-100, $"/proc/self/fd/{stagedFile.DangerousGetHandle()}", directory,
+                Path.GetFileName(staging), 0x400) != 0) throw Denied(); // AT_SYMLINK_FOLLOW, exclusive link
+            staged = true;
+            if (Inspect(stagedFile).Links != 1) throw Denied();
+            RandomAccess.Write(stagedFile, replacement, 0);
             beforeReplace?.Invoke();
             await revalidate(token).ConfigureAwait(false);
             Verify(staging, digest, stagedFile);
@@ -78,6 +92,8 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
                 CleanupFailed = false;
             }
             Verify(target, digest, _owned);
+            await RegisterAsync("publish", _owned).ConfigureAwait(false);
+            Verify(Target(), digest, _owned);
         }
         finally
         {
@@ -95,6 +111,12 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
     }
 
     internal void Verify() => Verify(Target(), _digest ?? throw Denied(), _owned!);
+
+    internal void VerifyHandoff()
+    {
+        if (_owned is not null) Verify();
+        else _ = Target();
+    }
 
     internal string ReadAccess()
     {
@@ -177,7 +199,8 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
         using var held = OpenAt(-100, path, 0x200000 | 0x20000 | 0x80000);
         if (!held.IsInvalid)
         {
-            if (!Inspect(held).Equals(Inspect(owned))) throw Denied();
+            Status current = Inspect(held);
+            if (current.Links != 1 || !current.Equals(Inspect(owned))) throw Denied();
             File.Delete(path);
         }
         else if (Marshal.GetLastPInvokeError() != 2) throw Denied();
@@ -217,6 +240,12 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
 
     [DllImport("libc", EntryPoint = "openat", SetLastError = true)]
     private static extern SafeFileHandle OpenAt(int parent, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int flags);
+    [DllImport("libc", EntryPoint = "openat", SetLastError = true)]
+    private static extern SafeFileHandle OpenTemporaryAt(int parent, [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+        int flags, uint mode);
+    [DllImport("libc", EntryPoint = "linkat", SetLastError = true)]
+    private static extern int LinkAt(int source, [MarshalAs(UnmanagedType.LPUTF8Str)] string from, int directory,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string to, int flags);
     [DllImport("libc", EntryPoint = "statx")]
     private static extern int Statx(SafeFileHandle file, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int flags, uint mask, out Status status);
     [DllImport("libc", EntryPoint = "geteuid")]

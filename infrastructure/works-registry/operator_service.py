@@ -430,6 +430,20 @@ def read_run(run_id: str) -> WorksRegistryRun | None:
     return _read(run_id, _ROOTS, 0, _NAMESPACE, lambda: datetime.now(UTC))
 
 
+def recovery_binding(run_id, owner):
+    """Pin only the authorized cleanup scope, while the same generation is live."""
+    snapshot = _snapshot(_ROOTS, owner)
+    selection, subject = _selection(snapshot[1], run_id)
+    run = read_run(run_id)
+    _require(run and run.Subject == subject)
+    _recheck(_ROOTS, owner, snapshot[0])
+    refs = {k: selection[k] for k in ("inventoryRef", "cleanupOwnerRef", "recoveryAuthorityRef",
+                                     "observerRef", "custodyRef", "scopeRefs", "cleanupDeadlineUtc")}
+    _require(len({refs[k] for k in ("cleanupOwnerRef", "recoveryAuthorityRef", "observerRef")}) == 3)
+    return refs | {"runId": run_id, "run": _digest(run.serialize()), "selection": _digest(_canonical(selection)),
+                   "expires": run.ExpiresAt}
+
+
 def _main():
     try:
         _require(sys.argv[1:] == ["--verify-only", "--fixture-check"])

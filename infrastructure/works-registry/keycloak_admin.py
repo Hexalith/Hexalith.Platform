@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import time
+from contextlib import nullcontext
 from http.client import HTTPConnection
 from urllib.parse import urlsplit
 
@@ -213,7 +214,10 @@ _BROWSER = [
 
 
 class KeycloakAdmin:
-    def __init__(self, entry, token, clock):
+    _guard = nullcontext
+
+    def __init__(self, entry, token, clock, guard):
+        self._guard = guard
         self.entry = entry
         self.clock = clock
         self.deadline = min(_deadline.get(), time.monotonic() + POLICY["operationSeconds"])
@@ -283,11 +287,13 @@ class KeycloakAdmin:
 
     def fence(self):
         realm = self.get("")
-        _match(realm, id=self.entry["resource"]["RealmInstance"], realm=_REALM)
+        with self._guard():
+            _match(realm, id=self.entry["resource"]["RealmInstance"], realm=_REALM)
         keys = self.get("/keys")
-        _require(keys["active"]["RS256"] == self.kid)
-        active = _one([k for k in keys["keys"] if k["kid"] == self.kid])
-        _match(active, status="ACTIVE", use="SIG", type="RSA", algorithm="RS256", publicKey=self.entry["key"])
+        with self._guard():
+            _require(keys["active"]["RS256"] == self.kid)
+            active = _one([k for k in keys["keys"] if k["kid"] == self.kid])
+            _match(active, status="ACTIVE", use="SIG", type="RSA", algorithm="RS256", publicKey=self.entry["key"])
         return realm
 
     def _not_before(self, *records):
@@ -323,12 +329,13 @@ class KeycloakAdmin:
                eventsEnabled=True, revokeRefreshToken=True, refreshTokenMaxReuse=0, rememberMe=False,
                adminEventsEnabled=True, adminEventsDetailsEnabled=True, browserFlow="browser", organizationsEnabled=False,
                ssoSessionIdleTimeout=1800, ssoSessionMaxLifespan=36000)
-        _match(realm["attributes"], syntheticTenantId=POLICY["tenant"], frontendUrl="http://127.0.0.1:19090")
         _require(type(realm["accessTokenLifespan"]) is int and 0 < realm["accessTokenLifespan"] <= maximum)
-        client = self._client()
-        _match(client, id=self.entry["client"])
-        credential = self.get(self.client + "/client-secret")
-        _require(credential["type"] == "secret" and hmac.compare_digest(credential["value"], secret))
+        with self._guard():
+            _match(realm["attributes"], syntheticTenantId=POLICY["tenant"], frontendUrl="http://127.0.0.1:19090")
+            client = self._client()
+            _match(client, id=self.entry["client"], clientId=CLIENT)
+            credential = self.get(self.client + "/client-secret")
+            _require(credential["type"] == "secret" and hmac.compare_digest(credential["value"], secret))
         default = _one(self.get(self.client + "/default-client-scopes"))
         _match(default, name="basic")
         scope = "/client-scopes/" + _uuid(default["id"])
@@ -343,19 +350,21 @@ class KeycloakAdmin:
         update = _profile(self.get("/users/profile"), preparing)
         return update if preparing else not_before
 
-    def install_profile(self, update):
+    def install_profile(self, update, recheck):
         _require(_profile(self.get("/users/profile"), preparing=True) == update)
+        recheck()
         _profile(self._request("PUT", "/users/profile", update))
 
     def find(self):
         actual = self._request("GET", self.user, absent=True)
         users = self.get("/users?username=" + self.username + "&exact=true&max=2")
-        if actual is None:
-            _require(users == [])
-            return None
-        for match in (_one(users), actual):
-            _match(match, id=self.entry["subject"], username=self.username)
-            _require(not any(match.get(k) for k in ("serviceAccountClientId", "federationLink", "federatedIdentities")))
+        with self._guard():
+            if actual is None:
+                _require(users == [])
+                return None
+            for match in (_one(users), actual):
+                _match(match, id=self.entry["subject"], username=self.username)
+                _require(not any(match.get(k) for k in ("serviceAccountClientId", "federationLink", "federatedIdentities")))
         return actual
 
     def _import_record(self):
@@ -396,8 +405,10 @@ class KeycloakAdmin:
 
     def grants(self, *, before_password=False):
         actual = self.find()
+        with self._guard():
+            _require(actual is not None)
+            self._owned(actual)
         _match(actual, enabled=True, requiredActions=[])
-        self._owned(actual)
         _require(not any(actual.get(k) for k in ("groups", "realmRoles", "clientRoles")))
         attrs = actual["attributes"]
         _require(set(attrs) == set(GRANTS))
@@ -412,9 +423,10 @@ class KeycloakAdmin:
         if before_password:
             _require(credentials == [] and self.get(self.user + "/sessions") == [])
             return None
-        credential = _one(credentials)
-        _match(credential, type="password")
-        return _uuid(credential["id"]), self._not_before(actual)
+        with self._guard():
+            credential = _one(credentials)
+            _match(credential, type="password")
+            return _uuid(credential["id"]), self._not_before(actual)
 
     def direct(self, session, not_before, credential):
         history = self.get("/events?type=LOGIN&user=" + self.entry["subject"] + "&max=33")

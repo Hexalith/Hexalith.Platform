@@ -6,7 +6,7 @@ realm key, actual read-only SPI setting and one confidential placeholder to
 the decision and selection digests. The owner delivers the random interactive
 password and registry-<enrollment UUID> username privately to the mapped human.
 The password file is needed only for import. The realm-local admin capability
-is independently renewable through cleanup. Neither credential enters STATE.
+is never used for cleanup. Neither credential enters STATE.
 
 STATE is a separate, durable, root-only directory dedicated to this run.
 Never replace or reset it on realm recreation. Under its exclusive lock each
@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import operator_service as decisions
+import recovery
 from keycloak_admin import CLIENT, PLACEHOLDER, POLICY, PREFIX, ImportConflict, KeycloakAdmin
 from operator_service import (
     WorksRegistryRun, _canonical, _digest, _directory, _file, _hash, _parse, _require, _uuid,
@@ -96,10 +97,11 @@ def _clock():
     return time.time()
 
 
-def _admin(entry):
-    decisions._remaining()
-    token = _private(f"admin-{entry['number']}").decode("ascii")
-    return KeycloakAdmin(entry, token, _clock)
+def _admin(journal, entry):
+    with journal.guard():
+        decisions._remaining()
+        token = _private(f"admin-{entry['number']}").decode("ascii")
+        return KeycloakAdmin(entry, token, _clock, journal.guard)
 
 
 def _current(run_id, number):
@@ -215,18 +217,21 @@ def _inventory():
         yield directory, entries
 
 
-def _observation(entry, admin, session, credential=None):
+def _observation(journal, entry, admin, session, credential=None):
     run, secret, maximum = _bound(entry)
     not_before = admin.policy(secret, maximum)
     actual, user_not_before = admin.grants()
-    _require(credential is None or actual == credential)
+    with journal.guard():
+        _require(credential is None or actual == credential)
     if session is not None:
         live = admin.direct(session, max(not_before, user_not_before), actual)
         # A session lookup and a grant lookup are separate Admin REST reads.
         # Withhold the result on drift across the login evidence.
-        _require(admin.policy(secret, maximum) == not_before
-                 and admin.grants() == (actual, user_not_before)
-                 and admin.get(admin.user + "/sessions") == [live])
+        _require(admin.policy(secret, maximum) == not_before)
+        current = admin.grants()
+        with journal.guard():
+            _require(current[0] == actual)
+        _require(current[1] == user_not_before and admin.get(admin.user + "/sessions") == [live])
     else:
         _require(credential is not None or admin.get(admin.user + "/sessions") == [])
     admin.fence()
@@ -243,33 +248,54 @@ def _observation(entry, admin, session, credential=None):
     ), actual
 
 
+def _before_effect(journal, entry, admin, *, password=False):
+    # The journal probes external providers. Recheck the live realm and
+    # immutable handoff after those probes before changing the subject.
+    with journal.guard():
+        if password:
+            admin.grants(before_password=True)
+        admin.fence()
+        _bound(entry)
+        journal.current()
+
+
 def enroll(run_id: str, number: int) -> WorksRegistryObservation | None:
     """Import once per start, then positively verify identity and grants before activation."""
     try:
         _require(type(number) is int and number in (1, 2))
-        with _inventory() as (directory, entries):
+        with recovery.locked() as journal, _inventory() as (directory, entries):
+            journal.verify(number)
             _require(number == len(entries) + 1)
             if number == 2:
                 _require("active" in entries[1] and "retired" in entries[1])
-            _, entry, secret, maximum = _current(run_id, number)
-            entry["since"] = int(_clock())
-            if number == 2:
-                _check_next(entries[1]["intent"], entry)
+            _require(run_id == journal.data["binding"]["runId"])
+            with journal.guard():
+                _, entry, secret, maximum = _current(run_id, number)
+                entry["since"] = int(_clock())
+                journal.verify(number, entry)
+                if number == 2:
+                    _check_next(entries[1]["intent"], entry)
             password = _private(f"interactive-{number}")
             _require(re.fullmatch(rb"[A-Za-z0-9_-]{32,128}", password) and _digest(password) == entry["interactive"])
-            admin = _admin(entry)
+            admin = _admin(journal, entry)
             update = admin.policy(secret, maximum, preparing=True)
-            _require(admin.find() is None)
+            with journal.guard():
+                _require(admin.find() is None)
+            journal.mutation(entry, "intent", _digest(_canonical(entry)))
             _append(directory, f"{number}.intent", entry)
             admin.fence()
             _bound(entry)
             if update is not None:
-                admin.install_profile(update)
+                journal.mutation(entry, "profile", entry["resource"]["RealmInstance"])
+                admin.install_profile(update, lambda: _before_effect(journal, entry, admin))
             admin.policy(secret, maximum)
-            _require(admin.find() is None)
+            with journal.guard():
+                _require(admin.find() is None)
             admin.fence()
             _bound(entry)
             try:
+                journal.mutation(entry, "subject", _digest(entry["subject"].encode()))
+                _before_effect(journal, entry, admin)
                 admin.import_user()
             except ImportConflict:
                 _append(directory, f"{number}.conflict", {
@@ -279,11 +305,15 @@ def enroll(run_id: str, number: int) -> WorksRegistryObservation | None:
             admin.grants(before_password=True)
             admin.fence()
             _bound(entry)
+            journal.mutation(entry, "password", entry["interactive"])
+            _before_effect(journal, entry, admin, password=True)
             admin.set_interactive(password.decode("ascii"))
-            observation, credential = _observation(entry, admin, None)
+            observation, credential = _observation(journal, entry, admin, None)
+            journal.mutation(entry, "credential", credential)
             _append(directory, f"{number}.active", {
                 "intent": _digest(_canonical(entry)), "resource": entry["resource"], "credential": credential,
             })
+            journal.verify(number, entry)
             return observation
     except Exception:
         return None
@@ -297,38 +327,47 @@ def _active(entries, resource=None):
     return state
 
 
-def _fresh(state, session_id):
+def _fresh(journal, state, session_id):
     entry = state["intent"]
-    _bound(entry)
-    return _observation(entry, _admin(entry), session_id, state["active"])[0]
+    journal.verify(entry["number"], entry)
+    with journal.guard():
+        journal.check_receipt(state)
+        _bound(entry)
+    result = _observation(journal, entry, _admin(journal, entry), session_id, state["active"])[0]
+    journal.verify(entry["number"], entry)
+    return result
 
 
 def selection(run_id: str) -> WorksRegistryStart:
     """Independent, secret-free bootstrap for either authenticated process."""
-    with _inventory() as (_, entries):
+    with recovery.locked() as journal, _inventory() as (_, entries):
         state = _active(entries)
         _require(state["intent"]["resource"]["RunId"] == run_id)
-        return _fresh(state, None).Selection
+        return _fresh(journal, state, None).Selection
 
 
 def confidential_bootstrap(resource: WorksRegistryResource):
     """Server only. Check the same active entry before and after fresh observation."""
-    with _inventory() as (_, entries):
+    with recovery.locked() as journal, _inventory() as (_, entries):
         state = _active(entries, resource)
-        selected = _fresh(state, None).Selection
-        _, secret, _ = _bound(state["intent"])
+        selected = _fresh(journal, state, None).Selection
+        with journal.guard():
+            _, secret, _ = _bound(state["intent"])
+        journal.verify(state["intent"]["number"], state["intent"])
         return selected, secret
 
 
 def read_registry_start(enrollment: str, realm: str, session_id: str | None = None,
                         *, run_id: str | None = None) -> WorksRegistryObservation | None:
     try:
-        with _inventory() as (_, entries):
+        with recovery.locked() as journal, _inventory() as (_, entries):
             state = _active(entries)
             resource = state["intent"]["resource"]
             _require(resource["EnrollmentId"] == enrollment and resource["RealmInstance"] == realm
                      and (run_id is None or resource["RunId"] == run_id))
-            return _fresh(state, session_id)
+            result = _fresh(journal, state, session_id)
+            journal.confirm_server_read(state["intent"])
+            return result
     except Exception:
         return None
 
@@ -339,42 +378,60 @@ def _owned(entries, resource):
     return state
 
 
+def _withdraw(journal, directory, state):
+    _require("conflict" not in state)
+    journal.check_receipt(state)
+    if "retired" in state:
+        return
+    if "withdrawing" not in state:
+        _append(directory, f"{state['intent']['number']}.withdrawing", state["receipt"])
+        state["withdrawing"] = True
+    recovery.revocation(journal, state, command=True)
+
+
 def remove(resource: WorksRegistryResource) -> bool:
     """Withdraw access before logout and deletion. Command success is never confirmation."""
     try:
-        with _inventory() as (directory, entries):
+        with recovery.locked() as journal, _inventory() as (directory, entries):
             state = _owned(entries, resource)
-            _require("conflict" not in state)
-            if "retired" not in state:
-                entry = state["intent"]
-                if "withdrawing" not in state:
-                    _append(directory, f"{entry['number']}.withdrawing", state["receipt"])
-                _admin(entry).remove()
+            with journal.guard():
+                _withdraw(journal, directory, state)
             return True
     except Exception:
         return False
 
 
+def _observe(journal, directory, state, resource):
+    with journal.guard():
+        journal.check_receipt(state)
+    if "withdrawing" not in state:
+        return WorksRegistryRemoval(resource)
+    if "retired" not in state:
+        number = state["intent"]["number"]
+        try:
+            result = recovery.revocation(journal, state, command=False)
+            if result in ("absent", "revoked") and "absent" not in state:
+                _append(directory, f"{number}.absent", state["receipt"])
+                state["absent"] = True
+            if result == "revoked":
+                _append(directory, f"{number}.retired", state["receipt"])
+                state["retired"] = True
+        except Exception:
+            # Previously confirmed partial absence is retained across outages.
+            if journal.data["phase"] in ("transition", "closing"):
+                raise
+            if journal.data["phase"] == "open":
+                recovery._quarantine(journal)
+    absent = "absent" in state
+    return WorksRegistryRemoval(resource, SessionsRevoked="retired" in state,
+                                GrantsRemoved=absent, SubjectRemoved=absent)
+
+
 def observe(resource: WorksRegistryResource) -> WorksRegistryRemoval | None:
-    """Only session, subject and grant removal belong to this lifecycle."""
+    """Read the independent observer only. Retired proofs survive realm recreation."""
     try:
-        with _inventory() as (directory, entries):
+        with recovery.locked() as journal, _inventory() as (directory, entries):
             state = _owned(entries, resource)
-            if "withdrawing" not in state:
-                return WorksRegistryRemoval(resource)
-            if "retired" not in state:
-                entry = state["intent"]
-                absent = "absent" in state
-                try:
-                    admin = _admin(entry)
-                    admin.confirm_absence()
-                    if not absent:
-                        _append(directory, f"{entry['number']}.absent", state["receipt"])
-                        absent = True
-                    admin.confirm_sessions_revoked()
-                except Exception:
-                    return WorksRegistryRemoval(resource, GrantsRemoved=absent, SubjectRemoved=absent)
-                _append(directory, f"{entry['number']}.retired", state["receipt"])
-            return WorksRegistryRemoval(resource, SessionsRevoked=True, GrantsRemoved=True, SubjectRemoved=True)
+            return _observe(journal, directory, state, resource)
     except Exception:
         return None

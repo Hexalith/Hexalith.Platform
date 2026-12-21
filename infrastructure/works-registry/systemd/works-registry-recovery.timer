@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Works Registry owner, boot and expiry
+
+[Timer]
+OnBootSec=5s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+Unit=works-registry-recovery.service
+
+[Install]
+WantedBy=timers.target

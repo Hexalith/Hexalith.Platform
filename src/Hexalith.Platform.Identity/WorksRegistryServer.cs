@@ -30,6 +30,7 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     private WorksRegistryRunAuthority? _readyAuthority;
     private WorksRegistryEnrollment _approval;
     private readonly WorksRegistryCredentialFile _file;
+    private Func<WorksRegistryResource, string, string, CancellationToken, Task>? _track;
     private string _secret;
     private readonly string _redirect;
     private readonly Uri _gateway;
@@ -56,22 +57,24 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     /// <summary>
     /// Binds one dedicated Development server to an approved host. The owner supplies protected
     /// decisions and teardown. No client secret, token or subject is read from configuration.
+    /// Publication requires the protected operator's staging and inode registration callback.
     /// The caller must dispose the returned server on every exit.
     /// </summary>
     public static Task<WorksRegistryServer> BindAsync(WebApplication host, string loginPath,
         IWorksRegistryAuthority authority, string secret,
         string path, IReadOnlyCollection<string> sources, string evidence,
         Func<ClaimsPrincipal, CancellationToken, Task<bool>> authorizeOperator,
-        Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation)
+        Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation,
+        Func<WorksRegistryResource, string, string, CancellationToken, Task>? track = null)
         => BindAsync(host, loginPath, authority, secret, path, sources, evidence, authorizeOperator,
-            revokeAndVerify, cancellation, null);
+            revokeAndVerify, cancellation, null, track);
 
     internal static async Task<WorksRegistryServer> BindAsync(WebApplication host, string loginPath,
         IWorksRegistryAuthority authority, string secret,
         string path, IReadOnlyCollection<string> sources, string evidence,
         Func<ClaimsPrincipal, CancellationToken, Task<bool>> authorizeOperator,
         Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation,
-        HttpMessageHandler? testTransport)
+        HttpMessageHandler? testTransport, Func<WorksRegistryResource, string, string, CancellationToken, Task>? track)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(authority);
@@ -95,6 +98,7 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         try
         {
             server = new WorksRegistryServer(approval, secret, redirect, gateway, path, sources, evidence, teardown, testTransport);
+            server._track = track ?? ((_, _, _, _) => throw Denied());
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             timeout.CancelAfter(server._timeout);
             await approval.RequireCurrentAsync(null, timeout.Token).ConfigureAwait(false);
@@ -256,7 +260,9 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         _approval = next;
         _secret = secret;
         _endSession = endSession;
+        _file.VerifyHandoff();
         await next.RequireCurrentAsync(null, token).ConfigureAwait(false);
+        _file.VerifyHandoff();
         _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _started = false;
         Volatile.Write(ref _readyAuthority, upcoming);
@@ -364,7 +370,10 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         byte[] bytes = Encoding.ASCII.GetBytes(access);
         try
         {
-            await _file.PublishAsync(bytes, RevalidateAsync, token).ConfigureAwait(false);
+            var track = _track;
+            await _file.PublishAsync(bytes, RevalidateAsync, token, track: track is null ? null :
+                (phase, identity, ct) => track(new(authority!.Selection.Run.RunId, _approval.Id, _approval.Realm),
+                    phase, identity, ct)).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             authority?.Publish(id, _session!, ct => IntrospectAsync(authority, candidate!, secret, ct));
             _renewAt = candidate?.ValidTo.Subtract(_timeout) ?? DateTime.MaxValue;
