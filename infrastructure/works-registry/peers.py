@@ -15,6 +15,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 import enrollment
+import recovery
 from operator_service import _budget, _canonical, _hash, _parse, _require, _uuid
 
 _MAX = 16384
@@ -62,14 +63,21 @@ def _dispatch(role, run, request, connection_end):
 
 def _handle(role, run, request):
     operation = request["Operation"]
-    _require(role in ("server", "gateway") and (operation == "select" or role == "server"
-             and operation in ("secret", "read", "remove", "observe")))
+    _require(operation in {
+        "gateway": ("select",),
+        "server": ("select", "secret", "read", "remove", "observe", "stage", "created", "publish"),
+        "recovery": ("remove-all", "observe-all"),
+    }[role])
     _require(set(request) == {"Operation", "RequestId", "Deadline", "RunId", "Resource", "Value"}
              and _uuid(request["RunId"]) == run and _uuid(request["RequestId"]))
     deadline = request["Deadline"]
     _require(type(deadline) is int and 0 < deadline - _now() <= 30000)
     value = request["Value"]
-    _require(value is None or operation == "read" and _uuid(value))
+    tracking = operation in ("stage", "created", "publish")
+    if tracking:
+        _require(type(value) is str and len(value) <= 78)
+    else:
+        _require(value is None or operation == "read" and _uuid(value))
     if operation == "select":
         _require(request["Resource"] is None)
         result = asdict(enrollment.selection(run))
@@ -82,6 +90,14 @@ def _handle(role, run, request):
         elif operation == "read":
             result = asdict(enrollment.read_registry_start(
                 resource.EnrollmentId, resource.RealmInstance, value, run_id=run))
+        elif tracking:
+            recovery.track(resource, operation, value)
+            result = True
+        elif operation == "observe-all":
+            result = asdict(recovery.observe_all(resource))
+        elif operation == "remove-all":
+            _require(recovery.remove_all(resource))
+            result = True
         elif operation == "observe":
             result = asdict(enrollment.observe(resource))
         else:
@@ -102,11 +118,12 @@ class Operator:
             self.port = int(endpoint.rsplit(":", 1)[1])
             _require(0 < self.port <= 65535 and self.port != 19090
                      and endpoint == f"https://127.0.0.1:{self.port}")
-            _require(set(pins) == {"operator", "gateway", "server"}
-                     and len({_hash(v) for v in pins.values()}) == 3)
+            roles = {"operator", "gateway", "server"}
+            _require(set(pins) in (roles, roles | {"recovery"})
+                     and len({_hash(v) for v in pins.values()}) == len(pins))
             leaf = x509.load_pem_x509_certificate(certificate.read_bytes())
             _require(_leaf_pin(leaf, ExtendedKeyUsageOID.SERVER_AUTH) == pins["operator"])
-            self._roles = {pins[r]: r for r in ("server", "gateway")}
+            self._roles = {pins[r]: r for r in pins if r != "operator"}
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.minimum_version = ssl.TLSVersion.TLSv1_3
             context.num_tickets = 0

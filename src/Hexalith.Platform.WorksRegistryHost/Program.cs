@@ -68,11 +68,13 @@ internal sealed class Program : IAsyncDisposable
         });
         var browser = builder.Build();
         WorksRegistryServer? server = null;
+        WorksRegistryPeerTransport.ServerBinding? binding = null;
         try
         {
             using var bound = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             bound.CancelAfter(TimeSpan.FromSeconds(30));
-            var (authority, secret, cleanup) = await peers.ServerAsync(browser.Configuration, null, bound.Token);
+            binding = await peers.ServerAsync(browser.Configuration, null, bound.Token);
+            var (authority, secret, cleanup) = binding;
             var callback = new Uri(authority.RedirectUri);
             browser.Use(async (http, next) =>
             {
@@ -93,7 +95,7 @@ internal sealed class Program : IAsyncDisposable
             browser.UseAuthorization();
             server = await WorksRegistryServer.BindAsync(browser, "/login", authority, secret, path, sources, evidence,
                 (principal, _) => Task.FromResult(principal.Identity?.AuthenticationType == Scheme && principal.IsInRole("operator")),
-                cleanup.RevokeAndVerifyAsync, bound.Token, testTransport);
+                cleanup.RevokeAndVerifyAsync, bound.Token, testTransport, peers.TrackAsync);
             browser.MapGet("/login", (HttpContext http, IAntiforgery antiforgery) =>
             {
                 var tokens = antiforgery.GetAndStoreTokens(http);
@@ -109,7 +111,12 @@ internal sealed class Program : IAsyncDisposable
         }
         catch
         {
-            try { if (server is not null) await server.DisposeAsync(); }
+            try
+            {
+                if (server is not null) await server.DisposeAsync();
+                else if (binding is not null)
+                    await WorksRegistryPeerTransport.WithdrawAsync(binding.Authority, binding.Cleanup);
+            }
             finally { await browser.DisposeAsync(); }
             throw;
         }

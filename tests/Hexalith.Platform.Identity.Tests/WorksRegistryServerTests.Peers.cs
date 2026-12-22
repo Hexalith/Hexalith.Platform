@@ -69,6 +69,11 @@ public sealed partial class WorksRegistryServerTests
         internal int Decisions;
         internal int OperatorCalls;
         internal int Revocations;
+        internal readonly ConcurrentQueue<(string Operation, long Deadline)> CleanupRequests = new();
+        internal bool LoseCommandReply;
+        internal bool BusyReadback;
+        internal readonly ConcurrentQueue<string> Publications = new();
+        internal bool DenyStaging;
         internal int SecretCalls;
         internal Func<CancellationToken, Task>? PauseDecision;
         internal bool WrongSecretSelection;
@@ -154,6 +159,14 @@ public sealed partial class WorksRegistryServerTests
                     bool removed = _removed.ContainsKey(key);
                     var current = Selected;
                     bool matched = key == new WorksRegistryResource(current.Run.RunId, current.EnrollmentId, current.RealmInstance);
+                    if (request.Operation is "stage" or "created" or "publish")
+                    {
+                        Publications.Enqueue(request.Operation);
+                        string nonce = Guid.Parse(request.Value!.Split(':')[0]).ToString("N");
+                        string staging = _test.PathName + "." + nonce;
+                        File.Exists(staging).ShouldBeFalse();
+                        if (request.Operation == "publish") File.Exists(_test.PathName).ShouldBeTrue();
+                    }
                     object? result = request.Operation switch
                     {
                         "select" => current,
@@ -164,9 +177,21 @@ public sealed partial class WorksRegistryServerTests
                         "observe" => new WorksRegistryRemoval(key, removed, removed, false, removed,
                             false, false, false, false, false),
                         "remove" => _removed.TryAdd(key, true),
+                        "stage" or "created" or "publish" when matched && !removed => !DenyStaging,
                         _ => null,
                     };
-                    if (request.Operation == "remove") Revocations++;
+                    if (request.Operation is "observe" or "remove")
+                        CleanupRequests.Enqueue((request.Operation, request.Deadline));
+                    if (request.Operation == "remove")
+                    {
+                        Revocations++;
+                        if (LoseCommandReply) return;
+                    }
+                    if (request.Operation == "observe" && removed && BusyReadback)
+                    {
+                        BusyReadback = false;
+                        return;
+                    }
                     if (request.Operation == "secret") SecretCalls++;
                     if (result is not null)
                         await tls.WriteAsync(Peer.Frame(null, new { request.Operation, request.RequestId,
@@ -358,8 +383,77 @@ public sealed partial class WorksRegistryServerTests
                 gateway = await peers.Gateway.GatewayAsync(Token);
             }
         }
+        peers.Publications.ToArray().ShouldBe(Enumerable.Repeat(new[] { "stage", "created", "publish" }, 3)
+            .SelectMany(sequence => sequence).ToArray());
         peers.Revocations.ShouldBe(2);
         File.Exists(PathName).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task LostCreationAcknowledgementLeavesNoNamedFile()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var file = new WorksRegistryCredentialFile(PathName,
+            [Directory.CreateDirectory(Path.Combine(_root, "source")).FullName],
+            Directory.CreateDirectory(Path.Combine(_root, "evidence")).FullName);
+        var phases = new List<string>();
+        await Should.ThrowAsync<IOException>(() => file.PublishAsync("inert"u8.ToArray(), _ => Task.CompletedTask,
+            Token, track: (phase, _, _) =>
+            {
+                phases.Add(phase);
+                Directory.EnumerateFiles(_root, "access*").ShouldBeEmpty();
+                return phase == "created" ? throw new IOException() : Task.CompletedTask;
+            }));
+        phases.ShouldBe(new[] { "stage", "created" });
+        Directory.EnumerateFiles(_root, "access*").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RestartRejectsAMovedOriginalInodeBeforeAnotherLogin()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        await using var server = Open(RespondAsync);
+        await LoginAsync(server);
+        var moved = PathName + ".other";
+        File.Move(PathName, moved);
+        try { await RefusesAsync(() => server.RestartAsync(Approval(), "inert-two", End, Token)); }
+        finally { File.Move(moved, PathName); }
+        await RefusesAsync(() => server.BeginAsync(Token));
+    }
+
+    [Fact]
+    public async Task PrivateRevocationReservesReadbackTimeAndRetriesTheBusyObserver()
+    {
+        await using var peers = new Peers(this) { LoseCommandReply = true, BusyReadback = true };
+        var binding = await peers.Server.ServerAsync(Settings().Configuration, null, Token);
+        var selected = peers.Selected;
+        long start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        (await binding.Cleanup.RevokeAndVerifyAsync(selected.EnrollmentId, selected.RealmInstance, Token))
+            .ShouldBeTrue();
+        var requests = peers.CleanupRequests.ToArray();
+        requests.Select(r => r.Operation).ShouldBe(new[] { "observe", "remove", "observe", "observe" });
+        requests[1].Deadline.ShouldBeLessThan(requests[0].Deadline);
+        requests[1].Deadline.ShouldBeLessThanOrEqualTo(start + 16000);
+        requests[2].Deadline.ShouldBe(requests[0].Deadline);
+        requests[3].Deadline.ShouldBe(requests[0].Deadline);
+        peers.Revocations.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task PrivatePeersCannotRemoveAllAndNoFilePrecedesStageAcknowledgement()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        await using var peers = new Peers(this) { DenyStaging = true };
+        var selected = peers.Selected;
+        var resource = new WorksRegistryResource(selected.Run.RunId, selected.EnrollmentId, selected.RealmInstance);
+        Should.Throw<InvalidOperationException>(() => peers.Server.OperatorCleanup(resource));
+        Should.Throw<InvalidOperationException>(() => peers.Gateway.OperatorCleanup(resource));
+        var binding = await peers.Server.ServerAsync(Settings().Configuration, null, Token);
+        (await binding.Cleanup.RemoveAndVerifyAsync(Token)).ShouldBeFalse();
+        await using var app = await peers.BindAsync(request => WithIntrospectionAsync(request));
+        await RefusesAsync(() => LoginAsync(app.Server));
+        peers.Publications.ToArray().ShouldBe(new[] { "stage" });
+        Directory.EnumerateFiles(_root, "access*").ShouldBeEmpty();
     }
 
     [Fact]
@@ -382,6 +476,7 @@ public sealed partial class WorksRegistryServerTests
         peers.SecretCalls.ShouldBe(1);
         await RefusesAsync(() => app.RestartAsync(Token));
         peers.SecretCalls.ShouldBe(1);
+        peers.Revocations.ShouldBe(0);
     }
 
     [Theory]
@@ -456,6 +551,9 @@ public sealed partial class WorksRegistryServerTests
         peers.WrongListener = false;
         peers.WrongSecretSelection = true;
         await RefusesAsync(() => peers.BindAsync(RespondAsync));
+        peers.Revocations.ShouldBe(1);
+        peers.CleanupRequests.Select(request => request.Operation)
+            .ShouldBe(new[] { "observe", "remove", "observe" });
         peers.Decisions.ShouldBe(0);
     }
 
@@ -484,12 +582,14 @@ public sealed partial class WorksRegistryServerTests
                 X509Certificate2.CreateFromPem(File.ReadAllText(Path.Combine(_root, name)));
             using var server = X509Certificate2.CreateFromPemFile(Path.Combine(_root, "server"),
                 Path.Combine(_root, "server.key"));
-            using var client = Read("unknown");
+            using var recovery = X509Certificate2.CreateFromPemFile(Path.Combine(_root, "unknown"),
+                Path.Combine(_root, "unknown.key"));
+            using var client = Read("no-eku");
             using var op = Read("operator");
             using var certificate = X509Certificate2.CreateFromPemFile(Path.Combine(_root, "gateway"),
                 Path.Combine(_root, "gateway.key"));
             var trust = new Peer.Trust(run, "https://127.0.0.1:19101", "https://127.0.0.1:19102",
-                Peer.Pin(op), Peer.Pin(server), Peer.Pin(certificate), Peer.Pin(client));
+                Peer.Pin(op), Peer.Pin(server), Peer.Pin(certificate), Peer.Pin(client), Peer.Pin(recovery));
             Task<Stream> Connect(int _, CancellationToken token) =>
                 Task.FromResult<Stream>(new Duplex(input, process.StandardInput.BaseStream, leaveOpen: true));
             using var peer = new Peer(trust, Read("ca"), certificate, false, Connect);
@@ -502,8 +602,20 @@ public sealed partial class WorksRegistryServerTests
             binding.Authority.Selection.ShouldBe(selection);
             (binding.Secret.Length == 64).ShouldBeTrue();
             (await binding.Authority.InspectAsync("00000000-0000-0000-0000-000000000209", limit.Token)).ShouldBeTrue();
+            var key = new WorksRegistryResource(run, selection.EnrollmentId, selection.RealmInstance);
+            using (var file = new WorksRegistryCredentialFile(Path.Combine(_root, "custody", "access"),
+                [Directory.CreateDirectory(Path.Combine(_root, "source")).FullName],
+                Directory.CreateDirectory(Path.Combine(_root, "evidence")).FullName))
+            {
+                await file.PublishAsync("inert"u8.ToArray(), _ => Task.CompletedTask, limit.Token,
+                    track: (phase, identity, token) => confidential.TrackAsync(key, phase, identity, token));
+            }
             (await binding.Cleanup.RevokeAndVerifyAsync(selection.EnrollmentId, selection.RealmInstance, limit.Token))
                 .ShouldBeTrue();
+            using var owner = new Peer(trust, Read("ca"), recovery, false, Connect, recovery: true);
+            var cleanup = owner.OperatorCleanup(key);
+            (await cleanup.RemoveAndVerifyAsync(limit.Token)).ShouldBeTrue();
+            (await cleanup.RemoveAndVerifyAsync(limit.Token)).ShouldBeTrue();
             await process.WaitForExitAsync(limit.Token);
         }
         finally

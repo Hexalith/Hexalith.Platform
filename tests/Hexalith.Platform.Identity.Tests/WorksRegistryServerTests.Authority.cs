@@ -390,6 +390,70 @@ public sealed partial class WorksRegistryServerTests
     }
 
     [Fact]
+    public async Task BusyCleanupRetriesOnlyObservationAndRespectsCancellation()
+    {
+        var resource = new WorksRegistryResource(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var report = new WorksRegistryRemoval(resource, true, true, true, true, true, true, true, true, true);
+        int commands = 0, reads = 0;
+        var cleanup = new WorksRegistryCleanup(resource, (_, _, _) =>
+        {
+            commands++;
+            throw new IOException();
+        }, (_, _) => ++reads switch
+        {
+            1 or 3 => throw new IOException(),
+            2 => Task.FromResult<WorksRegistryRemoval?>(report with { CredentialsRemoved = false }),
+            _ => Task.FromResult<WorksRegistryRemoval?>(report),
+        });
+        (await cleanup.RemoveAndVerifyAsync(Token)).ShouldBeTrue();
+        commands.ShouldBe(1);
+        reads.ShouldBe(4);
+        using var cancelled = new CancellationTokenSource();
+        var interrupted = new WorksRegistryCleanup(resource, (_, _, _) => throw new InvalidOperationException(),
+            (_, _) => { cancelled.Cancel(); throw new IOException(); });
+        await Should.ThrowAsync<OperationCanceledException>(() => interrupted.RemoveAndVerifyAsync(cancelled.Token));
+    }
+
+    [Fact]
+    public async Task CleanupRechecksLostRepliesAndEveryRemovalFlagForBothStarts()
+    {
+        Guid run = Guid.NewGuid();
+        for (int start = 1; start <= 2; start++)
+        {
+            var resource = new WorksRegistryResource(run, Guid.NewGuid(), Guid.NewGuid());
+            var complete = new WorksRegistryRemoval(resource, true, true, true, true, true, true, true, true, true);
+            foreach (var missing in new[]
+            {
+                complete with { SessionsRevoked = false }, complete with { GrantsRemoved = false },
+                complete with { ClientRemoved = false }, complete with { SubjectRemoved = false },
+                complete with { RealmRemoved = false }, complete with { CredentialsRemoved = false },
+                complete with { FilesRemoved = false }, complete with { ProcessesStopped = false },
+                complete with { IsolatedResourcesRemoved = false },
+            })
+            {
+                int observations = 0;
+                var incomplete = new WorksRegistryCleanup(resource, (_, _, _) => throw new IOException(),
+                    (_, _) => { observations++; return Task.FromResult<WorksRegistryRemoval?>(missing); });
+                (await incomplete.RemoveAndVerifyAsync(Token)).ShouldBeFalse();
+                observations.ShouldBe(2);
+            }
+            var result = complete with { SessionsRevoked = false, GrantsRemoved = false, RealmRemoved = false };
+            var commands = new List<bool>();
+            var cleanup = new WorksRegistryCleanup(resource, (target, full, _) =>
+            {
+                target.ShouldBe(resource);
+                commands.Add(full);
+                result = complete with { RealmRemoved = full };
+                throw new IOException();
+            }, (_, _) => Task.FromResult<WorksRegistryRemoval?>(result));
+            (await cleanup.RevokeAndVerifyAsync(resource.EnrollmentId, resource.RealmInstance, Token)).ShouldBeTrue();
+            (await Task.WhenAll(cleanup.RemoveAndVerifyAsync(Token), cleanup.RemoveAndVerifyAsync(Token)))
+                .ShouldBe(new[] { true, true });
+            commands.ShouldBe(new[] { false, true });
+        }
+    }
+
+    [Fact]
     public async Task CleanupRequiresIndependentConfirmationAndSurvivesRealmRemoval()
     {
         var subject = new WorksRegistryResource(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

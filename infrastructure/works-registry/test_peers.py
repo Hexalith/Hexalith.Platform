@@ -19,6 +19,7 @@ import enrollment
 import keycloak_admin
 import operator_service
 import peers
+import recovery
 from enrollment_fixtures import RUN, simulation
 from operator_service import _canonical, _parse, _require
 
@@ -87,17 +88,21 @@ def wire_fixture():
     """Serve independent .NET TLS exchanges over anonymous pipes. Never bind a port."""
     path = Path(sys.argv[1])
     pins = _certificates(path)
+    pins["recovery"] = peers._spki(x509.load_pem_x509_certificate((path / "unknown").read_bytes()))
     operator = peers.Operator(RUN, ENDPOINT, path / "ca", path / "operator", path / "operator.key", pins)
     # Translate only the static fixture window to the consuming process's clock.
     offset = datetime.datetime.now(datetime.UTC).replace(microsecond=0) - decision_fixtures.NOW
     utc = operator_service._utc
-    with patch.object(operator_service, "_utc", lambda instant: utc(instant + offset)), simulation() as (first, _, _):
+    with (patch.object(operator_service, "_utc", lambda instant: utc(instant + offset)),
+          simulation(custody=path / "custody") as (first, _, _)):
         _require(enrollment.enroll(RUN, first.number))
         first.login()
         sys.stdout.buffer.write(b"1")
         sys.stdout.buffer.flush()
         # Independent selection, server selection + secret, direct read, observe/remove/observe.
-        for _ in range(7):
+        # Separate recovery identity checks both starts and replays the final observation.
+        # The server also registers intent, creation and publication over TLS.
+        for _ in range(14):
             channel = operator.connection(("127.0.0.1", PORT), ("127.0.0.1", 1))
             while not channel.done:
                 incoming = sys.stdin.buffer.read1(65536)
@@ -160,7 +165,6 @@ class PeerTests(unittest.TestCase):
         with simulation() as (realm, _, _):
             self.assertTrue(enrollment.enroll(RUN, 1))
             realm.now += 4000
-            realm.authorize()
             self.call("server", "secret", realm.resource, deny=True)
             self.call("gateway", "select", deny=True)
             self.call("server", "read", realm.resource, deny=True)
@@ -222,10 +226,29 @@ class PeerTests(unittest.TestCase):
 
                 with patch.object(keycloak_admin, "HTTPConnection", expire):
                     with self.assertRaises(ValueError):
-                        peers._dispatch("server", RUN, _request("remove", first.resource), now + 1)
+                        peers._dispatch("server", RUN, _request("secret", first.resource), now + 1)
                 self.assertFalse(first.requests)
                 self.assertEqual(operator_service._deadline.get(), float("inf"))
             self.assertTrue(enrollment.remove(first.resource))
+
+    def test_peer_deadline_stops_cleanup_provider_and_preserves_withdrawal(self):
+        with simulation() as (first, _, _):
+            self.assertTrue(enrollment.enroll(RUN, 1))
+            now = peers.time.monotonic()
+            with patch.object(operator_service, "time") as clock:
+                clock.monotonic.return_value = now
+
+                def expire(binding, action, label, identity=None):
+                    if action == "revoke":
+                        clock.monotonic.return_value = now + 2
+                    return first.host.call(binding, action, label, identity)
+
+                with patch.object(recovery, "_call", expire), self.assertRaises(ValueError):
+                    peers._dispatch("server", RUN, _request("remove", first.resource), now + 1)
+            self.assertTrue((enrollment._STATE / "1.withdrawing").exists())
+            self.assertIsNone(first.read(False))
+            self.assertEqual(recovery.service(), 0)
+            self.assertTrue(enrollment.observe(first.resource).SessionsRevoked)
 
     def test_closed_http_and_deadline(self):
         request = _request("select")

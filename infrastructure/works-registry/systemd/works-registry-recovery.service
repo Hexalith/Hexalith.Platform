@@ -1,0 +1,13 @@
+[Unit]
+Description=Reconcile the protected Works Registry cleanup journal
+After=local-fs.target
+ConditionDirectoryNotEmpty=/var/lib/hexalith/works-registry-recovery
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B -c "import sys; sys.path.insert(0, '/usr/lib/hexalith/works-registry'); import recovery; sys.exit(recovery.service())"
+TimeoutStartSec=35s
+UMask=0077
+NoNewPrivileges=true
+StandardOutput=null
+StandardError=null

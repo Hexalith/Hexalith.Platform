@@ -3,14 +3,18 @@ import base64
 import copy
 import os
 import secrets
+import stat
 import subprocess
 from contextlib import contextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from functools import cache
+from threading import Lock
 from unittest.mock import patch
 
 import decision_fixtures as signed
 import enrollment
+import recovery
 import keycloak_admin as kc
 import operator_service as decisions
 from decision_fixtures import RUN, SUBJECT, uid, write
@@ -116,9 +120,6 @@ class Realm:
             "secret": secrets.token_hex(32), "signingKey": public,
             "interactiveDigest": _digest(self.password.encode()), SPI: PREFIX + "*",
         }
-        self.publish()
-        write(boot / f"interactive-{number}", self.password.encode())
-        self.authorize()
         self.requests = []
         self.mutations = []
         self.failures = {}
@@ -301,7 +302,7 @@ class Realm:
 
 
 @contextmanager
-def simulation():
+def simulation(*, prepared=True, custody=None):
     with signed.fixture() as sample:
         boot, state = sample.base / "handoff", sample.base / "state"
         boot.mkdir(mode=0o700)
@@ -309,10 +310,20 @@ def simulation():
         first = Realm(sample, boot)
         second = Realm(sample, boot, 2)
         active = first
+        journal = sample.base / "journal"
+        journal.mkdir(mode=0o700)
+        host = first.host = second.host = Facilities(sample.base, first, second)
+        if custody is not None:
+            host.custody = custody
+            host.server_pid = os.getppid()
 
-        def switch():
+        def switch(*, prepared=True):
             nonlocal active
+            recovery.transition(first.resource)
             active = second
+            if prepared:
+                for kind in recovery._LOCAL:
+                    host.allocate(second.resource, kind)
 
         def read(run_id):
             return sample.read(run_id=run_id, clock=lambda: datetime.fromtimestamp(active.now, UTC))
@@ -320,8 +331,21 @@ def simulation():
         with (patch.object(decisions, "_ROOTS", sample.roots), patch.object(decisions, "read_run", read),
               patch.object(enrollment, "_BOOT", boot), patch.object(enrollment, "_STATE", state),
               patch.object(enrollment, "_OWNER", os.geteuid()), patch.object(enrollment, "_clock", lambda: active.now),
+              patch.object(recovery, "_JOURNAL", journal), patch.object(recovery, "_OWNER", os.geteuid()),
+              patch.object(recovery, "_CUSTODY", host.custody), patch.object(recovery, "_systemd", host.systemd),
+              patch.object(recovery, "_now", lambda: int(datetime.fromisoformat(
+                  decisions._utc(datetime.fromtimestamp(active.now, UTC))).timestamp())),
+              patch.object(recovery, "_process", host.processes.get), patch.object(recovery, "_stop", host.stop),
+              patch.object(recovery, "_call", host.call),
               patch.object(kc, "HTTPConnection", lambda *a, **kwargs: active.connect(*a, **kwargs))):
-            yield first, second, switch
+            try:
+                if prepared:
+                    recovery.arm(first.resource, second.resource, 700)
+                    for kind in (*recovery._SHARED, *recovery._LOCAL):
+                        host.allocate(first.resource, kind)
+                yield first, second, switch
+            finally:
+                host.close()
 
 
 def fixture_check():
@@ -335,3 +359,212 @@ def fixture_check():
             if realm is first:
                 switch()
     return b"[" + b",".join(observations) + b"]"
+
+
+class _CleanupRealm(kc.KeycloakAdmin):
+    """Reuse the original realm and CREATE checks on a restricted in-memory view.
+
+    No HTTP connection, admin token, boot handoff or enrollment operation.
+    The observer cannot mutate even if a command is accidentally routed to it.
+    """
+    def __init__(self, realm, entry, command):
+        self.realm, self.entry, self.command = realm, entry, command
+        self.clock = lambda: realm.now
+        self.kid, self.user, self.username, self.client = realm.kid, USER, realm.username, realm.ui
+        self.fence()
+
+    def _request(self, method, path, body=None, *, public=False, absent=False):
+        decisions._remaining()
+        realm = self.realm
+        if method != "GET":
+            _require(self.command and (method, path) in (("POST", USER + "/logout"), ("DELETE", USER)))
+            realm.mutations.append((method, path))
+        _require((method, path) not in realm.failures)
+        if method == "GET":
+            if absent and path == USER and path not in realm.records:
+                return None
+            return copy.deepcopy(realm.records[path])
+        realm._mutate(method, path, None)
+        if (method, path) in realm.after:
+            realm.after[method, path]()
+
+
+class Facilities:
+    """Separate simulated host and observer. Inspect never calls a command."""
+    def __init__(self, base, first, second):
+        self.realms = (first, second)
+        self.custody = base / "custody"
+        self.live = {}
+        self.boot = uid(918)
+        self.processes = {700: self.process(700)}
+        self.commands = []
+        self.after = {}
+        self.before = {}
+        self.descriptors = {}
+        self.server_pid = os.getpid()
+        self.fences = set()
+        self.gate = Lock()
+        self.revocations = []
+        self.enabled = True
+        self.captured = {}
+        self.probes = set()
+
+    def process(self, pid):
+        return {"pid": pid, "boot": self.boot, "start": pid + 100}
+
+    def systemd(self):
+        _require(self.enabled)
+
+    def allocate(self, resource, kind):
+        with recovery.allocation(resource, kind) as label:
+            self.create(label)
+
+    def create(self, label):
+        with self.gate:
+            nonce = label["allocation"]
+            _require(nonce not in self.fences and nonce not in self.live)
+            recovery.authorize_allocation(label)
+            self._create(copy.deepcopy(label))
+
+    def _create(self, label):
+        index = 1 if label["resource"]["EnrollmentId"] == uid(501) else 2
+        kind = label["kind"]
+        identity = {"scope": uid(5 + index), "realm": uid(510 + index),
+                    "client": uid(530 + index), "container": _digest(str(index).encode())}.get(kind, uid(800 + len(self.live)))
+        if kind in recovery._PROCESSES:
+            pid = 701 + len(self.live)
+            identity = self.processes[pid] = self.process(pid)
+        if kind in recovery._SECRETS:
+            realm = self.realms[index - 1]
+            if kind == "admin":
+                realm.authorize()
+            elif kind == "handoff":
+                realm.publish()
+            else:
+                write(realm.boot / f"interactive-{index}", realm.password.encode())
+            identity = recovery._secret(index - 1, kind)
+            self.descriptors[label["allocation"]] = os.open(
+                realm.boot / recovery._secret_names(index - 1)[kind], os.O_PATH | os.O_NOFOLLOW)
+        if kind == "custody":
+            self.custody.mkdir(mode=0o700)
+            identity = recovery._file_id(self.custody.stat()) | {"uid": os.geteuid()}
+        self.live[label["allocation"]] = {"label": label, "identity": identity, "state": "owned"}
+        self.captured[index, kind] = self.live[label["allocation"]]
+
+    def stop(self, identity):
+        _require(self.processes[identity["pid"]] == identity)
+        item, = [v for v in self.live.values() if v["identity"] == identity]
+        kind = item["label"]["kind"]
+        self.commands.append(kind)
+        if kind in self.before:
+            self.before[kind]()
+        del self.processes[identity["pid"]]
+        item["state"] = "removed"
+
+    def _anonymous(self, label, identity):
+        # Independently pin the unlinked inode in the registered server. Never
+        # discover ownership from a name in the custody directory.
+        _require(self.processes[label["server"]["pid"]] == label["server"])
+        folder = f"/proc/{self.server_pid}/fd"
+        for name in os.listdir(folder):
+            try:
+                fd = os.open(f"{folder}/{name}", os.O_PATH)
+            except FileNotFoundError:
+                continue
+            info = os.fstat(fd)
+            if (recovery._file_id(info) == identity and stat.S_ISREG(info.st_mode)
+                    and info.st_uid == os.geteuid() and info.st_nlink == 0 and info.st_size == 0
+                    and stat.S_IMODE(info.st_mode) == 0o600):
+                self.descriptors[label["allocation"]] = fd
+                return
+            os.close(fd)
+        raise ValueError("registry-unavailable")
+
+    def _enrollment(self, action, label, identity):
+        realm, = [r for r in self.realms if asdict(r.resource) == label["resource"]]
+        with decisions._directory(enrollment._STATE, os.geteuid()) as directory:
+            entry = enrollment._record(directory, f"{realm.number}.intent")
+        _require(identity["intent"] == _digest(_canonical(entry)) and identity["subject"] == _digest(SUBJECT.encode())
+                 and identity["realm"] == realm.resource.RealmInstance and identity["client"] == realm.client
+                 and identity["principal"] == realm.handoff["principal"]
+                 and identity["key"] == _digest(entry["key"].encode())
+                 and label["allocation"] == self.captured[realm.number, "realm"]["label"]["allocation"])
+        command = action == "revoke"
+        self.revocations.append((realm.number, action))
+        scoped = _CleanupRealm(realm, entry, command)
+        actual = scoped.find()
+        if actual is not None:
+            _require(identity["importAttempted"])
+            scoped._owned(actual)
+        elif identity["importAttempted"] and ("POST", "/partialImport") in realm.mutations:
+            # Deletion can have succeeded without a reply. The observer still
+            # needs the original operator CREATE event to attribute it.
+            scoped._owned({"createdTimestamp": entry["since"] * 1000})
+        if command:
+            scoped.remove()
+            return
+        _require(action == "inspect-enrollment")
+        state = "owned"
+        if actual is None:
+            scoped.confirm_absence()
+            state = "absent"
+            try:
+                scoped.confirm_sessions_revoked()
+                state = "revoked"
+            except Exception:
+                pass
+        return {"label": label, "identity": identity, "state": state}
+
+    def close(self):
+        for fd in self.descriptors.values():
+            os.close(fd)
+
+    def call(self, binding, action, label, identity=None):
+        if action.startswith("probe-"):
+            self.probes.add(action)
+            return {"identity": binding["observerRef" if action == "probe-observer" else "recoveryAuthorityRef"],
+                    "state": "ready"}
+        kind = label["kind"]
+        nonce = label["allocation"]
+        if action in ("inspect-fence", "fence"):
+            _require(identity == nonce)
+            if action == "fence":
+                if action in self.before:
+                    self.before[action]()
+                with self.gate:
+                    self.fences.add(nonce)
+                return
+            return {"label": label, "identity": nonce, "state": "fenced" if nonce in self.fences else "open"}
+        if kind == "enrollment":
+            return self._enrollment(action, label, identity)
+        item = self.live.get(nonce, {"label": label, "identity": None, "state": "unused"})
+        if action == "inspect":
+            if kind == "access" and nonce not in self.descriptors and identity is not None:
+                self._anonymous(label, identity)
+            if kind == "access" and nonce in self.descriptors:
+                info = os.fstat(self.descriptors[nonce])
+                if info.st_nlink:
+                    self.live[nonce] = {"label": label, "identity": recovery._file_id(info), "state": "owned"}
+                    state = "owned"
+                else:
+                    state = "removed" if nonce in self.live or label["server"]["pid"] not in self.processes else "anonymous"
+                return {"label": label, "identity": recovery._file_id(info), "state": state}
+            if kind in recovery._SECRETS and nonce in self.descriptors:
+                info = os.fstat(self.descriptors[nonce])
+                _require(recovery._file_id(info) == item["identity"]["file"])
+                if not info.st_nlink:
+                    return copy.deepcopy(item) | {"state": "removed"}
+            return copy.deepcopy(item)
+        _require(item["identity"] == identity and item["label"] == label and action in ("retire", "deactivate"))
+        self.commands.append(kind)
+        if kind in self.before:
+            self.before[kind]()
+        if kind in recovery._SECRETS:
+            index = 0 if label["resource"] == asdict(self.realms[0].resource) else 1
+            _require(recovery._secret(index, kind) == identity)
+            (self.realms[index].boot / recovery._secret_names(index)[kind]).unlink()
+        if kind == "custody":
+            self.custody.rmdir()
+        item["state"] = "inactive" if action == "deactivate" else "removed"
+        if kind in self.after:
+            self.after[kind]()

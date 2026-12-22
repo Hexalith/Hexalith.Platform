@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import enrollment
 import keycloak_admin as kc
+import recovery
 from decision_fixtures import RUN, SUBJECT, uid, write
 from enrollment import WorksRegistryRemoval, enroll, observe, read_registry_start, remove
 from enrollment_fixtures import CERTS, CREATE, DISCOVERY, EXECUTIONS, PREFIX, SPI, USER, simulation
@@ -69,14 +70,16 @@ class EnrollmentTests(unittest.TestCase):
         self.assertTrue(observe(self.other.resource).GrantsRemoved)
 
     def test_recreation_rejects_reuse_before_contact(self):
-        self.start()
-        self.retire()
-        self.switch()
         for key in ("enrollment", "realm", "signingKey", "secret", "clientId", "interactiveDigest"):
-            with self.subTest(key=key), patch.dict(self.other.handoff, {key: self.realm.handoff[key]}):
-                self.other.publish()
-                self.assertIsNone(enroll(RUN, 2))
-        self.assertFalse(self.other.requests)
+            with self.subTest(key=key), simulation() as (first, second, switch):
+                self.assertTrue(enroll(RUN, 1))
+                switch()
+                second.handoff[key] = first.handoff[key]
+                second.publish()
+                with patch.object(enrollment, "_current", wraps=enrollment._current) as current:
+                    self.assertIsNone(enroll(RUN, 2))
+                    current.assert_called_once_with(RUN, 2)
+                self.assertFalse(second.requests)
 
     def test_new_signed_decisions_cannot_continue_the_same_run(self):
         self.start()
@@ -97,10 +100,14 @@ class EnrollmentTests(unittest.TestCase):
             "enrollmentRef": uid(900), "placeholder": "plain", "version": "26.6.3",
             "interactiveDigest": "1" * 64, "number": True, SPI: "*", "unknown": 1,
         }.items():
-            with self.subTest(field=key), patch.dict(self.realm.handoff, {key: value}):
-                self.realm.publish()
-                self.assertIsNone(enroll(RUN, 1))
-        self.realm.publish()
+            with self.subTest(field=key), simulation() as (realm, _, _):
+                realm.handoff[key] = value
+                realm.publish()
+                with patch.object(enrollment, "_current", wraps=enrollment._current) as current:
+                    self.assertIsNone(enroll(RUN, 1))
+                    current.assert_called_once_with(RUN, 1)
+                self.assertFalse(realm.requests)
+                self.assertFalse(list(enrollment._STATE.iterdir()))
         self.realm.sample.mapping["subjectRef"] = uid(999)
         self.realm.sample.write_inputs()
         self.assertIsNone(enroll(RUN, 1))
@@ -108,49 +115,56 @@ class EnrollmentTests(unittest.TestCase):
         self.assertFalse(list(enrollment._STATE.iterdir()))
 
     def test_unsafe_owner_input_is_never_used(self):
-        path = self.realm.boot / "handoff-1.json"
-        path.chmod(0o644)
-        self.assertIsNone(enroll(RUN, 1))
-        path.chmod(0o600)
-        target = path.rename(self.realm.boot / "copy")
-        path.symlink_to(target)
-        self.assertIsNone(enroll(RUN, 1))
-        self.assertFalse(self.realm.requests)
+        for link in (False, True):
+            with self.subTest(link=link), simulation() as (realm, _, _):
+                path = realm.boot / "handoff-1.json"
+                if link:
+                    path.symlink_to(path.rename(realm.boot / "copy"))
+                else:
+                    path.chmod(0o644)
+                with patch.object(recovery, "_secret", wraps=recovery._secret) as check:
+                    self.assertIsNone(enroll(RUN, 1))
+                    check.assert_any_call(0, "handoff")
+                self.assertFalse(realm.requests)
 
     def test_capability_is_realm_and_operator_only(self):
-        for name, value in {
+        cases = [{name: value} for name, value in {
             "iss": "http://127.0.0.1:19090/realms/master", "aud": ["realm-management", "other"],
             "sub": SUBJECT, "azp": "works", "scope": "offline_access", "exp": self.realm.now,
             "act": {}, "realm_access": {"roles": ["admin"]}, "resource_access": {"master": {}},
-        }.items():
-            with self.subTest(field=name):
-                self.realm.authorize(**{name: value})
-                self.assertIsNone(enroll(RUN, 1))
+        }.items()]
         for roles in (kc._ADMIN_ROLES - {"view-identity-providers"}, kc._ADMIN_ROLES | {"manage-identity-providers"}):
-            self.realm.authorize(resource_access={"realm-management": {"roles": sorted(roles)}})
-            self.assertIsNone(enroll(RUN, 1))
-        self.realm.private = self.other.private
-        self.realm.authorize()
-        self.assertIsNone(enroll(RUN, 1))
-        self.assertTrue(all(path in (DISCOVERY, CERTS) for _, path in self.realm.requests))
+            cases.append({"resource_access": {"realm-management": {"roles": sorted(roles)}}})
+        for case in [*cases, {}]:
+            with self.subTest(field=next(iter(case), "signer")), simulation() as (realm, other, _):
+                if not case:
+                    realm.private = other.private
+                realm.authorize(**case)
+                self.assertIsNone(enroll(RUN, 1))
+                self.assertEqual(realm.requests, [("GET", DISCOVERY), ("GET", CERTS)])
 
     def test_key_issuer_or_client_drift_and_foreign_accounts_block_import(self):
-        for record, key, value in [
-            (self.records[DISCOVERY], "issuer", "https://foreign"),
-            (self.records[DISCOVERY], "jwks_uri", "http://127.0.0.1:19090/realms/master"),
-            (self.records[CERTS]["keys"][0], "n", self.other.records[CERTS]["keys"][0]["n"]),
-            (self.records[CERTS]["keys"][0], "alg", "RS512"),
-            (self.records["/keys"]["active"], "RS256", "other"),
-            (self.records["/keys"]["keys"][0], "use", "ENC"),
-            (self.records[""], "id", uid(900)), (self.records[""], "refreshTokenMaxReuse", 1),
-            (self.records[""], "accessTokenLifespan", 301), (self.records[""], "eventsEnabled", False),
-            (self.records[self.realm.ui + "/client-secret"], "value", self.other.handoff["secret"]),
-            (self.records, self.realm.search, [{"id": uid(900)}]),
-            (self.records, USER, {"id": SUBJECT, "username": "folders-probe"}),
+        for path, keys, value in [
+            (DISCOVERY, ("issuer",), "https://foreign"),
+            (DISCOVERY, ("jwks_uri",), "http://127.0.0.1:19090/realms/master"),
+            (CERTS, ("keys", 0, "n"), self.other.records[CERTS]["keys"][0]["n"]),
+            (CERTS, ("keys", 0, "alg"), "RS512"),
+            ("/keys", ("active", "RS256"), "other"),
+            ("/keys", ("keys", 0, "use"), "ENC"),
+            ("", ("id",), uid(900)), ("", ("refreshTokenMaxReuse",), 1),
+            ("", ("accessTokenLifespan",), 301), ("", ("eventsEnabled",), False),
+            (self.realm.ui + "/client-secret", ("value",), self.other.handoff["secret"]),
+            (self.realm.search, (), [{"id": uid(900)}]),
+            (USER, (), {"id": SUBJECT, "username": "folders-probe"}),
         ]:
-            with self.subTest(key=key), patch.dict(record, {key: value}):
+            with self.subTest(key=keys), simulation() as (realm, _, _):
+                record = realm.records
+                for key in (path, *keys)[:-1]:
+                    record = record[key]
+                record[(path, *keys)[-1]] = value
                 self.assertIsNone(enroll(RUN, 1))
-        self.assertFalse(self.realm.mutations)
+                self.assertIn(("GET", path), realm.requests)
+                self.assertFalse(realm.mutations)
 
     def test_import_conflict_never_entitles_cleanup_to_the_colliding_identity(self):
         self.realm.failures["POST", "/partialImport"] = ({"error": "collision"}, 409)
@@ -218,6 +232,15 @@ class EnrollmentTests(unittest.TestCase):
                          [PREFIX + suffix for suffix in ("tenant", "domain", "permission")])
         self.assertEqual(self.realm.mutations[:2], _IMPORT)
 
+    def test_withdrawal_during_final_profile_get_prevents_put(self):
+        def withdraw():
+            if self.realm.requests.count(("GET", "/users/profile")) == 2:
+                self.realm.sample.advance("WITHDRAWN")
+        self.realm.after["GET", "/users/profile"] = withdraw
+        self.assertIsNone(enroll(RUN, 1))
+        self.assertEqual(self.realm.requests.count(("GET", "/users/profile")), 2)
+        self.assertFalse(self.realm.mutations)
+
     def test_profile_put_success_needs_independent_readback_before_import(self):
         self.realm.after["PUT", "/users/profile"] = lambda: self.records["/users/profile"]["attributes"].pop()
         self.assertIsNone(enroll(RUN, 1))
@@ -271,26 +294,52 @@ class EnrollmentTests(unittest.TestCase):
             self.assertIsNotNone(self.realm.read())
 
     def test_current_user_inheritance_and_credentials_rechecked_without_token_changes(self):
-        self.start()
-        user = self.records[USER]
-        for obj, key, value in [
-            (user, "enabled", False), (user, "serviceAccountClientId", "works"),
-            (user, "federationLink", "broker"), (user, "requiredActions", ["UPDATE_PASSWORD"]),
-            (user["attributes"], PREFIX + "tenant", ["foreign"]),
-            (user["attributes"], PREFIX + "domain", ["work", "work"]),
-            (user["attributes"], PREFIX + "permission", ["*"]),
-            (user["attributes"], "foreign", ["admin"]),
-            (self.records, self.realm.search, self.records[self.realm.search] * 2),
-            (self.records, USER + "/groups", [{"name": "extra"}]),
-            (self.records, USER + "/federated-identity", [{}]), (self.records, USER + "/consents", [{}]),
-            (self.records, USER + "/role-mappings", {"clientMappings": {"realm-management": {}}}),
-            (self.records, USER + "/role-mappings/realm/composite", [{"name": "offline_access"}]),
-            (self.records, USER + "/role-mappings/clients/" + self.realm.client + "/composite", [{}]),
-            (self.records, USER + "/offline-sessions/" + self.realm.client, [{}]),
-            (self.records[USER + "/credentials"][0], "id", uid(999)),
+        for path, keys, value in [
+            (USER, ("enabled",), False), (USER, ("serviceAccountClientId",), "works"),
+            (USER, ("federationLink",), "broker"), (USER, ("requiredActions",), ["UPDATE_PASSWORD"]),
+            (USER, ("attributes", PREFIX + "tenant"), ["foreign"]),
+            (USER, ("attributes", PREFIX + "domain"), ["work", "work"]),
+            (USER, ("attributes", PREFIX + "permission"), ["*"]),
+            (USER, ("attributes", "foreign"), ["admin"]),
+            (self.realm.search, (), None),
+            (USER + "/groups", (), [{"name": "extra"}]),
+            (USER + "/federated-identity", (), [{}]), (USER + "/consents", (), [{}]),
+            (USER + "/role-mappings", (), {"clientMappings": {"realm-management": {}}}),
+            (USER + "/role-mappings/realm/composite", (), [{"name": "offline_access"}]),
+            (USER + "/role-mappings/clients/" + self.realm.client + "/composite", (), [{}]),
+            (USER + "/offline-sessions/" + self.realm.client, (), [{}]),
+            (USER + "/credentials", (0, "id"), uid(999)),
         ]:
-            with self.subTest(key=key), patch.dict(obj, {key: value}):
-                self.assertIsNone(self.realm.read())
+            with self.subTest(key=keys), simulation() as (realm, _, _):
+                self.assertTrue(enroll(RUN, 1))
+                realm.login()
+                realm.requests.clear()
+                record = realm.records
+                for key in (path, *keys)[:-1]:
+                    record = record[key]
+                record[(path, *keys)[-1]] = value if value is not None else realm.records[realm.search] * 2
+                self.assertIsNone(realm.read())
+                self.assertIn(("GET", path), realm.requests)
+
+    def test_restored_ownership_mismatch_stays_quarantined_but_wrong_session_does_not(self):
+        for field in ("issuer", "realm", "client", "subject", "creator", "credential"):
+            with self.subTest(field=field), simulation() as (realm, _, _):
+                self.assertTrue(enroll(RUN, 1))
+                realm.login()
+                self.assertIsNone(read_registry_start(realm.resource.EnrollmentId, realm.resource.RealmInstance, uid(993)))
+                self.assertTrue(realm.read())
+                records = realm.records
+                obj, key = {
+                    "issuer": (records[DISCOVERY], "issuer"), "realm": (records[""], "id"),
+                    "client": (records[realm.ui], "id"), "subject": (records[USER], "id"),
+                    "creator": (records[CREATE][0]["authDetails"], "userId"),
+                    "credential": (records[USER + "/credentials"][0], "id"),
+                }[field]
+                with patch.dict(obj, {key: uid(997)}):
+                    self.assertIsNone(realm.read())
+                with recovery.locked() as journal:
+                    self.assertEqual(journal.data["phase"], "quarantine")
+                self.assertIsNone(realm.read())
 
     def test_matching_membership_alone_never_confirms_direct_login(self):
         self.start()
@@ -376,7 +425,6 @@ class EnrollmentTests(unittest.TestCase):
         self.assertIsNone(self.realm.read())
         self.assertIsNone(self.realm.read(False))
         self.realm.now += 3600
-        self.realm.authorize()
         (self.realm.boot / "handoff-1.json").unlink()
         (self.realm.boot / "interactive-1").unlink()
         self.retire()

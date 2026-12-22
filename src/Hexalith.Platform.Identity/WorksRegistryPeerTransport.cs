@@ -19,7 +19,7 @@ using static WorksRegistryEnrollment;
 public sealed class WorksRegistryPeerTransport : IDisposable
 {
     internal sealed record Trust(Guid RunId, string OperatorOrigin, string ServerOrigin,
-        string OperatorPin, string ServerPin, string GatewayPin, string? OperatorClientPin = null);
+        string OperatorPin, string ServerPin, string GatewayPin, string? OperatorClientPin = null, string? RecoveryPin = null);
 
     internal sealed record Request(string Operation, Guid RequestId, long Deadline, Guid RunId,
         WorksRegistryResource? Resource, string? Value)
@@ -55,40 +55,44 @@ public sealed class WorksRegistryPeerTransport : IDisposable
     private readonly X509Certificate2 _ca;
     private readonly X509Certificate2 _local;
     private readonly bool _server;
+    private readonly bool _recovery;
     private readonly int _operatorPort;
     private readonly int _serverPort;
     private readonly Func<int, CancellationToken, Task<Stream>> _connect;
 
     // Only the protected role directory is mounted in each process. No secret in RegistryUi settings.
-    internal static WorksRegistryPeerTransport Load(bool server)
+    internal static WorksRegistryPeerTransport Load(bool server, bool recovery = false)
     {
-        string path = "/run/hexalith/works-registry-" + (server ? "server/" : "gateway/");
+        string path = "/run/hexalith/works-registry-" + (recovery ? "recovery/" : server ? "server/" : "gateway/");
         try
         {
             var trust = JsonSerializer.Deserialize<Trust>(File.ReadAllBytes(path + "trust.json"), Codec) ?? throw Denied();
             return new(trust, X509Certificate2.CreateFromPem(File.ReadAllText(path + "ca.pem")),
-                X509Certificate2.CreateFromPemFile(path + "peer.pem", path + "peer.key"), server);
+                X509Certificate2.CreateFromPemFile(path + "peer.pem", path + "peer.key"), server, recovery: recovery);
         }
         catch (Exception) { throw Denied(); }
     }
 
     internal WorksRegistryPeerTransport(Trust trust, X509Certificate2 ca, X509Certificate2 certificate,
-        bool server, Func<int, CancellationToken, Task<Stream>>? connect = null)
+        bool server, Func<int, CancellationToken, Task<Stream>>? connect = null, bool recovery = false)
     {
         _trust = trust;
         _ca = ca;
         _local = certificate;
         _server = server;
+        _recovery = recovery;
         _connect = connect ?? ConnectAsync;
         _operatorPort = Port(trust.OperatorOrigin);
         _serverPort = Port(trust.ServerOrigin);
         string[] pins = [trust.OperatorPin, trust.ServerPin, trust.GatewayPin];
         // The operator's browser key is independent of the operator service's TLS key.
         if (server) pins = [.. pins, trust.OperatorClientPin ?? throw Denied()];
+        if (recovery && (server || trust.RecoveryPin is null)) throw Denied();
+        if (trust.RecoveryPin is not null) pins = [.. pins, trust.RecoveryPin];
         if (trust.RunId == Guid.Empty || _operatorPort == _serverPort
             || pins.Any(pin => pin.Length != 64 || !pin.All(char.IsAsciiHexDigitLower))
             || pins.Distinct(StringComparer.Ordinal).Count() != pins.Length || !certificate.HasPrivateKey
-            || !Validate(certificate, server ? trust.ServerPin : trust.GatewayPin, false)) throw Denied();
+            || !Validate(certificate, recovery ? trust.RecoveryPin! : server ? trust.ServerPin : trust.GatewayPin, false)) throw Denied();
     }
 
     private static int Port(string origin) =>
@@ -199,13 +203,17 @@ public sealed class WorksRegistryPeerTransport : IDisposable
     private async Task<T> SendAsync<T>(string operation, WorksRegistryResource? resource, string? value, CancellationToken cancellation)
     {
         bool decision = operation == "decision";
-        if (decision && _server || !_server && !decision && operation != "select") throw Denied();
+        bool teardown = operation is "remove-all" or "observe-all";
+        if (_recovery != teardown || decision && _server || !_recovery && !_server && !decision && operation != "select")
+            throw Denied();
         int port = decision ? _serverPort : _operatorPort;
-        long deadline = Math.Min(DecisionDeadline.Value ?? long.MaxValue, Now + 30000);
-        if (deadline <= Now) throw Denied();
+        long deadline = Math.Min(DecisionDeadline.Value ?? long.MaxValue,
+            Math.Min(WorksRegistryCleanup.WireDeadline, Now + 30000));
+        long remaining = deadline - Now;
+        if (remaining <= 0) throw Denied();
         var request = new Request(operation, Guid.NewGuid(), deadline, _trust.RunId, resource, value);
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        limit.CancelAfter(TimeSpan.FromSeconds(30));
+        limit.CancelAfter(TimeSpan.FromMilliseconds(remaining));
         var token = limit.Token;
         try
         {
@@ -254,13 +262,47 @@ public sealed class WorksRegistryPeerTransport : IDisposable
                 ? await SendAsync<WorksRegistryObservation>("read", resource, session, token).ConfigureAwait(false) : null);
         RequireSettings(settings, authority);
         authority.RequireStart(previous);
-        var bootstrap = await SendAsync<Bootstrap>("secret", resource, null, limit.Token).ConfigureAwait(false);
-        if (bootstrap.Selection != selected || string.IsNullOrWhiteSpace(bootstrap.Secret)) throw Denied();
         var cleanup = new WorksRegistryCleanup(resource, async (key, full, token) =>
         {
             if (full || !await SendAsync<bool>("remove", key, null, token).ConfigureAwait(false)) throw Denied();
-        }, async (key, token) => await SendAsync<WorksRegistryRemoval>("observe", key, null, token).ConfigureAwait(false));
-        return new(authority, bootstrap.Secret, cleanup);
+        }, async (key, token) => await SendAsync<WorksRegistryRemoval>("observe", key, null, token).ConfigureAwait(false))
+        { RevocationOnly = true };
+        try
+        {
+            var bootstrap = await SendAsync<Bootstrap>("secret", resource, null, limit.Token).ConfigureAwait(false);
+            if (bootstrap.Selection != selected || string.IsNullOrWhiteSpace(bootstrap.Secret)) throw Denied();
+            return new(authority, bootstrap.Secret, cleanup);
+        }
+        catch
+        {
+            await WithdrawAsync(authority, cleanup).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    internal static async Task WithdrawAsync(WorksRegistryRunAuthority authority, WorksRegistryCleanup cleanup)
+    {
+        authority.Retire();
+        if (!await cleanup.RevokeAndVerifyAsync(authority.EnrollmentId, authority.RealmInstance, CancellationToken.None)
+            .ConfigureAwait(false))
+            throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure);
+    }
+
+    internal async Task TrackAsync(WorksRegistryResource resource, string phase, string identity, CancellationToken token)
+    {
+        if (!_server || resource.RunId != _trust.RunId || phase is not ("stage" or "created" or "publish")
+            || !await SendAsync<bool>(phase, resource, identity, token).ConfigureAwait(false)) throw Denied();
+    }
+
+    /// <summary>Only the separate recovery identity can request or observe full removal.</summary>
+    internal WorksRegistryCleanup OperatorCleanup(WorksRegistryResource resource)
+    {
+        if (!_recovery || resource.RunId != _trust.RunId) throw Denied();
+        return new(resource, async (key, full, token) =>
+        {
+            if (!full || !await SendAsync<bool>("remove-all", key, null, token).ConfigureAwait(false)) throw Denied();
+        }, async (key, token) => await SendAsync<WorksRegistryRemoval>("observe-all", key, null, token)
+            .ConfigureAwait(false));
     }
 
     /// <summary>Independent read-only selection. Check readiness immediately before installation.</summary>
