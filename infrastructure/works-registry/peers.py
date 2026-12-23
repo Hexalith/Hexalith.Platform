@@ -5,6 +5,7 @@ distinct SPKI pins and the reserved IPv4 loopback endpoint. The caller pumps
 encrypted bytes through feed(). Only this module sees authenticated plaintext.
 """
 import hashlib
+import ipaddress
 import re
 import ssl
 import time
@@ -80,7 +81,7 @@ def _handle(role, run, request):
         _require(value is None or operation == "read" and _uuid(value))
     if operation == "select":
         _require(request["Resource"] is None)
-        result = asdict(enrollment.selection(run))
+        result = asdict(enrollment.selection(run, server=role == "server"))
     else:
         resource = enrollment.WorksRegistryResource(**request["Resource"])
         _require(resource.RunId == run and len({_uuid(v) for v in asdict(resource).values()}) == 3)
@@ -176,3 +177,83 @@ class _Connection:
                 except ssl.SSLError:
                     pass
         return self._output.read()
+
+
+def verify_supervisor(binding, config):
+    """The machine reservation and its keys predate and outlive the disposable lease."""
+    from datetime import UTC, datetime
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
+    from operator_service import _directory, _file, _time
+    import linux_host as host
+
+    _require(not binding.get("components"))
+    expected = {"run": binding["runId"], "inventory": binding["inventoryRef"],
+                "endpoint": ["127.0.0.1", config["operatorPort"]], "held": True, "public": False,
+                "pins": {role: config["peers"][role] for role in ("operator", "recovery")}}
+    observed = host.facility("observer", "inspect-supervisor", run=binding["runId"],
+                             inventory=binding["inventoryRef"])
+    _require(_canonical(observed) == _canonical(expected))
+    now = datetime.now(UTC)
+    for role, purpose in (("operator", ExtendedKeyUsageOID.SERVER_AUTH),
+                          ("recovery", ExtendedKeyUsageOID.CLIENT_AUTH)):
+        with _directory(host._LINUX / ("works-registry-" + role), recovery._OWNER) as directory:
+            def read(name):
+                return _file(directory, name, recovery._OWNER)[1]
+            ca = x509.load_pem_x509_certificate(read("ca.pem"))
+            leaf = x509.load_pem_x509_certificate(read("peer.pem"))
+            leaf.verify_directly_issued_by(ca)
+            _require(_spki(ca) == config["ca"] and ca.extensions.get_extension_for_class(x509.BasicConstraints).value.ca
+                     and _leaf_pin(leaf, purpose) == expected["pins"][role]
+                     and load_pem_private_key(read("peer.key"), None).public_key() == leaf.public_key())
+            for certificate in (ca, leaf):
+                _require(certificate.not_valid_before_utc <= now < certificate.not_valid_after_utc
+                         and certificate.not_valid_after_utc >= _time(binding["cleanupDeadlineUtc"]))
+            if role == "recovery":
+                _require(_parse(read("trust.json")) == host._peer_trust(binding, config))
+            else:
+                _require(leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+                         == x509.SubjectAlternativeName([x509.IPAddress(ipaddress.IPv4Address("127.0.0.1"))]))
+
+
+def protected_operator(binding, config, *, recovery_only=False):
+    """No application key or disposable endpoint is needed for teardown or readback."""
+    import linux_host
+
+    verify_supervisor(binding, config)
+    folder = linux_host._LINUX / "works-registry-operator"
+    pins = {role: config["peers"][role] for role in ("server", "operator", "gateway", "recovery")}
+    _require(len(set(pins.values())) == 4 and config["peers"]["browser"] not in pins.values())
+    operator = Operator(binding["runId"], "https://127.0.0.1:" + str(config["operatorPort"]),
+                        folder / "ca.pem", folder / "peer.pem", folder / "peer.key", pins)
+    if recovery_only:
+        operator._roles = {pins["recovery"]: "recovery"}
+    return operator
+
+
+def serve_inherited():
+    """Only an already connected, leased IPv4 socket. Never bind, accept or listen."""
+    import os
+    import socket
+    import sys
+    import providers
+
+    try:
+        _require(os.geteuid() == recovery._OWNER and not sys.argv[1:])
+        data = providers._journal()
+        binding = data["binding"]
+        _require(not binding.get("components"))
+        config = providers._policy(binding)
+        operator = protected_operator(binding, config, recovery_only=(
+            data["phase"] != "open" or not data["shared"]["private"]["identity"]
+            or (recovery._JOURNAL / "cancelled").exists()))
+        with socket.socket(fileno=0) as channel:
+            _require(channel.family == socket.AF_INET and channel.type == socket.SOCK_STREAM)
+            exchange = operator.connection(channel.getsockname(), channel.getpeername())
+            while not exchange.done:
+                channel.settimeout(min(3, exchange._end - time.monotonic()))
+                encrypted = channel.recv(65536)
+                _require(encrypted)
+                channel.sendall(exchange.feed(encrypted))
+        return 0
+    except BaseException:
+        return 1

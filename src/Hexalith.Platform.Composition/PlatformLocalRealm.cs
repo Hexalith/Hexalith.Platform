@@ -716,12 +716,37 @@ internal static class PlatformLocalRealm
         {
             if (secrets.ContainsKey(PlatformRealmContract.RegistryUi))
                 throw new InvalidOperationException(RegistryBlocked);
+            return AddCore(builder, workspace, null);
+        }
+
+        internal RealmResource AddStandalone(IDistributedApplicationBuilder builder, string workspace,
+            WorksRegistryPreparation preparation)
+        {
+            preparation.Validate(builder);
+            if (url.AbsoluteUri != WorksRegistryPreparation.Issuer || syntheticTenantId != WorksRegistryPreparation.Tenant
+                || ReadOnlyAttributes != "hexalith-works-registry-*" || transport is not null || foldersProbe is not null
+                || JsonNode.Parse(import)!["clients"]!.AsArray().Single(
+                    c => c!["clientId"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!["redirectUris"]!
+                    .AsArray().Single()!.GetValue<string>() != WorksRegistryPreparation.Redirect
+                || secrets.Values.Contains(preparation.Selected.Secret))
+                throw WorksRegistryPreparation.Denied();
+            return AddCore(builder, workspace, preparation);
+        }
+
+        private RealmResource AddCore(IDistributedApplicationBuilder builder, string workspace,
+            WorksRegistryPreparation? preparation)
+        {
             string path = Path.Combine(workspace, name + "-realm.json");
-            File.WriteAllText(path, import);
+            string document = preparation?.InstanceImport(import) ?? import;
+            preparation?.Require();
+            using (var stream = new FileStream(path, preparation is null ? FileMode.Create : FileMode.CreateNew))
+                stream.Write(System.Text.Encoding.UTF8.GetBytes(document));
+            preparation?.Require();
             AllowContainerRead(path);
             string policyPath = Path.Combine(workspace, Path.GetFileName(PolicyContainerPath));
+            preparation?.Require();
             WriteAudiencePolicy(policyPath);
-
+            preparation?.Require();
             var keycloak = builder.AddContainer(_resourceName, _repository, _tag)
                 .WithImageRegistry(_registry)
                 .WithHttpEndpoint(port: url.Port, targetPort: transport is null ? 8080 : url.Port, name: "http", isProxied: false)
@@ -730,6 +755,15 @@ internal static class PlatformLocalRealm
                 .WithBindMount(path, ImportContainerDirectory + Path.GetFileName(path), isReadOnly: true)
                 .WithBindMount(policyPath, PolicyContainerPath, isReadOnly: true)
                 .WithEnvironment("KC_HOSTNAME", url.GetLeftPart(UriPartial.Authority));
+            if (preparation is not null)
+            {
+                preparation.Require();
+                keycloak.WithImageSHA256(preparation.Selected.KeycloakDigest)
+                    .WithEnvironment("KC_HTTP_ACCESS_LOG_ENABLED", "false")
+                    .WithEnvironment("KC_TRACING_ENABLED", "false")
+                    .WithEnvironment("NO_PROXY", "*")
+                    .WithEnvironment(_ => preparation.Require());
+            }
             if (transport is null)
             {
                 keycloak.WithHttpHealthCheck(url.AbsolutePath + "/.well-known/openid-configuration");
@@ -747,6 +781,7 @@ internal static class PlatformLocalRealm
             if (boundClients.Count > 0)
             {
                 string bindingPath = Path.Combine(workspace, Path.GetFileName(BindingContainerPath));
+                preparation?.Require();
                 WriteWorkloadBindingPolicy(bindingPath);
                 keycloak.WithBindMount(bindingPath, BindingContainerPath, isReadOnly: true);
                 foreach ((string key, string value) in WorkloadBindingEnvironment(DateTimeOffset.UtcNow))
@@ -758,11 +793,17 @@ internal static class PlatformLocalRealm
             Dictionary<string, IResourceBuilder<ParameterResource>> credentials = new(StringComparer.Ordinal);
             foreach ((string client, string secret) in secrets)
             {
-                var parameter = builder.AddParameter("realm-" + client + "-secret", () => secret,
-                    publishValueAsDefault: false, secret: true);
+                preparation?.Require();
+                var parameter = builder.AddParameter("realm-" + client + "-secret", () =>
+                {
+                    preparation?.Require();
+                    return preparation is not null && client == PlatformRealmContract.RegistryUi
+                        ? preparation.Selected.Secret : secret;
+                }, publishValueAsDefault: false, secret: true);
                 keycloak.WithEnvironment(SecretEnvironmentName(client), parameter);
                 credentials.Add(client, parameter);
             }
+            preparation?.Require();
             foldersProbe?.Bind(builder, keycloak);
             if (ReadOnlyAttributes is { } attributes)
                 keycloak.WithEnvironment(FoldersProbeEnrollment.ReadOnlyAttributesEnvironment, attributes);

@@ -115,7 +115,13 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
     internal void VerifyHandoff()
     {
         if (_owned is not null) Verify();
-        else _ = Target();
+        else
+        {
+            // Before login even a dangling link is foreign. Only ENOENT on
+            // the held, revalidated parent proves that the path is unused.
+            using var held = OpenAt(-100, Target(), 0x200000 | 0x20000 | 0x80000);
+            if (!held.IsInvalid || Marshal.GetLastPInvokeError() != 2) throw Denied();
+        }
     }
 
     internal string ReadAccess()

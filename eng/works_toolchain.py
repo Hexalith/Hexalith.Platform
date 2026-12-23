@@ -135,5 +135,29 @@ def main():
         output.write("dapr-cli=" + pins["daprCli"] + "\ndapr-runtime=" + pins["daprRuntime"] + "\n")
 
 
+def registry_pins(root, runtime, *, versions, timeout=DEFAULT_TIMEOUT):
+    """Resolve the deployed direct Builds checkout, never a sibling or ambient override."""
+    root = Path(root).resolve(strict=True)
+    builds = root / "references/Hexalith.Builds"
+    runtime = Path(runtime)
+    if builds.resolve(strict=True) != builds or not runtime.is_absolute() or runtime.resolve(strict=True) != runtime:
+        raise ValueError("Registry toolchain location refused")
+    pins = load(root, {"HexalithBuildsRoot": str(builds)})
+    catalog = Path(pins["catalog"])
+    # Match CompositionPrerequisiteProbe's complete banner. Build metadata
+    # does not affect release identity. A prerelease is never the pinned SDK.
+    banner = re.fullmatch(r"(?:Aspire(?: CLI)?(?: version)?[: ]+)?([0-9]+(?:\.[0-9]+){2})(?:\.0)?"
+                          r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?",
+                          versions.get("aspire", "").strip(), re.ASCII | re.IGNORECASE)
+    if not banner:
+        raise ValueError("Registry toolchain refused")
+    versions = versions | {"aspire": banner[1]}
+    if catalog.resolve(strict=True) != catalog or versions != {
+        "dotnet": "11.0.100", "aspire": "17.0.0", "dapr": pins["daprCli"], "daprd": pins["daprRuntime"]
+    } or not os.access(runtime, os.X_OK) or _hash_regular_file(runtime, timeout) != pins["linuxAmd64DaprdSha256"]:
+        raise ValueError("Registry toolchain refused")
+    return {name: pins[name] for name in ("catalogSha256", "linuxAmd64DaprdSha256", "pinSha256")}
+
+
 if __name__ == "__main__":
     main()

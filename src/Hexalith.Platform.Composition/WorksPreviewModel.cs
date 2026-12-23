@@ -69,6 +69,26 @@ public static class WorksPreviewModel
         string? ambientDaprHome = null,
         Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner = null,
         Func<string, bool>? ambientDaprFileExists = null)
+        => ComposeCore(builder, validateAmbientDaprTools, ambientDaprHome, ambientDaprProbeRunner, ambientDaprFileExists, null);
+
+    /// <summary>Dedicated run-owner entry. The ordinary preview has no route to this method.</summary>
+    public static void ComposeStandalone(IDistributedApplicationBuilder builder)
+    {
+        var preparation = new WorksRegistryPreparation(WorksRegistryPreparation.ReadProtected);
+        ComposeStandalone(builder, preparation);
+    }
+
+    internal static void ComposeStandalone(IDistributedApplicationBuilder builder, WorksRegistryPreparation preparation)
+    {
+        ArgumentNullException.ThrowIfNull(preparation);
+        preparation.Validate(builder);
+        ComposeCore(builder, false, null, null, null, preparation);
+    }
+
+    private static void ComposeCore(IDistributedApplicationBuilder builder, bool validateAmbientDaprTools,
+        string? ambientDaprHome,
+        Func<System.Diagnostics.ProcessStartInfo, TimeSpan, CancellationToken, Task<CompositionProcessResult>>? ambientDaprProbeRunner,
+        Func<string, bool>? ambientDaprFileExists, WorksRegistryPreparation? preparation)
     {
         ArgumentNullException.ThrowIfNull(builder);
         // The Works migration lane resolves sibling source projects until producer packages and a clean-checkout
@@ -138,7 +158,11 @@ public static class WorksPreviewModel
             throw new InvalidOperationException("Dapr placement and scheduler must be configured together.");
         }
 
-        string workspace = Path.Combine(Path.GetTempPath(), "hexalith-works-preview", Guid.NewGuid().ToString("N"));
+        if (preparation is not null && (configuredPlacement is not null || configuredScheduler is not null))
+            throw WorksRegistryPreparation.Denied();
+        string workspace = preparation is null
+            ? Path.Combine(Path.GetTempPath(), "hexalith-works-preview", Guid.NewGuid().ToString("N"))
+            : Path.Combine(preparation.Root, "composition", "work");
         // The whole Platform checkout stays excluded even when the AppHost directory is nested inside it.
         string platformRoot = LocatePlatformRoot(builder.AppHostDirectory);
         var proofRuntime = WorksProofRuntimeContext.Load(builder.Configuration["Platform:Works:ProofRuntimeManifest"], worksRoot);
@@ -147,7 +171,8 @@ public static class WorksPreviewModel
         _ = DaprSelfHostedMtls.ResolveCertificateParent(builder, platformRoot, workspace, checkouts);
         string? selectedDaprHome = PlatformAmbientDaprPreflight.ResolveSelectedDaprHome();
         string resolvedAmbientHome = ambientDaprHome ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string daprHome = selectedDaprHome ?? resolvedAmbientHome;
+        string daprHome = preparation is null ? selectedDaprHome ?? resolvedAmbientHome : "/opt/hexalith/dapr";
+        preparation?.RequireRuntime(daprHome);
         PlatformAmbientDaprPreflight.ValidateIfAmbient(
             validateAmbientDaprTools,
             builder.ExecutionContext.IsRunMode,
@@ -157,6 +182,8 @@ public static class WorksPreviewModel
             ambientDaprFileExists,
             isRunnerOwned: false);
         var developmentProfile = WorksDevelopmentCatalogProfile.Load(builder.Configuration, platformRoot, worksRoot, eventStoreRoot);
+        if (preparation is not null)
+            developmentProfile.RequireIsolated(preparation, components);
         string? registryRevision = null;
         if (registry)
         {
@@ -168,8 +195,14 @@ public static class WorksPreviewModel
                 throw new InvalidOperationException("Registry admission requires one Works writer and no proof runtime.");
             registryRevision = RequireRegistryOwner(platformRoot, worksRoot);
         }
+        preparation?.Require();
         WorksPreviewManagedRuntime.Require();
-        CompositionRunPorts controlPorts = CompositionPortAllocator.Allocate(1);
+        preparation?.Require();
+        // Standalone ports are already held by the independent lease broker.
+        // The ordinary preview's allocator releases its probes before launch.
+        CompositionRunPorts? allocated = preparation is null ? CompositionPortAllocator.Allocate(1) : null;
+        var controlPorts = preparation?.Selected.ControlPorts ?? new WorksRegistryPreparation.Ports(
+            allocated!.Placement, allocated.PlacementHealth, allocated.Scheduler, allocated.EventStoreDaprHttp);
         string? configuredTenant = builder.Configuration["Platform:Works:SyntheticTenantId"] is { Length: > 0 } tenant ? tenant : null;
         string syntheticTenantId = configuredTenant ?? "works-preview-" + Guid.NewGuid().ToString("N");
         if (registry && (configuredTenant is null || workTreePolicy.Tenants.Count != 1
@@ -178,8 +211,9 @@ public static class WorksPreviewModel
         if (registryRedirect is not null)
             RequireRegistryUiPolicy(workTreePolicy, syntheticTenantId, developmentProfile.Replicas);
         var preparedRealm = PlatformLocalRealm.PrepareWorksPreview(
-            Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"), controlPorts.UiHttp, syntheticTenantId, registryRedirect);
-        if (registryRedirect is not null)
+            Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"),
+            allocated?.UiHttp ?? 19090, syntheticTenantId, registryRedirect);
+        if (registryRedirect is not null && preparation is null)
             throw new InvalidOperationException(PlatformLocalRealm.RegistryBlocked);
         if (configuredTenant is null)
         {
@@ -188,14 +222,20 @@ public static class WorksPreviewModel
                 + " reuse=--Platform:Works:SyntheticTenantId=" + syntheticTenantId);
         }
         stateStorePath = developmentProfile.StateStoreComponentPath;
+        preparation?.Require();
         CompositionWorkspace.CreatePrivateDirectory(workspace);
         builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(workspace));
         string CopyOwnerComponent(string source, string name)
         {
             string directory = Path.Combine(workspace, "components", name);
+            preparation?.Require();
             CompositionWorkspace.CreatePrivateDirectory(directory);
             string target = Path.Combine(directory, name + ".yaml");
+            preparation?.Require();
             File.Copy(source, target);
+            if (preparation is not null)
+                WorksDevelopmentCatalogProfile.RequireOwnedComponent(File.ReadAllText(Component(name + ".yaml")),
+                    File.ReadAllText(target), preparation.Selected.Redis);
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(target, UnixFileMode.UserRead | UnixFileMode.UserWrite);
             return target;
         }
@@ -204,8 +244,17 @@ public static class WorksPreviewModel
         stateStorePath = CopyOwnerComponent(stateStorePath, "statestore");
         pubSubPath = CopyOwnerComponent(developmentProfile.PubSubComponentPath!, "pubsub");
         configStorePath = CopyOwnerComponent(developmentProfile.ConfigStoreComponentPath!, "configstore");
-        var realm = preparedRealm.AddResource(builder, workspace);
-        var (sentry, certificateDirectory) = DaprSelfHostedMtls.AddSentry(builder, sentryPath, platformRoot, workspace, controlPorts.PlacementHealth, checkoutRoots: checkouts);
+        if (preparation is not null)
+        {
+            eventStoreAcl = preparation.Isolate(eventStoreAcl, workspace, controlPorts.Sentry);
+            worksAcl = preparation.Isolate(worksAcl, workspace, controlPorts.Sentry);
+            adminAcl = preparation.Isolate(adminAcl, workspace, controlPorts.Sentry);
+            operationsAcl = preparation.Isolate(operationsAcl, workspace, controlPorts.Sentry);
+        }
+        var realm = preparation is null ? preparedRealm.AddResource(builder, workspace)
+            : preparedRealm.AddStandalone(builder, workspace, preparation);
+        preparation?.Require();
+        var (sentry, certificateDirectory) = DaprSelfHostedMtls.AddSentry(builder, sentryPath, platformRoot, workspace, controlPorts.Sentry, checkoutRoots: checkouts);
         // Default credentials belong to the workspace and are purged on disposal or failure.
         if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
             builder.Services.AddSingleton<IHostedService>(_ => new PlatformCompositionWorkspace(certificateDirectory));
@@ -215,7 +264,15 @@ public static class WorksPreviewModel
         string schedulerAddress;
         if (string.IsNullOrWhiteSpace(configuredPlacement))
         {
-            (placement, scheduler) = DaprSelfHostedMtls.AddControlPlane(builder, sentry, certificateDirectory, Path.Combine(workspace, "scheduler-data"), controlPorts.Placement, controlPorts.Scheduler);
+            preparation?.Require();
+            (placement, scheduler) = DaprSelfHostedMtls.AddControlPlane(builder, sentry, certificateDirectory,
+                Path.Combine(preparation?.Root ?? workspace, "scheduler-data"), controlPorts.Placement, controlPorts.Scheduler);
+            if (preparation is not null)
+            {
+                sentry.WithImageSHA256(preparation.Selected.SentryDigest).WithEnvironment(_ => preparation.Require());
+                placement.WithImageSHA256(preparation.Selected.PlacementDigest).WithEnvironment(_ => preparation.Require());
+                scheduler.WithImageSHA256(preparation.Selected.SchedulerDigest).WithEnvironment(_ => preparation.Require());
+            }
             placementAddress = "localhost:" + controlPorts.Placement;
             schedulerAddress = "localhost:" + controlPorts.Scheduler;
         }
@@ -264,6 +321,7 @@ public static class WorksPreviewModel
         foreach ((string key, string value) in WorksTrustedEffectPolicy.ToEventStoreEnvironmentVariables())
             _ = eventStore.WithEnvironment(key, value);
 
+        string delegationDirectory = preparation?.AuditDirectory ?? workspace;
         // The Platform actor project has no launch profile. The SDK sidecar, command
         // gateway and readiness probe all resolve this endpoint by name.
         if (registry || identityEnabled)
@@ -272,9 +330,22 @@ public static class WorksPreviewModel
         {
             eventStore.WithEnvironment("Platform__Works__RegistryAdmission", "true")
                 .WithEnvironment("Platform__Works__RegistryOwnerRevision", registryRevision!)
-                .WithEnvironment("Platform__Works__RegistryAuditDirectory", workspace)
-                .WithEnvironment("Platform__Works__DelegationDirectory", workspace)
+                .WithEnvironment("Platform__Works__RegistryAuditDirectory", delegationDirectory)
+                .WithEnvironment("Platform__Works__DelegationDirectory", delegationDirectory)
                 .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
+        }
+
+        if (preparation is not null)
+        {
+            preparation.Require();
+            var httpPort = eventStore.GetEndpoint("http").Property(EndpointProperty.TargetPort);
+            eventStore.WithEnvironment("Platform__Works__RegistryUi__Enabled", "true")
+                .WithEnvironment("Platform__Works__RegistryUi__RedirectUri", WorksRegistryPreparation.Redirect)
+                .WithEnvironment("Kestrel__Endpoints__Internal__Url", ReferenceExpression.Create($"http://127.0.0.1:{httpPort}"))
+                .WithEnvironment("Kestrel__Endpoints__Registry__Url", $"https://{preparation.Selected.Gateway}:443")
+                .WithEnvironment("Kestrel__Endpoints__Registry__Certificate__Path", "/run/hexalith/works-registry-gateway/https.pem")
+                .WithEnvironment("Kestrel__Endpoints__Registry__Certificate__KeyPath", "/run/hexalith/works-registry-gateway/https.key")
+                .WithEnvironment("Logging__LogLevel__Default", "None");
         }
 
         var admin = builder.AddProject("eventstore-admin", adminProject)
@@ -320,7 +391,7 @@ public static class WorksPreviewModel
             if (registry)
             {
                 worksHost.WithEnvironment("Platform__Works__RegistryAdmission", "true")
-                    .WithEnvironment("Platform__Works__DelegationDirectory", workspace)
+                    .WithEnvironment("Platform__Works__DelegationDirectory", delegationDirectory)
                     .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
                 if (builder.Configuration["Platform:Works:RegistryCallbacks"] is { Length: > 0 } callbacks)
                     worksHost.WithEnvironment("Platform__Works__RegistryCallbacks", callbacks);
@@ -348,8 +419,11 @@ public static class WorksPreviewModel
             launch.BuildEnvironment = new Dictionary<string, string>(launch.BuildEnvironment ?? [], StringComparer.Ordinal);
             if (worksHosts.Contains(host)) launch.BuildEnvironment["PlatformWorksRuntimeRoot"] = platformRoot;
             if (registry && host == eventStore)
+            {
+                preparation?.Require();
                 launch.BuildEnvironment[PlatformEventStoreExtensionBindings.BindingsProperty] =
                     PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!);
+            }
             proofRuntime?.Configure(launch);
             host.WithDebugSupport(_ => Task.FromResult(launch), "project");
 #pragma warning restore ASPIREEXTENSION001
@@ -426,6 +500,18 @@ public static class WorksPreviewModel
             .OfType<ProjectResource>()
             .Where(static project => SidecarOf(project) is not null).ToArray())
         {
+            if (preparation is not null)
+                builder.CreateResourceBuilder(project).WithEnvironment(context =>
+                {
+                    preparation.Validate(builder);
+                    preparation.RequireRuntime(daprHome);
+                    foreach (string key in new[] { "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy",
+                        "all_proxy", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS" })
+                        context.EnvironmentVariables.Remove(key);
+                    context.EnvironmentVariables["NO_PROXY"] = "*";
+                    context.EnvironmentVariables["OTEL_SDK_DISABLED"] = "true";
+                    context.EnvironmentVariables["DOTNET_EnableDiagnostics"] = "0";
+                });
             IDaprSidecarResource securedSidecar = SidecarOf(project)!;
             var runtimeOptions = securedSidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single();
             securedSidecar.Annotations[securedSidecar.Annotations.IndexOf(runtimeOptions)] = new DaprSidecarOptionsAnnotation(runtimeOptions.Options with
@@ -442,7 +528,7 @@ public static class WorksPreviewModel
             _ = builder.CreateResourceBuilder(project).WithGeneratedEventStoreAppChannelToken();
         }
 
-        builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(new PlatformDaprEndpointSubscriber([], certificateDirectory, "127.0.0.1:" + controlPorts.PlacementHealth, workspace));
+        builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(new PlatformDaprEndpointSubscriber([], certificateDirectory, "127.0.0.1:" + controlPorts.Sentry, workspace));
 
         foreach (IResourceBuilder<ProjectResource> jwtValidator in new[] { eventStore, admin, operations }.Concat(worksHosts))
         {
@@ -466,6 +552,7 @@ public static class WorksPreviewModel
         // Read the actual selected child through its launch/build environment. The executable owns
         // both contracts and adapters; Works retains its existing five-package publication inventory.
         proofRuntime?.Verify();
+        preparation?.Require();
         var preparedOwner = works.PrepareEventStoreDevelopmentOwnerAsync(TimeSpan.FromMinutes(5)).GetAwaiter().GetResult();
         try
         {
@@ -481,6 +568,7 @@ public static class WorksPreviewModel
             // Every physical replica runs that same output; concurrent dotnet-run builds of
             // one project would race the shared static-web-assets intermediates.
             foreach (var host in worksHosts) host.WithArgs("--no-build", "--no-restore");
+            preparation?.Require();
             var catalog = builder.AddEventStoreDevelopmentRouteCatalog(eventStore, [preparedOwner.Owner],
                 [eventStore.CaptureEventStoreDevelopmentReceiver([.. worksHosts, admin]) with { TechnicalHttp = true },
                     .. worksHosts.Select(host => host.CaptureEventStoreDevelopmentReceiver(eventStore, operations, admin)),

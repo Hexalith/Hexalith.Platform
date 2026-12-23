@@ -207,11 +207,11 @@ def _file(directory, name, owner):
         os.close(fd)
 
 
-def _snapshot(roots, owner):
+def _snapshot(roots, owner, *, roles=_ROLES):
     stamps, files = {}, {}
-    cards = [p + suffix for p in _ROLES for suffix in (".json", ".json.sig")]
+    cards = [p + suffix for p in roles for suffix in (".json", ".json.sig")]
     for path, names in zip(roots, [
-        ["trust.json", "selection.json", "subject.json"],
+        ["trust.json", "selection.json"] + (["subject.json"] if roles == _ROLES else []),
         ["evidence.json", *cards, "revocations.json", "current.json"],
         None,
     ], strict=True):
@@ -246,7 +246,7 @@ def _recheck(roots, owner, stamps):
             _require(start == _stamp(os.fstat(directory)) == _stamp(path.lstat()))
 
 
-def _register(files, selection):
+def _register(files, selection, roles=_ROLES):
     """Each replacement retires all prior IDs. A denial has no active IDs."""
     retired = set()
     for number in range(1, 65):
@@ -260,7 +260,7 @@ def _register(files, selection):
         state = index["disposition"]
         _require(state in ("ACTIVE", "WITHDRAWN", "DENIED"))
         decisions = index["decisions"]
-        _require(type(decisions) is dict and set(decisions) == (set(_ROLES) if state == "ACTIVE" else set()))
+        _require(type(decisions) is dict and set(decisions) == (set(roles) if state == "ACTIVE" else set()))
         _require(_canonical(generation) == _canonical({
             "index": common | {"disposition": state, "decisions": decisions},
             "revocations": common | {"revoked": sorted(retired)},
@@ -279,7 +279,11 @@ def _register(files, selection):
 
 def _selection(files, run_id):
     selection = _parse(files["selection.json"])
-    _require(set(selection) == {
+    # A caller decision for the standalone host must sign the exact VM policy.
+    # Older approvals can still be read but cannot authorize preparation.
+    if "hostDigest" in selection:
+        _hash(selection["hostDigest"])
+    _require(set(selection) - {"hostDigest"} == {
         "schemaVersion", "runId", "policy", "maximumAccessSeconds", "mappingDigest",
         "scopeRefs", "cleanupDeadlineUtc", "evidence", *_REFERENCES,
     })
@@ -308,12 +312,12 @@ def _selection(files, run_id):
     return selection, mapping["subject"]
 
 
-def _trust(raw, namespace):
+def _trust(raw, namespace, roles=_ROLES):
     trust = _parse(raw)
     _require(set(trust) == {"namespace", "principals"} and trust["namespace"] == namespace)
     principals = trust["principals"]
-    _require(set(principals) == set(_ROLES))
-    for purpose, role in _ROLES.items():
+    _require(set(principals) == set(roles))
+    for purpose, role in roles.items():
         pin = principals[purpose]
         _require(set(pin) == {"role", "approverRef", "publicKey"} and pin["role"] == role)
         _uuid(pin["approverRef"])
@@ -359,6 +363,8 @@ def _request(selection, purpose, decisions):
         "execute": ["scopeRefs", "operatorRef", "cancellationRef", "cleanupDeadlineUtc", "recoveryAuthorityRef"],
     }
     scope = {name: selection[name] for name in ["policy", "evidence", *fields[purpose]]}
+    if "hostDigest" in selection:
+        scope["hostDigest"] = selection["hostDigest"]
     request = {
         "schemaVersion": 1, "purpose": purpose, "role": _ROLES[purpose],
         "runId": selection["runId"], "selectionDigest": _digest(_canonical(selection)),
@@ -369,19 +375,19 @@ def _request(selection, purpose, decisions):
     return request | {"requestDigest": _digest(_canonical(request))}
 
 
-def _approvals(files, selection, decisions, namespace):
-    pins = _trust(files["trust.json"], namespace)
+def _approvals(files, selection, decisions, namespace, *, roles=_ROLES, request=_request):
+    pins = _trust(files["trust.json"], namespace, roles)
     for purpose, pin in pins.items():
-        _require(pin["approverRef"] != selection["ordinarySubjectRef"])
+        _require(pin["approverRef"] != selection.get("ordinarySubjectRef"))
         data = files[purpose + ".json"]
         _require(_digest(data) == decisions[purpose]["digest"])
         _verify(data, files[purpose + ".json.sig"], pin, namespace + purpose)
 
     starts, ends, decided = [], [], {}
     refs = set()
-    for purpose in _ROLES:
+    for purpose in roles:
         card = _parse(files[purpose + ".json"])
-        expected = _request(selection, purpose, decisions) | {
+        expected = request(selection, purpose, decisions) | {
             "decisionId": decisions[purpose]["decisionId"], "decisionRef": _uuid(card["decisionRef"]),
             "approverRef": pins[purpose]["approverRef"], "disposition": "APPROVED",
             **{name: card[name] for name in ("decidedAtUtc", "validFromUtc", "expiresAtUtc")},
@@ -391,8 +397,8 @@ def _approvals(files, selection, decisions, namespace):
         decided[purpose] = _time(card["decidedAtUtc"])
         starts.extend([decided[purpose], _time(card["validFromUtc"])])
         ends.append(_time(card["expiresAtUtc"]))
-    _require(len(refs) == 3)
-    release = decided["execute"]
+    _require(len(refs) == len(roles))
+    release = decided["execute" if roles == _ROLES else "infrastructure"]
     _require(max(decided.values()) == release)
     for item in selection["evidence"].values():
         starts.append(_time(item["validFromUtc"]))
@@ -440,8 +446,74 @@ def recovery_binding(run_id, owner):
     refs = {k: selection[k] for k in ("inventoryRef", "cleanupOwnerRef", "recoveryAuthorityRef",
                                      "observerRef", "custodyRef", "scopeRefs", "cleanupDeadlineUtc")}
     _require(len({refs[k] for k in ("cleanupOwnerRef", "recoveryAuthorityRef", "observerRef")}) == 3)
+    if "hostDigest" in selection:
+        refs["hostDigest"] = selection["hostDigest"]
     return refs | {"runId": run_id, "run": _digest(run.serialize()), "selection": _digest(_canonical(selection)),
                    "expires": run.ExpiresAt}
+
+
+_INFRA_ROOTS = tuple(path.with_name(path.name + "-infrastructure") for path in _ROOTS)
+_INFRA_ROLES = {"infrastructure": "infrastructure-owner"}
+_COMPONENTS = ("dns", "trust", "private", "shared", "scope")
+_INFRA_REFS = ("inventoryRef", "cleanupOwnerRef", "recoveryAuthorityRef", "observerRef",
+               "cancellationRef", "revocationRef", "hostRef")
+
+
+def _component_request(selection, purpose, decisions):
+    _require(purpose == "infrastructure")
+    request = {
+        "schemaVersion": 1, "purpose": purpose, "role": _INFRA_ROLES[purpose],
+        "runId": selection["runId"], "selectionDigest": _digest(_canonical(selection)),
+        "allowedActions": selection["operations"], "revocationRef": selection["revocationRef"],
+        "scope": selection, "dependencies": [],
+    }
+    return request | {"requestDigest": _digest(_canonical(request))}
+
+
+def component_binding(run_id, owner):
+    """The infrastructure register has its own trust, history and action vocabulary.
+
+    No subject mapping or caller release is consulted. One disposable scope only.
+    The second ID remains reserved for recovery inventory compatibility.
+    """
+    now = datetime.now(UTC)
+    stamps, files = _snapshot(_INFRA_ROOTS, owner, roles=_INFRA_ROLES)
+    selection = _parse(files["selection.json"])
+    _require(set(selection) == {
+        "schemaVersion", "runId", "scopeRefs", "cleanupDeadlineUtc", "evidence", "hostDigest",
+        "operations", "probes", *_INFRA_REFS,
+    } and _uuid(selection["runId"]) == run_id and type(selection["schemaVersion"]) is int
+             and selection["schemaVersion"] == 1)
+    scopes = selection["scopeRefs"]
+    _require(type(scopes) is list and len(scopes) == 2 and
+             len({_uuid(v) for v in [run_id, *scopes, *(selection[k] for k in _INFRA_REFS)]})
+             == len(_INFRA_REFS) + 3)
+    _hash(selection["hostDigest"])
+    evidence = selection["evidence"]
+    _require(set(evidence) == {"source"} and _parse(files["evidence.json"]) == evidence)
+    source = evidence["source"]
+    _require(set(source) == {"reference", "digest", "validFromUtc", "expiresAtUtc"})
+    _uuid(source["reference"])
+    _hash(source["digest"])
+    operations = selection["operations"]
+    _require(operations == [*_COMPONENTS, "probe", "teardown"]
+             and selection["probes"] == ["empty-redis", "isolated-discovery", "isolated-scheduler"])
+    current = _register(files, selection, _INFRA_ROLES)
+    start, end = _approvals(files, selection, current, _NAMESPACE, roles=_INFRA_ROLES,
+                            request=_component_request)
+    _require((stamps, files) == _snapshot(_INFRA_ROOTS, owner, roles=_INFRA_ROLES))
+    _recheck(_INFRA_ROOTS, owner, stamps)
+    _require(start <= now <= datetime.now(UTC) < end)
+    return {k: selection[k] for k in (*_INFRA_REFS, "scopeRefs", "cleanupDeadlineUtc",
+                                      "runId", "hostDigest", "operations", "probes")} | {
+        "components": True, "selection": _digest(_canonical(selection)),
+        "decision": current["infrastructure"]["digest"], "expires": _utc(end),
+    }
+
+
+def preparation_snapshot(components, owner):
+    return (_snapshot(_INFRA_ROOTS, owner, roles=_INFRA_ROLES) if components
+            else _snapshot(_ROOTS, owner))
 
 
 def _main():

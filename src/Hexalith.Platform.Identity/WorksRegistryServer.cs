@@ -139,6 +139,22 @@ public sealed class WorksRegistryServer : IAsyncDisposable
                 .ConfigureAwait(false);
         }, cancellation);
 
+    // Only the retained, successfully bound first start can advance without
+    // a login. There is no browser route or caller-supplied authority here.
+    internal Task PrepareNextAsync(WorksRegistryPeerTransport peers, IConfiguration settings, CancellationToken cancellation) =>
+        GuardAsync(async token =>
+        {
+            if (_started || RunAuthority is not { Selection.Number: 1 } previous
+                || !ReferenceEquals(Volatile.Read(ref _readyAuthority), previous)) throw Denied();
+            _file.VerifyHandoff();
+            ClearSession();
+            _ready.TrySetResult(false);
+            var (authority, secret, cleanup) = await peers.ServerAsync(settings, previous, token).ConfigureAwait(false);
+            var next = WorksRegistryEnrollment.FromAuthority(authority);
+            return await InstallRealmAsync(next, secret, Teardown(next, cleanup.RevokeAndVerifyAsync), token)
+                .ConfigureAwait(false);
+        }, cancellation);
+
     /// <summary>Retires the prior realm and requires a fresh protected login on the same host.</summary>
     public Task RestartAsync(IWorksRegistryAuthority authority, string secret,
         Func<Guid, Guid, CancellationToken, Task<bool>> revokeAndVerify, CancellationToken cancellation)
@@ -242,10 +258,17 @@ public sealed class WorksRegistryServer : IAsyncDisposable
     internal Task RestartAsync(WorksRegistryEnrollment next, string secret, Func<CancellationToken, Task> endSession,
         CancellationToken cancellation) => GuardAsync(token => ChangeRealmAsync(next, secret, endSession, token), cancellation);
 
-    private async Task<bool> ChangeRealmAsync(WorksRegistryEnrollment next, string secret,
+    private Task<bool> ChangeRealmAsync(WorksRegistryEnrollment next, string secret,
         Func<CancellationToken, Task> endSession, CancellationToken token)
     {
-        if (!_started || next.Realm == _approval.Realm || next.Subject != _approval.Subject || next.Tenant != _approval.Tenant
+        if (!_started) throw Denied();
+        return InstallRealmAsync(next, secret, endSession, token);
+    }
+
+    private async Task<bool> InstallRealmAsync(WorksRegistryEnrollment next, string secret,
+        Func<CancellationToken, Task> endSession, CancellationToken token)
+    {
+        if (next.Realm == _approval.Realm || next.Subject != _approval.Subject || next.Tenant != _approval.Tenant
             || string.IsNullOrWhiteSpace(secret) || secret == _secret || endSession is null) throw Denied();
         var upcoming = next.Source as WorksRegistryRunAuthority;
         if ((RunAuthority is null) != (upcoming is null)) throw Denied();
