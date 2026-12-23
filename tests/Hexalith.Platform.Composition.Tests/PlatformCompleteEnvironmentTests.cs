@@ -248,8 +248,8 @@ public sealed class PlatformCompleteEnvironmentTests
         Dictionary<string, string> observedDigests = new(StringComparer.Ordinal);
         foreach ((string module, string identity, string repository, string version) in recorded)
         {
-            string expectedDigest = ReadIntakeDigest(intake, module, version, repository);
             string digest = PlatformReleasedImages.RequireIntakeDigest(options, module, identity, repository, version);
+            string expectedDigest = ReadIntakeDigest(intake, module, version, repository);
             digest.ShouldBe(expectedDigest);
             observedDigests.Add(identity, digest);
         }
@@ -295,9 +295,21 @@ public sealed class PlatformCompleteEnvironmentTests
             JsonObject modules = strippedIntake["modules"]!.AsObject();
             foreach (string omitted in new[] { "folders", "conversations", "projects", "parties" })
                 modules.Remove(omitted);
+            // A domain-only release cannot supply the API image, even at the correct release commit.
+            JsonArray tenantImages = modules["tenants"]!["releases"]!.AsArray()
+                .Single(release => release!["version"]!.GetValue<string>() == tenantsVersion)!["images"]!.AsArray();
+            tenantImages.Remove(tenantImages.Single(image => image!["name"]!.GetValue<string>() == "registry.hexalith.com/tenants-api"));
             File.WriteAllText(Path.Combine(isolatedRoot, intakeRelativePath), strippedIntake.ToJsonString());
 
             PlatformCompositionOptions isolatedOptions = options with { PlatformRoot = isolatedRoot };
+            PlatformReleasedImages.RequireIntakeDigest(isolatedOptions, "tenants", "tenants/domain", "registry.hexalith.com/tenants", tenantsVersion)
+                .ShouldBe(observedDigests["tenants/domain"]);
+            InvalidDataException missingApi = Should.Throw<InvalidDataException>(() => PlatformReleasedImages.RequireIntakeDigest(
+                isolatedOptions, "tenants", "tenants/api", "registry.hexalith.com/tenants-api", tenantsVersion));
+            missingApi.Message.ShouldContain("tenants/api");
+            missingApi.Message.ShouldContain("registry.hexalith.com/tenants-api:" + tenantsVersion);
+            missingApi.Message.ShouldContain(intakeRelativePath);
+
             foreach ((string module, string identity, string repository, string version) in new (string, string, string, string)[]
             {
                 ("parties", "parties/domain", "registry.hexalith.com/parties", partiesVersion),
