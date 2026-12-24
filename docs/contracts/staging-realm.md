@@ -81,7 +81,7 @@ run-with-temp bash -eu -c '
 '
 ```
 
-[Story 4.19](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/tickets.toml#L309)
+[Story 4.19](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#story-419-staging-realm)
 remains open for shared-server authorization and isolation evidence, the
 EventStore admission predicate and the
 [isolated measurement and ratified export bound](../../infrastructure/identity-event-exporter/preflight/README.md).
