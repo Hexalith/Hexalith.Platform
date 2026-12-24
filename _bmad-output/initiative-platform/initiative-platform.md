@@ -9,7 +9,7 @@ companions:
   - architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md
   - architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
   - brief-platform-2026-09-27/brief-platform-2026-09-27.md
-  - implementation-plan.md
+  - custody-implementation.md
   - custody-binding-contract.md
   - ../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md
   - rancher-migration-approval.md
@@ -212,7 +212,7 @@ An independently observed end-to-end Dapr custody implementation preserves exact
 - companion — [sequencing.md](sequencing.md)
 - companion — [success-measures.md](success-measures.md)
 - companion — [custody-binding-contract.md](custody-binding-contract.md)
-- companion — [implementation-plan.md](implementation-plan.md)
+- companion — [custody-implementation.md](custody-implementation.md)
 - companion — [rancher-migration-approval.md](rancher-migration-approval.md)
 - companion — [decision-record-story-6-1-rehearsal-fault-injection.md](architecture-platform-2026-09-27/decision-record-story-6-1-rehearsal-fault-injection.md)
 - companion — [ext-secrets-1-erasure-authority-decision-2026-10-20.md](../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md)

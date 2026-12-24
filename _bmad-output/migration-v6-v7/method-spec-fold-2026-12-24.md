@@ -18,6 +18,8 @@ The user approved migration on 2026-12-24. The three specifications now live in 
 - All new local Markdown links and changed anchors resolve. The initiative's sources and companions exist. Updated the three external documentation links, Timesheets input hashes and Git text attributes together. Historical citations, archived files, retained plan hashes, other standalone specifications and unrelated implementation evidence remain in place.
 - These checks cover migration and preparation only. Runtime qualification and deployment approval remain separate.
 
+The custody companion moved from `implementation-plan.md` to [custody-implementation.md](../initiative-platform/custody-implementation.md). The original basename matched the preview layout detector for ticket plans. The file remains beside the initiative with its body intact.
+
 ## Approved plan
 
 ### Timesheets dependency before migration
