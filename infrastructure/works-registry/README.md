@@ -193,10 +193,32 @@ the timer and cleanup. No interactive login or publication occurs.
 Both delivery and handover share each enrollment's original 30-second
 first-read deadline.
 
-Story 13.12 requires separate caller authorization and an actual login
-on each start. That driver must wait for login, use the ordinary
-`RestartAsync` after the first session and verify custody through fresh
-login. It cannot use the pre-login transition to replace a session.
+The separate Story 13.12 route requires caller authorization. The
+repository supplies an offline test of the manager contract. No installed
+manager or human login has been qualified.
+
+* The protected `release.json` has the signed source selection, the four
+  stable package lock entries keyed by package ID, the catalog root, the
+  20 intent digests keyed by command type and the assembly hashes keyed by
+  package ID. Its canonical digest must match the source evidence. The
+  observer checks the writer and gateway processes in each scope before
+  login and after the matrix. The disposable rehearsal cannot authorize them.
+* Use `WorksPreviewModel.ComposeStandalone` with its Release writer and
+  actor selections. At first handover `RegistryCaller.PrepareAsync` retains
+  the application from `Program.PrepareAsync`. At second handover call
+  `RestartAsync`. The server verifies prior revocation and rejects the old
+  access before it admits another login. Preserve the first-read deadline.
+* Fence `login` and `exercise` separately. The manager waits for
+  `WaitForLoginAsync` on each start and invokes `ExerciseAsync` once.
+  Supply the authenticated observer independently of the caller. Confirm
+  each checkpoint and wait for the child to settle before the final reads.
+  The manager supplies only the named identity controls. Keep the 30-second
+  limit on login and on individual operations within the release window.
+* Read the independent effects after the command drains. On uncertainty,
+  drain and reconcile without repeating the request. Dispose the retained
+  server and verify rollback even if the manager fails. Treat unresolved
+  cleanup as quarantine. Keep each destructive local control in its own
+  approved repetition with fresh login and independent cleanup.
 
 The browser uses only the newly created private NSS directory. Preserve
 the directory identity, all three database file identities, import digest

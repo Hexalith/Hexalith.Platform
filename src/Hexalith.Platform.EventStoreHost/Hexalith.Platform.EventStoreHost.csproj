@@ -25,4 +25,8 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(HexalithEventStoreVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(HexalithEventStoreVersion)', '4.2.0'))"><DefineConstants>$(DefineConstants);HEXALITH_PLATFORM_EXTENSION_SDK</DefineConstants></PropertyGroup>
   <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' or ('$(HexalithEventStoreVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(HexalithEventStoreVersion)', '3.129.0')))"><DefineConstants>$(DefineConstants);HEXALITH_PLATFORM_CATALOG_SDK</DefineConstants></PropertyGroup>
+  <Target Name="RequireRegistryPackageImport" BeforeTargets="CoreCompile" Condition="'$(WorksRegistryPackageBinding)' == 'true'">
+    <Error Condition="'$(RegistryJoined)' != 'true' or '$(PlatformEventStoreExtensionBindings)' == ''"
+           Text="Registry package binding requires the joined host import." />
+  </Target>
 </Project>

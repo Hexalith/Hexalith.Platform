@@ -4,4 +4,20 @@
     <ProjectReference Include="../Hexalith.Platform.Identity/Hexalith.Platform.Identity.csproj" />
     <InternalsVisibleTo Include="Hexalith.Platform.Identity.Tests" />
   </ItemGroup>
+  <ItemGroup Condition="'$(WorksRegistryPackageBinding)' == 'true'">
+    <PackageReference Include="Hexalith.Works.Server" />
+    <PackageReference Include="Hexalith.Works.Contracts" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorksRegistryOwnerBin)' != ''">
+    <Reference Include="Hexalith.Works.Server" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll" />
+    <Reference Include="Hexalith.Works.Contracts" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll" />
+    <Reference Include="Hexalith.PolymorphicSerializations" HintPath="$(WorksRegistryOwnerBin)/Hexalith.PolymorphicSerializations.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WorksRegistryOwnerBin)' == '' and '$(WorksRegistryPackageBinding)' != 'true'">
+    <Compile Remove="RegistryCaller.cs" />
+  </ItemGroup>
+  <Target Name="RequireStandalonePackages" BeforeTargets="CoreCompile" Condition="'$(WorksRegistryPackageBinding)' == 'true'">
+    <Error Condition="'$(Configuration)' != 'Release' or '$(UseHexalithProjectReferences)' != 'false' or '$(WorksRegistryOwnerBin)' != ''"
+           Text="Standalone Registry requires the selected Release packages." />
+  </Target>
 </Project>

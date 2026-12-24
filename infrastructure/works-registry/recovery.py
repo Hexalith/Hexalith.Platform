@@ -35,6 +35,10 @@ _SECRETS = ("admin", "interactive", "handoff")
 _LOCAL = ("scope", "container", "realm", "client", *_SECRETS, "gateway", "writer")
 _PROCESSES = {"writer", "gateway", "server"}
 _CALLER_COMMANDS = ("deliver-interactive", "handover")
+# Per-operation deadlines remain enforced by the confidential server. The
+# manager waits for the bounded sequence, never past the signed release.
+_CALLER_SECONDS = {"login": 30, "exercise": 30 * (54 + 1)}
+_EXERCISE_COMMANDS = (*_CALLER_COMMANDS, *_CALLER_SECONDS)
 _MAX_ATTEMPTS = 3
 
 
@@ -460,6 +464,10 @@ def _in_flight(data, index, kind):
     return flight and (flight["index"], flight["kind"]) == (index, kind)
 
 
+def exercising(data, index):
+    return data.get("caller") is True and any(_in_flight(data, index, kind) for kind in ("login", "exercise"))
+
+
 def _fence(journal):
     """No effect may commit after the independent drain acknowledgement."""
     data = journal.data
@@ -568,7 +576,8 @@ def command(resource, kind, binding, *, check_catalog=None):
     """Issue a single-use VM command. Its drain is separate from all lifetime labels."""
     import enrollment
 
-    with decisions._budget(time.monotonic() + 30):
+    budget = 30 + _CALLER_SECONDS.get(kind, 0)
+    with decisions._budget(time.monotonic() + budget):
         with locked() as journal:
             data = journal.data
             index = _start(data, resource)
@@ -578,17 +587,19 @@ def command(resource, kind, binding, *, check_catalog=None):
             start = data["starts"][index]
             _require(_item(data, index, "scope")["identity"] == binding["scopeRefs"][index])
             commands = start.setdefault("commands", {})
-            order = _CALLER_COMMANDS
-            deadline = min(_now() + 30, int(_time(binding["expires"]).timestamp()))
+            order = _EXERCISE_COMMANDS if data.get("caller") else _CALLER_COMMANDS
+            deadline = min(_now() + budget, int(_time(binding["expires"]).timestamp()))
             if binding.get("components"):
                 _require(index == 0 and "probe" in binding["operations"] and check_catalog is None)
                 order = binding["probes"]
             else:
-                _require(check_catalog is not None and not start.get("serverRead"))
+                exercising = kind in ("login", "exercise")
+                _require(check_catalog is not None and bool(start.get("serverRead")) == exercising)
                 with enrollment._inventory() as (_, entries):
                     state = enrollment._active(entries, resource)
                     journal.check_receipt(state)
-                    deadline = min(deadline, state["intent"]["since"] + 30)
+                    if not exercising:
+                        deadline = min(deadline, state["intent"]["since"] + 30)
             _require(len(commands) < len(order) and set(commands) == set(order[:len(commands)])
                      and all(item.get("complete") is True for item in commands.values())
                      and kind == order[len(commands)] and _now() < deadline)
@@ -634,7 +645,8 @@ def _custody(data):
 def _inspect_file(directory, name, uid):
     info = os.stat(name, dir_fd=directory, follow_symlinks=False)
     _require(stat.S_ISREG(info.st_mode) and info.st_uid == uid and info.st_nlink == 1
-             and stat.S_IMODE(info.st_mode) in (0o400, 0o600) and info.st_size <= 32768)
+             and stat.S_IMODE(info.st_mode) in (0o400, 0o600) and info.st_size <= 32768
+             and (name != "access" or info.st_size > 0))
     return _file_id(info)
 
 
@@ -698,7 +710,7 @@ def track(resource, operation, value):
         data = journal.data
         index = _start(data, resource)
         entry = enrollment._active(entries, resource)["intent"]
-        journal.verify(index + 1, entry)
+        journal.verify(index + 1, entry, pending=exercising(data, index))
         with journal.guard():
             files = data["files"]
             with _custody(data) as (directory, uid):
@@ -727,7 +739,7 @@ def track(resource, operation, value):
                         item["published"] = True
             journal.sync()
             enrollment._bound(entry)
-            journal.verify(index + 1, entry)
+            journal.verify(index + 1, entry, pending=exercising(data, index))
 
 
 def _files_removed(journal, *, remove, index=None):

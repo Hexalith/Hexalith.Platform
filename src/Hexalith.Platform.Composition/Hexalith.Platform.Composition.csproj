@@ -77,4 +77,8 @@
   <ItemGroup><AssemblyMetadata Include="OwnerPackageRoot" Value="$(NuGetPackageRoot)" /></ItemGroup>
   <ItemGroup><Compile Include="../Hexalith.Platform.Identity/WorksRegistryCredentialFile.cs" Link="WorksRegistryCredentialFile.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Hexalith.Platform.Identity/WorksRegistryRedirect.cs" Link="WorksRegistryRedirect.cs" /></ItemGroup>
+  <ItemGroup Condition="'$(HexalithWorksVersion)' != ''">
+    <AssemblyMetadata Include="RegistryWorksVersion" Value="$(HexalithWorksVersion)" />
+    <AssemblyMetadata Include="RegistryEventStoreVersion" Value="$(HexalithEventStoreVersion)" />
+  </ItemGroup>
 </Project>

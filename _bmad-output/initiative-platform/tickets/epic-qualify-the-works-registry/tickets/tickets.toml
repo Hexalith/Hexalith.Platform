@@ -164,16 +164,91 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 19
+type = "story"
+title = "Gate both Works release paths in Builds"
+description = "Builds evaluates creation and marked-draft completion against one exact selection offline. The staging and delivery rehearsals consume its decision checks."
+verify = "Exercise the real resolver with inert owner and run data, then change the frozen target, current attempt or delivery and require refusal."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-approval-request.md", "docs/implementation/story-13-1-approval-templates.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-rehearse-the-released-registry-binding-offline-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/works-host-parity.md", "decision request — docs/implementation/story-13-18-release-approval-request.md"]
+after = [11]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 20
+type = "story"
+title = "Stage the immutable Works product for package checks"
+description = "Works and Builds use the resolver selection to stage the product separately from the coordinator. The delivery rehearsal receives the package report and the matching archive inventory."
+verify = "Run the package action through isolated preparation, then substitute the coordinator, dependency, job directory or archive and require refusal."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-approval-request.md", "docs/implementation/story-13-1-approval-templates.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-rehearse-the-released-registry-binding-offline-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md", "docs/package-catalog-qualification.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/works-host-parity.md", "decision request — docs/implementation/story-13-18-release-approval-request.md"]
+after = [19]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 21
+type = "story"
+title = "Verify the proposed Works delivery without dispatch"
+description = "CiCd joins the staged package evidence to the Builds checks in an offline render. The owners and readiness checker receive a trigger comparison and the delivery gaps."
+verify = "Compare actual and proposed workflows across automatic, manual and rollback cases, then prove a package pass never satisfies full parity."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-approval-request.md", "docs/implementation/story-13-1-approval-templates.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-record-joint-acceptance-of-the-works-registry-candidate.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/works-host-parity.md", "decision request — docs/implementation/story-13-18-release-approval-request.md"]
+after = [20]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 22
+type = "story"
+title = "Recheck Works compatibility with audited inputs"
+description = "Works checks both reader directions on the reviewed package rehearsal inputs and reports dependency audit failures to readiness."
+verify = "Run G5 in clean copies, verify the input and suite inventory, then remove an audit input or a cross-read and require refusal."
+covers = ["E13-REQ-01", "E13-REQ-02", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-prove-works-compatibility-and-supply-caller-cases-plan.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-rehearse-the-released-registry-binding-offline-result.md", "docs/package-catalog-qualification.md", "docs/works-host-parity.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/works-host-parity.md", "verification — docs/package-catalog-qualification.md"]
+after = [11]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 23
+type = "story"
+title = "Reconcile the two caller reports offline"
+description = "Platform compares the simulated caller evidence with the original matrix and passes only sanitized completeness findings to readiness."
+verify = "Check both starts and the separately required controls, then mix attempts, omit observations and plant canaries to verify refusal and redaction."
+covers = ["E13-REQ-01", "E13-REQ-02", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-exercise-both-caller-starts-without-the-race-result.md", "docs/implementation/story-13-1-readiness.md", "docs/works-host-parity.md"]
+references = ["architecture — Platform AD-6 and AD-14", "contract — docs/works-host-parity.md", "verification — docs/implementation/story-13-1-readiness.md"]
+after = [12]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
 id = 13
 type = "story"
 title = "Check Registry readiness and redact evidence automatically"
-description = "A read-only check assembles the owner, environment and caller records for each decision and identifies the next missing prerequisite."
+description = "The read-only readiness check joins the reviewed package policy and delivery, G5 findings and caller evidence with the records for each stage. It identifies missing prerequisites for release owners."
 verify = "Run offline against the current inputs and mutated reports and confirm stage-specific refusals without side effects."
 covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
 invariants = ["INV-1","INV-2","INV-3","INV-4"]
-context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md","docs/implementation/story-13-18-release-approval-request.md"]
 references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
-after = [12,18]
+after = [12, 18, 21, 22, 23]
 hitl = false
 risk = "high"
 refine = true

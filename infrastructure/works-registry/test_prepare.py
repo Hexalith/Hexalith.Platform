@@ -482,15 +482,17 @@ class Vm:
 
     def handover_server(self, label, resource, start, server, serverAction, lease):
         self.admit(label, "handover", server)
+        caller = providers._journal().get("caller") is True
         _require(self.held and sum(c["State"]["Running"] for c in self.containers.values()) == 1
                  and resource == label["resource"] == asdict(self.active.resource)
                  and lease in self.fences and server["kind"] == "server"
                  and server["resource"] == asdict(self.first.resource)
                  and start == self.active.number == len(self.server_actions) + 1
-                 and serverAction == ("PrepareAsync" if start == 1 else "PrepareNextAsync"))
+                 and serverAction == ("PrepareAsync" if start == 1 else "RestartAsync" if caller else "PrepareNextAsync"))
+        expected = ["access"] if caller and start == 2 else []
         process = self.allocated[server["allocation"]]
         _require(providers._journal()["shared"]["server"]["identity"] == process
-                 and recovery._process(process["pid"]) == process and not os.listdir(recovery._CUSTODY))
+                 and recovery._process(process["pid"]) == process and os.listdir(recovery._CUSTODY) == expected)
 
         # Match the protected server's bootstrap, old-realm readback and
         # tokenless current-authority callback. No login or publication.
@@ -510,7 +512,7 @@ class Vm:
                      and original["GrantsRemoved"] and original["SubjectRemoved"])
         result = call("read", self.active.resource)
         _require(result["Selection"] == selected and result["ActiveDirectSession"] is None
-                 and not os.listdir(recovery._CUSTODY))
+                 and os.listdir(recovery._CUSTODY) == expected)
         self.server_actions.append(serverAction)
         self.handover.append(start)
         return True

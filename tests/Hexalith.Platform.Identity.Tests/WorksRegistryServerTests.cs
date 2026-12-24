@@ -15,7 +15,7 @@ using Shouldly;
 public sealed partial class WorksRegistryServerTests : IDisposable
 {
     private const string Issuer = "http://127.0.0.1:19090/realms/hexalith-local";
-    private const string Tenant = "sdk415-tree-probe";
+    private const string Tenant = "sdk415-tree-q131-01";
     private const string Redirect = "https://server.example.invalid/callback";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly string _root = Directory.CreateTempSubdirectory("registry-server-").FullName;
@@ -63,6 +63,8 @@ public sealed partial class WorksRegistryServerTests : IDisposable
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Claims = claims, Expires = expires ?? DateTime.UtcNow.AddMinutes(lifetimeMinutes),
+            NotBefore = expires < DateTime.UtcNow ? expires.Value.AddMinutes(-1) : null,
+            IssuedAt = expires < DateTime.UtcNow ? expires.Value.AddMinutes(-1) : null,
             SigningCredentials = new SigningCredentials(new RsaSecurityKey(_key), SecurityAlgorithms.RsaSha256),
         });
     }

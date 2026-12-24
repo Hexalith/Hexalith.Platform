@@ -2,6 +2,7 @@
   <!-- Both prebuild and launcher import this binding only for the Development actor. -->
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY</DefineConstants>
+    <DefineConstants Condition="'$(WorksRegistryPackageBinding)' == 'true'">$(DefineConstants);HEXALITH_REGISTRY_PACKAGE</DefineConstants>
     <RegistryJoined Condition="'$(UseHexalithProjectReferences)' == 'true' or '$(WorksRegistryPackageBinding)' == 'true'">true</RegistryJoined>
     <DefineConstants Condition="'$(RegistryJoined)' == 'true'">$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
   </PropertyGroup>
@@ -19,5 +20,7 @@
            Text="Registry package binding requires the selected Release package graph." />
     <Error Condition="'$(RegistryJoined)' == 'true' and (!$([System.Text.RegularExpressions.Regex]::IsMatch('$(RegistryBindingRevision)', '^[0-9a-f]{40}$')) or !$([System.String]::Copy(';$(DefineConstants);').Contains(';HEXALITH_WORKS_REGISTRY_UI;')) or !$([System.String]::Copy(';$(DefineConstants);').Contains(';HEXALITH_WORKS_REGISTRY;')))"
            Text="Joined Registry requires an exact owner revision and both binding symbols." />
+    <Error Condition="'$(WorksRegistryPackageBinding)' == 'true' and !$([System.String]::Copy(';$(DefineConstants);').Contains(';HEXALITH_REGISTRY_PACKAGE;'))"
+           Text="Registry package enforcement must be compiled." />
   </Target>
 </Project>

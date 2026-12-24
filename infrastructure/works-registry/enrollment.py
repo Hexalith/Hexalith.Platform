@@ -347,7 +347,8 @@ def selection(run_id: str, *, server=False) -> WorksRegistryStart:
     with recovery.locked() as journal, _inventory() as (_, entries):
         state = _active(entries)
         _require(state["intent"]["resource"]["RunId"] == run_id)
-        return _fresh(journal, state, None, pending=server and _server_handover(journal, state)).Selection
+        return _fresh(journal, state, None, pending=(server and _server_handover(journal, state))
+                      or (not server and recovery._in_flight(journal.data, state["intent"]["number"] - 1, "login"))).Selection
 
 
 def confidential_bootstrap(resource: WorksRegistryResource):
@@ -371,7 +372,8 @@ def read_registry_start(enrollment: str, realm: str, session_id: str | None = No
             _require(resource["EnrollmentId"] == enrollment and resource["RealmInstance"] == realm
                      and (run_id is None or resource["RunId"] == run_id))
             result = _fresh(journal, state, session_id,
-                            pending=session_id is None and _server_handover(journal, state))
+                            pending=(session_id is None and _server_handover(journal, state))
+                            or recovery.exercising(journal.data, state["intent"]["number"] - 1))
             journal.confirm_server_read(state["intent"])
             return result
     except Exception:

@@ -415,25 +415,37 @@ normal Platform publication and real reference/lifecycle qualification remain pe
 ## Works Registry offline rehearsal
 
 Run [the Registry package rehearsal](../eng/rehearse_works_registry_packages.py)
-in an isolated Linux checkout with SDK 11.0.100. Select direct-only Git copies
-of the reviewed Works and EventStore successors in `WORKS_ROOT` and
-`EVENTSTORE_ROOT`. Set `HexalithBuildsRoot` to the Builds successor with the
-Registry catalog entries and `HexalithPartiesRoot` to the direct Parties
-checkout at the **Works** gitlink. Keep the Platform Works gitlink intact.
+in an isolated Linux checkout with SDK 11.0.100. Set `WORKS_REVIEW` to the
+13.10 review checkout with its six-file delta on `f52027da`. Set
+`EVENTSTORE_REPO`, `BUILDS_REPO` and `PARTIES_REPO` to absolute paths to local
+repositories containing the selected commits. The [source helper](../eng/prepare_registry_rehearsal.sh)
+checks the patch hash, reconstructs the disposable Works snapshot `dd9e4181`
+and selects EventStore `25f11e44`, Builds `bdd9c38a` and Works' direct Parties
+revision `48760d1d`. The rehearsal rejects other owner revisions and local
+overlays. The report lists Platform's deployment gitlinks separately.
 The local cache must include the locked Builds tool, SDK advisory summary,
 NuGet audit pages and external dependencies. Disable network access for the
 job and keep the original cache available for reads.
 
-From the Platform copy inside the job, use a fresh output directory and retain
+From the Platform copy inside `run-with-temp bash -eu`, use a fresh output directory and retain
 the selection report outside the temporary workspace.
 
 ```bash
+source eng/prepare_registry_rehearsal.sh
 python3 -B eng/rehearse_works_registry_packages.py \
   --works-root "$WORKS_ROOT" --eventstore-root "$EVENTSTORE_ROOT" \
   --output "$TMPDIR/rehearsal"
 python3 -B -m unittest discover -s eng -p 'test_rehearse_works_registry_packages.py'
 cp "$TMPDIR/rehearsal/report.json" "$EVIDENCE/registry-rehearsal.json"
 ```
+
+Run the three catalog checks with the same Builds export. Set
+`HexalithCatalogOfflineEventStore=$EVENTSTORE_ROOT` and use the cache-only
+`RestoreConfigFile`, `RestoreSources`, SDK home and `NUGET_HTTP_CACHE_PATH`
+from Works' `scripts/verify-registry-g5.py` function `offline_restore` in a
+separate job directory. Use a private package cache with the original signed
+archives matching `eng/owner-packages.lock.json`. Check the SHA-512 before
+using an archive from the local NuGet HTTP cache. Keep the shipping lock intact.
 
 The owner CI entry is `python3 -B eng/run_tuple_ci.py --suite registry --evidence "$TMPDIR/rehearsal"`.
 It runs the same command and requires the complete test selections. Existing
@@ -442,7 +454,11 @@ published tuple suites keep their independent counts and checks.
 1. The rehearsal records base revisions and local changes, packs the selected
    EventStore manifest projects, then builds Works IntegrationTests with the
    local candidate switch. It packs the five Works packages from that build
-   to keep the actor and writer on identical bytes.
+   and independently builds the Works executable with the standalone
+   [writer import](../src/Hexalith.Platform.EventStoreHost/WorksRegistryWriter.targets).
+   That opt-in import selects all four packaged Works dependencies in place
+   of their project references. The writer graph and binaries must match
+   the verified archives.
 2. Five actor startup cases run without a listener. A separate test emits the
    writer catalog and the launcher import. Source and package Identity tests
    submit the four permitted and sixteen excluded commands through authenticated
@@ -452,7 +468,11 @@ published tuple suites keep their independent counts and checks.
    EventStore revision. Both import paths require the selected Release packages,
    owner revision and UI symbols. The package reader checks an isolated lock
    against the restored archives and loaded assemblies. Both test selections
-   must agree on all twenty command intents and the catalog digest.
+   must agree on all twenty command intents computed from the installed
+   adapters and the catalog digest. An
+   additional startup check calls registration and verification on each
+   compiled host without invoking its entry point. It checks private authority,
+   the writer's Server bytes and the actor's catalog observation.
 
 Disposable versions and locks are nonqualifying. The standalone package binding
 requires an explicit Works version. Release adoption, exact-source CI, provider

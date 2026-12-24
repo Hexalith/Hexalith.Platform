@@ -11,6 +11,7 @@
     <TestWorksRegistryUi>true</TestWorksRegistryUi>
   </PropertyGroup>
   <ItemGroup Condition="'$(TestWorksRegistryUi)' == 'true'">
+    <ProjectReference Include="../../src/Hexalith.Platform.Works.Runtime/Hexalith.Platform.Works.Runtime.csproj" />
     <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryUiGateway.cs" Link="WorksRegistryUiGateway.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(WorksRegistryPackageBinding)' == 'true'">
@@ -21,7 +22,13 @@
   <PropertyGroup Condition="'$(WorksRegistryPackageBinding)' == 'true'">
     <DefineConstants>$(DefineConstants);HEXALITH_REGISTRY_PACKAGE_CHECK</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(WorksRegistryOwnerBin)' != ''">
+    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY</DefineConstants>
+  </PropertyGroup>
   <ItemGroup Condition="'$(WorksRegistryOwnerBin)' != ''">
+    <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(WorksRegistryOwnerRevision)" />
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksDelegation*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryActorServices.cs" Link="WorksRegistryActorServices.cs" />
     <Reference Include="Hexalith.Works.Server" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll" />
     <Reference Include="Hexalith.Works.Contracts" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll" />
     <Reference Include="Hexalith.PolymorphicSerializations" HintPath="$(WorksRegistryOwnerBin)/Hexalith.PolymorphicSerializations.dll" />

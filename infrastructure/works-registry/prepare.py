@@ -55,7 +55,7 @@ def _completed(journal):
     _require(data["phase"] == "closed" and data.get("prepared") is True
              and data["flight"] is None
              and len(data["attempts"]) == 1 and data["attempts"][0]["outcome"] == "verified")
-    expected = data["binding"].get("probes", recovery._CALLER_COMMANDS)
+    expected = data["binding"].get("probes", recovery._EXERCISE_COMMANDS if data.get("caller") else recovery._CALLER_COMMANDS)
     for start in data["starts"][:data["current"]]:
         _require(set(start.get("commands", {})) == set(expected)
                  and all(item.get("complete") is True for item in start["commands"].values()))
@@ -95,16 +95,21 @@ def _first_read(resource, number, deadline):
             time.sleep(decisions._remaining(0.1))
 
 
-def apply(*, components=False):
+def apply(*, components=False, caller=None):
+    _require(caller is None or not components)
     binding, selection = _selection(components)
+    if caller is not None:
+        _require(binding == caller.binding)
     run = binding["runId"]
     # Repeated invocations never reopen a closed run or take over a live one.
     if (recovery._JOURNAL / "journal").exists():
+        _require(caller is None)
         with recovery.locked() as journal:
             _require(journal.data["binding"] == binding)
             _completed(journal)
             return
     machine = host.Machine(binding, selection)
+    machine.caller = caller
     plan(machine.preflight())
     resources = [enrollment.WorksRegistryResource(run, str(uuid4()), str(uuid4())) for _ in range(2)]
     first, second = resources
@@ -112,6 +117,10 @@ def apply(*, components=False):
     try:
         recovery.arm(first, second, os.getpid(), components=components, expected=binding)
         armed = True
+        if caller is not None:
+            with recovery.locked() as journal:
+                journal.data["caller"] = True
+                journal.sync()
 
         def allocate(resource, kind):
             with recovery.allocation(resource, kind) as label:
@@ -148,13 +157,22 @@ def apply(*, components=False):
                 _require(enrollment.enroll(run, number))
                 machine.handover(number, _first_read)
                 verify(resource, number)
+                if caller is not None:
+                    caller.exercise(machine, number)
+                    verify(resource, number)
         with recovery.locked() as journal:
             journal.verify(1 if components else 2)
             journal.data["prepared"] = True
             journal.sync()
     finally:
         if armed:
-            rollback(first)
+            try:
+                if caller is not None and hasattr(machine, "server_label"):
+                    caller.dispose(machine)
+            finally:
+                rollback(first)
+            if caller is not None:
+                caller.closed = True
 
 
 def _main(args):

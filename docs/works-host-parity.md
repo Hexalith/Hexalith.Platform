@@ -83,7 +83,8 @@ delegations, command bytes and source events out of evidence.
 
 For Story 13.1 use the [readiness plan](implementation/story-13-1-readiness.md)
 and [design approved for preparation only](implementation/story-13-1-operator-decision.md).
-The verifier has no live standalone caller yet. Keep Story 13.2 on hold.
+The standalone caller has offline coverage only. Keep Story 13.1 open
+and Story 13.2 on hold.
 
 **Step 5b remains blocked.** The [reviewed selection](../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering)
 uses Platform `5943841526f68eb754888c7069035d765b874da7`,
@@ -172,22 +173,21 @@ expiry together. Missing endpoints or providers block activation.
 No default implementation asserts approval. These local owner changes
 remain undeployed and the verifier still refuses live enablement.
 
-Run this standalone check with **inert data only**. It accepts just the two
+Run the metadata check below with **inert data only**. It accepts just the two
 named caller inputs, checks the tenant and Linux file metadata without
 reading contents, then exits 1 with the custody and enforcement prerequisite.
 It creates no host, race, recovery XML or evidence. The offline
 `WorksRegistryAccessTests` exercise file contents, rotation and cancellation
 using random markers and simulated owner decisions. The Identity suite
-uses ephemeral signatures and in-memory HTTP responses. With both owner
-changes, build Works UnitTests in Release, then run the
-`Hexalith.Platform.Identity.Tests.WorksRegistryServerTests` class with
-`UseHexalithProjectReferences=true`, `HexalithEventStoreRoot` pointing to
-the selected EventStore source and `WorksRegistryOwnerBin` pointing to
-the Works test output. Confirm both joined gateway tests ran. They exercise
-JWT authentication, all four permitted and 16 excluded command types,
-ASP.NET routing and binding, polls and pages from both domains with a
-substitute mediator, stores and actor. Supplying `WorksRegistryOwnerBin` requests the joined check and
-requires compatible EventStore source and Works assemblies.
+uses ephemeral signatures and in-memory HTTP responses. Follow the
+[offline Registry rehearsal](package-catalog-qualification.md#works-registry-offline-rehearsal)
+to build Works IntegrationTests in Release, prepare the catalog and run
+the nine selected Identity tests in both source and package mode. The
+suite exercises JWT authentication, all four permitted and 16 excluded
+command types, ASP.NET routing and binding, polls and pages from both
+domains. The SDK handler uses substitute stores and actor transport.
+The source leg requires the selected EventStore projects and the prepared
+Works binaries. The package leg runs after the producer copies are removed.
 These checks do not qualify a live login or durable effects.
 
 ```bash
@@ -199,6 +199,17 @@ run-with-temp bash -eu -c '
   python3 -B eng/verify_works_host.py --registry-access --artifacts-path "$TMPDIR/evidence"
 '
 ```
+
+The separate `--registry-access-only` entry accepts no other options. It
+requires the two caller inputs, signed release and host records, matching
+stable packages, and the [protected manager](../infrastructure/works-registry/README.md).
+The metadata example above cannot enter this flow. Leave the private mount
+and leaf absent for allocation. The retained server alone handles access.
+Each start uses an empty independent scope. The coordinator compares the
+gateway observations with the confidential transcript and writes
+`registry-access.json` only after verified rollback. The report marks
+destructive local controls incomplete until separately released repetitions
+have evidence. Never pass these credentials to the race or either harness.
 
 The following procedure requires owner integration and human approval.
 

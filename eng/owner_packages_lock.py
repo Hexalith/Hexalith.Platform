@@ -126,9 +126,20 @@ def owner_closure(assets_documents):
 def registry_lock(graphs, packages, inventory):
     """Lock the Registry rehearsal independently of the shipped package surfaces."""
     required = {"Hexalith.Works.Contracts", "Hexalith.Works.Server", "Hexalith.EventStore.Gateway", "Hexalith.EventStore.Server"}
+    if not graphs:
+        raise ValueError("Missing Registry package surfaces")
     for surface, graph in graphs.items():
         closure = owner_closure({surface: graph})
-        if not required.issubset(closure):
+        for key, row in graph["libraries"].items():
+            name, _, version = key.partition("/")
+            if name.startswith(("Hexalith.EventStore.", "Hexalith.Works.")):
+                if (row["path"] != name.lower() + "/" + version or name not in inventory
+                        or row.get("sha512") != inventory[name]["contentHash"]):
+                    raise ValueError("Unexpected Registry restore identity for " + name)
+        expected = required if surface != "writer" else {
+            "Hexalith.Works.Contracts", "Hexalith.Works.Server", "Hexalith.Works.Projections",
+            "Hexalith.Works.Reactor", "Hexalith.EventStore.DomainService"}
+        if not expected.issubset(closure):
             raise ValueError("Incomplete Registry owner closure for " + surface)
     entries = []
     for name, metadata in owner_closure(graphs).items():

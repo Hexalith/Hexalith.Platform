@@ -2013,13 +2013,40 @@ def _run_verification(args, registry_inputs):
         print("Evidence: " + str(artifacts / "ledger.json"), flush=True)
 
 
+def registry_access_only():
+    """Distinct, protected entry. No parity options, build hooks or harness."""
+    inputs = dict(os.environ)
+    try:
+        # Even helpers that inherit the environment must never see the private leaf.
+        reject_registry_overrides(inputs)
+        if sys.argv[1:] != ["--registry-access-only"]:
+            raise ValueError
+        platform = Path(__file__).resolve().parents[1]
+        registry_environment({}, platform, platform / works_host_snapshot.WORKS_OWNER, platform, inputs)
+        os.environ.clear()
+        os.environ.update(PATH="/usr/bin:/bin", LC_ALL="C", GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0")
+        from works_host_access import exercise
+        exercise(platform, inputs)
+        print("Registry caller reports ready for review. Qualification withheld.")
+        return 0
+    except (Exception, KeyboardInterrupt, SystemExit):
+        print("Registry access refused. Withhold handoff and verify independent cleanup.")
+        return 1
+    finally:
+        os.environ.clear()
+        os.environ.update(inputs)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    if "--registry-access-only" in sys.argv[1:]:
+        return registry_access_only()
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--works-root", type=Path, default=Path(__file__).resolve().parents[2] / "works")
     parser.add_argument("--artifacts-path", type=Path)
     parser.add_argument("--runtime-sdk-root", type=Path, help="Explicit producer source directory; independently qualified against official commit trees and exact Git blobs")
     parser.add_argument("--platform-source-binding", type=Path, help="Explicit adjacent manifest for this run-owned immutable Platform export; exact export and current canonical bytes must remain equal")
     parser.add_argument("--prepare-only", action="store_true", help="Run build/profile checks only; never accepts parity")
+    parser.add_argument("--registry-access-only", action="store_true", help="Protected two-start caller check only")
     parser.add_argument("--registry-access", action="store_true", help="Check Registry caller prerequisites without launch")
     parser.add_argument("--profile", choices=("full", "ci"), default="full", help="full: source Debug plus package Release; ci: package Release only; both require every live proof and complete rollback")
     args = parser.parse_args()

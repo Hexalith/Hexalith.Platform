@@ -624,8 +624,9 @@ class RecoveryTests(unittest.TestCase):
             self.assert_closed(first, second)
 
     def test_timer_rechecks_only_registered_pending_link_and_rename(self):
-        for change in ("link", "rename", "foreign"):
+        for change in ("link", "rename", "empty", "foreign"):
             with self.subTest(change=change), simulation() as (first, _, _):
+                refused = change in ("empty", "foreign")
                 self.assertTrue(enrollment.enroll(RUN, 1))
                 self.assertTrue(first.read(False))
                 target = publish(first)
@@ -649,16 +650,18 @@ class RecoveryTests(unittest.TestCase):
                             changed = True
                             if change == "link":
                                 os.link(descriptor, staging.name, dst_dir_fd=directory, follow_symlinks=True)
-                            elif change == "rename":
+                            elif change in ("rename", "empty"):
+                                if change == "rename":
+                                    os.write(fd, b"inert")
                                 staging.replace(target)
                             else:
                                 write(host.custody / "foreign", b"unowned")
                         return proof
 
                     with patch.object(recovery, "_call", inspect):
-                        self.assertEqual(recovery.service(), 1 if change == "foreign" else 0)
+                        self.assertEqual(recovery.service(), 1 if refused else 0)
                     self.assertTrue(changed)
-                    self.assertEqual(state()["phase"], "quarantine" if change == "foreign" else "open")
+                    self.assertEqual(state()["phase"], "quarantine" if refused else "open")
                 finally:
                     os.close(directory)
                     os.close(fd)

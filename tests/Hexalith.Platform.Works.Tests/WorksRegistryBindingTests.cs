@@ -15,13 +15,21 @@ public sealed class WorksRegistryBindingTests
         string work = Environment.GetEnvironmentVariable("WORKS_REGISTRY_REHEARSAL").ShouldNotBeNull();
         string platform = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_ROOT").ShouldNotBeNull();
         string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
-        var (_, catalog, digest, _) = WorksRegistryActorHostTests.PrepareCatalog(work, revision);
+        var (environment, catalog, digest, _) = WorksRegistryActorHostTests.PrepareCatalog(work, revision);
         catalog.Idempotency.Count.ShouldBe(20);
         catalog.Idempotency.Select(entry => entry.CommandType).Order().ShouldBe(WorksCatalogDeclarations.CommandTypes.Select(t => t.Name).Order());
         typeof(RegistryChildCreationEvidenceAdapter).Assembly.Location.ShouldBe(
             Path.Combine(AppContext.BaseDirectory, "Hexalith.Works.Server.dll"));
         File.WriteAllText(Path.Combine(work, "digest"), digest);
-        PlatformEventStoreExtensionBindings.WriteWorksRegistry(work, platform, string.Empty, revision, packageBinding: true);
+        File.WriteAllBytes(Path.Combine(work, "bootstrap.json"), System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(environment));
+        File.WriteAllBytes(Path.Combine(work, "writer-build.json"), System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            PlatformEventStoreExtensionBindings.RegistryWriterBuild(platform)));
+        foreach (bool launcher in new[] { false, true })
+        {
+            var settings = PlatformEventStoreExtensionBindings.RegistryPackageBuild(work, platform, revision, launcher);
+            File.WriteAllBytes(Path.Combine(work, launcher ? "launcher-build.json" : "prebuild-build.json"),
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(settings));
+        }
     }
 }
 #endif

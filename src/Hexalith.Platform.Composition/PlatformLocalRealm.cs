@@ -268,7 +268,8 @@ internal static class PlatformLocalRealm
             throw new ArgumentException("Run secrets must match the selected confidential realm clients.", nameof(clientSecrets));
         }
 
-        string import = RenderImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants, foldersProbe is not null);
+        string import = BuildImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants, foldersProbe is not null)
+            .ToJsonString(RealmJson) + "\n";
         string[] gatewayCallers = clients
             .Where(client => client.Surface == "service"
                 && client.Id is not ("eventstore" or PlatformRealmContract.ConversationsReader or PlatformRealmOperator.ClientId)
@@ -280,7 +281,7 @@ internal static class PlatformLocalRealm
             clients.Where(client => client.BoundOperations is not null).ToArray(), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe);
     }
 
-    private static string RenderImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
+    internal static JsonObject BuildImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
         IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null, bool foldersProbe = false)
     {
         HashSet<string> selectedServices = clients.Where(client => client.Surface == "service")
@@ -494,7 +495,7 @@ internal static class PlatformLocalRealm
             root["attributes"]![_bindingSignerEndAttribute] = Placeholder(_bindingSignerEnd);
         }
 
-        return root.ToJsonString(RealmJson) + "\n";
+        return root;
     }
 
     private static JsonObject SubjectMapper(string prefix, string suffix, bool multiple) =>

@@ -15,7 +15,7 @@ status: in-progress
 
 ## Description
 
-The 19 December review stopped before launch. Platform has since prepared offline caller adapters. The metadata check still refuses activation and the deployed pins lack owner enforcement. The existing parity path leads to the Works race. Use the independent [caller work order](#caller-work-order) below.
+**Next offline build · [13.19 — Gate both Works release paths in Builds](tickets/story-gate-both-works-release-paths-in-builds.md).** The [package binding](tickets/story-rehearse-the-released-registry-binding-offline-result.md) and [two simulated starts](tickets/story-exercise-both-caller-starts-without-the-race-result.md) are in review. [13.18 · Package eligibility](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) remains blocked. The [owner request](../../../../docs/implementation/story-13-18-release-approval-request.md) is unsigned and unsent. Follow the [caller work order](#caller-work-order) and [development prompt](#next-development-prompt).
 
 ## Outcome
 
@@ -97,9 +97,13 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 
 - Decision: 2026-12-20. Add 13.18 before readiness. Works CI currently requires canonical parity, which requires the held race. Builds requires successful CI for the selected release commit. Rehearse a separate package check offline. No release policy changes or waivers are authorized by this replan.
 
+- Decision: 2026-12-24. The user approved five local offline stories and their checks only. Keep the 13.11 and 13.12 results in review and the 13.18 receipt blocked. This approval grants no authority to commit, publish, push, open a PR, dispatch a workflow, deliver changes, execute live work or decide for any owner. No story was dropped. No product, UX or architecture requirement changed.
+- Decision: 2026-12-24. Test the Builds resolver first because removing automatic parity alone would leave generic CI and marked drafts insufficiently checked. Bind immutable staging to that rule, then test the complete CiCd change. Run the independent G5 and caller evidence checks in parallel. These stories use existing rehearsal results without requiring 13.18 to pass. Require all five outputs and explicit resolution of 13.18 before 13.13.
+- Decision: 2026-12-24. Preserve full parity and the protected production gate. Manual-only qualification is an offline test case. Neither the earlier nightly proposal nor the current rehearsal decides eligibility. Keep 13.1 open, 13.2 on HOLD and Step 5b NO-GO.
+
 ## Caller work order
 
-**Start at 13.4.** All rows below bind INV-1–INV-4. They supply evidence to [Story 13.1](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md), which remains open in review. Its existing plan supplies the offline adapters to the three initial tickets. No follow-up claims its acceptance. The original three-story order still governs deployment and joint acceptance. Follow table order because 13.18 was added after the release dependency surfaced.
+All rows bind INV-1–INV-4. The completed offline builds remain in review. They supply evidence to [13.1 · Development caller](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md), whose plan and acceptance criteria remain unchanged. Review satisfies ordinary board dependencies only. The original caller, deployment and joint acceptance sequence still governs live work.
 
 | Follow-up in build order | Repository | Requires | Covers |
 | --- | --- | --- | --- |
@@ -113,21 +117,34 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 | [13.11 · Rehearse the released Registry binding offline](tickets/story-rehearse-the-released-registry-binding-offline.md) | Platform | 13.6, 13.9, 13.10 | E13-REQ-01, E13-REQ-06 |
 | [13.18 · Qualify Works package inputs independently of the race](tickets/story-qualify-works-package-inputs-independently-of-the-race.md) | Works, CiCd, Builds | 13.11 | E13-REQ-01, E13-REQ-06 |
 | [13.12 · Exercise both caller starts without the race](tickets/story-exercise-both-caller-starts-without-the-race.md) | Platform | 13.8, 13.11 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
-| [13.13 · Check Registry readiness and redact evidence automatically](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) | Platform | 13.12, 13.18 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.19 · Gate both Works release paths in Builds](tickets/story-gate-both-works-release-paths-in-builds.md) | Builds | 13.11 | E13-REQ-01, E13-REQ-06 |
+| [13.20 · Stage the immutable Works product for package checks](tickets/story-stage-the-immutable-works-product-for-package-checks.md) | Works, Builds | 13.19 | E13-REQ-01, E13-REQ-06 |
+| [13.21 · Verify the proposed Works delivery without dispatch](tickets/story-verify-the-proposed-works-delivery-without-dispatch.md) | CiCd, Works, Builds, Platform | 13.20 | E13-REQ-01, E13-REQ-06 |
+| [13.22 · Recheck Works compatibility with audited inputs](tickets/story-recheck-works-compatibility-with-audited-inputs.md) | Works | 13.11 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.23 · Reconcile the two caller reports offline](tickets/story-reconcile-the-two-caller-reports-offline.md) | Platform | 13.12 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
+| [13.13 · Check Registry readiness and redact evidence automatically](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) | Platform | 13.12, 13.18, 13.21, 13.22, 13.23 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.14 · Release the approved owner inputs in dependency order](tickets/story-release-the-approved-owner-inputs-in-dependency-order.md) | EventStore, Builds, Works and CiCd | 13.13 | E13-REQ-01, E13-REQ-06 |
 | [13.15 · Align and qualify the exact Registry source selection](tickets/story-align-and-qualify-the-exact-registry-source-selection.md) | Platform | 13.14 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.16 · Qualify the isolated Development infrastructure](tickets/story-qualify-the-isolated-development-infrastructure.md) | Platform | 13.15 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.17 · Witness the protected two-start caller matrix](tickets/story-witness-the-protected-two-start-caller-matrix.md) | Platform | 13.16 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 
-- **Offline engineering · 13.4–13.13 and 13.18.** Work in table order for one contributor. EventStore 13.9 and Works 13.10 can start independently using their own checkouts. No operational authority is required for these fixture-only builds.
+- **Offline engineering · 13.19 → 13.20 → 13.21.** For one contributor, follow table order from 13.19. In parallel, 13.22 can check the dependency audit and 13.23 can check the caller reports. Use separate copies. The [13.18 findings](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) are available as input. None of these builds changes the blocked receipt or authorizes operations.
+- **Readiness · 13.13 waits.** Integrate the delivery comparison, audit and two-start findings only after the [release dependency](#release-dependency) is resolved. A fixture result never releases a hold.
 - **Explicit authorization · 13.14–13.16.** Owner releases and final source qualification precede the separately authorized component rehearsal. Clear a ticket’s board hold only after checking its specific authorization. A status change grants no operational authority. No human caller, selected run realm or Works writer in this phase.
 - **Protected live qualification · 13.17.** Require the [approval records](../../../../docs/implementation/story-13-1-approval-templates.md), complete [readiness checks](../../../../docs/implementation/story-13-1-readiness.md) and fresh human login on each start. The review owner checks both reports against the original matrix and confirms independent cleanup before considering completion. No automatic progression to 13.2, Step 5b or the race.
 
-**Release dependency.** The inspected Works `.github/workflows/ci.yml` runs `custom-platform-parity` on PRs, pushes to main and manual dispatch. The coordinator requires exactly one successful race. Builds 6.22.2 validates the latest eligible exact-commit CI run. Check automatic triggers before any remote action. Reuse an already qualified release where possible. Otherwise the owners must approve a compliant independent package path or keep release blocked. Preserve the full parity requirement and the race hold.
+## Release dependency
+
+**13.18 stays blocked.** Works CI selects the held race even for delivery and coordinator changes. The Builds create path checks ordinary exact-source CI. A marked draft can complete without that lookup. The proposal has neither an enforced resolver nor a verified hosted product export. Local stable tag `v2.2.1` lacks the caller and policy. The local cache supplied no Works.Server archive.
+
+1. Use the [Works, Builds and CiCd decision request](../../../../docs/implementation/story-13-18-release-approval-request.md) to review reuse first. Without a verified stable alternative, require three applicable, independently authenticated decisions on one product, scope, dependency graph, eligible checks and delivery. A requirement for full parity before those packages can be released keeps this route closed. Do not waive it.
+2. Return the offline resolver, staging and renderer results from 13.19–13.21 to the reviewer of 13.18. Check the real resolver on both paths before any delivery change. Check staging without prefilled adapter values. Inspect every trigger and the actual release and publish pins. Require a reviewed, compliant route before explicitly re-evaluating the blocked receipt. These checks cannot self-approve a policy or prove hosted operation.
+3. For 13.13 require the owner disposition, evidence above and the independent 13.22 and 13.23 findings. Separate readiness to request an action from evidence produced by that action. Actual release, delivery, CI, component runs and human use each retain their own authorization. Never feed an offline report into a live decision as a pass.
+4. Preserve [canonical parity](../../../../docs/works-host-parity.md#canonical-local-and-ci-profiles) and the [later Works race](tickets/story-record-joint-acceptance-of-the-works-registry-candidate.md#downstream-contract-for-works-only). Require all 44 proofs across R1–R11, callbacks, restart, exactly one passing race, same-run evidence and complete-fleet rollback in their original gate. No race as a prerequisite to approve Step 5b. The release owners cannot supply the later joint acceptance by Works, Platform and EventStore.
 
 ## Source inventory
 
-The 20 December inspection found clean checkouts. The [eight current guard hashes and Builds comparison](../../../../docs/implementation/story-13-1-readiness.md#1-reproduce-the-engineering-inputs-offline) passed. This table records engineering inputs only. Recompute the final candidate after changes and preserve each delta.
+The 20 December inspection found clean checkouts. For the later rehearsal inputs see [Offline follow-up inputs](#offline-follow-up-inputs). The [eight current guard hashes and Builds comparison](../../../../docs/implementation/story-13-1-readiness.md#1-reproduce-the-engineering-inputs-offline) passed. This table records engineering inputs only. Recompute the final candidate after changes and preserve each delta.
 
 | Repository | Inspected commit | Tree | Gap |
 | --- | --- | --- | --- |
@@ -143,8 +160,12 @@ Use the repository named in each ticket. Preserve the shared indexes and detache
 
 Use .NET 11.0.100, Aspire CLI 17.0.0 and the catalog-qualified Dapr toolchain. Require actual test discovery, expected inventory, zero skips and no silent source substitution. Update applicable closed test and project inventories. Keep infrastructure providers outside composition. Reuse the existing host, issuer and Dapr bindings. Any new command in a ticket is an implementation target until its tests pass. No local check constitutes CI qualification. Operational commands require the protected host, independent cleanup and authorization specified in their ticket.
 
-## First build prompt
+## Offline follow-up inputs
+
+For 13.19–13.23 use the [13.11 input reconciliation](tickets/story-rehearse-the-released-registry-binding-offline-result.md#scope-and-input-reconciliation), [13.12 scope](tickets/story-exercise-both-caller-starts-without-the-race-result.md#scope) and [13.18 worktree inventory](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md#decision-for-readiness) instead of the earlier detached inputs above. Record baseline and exact overlay digests separately. Preserve the existing review variants and owner worktrees. Use isolated successors for changes. Preserve source deltas and sanitized results outside scratch. Keep local edits unstaged and uncommitted. Reproduce the frozen `dd9e4181` Git fixture only in a disposable copy under the wrapper’s private `$TMPDIR`. Its object is absent from the shared Works checkout. G5 needs a full clean copy, so verify the reconstructed tree and materialize it without sparse checkout. Refuse missing or mismatched inputs. Do not update shipping pins, active workflows, generated deliveries or owner policy. No remote access, services, listeners, operational credentials, pushes, publication, live runs, parity, race or recovery XML. These restrictions apply to all five builds.
+
+## Next development prompt
 
 ```text
-$bmad-build 13.4 — Verify protected Registry decisions in the operator service. Work in platform-works-13-1. Read Epic 13, Story 13.4, the original 13.1 caller matrix and its unchanged plan, and docs/implementation/story-13-1-{readiness,operator-decision,approval-templates}.md. Implement only the concrete offline operator decision handler, non-listening verification mode and tests. Reuse the repository’s detached OpenSSH verification pattern and existing WorksRegistryRun contract. Use inert fixtures and run-with-temp. Preserve all activation guards. No real credentials, provisioning, listeners, workloads, package publication, live dispatch or race. Leave 13.1 open and keep 13.2 and Step 5b on hold. Report checks and remaining gates.
+$bmad-agent-dev 13.19 — Gate both Works release paths in Builds. Work from Platform on this story only, high review, no commits. Read the Epic 13 release dependency, the 13.11, 13.12 and 13.18 results and docs/implementation/story-13-18-release-approval-request.md. Preserve ../builds-registry-13-18 and its uncommitted fixtures. Use an isolated Builds successor at the recorded base. Exercise the real resolver with inert owner, Git and CI data for create and marked-draft completion. Keep all release authority withheld. Use run-with-temp and only the offline tests in the story. No remote access, active workflow or delivery changes, publication, pushes, dispatch, listeners, live runs, parity, race or recovery XML. Report exact inputs, tests, refusals and remaining gates. Leave 13.18 blocked, 13.13 waiting, 13.1 open, 13.2 held and Step 5b NO-GO. Stop after 13.19.
 ```
