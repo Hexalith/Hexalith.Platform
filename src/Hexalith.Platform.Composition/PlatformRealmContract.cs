@@ -407,7 +407,7 @@ internal sealed class PlatformRealmContract
         return reader.ReadToEnd();
     }
 
-    internal sealed record Declaration(string Realm, string[] Claims, Dictionary<string, string> Classes,
+    internal sealed record Declaration(string Schema, string Realm, string[] Claims, Dictionary<string, string> Classes,
         Client[] Clients, Exchange Exchange, string[] AdmissionGroups, Events Events, Refresh Refresh, string SyntheticTenantSlot);
 
     internal sealed record Client(string Id, string[] Classes, string? Principal, string? PrincipalAudience, string[] Scopes,
