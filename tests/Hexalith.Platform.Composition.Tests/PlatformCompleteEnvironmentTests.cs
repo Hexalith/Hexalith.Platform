@@ -245,6 +245,22 @@ public sealed class PlatformCompleteEnvironmentTests
             ("conversations", "conversations/api", "registry.hexalith.com/conversations-api", conversationsVersion),
             ("projects", "projects/domain", "registry.hexalith.com/projects", projectsVersion),
         ];
+        // Report every stale owner together before the first image lookup can mask the others.
+        List<string> unmatchedReleases = [];
+        foreach ((string module, string version) in recorded.Select(item => (item.Module, item.Version)).Distinct())
+        {
+            JsonNode owner = provenance[module]!;
+            JsonNode?[] matches = intake["modules"]![module]?["releases"]?.AsArray()
+                .Where(candidate => candidate?["version"]?.GetValue<string>() == version).ToArray() ?? [];
+            if (matches is not [JsonNode release]
+                || release["commit"]?.GetValue<string>() != owner["commit"]!.GetValue<string>()
+                || release["classification"]?["declarationSha256"]?.GetValue<string>() != owner["sha256"]!.GetValue<string>())
+            {
+                unmatchedReleases.Add($"{module} {version}");
+            }
+        }
+        unmatchedReleases.ShouldBeEmpty("Each executable owner needs one intake release matching its version, commit and declaration hash.");
+
         Dictionary<string, string> observedDigests = new(StringComparer.Ordinal);
         foreach ((string module, string identity, string repository, string version) in recorded)
         {
