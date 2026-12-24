@@ -22,6 +22,20 @@ using Peer = WorksRegistryPeerTransport;
 
 public sealed partial class WorksRegistryServerTests
 {
+    [Fact]
+    public void DirectRequiresBothRequestAndExpectedOrigin()
+    {
+        var request = new DefaultHttpContext().Request;
+        var origin = new Uri("https://127.0.0.1:8123");
+        request.Scheme = origin.Scheme;
+        request.Host = new HostString(origin.Authority);
+        request.HttpContext.Features.Set(NSubstitute.Substitute.For<ITlsConnectionFeature>());
+
+        Peer.Direct(request, origin).ShouldBeTrue();
+        Peer.Direct(null!, origin).ShouldBeFalse();
+        Peer.Direct(request, null!).ShouldBeFalse();
+    }
+
     private sealed class Duplex(Stream input, Stream output, bool leaveOpen = false) : Stream
     {
         internal Func<CancellationToken, Task>? BeforeWrite;

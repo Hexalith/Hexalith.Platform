@@ -136,7 +136,8 @@ public sealed class WorksRegistryPeerTransport : IDisposable
 
     /// <summary>Only direct TLS. Refuse forwarding signals even when the reported host and scheme are correct.</summary>
     public static bool Direct(HttpRequest request, Uri expected) =>
-        request.IsHttps && request.HttpContext.Features.Get<ITlsConnectionFeature>() is not null
+        request is not null && expected is not null
+        && request.IsHttps && request.HttpContext.Features.Get<ITlsConnectionFeature>() is not null
         && request.Host.Value == expected.Authority && !request.PathBase.HasValue
         && !request.Headers.Keys.Any(name =>
         {
@@ -218,7 +219,8 @@ public sealed class WorksRegistryPeerTransport : IDisposable
         try
         {
             token.ThrowIfCancellationRequested();
-            await using var stream = await _connect(port, token).WaitAsync(token).ConfigureAwait(false);
+            var stream = await _connect(port, token).WaitAsync(token).ConfigureAwait(false);
+            await using var streamLifetime = stream.ConfigureAwait(false);
             using var tls = new SslStream(stream, leaveInnerStreamOpen: true);
             await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {
