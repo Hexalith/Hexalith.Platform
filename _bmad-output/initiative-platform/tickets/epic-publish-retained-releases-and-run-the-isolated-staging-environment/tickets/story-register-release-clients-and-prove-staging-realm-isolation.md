@@ -73,3 +73,4 @@ Verify: Match the executor’s signed attempt and the staging manager’s operat
 
 - High risk because registration on a shared identity service can expose other environments.
 - Additional check — have the observer compare effective client mappings even when stored digests match. Reject stale in-flight writes after takeover until revocation and drain are proven.
+- Use StagingRealmManagement.InspectAsync and ApplyNextAsync with the original 4.35 receipt, a current signed mutation revision and a live, fenced per-operation permit. See [the closed handoff](../../../../../docs/contracts/staging-realm-bootstrap.md#staging-only-application-under-438). Hosted execution remains held.

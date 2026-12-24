@@ -16,8 +16,9 @@ public sealed partial class PlatformStagingRealm
 {
     private readonly JsonElement _registration;
 
-    private PlatformStagingRealm(JsonObject bootstrap, JsonArray clients)
+    private PlatformStagingRealm(JsonObject bootstrap, JsonArray clients, RecordReference release)
     {
+        Release = release;
         _registration = JsonSerializer.SerializeToElement(clients);
         // Bind the selected workloads and their scopes as well as the later client requests.
         // Compute this over the templates, before adding the digest or resolving any secrets.
@@ -28,6 +29,8 @@ public sealed partial class PlatformStagingRealm
 
     /// <summary>Initial realm, workload grants and policies. Never replace an existing realm with this import.</summary>
     public JsonElement Bootstrap { get; }
+    internal RecordReference Release { get; }
+    internal JsonElement Registrations => _registration;
 
     /// <summary>Bind the selected module principals to the release's version of the shared contract.</summary>
     public static PlatformStagingRealm Prepare(VerifiedRecord<ReleaseRecord> release, IEnumerable<PlatformModuleDeclaration> declarations,
@@ -39,10 +42,7 @@ public sealed partial class PlatformStagingRealm
         PlatformRealmContract contract = PlatformRealmContract.Load();
         if (release.Record.Payload.RealmContractVersion != contract.Model.Schema)
             throw new InvalidDataException("Staging requires the release-bound realm contract.");
-        if (!issuer.IsAbsoluteUri || issuer.Scheme != Uri.UriSchemeHttps || issuer.UserInfo.Length != 0
-            || issuer.Port == 0 || !StagingPath().IsMatch(issuer.AbsolutePath)
-            || issuer.OriginalString != issuer.GetLeftPart(UriPartial.Path))
-            throw new InvalidDataException("Expected the canonical HTTPS staging issuer.");
+        RequireIssuer(issuer);
         if (!TenantCanonicalizer.TryCanonicalize(syntheticTenantId, out string tenant) || tenant != syntheticTenantId)
             throw new InvalidDataException("Expected a canonical synthetic tenant.");
         string callback;
@@ -97,7 +97,15 @@ public sealed partial class PlatformStagingRealm
             registrations.Add(client);
         }
 
-        return new(root, registrations);
+        return new(root, registrations, release.Reference);
+    }
+
+    internal static void RequireIssuer(Uri issuer)
+    {
+        if (!issuer.IsAbsoluteUri || issuer.Scheme != Uri.UriSchemeHttps || issuer.UserInfo.Length != 0
+            || issuer.Port == 0 || !StagingPath().IsMatch(issuer.AbsolutePath)
+            || issuer.OriginalString != issuer.GetLeftPart(UriPartial.Path))
+            throw new InvalidDataException("Expected the canonical HTTPS staging issuer.");
     }
 
     [GeneratedRegex(@"\A/realms/(?:[a-z][a-z0-9]*-)*staging\z", RegexOptions.CultureInvariant)]
@@ -133,6 +141,7 @@ public sealed partial class PlatformStagingRealm
     {
         if (currentRealm.ValueKind != JsonValueKind.Object
             || !currentRealm.TryGetProperty("attributes", out JsonElement actual) || actual.ValueKind != JsonValueKind.Object
+            || actual.TryGetProperty("platform.closedBootstrap", out _)
             || !Bootstrap.GetProperty("attributes").EnumerateObject().All(p => actual.TryGetProperty(p.Name, out var value)
                 && JsonElement.DeepEquals(p.Value, value))
             || !new[] { "realm", "enabled", "sslRequired", "registrationAllowed", "eventsEnabled", "adminEventsEnabled",
