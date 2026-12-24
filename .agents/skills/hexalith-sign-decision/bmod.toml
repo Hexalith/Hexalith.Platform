@@ -3,7 +3,7 @@
 [bmod]
 code = "hexalith-sign-decision"
 version = "1.0.0"
-update_source = "github:Hexalith/Hexalith.Platform/.agents/skills/hexalith-sign-decision"
+update_source = "github:Hexalith/Hexalith.Platform/.agents/skills"
 required_skills = [{ skill = "bmad", version = "7.2.1", source = "github:bmad-code-org/BMAD-METHOD/skills/core-tools" }]
 pre_install_message = ""
 post_install_message = ""
