@@ -24,7 +24,7 @@ using static WorksRegistryEnrollment;
 /// One confidential server session per approved login and realm start. The host binds the callback to
 /// this session and supplies the trusted run endpoints. No caller-supplied transport, URL or headers.
 /// </summary>
-public sealed class WorksRegistryServer : IAsyncDisposable
+public sealed partial class WorksRegistryServer : IAsyncDisposable
 {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WebApplication, object> Bindings = new();
     private WorksRegistryRunAuthority? _readyAuthority;
@@ -98,6 +98,7 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         try
         {
             server = new WorksRegistryServer(approval, secret, redirect, gateway, path, sources, evidence, teardown, testTransport);
+            server._file.VerifyHandoff();
             server._track = track ?? ((_, _, _, _) => throw Denied());
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
             timeout.CancelAfter(server._timeout);
@@ -135,8 +136,12 @@ public sealed class WorksRegistryServer : IAsyncDisposable
             ClearSession();
             var (authority, secret, cleanup) = await peers.ServerAsync(settings, previous, token).ConfigureAwait(false);
             var next = WorksRegistryEnrollment.FromAuthority(authority);
-            return await ChangeRealmAsync(next, secret, Teardown(next, cleanup.RevokeAndVerifyAsync), token)
+            await ChangeRealmAsync(next, secret, Teardown(next, cleanup.RevokeAndVerifyAsync), token)
                 .ConfigureAwait(false);
+            // The same gate protects BeginAsync. No new login can overwrite the pinned
+            // access until the new realm has rejected it.
+            await RejectStaleAsync(token).ConfigureAwait(false);
+            return true;
         }, cancellation);
 
     // Only the retained, successfully bound first start can advance without
@@ -462,18 +467,20 @@ public sealed class WorksRegistryServer : IAsyncDisposable
 
     /// <summary>Reads one authorized stream page with freshly checked access.</summary>
     public Task<StreamReadPage> ReadAsync(string domain, string aggregate, long cursor, CancellationToken cancellation) =>
-        GuardAsync(async token =>
-        {
-            if (string.IsNullOrWhiteSpace(aggregate) || cursor < 0) throw Denied();
-            var read = new StreamReadRequest(_approval.Tenant, domain, aggregate, cursor);
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_gateway, "api/v1/streams/read"))
-                { Content = JsonContent.Create(read) };
-            var page = await SendAsync<StreamReadPage>(request, HttpStatusCode.OK, token).ConfigureAwait(false);
-            _ = StreamReadPageValidator.ValidateAndGetNextSequence(read, page);
-            return page;
-        }, cancellation);
+        GuardAsync(token => PageAsync(domain, aggregate, cursor, 100, token), cancellation);
 
-    private async Task<T> SendAsync<T>(HttpRequestMessage request, HttpStatusCode expected, CancellationToken token)
+    private async Task<StreamReadPage> PageAsync(string domain, string aggregate, long cursor, int size, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(aggregate) || cursor < 0) throw Denied();
+        var read = new StreamReadRequest(_approval.Tenant, domain, aggregate, cursor, PageSize: size);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_gateway, "api/v1/streams/read"))
+            { Content = JsonContent.Create(read) };
+        var page = await SendAsync<StreamReadPage>(request, HttpStatusCode.OK, token).ConfigureAwait(false);
+        _ = StreamReadPageValidator.ValidateAndGetNextSequence(read, page);
+        return page;
+    }
+
+    private async Task<HttpResponseMessage> SendCurrentAsync(HttpRequestMessage request, CancellationToken token)
     {
         if (_active is null) throw Denied();
         // Keep renewal under the same lock and deadline. Never retry a request after dispatch.
@@ -483,13 +490,23 @@ public sealed class WorksRegistryServer : IAsyncDisposable
         if (await _approval.ValidateAsync(value, token).ConfigureAwait(false) != _active) throw Denied();
         _file.Verify();
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", value);
-        try
-        {
-            using var response = await _client.SendAsync(request, token).ConfigureAwait(false);
-            if (response.StatusCode != expected) throw Denied();
-            return await response.Content.ReadFromJsonAsync<T>(token).ConfigureAwait(false) ?? throw Denied();
-        }
+        try { return await _client.SendAsync(request, token).ConfigureAwait(false); }
         finally { request.Headers.Authorization = null; }
+    }
+
+    private async Task<T> SendAsync<T>(HttpRequestMessage request, HttpStatusCode expected, CancellationToken token)
+    {
+        using var response = await SendCurrentAsync(request, token).ConfigureAwait(false);
+        if (response.StatusCode != expected) throw Denied();
+        using var body = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false),
+            new JsonDocumentOptions { AllowDuplicateProperties = false });
+        var result = body.RootElement;
+        if (expected == HttpStatusCode.Accepted && result.TryGetProperty("outcome", out var outcome))
+        {
+            if (outcome.GetString() == "accepted-status-unavailable") throw new OwnershipUnavailable();
+            throw Denied();
+        }
+        return result.Deserialize<T>(JsonSerializerOptions.Web) ?? throw Denied();
     }
 
     private void ClearSession()
@@ -537,6 +554,7 @@ public sealed class WorksRegistryServer : IAsyncDisposable
             if (!acquired) await _shutdown.CancelAsync().ConfigureAwait(false);
             if (_file.CleanupFailed || _revocationFailed) throw new InvalidOperationException(WorksRegistryCredentialFile.CleanupFailure);
             cancellation.ThrowIfCancellationRequested();
+            if (error is OwnershipUnavailable) throw new OwnershipUnavailable();
             throw !_shutdown.IsCancellationRequested && (deadline.IsCancellationRequested || error is TimeoutException)
                 ? new TimeoutException("Registry readiness or renewal timed out.") : Denied();
         }

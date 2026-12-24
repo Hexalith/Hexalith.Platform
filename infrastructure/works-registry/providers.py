@@ -560,7 +560,7 @@ def authorize_apphost():
             data = journal.data
             number = data["current"]
             _require(not data["binding"].get("components"))
-            _require(not data["flight"] or data["flight"]["kind"] not in recovery._CALLER_COMMANDS)
+            _require(not data["flight"] or data["flight"]["kind"] not in recovery._EXERCISE_COMMANDS)
             journal.verify(number, pending=True)
             index = number - 1
             item = recovery._item(data, index, "scope")

@@ -1,0 +1,9 @@
+<Project>
+  <!-- Only the standalone Development writer consumes the same owner packages as the actor.
+       Keep the executable and the Platform synthetic runtime as projects. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Hexalith.Works' and '$(WorksRegistryPackageBinding)' == 'true'">
+    <ProjectReference Remove="../Hexalith.Works.Contracts/Hexalith.Works.Contracts.csproj;../Hexalith.Works.Server/Hexalith.Works.Server.csproj;../Hexalith.Works.Projections/Hexalith.Works.Projections.csproj;../Hexalith.Works.Reactor/Hexalith.Works.Reactor.csproj" />
+    <PackageVersion Include="Hexalith.Works.Projections;Hexalith.Works.Reactor" Version="$(HexalithWorksVersion)" />
+    <PackageReference Include="Hexalith.Works.Contracts;Hexalith.Works.Server;Hexalith.Works.Projections;Hexalith.Works.Reactor" />
+  </ItemGroup>
+</Project>

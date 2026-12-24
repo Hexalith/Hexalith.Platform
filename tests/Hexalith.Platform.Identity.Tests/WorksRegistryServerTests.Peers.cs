@@ -65,6 +65,7 @@ public sealed partial class WorksRegistryServerTests
         internal readonly Peer Server;
         internal readonly Peer Gateway;
         internal WorksRegistryStart Selected;
+        internal Func<WorksRegistryStart, WorksRegistryObservation>? ObserveRead { get; set; }
         internal Host? Application;
         internal int Decisions;
         internal int OperatorCalls;
@@ -174,7 +175,7 @@ public sealed partial class WorksRegistryServerTests
                         "secret" when matched => new { Selection = WrongSecretSelection
                             ? current with { TaskId = "other" } : current, Secret = _test._expectedSecret },
                         "read" when matched && !removed && _test._current
-                            && (request.Value is null || request.Value == _test._sessionId) => _test.Observe(current),
+                            && (request.Value is null || request.Value == _test._sessionId) => ObserveRead?.Invoke(current) ?? _test.Observe(current),
                         "observe" => new WorksRegistryRemoval(key, removed, removed, false, removed,
                             false, false, false, false, false),
                         "remove" => _removed.TryAdd(key, true),

@@ -173,6 +173,52 @@ internal static class PlatformEventStoreExtensionBindings
         return props;
     }
 
+    // Central package versions are evaluated before the host imports its bindings.
+    // Carry the selected pair from the composition build into both Release builds.
+    private static Dictionary<string, string> RegistryPackageSettings()
+    {
+        var metadata = typeof(PlatformEventStoreExtensionBindings).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>();
+        string Selected(string key)
+        {
+            string? value = metadata.SingleOrDefault(item => item.Key == key)?.Value;
+            if (!Version.TryParse(value, out var version) || version.Build < 0 || version.Revision >= 0
+                || version.ToString() != value)
+                throw new InvalidOperationException("DependencyNotAvailable: Registry package selection.");
+            return value;
+        }
+
+        return new(StringComparer.Ordinal)
+        {
+            ["Configuration"] = "Release",
+            ["UseHexalithProjectReferences"] = "false",
+            ["WorksRegistryPackageBinding"] = "true",
+            ["HexalithWorksVersion"] = Selected("RegistryWorksVersion"),
+            ["HexalithEventStoreVersion"] = Selected("RegistryEventStoreVersion"),
+        };
+    }
+
+    internal static Dictionary<string, string> RegistryWriterBuild(string platformRoot)
+    {
+        var result = RegistryPackageSettings();
+        result["PlatformWorksRuntimeRoot"] = platformRoot;
+        result["CustomAfterMicrosoftCommonTargets"] = Path.Combine(platformRoot, "src",
+            "Hexalith.Platform.EventStoreHost", "WorksRegistryWriter.targets");
+        return result;
+    }
+
+    internal static Dictionary<string, string> RegistryPackageBuild(string directory, string platformRoot,
+        string revision, bool launcher)
+    {
+        var result = RegistryPackageSettings();
+        result[BindingsProperty] = launcher
+            ? WriteWorksRegistry(directory, platformRoot, string.Empty, revision, packageBinding: true)
+            : Path.Combine(platformRoot, "src", "Hexalith.Platform.EventStoreHost", "WorksRegistry.props");
+        if (!launcher) result["RegistryBindingRevision"] = revision;
+        return result;
+    }
+
     // This is a dependency of the Development actor host, not a catalog extension.
     // The existing host import keeps it out of every other host and package closure.
     internal static string WriteWorksRegistry(string directory, string platformRoot, string worksRoot, string revision,

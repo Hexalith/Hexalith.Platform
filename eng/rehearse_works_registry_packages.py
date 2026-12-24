@@ -21,7 +21,22 @@ HOST = "Hexalith.Platform.EventStoreHost"
 IDENTITY = "Hexalith.Platform.Identity.Tests"
 STARTUP = "Hexalith.Platform.Works.Tests"
 REQUIRED = (ES + "Gateway", ES + "Server", WORKS + "Server", WORKS + "Contracts")
-JOINED = ("ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener",
+# Local engineering selection only. The Works snapshot includes the reviewed
+# six-file patch. These are deliberately independent of the deployment gitlinks.
+REVISIONS = {
+    "works": "dd9e418155152473615bfa30c990529276ba56f0",
+    "eventstore": "25f11e44ef5eedc2f5b468e6521bcb990d679084",
+    "builds": "bdd9c38a72ce734356d5b3eab053025baf7a60c4",
+}
+STARTUP_METHOD = "ActorStartupRequiresOneOwnerAdapterAndOneDelegationVerifier"
+STARTUP_CASES = sorted(f"{STARTUP}.WorksRegistryStartupTests.{STARTUP_METHOD}(adapterCount: {a}, verifierCount: {v})"
+                       for a, v in ((1, 1), (0, 1), (2, 1), (1, 0), (1, 2)))
+BINDING = "ExportOwnerCatalogAndLauncherBinding"
+ACTOR_TEST = "JoinedActorRequiresPrivateAuthorityAndMatchingWriter"
+JOINED = (ACTOR_TEST, "BothIsolatedRegistryStartsUseTheCalibratedGateway",
+          "CallerRetiresWithoutRetryOnUncertainOrLocalOutcomes",
+          "CallerCannotCountAPrivateOutageAsAnEnrollmentDenial",
+          "RegistryStopsWhenTheObserverDisconnectsAfterCalibration", "ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener",
           "JoinedGatewayChecksSignedIdentityAndOwnerShapeBeforeMediator",
           "GatewayRefusesAmbiguousOrUnreadyBootstrapBeforeRegistering",
           "RegistryCatalogAndLoadedOwnersMatchTheSelection")
@@ -49,7 +64,8 @@ def source_identity(root):
             path = root / os.fsdecode(name)
             require(path.is_file() and not path.is_symlink(), "Invalid export")
             delta.update(name + b"\0" + hashlib.sha256(path.read_bytes()).digest())
-    return dict(revision=revision, overlaySha256=delta.hexdigest())
+    return dict(revision=revision, tree=git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
+                overlaySha256=delta.hexdigest())
 
 
 def package(path, name, version, revision):
@@ -69,25 +85,44 @@ def package(path, name, version, revision):
 
 def selection(report):
     """Require the complete owner CI inventory for both modes before reporting success."""
+    require(all(report["inputs"][key]["revision"] == revision and report["inputs"][key]["overlaySha256"] == sha(b"")
+                for key, revision in REVISIONS.items()), "Wrong rehearsal sources")
+    require(report["prebuildStartup"] == [ACTOR_TEST] and report["prebuildSelection"] == report["package"]["selection"],
+            "Missing or inconsistent prebuild startup")
     for mode in ("source", "package"):
         row = report[mode]
         intents = row["selection"]["intents"]
         require(row["tests"] == sorted(JOINED) and row["selection"]["root"] == report["catalogDigest"]
                 and len(intents) == 20 and all(intents.values()), "Missing joined inventory")
     require(report["source"] == report["package"], "Joined selections differ")
-    require(len(report["WorksRegistryStartupTests"]) == 5 and len(report["WorksRegistryBindingTests"]) == 1,
+    require(report["WorksRegistryStartupTests"] == STARTUP_CASES and report["WorksRegistryBindingTests"] == [BINDING],
             "Missing startup inventory")
     require(report["prebuild"] == report["launcher"] and set(report["prebuild"]) == set(REQUIRED)
-            and report["writer"][WORKS + "Server"] == report["launcher"][WORKS + "Server"],
+            and all(report["writer"][name] == report["launcher"][name] for name in (WORKS + "Server", WORKS + "Contracts"))
+            and all(report["launcher"][name] == report["archives"][name]["assemblySha256"] for name in REQUIRED),
             "Inconsistent owner selection")
     require(report["qualifying"] is False and report["writerClearance"] == "withheld", "Invalid rehearsal scope")
 
 
-def check_tests(xml, expected):
+def check_tests(xml, expected, *, names=False):
     rows = ET.parse(xml).findall(".//test")
-    require(sorted(row.get("method") for row in rows) == sorted(expected)
+    require(sorted(row.get("name" if names else "method", "") for row in rows) == sorted(expected)
             and all(row.get("result") == "Pass" for row in rows), "Required Registry tests missing or unsuccessful")
     return sorted(expected)
+
+
+def source_projects(graph, eventstore):
+    paths = {}
+    for key, row in graph["libraries"].items():
+        name = key.partition("/")[0]
+        if name.startswith(ES):
+            expected = eventstore / "src" / name / (name + ".csproj")
+            project = Path(graph["project"]["restore"]["projectPath"])
+            require(row.get("type") == "project" and (project.parent / row["path"]).resolve() == expected,
+                    "Unexpected EventStore source " + name)
+            paths[name] = str(expected.relative_to(eventstore))
+    require({ES + "Gateway", ES + "Server"}.issubset(paths), "Incomplete EventStore source")
+    return paths
 
 
 def validate_output(directory, packages, required):
@@ -133,9 +168,14 @@ def pack(root, feed, version, revision, run, eventstore):
     return result
 
 
-def export(root, directory):
+def export(root, directory, expected=None):
     identity = source_identity(root)
+    if expected:
+        require(identity["revision"] == expected and identity["overlaySha256"] == sha(b""),
+                "Unreviewed or modified Registry input")
     git(root, "clone", "-q", "--shared", "--no-checkout", "--", str(root), str(directory))
+    # Historical evidence is large and never a build input.
+    git(directory, "sparse-checkout", "set", "--no-cone", "/*", "!/_bmad-output/")
     git(directory, "checkout", "-q", "--detach", identity["revision"])
     changes = git(root, "diff", "--name-only", "-z", "HEAD", "--", ".", ":(exclude)references")
     untracked = git(root, "ls-files", "-o", "--exclude-standard", "-z", "--", ".", ":(exclude)references")
@@ -163,17 +203,22 @@ def rehearsal(works, eventstore, work, report):
     platform = work / "consumer/platform"
     platform.parent.mkdir()
     builds = work / "catalog"
-    identities = report["inputs"] = {key: export(roots[key], dest) for key, dest in
+    identities = report["inputs"] = {key: export(roots[key], dest, REVISIONS.get(key)) for key, dest in
                                       (("eventstore", es), ("works", owner), ("platform", platform), ("builds", builds))}
     revision = identities["works"]["revision"]
+    report["deploymentGitlinks"] = {
+        name: git(platform, "rev-parse", "HEAD:references/Hexalith." + name).decode().strip()
+        for name in ("Works", "EventStore", "Builds")
+    }
     for root in (owner, es):
         link = root / "references/Hexalith.Builds"
         if link.is_dir():
             link.rmdir()
         link.symlink_to(builds, target_is_directory=True)
-    os.environ.setdefault("HexalithPartiesRoot", str(ROOT / "references/Hexalith.Parties"))
-    require(git(roots["works"], "rev-parse", "HEAD:references/Hexalith.Parties").decode().strip()
-            == git(Path(os.environ["HexalithPartiesRoot"]), "rev-parse", "HEAD").decode().strip(), "Wrong Parties input")
+    parties = Path(os.environ.get("HexalithPartiesRoot", ROOT / "references/Hexalith.Parties")).resolve()
+    selected_parties = git(owner, "rev-parse", "HEAD:references/Hexalith.Parties").decode().strip()
+    roots["parties"] = parties
+    identities["parties"] = export(parties, producers / "parties", selected_parties)
     (owner / "references/Hexalith.Platform").rmdir()
     (owner / "references/Hexalith.Platform").symlink_to(platform, target_is_directory=True)
     # Reuse the Works verifier's hash-checked tool extraction.
@@ -192,10 +237,9 @@ def rehearsal(works, eventstore, work, report):
                     (private / version.name).symlink_to(version, target_is_directory=True)
     feed = work / "feed"
     feed.mkdir()
-    if not os.environ.get("RestoreConfigFile"):
-        offline, args = g5["offline_restore"](work / "offline")
-        os.environ.update(offline, **dict(arg[3:].split("=", 1) for arg in args))
-    config = Path(os.environ["RestoreConfigFile"])
+    offline, args = g5["offline_restore"](work / "offline")
+    offline.update(dict(arg[3:].split("=", 1) for arg in args))
+    config = Path(offline["RestoreConfigFile"])
     doc = ET.parse(config)
     require([entry.get("value") for entry in doc.findall("./auditSources/add")] == [g5["AUDIT"] + "index.json"],
             "Cached audit data required")
@@ -204,16 +248,15 @@ def rehearsal(works, eventstore, work, report):
     ET.SubElement(sources, "clear")
     ET.SubElement(sources, "add", key="rehearsal", value=str(feed))
     doc.write(work / "NuGet.Config")
-    env = dict(os.environ, HexalithBuildsRoot=str(builds), HexalithBuildsPublishedToolRoot=str(tool),
+    # Do not let ambient owner overrides or credentials enter a producer or consumer.
+    env = {k: os.environ[k] for k in ("PATH", "TMPDIR", "TMP", "TEMP", "DOTNET_ROOT", "DOTNET_PROCESSOR_COUNT")
+           if k in os.environ}
+    env.update(offline, HexalithPartiesRoot=str(producers / "parties"), UseSharedCompilation="false",
+               DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER="1", DOTNET_NOLOGO="1", HexalithBuildsRoot=str(builds), HexalithBuildsPublishedToolRoot=str(tool),
                NUGET_PACKAGES=str(packages), RestorePackagesPath=str(packages), RestoreSources=str(feed),
                RestoreConfigFile=str(work / "NuGet.Config"), RestoreAdditionalProjectSources="",
                HEXALITH_PLATFORM_ROOT=str(platform), DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="true",
                MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_TELEMETRY_OPTOUT="1")
-    for key in ("WorksRegistryOwnerBin", "WorksRegistryOwnerRoot", "WorksRegistryOwnerRevision", "HexalithEventStoreRoot",
-                "HexalithEventStoreVersion", "HexalithWorksVersion", "WorksRegistryPackageBinding", "PlatformEventStoreExtensionBindings",
-                "RegistryBindingRoot", "RegistryBindingRevision", "WorksAllowLocalEventStoreCandidate", "GITHUB_ENV"):
-        env.pop(key, None)
-
     def run(command, cwd=platform, props=None):
         args = [str(arg) for arg in command]
         if props:
@@ -242,37 +285,71 @@ def rehearsal(works, eventstore, work, report):
     doc.write(work / "NuGet.Config")
     env["RestoreSources"] = str(feed) + ";" + str(works_feed)
 
-    report["writer"] = validate_output(writer, inventory, [WORKS + "Server", WORKS + "Contracts"])
+    report["producer"] = validate_output(writer, inventory, REQUIRED)
     for key in ("WorksAllowLocalEventStoreCandidate", "WorksSdkCandidateFeed", "WorksPlatformCandidateFeed"):
         env.pop(key)
     env.update(WorksRegistryOwnerRoot=str(owner), WorksRegistryOwnerBin=str(writer), WorksRegistryOwnerRevision=revision,
                WORKS_REGISTRY_REHEARSAL=str(work))
-    startup = build(platform, STARTUP, "startup", dict(HexalithWorksRegistryQualification="true"))
-    for cls, method, count in (("WorksRegistryStartupTests", "ActorStartupRequiresOneOwnerAdapterAndOneDelegationVerifier", 5),
-                               ("WorksRegistryBindingTests", "ExportOwnerCatalogAndLauncherBinding", 1)):
+    startup = build(platform, STARTUP, "startup", dict(HexalithWorksRegistryQualification="true", HexalithWorksVersion=wversion))
+    for cls, expected in (("WorksRegistryStartupTests", STARTUP_CASES), ("WorksRegistryBindingTests", [BINDING])):
         xml = work / (cls + ".xml")
-        run(["dotnet", startup / (STARTUP + ".dll"), "-class", STARTUP + "." + cls, "-xml", xml])
-        report[cls] = check_tests(xml, [method] * count)
+        run(["dotnet", startup / (STARTUP + ".dll"), "-class", STARTUP + "." + cls, "-result-xml", xml])
+        report[cls] = check_tests(xml, expected, names=cls == "WorksRegistryStartupTests")
     env.update(WORKS_REGISTRY_CATALOG=str(work / "catalog.json"), WORKS_REGISTRY_DIGEST=(work / "digest").read_text())
     report["catalogDigest"] = env["WORKS_REGISTRY_DIGEST"]
     report["catalogSha256"] = sha((work / "catalog.json").read_bytes())
 
     def joined(mode, binary):
+        from works_host_access import validate_rows
+        transcript = work / "caller.json"
+        require(not transcript.exists(), "Stale caller transcript")
         xml = work / (mode + ".xml")
         env["WORKS_REGISTRY_SELECTION"] = str(work / (mode + ".json"))
         filters = [item for name in JOINED for item in ("-method", IDENTITY + ".WorksRegistryServerTests." + name)]
-        run(["dotnet", binary / (IDENTITY + ".dll"), *filters, "-xml", xml])
+        run(["dotnet", binary / (IDENTITY + ".dll"), *filters, "-result-xml", xml])
+        pair = json.loads(transcript.read_bytes())
+        require(set(pair) == {"run", "starts"} and len(pair["starts"]) == 2, "Missing caller pair")
+        for number, rows in enumerate(pair["starts"], 1):
+            validate_rows(rows, pair["run"], number)
+        transcript.rename(work / (mode + "-caller.json"))
         report[mode] = dict(tests=check_tests(xml, JOINED), selection=json.loads(Path(env["WORKS_REGISTRY_SELECTION"]).read_bytes()))
 
     validate_output(startup, inventory, [WORKS + "Server", WORKS + "Contracts"])
-    joined("source", build(platform, IDENTITY, "source",
-                           dict(UseHexalithProjectReferences="true", HexalithEventStoreRoot=str(es))))
-    for key in ("WorksRegistryOwnerRoot", "WorksRegistryOwnerBin", "HexalithPartiesRoot", "WORKS_ROOT", "EVENTSTORE_ROOT", "HexalithCatalogOfflineEventStore"):
+    # Rebuild the executable through the standalone launch environment. Its
+    # default project references can yield different bytes at the same SHA.
+    props = dict(UseHexalithProjectReferences="false", WorksRegistryPackageBinding="true",
+                 HexalithWorksVersion=wversion, HexalithEventStoreVersion=esversion)
+    options = json.loads((work / "writer-build.json").read_bytes())
+    target = platform / "src" / HOST / "WorksRegistryWriter.targets"
+    require(options == dict(props, Configuration="Release", PlatformWorksRuntimeRoot=str(platform),
+                            CustomAfterMicrosoftCommonTargets=str(target)), "Unexpected writer selection")
+    env.update(options, WorksAllowLocalEventStoreCandidate="true", WorksSdkCandidateFeed=str(feed))
+    executable = build(owner, "Hexalith.Works", "standalone", {}, "src")
+    for key in (*options, "WorksAllowLocalEventStoreCandidate", "WorksSdkCandidateFeed"):
+        env.pop(key)
+    env["HexalithEventStoreVersion"] = esversion
+    graph = json.loads((work / "standalone/obj/Hexalith.Works/project.assets.json").read_bytes())
+    registry_lock({"writer": graph}, packages, inventory)
+    report["writer"] = validate_output(executable, inventory, [WORKS + name for name in
+                                                              ("Server", "Contracts", "Projections", "Reactor")])
+    report["writerImportSha256"] = sha(target.read_bytes())
+    bootstrap = work / "bootstrap.json"
+    settings = json.loads(bootstrap.read_bytes())
+    for role in ("Owner", "Adapter"):
+        settings[f"EventStore__RouteCatalog__DevelopmentBootstrap__{role}Assemblies__0"] = str(executable / "Hexalith.Works.dll")
+    bootstrap.write_text(json.dumps(settings))
+    source = build(platform, IDENTITY, "source",
+                   dict(UseHexalithProjectReferences="true", HexalithEventStoreRoot=str(es), Version=esversion))
+    report["sourceProjects"] = source_projects(json.loads(
+        (work / "source/obj" / IDENTITY / "project.assets.json").read_bytes()), es)
+    validate_output(source, inventory, [WORKS + "Server", WORKS + "Contracts"])
+    joined("source", source)
+    for key in ("WorksRegistryOwnerRoot", "WorksRegistryOwnerBin", "HexalithPartiesRoot"):
         env.pop(key, None)
     # Protection embeds one owner data file in every host. Preserve only the
     # bytes at Platform's recorded gitlink and reject a changed successor plan.
     plan = "tools/ext-protection-1/plan.json"
-    pin = git(platform, "rev-parse", "HEAD:references/Hexalith.EventStore").decode().strip()
+    pin = report["deploymentGitlinks"]["EventStore"]
     data = git(es, "show", f"{pin}:{plan}")
     require((es / plan).read_bytes() == data, "Protection owner plan drift")
     resource = platform / "references/Hexalith.EventStore" / plan
@@ -281,20 +358,20 @@ def rehearsal(works, eventstore, work, report):
     report["protectionPlanSha256"] = sha(data)
     shutil.rmtree(producers)
     require(not owner.exists() and not es.exists(), "Source fallback available")
-    props = dict(UseHexalithProjectReferences="false", WorksRegistryPackageBinding="true",
-                 HexalithWorksVersion=wversion, HexalithEventStoreVersion=esversion)
     static = platform / "src" / HOST / "WorksRegistry.props"
     generated = work / "works-registry.props"
     graphs = {}
     report["imports"] = {}
 
     for key, binding in (("prebuild", static), ("launcher", generated)):
-        options = dict(props, PlatformEventStoreExtensionBindings=str(binding))
+        options = json.loads((work / (key + "-build.json")).read_bytes())
+        expected = dict(props, Configuration="Release", PlatformEventStoreExtensionBindings=str(binding))
         if key == "prebuild":
-            options["RegistryBindingRevision"] = revision
+            expected["RegistryBindingRevision"] = revision
+        require(options == expected, "Unexpected Registry build selection")
+        env.update(options)
         project = platform / "src" / HOST / (HOST + ".csproj")
-        evaluate = ["dotnet", "msbuild", str(project), "-nologo", "-p:Configuration=Release",
-                    *(f"-p:{name}={value}" for name, value in options.items())]
+        evaluate = ["dotnet", "msbuild", str(project), "-nologo"]
         evaluated = json.loads(subprocess.check_output([*evaluate,
             "-getProperty:DefineConstants,RegistryBindingRevision,RegistryBindingRoot", "-getItem:PackageReference,ProjectReference"],
             cwd=platform, env=env, timeout=90))
@@ -310,7 +387,9 @@ def rehearsal(works, eventstore, work, report):
                                  cwd=platform, env=env, capture_output=True, timeout=90)
         require(missing.returncode != 0 and b"both binding symbols" in missing.stdout + missing.stderr,
                 "Missing UI symbol did not refuse")
-        binary = build(platform, HOST, key, options, "src")
+        binary = build(platform, HOST, key, {}, "src")
+        for option in options:
+            env.pop(option)
         report[key] = validate_output(binary, inventory, REQUIRED)
         graphs[key] = json.loads((work / key / "obj" / HOST / "project.assets.json").read_bytes())
     binary = build(platform, IDENTITY, "package", props)
@@ -319,6 +398,17 @@ def rehearsal(works, eventstore, work, report):
     lock = registry_lock(graphs, packages, inventory)
     env["WORKS_REGISTRY_LOCK"] = str(work / "registry.lock.json")
     Path(env["WORKS_REGISTRY_LOCK"]).write_text(json.dumps(lock, indent=2))
+    def host_path(key):
+        return str(work / key / "bin" / HOST / "release" / (HOST + ".dll"))
+
+    env["WORKS_REGISTRY_ACTOR"] = host_path("prebuild")
+    env["WORKS_REGISTRY_SELECTION"] = str(work / "prebuild.json")
+    xml = work / "prebuild.xml"
+    run(["dotnet", binary / (IDENTITY + ".dll"), "-method", IDENTITY + ".WorksRegistryServerTests." + ACTOR_TEST,
+         "-result-xml", xml])
+    report["prebuildStartup"] = check_tests(xml, [ACTOR_TEST])
+    report["prebuildSelection"] = json.loads((work / "prebuild.json").read_bytes())
+    env["WORKS_REGISTRY_ACTOR"] = host_path("launcher")
     joined("package", binary)
     selection(report)
     require(all(source_identity(path) == identities[key] for key, path in roots.items()), "Input changed")

@@ -75,8 +75,12 @@ def facility(role, action, **payload):
     # No caller-selected binary, connection string, argument or environment.
     _require(role in ("inventory", "pki", "leases", "aspire", "realm", "observer", "recovery"))
     nonce = str(uuid4())
+    timeout = 20
+    if role == "aspire" and action in recovery._CALLER_SECONDS:
+        timeout = min(recovery._CALLER_SECONDS[action], payload["label"]["deadline"] - recovery._now())
+        _require(timeout > 0)
     raw = _command("/usr/libexec/hexalith/registry-" + role,
-                   data=_canonical({"request": nonce, "operation": action, **payload}), timeout=20)
+                   data=_canonical({"request": nonce, "operation": action, **payload}), timeout=timeout)
     reply = _parse(raw)
     _require(set(reply) == {"request", "result"} and reply["request"] == nonce)
     return reply["result"]
@@ -1068,6 +1072,7 @@ class Machine:
         self.scopes = {}
         self.schedulers = {}
         self.shared = None
+        self.caller = None
 
     def preflight(self):
         with _directory(_STORAGE, recovery._OWNER) as directory:
@@ -1187,6 +1192,8 @@ class Machine:
         # Only the protected AppHost materializes the placeholder. No UI
         # credential crosses the gateway, server or Works process boundary.
         private = {}
+        if self.caller is not None:
+            private["standalone"] = self.caller.launch
         if kind == "container":
             temp = str(_STORAGE / _redis_label(label) / "sdk-temp")
             private["appHostEnvironment"] = {name: temp for name in ("TMPDIR", "TMP", "TEMP")}
@@ -1363,7 +1370,8 @@ class Machine:
             self.prove_empty(number, composed=True)
             with recovery.command(self.resource, "handover", self.binding, check_catalog=self._verify_catalog) as label:
                 _require(facility("aspire", "handover", label=label, resource=asdict(self.resource), start=number,
-                                  server=self.server_label, serverAction="PrepareAsync" if number == 1 else "PrepareNextAsync",
+                                  server=self.server_label, serverAction="PrepareAsync" if number == 1 else (
+                                      "RestartAsync" if self.caller is not None else "PrepareNextAsync"),
                                   lease=self.shared["allocation"]) is True)
                 first_read(self.resource, number, deadline)
 

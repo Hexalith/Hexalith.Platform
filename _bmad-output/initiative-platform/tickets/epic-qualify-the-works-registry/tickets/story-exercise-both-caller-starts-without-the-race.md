@@ -73,3 +73,4 @@ Wire the independent authenticated observer from EventStore and owner cases from
 
 High risk. A false gateway denial could hide unauthorized effects. Also disconnect the observer after a successful calibration case.
 - Story 13.8 — Connect the protected Aspire manager to WorksPreviewModel.ComposeStandalone and the confidential PrepareAsync entry at handover. Exercise both starts within prepare.apply before its mandatory rollback and preserve the original first-read deadline.
+- Story 13.11 — Reuse RegistryWriterBuild and RegistryPackageBuild for the standalone Release graph. Require the exact clean deployed Works gitlink, matching writer and actor bytes and all 20 adapter digests. The disposable rehearsal snapshot grants no launch authority.

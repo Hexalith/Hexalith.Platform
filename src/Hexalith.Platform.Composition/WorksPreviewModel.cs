@@ -417,18 +417,21 @@ public static class WorksPreviewModel
             var launch = (ProjectLaunchConfiguration)host.Resource.CreateLaunchConfigurationAsync(ExecutableLaunchMode.NoDebug)
                 .GetAwaiter().GetResult();
             launch.BuildEnvironment = new Dictionary<string, string>(launch.BuildEnvironment ?? [], StringComparer.Ordinal);
-            if (worksHosts.Contains(host)) launch.BuildEnvironment["PlatformWorksRuntimeRoot"] = platformRoot;
-            if (registry && host == eventStore)
+            if (registry && preparation is not null)
             {
-                preparation?.Require();
-                // Only the protected standalone launcher requests the released Registry graph.
-                // Its version must be selected by the owner catalog before project imports.
-                if (preparation is not null)
-                    launch.BuildEnvironment["WorksRegistryPackageBinding"] = "true";
-                launch.BuildEnvironment[PlatformEventStoreExtensionBindings.BindingsProperty] =
-                    PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!,
-                        packageBinding: preparation is not null);
+                preparation.Require();
+                if (launch.BuildConfiguration is { Length: > 0 } configuration && configuration != "Release")
+                    throw new InvalidOperationException("Registry packages require Release.");
+                var settings = host == eventStore
+                    ? PlatformEventStoreExtensionBindings.RegistryPackageBuild(workspace, platformRoot, registryRevision!, launcher: true)
+                    : PlatformEventStoreExtensionBindings.RegistryWriterBuild(platformRoot);
+                foreach (var pair in settings) launch.BuildEnvironment[pair.Key] = pair.Value;
             }
+            else if (worksHosts.Contains(host))
+                launch.BuildEnvironment["PlatformWorksRuntimeRoot"] = platformRoot;
+            else if (registry && host == eventStore)
+                launch.BuildEnvironment[PlatformEventStoreExtensionBindings.BindingsProperty] =
+                    PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!);
             proofRuntime?.Configure(launch);
             host.WithDebugSupport(_ => Task.FromResult(launch), "project");
 #pragma warning restore ASPIREEXTENSION001

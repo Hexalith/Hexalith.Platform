@@ -206,7 +206,9 @@ internal sealed class WorksRegistryCredentialFile : IDisposable
         if (!held.IsInvalid)
         {
             Status current = Inspect(held);
-            if (current.Links != 1 || !current.Equals(Inspect(owned))) throw Denied();
+            // Unlink only our pinned name. Any surviving alias still fails the
+            // zero-link check below and must be quarantined by recovery.
+            if (!current.Equals(Inspect(owned))) throw Denied();
             File.Delete(path);
         }
         else if (Marshal.GetLastPInvokeError() != 2) throw Denied();

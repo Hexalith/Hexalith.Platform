@@ -2,6 +2,12 @@
 namespace Hexalith.Platform.Identity.Tests;
 
 using System.Text.Json;
+using System.Reflection;
+using Hexalith.EventStore.Extensions;
+using Hexalith.EventStore.Client.Routing;
+using Hexalith.EventStore.DomainService;
+using Hexalith.EventStore.Server.Configuration;
+using Hexalith.EventStore.Server.Routing;
 using ArchivedCommand = Hexalith.EventStore.Contracts.Commands.ArchivedCommand;
 using CommandStatus = Hexalith.EventStore.Contracts.Commands.CommandStatus;
 using CommandStatusRecord = Hexalith.EventStore.Contracts.Commands.CommandStatusRecord;
@@ -112,6 +118,88 @@ public sealed partial class WorksRegistryServerTests
     }
 
     [Fact]
+    public async Task JoinedActorRequiresPrivateAuthorityAndMatchingWriter()
+    {
+        string work = Environment.GetEnvironmentVariable("WORKS_REGISTRY_REHEARSAL").ShouldNotBeNull();
+        var binding = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllBytes(Path.Combine(work, "bootstrap.json"))).ShouldNotBeNull();
+        var builder = Settings();
+        foreach (var pair in binding)
+            builder.Configuration[pair.Key.Replace("__", ":", StringComparison.Ordinal)] = pair.Value;
+        builder.Configuration["Platform:Works:RegistryAuditDirectory"] = _root;
+        builder.Configuration["Platform:Works:DelegationDirectory"] = _root;
+        builder.Logging.ClearProviders();
+        builder.Services.AddDaprClient();
+        builder.Services.AddEventStore();
+        builder.Services.AddEventStoreServer(builder.Configuration);
+        builder.Services.AddEventStoreRunScopedCatalogGateway(builder.Configuration);
+#if HEXALITH_REGISTRY_PACKAGE_CHECK
+        // Load the compiled host without invoking its entry point. Run once per import in a fresh process.
+        var assembly = Assembly.LoadFrom(Environment.GetEnvironmentVariable("WORKS_REGISTRY_ACTOR").ShouldNotBeNull());
+        var actor = assembly.GetType("WorksRegistryActorServices", throwOnError: true)!;
+        var gateway = assembly.GetType("WorksRegistryUiGateway", throwOnError: true)!;
+        const BindingFlags Methods = BindingFlags.Static | BindingFlags.NonPublic;
+        var register = actor.GetMethod("Register", Methods)!.CreateDelegate<Action<WebApplicationBuilder, bool>>();
+        var verify = actor.GetMethod("Verify", Methods)!.CreateDelegate<Action<IServiceProvider>>();
+        foreach (string? disabled in new string?[] { null, "false" })
+        {
+            builder.Configuration["Platform:Works:RegistryUi:Enabled"] = disabled;
+            Should.Throw<InvalidOperationException>(() => register(builder, true))
+                .Message.ShouldBe("DependencyNotAvailable: Registry UI package authority.");
+        }
+        builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+#else
+        var gateway = typeof(WorksRegistryUiGateway);
+        Action<WebApplicationBuilder, bool> register = WorksRegistryActorServices.Register;
+        Action<IServiceProvider> verify = WorksRegistryActorServices.Verify;
+#endif
+        Should.Throw<InvalidOperationException>(() => register(builder, true));
+        var selected = SelectedStart();
+        await WorksRegistryUiGateway.BootstrapAsync(builder, true, _ => Task.FromResult(
+            WorksRegistryRunAuthority.ForGateway(selected, (_, _, _, _) => Task.FromResult<WorksRegistryStart?>(selected))));
+        const string Owner = "EventStore:RouteCatalog:DevelopmentBootstrap:OwnerAssemblies:0";
+        string writer = builder.Configuration[Owner].ShouldNotBeNull();
+        builder.Configuration[Owner] = Path.Combine(_root, "Hexalith.Works.dll");
+        File.WriteAllBytes(builder.Configuration[Owner]!, []);
+        File.WriteAllBytes(Path.Combine(_root, "Hexalith.Works.Server.dll"), [1]);
+        Should.Throw<InvalidOperationException>(() => register(builder, true))
+            .Message.ShouldBe("DependencyNotAvailable: Registry writer binding.");
+        builder.Configuration[Owner] = writer;
+        register(builder, true);
+        builder.Services.Count(d => d.ServiceType == gateway).ShouldBe(1);
+        await using var app = builder.Build();
+        const string Bootstrap = "EventStore:RouteCatalog:DevelopmentBootstrap:";
+        string path = builder.Configuration[Bootstrap + "CatalogPath"].ShouldNotBeNull();
+        string root = builder.Configuration[Bootstrap + "RootDigest"].ShouldNotBeNull();
+        var catalog = RouteCatalogCodec.Decode(File.ReadAllBytes(path), root);
+        // A valid catalog with fresh digests can still disagree with the installed policy.
+        var entries = catalog.Idempotency.ToArray();
+        var altered = entries[0] with { RetentionTier = entries[0].RetentionTier == "mutation" ? "commit" : "mutation" };
+        entries[0] = altered with { ContentDigest = RouteCatalogCodec.ComputeIdempotencyEntryDigest(altered) };
+        var changed = RouteCatalogCodec.Seal(catalog with { Idempotency = entries });
+        string drift = Path.Combine(_root, "drift.json");
+        File.WriteAllBytes(drift, RouteCatalogCodec.Encode(changed));
+        app.Configuration[Bootstrap + "CatalogPath"] = drift;
+        app.Configuration[Bootstrap + "RootDigest"] = RouteCatalogCodec.ComputeRootDigest(changed);
+        Should.Throw<InvalidOperationException>(() => verify(app.Services))
+            .Message.ShouldBe("DependencyNotAvailable: Works Registry declared adapters differ from catalog.");
+        app.Configuration[Bootstrap + "CatalogPath"] = path;
+        app.Configuration[Bootstrap + "RootDigest"] = root;
+        verify(app.Services);
+        using var scope = app.Services.CreateScope();
+        var intents = scope.ServiceProvider.GetServices<IIdempotencyIntentAdapter>()
+            .Cast<IDeclaredIdempotencyIntentAdapter>()
+            .Select(a => DevelopmentIdempotencyBindings.Bind(a.Declaration, catalog.Generation))
+            .ToDictionary(i => i.CommandType, i => i.ContentDigest);
+        intents.Count.ShouldBe(20);
+        File.WriteAllText(Environment.GetEnvironmentVariable("WORKS_REGISTRY_SELECTION").ShouldNotBeNull(),
+            JsonSerializer.Serialize(new { root, intents }));
+        using var observation = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root, "registry-eventstore.json")));
+        observation.RootElement.GetProperty("catalogSha256").GetString().ShouldBe(
+            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(work, "catalog.json")))));
+    }
+
+    [Fact]
     public void RegistryCatalogAndLoadedOwnersMatchTheSelection()
     {
         string path = Environment.GetEnvironmentVariable("WORKS_REGISTRY_CATALOG").ShouldNotBeNull();
@@ -124,7 +212,6 @@ public sealed partial class WorksRegistryServerTests
             var route = snapshot.Resolve("command", Tenant, intent.Domain, intent.CommandType);
             snapshot.Admission(route.Declaration).ContentDigest.ShouldBe(intent.ContentDigest);
         }
-        var intents = catalog.Idempotency.ToDictionary(i => i.CommandType, i => i.ContentDigest);
 #if HEXALITH_REGISTRY_PACKAGE_CHECK
         var ownerLock = Hexalith.Platform.CatalogArtifacts.OwnerPackageLock.Load(
             Environment.GetEnvironmentVariable("WORKS_REGISTRY_LOCK").ShouldNotBeNull());
@@ -133,8 +220,6 @@ public sealed partial class WorksRegistryServerTests
             [Environment.GetEnvironmentVariable("NUGET_PACKAGES").ShouldNotBeNull()]);
         identities.Count.ShouldBe(4);
 #endif
-        File.WriteAllText(Environment.GetEnvironmentVariable("WORKS_REGISTRY_SELECTION").ShouldNotBeNull(),
-            JsonSerializer.Serialize(new { root, intents }));
     }
 
     [Fact]

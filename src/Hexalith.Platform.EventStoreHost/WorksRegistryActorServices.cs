@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 
 using Hexalith.EventStore.Authentication;
+using Hexalith.EventStore.Client.Routing;
 using Hexalith.EventStore.Contracts.Effects;
 using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.DomainService;
@@ -46,8 +47,24 @@ internal static class WorksRegistryActorServices
             throw new InvalidOperationException("DependencyNotAvailable: confirmed Works Registry Development owner, catalog and audit.");
 
 #if HEXALITH_WORKS_REGISTRY_UI
+#if HEXALITH_REGISTRY_PACKAGE
+        if (!configuration.GetValue<bool>("Platform:Works:RegistryUi:Enabled"))
+            throw new InvalidOperationException("DependencyNotAvailable: Registry UI package authority.");
+#endif
         if (!IsRegistryUiDisabled(configuration.GetSection("Platform:Works:RegistryUi")))
+        {
+            // The selected Works executable supplies the adapters. Reject a writer
+            // built from different bytes even when its revision string matches.
+            string? owner = configuration["EventStore:RouteCatalog:DevelopmentBootstrap:OwnerAssemblies:0"];
+            if (owner is null || !Path.IsPathFullyQualified(owner) || Path.GetFileName(owner) != "Hexalith.Works.dll"
+                || !File.Exists(owner))
+                throw new InvalidOperationException("DependencyNotAvailable: Registry writer.");
+            var server = typeof(RegistryChildCreationEvidenceAdapter).Assembly.Location;
+            string writer = Path.Combine(Path.GetDirectoryName(owner)!, "Hexalith.Works.Server.dll");
+            if (!File.Exists(writer) || !File.ReadAllBytes(writer).AsSpan().SequenceEqual(File.ReadAllBytes(server)))
+                throw new InvalidOperationException("DependencyNotAvailable: Registry writer binding.");
             WorksRegistryUiGateway.Register(builder.Services, configuration);
+        }
 #else
         if (configuration.GetSection("Platform:Works:RegistryUi").Exists()
             && !IsRegistryUiDisabled(configuration.GetSection("Platform:Works:RegistryUi")))
@@ -118,11 +135,13 @@ internal static class WorksRegistryActorServices
         var catalog = RouteCatalogCodec.Decode(File.ReadAllBytes(bootstrap["CatalogPath"]!), bootstrap["RootDigest"]);
         IIdempotencyIntentAdapter[] adapters = [.. provider.GetServices<IIdempotencyIntentAdapter>()];
         if (catalog.Profile != "Development" || adapters.Length != catalog.Idempotency.Count
+            || adapters.Select(adapter => adapter.CommandType).Distinct(StringComparer.Ordinal).Count() != adapters.Length
             || adapters.Any(adapter => adapter is not IDeclaredIdempotencyIntentAdapter declared
                 || !catalog.Idempotency.Any(entry => entry.Domain == declared.Declaration.Route.Domain
                     && entry.CommandType == adapter.CommandType && entry.AdapterId == adapter.AdapterId
                     && entry.OperationId == adapter.OperationId && entry.PolicyVersion == declared.Declaration.PolicyVersion
                     && entry.RouteId == declared.Declaration.Route.RouteId
+                    && entry.ContentDigest == DevelopmentIdempotencyBindings.Bind(declared.Declaration, catalog.Generation).ContentDigest
                     && catalog.Declarations.Any(route => route.RouteId == entry.RouteId
                         && RouteCatalogCodec.ComputeDeclarationDigest(route) ==
                             RouteCatalogCodec.ComputeDeclarationDigest(declared.Declaration.Route)))))
