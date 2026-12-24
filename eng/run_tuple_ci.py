@@ -245,8 +245,21 @@ def _run_tuple_ci(metadata_token):
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--artifacts", type=Path)
     parser.add_argument("--audit-only", action="store_true")
-    parser.add_argument("--suite", choices=["extensions", "base", "current"], required=True)
+    parser.add_argument("--suite", choices=["extensions", "base", "current", "registry"], required=True)
     args = parser.parse_args()
+    if args.suite == "registry":
+        # Separate, explicitly requested engineering check. No published tuple result.
+        if args.audit_only or args.artifacts:
+            raise ValueError("Registry requires the complete isolated rehearsal.")
+        from rehearse_works_registry_packages import selection
+        subprocess.run([sys.executable, "-B", ROOT / "eng/rehearse_works_registry_packages.py",
+                        "--works-root", os.environ["WORKS_ROOT"], "--eventstore-root", os.environ["EVENTSTORE_ROOT"],
+                        "--output", args.evidence.resolve()], cwd=ROOT, check=True)
+        report = json.loads((args.evidence / "report.json").read_bytes())
+        selection(report)
+        if report["result"] != "passed":
+            raise ValueError("Missing Registry package rehearsal.")
+        return
     profile_path = {"extensions": "eng/tuple-ci-extension-suites.json", "base": "eng/tuple-ci-base-suites.json",
                     "current": "eng/tuple-ci-current-suites.json"}[args.suite]
     evidence = args.evidence.resolve()

@@ -421,8 +421,13 @@ public static class WorksPreviewModel
             if (registry && host == eventStore)
             {
                 preparation?.Require();
+                // Only the protected standalone launcher requests the released Registry graph.
+                // Its version must be selected by the owner catalog before project imports.
+                if (preparation is not null)
+                    launch.BuildEnvironment["WorksRegistryPackageBinding"] = "true";
                 launch.BuildEnvironment[PlatformEventStoreExtensionBindings.BindingsProperty] =
-                    PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!);
+                    PlatformEventStoreExtensionBindings.WriteWorksRegistry(workspace, platformRoot, worksRoot, registryRevision!,
+                        packageBinding: preparation is not null);
             }
             proofRuntime?.Configure(launch);
             host.WithDebugSupport(_ => Task.FromResult(launch), "project");

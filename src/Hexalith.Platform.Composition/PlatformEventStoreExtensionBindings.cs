@@ -176,13 +176,14 @@ internal static class PlatformEventStoreExtensionBindings
     // This is a dependency of the Development actor host, not a catalog extension.
     // The existing host import keeps it out of every other host and package closure.
     internal static string WriteWorksRegistry(string directory, string platformRoot, string worksRoot, string revision,
-        string? preparedOwnerBin = null)
+        string? preparedOwnerBin = null, bool packageBinding = false)
     {
         string server = preparedOwnerBin is null
             ? Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Hexalith.Works.Server.csproj")
             : Path.Combine(preparedOwnerBin, "Hexalith.Works.Server.dll");
         string runtime = Path.Combine(platformRoot, "src", "Hexalith.Platform.Works.Runtime", "Hexalith.Platform.Works.Runtime.csproj");
-        if (revision.Length != 40 || !revision.All(char.IsAsciiHexDigit) || !File.Exists(server) || !File.Exists(runtime))
+        if (revision.Length != 40 || !revision.All(char.IsAsciiHexDigitLower) || !File.Exists(runtime)
+            || (packageBinding ? preparedOwnerBin is not null : !File.Exists(server)))
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor dependencies.");
         CompositionWorkspace.CreatePrivateDirectory(directory);
         string props = Path.Combine(directory, "works-registry.props");
@@ -193,7 +194,8 @@ internal static class PlatformEventStoreExtensionBindings
             if (!File.Exists(binding)) throw new InvalidOperationException("DependencyNotAvailable: Works Registry actor binding.");
             new XDocument(new XElement("Project",
                 new XElement("PropertyGroup",
-                    new XElement("RegistryBindingRoot", Escape(worksRoot)),
+                    packageBinding ? new XElement("WorksRegistryPackageBinding", "true")
+                        : new XElement("RegistryBindingRoot", Escape(worksRoot)),
                     new XElement("RegistryBindingRevision", revision)),
                 new XElement("Import", new XAttribute("Project", Escape(binding))))).Save(props);
             return props;

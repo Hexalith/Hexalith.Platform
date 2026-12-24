@@ -1,19 +1,23 @@
 <Project>
-  <!-- Imported only through the Development Registry binding. Both the serial
-       prebuild and the actual launcher must compile the same owner references. -->
+  <!-- Both prebuild and launcher import this binding only for the Development actor. -->
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY</DefineConstants>
+    <RegistryJoined Condition="'$(UseHexalithProjectReferences)' == 'true' or '$(WorksRegistryPackageBinding)' == 'true'">true</RegistryJoined>
+    <DefineConstants Condition="'$(RegistryJoined)' == 'true'">$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(RegistryBindingRevision)" />
-    <ProjectReference Include="$(RegistryBindingRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)../Hexalith.Platform.Works.Runtime/Hexalith.Platform.Works.Runtime.csproj" />
+    <ProjectReference Condition="'$(WorksRegistryPackageBinding)' != 'true'" Include="$(RegistryBindingRoot)/src/Hexalith.Works.Server/Hexalith.Works.Server.csproj" />
   </ItemGroup>
-  <!-- Compile only against a joined owner source selection. A packaged or older SDK must refuse. -->
-  <PropertyGroup Condition="'$(UseHexalithProjectReferences)' == 'true' and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore/Authorization/RestrictedHumanGateway.cs') and Exists('$(HexalithEventStoreRoot)/src/Hexalith.EventStore.Server/Commands/CommandStatusOwnership.cs') and Exists('$(RegistryBindingRoot)/src/Hexalith.Works.Server/Aggregates/RegistryUiCommandPolicy.cs')">
-    <DefineConstants>$(DefineConstants);HEXALITH_WORKS_REGISTRY_UI</DefineConstants>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(UseHexalithProjectReferences)' == 'true'">
-    <Compile Include="$(MSBuildThisFileDirectory)../Hexalith.Platform.Identity/WorksRegistryEnrollment.cs" Link="WorksRegistryEnrollment.cs" />
+  <ItemGroup Condition="'$(WorksRegistryPackageBinding)' == 'true'">
+    <PackageReference Include="Hexalith.Works.Server" />
+    <PackageReference Include="Hexalith.Works.Contracts" />
   </ItemGroup>
+  <Target Name="RequireRegistryBinding" BeforeTargets="CoreCompile">
+    <Error Condition="'$(WorksRegistryPackageBinding)' == 'true' and ('$(UseHexalithProjectReferences)' != 'false' or '$(RegistryBindingRoot)' != '' or '$(Configuration)' != 'Release' or '$(HexalithWorksVersion)' == '')"
+           Text="Registry package binding requires the selected Release package graph." />
+    <Error Condition="'$(RegistryJoined)' == 'true' and (!$([System.Text.RegularExpressions.Regex]::IsMatch('$(RegistryBindingRevision)', '^[0-9a-f]{40}$')) or !$([System.String]::Copy(';$(DefineConstants);').Contains(';HEXALITH_WORKS_REGISTRY_UI;')) or !$([System.String]::Copy(';$(DefineConstants);').Contains(';HEXALITH_WORKS_REGISTRY;')))"
+           Text="Joined Registry requires an exact owner revision and both binding symbols." />
+  </Target>
 </Project>

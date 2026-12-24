@@ -27,7 +27,7 @@ from builds_tuple import ROOT, recorded_gitlink, resolve_builds_root, verify_cat
 LOCK = ROOT / "eng/owner-packages.lock.json"
 # Owner packages carry these id prefixes; Composition admits each loaded one through the lock.
 OWNER_PREFIXES = ("Hexalith.EventStore.", "Hexalith.Tenants.", "Hexalith.Memories.", "Hexalith.Parties.", "Hexalith.McpCli.",
-                  "Hexalith.Conversations.", "Hexalith.Folders.", "Hexalith.Projects.")
+                  "Hexalith.Conversations.", "Hexalith.Folders.", "Hexalith.Projects.", "Hexalith.Works.")
 COMPLETE_CATALOG_REFERENCES = (
     "Hexalith.Conversations.Contracts", "Hexalith.Conversations.EventStoreExtensions",
     "Hexalith.Folders.Contracts", "Hexalith.Folders.EventStoreExtensions",
@@ -121,6 +121,27 @@ def owner_closure(assets_documents):
     if not closure:
         raise ValueError("The package-mode surfaces restored no owner packages.")
     return dict(sorted(closure.items()))
+
+
+def registry_lock(graphs, packages, inventory):
+    """Lock the Registry rehearsal independently of the shipped package surfaces."""
+    required = {"Hexalith.Works.Contracts", "Hexalith.Works.Server", "Hexalith.EventStore.Gateway", "Hexalith.EventStore.Server"}
+    for surface, graph in graphs.items():
+        closure = owner_closure({surface: graph})
+        if not required.issubset(closure):
+            raise ValueError("Incomplete Registry owner closure for " + surface)
+    entries = []
+    for name, metadata in owner_closure(graphs).items():
+        if not name.startswith(("Hexalith.EventStore.", "Hexalith.Works.")):
+            continue
+        selected = inventory.get(name)
+        if not selected or metadata["version"] != selected["version"]:
+            raise ValueError("Unexpected Registry dependency " + name)
+        archive = archive_path(packages, name, metadata["version"])
+        entry = dict(id=name, version=metadata["version"], contentHash=selected["contentHash"])
+        require_locked(entry, archive.read_bytes())
+        entries.append(entry)
+    return dict(schemaVersion=1, packages=entries)
 
 
 def run_built_owner_references(root=ROOT, owner=RUN_BUILT_OWNER):

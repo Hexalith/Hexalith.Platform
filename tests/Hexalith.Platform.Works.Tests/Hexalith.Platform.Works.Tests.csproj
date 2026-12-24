@@ -13,6 +13,9 @@
   <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' == '' or '$(HexalithWorksRegistryQualification)' != 'true'">
     <Compile Remove="WorksRegistryOwnerLiveTests.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(WORKS_REGISTRY_REHEARSAL)' == ''">
+    <Compile Remove="WorksRegistryBindingTests.cs" />
+  </ItemGroup>
   <!-- Development-only owner conformance against an isolated Works export. -->
   <ItemGroup Condition="'$(WorksRegistryOwnerRoot)' == ''">
     <Compile Remove="WorksRegistryOwnerTests.cs" />

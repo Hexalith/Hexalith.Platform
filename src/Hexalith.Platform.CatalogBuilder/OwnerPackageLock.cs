@@ -43,7 +43,7 @@ internal sealed class OwnerPackageLock
     private static readonly string[] _ownerPrefixes =
     [
         "Hexalith.EventStore.", "Hexalith.Tenants.", "Hexalith.Memories.", "Hexalith.Parties.", "Hexalith.McpCli.",
-        "Hexalith.Conversations.", "Hexalith.Folders.", "Hexalith.Projects.",
+        "Hexalith.Conversations.", "Hexalith.Folders.", "Hexalith.Projects.", "Hexalith.Works.",
     ];
     private readonly Dictionary<string, OwnerPackageLockEntry> _entries;
 

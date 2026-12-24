@@ -5,6 +5,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +18,15 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "68b785b6a929050771e70d78f83ff10fea3daabc"
+
+
+def package_source():
+    if os.environ.get("HexalithCatalogOfflineEventStore"):
+        feed = Path(os.environ["RestoreSources"])
+        if not feed.is_absolute() or not feed.is_dir():
+            raise ValueError("A local catalog feed is required")
+        return str(feed)
+    return "https://api.nuget.org/v3/index.json"
 
 
 def digest(path):
@@ -51,7 +61,7 @@ def retain_execution(project, output, name, evidence, expected_sdk, expected_ten
               "resolvedTenantsPackages": tenants,
               "copiedCatalogSourceSha256": {name: digest(project.parent / name) for name in
                   ["Program.cs", "OwnerPackageLock.cs"] if (project.parent / name).is_file()}}
-    assert record["packageSources"] == ["https://api.nuget.org/v3/index.json"]
+    assert record["packageSources"] == [package_source()]
     (destination / "identity.json").write_text(json.dumps(record, indent=2) + "\n")
     return record
 
@@ -86,8 +96,14 @@ def sample_fixture(work, args):
         for index, relative in enumerate(paths):
             url = f"https://raw.githubusercontent.com/Hexalith/Hexalith.EventStore/{commit}/samples/{sample_name}/{relative}"
             path = project_dir / f"Source{index}.cs"
-            with urllib.request.urlopen(url, timeout=45) as response:
-                path.write_bytes(response.read())
+            if local := os.environ.get("HexalithCatalogOfflineEventStore"):
+                path.write_bytes(subprocess.check_output(
+                    ["git", "-C", local, "--no-replace-objects", "show", f"{commit}:samples/{sample_name}/{relative}"],
+                    env=dict(os.environ, GIT_NO_LAZY_FETCH="1")))
+                url = f"git:{commit}:samples/{sample_name}/{relative}"
+            else:
+                with urllib.request.urlopen(url, timeout=45) as response:
+                    path.write_bytes(response.read())
             shutil.copyfile(path, retained / f"{kind}-{path.name}")
             hashes[f"{sample_name}/{relative}"] = {"source": url, "sha256": digest(path)}
         project = ET.Element("Project", {"Sdk": "Microsoft.NET.Sdk"})
@@ -140,7 +156,7 @@ def properties(builds, sdk, tenants):
     return [f"-p:HexalithBuildsRoot={builds}", f"-p:HexalithEventStoreVersion={sdk}",
             f"-p:HexalithTenantsVersion={tenants}", "-p:UseHexalithProjectReferences=false",
             "-p:CentralPackageVersionsFileImported=true",
-            "-p:RestoreSources=https://api.nuget.org/v3/index.json"]
+            "-p:RestoreSources=" + package_source()]
 
 
 def make_project(path, *, probe=False, program=None):

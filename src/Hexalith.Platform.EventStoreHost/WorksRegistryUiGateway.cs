@@ -24,6 +24,12 @@ internal sealed class WorksRegistryUiGateway
             RegistryUiCommandPolicy.Allows, RegistryUiCommandPolicy.AllowsAddress, targets);
     }
 
+    // This host-only seam binds the driver to the installed policy. Old Gateway packages
+    // without owner observation support must fail the requested joined build.
+    internal RestrictedGatewayObservation EnableObservation(RestrictedGatewayRun run, int start,
+        IEnumerable<RestrictedGatewayCase> cases, Dapr.Actors.Client.IActorProxyFactory actors)
+        => _policy.EnableObservation(run, start, cases, actors);
+
     internal static async Task BootstrapAsync(WebApplicationBuilder builder, bool admission,
         Func<CancellationToken, Task<WorksRegistryRunAuthority>> connect)
     {
@@ -57,6 +63,8 @@ internal sealed class WorksRegistryUiGateway
             || origin is null || !origin.IsAbsoluteUri || origin.Scheme != Uri.UriSchemeHttps
             || origin.UserInfo.Length != 0 || origin.AbsoluteUri != origin.GetLeftPart(UriPartial.Authority) + "/")
             throw WorksRegistryEnrollment.Denied();
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(WorksRegistryUiGateway)))
+            throw WorksRegistryEnrollment.Denied();
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
         {
             // Constrain the human bearer without changing the separate workload scheme.
@@ -73,6 +81,7 @@ internal sealed class WorksRegistryUiGateway
             };
         });
         var binding = new WorksRegistryUiGateway(WorksRegistryEnrollment.FromAuthority(authority), authority.Streams);
+        services.AddSingleton(binding);
         binding._policy.Register(services);
     }
 }

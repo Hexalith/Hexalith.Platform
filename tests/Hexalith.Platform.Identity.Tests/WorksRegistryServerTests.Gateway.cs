@@ -2,6 +2,14 @@
 namespace Hexalith.Platform.Identity.Tests;
 
 using System.Text.Json;
+using ArchivedCommand = Hexalith.EventStore.Contracts.Commands.ArchivedCommand;
+using CommandStatus = Hexalith.EventStore.Contracts.Commands.CommandStatus;
+using CommandStatusRecord = Hexalith.EventStore.Contracts.Commands.CommandStatusRecord;
+using Hexalith.EventStore.Contracts.Routing;
+using Hexalith.EventStore.Server.Pipeline;
+using Hexalith.EventStore.Server.Projections;
+using Hexalith.EventStore.ServiceDefaults.Routing;
+using Hexalith.Works.Server.Aggregates;
 using System.Net;
 using Hexalith.EventStore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -37,12 +45,105 @@ using Shouldly;
 
 public sealed partial class WorksRegistryServerTests
 {
+    private static object[] Excluded(TenantId tenant, WorkItemId root)
+    {
+        var child = new WorkItemId("child");
+        var childRequest = new ChildRequest(tenant, root, child, new Obligation("Synthetic child"));
+        var admission = new ChildAdmission("req", childRequest, null, ChildAdmission.ComputeDigest("req", childRequest, null));
+        var authorized = new ChildAuthorization(admission, "reservation", 1);
+        var unit = new Hexalith.Works.Contracts.ValueObjects.Unit("point");
+        return [
+            new SpawnChild(tenant, root, child, "Synthetic child"), new QueueWorkItem(tenant, root),
+            new SuspendWorkItem(tenant, root), new ResumeWorkItem(tenant, root), new CompleteWorkItem(tenant, root),
+            new ReportProgress(tenant, root, 1, unit), new ReEstimate(tenant, root, 3, unit),
+            new RescheduleWorkItem(tenant, root, new WorkItemSchedule(DueDate: new DateOnly(2030, 1, 1))),
+            new LinkConversation(tenant, root, new ConversationCorrelationId("conversation")), new CancelWorkItem(tenant, root),
+            new RejectWorkItem(tenant, root), new ExpireWorkItem(tenant, root), new AdmitChild("req", childRequest),
+            new ReserveWorkTreeEdge(admission, 1), new AuthorizeChildCreation(admission, 2), new AttachWorkTreeEdge(authorized, 1),
+        ];
+    }
+
+    private static bool IsTree(object value) => value is RequestChild or ReserveWorkTreeEdge or AuthorizeChildCreation or AttachWorkTreeEdge;
+
+    // The real handler, admission catalog and gateway share an isolated actor transport.
+    // Carry the execution version through the SDK wire format just as the actor does.
+    private static void Join(IMediator mediator, ICommandArchiveStore archive, ICommandStatusStore status)
+    {
+        var path = Environment.GetEnvironmentVariable("WORKS_REGISTRY_CATALOG").ShouldNotBeNull();
+        var root = Environment.GetEnvironmentVariable("WORKS_REGISTRY_DIGEST").ShouldNotBeNull();
+        var snapshot = new CommittedRouteCatalogSnapshot(File.ReadAllBytes(path), root, 1);
+        var authority = Substitute.For<IRouteCatalogAuthority>();
+        authority.AcquireAsync(Arg.Any<CancellationToken>()).Returns(_ => new RouteCatalogDispatchLease(snapshot, () => Task.CompletedTask));
+        var router = Substitute.For<ICommandRouter>();
+        router.RouteCommandAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var envelope = JsonSerializer.SerializeToElement(call.Arg<SubmitCommand>().ToCommandEnvelope());
+            string version = envelope.GetProperty("StatusVersion").GetString().ShouldNotBeNull();
+            return JsonSerializer.Deserialize<CommandProcessingResult>(
+                JsonSerializer.Serialize(new { Accepted = true, EventCount = 1, StatusVersion = version }))!;
+        });
+        var receipts = new Dictionary<string, CommandStatusOwnership>();
+        var payloads = new Dictionary<CommandStatusOwnership, ArchivedCommand>();
+        archive.ReadStatusOwnershipAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => receipts.GetValueOrDefault(call.ArgAt<string>(1)));
+        archive.WriteOwnedCommandAsync(Arg.Any<ArchivedCommand>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var c = call.Arg<ArchivedCommand>();
+            var receipt = new CommandStatusOwnership(c.StatusEnrollment!.Value, Tenant, c.MessageId!, c.Domain, c.AggregateId,
+                c.CommandType, c.CorrelationId!, DateTimeOffset.UtcNow.AddMinutes(1), call.Arg<Guid>()) { SchemaVersion = 1 };
+            receipts.Add(c.MessageId!, receipt);
+            payloads.Add(receipt, c);
+            return receipt;
+        });
+        archive.ReadOwnedCommandAsync(Arg.Any<CommandStatusOwnership>(), Arg.Any<CancellationToken>())
+            .Returns(call => payloads.GetValueOrDefault(call.Arg<CommandStatusOwnership>()));
+        status.ObserveOwnedStatusAsync(Arg.Any<CommandStatusOwnership>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var receipt = call.Arg<CommandStatusOwnership>();
+            return payloads.ContainsKey(receipt) && receipts[receipt.MessageId] == receipt
+                ? CommandStatusObservation.Found(new CommandStatusRecord(CommandStatus.Completed, DateTimeOffset.UtcNow,
+                    receipt.AggregateId, 1, null, null, null, receipt.MessageId, receipt.CorrelationId) { Domain = receipt.Domain })
+                : CommandStatusObservation.NotFound();
+        });
+        var handler = new SubmitCommandHandler(authority, status, archive, router, null, null,
+            new NoOpProjectionUpdateOrchestrator(), NullLogger<SubmitCommandHandler>.Instance);
+        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+            .Returns(call => handler.Handle(call.Arg<SubmitCommand>(), call.Arg<CancellationToken>()));
+    }
+
+    [Fact]
+    public void RegistryCatalogAndLoadedOwnersMatchTheSelection()
+    {
+        string path = Environment.GetEnvironmentVariable("WORKS_REGISTRY_CATALOG").ShouldNotBeNull();
+        string root = Environment.GetEnvironmentVariable("WORKS_REGISTRY_DIGEST").ShouldNotBeNull();
+        var catalog = RouteCatalogCodec.Decode(File.ReadAllBytes(path), root);
+        catalog.Idempotency.Count.ShouldBe(20);
+        var snapshot = new CommittedRouteCatalogSnapshot(File.ReadAllBytes(path), root, 1);
+        foreach (var intent in catalog.Idempotency)
+        {
+            var route = snapshot.Resolve("command", Tenant, intent.Domain, intent.CommandType);
+            snapshot.Admission(route.Declaration).ContentDigest.ShouldBe(intent.ContentDigest);
+        }
+        var intents = catalog.Idempotency.ToDictionary(i => i.CommandType, i => i.ContentDigest);
+#if HEXALITH_REGISTRY_PACKAGE_CHECK
+        var ownerLock = Hexalith.Platform.CatalogArtifacts.OwnerPackageLock.Load(
+            Environment.GetEnvironmentVariable("WORKS_REGISTRY_LOCK").ShouldNotBeNull());
+        var identities = ownerLock.VerifyAssemblies([typeof(RegistryUiCommandPolicy).Assembly, typeof(CreateWorkItem).Assembly,
+            typeof(CommandsController).Assembly, typeof(SubmitCommandHandler).Assembly],
+            [Environment.GetEnvironmentVariable("NUGET_PACKAGES").ShouldNotBeNull()]);
+        identities.Count.ShouldBe(4);
+#endif
+        File.WriteAllText(Environment.GetEnvironmentVariable("WORKS_REGISTRY_SELECTION").ShouldNotBeNull(),
+            JsonSerializer.Serialize(new { root, intents }));
+    }
+
     [Fact]
     public async Task ConfidentialRequestsReachAuthenticatedMvcRoutesWithoutAListener()
     {
         if (!OperatingSystem.IsLinux()) return;
         await using var peers = new Peers(this);
         RequestDelegate? handle = null;
+        System.Net.Http.Headers.AuthenticationHeaderValue? approvedBearer = null;
         IServiceProvider? provider = null;
         await using var confidential = await peers.BindAsync(Send);
         var builder = Settings();
@@ -81,18 +182,9 @@ public sealed partial class WorksRegistryServerTests
         services.AddSingleton(archive);
         services.AddSingleton(status);
         services.AddSingleton(new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())));
-        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var c = call.Arg<SubmitCommand>();
-            var receipt = new CommandStatusOwnership(authority.EnrollmentId, Tenant, c.MessageId, c.Domain, c.AggregateId,
-                c.CommandType, c.CorrelationId, DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
-            archive.ReadStatusOwnershipAsync(Tenant, c.MessageId, Arg.Any<CancellationToken>()).Returns(receipt);
-            archive.ReadOwnedCommandAsync(receipt, Arg.Any<CancellationToken>()).Returns(c.ToArchivedCommand());
-            status.ReadStatusAsync(Tenant, c.MessageId, Arg.Any<CancellationToken>()).Returns(
-                new Hexalith.EventStore.Contracts.Commands.CommandStatusRecord(Hexalith.EventStore.Contracts.Commands.CommandStatus.Completed,
-                    DateTimeOffset.UtcNow, c.AggregateId, 1, null, null, null, c.MessageId, c.CorrelationId) { Domain = c.Domain });
-            return new SubmitCommandResult(c.CorrelationId, MessageId: c.MessageId);
-        });
+        Join(mediator, archive, status);
+        services.Count(d => d.ServiceType == typeof(WorksRegistryUiGateway)).ShouldBe(1);
+        Should.Throw<InvalidOperationException>(() => WorksRegistryUiGateway.Register(services, builder.Configuration));
         await using var app = builder.Build();
         var pipeline = new ApplicationBuilder(app.Services);
         pipeline.UseRouting();
@@ -104,6 +196,7 @@ public sealed partial class WorksRegistryServerTests
         async Task<HttpResponseMessage> Send(HttpRequestMessage request)
         {
             if (request.RequestUri!.Host == "127.0.0.1") return await WithIntrospectionAsync(request);
+            approvedBearer ??= request.Headers.Authorization;
             await using var scope = provider!.CreateAsyncScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = Token };
             http.Request.Method = request.Method.Method;
@@ -141,6 +234,20 @@ public sealed partial class WorksRegistryServerTests
                 tree ? "registry" : "root", type, JsonSerializer.SerializeToElement(command)), Token);
             (await server.StatusAsync(id, Token)).ShouldBe("Completed");
         }
+        foreach (object command in Excluded(tenant, root))
+        {
+            string type = command.GetType().Name;
+            bool tree = IsTree(command);
+            var body = new SubmitCommandRequest(type, Tenant, tree ? "work-tree" : "work",
+                tree ? "registry" : "root", type, JsonSerializer.SerializeToElement(command));
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://gateway.invalid/api/v1/commands")
+            {
+                Content = System.Net.Http.Json.JsonContent.Create(body),
+            };
+            request.Headers.Authorization = approvedBearer.ShouldNotBeNull();
+            using var denied = await Send(request);
+            denied.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        }
         await server.ReadAsync("work", "root", 1, Token);
         await server.RenewAsync(Token);
         await server.ReadAsync("work-tree", "registry", 1, Token);
@@ -148,7 +255,8 @@ public sealed partial class WorksRegistryServerTests
         _current = false;
         await RefusesAsync(() => server.StatusAsync("CreateWorkItem", Token));
         await mediator.Received(4).Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
-        await status.Received(4).ReadStatusAsync(Tenant, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await status.Received(8).ObserveOwnedStatusAsync(Arg.Any<CommandStatusOwnership>(), Arg.Any<CancellationToken>());
+        await status.DidNotReceiveWithAnyArgs().ReadStatusAsync(default!, default!, Token);
     }
 
     [Fact]
@@ -231,15 +339,8 @@ public sealed partial class WorksRegistryServerTests
         await AuthenticateAsync(Signed(c => c["azp"] = "other"), false);
         var context = await AuthenticateAsync(Signed(), true);
         var mediator = Substitute.For<IMediator>();
-        mediator.Send(Arg.Any<SubmitCommand>(), Token).Returns(call =>
-        {
-            var c = call.Arg<SubmitCommand>();
-            var receipt = new CommandStatusOwnership(enrollmentId, Tenant, c.MessageId, c.Domain, c.AggregateId,
-                c.CommandType, c.CorrelationId, DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
-            archive.ReadStatusOwnershipAsync(Tenant, c.MessageId, Token).Returns(receipt);
-            archive.ReadOwnedCommandAsync(receipt, Token).Returns(c.ToArchivedCommand());
-            return new SubmitCommandResult("trace");
-        });
+        var status = Substitute.For<ICommandStatusStore>();
+        Join(mediator, archive, status);
         var controller = new CommandsController(mediator, new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
             NullLogger<CommandsController>.Instance) { ControllerContext = new ControllerContext { HttpContext = context } };
         var tenant = new TenantId(Tenant);
@@ -247,11 +348,7 @@ public sealed partial class WorksRegistryServerTests
         var create = new CreateWorkItem(tenant, root, "Synthetic root");
         var request = new SubmitCommandRequest("id", Tenant, "work", "root", nameof(CreateWorkItem),
             JsonSerializer.SerializeToElement(create));
-        var child = new WorkItemId("child");
-        var childRequest = new ChildRequest(tenant, root, child, new Obligation("Synthetic child"));
-        var admission = new ChildAdmission("req", childRequest, null, ChildAdmission.ComputeDigest("req", childRequest, null));
-        var authorized = new ChildAuthorization(admission, "reservation", 1);
-        var unit = new Hexalith.Works.Contracts.ValueObjects.Unit("point");
+        var childRequest = new ChildRequest(tenant, root, new WorkItemId("child"), new Obligation("Synthetic child"));
         SubmitCommandRequest Envelope(object payload) => request with
         {
             CommandType = payload.GetType().Name,
@@ -259,17 +356,7 @@ public sealed partial class WorksRegistryServerTests
             AggregateId = IsTree(payload) ? "registry" : "root",
             Payload = JsonSerializer.SerializeToElement(payload),
         };
-        static bool IsTree(object value) => value is RequestChild or ReserveWorkTreeEdge or AuthorizeChildCreation or AttachWorkTreeEdge;
-        object[] excluded = [
-            new SpawnChild(tenant, root, child, "Synthetic child"), new QueueWorkItem(tenant, root),
-            new SuspendWorkItem(tenant, root), new ResumeWorkItem(tenant, root), new CompleteWorkItem(tenant, root),
-            new ReportProgress(tenant, root, 1, unit), new ReEstimate(tenant, root, 3, unit),
-            new RescheduleWorkItem(tenant, root, new WorkItemSchedule(DueDate: new DateOnly(2030, 1, 1))),
-            new LinkConversation(tenant, root, new ConversationCorrelationId("conversation")), new CancelWorkItem(tenant, root),
-            new RejectWorkItem(tenant, root), new ExpireWorkItem(tenant, root), new AdmitChild("req", childRequest),
-            new ReserveWorkTreeEdge(admission, 1), new AuthorizeChildCreation(admission, 2), new AttachWorkTreeEdge(authorized, 1),
-        ];
-        foreach (object command in excluded)
+        foreach (object command in Excluded(tenant, root))
             (await controller.Submit(Envelope(command), Token)).ShouldBeOfType<ForbidResult>();
         var parented = create with { Parent = new ParentWorkItemReference(tenant, new WorkItemId("other")) };
         (await controller.Submit(request with { Payload = JsonSerializer.SerializeToElement(parented) }, Token)).ShouldBeOfType<ForbidResult>();
@@ -281,11 +368,11 @@ public sealed partial class WorksRegistryServerTests
         object[] permitted = [create, new AssignWorkItem(tenant, root, binding), new ClaimWorkItem(tenant, root, binding),
             new RequestChild("req", childRequest)];
         foreach (object command in permitted.Skip(1))
-            (await controller.Submit(Envelope(command), Token)).ShouldBeOfType<AcceptedResult>();
+            (await controller.Submit(Envelope(command) with { MessageId = command.GetType().Name }, Token)).ShouldBeOfType<AcceptedResult>();
         await mediator.Received(4).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId), Token);
 
         var submitted = mediator.ReceivedCalls().Select(call => call.GetArguments()[0]).OfType<SubmitCommand>().First();
-        var status = Substitute.For<ICommandStatusStore>();
+        status.ClearReceivedCalls();
         var statusHttp = await AuthenticateAsync(Signed(), true, typeof(CommandStatusController), nameof(CommandStatusController.GetStatus));
         statusHttp.Request.Headers["X-Hexalith-Tenant"] = Tenant;
         var poll = new CommandStatusController(status, NullLogger<CommandStatusController>.Instance)
@@ -293,10 +380,8 @@ public sealed partial class WorksRegistryServerTests
         (await poll.GetStatus("unrelated", Token)).ShouldBeOfType<ForbidResult>();
         status.ReceivedCalls().ShouldBeEmpty();
         await archive.DidNotReceiveWithAnyArgs().ReadCommandAsync(default!, default!, Token);
-        var owner = new CommandStatusOwnership(
-            enrollmentId, Tenant, "id", "work", "root", nameof(CreateWorkItem), submitted.CorrelationId,
-            DateTimeOffset.UtcNow.AddMinutes(1), Guid.NewGuid());
-        archive.ReadStatusOwnershipAsync(Tenant, "id", Token).Returns(owner);
+        var owner = (await archive.ReadStatusOwnershipAsync(Tenant, "id", Token)).ShouldNotBeNull();
+        owner.SchemaVersion.ShouldBe(1);
         archive.ReadOwnedCommandAsync(owner, Token).Returns(submitted.ToArchivedCommand() with
         {
             Payload = JsonSerializer.SerializeToUtf8Bytes(parented),
@@ -304,9 +389,6 @@ public sealed partial class WorksRegistryServerTests
         (await poll.GetStatus("id", Token)).ShouldBeOfType<ForbidResult>();
         status.ReceivedCalls().ShouldBeEmpty();
         archive.ReadOwnedCommandAsync(owner, Token).Returns(submitted.ToArchivedCommand());
-        status.ReadStatusAsync(Tenant, "id", Token).Returns(new Hexalith.EventStore.Contracts.Commands.CommandStatusRecord(
-            Hexalith.EventStore.Contracts.Commands.CommandStatus.Completed, DateTimeOffset.UtcNow, "root", 1, null, null, null,
-            "id", submitted.CorrelationId) { Domain = "work" });
         (await poll.GetStatus("id", Token)).ShouldBeOfType<OkObjectResult>();
 
         var proxies = Substitute.For<IActorProxyFactory>();
