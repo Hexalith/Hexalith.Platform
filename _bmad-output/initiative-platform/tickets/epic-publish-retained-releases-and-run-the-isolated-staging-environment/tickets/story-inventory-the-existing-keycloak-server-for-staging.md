@@ -21,11 +21,17 @@ risk: high
 
 ## Description
 
-The Administrator supplies a current read-only assessment of the exact shared target and its private management path. Identity uses it for the realm handoff and exporter comparison.
+The Administrator supplies a current read-only assessment of the shared Keycloak target and private management path. Identity uses it for the realm handoff, exporter comparison and a separate readiness decision for Tenants Backlog 8.
 
 ### Request for the Administrator
 
-Please supply a dated, sanitized readback from the existing private administration path or approve a named operator to collect it. Identify the target, scope, validity window and private evidence location. Limit the read to server and provider inventory, the proposed realm’s existence and ownership, issuer and callback ownership, access controls, and event storage and retention settings. Return only evidence references and findings. Exclude user lists, secrets, tokens and raw event contents. No writes or new access are requested.
+**First choice — existing records only.** Please return a dated, authenticated, sanitized inventory for `hexalith-staging` on shared Keycloak. Include the server, providers, private access, realm ownership, issuer, callbacks and event settings below. If an existing control already excludes the exact local publisher name from every Keycloak path to Zot, cite the enforced rule and its change owner for review.
+
+For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), attach any existing owner attestations for the isolated endpoint, clients, provider applications and separation. For each missing item name the responsible owner. A hold on Zot does not prevent delivery of the Keycloak inventory.
+
+**If records are insufficient**, please return a separate read-only decision naming the reader, existing private HTTPS path with phishing-resistant MFA, exact server, permitted inventory fields, UTC start and end, and private evidence destination. No request until approved. This scope excludes provider consoles, registry access, sign-in tests, new access and writes.
+
+**Reply privately** with reviewer, UTC time, scope and validity, server reference, realm disposition and ID if owned, evidence references and blockers by owner. Exclude account lists, credentials, token contents, session identifiers and raw logs.
 
 ## Requirements
 
@@ -34,6 +40,8 @@ Please supply a dated, sanitized readback from the existing private administrati
 - **R3 — Access.** The Administrator shall attest the private HTTPS origin, trust chain, MFA path and current public admin and master-route closure using approved records.
 - **R15 — Names.** The identity owner shall compare the proposed realm name, canonical issuer, synthetic tenant and exact owned HTTPS callback with the current name and ownership records.
 - **R15 — Handoff.** The operator shall classify the realm as absent, present with verified ownership, conflicting, or unconfirmed.
+- **R15 — Zot readiness.** The identity owner shall issue a separate dated decision for Administrator review using only the supplied [readiness evidence](../staging-sequence.md#provisioning-decisions-in-order).
+- **R15 — Incomplete evidence.** IF any required item is missing or disputed, THEN the identity owner shall record **hold** with each gap assigned to its owner.
 - **R34 — Compatibility.** The maintainer shall report whether the loaded requester-audience provider, exchange policies, bootstrap route and private registrar path support the intended contract.
 - **R3 — Stop.** IF any required server change, disputed name or unknown permission remains, THEN the maintainer shall identify its owner as a blocker to provisioning.
 
@@ -50,6 +58,8 @@ Please supply a dated, sanitized readback from the existing private administrati
 | R34 | Approved current inventory | Timestamp, source, versions, drift and issuer ownership documented | Compare owner readback with the 4.2 private access record and source fixture pins |
 | R3 | No approval or insufficient visibility | No out-of-scope requests, target stays unconfirmed | Review request log and authorization |
 | R15 | Existing realm or missing provider | Named hold or separately scoped handoff, zero changes | Compare realm ID, provider list and before/after change records |
+| R15 | Complete Keycloak inventory but only disposable Zot evidence | Inventory delivered, Zot held | Compare each proposed binding with its owner record and list unresolved items without further access |
+| R15 | Complete authenticated readiness record | Ready to request test approval only | Check every item against the owner attestations and verify no sign-in, grant or change followed |
 
 Verify: The Administrator can trace the realm lookup and provider findings to current private records and account for every read. Deliver the signed or otherwise authenticated inventory to Stories 4.35 and 4.39.
 

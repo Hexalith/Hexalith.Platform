@@ -2,7 +2,7 @@
 
 ## Next story
 
-For staging identity, the next owner action is [4.34 read-only inventory](#story-419-staging-realm). The [Administrator decisions](#administrator-decisions) separate inspection, creation, registration and qualification. The foundation remains held.
+For staging identity, use the [4.34 Administrator request](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). Return the Keycloak inventory and a separate [Tenants Backlog 8 decision](#tenants-backlog-8-zot-identity). The [Administrator decisions](#administrator-decisions) separate inspection, creation, registration and qualification. The foundation remains held.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
@@ -34,6 +34,64 @@ For staging identity, the next owner action is [4.34 read-only inventory](#story
 **Where independence ends.** Inventory and an approved empty reservation do not themselves use staging namespaces, Gateway, Dapr, deployed applications or a capture-lag number. The [measurement scope](../../../specs/spec-identity-event-capture-lag-measurement/SPEC.md#constraints) remains the only early 4.19 qualification work. No early hosted change has been approved. The 4.14 archive, credential, provisioning, live qualification and Stage 1 holds remain in force, including all 17 outstanding access checks.
 
 The lock store exists. Its receipt does not supply an executor. A realm-contract mutation needs a retained release, a signed attempt with truthful [current environment bindings](../../../../references/Hexalith.Builds/ReleaseRecords.md), the actual operations definitions, a scoped executor and per-write epoch checks with takeover fencing. The 4.20 owner must first demonstrate the dedicated executor, workflow allowlist, enrolled signer and revocable per-job authority for this job. The full module sandbox can follow. If the required profile, catalog, secret custody, HTTPS path, executor or recovery proof depends on unfinished foundations, wait for that input. If the record cannot represent the pre-foundation state, refer the gap to Platform and Builds before writing. No invented digest, alternate lock or urgent-track exception.
+
+### Tenants Backlog 8 Zot identity
+
+**24 December 2026 · HOLD.** Platform owns provisioning of `hexalith-staging`. The current Tenants decisions cover staging planning (1B) and a registry read-only review (2B). They supersede the earlier 16:58 UTC test permission. Keep the local publisher `hexalith-tenants-api-backfill` disabled. Do not sign in as the publisher.
+
+| Private record, UTC and SHA-256 prefix | What it establishes |
+| --- | --- |
+| Discovery 16:55–16:57 `0e55a920ba1e` and Platform handoff `478f7afcc093` | The shared service and both replicas reported realm absent (404), with three successful control responses. No ingress route covered the realm. Reconfirm privately before any decision to create. The [4.19 disposable result](tickets/story-generate-the-staging-realm-and-register-staging-clients-result.md) supplies no hosted target. |
+| Keycloak review 16:09 `019b4e281bcb`, broker review 16:31 `48d8cfd07932` and isolated Zot 16:43 `6de67abb67eb` | No matching user was found. The browser check alone missed a fresh broker login. The revised 14-case rehearsal used Keycloak 26.7.4, one simulated issuer and prelinked accounts. Real providers, first linking, email rules, OTP and rollback remain unproven. |
+| Tenants staging plan `02ea369fa4a9`, registry review 18:58 `019d3e237484` and identity review 19:04 `3f18f840dc37` | Both owners' verdicts remain unverified. First seek existing evidence of durable exclusion. If sufficient, return it for owner review before requesting any new infrastructure. |
+
+#### Proposed registrations for owner review
+
+The user approved these names and callbacks for comparison with existing authenticated records on 24 December 2026. **Hosted bindings remain unverified.** Prefer equivalent existing staging-only resources with proven ownership. The DNS and identity owners must check the naming policy, TLS, routing, issuer discovery and exact redirect allowlists. Keep administration on the separate private path. If an origin or alias differs, recalculate the affected URLs and obtain approval of the replacement set before registration.
+
+| Owner and proposed binding | Exact candidate HTTPS value |
+| --- | --- |
+| Platform Identity · issuer on the existing Keycloak server | `https://auth-staging.hexalith.com/realms/hexalith-staging` |
+| Registry Operations · one isolated Zot instance | `https://zot-staging.hexalith.com` |
+| Keycloak · confidential UI client `zot-private-staging` returns to Zot, provider key `oidc` | `https://zot-staging.hexalith.com/zot/auth/callback/oidc` |
+| Microsoft application owner · Entra web app `Hexalith Staging Microsoft`, broker alias `microsoft` | `https://auth-staging.hexalith.com/realms/hexalith-staging/broker/microsoft/endpoint` |
+| Google application owner · OAuth web client `Hexalith Staging Google`, broker alias `google` | `https://auth-staging.hexalith.com/realms/hexalith-staging/broker/google/endpoint` |
+| Platform Identity · reuse an unrelated staging control client and its owned callback if available. Fallback candidate `identity-control-staging` | `https://identity-control-staging.hexalith.com/callback` |
+
+The two provider applications return to [Keycloak](https://www.keycloak.org/docs/latest/server_admin/#_identity_broker), which returns to [Zot](https://zotregistry.dev/v2.1.20/articles/authn-authz/). Compare Keycloak's displayed redirects with the [Microsoft](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url) and [Google](https://developers.google.com/identity/protocols/oauth2/web-server) registrations exactly. No wildcard, live return, shared provider credential or substitution of the release's synthetic UI callback. Require actual tenant or project, registered app IDs, permitted account types, consent and test-user eligibility, owner and credential custody references privately. Display names alone prove nothing.
+
+#### Provisioning decisions in order
+
+1. **Inventory first.** Use [4.34](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The Administrator confirms the realm ID or absence, private path, hosting version, ownership and effective isolation. Collect the other owners' existing attestations only. Identify the endpoint operator, identity reviewer, credential custodian and rollback owner. No provider, DNS or registry access follows from a Keycloak read decision.
+2. **Classify and approve the change.** If absent, require the [4.35 closed creation decision](tickets/story-create-a-closed-staging-realm-on-shared-keycloak.md) and its proven forward handoff. If already owned, reconcile the realm ID and protected baseline. Stop on conflict or uncertainty. The Administrator must approve the verification scope, recovery point, locks, fencing, audit, change window and containment. Keep applications closed until the authorized handoff and all applicable prerequisites below are satisfied. Neither the empty realm nor the four [release registrations](../../../../docs/contracts/staging-realm.md#initial-generation-and-registration) permits Zot login.
+   - Hosted enrollment needs [4.36 EventStore admission](tickets/story-obtain-the-eventstore-staging-admission-predicate.md). A realm-contract change needs [4.38 registration](tickets/story-register-release-clients-and-prove-staging-realm-isolation.md) with its signed release and executor controls. The current generator supplies no Zot client. Require explicit coverage of the proposed changes before any write.
+   - Shared routing or server changes require the separate shared procedure under both locks. If a target needs staging Gateway routes or certificates, wait for 4.18 HTTPS and its 4.14 foundation. The foundation hold still bars dependent provisioning. Defer if separation cannot be demonstrated.
+3. **Isolate the registry under separate approval.** Reuse the verified `2.1.20-hexalith.2` image by digest `sha256:be2be1bc574f9ce443c39890bdd5db6d07d01f3a01ac0db5eb3d0a981a3be8cf`. Use separate storage, administration, secrets, cookies, sessions and synthetic read-only repositories. Prove no live mounts, sync, credentials, callbacks or write routes. Neither live Zot instance, the live realm nor the secrets test environment qualifies. No new cluster, registry rebuild or Tenants deployment is requested.
+4. **Approve each registration and verify it privately.** Use the staging-only manager and the provider owners. Bind the approved redirects and staging credentials outside CI. Match the baseline email, role, OTP, first-link and provider restrictions. Use confidential authorization code flow for Zot, without direct grants, implicit flow, service account, full scope, exchange or administrative grants. Reserve one default scope `zot-staging-only` for this client alone. The control client gets no Zot scope or registry rights. No fixture import, shared profile edits or production grants.
+5. **Authorize testing separately.** Platform Identity returns a dated record with verified bindings, isolation evidence, approved test identities by reference, baseline reference, named operator, reviewer, rollback owner and recovery procedure. Only a complete record permits a request for Administrator approval of the exact target, participants, UTC window, two flow checks, permitted reads, cleanup and rollback. A readiness record grants no sign-in or change authority.
+
+#### Qualification and rollback
+
+Before the test, record the effective staging baseline for clients, redirects, mappings, scope assignments, browser and provider flows, test access and Zot policy. Compare before, during and after. On the Zot browser path check the exact effective username including returning SSO. On [provider return](https://www.keycloak.org/docs/latest/server_admin/#_identity_broker_post_login_flow) require **both** the exclusive default scope and exact name for the new denial. Verify the checked value equals the final `preferred_username` Zot consumes. [OpenID Connect does not guarantee its uniqueness](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability).
+
+| Separately authorized comparison | Required evidence |
+| --- | --- |
+| Microsoft and Google first linking, fresh login and returning SSO, plus direct login where enabled | Refuse the exact reserved test name on every eligible Zot path. Preserve ordinary and similar-name eligibility. Preserve Google's restricted-client denial for all names and its permitted control path. Leave disabled paths closed. |
+| Email, role, OTP and unrelated client | Preserve each earlier denial and baseline control behavior for ordinary, similar and reserved test names. Record the actual reason. If a prior rule prevents the new check, leave that check unproven. Never weaken a rule to produce a test case. |
+| Final Zot permissions | Prove code redemption, one allowed and one refused out-of-scope read for an eligible identity. For denials prove the expected cause and no authenticated access. No push, publisher credentials or production test. |
+
+On completion or failure, the rollback owner stops test access and revokes temporary sessions and grants. Restore the reviewed staging behavior by approved forward changes limited to the test configuration. Compare the effective baseline, repeat positive, negative and control checks under the approved window, then retire remaining test access and reconcile every temporary resource. Preserve protected release state, audit history and revocations. Never reimport the realm, rewind the shared database or silently retry an uncertain change. On isolation loss, unexpected access, drift, missing proof or failed recovery, stop, contain, keep access closed and escalate to the Administrator.
+
+Return reviewer, UTC time, scope, configuration references, expected and observed results, cleanup, rollback and gaps privately. Keep secrets, identities, tokens, sessions and logs out of the receipt. Staging evidence supports a later live review only.
+
+#### Independent owner decisions
+
+- **Platform Identity** must show that no Keycloak identity can reach Zot under the reserved name. Cover direct, SSO and broker paths, aliases, registration, renames, imports, service identities, federation, administrator changes and mapper precedence. Email-as-username may prevent a test account from taking the exact name. Record that limitation without changing email policy.
+- **Registry Operations** must show that only the dedicated local publisher could exercise the grant and that it inherits no broader rights. Reconcile conflicting legacy write grants with the loaded policy and local bindings. Account for retained, active and offline sessions, API keys, groups, inherited and administrator rights. Verify ordinary sign-in, pulls and releases from existing evidence.
+
+Each owner records **exclusive**, **conflict** or **unverified**, reviewer, UTC time, scope, redacted control reference, gaps and future change reviewer. Only two exclusive verdicts permit activation review. Withhold the build request until first-write protection, exact publisher scope, protected delivery, passing CI and fresh authenticated pull-only evidence of absence for `registry.hexalith.com/tenants-api:8.2.0` are established. No build, publication, deployment or bootstrap is authorized.
+
+This handoff adds no dependency to 4.19. EventStore admission, signed registration and measured event export remain on the [existing path](#minimum-path-on-the-existing-server). A Zot test cannot satisfy them.
 
 ### Identity event evidence
 

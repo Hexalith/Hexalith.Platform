@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-24. The user approved the [Tenants Backlog 8 Zot identity replan](staging-sequence.md#tenants-backlog-8-zot-identity). Use existing authenticated records first for [4.34 inventory](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). Check the proposed names and callbacks against those records and prefer verified staging-only resources already in place. A missing hosted target keeps the Zot test on hold without blocking the inventory. Preserve the closed 4.35 handoff, the signed 4.38 registration, the 4.14 foundation hold and all 4.19 acceptance criteria. This approval covers planning only.
+
 - Decision: 2026-12-24. The user approved seven follow-ups after reviewing the split for commit `ef7af29a`. [4.19 staging realm](staging-sequence.md#story-419-staging-realm) remains blocked. Start with 4.34 read-only inventory and 4.36 EventStore admission in parallel. Separate 4.35 closed creation from 4.38 signed release registration and isolation. Only an authorized, workable handoff can precede the foundations. No access, mutation or activation is authorized.
 - Decision: 2026-12-24. For 4.12 publication use 4.37 to enforce the full prepublication package and mapping obligations of 4.11. Hosted results need a release first and remain required for 4.11 completion. The [4.29–4.33 evidence](staging-sequence.md#identity-event-evidence) feeds 4.39 integration and 4.30 preflight review. Only an authorized 4.40 isolated run supplies measurement to 4.9. Final 4.19 requires 4.38 and the 4.9 bound. Keep 4.14 Stage 1 and dependent work held. No original acceptance criterion, built plan or result changed.
 
