@@ -34,6 +34,73 @@ internal sealed class Program : IAsyncDisposable
         return 1;
     }
 
+    // Called only by the protected host after custody and endpoint handover.
+    // The operator owns the lease through both starts. No port is opened here.
+    internal static async Task<Program> PrepareAsync(WebApplicationBuilder builder, Func<IPAddress?> readLease,
+        IReadOnlyCollection<string> sources, string evidence, CancellationToken cancellation)
+    {
+        IPAddress address = readLease() ?? throw Denied();
+        if (address.GetAddressBytes() is not ([10, _, _, _] or [172, >= 16 and <= 31, _, _] or [192, 168, _, _])
+            || builder.Configuration.GetSection("Kestrel").Exists() || builder.Configuration["urls"] is not null
+            || builder.Configuration["Platform:Works:SyntheticTenantId"] != "sdk415-tree-q131-01"
+            || builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] != "https://registry-ui.works.test/oidc/callback"
+            || builder.Configuration.GetSection("Platform:Works:ProductionProfile").Exists()
+            || builder.Configuration.GetValue<bool>("Platform:Identity:Enabled")
+            || builder.Configuration.GetValue<bool>("Platform:Works:SyntheticIdentity")
+            || builder.Configuration.GetValue<bool>("Platform:FoldersProbe:Enabled"))
+            throw Denied();
+        void Check()
+        {
+            if (!address.Equals(readLease())) throw Denied();
+        }
+        Check();
+        var peers = WorksRegistryPeerTransport.Load(true);
+        try
+        {
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                Check();
+                options.Listen(address, 443, listener =>
+                {
+                    Check();
+                    const string root = "/run/hexalith/works-registry-server/";
+                    var certificate = System.Security.Cryptography.X509Certificates.X509Certificate2
+                        .CreateFromPemFile(root + "https.pem", root + "https.key");
+                    if (certificate.NotBefore.ToUniversalTime() > DateTime.UtcNow
+                        || certificate.NotAfter.ToUniversalTime() <= DateTime.UtcNow
+                        || !certificate.MatchesHostname("registry-ui.works.test", allowWildcards: false, allowCommonName: false))
+                        throw Denied();
+                    listener.UseHttps(certificate, https =>
+                    {
+                        https.ClientCertificateMode = Microsoft.AspNetCore.Server.Kestrel.Https.ClientCertificateMode.AllowCertificate;
+                        https.ClientCertificateValidation = (client, _, _) => peers.Operator(client);
+                    });
+                });
+            });
+            Check();
+            var prepared = await ComposeAsync(builder, peers, "/run/hexalith/works-registry-access/access",
+                sources, evidence, cancellation);
+            try
+            {
+                Check();
+                prepared._ownsPeers = true;
+                return prepared;
+            }
+            catch
+            {
+                await prepared.DisposeAsync();
+                throw;
+            }
+        }
+        catch
+        {
+            peers.Dispose();
+            throw;
+        }
+    }
+
+    private bool _ownsPeers;
+
     internal static async Task<Program> ComposeAsync(WebApplicationBuilder builder, WorksRegistryPeerTransport peers,
         string path, IReadOnlyCollection<string> sources, string evidence, CancellationToken cancellation,
         HttpMessageHandler? testTransport = null)
@@ -124,13 +191,20 @@ internal sealed class Program : IAsyncDisposable
 
     internal Task RestartAsync(CancellationToken cancellation) => Server.RestartAsync(_peers, Browser.Configuration, cancellation);
 
+    internal Task PrepareNextAsync(CancellationToken cancellation) =>
+        Server.PrepareNextAsync(_peers, Browser.Configuration, cancellation);
+
     internal Task ServeGatewayAsync(Stream stream, IPEndPoint local, IPEndPoint remote, CancellationToken cancellation) =>
         _peers.ServeGatewayAsync(stream, local, remote, Server, cancellation);
 
     public async ValueTask DisposeAsync()
     {
         try { await Server.DisposeAsync(); }
-        finally { await Browser.DisposeAsync(); }
+        finally
+        {
+            try { await Browser.DisposeAsync(); }
+            finally { if (_ownsPeers) _peers.Dispose(); }
+        }
     }
 
     private sealed class OperatorHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,

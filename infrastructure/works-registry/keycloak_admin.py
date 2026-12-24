@@ -32,6 +32,9 @@ _ADMIN_ROLES = {
     "view-identity-providers",
     "query-clients", "query-groups", "query-users",  # Effective composites of the two view roles.
 }
+_READ_ROLES = {"view-realm", "view-users", "view-clients", "view-events",
+               "query-clients", "query-groups", "query-users"}
+ADMIN_ROLES = {"operator": _ADMIN_ROLES, "observer": _READ_ROLES, "recovery": _READ_ROLES | {"manage-users"}}
 GRANTS = {
     PREFIX + "tenant": [POLICY["tenant"]],
     PREFIX + "domain": POLICY["domains"],
@@ -75,7 +78,7 @@ def _spki(jwk):
     return der(0x30, bytes.fromhex("300d06092a864886f70d0101010500") + der(3, b"\x00" + key))
 
 
-def _verify_admin(token, key, kid, principal, now, deadline):
+def _verify_admin(token, key, kid, principal, now, deadline, *, role="operator"):
     # The independent operator supplies a short-lived, realm-local capability.
     # Authenticate it before sending it anywhere, including over loopback.
     header, payload, signature = token.split(".")
@@ -88,12 +91,13 @@ def _verify_admin(token, key, kid, principal, now, deadline):
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={}, timeout=_remaining(3, deadline))
         _require(result.returncode == 0)
     claims = _parse(_decode(payload))
-    _match(claims, iss=POLICY["issuer"], sub=principal, azp="works-registry-operator",
+    expected = ADMIN_ROLES[role]
+    _match(claims, iss=POLICY["issuer"], sub=principal, azp="works-registry-" + role,
            aud="realm-management", typ="Bearer")
     access = claims["resource_access"]
     roles = access["realm-management"]["roles"]
-    _require(set(access) == {"realm-management"} and set(roles) == _ADMIN_ROLES
-             and len(roles) == len(_ADMIN_ROLES) and not claims.get("realm_access")
+    _require(set(access) == {"realm-management"} and set(roles) == expected
+             and len(roles) == len(expected) and not claims.get("realm_access")
              and claims.get("scope", "") in ("", "openid")
              and not {"act", "may_act", "impersonator", "client_id", "clientId"}.intersection(claims)
              and not claims.get("preferred_username", "").startswith("service-account-")
@@ -216,7 +220,7 @@ _BROWSER = [
 class KeycloakAdmin:
     _guard = nullcontext
 
-    def __init__(self, entry, token, clock, guard):
+    def __init__(self, entry, token, clock, guard=nullcontext, *, token_principal=None, role="operator"):
         self._guard = guard
         self.entry = entry
         self.clock = clock
@@ -240,7 +244,9 @@ class KeycloakAdmin:
         _require(self.kid and sum(k["kid"] == self.kid for k in keys) == 1)
         key = _spki(jwk)
         _require(base64.b64encode(key).decode("ascii") == entry["key"])
-        self.expires = _verify_admin(token, key, self.kid, entry["principal"], clock(), self.deadline)
+        _require((token_principal is None) == (role == "operator"))
+        self.expires = _verify_admin(token, key, self.kid, token_principal or entry["principal"],
+                                     clock(), self.deadline, role=role)
         self.fence()
 
     def _request(self, method, path, body=None, *, public=False, absent=False):
@@ -305,6 +311,43 @@ class KeycloakAdmin:
         match = _one(self.get("/clients?clientId=" + CLIENT))
         _match(match, id=self.entry["client"], clientId=CLIENT)
         return self.get(self.client)
+
+    def administration(self, accounts):
+        """Check the VM's realm-local bootstrap against live Keycloak records."""
+        _match(self.fence(), eventsEnabled=True, adminEventsEnabled=True, adminEventsDetailsEnabled=True)
+        management = _one(self.get("/clients?clientId=realm-management"))
+        _match(management, clientId="realm-management")
+        management_id = _uuid(management["id"])
+        _require(set(accounts) == set(ADMIN_ROLES) and accounts["operator"]["principal"] == self.entry["principal"])
+        for role, expected in ADMIN_ROLES.items():
+            account = accounts[role]
+            name = "works-registry-" + role
+            client = _uuid(account["client"])
+            principal = _uuid(account["principal"])
+            _match(_one(self.get("/clients?clientId=" + name)), id=client, clientId=name)
+            path = "/clients/" + client
+            actual = self.get(path)
+            _match(actual, id=client, clientId=name, enabled=True, protocol="openid-connect",
+                   publicClient=False, serviceAccountsEnabled=False, directAccessGrantsEnabled=False,
+                   standardFlowEnabled=True, implicitFlowEnabled=False, fullScopeAllowed=False, optionalClientScopes=[])
+            _match(actual["attributes"], **{"standard.token.exchange.enabled": "false",
+                   "oauth2.device.authorization.grant.enabled": "false", "oidc.ciba.grant.enabled": "false",
+                   "pkce.code.challenge.method": "S256"})
+            _require(not any(mapper.get("config", {}).get("claim.name", "").startswith("eventstore:")
+                             for mapper in actual.get("protocolMappers", [])))
+            user = "/users/" + principal
+            human = self.get(user)
+            _match(human, id=principal, enabled=True)
+            _require(not human.get("serviceAccountClientId") and not human["username"].startswith("service-account-")
+                     and not set(human.get("attributes", {})).intersection(GRANTS) and self.get(user + "/groups") == [])
+            for mappings in (user + "/role-mappings", path + "/scope-mappings"):
+                direct = self.get(mappings)
+                _require(not direct.get("realmMappings") and set(direct["clientMappings"]) == {"realm-management"})
+                _match(direct["clientMappings"]["realm-management"], id=management_id, client="realm-management")
+                effective = self.get(mappings + "/clients/" + management_id + "/composite")
+                _require(len(effective) == len(expected) and {r["name"] for r in effective} == expected
+                         and all(r["containerId"] == management_id and r["clientRole"] is True for r in effective))
+        self.fence()
 
     def _browser(self):
         flows = self.get("/authentication/flows")

@@ -106,6 +106,34 @@ class WorksToolchainTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Builds catalog"):
                     works_toolchain.load(self.fixture(props=props), environ={})
 
+    def test_registry_binds_all_versions_and_only_direct_catalog_and_executable_bytes(self):
+        root = self.fixture()
+        runtime = root / "daprd"
+        runtime.write_bytes(b"qualified runtime")
+        runtime.chmod(0o700)
+        selected = dict(dotnet="11.0.100", aspire="17.0.0", dapr="1.18.2", daprd="1.18.7")
+        with patch.dict(os.environ, {"HexalithBuildsRoot": "/untrusted"}):
+            result = works_toolchain.registry_pins(root, runtime, versions=selected)
+            self.assertEqual(result["linuxAmd64DaprdSha256"], QUALIFIED)
+            for banner in ("Aspire CLI version: 17.0.0+build.9-a", "Aspire 17.0.0", "aspire: 17.0.0.0+123"):
+                with self.subTest(banner=banner):
+                    self.assertEqual(works_toolchain.registry_pins(
+                        root, runtime, versions=selected | {"aspire": banner}), result)
+            for banner in ("17.0.0-rc.1+build", "17.0.0.1", "17.0.0+", "17.0.0+v..1",
+                           "Aspire CLI 17.0.1+meta", "version 17.0.0", "17.0.0\n17.0.0"):
+                with self.subTest(banner=banner), self.assertRaises(ValueError):
+                    works_toolchain.registry_pins(root, runtime, versions=selected | {"aspire": banner})
+            for key in selected:
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    works_toolchain.registry_pins(root, runtime, versions=selected | {key: "17.0.1"})
+        linked = root / "alias"
+        linked.symlink_to(runtime)
+        with self.assertRaises(ValueError):
+            works_toolchain.registry_pins(root, linked, versions=selected)
+        runtime.write_bytes(b"substitution")
+        with self.assertRaises(ValueError):
+            works_toolchain.registry_pins(root, runtime, versions=selected)
+
     def test_runtime_bytes_and_cli_version_must_match_the_owner(self):
         root = self.fixture()
         runtime = root / "daprd"

@@ -327,33 +327,38 @@ def _active(entries, resource=None):
     return state
 
 
-def _fresh(journal, state, session_id):
+def _fresh(journal, state, session_id, *, pending=False):
     entry = state["intent"]
-    journal.verify(entry["number"], entry)
+    journal.verify(entry["number"], entry, pending=pending)
     with journal.guard():
         journal.check_receipt(state)
         _bound(entry)
     result = _observation(journal, entry, _admin(journal, entry), session_id, state["active"])[0]
-    journal.verify(entry["number"], entry)
+    journal.verify(entry["number"], entry, pending=pending)
     return result
 
 
-def selection(run_id: str) -> WorksRegistryStart:
+def _server_handover(journal, state):
+    return recovery._in_flight(journal.data, state["intent"]["number"] - 1, "handover")
+
+
+def selection(run_id: str, *, server=False) -> WorksRegistryStart:
     """Independent, secret-free bootstrap for either authenticated process."""
     with recovery.locked() as journal, _inventory() as (_, entries):
         state = _active(entries)
         _require(state["intent"]["resource"]["RunId"] == run_id)
-        return _fresh(journal, state, None).Selection
+        return _fresh(journal, state, None, pending=server and _server_handover(journal, state)).Selection
 
 
 def confidential_bootstrap(resource: WorksRegistryResource):
     """Server only. Check the same active entry before and after fresh observation."""
     with recovery.locked() as journal, _inventory() as (_, entries):
         state = _active(entries, resource)
-        selected = _fresh(journal, state, None).Selection
+        pending = _server_handover(journal, state)
+        selected = _fresh(journal, state, None, pending=pending).Selection
         with journal.guard():
             _, secret, _ = _bound(state["intent"])
-        journal.verify(state["intent"]["number"], state["intent"])
+        journal.verify(state["intent"]["number"], state["intent"], pending=pending)
         return selected, secret
 
 
@@ -365,7 +370,8 @@ def read_registry_start(enrollment: str, realm: str, session_id: str | None = No
             resource = state["intent"]["resource"]
             _require(resource["EnrollmentId"] == enrollment and resource["RealmInstance"] == realm
                      and (run_id is None or resource["RunId"] == run_id))
-            result = _fresh(journal, state, session_id)
+            result = _fresh(journal, state, session_id,
+                            pending=session_id is None and _server_handover(journal, state))
             journal.confirm_server_read(state["intent"])
             return result
     except Exception:
@@ -435,3 +441,24 @@ def observe(resource: WorksRegistryResource) -> WorksRegistryRemoval | None:
             return _observe(journal, directory, state, resource)
     except Exception:
         return None
+
+
+def handoff(binding, selection, resource, number, secret, interactive, grant):
+    """Build the sole protected bootstrap from observed, decision-bound values."""
+    run = decisions.read_run(resource.RunId)
+    _require(run and _digest(run.serialize()) == binding["run"]
+             and _digest(_canonical(selection)) == binding["selection"]
+             and grant["version"] == "26.6.4" and grant["realm"] == resource.RealmInstance
+             and grant["issuer"] == run.Issuer and grant["scope"] == "disposable-realm-only"
+             and grant["readOnly"] == PREFIX + "*" and grant["placeholder"] == PLACEHOLDER)
+    return _canonical({
+        "version": grant["version"], "runDigest": binding["run"], "selectionDigest": binding["selection"],
+        "number": number, "realm": resource.RealmInstance, "enrollment": resource.EnrollmentId,
+        "issuer": run.Issuer, "subjectRef": selection["ordinarySubjectRef"], "subject": run.Subject,
+        "inventoryRef": selection["inventoryRef"], "enrollmentRef": selection["enrollmentRef"],
+        "scopeRef": selection["scopeRefs"][number - 1], "operatorRef": selection["operatorRef"],
+        "principal": _uuid(grant["principal"]), "clientId": _uuid(grant["client"]),
+        "client": CLIENT, "placeholder": PLACEHOLDER, "secret": secret, "signingKey": grant["signingKey"],
+        "interactiveDigest": _digest(interactive.encode("ascii")),
+        "KC_SPI_USER_PROFILE__DECLARATIVE_USER_PROFILE__READ_ONLY_ATTRIBUTES": PREFIX + "*",
+    })

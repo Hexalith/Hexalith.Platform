@@ -34,6 +34,7 @@ _SHARED = ("dns", "trust", "private", "shared", "custody", "server")
 _SECRETS = ("admin", "interactive", "handoff")
 _LOCAL = ("scope", "container", "realm", "client", *_SECRETS, "gateway", "writer")
 _PROCESSES = {"writer", "gateway", "server"}
+_CALLER_COMMANDS = ("deliver-interactive", "handover")
 _MAX_ATTEMPTS = 3
 
 
@@ -192,11 +193,14 @@ class _Journal:
         data = self.data
         binding = data["binding"]
         if self._approval_stamps is None:
-            self._approval_stamps, _ = decisions._snapshot(decisions._ROOTS, _OWNER)
-            _require(decisions.recovery_binding(binding["runId"], _OWNER) == binding)
+            components = binding.get("components", False)
+            self._approval_stamps, _ = decisions.preparation_snapshot(components, _OWNER)
+            read = decisions.component_binding if components else decisions.recovery_binding
+            _require(read(binding["runId"], _OWNER) == binding)
         # A lock never spans an allocator. Within it, the same signed files
         # must still be live after every external probe and durable write.
-        decisions._recheck(decisions._ROOTS, _OWNER, self._approval_stamps)
+        decisions._recheck(decisions._INFRA_ROOTS if binding.get("components") else decisions._ROOTS,
+                           _OWNER, self._approval_stamps)
         _require(_process(data["owner"]["pid"]) == data["owner"]
                  and "cancelled" not in os.listdir(self.directory)
                  and _now() < _time(binding["expires"]).timestamp())
@@ -315,7 +319,7 @@ def locked(*, creating=False):
         yield _Journal(directory, data)
 
 
-def arm(first, second, owner_pid):
+def arm(first, second, owner_pid, *, components=False, expected=None):
     """Reserve BOTH starts before the first allocation. No active caller needed later."""
     from enrollment import _inventory
 
@@ -323,7 +327,9 @@ def arm(first, second, owner_pid):
         resources = [_triple(first), _triple(second)]
         _require(not entries and first.RunId == second.RunId and len({
             value for resource in resources for value in resource.values()}) == 5)
-        binding = decisions.recovery_binding(first.RunId, _OWNER)
+        read = decisions.component_binding if components else decisions.recovery_binding
+        binding = read(first.RunId, _OWNER)
+        _require(expected is None or expected == binding)
         _armed(binding)
         owner = _process(owner_pid)
         _require(owner and _now() < _time(binding["expires"]).timestamp())
@@ -345,7 +351,10 @@ def _item(data, index, kind):
     if kind in _SHARED:
         _require(index == 0)
         return data["shared"][kind]
-    return data["starts"][index]["items"][kind]
+    start = data["starts"][index]
+    if kind in start.get("commands", {}):
+        return start["commands"][kind]
+    return start["items"][kind]
 
 
 def _label(data, index, kind, item):
@@ -485,20 +494,43 @@ def authorize_allocation(label):
         flight = data["flight"]
         _require(flight)
         index, kind = flight["index"], flight["kind"]
+        _require(kind in _SHARED or kind in _LOCAL)
         item = _item(data, index, kind)
         with journal.guard():
             _require(_label(data, index, kind, item) == label)
+            if data["binding"].get("components"):
+                _require(index == 0 and kind in decisions._COMPONENTS and kind in data["binding"]["operations"])
             _require(_inspect(journal, index, kind, item) == "unused")
             journal.verify(index + 1, pending=True)
+            stamps, binding = journal._approval_stamps, data["binding"]
+
+    def recheck():
+        # A multi-step allocation can cross an external command boundary.
+        # Recheck the original approval, cancellation and flight on each
+        # subsequent effect without holding the journal across that command.
+        with locked() as live:
+            data = live.data
+            _require(data["phase"] == "open" and data["binding"] == binding
+                     and data["current"] == index + 1 and _in_flight(data, index, kind)
+                     and _label(data, index, kind, _item(data, index, kind)) == label)
+            live._approval_stamps = stamps
+            # The in-flight resource has no final ownership proof yet. All
+            # earlier leases, including the independent timer, must still hold.
+            live.verify(index + 1, pending=True)
+
+    return recheck
 
 
 @contextmanager
 def allocation(resource, kind):
     """Durably issue one bounded label. Never hold the journal across caller work."""
+    _require(kind in _SHARED or kind in _LOCAL)
     with decisions._budget(time.monotonic() + 30):
         with locked() as journal:
             data = journal.data
             index = _start(data, resource)
+            if data["binding"].get("components"):
+                _require(index == 0 and kind in decisions._COMPONENTS and kind in data["binding"]["operations"])
             item = _item(data, index, kind)
             journal.verify(index + 1)
             _require(not item["pending"])
@@ -529,6 +561,66 @@ def allocation(resource, kind):
                 _require(_inspect(journal, index, kind, item) == "owned")
                 journal.verify(index + 1)
                 _require(_now() < deadline)
+
+
+@contextmanager
+def command(resource, kind, binding, *, check_catalog=None):
+    """Issue a single-use VM command. Its drain is separate from all lifetime labels."""
+    import enrollment
+
+    with decisions._budget(time.monotonic() + 30):
+        with locked() as journal:
+            data = journal.data
+            index = _start(data, resource)
+            number = index + 1
+            _require(data["binding"] == binding)
+            journal.verify(number)
+            start = data["starts"][index]
+            _require(_item(data, index, "scope")["identity"] == binding["scopeRefs"][index])
+            commands = start.setdefault("commands", {})
+            order = _CALLER_COMMANDS
+            deadline = min(_now() + 30, int(_time(binding["expires"]).timestamp()))
+            if binding.get("components"):
+                _require(index == 0 and "probe" in binding["operations"] and check_catalog is None)
+                order = binding["probes"]
+            else:
+                _require(check_catalog is not None and not start.get("serverRead"))
+                with enrollment._inventory() as (_, entries):
+                    state = enrollment._active(entries, resource)
+                    journal.check_receipt(state)
+                    deadline = min(deadline, state["intent"]["since"] + 30)
+            _require(len(commands) < len(order) and set(commands) == set(order[:len(commands)])
+                     and all(item.get("complete") is True for item in commands.values())
+                     and kind == order[len(commands)] and _now() < deadline)
+            item = commands[kind] = {"id": str(uuid4()), "deadline": deadline}
+            label = _label(data, index, kind, item)
+            data["flight"] = {"index": index, "kind": kind, "deadline": deadline}
+            journal.sync()
+            # Recheck after the intent is durable. Release both locks before
+            # the command so the timer and authenticated callbacks can run.
+            if check_catalog is None:
+                journal.verify(number, pending=True)
+            else:
+                with enrollment._inventory() as (_, entries):
+                    current = enrollment._active(entries, resource)
+                    _require(current == state)
+                    check_catalog(journal, number)
+                    enrollment._fresh(journal, current, None, pending=True)
+            journal.current()
+
+        yield label
+
+        with locked() as journal:
+            data = journal.data
+            _require(data["phase"] == "open" and _in_flight(data, index, kind)
+                     and _label(data, index, kind, _item(data, index, kind)) == label)
+            with journal.guard():
+                _fence(journal)
+                journal.verify(number)
+                _require(_now() < deadline)
+                _item(data, index, kind)["complete"] = True
+                journal.sync()
+                journal.current()
 
 
 @contextmanager
@@ -776,7 +868,7 @@ def transition(resource):
     """Operator-only. No second allocation until the first writer and realm are gone."""
     with decisions._budget(time.monotonic() + 30), locked() as journal:
         data = journal.data
-        _require(_start(data, resource) == 0)
+        _require(not data["binding"].get("components") and _start(data, resource) == 0)
         journal.verify(1)
         data["phase"] = "transition"
         journal.sync()
@@ -891,17 +983,21 @@ def _cleanup(journal):
         return False
 
 
-def _reserved(directory, resource):
+def _snapshot(directory):
     # _file compares stat stamps around open. A concurrent atomic replacement
     # may invalidate those stamps without changing the immutable reservation.
     for attempt in range(3):
         try:
-            snapshot = _load(directory)
-            break
+            return _load(directory)
         except ValueError:
             if attempt == 2:
                 raise
+
+
+def _reserved(directory, resource):
+    snapshot = _snapshot(directory)
     _start(snapshot, resource)
+    return snapshot
 
 
 def remove_all(resource):

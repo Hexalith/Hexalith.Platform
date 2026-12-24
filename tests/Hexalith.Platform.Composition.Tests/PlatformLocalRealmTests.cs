@@ -73,6 +73,84 @@ public sealed class PlatformLocalRealmTests
     }
 
     [Fact]
+    public void StandaloneRegistryRequiresCurrentPrivateSelectionAtEveryRealmEffect()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var builder = CreateFoldersProbeBuilder();
+        var scope = Guid.NewGuid();
+        string digest = new('a', 64);
+        var selected = new WorksRegistryPreparation.Selection(scope, Guid.NewGuid(), Guid.NewGuid(),
+            $"/var/lib/hexalith/works-registry-fleets/registry-{scope:D}/profile.json", digest,
+            "127.0.0.1:16101", "10.1.1.2", Convert.ToHexString(RandomNumberGenerator.GetBytes(32)),
+            300, digest, digest, digest, digest, digest, new(15101, 15102, 15103, 15104));
+        var realm = PlatformLocalRealm.PrepareWorksPreview(PreviewDeclarations()[0].Source, 19090,
+            WorksRegistryPreparation.Tenant, WorksRegistryPreparation.Redirect);
+        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+        builder.Configuration["Platform:Works:RegistryUi:Enabled"] = "true";
+        builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = WorksRegistryPreparation.Redirect;
+        builder.Configuration["Platform:Works:SyntheticTenantId"] = WorksRegistryPreparation.Tenant;
+        builder.Configuration["Platform:Works:DevelopmentCatalogProfile"] = selected.Profile;
+        foreach (var invalid in new[] { selected with { Gateway = "0.0.0.0" }, selected with { Gateway = "127.0.0.1" },
+            selected with { Gateway = "8.8.8.8" }, selected with { Redis = "127.0.0.1:6379" },
+            selected with { Redis = "10.1.1.2:16102" }, selected with { Lifetime = 301 },
+            selected with { ControlPorts = selected.ControlPorts with { Sentry = 19090 } },
+            selected with { ControlPorts = selected.ControlPorts with { Placement = 16101 } },
+            selected with { ControlPorts = selected.ControlPorts with { Scheduler = 15104 } } })
+            Should.Throw<InvalidOperationException>(() => new WorksRegistryPreparation(() => invalid));
+        using var workspace = new TestRealmWorkspace();
+        int reads = 0;
+        var withdrawn = new WorksRegistryPreparation(() => ++reads <= 3 ? selected : null);
+        Should.Throw<InvalidOperationException>(() => realm.AddStandalone(builder, workspace.Path, withdrawn));
+        builder.Resources.ShouldBeEmpty();
+        Directory.GetFileSystemEntries(workspace.Path).ShouldBeEmpty();
+        bool live = true;
+        var lease = new WorksRegistryPreparation(() => live ? selected : null);
+        lease.AuditDirectory.ShouldBe($"/run/hexalith/works-registry-audit-{scope:D}");
+        lease.AuditDirectory.ShouldNotStartWith(lease.Root);
+        WorksRegistryPreparation.RequireSdkTemp(selected, Path.Combine(lease.Root, "sdk-temp") + "/");
+        Should.Throw<InvalidOperationException>(() => WorksRegistryPreparation.RequireSdkTemp(selected, lease.Root));
+        Should.Throw<InvalidOperationException>(() => WorksRegistryPreparation.RequireSdkTemp(
+            selected with { Scope = Guid.NewGuid() }, Path.Combine(lease.Root, "sdk-temp")));
+        var resource = realm.AddStandalone(builder, workspace.Path, lease);
+        resource.Authority.ShouldBe(WorksRegistryPreparation.Issuer);
+        var file = File.ReadAllText(Directory.GetFiles(workspace.Path, "*.json").Single());
+        file.ShouldNotContain(selected.Secret);
+        var imported = JsonNode.Parse(file)!;
+        imported["id"]!.GetValue<string>().ShouldBe(selected.Realm.ToString());
+        imported["clients"]!.AsArray().Single(c => c!["clientId"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!
+            ["id"]!.GetValue<string>().ShouldBe(selected.Client.ToString());
+        live = false;
+        Should.Throw<InvalidOperationException>(lease.Require);
+    }
+
+    [Fact]
+    public void RegistryCopiesOnlyTheSelectedRedisBindingAndPreservesReceiverAcls()
+    {
+        const string address = "127.0.0.1:16101";
+        string components = Path.Combine(PlatformTestRepository.Root, "DaprComponents");
+        foreach (string name in new[] { "statestore", "pubsub", "configstore" })
+        {
+            string original = File.ReadAllText(Path.Combine(components, name + ".yaml"));
+            string selected = original.Replace("value: \"localhost:6379\"", $"value: \"{address}\"", StringComparison.Ordinal);
+            WorksDevelopmentCatalogProfile.RequireOwnedComponent(original, selected, address);
+            Should.Throw<InvalidOperationException>(() =>
+                WorksDevelopmentCatalogProfile.RequireOwnedComponent(original, selected, "127.0.0.1:16102"));
+            Should.Throw<InvalidOperationException>(() =>
+                WorksDevelopmentCatalogProfile.RequireOwnedComponent(original, selected + "# override", address));
+        }
+        foreach (string name in new[] { "", ".works", ".eventstore-admin", ".eventstore-operations" })
+        {
+            string acl = File.ReadAllText(Path.Combine(components, "accesscontrol" + name + ".yaml"));
+            string copy = WorksRegistryPreparation.Discovery(acl, "/private/one.db", 55002);
+            copy.ShouldContain("connectionString: \"/private/one.db\"");
+            copy.ShouldContain("127.0.0.1:55002");
+            copy[copy.IndexOf("  accessControl:", StringComparison.Ordinal)..]
+                .ShouldBe(acl[acl.IndexOf("  accessControl:", StringComparison.Ordinal)..]);
+            Should.Throw<InvalidOperationException>(() => WorksRegistryPreparation.Discovery(copy, "/private/two.db", 55002));
+        }
+    }
+
+    [Fact]
     public void RegistryImportIsIsolatedAndCannotBeActivated()
     {
         var builder = CreateFoldersProbeBuilder();

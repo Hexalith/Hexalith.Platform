@@ -35,6 +35,39 @@ public sealed record WorksDevelopmentCatalogProfile(string StateStoreComponentPa
         return profile;
     }
 
+    internal void RequireIsolated(WorksRegistryPreparation preparation, string components)
+    {
+        preparation.Require();
+        string directory = preparation.Root;
+        byte[] raw = File.ReadAllBytes(preparation.Selected.Profile);
+        if (Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw)) != preparation.Selected.ProfileDigest
+            || Replicas != 1 || Catalog.CustodyDirectory != Path.Combine(directory, "catalog-custody")
+            || Catalog.DigestKeys.Count != 1 || Catalog.ActiveDigestKeyGeneration != "owner-v1"
+            || Convert.FromBase64String(Catalog.DigestKeys["owner-v1"]).Length != 32)
+            throw WorksRegistryPreparation.Denied();
+        foreach (string name in new[] { "catalog-custody", "scheduler-data", "discovery", "composition" })
+        {
+            string path = Path.Combine(directory, name);
+            if (new DirectoryInfo(path).LinkTarget is not null || Directory.EnumerateFileSystemEntries(path).Any())
+                throw WorksRegistryPreparation.Denied();
+        }
+        foreach ((string name, string? selected) in new[] { ("statestore.yaml", StateStoreComponentPath),
+            ("pubsub.yaml", PubSubComponentPath), ("configstore.yaml", ConfigStoreComponentPath) })
+        {
+            if (selected != Path.Combine(directory, name)) throw WorksRegistryPreparation.Denied();
+            RequireOwnedComponent(File.ReadAllText(Path.Combine(components, name)), File.ReadAllText(selected),
+                preparation.Selected.Redis);
+        }
+        preparation.Require();
+    }
+
+    internal static void RequireOwnedComponent(string original, string selected, string address)
+    {
+        const string marker = "value: \"localhost:6379\"";
+        if (original.Split(marker).Length != 2 || original.Replace(marker, $"value: \"{address}\"", StringComparison.Ordinal) != selected)
+            throw WorksRegistryPreparation.Denied();
+    }
+
     private static void RequirePrivateFile(string path, IReadOnlyList<string> checkouts)
     {
         if (!Path.IsPathFullyQualified(path) || checkouts.Any(root => Path.GetFullPath(path).StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal)))

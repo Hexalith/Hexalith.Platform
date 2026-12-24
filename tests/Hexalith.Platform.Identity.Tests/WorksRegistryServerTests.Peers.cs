@@ -75,6 +75,7 @@ public sealed partial class WorksRegistryServerTests
         internal readonly ConcurrentQueue<string> Publications = new();
         internal bool DenyStaging;
         internal int SecretCalls;
+        internal readonly ConcurrentQueue<WorksRegistryResource> AuthorityReads = new();
         internal Func<CancellationToken, Task>? PauseDecision;
         internal bool WrongSecretSelection;
         internal bool WrongListener;
@@ -193,6 +194,7 @@ public sealed partial class WorksRegistryServerTests
                         return;
                     }
                     if (request.Operation == "secret") SecretCalls++;
+                    if (request.Operation == "read") AuthorityReads.Enqueue(key);
                     if (result is not null)
                         await tls.WriteAsync(Peer.Frame(null, new { request.Operation, request.RequestId,
                             request.Deadline, request.RunId, request.Resource, Result = result }), cancellation);
@@ -265,6 +267,66 @@ public sealed partial class WorksRegistryServerTests
         builder.Configuration["Platform:Works:RegistryUi:RedirectUri"] = Redirect;
         builder.Configuration["Platform:Works:SyntheticTenantId"] = Tenant;
         return builder;
+    }
+
+    [Theory]
+    [InlineData("prepare")]
+    [InlineData("ordinary-restart")]
+    [InlineData("login-started")]
+    [InlineData("foreign-link")]
+    [InlineData("same-realm")]
+    [InlineData("stale-secret")]
+    [InlineData("withdrawn")]
+    public async Task PreparationAdvancesOnlyTheBoundPreLoginServer(string scenario)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        await using var peers = new Peers(this);
+        var first = peers.Selected;
+        int requests = 0;
+        await using (var app = await peers.BindAsync(_ =>
+        {
+            requests++;
+            throw new InvalidOperationException();
+        }))
+        {
+            var server = app.Server;
+            var original = new WorksRegistryResource(first.Run.RunId, first.EnrollmentId, first.RealmInstance);
+            peers.AuthorityReads.ToArray().ShouldBe(new[] { original });
+            if (scenario == "login-started") await server.BeginAsync(Token);
+            if (scenario == "foreign-link") File.CreateSymbolicLink(PathName, "absent-target");
+            if (scenario != "stale-secret") _expectedSecret = "inert-two";
+            using var fresh = RSA.Create(2048);
+            var next = peers.Selected = first with
+            {
+                Number = 2, EnrollmentId = Guid.NewGuid(),
+                RealmInstance = scenario == "same-realm" ? first.RealmInstance : Guid.NewGuid(),
+                TaskId = "second", ParentId = "next-parent", ChildId = "next-child",
+                SigningKey = Convert.ToBase64String(fresh.ExportSubjectPublicKeyInfo()),
+            };
+            if (scenario == "withdrawn") _current = false;
+            if (scenario == "prepare")
+            {
+                await app.PrepareNextAsync(Token);
+                app.Server.ShouldBeSameAs(server);
+                peers.AuthorityReads.ToArray().ShouldBe(new[] { original,
+                    new WorksRegistryResource(next.Run.RunId, next.EnrollmentId, next.RealmInstance) });
+                peers.Revocations.ShouldBe(1);
+                peers.SecretCalls.ShouldBe(2);
+                (await server.ReadForGatewayAsync(first.EnrollmentId, first.RealmInstance, null, Token)).ShouldBeNull();
+                (await server.ReadForGatewayAsync(next.EnrollmentId, next.RealmInstance, "unpublished", Token)).ShouldBeNull();
+                await RefusesAsync(() => app.PrepareNextAsync(Token));
+            }
+            else
+            {
+                await RefusesAsync(() => scenario == "ordinary-restart" ? app.RestartAsync(Token) : app.PrepareNextAsync(Token));
+                peers.SecretCalls.ShouldBe(scenario is "stale-secret" or "withdrawn" ? 2 : 1);
+                if (scenario == "foreign-link") new FileInfo(PathName).LinkTarget.ShouldBe("absent-target");
+            }
+        }
+        if (scenario == "prepare") peers.Revocations.ShouldBe(2);
+        peers.Publications.ShouldBeEmpty();
+        requests.ShouldBe(0);
+        if (scenario != "foreign-link") File.Exists(PathName).ShouldBeFalse();
     }
 
     [Fact]
