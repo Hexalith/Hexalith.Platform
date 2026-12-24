@@ -158,7 +158,7 @@ A single node and shared kernel with no node or site HA, including the shared Ke
 
 ---
 
-### C. Platform Spec (`_bmad-output/initiative-platform/spec-platform/sequencing.md`)
+### C. Platform Spec (`_bmad-output/initiative-platform/sequencing.md`)
 
 #### Proposal C1 — G1 required-first list (`line 24`)
 

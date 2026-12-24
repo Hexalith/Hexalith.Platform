@@ -12,7 +12,7 @@ created: 2026-10-01
 route: dispatch
 context:
   - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
-  - '{project-root}/_bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md'
+  - '{project-root}/_bmad-output/initiative-platform/rancher-migration-approval.md'
 depends_on: []
 ---
 
@@ -35,7 +35,7 @@ Acceptance criteria:
 
 ## Implementation handoff
 
-The Administrator's [sole-owner approval](../../../../implementation-artifacts/evidence/epic-4/4-26/20261004t085020z-owner-authorization/authorization.json) accepts the documented capability replacements, dedicated-management plan and Administrator-only authority design. The [implementation spec](../../../archive-v6/spec-4-26-qualify-rancher-and-the-management-migration.md), [migration spec](../../../spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md) and [operations handoff](../../../../../eng/cluster-management/README.md) retain the separate 4.26 qualification, 4.27 retirement and 4.28 installation scopes. Approval supplies design decisions; each technical result below has its own measured evidence. Production was not mutated, and executable production removal actions remain empty.
+The Administrator's [sole-owner approval](../../../../implementation-artifacts/evidence/epic-4/4-26/20261004t085020z-owner-authorization/authorization.json) accepts the documented capability replacements, dedicated-management plan and Administrator-only authority design. The [implementation spec](../../../archive-v6/spec-4-26-qualify-rancher-and-the-management-migration.md), [migration spec](../../../rancher-migration-approval.md) and [operations handoff](../../../../../eng/cluster-management/README.md) retain the separate 4.26 qualification, 4.27 retirement and 4.28 installation scopes. Approval supplies design decisions; each technical result below has its own measured evidence. Production was not mutated, and executable production removal actions remain empty.
 
 ## Criterion evidence and remaining gates
 

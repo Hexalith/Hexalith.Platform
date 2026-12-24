@@ -245,7 +245,12 @@ eng/method_ticket_status.py -text
 .gitmodules -text
 src/Hexalith.Platform.Composition/PlatformDeclarationSet.cs -text
 src/Hexalith.Platform.Composition/PlatformServerBindings.cs -text
-_bmad-output/initiative-platform/spec-platform/spec-platform.md -text
+_bmad-output/initiative-platform/initiative-platform.md -text
+_bmad-output/initiative-platform/acceptance-criteria.md -text
+_bmad-output/initiative-platform/brownfield.md -text
+_bmad-output/initiative-platform/glossary.md -text
+_bmad-output/initiative-platform/sequencing.md -text
+_bmad-output/initiative-platform/success-measures.md -text
 _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md -text
 _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/epic-publish-retained-releases-and-run-the-isolated-staging-environment.md -text
 _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/tickets.toml -text

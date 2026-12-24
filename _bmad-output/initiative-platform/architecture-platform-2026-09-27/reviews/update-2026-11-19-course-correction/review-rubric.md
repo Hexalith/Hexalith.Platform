@@ -2,7 +2,7 @@
 
 **Passed for architecture handoff.** Three discrepancies found during review were corrected and rechecked. The PRD and backlog now require exact v2 revision and bytes with the pinned base. The PRD addendum and epic preconditions explicitly refuse fallback from a newer incomplete scan. The epic distinguishes the September Aspire 13.5.4 seed from the measured 13.6.4 export probe. No material finding remains in the course correction.
 
-The initiative review covers the [amended architecture spine](../../architecture-platform-2026-09-27.md), [approved proposal](../../../sprint-change-proposal-2026-11-19-architecture-validation/sprint-change-proposal-2026-11-19-architecture-validation.md), [PRD](../../../prd-platform-2026-09-27/prd-platform-2026-09-27.md), [spec acceptance criteria](../../../spec-platform/acceptance-criteria.md) and [story handoffs](../../../archive-v6/epics.md).
+The initiative review covers the [amended architecture spine](../../architecture-platform-2026-09-27.md), [approved proposal](../../../sprint-change-proposal-2026-11-19-architecture-validation/sprint-change-proposal-2026-11-19-architecture-validation.md), [PRD](../../../prd-platform-2026-09-27/prd-platform-2026-09-27.md), [spec acceptance criteria](../../../acceptance-criteria.md) and [story handoffs](../../../archive-v6/epics.md).
 
 | Finding | Decision and downstream evidence checked |
 | --- | --- |

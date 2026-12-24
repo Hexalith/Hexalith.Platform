@@ -56,7 +56,7 @@ Confirmed by the user on 2026-11-15:
 - `docs/contracts/staging-evidence-policy-v1.md` -- shape precedent (identifier, owner, numbered decisions, accountability/revisit, downstream adoption, examples); do not edit. `image-and-dependency-vulnerability-policy-v1.md` is the 30-day precedent.
 - `README.md:302-318` -- "Staging policies" section; add a sibling section linking the new policy.
 - `_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md:240,272,309,523,527` -- inventory currency rule, shared facet list and automatic-only block, release modes, G1 currency, G3 gate.
-- `_bmad-output/initiative-platform/spec-platform/sequencing.md:9,210` -- approved mode replaces the currency trigger; bounds owed before G3.
+- `_bmad-output/initiative-platform/sequencing.md:9,210` -- approved mode replaces the currency trigger; bounds owed before G3.
 - `_bmad-output/initiative-platform/archive-v6/epics.md:2237-2262,3670-3696,4410-4446,4508-4540` -- Stories 4.9 (inventory, currency owners; backlog), 6.22 (urgent in-place patch), 8.17 (monthly drill), 9.1/9.2.
 - `eng/cluster-management/RANCHER.md:15-35`, `docs/implementation/story-5-4-coupled-delivery-2026-10-25/installation-evidence/infrastructure-observation.json` -- dated Rancher/K3s pins, support matrix, observed versions (Velero, Zot, Keycloak digest-only); informative only, cite no compliance.
 

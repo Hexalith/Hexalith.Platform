@@ -20,7 +20,7 @@ when the same person holds the Platform and Administrator roles.
 
 This record governs FR-10 and AR-61 under the architecture's
 [production profile, shared-infrastructure and G3 rules](../../_bmad-output/planning-artifacts/architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md)
-and the [release-mode sequencing](../../_bmad-output/specs/spec-platform/sequencing.md#production-entry-gates).
+and the [release-mode sequencing](../../_bmad-output/initiative-platform/sequencing.md#production-entry-gates).
 It publishes the policy only. It establishes neither a ratified profile
 inventory, implemented enforcement, current infrastructure compliance nor G3.
 

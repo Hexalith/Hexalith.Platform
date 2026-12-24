@@ -1,6 +1,6 @@
 # Cross-document consistency review — PRD update 2026-09-28
 
-- **Reviewed:** `prds/prd-platform-2026-09-27/prd.md` (397 lines), `prds/prd-platform-2026-09-27/addendum.md` (355 lines), both `updated: 2026-09-28`. The reference was `architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (487 lines, frontmatter `status: draft`, run-3 confirmation pending). Downstream, `_bmad-output/initiative-platform/spec-platform/` (SPEC.md plus companions) was also checked.
+- **Reviewed:** `prds/prd-platform-2026-09-27/prd.md` (397 lines), `prds/prd-platform-2026-09-27/addendum.md` (355 lines), both `updated: 2026-09-28`. The reference was `architecture/architecture-platform-2026-09-27/ARCHITECTURE-SPINE.md` (487 lines, frontmatter `status: draft`, run-3 confirmation pending). Downstream, `_bmad-output/initiative-platform/initiative-platform.md` and its companions was also checked.
 - **Scope:** only this report was written. No other document was edited.
 - **Line references:** 1-based, written `prd:N`, `add:N`, `spine:N`, `spec:N` (SPEC.md), `ac:N` (acceptance-criteria.md), `gl:N` (glossary.md), `sm:N` (success-measures.md), `seq:N` (sequencing.md).
 
@@ -234,7 +234,7 @@ Older superseded text outside these patterns is reported in CON-12 and CON-13.
 
 ## Spec follow-up (expected, not defects)
 
-`_bmad-output/initiative-platform/spec-platform/spec-platform.md` and its companions exist. They predate this PRD update and call the spine "final" (spec:23), while the spine is now `draft`. prd:356 already assigns spec synchronization to the spec owners. The conflicts with the updated PRD are:
+`_bmad-output/initiative-platform/initiative-platform.md` and its companions exist. They predate this PRD update and call the spine "final" (spec:23), while the spine is now `draft`. prd:356 already assigns spec synchronization to the spec owners. The conflicts with the updated PRD are:
 
 1. **Release modes.**
    - ac:97 lets approval permit only "a pre-G3 release or a separately planned incompatible release". It omits the empty/degraded attempt and the maximum duration.
@@ -245,7 +245,7 @@ Older superseded text outside these patterns is reported in CON-12 and CON-13.
 2. **Promotion stop.**
    - ac:149 and gl:45 list only "non-working outcome and disaster recovery entry" as triggers.
    - The clear record there does not name the observed stop state, and there is no later-stop-prevails rule and no empty/degraded exception.
-   - spec:52 (CAP-8) and spec:87 say "only an Administrator record clears" with no exception.
+   - spec:52 (R30) and spec:87 say "only an Administrator record clears" with no exception.
 3. **Revocation during restore.**
    - ac:190 still says "re-apply post-cut revocations". It has no admission reconciliation to Administrator records and no guarantee that admission revocations survive.
    - ac:193 lists module-owned revocations but not the identity-provider non-admission removal exception.

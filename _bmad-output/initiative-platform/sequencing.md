@@ -39,7 +39,7 @@ The gates run strictly in the order G1 → G2 → G3. The PRD's "before producti
 - The grant record expires no later than G2, and its revocation record is followed by a denial check.
 - Drills use isolated identity copies. This does not open G2.
 
-**Blocks:** production-side rehearsal paths for CAP-7 and CAP-8; the production half of CAP-10, which stays closed.
+**Blocks:** production-side rehearsal paths for R29 and R30; the production half of R32, which stays closed.
 
 ### G2 — Users admitted, ingress open
 
@@ -65,7 +65,7 @@ The gates run strictly in the order G1 → G2 → G3. The PRD's "before producti
 3. On the live production realm, run the SM-4 positive check with that user, and confirm that staging users and staging-issued tokens are rejected through public ingress.
 4. Admit anyone else only after step 3 passes. If it fails, G2 aborts and the admitted user is removed.
 
-**Blocks:** acceptance of CAP-9; CAP-10, CAP-11 and CAP-12 in production.
+**Blocks:** acceptance of R31; R32, R33 and R34 in production.
 
 A candidate-specific named restore belongs to admission of the applicable retained-data release attempt. G2 uses the isolated disaster-recovery drill and the standing controls listed above. An attempt that relies on named restore needs the separately qualified in-place capability after G1 and the matching candidate qualification before rollout.
 
@@ -83,7 +83,7 @@ A candidate-specific named restore belongs to admission of the applicable retain
 
 **Evidence:** SM-5.
 
-**Blocks:** the automatic path CAP-6 → CAP-7 → CAP-8.
+**Blocks:** the automatic path R28 → R29 → R30.
 
 ### Around the gates
 
@@ -97,40 +97,40 @@ Spine Owned work, in gate order. The spine holds each row's acceptance boundary.
 
 | Gate | Work | Owner | Blocks |
 | --- | --- | --- | --- |
-| First Platform-accepted tool version | Platform tool ratification (`hexalith-module`; versions through 4.27.4 not accepted) | Builds with Platform | Any workspace pin; CAP-1–CAP-5 |
-| Before accepting local/CI composition and testing evidence | Runner lifecycle, ownership and resource isolation | Builds with Platform and module owners | CAP-4 evidence (SM-3) |
-| Before accepting CI integration evidence | Runner adoption and integration qualification under candidate and attachment policy v1 | Platform with Builds | Candidate and attachment evidence for CAP-4 (SM-3) |
-| First publication | Publication and operations repository controls | Administrator | CAP-6–CAP-8 |
-| First local enrollment | Local Dapr and hosting conventions (local mTLS, per-receiver ACL, scoped components; canonical ServiceDefaults and Aspire Dapr package set) | Platform, consulting EventStore and Commons | CAP-1–CAP-4 |
-| Module adoption | Source/package adoption (direct declarations including `references/Hexalith.Platform`; canonical McpCli enrollment; fallback removal) | Platform, Builds, module owners | CAP-2, CAP-3 (SM-2) |
-| Module adoption | Dapr component-name injection and declarative subscriptions | Module owners, with EventStore | Aspire-to-Helm qualification; hosted enrollment (CAP-10) |
+| First Platform-accepted tool version | Platform tool ratification (`hexalith-module`; versions through 4.27.4 not accepted) | Builds with Platform | Any workspace pin; R23–R27 |
+| Before accepting local/CI composition and testing evidence | Runner lifecycle, ownership and resource isolation | Builds with Platform and module owners | R26 evidence (SM-3) |
+| Before accepting CI integration evidence | Runner adoption and integration qualification under candidate and attachment policy v1 | Platform with Builds | Candidate and attachment evidence for R26 (SM-3) |
+| First publication | Publication and operations repository controls | Administrator | R28–R30 |
+| First local enrollment | Local Dapr and hosting conventions (local mTLS, per-receiver ACL, scoped components; canonical ServiceDefaults and Aspire Dapr package set) | Platform, consulting EventStore and Commons | R23–R26 |
+| Module adoption | Source/package adoption (direct declarations including `references/Hexalith.Platform`; canonical McpCli enrollment; fallback removal) | Platform, Builds, module owners | R24, R25 (SM-2) |
+| Module adoption | Dapr component-name injection and declarative subscriptions | Module owners, with EventStore | Aspire-to-Helm qualification; hosted enrollment (R32) |
 | Module adoption | Hosting inventory | Module owners with Platform | Legacy hosting retirement |
-| Module adoption | Connected McpCli | McpCli, EventStore Contracts, Platform | CAP-12 (FR-12 acceptance), SM-1 |
+| Module adoption | Connected McpCli | McpCli, EventStore Contracts, Platform | R34 (FR-12 acceptance), SM-1 |
 | Module adoption | Legacy MCP/CLI migration and retirement; generic administration and resource contracts | McpCli, EventStore, FrontComposer, module owners, with Platform | Legacy surface retirement (AD-11) |
-| First staging deployment | Composed host (Folders adapters packaged before Folders joins) | EventStore, Platform; Folders | CAP-1, CAP-6–CAP-8, CAP-12 |
-| Before hosted use | Story 4.5 qualifies the selected maintained chart on the Parties, EventStore, Tenants and Memories graph. All three application modes contain zero Dapr Components. The environment writer applies the eight reference Components from the baseline/candidate union. Exercise install, upgrade, recovery and removal with the intended identities. | Platform | CAP-6, CAP-10 |
-| First publication | Story 4.12 verifies the published package’s OCI digest and attestation. | Platform and Builds | CAP-6 |
-| Off-site retention | Story 4.13 retrieves the same package by digest from the replica and verifies its attestation for recovery. | Platform and Administrator | CAP-8, CAP-9 |
-| First staging deployment | Shared runtime and profile evidence under adopted EventStore AD-26. Stories 4.16 and 4.17 qualify candidate inputs supplied by Story 4.5 (`eng/helm-qualification/dapr-<ver>.json`), Builds, Stories 4.14–4.15, EventStore 3.21 (Kafka-only lock) and Platform 4.17 (candidate config). Story 4.9 reconciles the exact passing constituent digests in `ProductionProfileV2` and consumes EventStore 3.19's canonical profile publication with passing qualification CI and exact-subject maintainer PR/release approval. Story 4.22 verifies both profile identities and the evidence-validated server package before staging. | EventStore and Platform with consumers | CAP-6–CAP-8, CAP-10 |
-| First staging deployment | Secrets, identity, network and transport | Platform, Administrator, module owners | CAP-10–CAP-12 |
-| First staging deployment | Staging data restore and takeover fencing | Platform, Builds | Staging reset; CAP-6 and CAP-8 recovery qualification |
-| First staging deployment | Telemetry sink (retention and off-site durability before G2) | Platform | CAP-7–CAP-9 diagnostics |
-| First staging evidence | Qualify enforcement of staging evidence policy v1 | Platform with Builds, module owners | CAP-6 |
-| First intake for publication | Story 4.8 verifies each module image digest, owner repository, workflow, protected ref and pinned Builds workflow identity. Missing or mismatched attestations refuse admission before Story 4.12 writes the release record. | Builds, EventStore, Memories and applicable owners supply attestations. Platform verifies them. | CAP-6 |
-| Each production admission in either mode | Story 5.5 supplies the decision-bound full-inventory scan. Stories 5.11 and 6.14 require the latest scan issued for the pending decision to be complete. A newer incomplete scan blocks fallback to an earlier pass. Check each image’s independent age and current finding exceptions under the [adopted vulnerability policy](../../../docs/contracts/image-and-dependency-vulnerability-policy-v1.md). | Platform with Builds | CAP-6, CAP-7 |
-| First production attempt | Release state, checks and notifications (SM-5 and EventStore confirmations also gate G3) | Platform, Builds, Administrator | CAP-7, CAP-8; G1 deployment |
-| First approved retained-data attempt | Complete Story 8.7 recovery-point capability with Stories 8.4–8.6 inputs, plus compatibility or named data restore | Platform with Builds and Administrator | Approved retained-data CAP-8 attempt, including compatible G1 repair |
+| First staging deployment | Composed host (Folders adapters packaged before Folders joins) | EventStore, Platform; Folders | R23, R28–R30, R34 |
+| Before hosted use | Story 4.5 qualifies the selected maintained chart on the Parties, EventStore, Tenants and Memories graph. All three application modes contain zero Dapr Components. The environment writer applies the eight reference Components from the baseline/candidate union. Exercise install, upgrade, recovery and removal with the intended identities. | Platform | R28, R32 |
+| First publication | Story 4.12 verifies the published package’s OCI digest and attestation. | Platform and Builds | R28 |
+| Off-site retention | Story 4.13 retrieves the same package by digest from the replica and verifies its attestation for recovery. | Platform and Administrator | R30, R31 |
+| First staging deployment | Shared runtime and profile evidence under adopted EventStore AD-26. Stories 4.16 and 4.17 qualify candidate inputs supplied by Story 4.5 (`eng/helm-qualification/dapr-<ver>.json`), Builds, Stories 4.14–4.15, EventStore 3.21 (Kafka-only lock) and Platform 4.17 (candidate config). Story 4.9 reconciles the exact passing constituent digests in `ProductionProfileV2` and consumes EventStore 3.19's canonical profile publication with passing qualification CI and exact-subject maintainer PR/release approval. Story 4.22 verifies both profile identities and the evidence-validated server package before staging. | EventStore and Platform with consumers | R28–R30, R32 |
+| First staging deployment | Secrets, identity, network and transport | Platform, Administrator, module owners | R32–R34 |
+| First staging deployment | Staging data restore and takeover fencing | Platform, Builds | Staging reset; R28 and R30 recovery qualification |
+| First staging deployment | Telemetry sink (retention and off-site durability before G2) | Platform | R29–R31 diagnostics |
+| First staging evidence | Qualify enforcement of staging evidence policy v1 | Platform with Builds, module owners | R28 |
+| First intake for publication | Story 4.8 verifies each module image digest, owner repository, workflow, protected ref and pinned Builds workflow identity. Missing or mismatched attestations refuse admission before Story 4.12 writes the release record. | Builds, EventStore, Memories and applicable owners supply attestations. Platform verifies them. | R28 |
+| Each production admission in either mode | Story 5.5 supplies the decision-bound full-inventory scan. Stories 5.11 and 6.14 require the latest scan issued for the pending decision to be complete. A newer incomplete scan blocks fallback to an earlier pass. Check each image’s independent age and current finding exceptions under the [adopted vulnerability policy](../../docs/contracts/image-and-dependency-vulnerability-policy-v1.md). | Platform with Builds | R28, R29 |
+| First production attempt | Release state, checks and notifications (SM-5 and EventStore confirmations also gate G3) | Platform, Builds, Administrator | R29, R30; G1 deployment |
+| First approved retained-data attempt | Complete Story 8.7 recovery-point capability with Stories 8.4–8.6 inputs, plus compatibility or named data restore | Platform with Builds and Administrator | Approved retained-data R30 attempt, including compatible G1 repair |
 | Before the first production release | Shared-infrastructure currency at release admission (Stories 6.14 and 9.2) | Platform with Administrator | Story 6.23, subsequent production release admissions in both modes |
 | G1 | Monitor and admission bounds | Platform with Administrator | G1 |
 | G1 | Exposure, DNS and certificates | Administrator | G1 |
 | G1 | Infrastructure currency | Administrator with dependency owners | G1 |
 | G1 | Forgejo runner relocation | Administrator | G1 |
 | Working production and first DR drill | Weekly checks start at working production (Story 6.23), independently of the first and monthly drill checks (Story 8.17) | Platform with Administrator | Weekly operations and drill evidence |
-| G2 | Recovery capacity and coverage | Administrator with deputy and dependency owners | CAP-9; G2 |
+| G2 | Recovery capacity and coverage | Administrator with deputy and dependency owners | R31; G2 |
 | G2 | Reduced-recovery operating policy | Administrator with Platform architecture | G2 |
-| G2 | Memories conformance and continuity | Memories, EventStore, Platform | CAP-9; G2 |
+| G2 | Memories conformance and continuity | Memories, EventStore, Platform | R31; G2 |
 | G3 | Qualify enforcement of shared-infrastructure currency policy v1 | Platform with Administrator | G3 |
-| Upstream documentation maintenance | Folders, Projects and McpCli override records | Respective module documentation owners | Platform completed the [October 1 reconciliation](#source-document-alignment) for CAP-6–CAP-9 |
+| Upstream documentation maintenance | Folders, Projects and McpCli override records | Respective module documentation owners | Platform completed the [October 1 reconciliation](#source-document-alignment) for R28–R31 |
 | Trigger | GitHub Team controls; additional McpCli transports and other AD-gated items; broker change, standby, scale or universal in-transit TLS | Per spine row | Outside the MVP |
 
 ## First shared versions
@@ -140,19 +140,19 @@ Module adoption epics wait for the rows they consume (spine First shared version
 | Artifact | Owner | Consumers | Must precede | Blocks |
 | --- | --- | --- | --- | --- |
 | Declaration schema and validator: the next `hexalith.module-manifest` major carrying the Module declaration fields | Platform semantics, Builds implementation | All modules | First Platform-accepted `hexalith-module` version or any workspace pin; any module enrollment | Every CAP |
-| EventStore extension API with supported majors | EventStore | Folders, Agents, modules with extensions | AD-13 composed host | CAP-1, CAP-6–CAP-8, CAP-12 |
-| AD-13 ratification and composed-subject issuer registration | EventStore | Platform | Composed host release-available | CAP-6–CAP-8 |
-| Routing catalog schema with per-operation schema digests, surface eligibility and retention entries | EventStore.Contracts | Platform, gateway, McpCli | Catalog generator, McpCli discovery | CAP-1, CAP-8 (AD-15), CAP-12 |
-| Gateway metadata endpoint | EventStore | McpCli | FR-12 acceptance | CAP-12 |
-| Admission-time original-actor and originating-surface attestation, extending EventStore AD-29 | EventStore | Projects, gateway, McpCli, modules with cross-module steps | First asynchronous or confirmed cross-module step; FR-12 acceptance | CAP-12 |
-| Admission predicate and projection (human group, or synthetic group for the synthetic tenant only, including the staging-only lifecycle clause; declared maximum staleness) | EventStore | Gateway, modules with asynchronous steps | First hosted predicate enrollment; first asynchronous cross-module step for projection | CAP-11, CAP-12 |
-| Realm contract with surface classes, client-to-surface map, token-exchange permissions and preconditions, and synthetic tenant identifier | EventStore claims, Platform instance | All modules, McpCli | Local realm and hosted enrollment | CAP-1, CAP-10–CAP-12 |
-| Test environment descriptor and result contract: run/owner identity, expected and loaded artifact identities, candidate revision or baseline-only label, attachment holds and withdrawn outcomes | Platform, implemented in `hexalith-module` | EventStore.Testing, module and McpCli tests | Fixture migration and candidate or attachment evidence | CAP-4 |
-| Check-suite invocation and result contract | Builds | Modules, executors | Staging gate | CAP-6–CAP-8 |
-| Recovery hook contract (cut and recovery-class positions, recovery mode, quarantine admission, purge, re-provisioning and rotation, fence hooks, rebuild, integrity, external-effect reconciliation, reopen-before-replay, attempt/epoch-bound internal endpoint and task commits, result shape) | Platform | All modules | First staging deployment; first AD-12 drill proves it | CAP-8, CAP-9 |
-| Profile template and per-release binding split | EventStore with Platform | Deployment workflows | First staging deployment | CAP-6, CAP-7, CAP-10 |
-| Release, attempt, qualification and Administrator record encoding | Builds | Publication and deployment workflows | First staging deployment | CAP-6–CAP-8 |
-| Attempt lock, record and promotion-stop store | Platform with Builds | All executors, monitor | First staging deployment | CAP-6–CAP-8 |
+| EventStore extension API with supported majors | EventStore | Folders, Agents, modules with extensions | AD-13 composed host | R23, R28–R30, R34 |
+| AD-13 ratification and composed-subject issuer registration | EventStore | Platform | Composed host release-available | R28–R30 |
+| Routing catalog schema with per-operation schema digests, surface eligibility and retention entries | EventStore.Contracts | Platform, gateway, McpCli | Catalog generator, McpCli discovery | R23, R30 (AD-15), R34 |
+| Gateway metadata endpoint | EventStore | McpCli | FR-12 acceptance | R34 |
+| Admission-time original-actor and originating-surface attestation, extending EventStore AD-29 | EventStore | Projects, gateway, McpCli, modules with cross-module steps | First asynchronous or confirmed cross-module step; FR-12 acceptance | R34 |
+| Admission predicate and projection (human group, or synthetic group for the synthetic tenant only, including the staging-only lifecycle clause; declared maximum staleness) | EventStore | Gateway, modules with asynchronous steps | First hosted predicate enrollment; first asynchronous cross-module step for projection | R33, R34 |
+| Realm contract with surface classes, client-to-surface map, token-exchange permissions and preconditions, and synthetic tenant identifier | EventStore claims, Platform instance | All modules, McpCli | Local realm and hosted enrollment | R23, R32–R34 |
+| Test environment descriptor and result contract: run/owner identity, expected and loaded artifact identities, candidate revision or baseline-only label, attachment holds and withdrawn outcomes | Platform, implemented in `hexalith-module` | EventStore.Testing, module and McpCli tests | Fixture migration and candidate or attachment evidence | R26 |
+| Check-suite invocation and result contract | Builds | Modules, executors | Staging gate | R28–R30 |
+| Recovery hook contract (cut and recovery-class positions, recovery mode, quarantine admission, purge, re-provisioning and rotation, fence hooks, rebuild, integrity, external-effect reconciliation, reopen-before-replay, attempt/epoch-bound internal endpoint and task commits, result shape) | Platform | All modules | First staging deployment; first AD-12 drill proves it | R30, R31 |
+| Profile template and per-release binding split | EventStore with Platform | Deployment workflows | First staging deployment | R28, R29, R32 |
+| Release, attempt, qualification and Administrator record encoding | Builds | Publication and deployment workflows | First staging deployment | R28–R30 |
+| Attempt lock, record and promotion-stop store | Platform with Builds | All executors, monitor | First staging deployment | R28–R30 |
 | McpCli migration inventory schema and generic administration/resource contract | McpCli with EventStore | FrontComposer, module owners | Any legacy MCP/CLI retirement | Legacy surface retirement (AD-11) |
 
 ## Other ordering rules
@@ -171,13 +171,13 @@ Module adoption epics wait for the rows they consume (spine First shared version
 **Lifecycle states**
 
 - Staging accepts candidates whose exact EventStore server package is evidence-validated and whose hosted inputs match Story 4.9's accepted profile and staging binding.
-- A production release attempt requires release-available server and composed `platform/eventstore` subjects, exact-release staging evidence, the matching canonical profile and exact target production binding, and EventStore's applicable technical proofs and authenticated maintainer PR/release approval. Story 6.14 checks these prerequisites under the production lock. The production attempt issues the candidate's `production-promoted` record at rollout under the existing invalidation rule. [AD-26 course correction](../sprint-change-proposal-2026-11-29-ad26-staging-and-promotion/sprint-change-proposal-2026-11-29-ad26-staging-and-promotion.md)
+- A production release attempt requires release-available server and composed `platform/eventstore` subjects, exact-release staging evidence, the matching canonical profile and exact target production binding, and EventStore's applicable technical proofs and authenticated maintainer PR/release approval. Story 6.14 checks these prerequisites under the production lock. The production attempt issues the candidate's `production-promoted` record at rollout under the existing invalidation rule. [AD-26 course correction](sprint-change-proposal-2026-11-29-ad26-staging-and-promotion/sprint-change-proposal-2026-11-29-ad26-staging-and-promotion.md)
 
 **Staging attempt order** (RRA Staging gate, Staging reset, Empty or degraded production)
 
 - Cut a staging point before candidate writes and run the complete exact-release E2E suite on every path. The approved empty or degraded exception requires exact-candidate fresh-install evidence. A compatible working baseline takes the AD-15 rollback rehearsal with HotReload off. An approved retained-data attempt without valid compatibility rehearses the named data restore with the retained inputs, procedure, authority, checks, maximum duration and post-cut treatment. It prepares no automatic rollback set. Either approved retained-data branch also requires a complete, usable production point cut and verified under the production lock before workload mutation.
 - Unreadable or unproven candidate writes, including writes with no production baseline, require a verified staging reset before a same-candidate rerun or a later candidate starts. Restore the earliest point since the last verified reset taken before any of that candidate’s writes. Keep the point and its artifacts while the candidate can require reset or a recovery, reset or named recovery references them, even after evidence expiry. A later point containing candidate writes is ineligible. A failed reset keeps the attempt blocked. Proven baseline-readable writes require no reset.
-- Under [staging evidence policy v2](../../../docs/contracts/staging-evidence-policy-v2.md), after every production check passes and before any rollout effect, the authorized production writer conditionally reserves the pending decision for the exact release, attempt and epoch. A conflicting staging start or reset uses the same durable ordering point. If staging wins, production refuses before mutation. If admission wins, staging waits. Verified success completes the decision with the working-pointer transition. A terminal non-working outcome releases the reservation and leaves the decision pending under the existing stop and recovery rules. Uncertainty retains the reservation until fenced takeover or terminal reconciliation. Queued staging work reevaluates the decision, baseline and recovery state. Replays are idempotent and stale epochs fail. An explicit Administrator reservation remains distinct. Builds and Platform must explicitly adopt the exact committed Platform revision and the v2 policy bytes together with the pinned v1 base and qualify both changed cases and existing refusals before using it. Each result keeps its policy identity. V1 evidence retains its original meaning.
+- Under [staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md), after every production check passes and before any rollout effect, the authorized production writer conditionally reserves the pending decision for the exact release, attempt and epoch. A conflicting staging start or reset uses the same durable ordering point. If staging wins, production refuses before mutation. If admission wins, staging waits. Verified success completes the decision with the working-pointer transition. A terminal non-working outcome releases the reservation and leaves the decision pending under the existing stop and recovery rules. Uncertainty retains the reservation until fenced takeover or terminal reconciliation. Queued staging work reevaluates the decision, baseline and recovery state. Replays are idempotent and stale epochs fail. An explicit Administrator reservation remains distinct. Builds and Platform must explicitly adopt the exact committed Platform revision and the v2 policy bytes together with the pinned v1 base and qualify both changed cases and existing refusals before using it. Each result keeps its policy identity. V1 evidence retains its original meaning.
 
 **Environment layer and shared infrastructure** (spine Release tiers)
 
@@ -206,17 +206,17 @@ The module developer supplies:
 **PRD downstream-owner rows** (each keeps the PRD's own boundary; spine rows supply the mechanism)
 
 - **Module declarations, surfaces, suites, inventories and hooks:** each module developer, before qualification for each target environment.
-- Before release-gate qualification, the module owner and Platform approve removals or remaps against the exact before/after coverage. Tenant-lifecycle changes also require Tenants review under the [staging evidence policy v1](../../../docs/contracts/staging-evidence-policy-v1.md).
+- Before release-gate qualification, the module owner and Platform approve removals or remaps against the exact before/after coverage. Tenant-lifecycle changes also require Tenants review under the [staging evidence policy v1](../../docs/contracts/staging-evidence-policy-v1.md).
 - **Tenant lifecycle:** Tenants owner with module owners and Platform reviews tenant-lifecycle flows, qualifies cleanup or reporting of leftover synthetic staging tenants before the release gate and provisions the production synthetic tenant before first production verification.
-- Before accepting the first staging release evidence, Platform and Builds qualify attempt triggers, full reruns, retained history and the 24-hour freshness check in the [staging evidence policy v1](../../../docs/contracts/staging-evidence-policy-v1.md).
+- Before accepting the first staging release evidence, Platform and Builds qualify attempt triggers, full reruns, retained history and the 24-hour freshness check in the [staging evidence policy v1](../../docs/contracts/staging-evidence-policy-v1.md).
 - **Root-source mapping, declaration and export contracts, runner ownership and CI lifecycle:** Platform with Builds and module maintainers, including candidate loaded-identity and attachment rules, before accepting local/CI composition and testing evidence.
-- Builds adopts the [candidate evidence and attachment policy v1](../../../docs/contracts/candidate-and-attachment-policy-v1.md) in its runner and workflows. Platform accepts the tool version and qualifies decision binding, the refusal of cross-decision evidence reuse and enforcement of finite attachment holds before accepting CI integration evidence.
+- Builds adopts the [candidate evidence and attachment policy v1](../../docs/contracts/candidate-and-attachment-policy-v1.md) in its runner and workflows. Platform accepts the tool version and qualifies decision binding, the refusal of cross-decision evidence reuse and enforcement of finite attachment holds before accepting CI integration evidence.
 - **McpCli enrollment, contract matching, surface and actor authorization, named demonstrations:** Platform, McpCli and EventStore, before FR-12, SM-1 and SM-4 acceptance.
 - **Identity and state separation, automation permissions, network isolation, explicit admission:** Platform with Administrator and module maintainers, before G2 and after access changes; controlled test admission precedes general opening.
 - **Supported infrastructure, ingress, DNS and certificates, executor and probe access, monitoring, GitHub delivery:** Administrator with Platform, before G1.
 - **Retained artifacts, evidence age, attempt serialization, compatibility rehearsal, interruption and recovery bounds, notification delivery, promotion-stop clearance:** Platform with Builds, EventStore and Administrator, before applicable production attempts; SM-5 before G3.
 - Before G1, Platform and Administrator decide the probe-stop bound, handling of failures during a locked attempt and two-way admission check cadence in Story 6.2. Story 4.19's isolated export slice supplies representative measurement before Story 4.9 ratifies the bound. Story 4.19 then qualifies staging export against that bound.
-- Platform and Administrator qualify release admission under the [shared-infrastructure currency policy v1](../../../docs/contracts/shared-infrastructure-currency-policy-v1.md) before Story 6.23. Start weekly checks against active production using the Story 6.4 private issue channel as soon as 6.23 establishes production. Story 8.17 then uses the evaluator in the first and monthly drills once its recovery inputs are ready. Full qualification and the Story 9.6 policy v1 rehearsals gate G3. Story 9.8 audits each automatic rollout against its signed final passing admission evidence. [Hosted-profile delivery order](../sprint-change-proposal-2026-11-27/sprint-change-proposal-2026-11-27.md#hosted-profile-v2-delivery-order)
+- Platform and Administrator qualify release admission under the [shared-infrastructure currency policy v1](../../docs/contracts/shared-infrastructure-currency-policy-v1.md) before Story 6.23. Start weekly checks against active production using the Story 6.4 private issue channel as soon as 6.23 establishes production. Story 8.17 then uses the evaluator in the first and monthly drills once its recovery inputs are ready. Full qualification and the Story 9.6 policy v1 rehearsals gate G3. Story 9.8 audits each automatic rollout against its signed final passing admission evidence. [Hosted-profile delivery order](sprint-change-proposal-2026-11-27/sprint-change-proposal-2026-11-27.md#hosted-profile-v2-delivery-order)
 - **Approved retained-data qualification:** Before the first applicable attempt, Platform with Builds and Administrator makes Story 8.7 available with the recovery inventory, backup chains and custody inputs in Stories 8.4–8.6. Prove refusal without qualifying compatibility or named recovery and refusal without a complete usable point cut under the attempt's own lock. Also prove candidate removal on failure, prevention of automatic rollback on the approved empty/degraded path, later-stop preservation, and admission-revocation and Memories-erasure continuity across the named restore.
 - **Recovery inventory, independent backups, artifacts and keys, deputy access, response coverage, prepared capacity, representative volume:** Administrator with deputy and dependency owners, before G2.
 - **Memories tombstone and key continuity, module recovery reconciliation:** Memories and EventStore with module owners and Platform, before G2 and whenever recovery mechanisms change.
@@ -231,6 +231,6 @@ The module developer supplies:
 
 Recovery and deployment story authors use the synchronized Platform spec. The remaining upstream documentation work does not gate module enrollment.
 
-- **Spec package:** synchronized on 2026-10-01 with the finalized PRD, addendum, final architecture update 4 and approved Rancher correction, including the retained-data compatibility or named-recovery rule and management authority/recovery boundary. CAP-1–CAP-12, FR/NFR/SM IDs, AD-1–AD-15 references and numeric targets remain stable.
+- **Spec package:** synchronized on 2026-10-01 with the finalized PRD, addendum, final architecture update 4 and approved Rancher correction, including the retained-data compatibility or named-recovery rule and management authority/recovery boundary. R23–R34, FR/NFR/SM IDs, AD-1–AD-15 references and numeric targets remain stable.
 - **PRD and addendum:** architecture adoption, update-4 confirmation and the approved 2026-10-01 Rancher decision are recorded; no stale spec-owner correction remains.
 - **Still owned upstream:** Folders, Projects and McpCli documentation override records remain with their module documentation owners under the spine's Source-document alignment row.

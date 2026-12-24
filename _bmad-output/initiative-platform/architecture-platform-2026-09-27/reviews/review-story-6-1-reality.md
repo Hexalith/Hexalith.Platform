@@ -1,6 +1,6 @@
 # Story 6.1 offline reality check
 
-**Pass for the architecture decision.** The [amendment](../decision-record-story-6-1-rehearsal-fault-injection.md) and [spine](../architecture-platform-2026-09-27.md) agree with [Story 6.1](../../tickets/epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/tickets/tickets.toml), [CAP-7 and CAP-8](../../spec-platform/spec-platform.md), [SM-5](../../spec-platform/success-measures.md) and [FR-7 and FR-8](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#production-verification-and-recovery).
+**Pass for the architecture decision.** The [amendment](../decision-record-story-6-1-rehearsal-fault-injection.md) and [spine](../architecture-platform-2026-09-27.md) agree with [Story 6.1](../../tickets/epic-deploy-to-production-with-verification-and-one-shot-recovery-g1/tickets/tickets.toml), [R29 and R30](../../initiative-platform.md), [SM-5](../../success-measures.md) and [FR-7 and FR-8](../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#production-verification-and-recovery).
 
 - Each of the four faults changes candidate observations while preserving the verifier’s timing, the staged package, image and suite digests, and AD-2 invariants. Simulated observations cannot establish real service-boundary detection.
 - The signed approval applies to one deployment. The executor records use under its epoch. A missed injection cannot promote. Takeover and the single eligible recovery use genuine observations and retain the original timing and allowance.

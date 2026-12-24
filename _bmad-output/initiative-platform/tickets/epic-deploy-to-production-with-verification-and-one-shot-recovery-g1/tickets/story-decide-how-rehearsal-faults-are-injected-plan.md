@@ -6,7 +6,7 @@ status: done
 
 # Story 6.1 — Decide how rehearsal faults are injected
 
-**Accepted 2026-12-17 for the architecture decision only.** Administrator adopted the [amendment][ad] to AD-2, AD-3, AD-7 and AD-15. All four acceptance scenarios in [Story 6.1](tickets.toml) pass against the [architecture spine][spine] and the three reviews. This closes the verification design under Epic 6 requirements R1 and R18. [SM-5 rehearsal evidence](../../../spec-platform/success-measures.md) remains outstanding.
+**Accepted 2026-12-17 for the architecture decision only.** Administrator adopted the [amendment][ad] to AD-2, AD-3, AD-7 and AD-15. All four acceptance scenarios in [Story 6.1](tickets.toml) pass against the [architecture spine][spine] and the three reviews. This closes the verification design under Epic 6 requirements R1 and R18. [SM-5 rehearsal evidence](../../../success-measures.md) remains outstanding.
 
 ## Acceptance evidence
 

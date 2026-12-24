@@ -32,7 +32,7 @@ Evidence collected on 2026-11-18:
   - The shared rule says "do not commit bulk diagnostic evidence" (`references/Hexalith.AI.Tools/hexalith-llm-instructions.md:361`).
 - **The harness 2.8 extends is scheduled for deletion:**
   - CiCd deletes `domain-ci-v2.yml` (`references/Hexalith.CiCd/_bmad-output/specs/spec-cicd/SPEC.md:35`).
-  - CiCd owns every module's `.github/workflows/` (`SPEC.md:144-150`) and forbids CI-of-CI checks (CAP-10).
+  - CiCd owns every module's `.github/workflows/` (`SPEC.md:144-150`) and forbids CI-of-CI checks (R32).
   - CiCd story 21 removes Parties `tests/ci-lifecycle/` and the controller scripts (`spec-21-migrate-parties.md:56`).
 
 ### What planning actually mandates

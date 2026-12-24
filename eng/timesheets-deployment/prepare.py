@@ -56,7 +56,11 @@ PLATFORM_FILES = (
     "src/Hexalith.Platform.Composition/PlatformServerBindings.cs",
     "references/Hexalith.Builds/schemas/hexalith.module-manifest.v2.json",
     "references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/Manifest/PlatformManifestValidator.cs",
-    str(INITIATIVE / "spec-platform/spec-platform.md"), str(SPINE),
+    *(str(INITIATIVE / name) for name in (
+        "initiative-platform.md", "acceptance-criteria.md", "brownfield.md",
+        "glossary.md", "sequencing.md", "success-measures.md",
+    )),
+    str(SPINE),
     str(ticket_status.EPIC / (ticket_status.EPIC.name + ".md")), str(STATUS), STATUS_READER, ".gitmodules",
     *(f"src/Hexalith.Platform.Composition/Declarations/{owner}.json" for owner in ("eventstore", "tenants", "memories")),
     *(f"references/Hexalith.{owner}/module/hexalith.module-manifest.v2.json" for owner in ("EventStore", "Tenants", "Memories")),

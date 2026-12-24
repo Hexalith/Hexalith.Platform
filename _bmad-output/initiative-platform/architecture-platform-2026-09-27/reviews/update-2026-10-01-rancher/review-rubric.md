@@ -16,7 +16,7 @@ The amended spine passes this scoped review after two narrow corrections. The ap
 
 ## Scope and evidence
 
-Reviewed the complete approved `sprint-change-proposal-2026-10-01.md`, current Platform PRD/addendum, architecture spine and resumed memlog, new `spec-kubesphere-to-rancher/SPEC.md`, Stories 4.26–4.28, and relevant Platform spec sequencing/acceptance and operations handoff. Compared the spine's AD headings with the Git HEAD version. Re-read the author's corrections during this review.
+Reviewed the complete approved `sprint-change-proposal-2026-10-01.md`, current Platform PRD/addendum, architecture spine and resumed memlog, new `rancher-migration-approval.md`, Stories 4.26–4.28, and relevant Platform spec sequencing/acceptance and operations handoff. Compared the spine's AD headings with the Git HEAD version. Re-read the author's corrections during this review.
 
 This is a consistency review of the approved 2026-10-01 change. Unrelated existing architecture, historical brownfield observations and completed Story 4.0 proof are preserved. No canonical artifact was edited by this reviewer, and no cluster inspection, deletion, deployment or other live operation was performed. Mechanical lint was reported as passing by the caller; the reviewed spine also passes scoped `git diff --check`.
 
@@ -45,7 +45,7 @@ This is a consistency review of the approved 2026-10-01 change. Unrelated existi
 | PRD management-platform scope; private maintained community manager, no vendor-activation dependency in required core functions | Rancher community convention; exact chart/image/license provenance and supported pairing held in shared profile qualification; PRD requirements remain inherited | Landed; actual selected release still requires 4.26 qualification |
 | FR-9 management inventory, independent native/decryption access, fencing/reconciliation before reconnection | Cluster management recovery paragraph plus AD-12 and existing recovery inventory/fence/reissue rules | Landed |
 | FR-10 manager/agents/management-cluster change and currency control | Shared infrastructure row and Infrastructure currency owned work | Landed |
-| FR-10 application identities receive no management authority; NFR-3 covers UI/API/proxy/issued credentials | Existing AD-7/8 purpose-limited authority plus private manager convention, bounded agent permissions, unchanged application writers and affected NFR-3 enforcement; observable denial cases remain in 4.28 and CAP-10 | Landed |
+| FR-10 application identities receive no management authority; NFR-3 covers UI/API/proxy/issued credentials | Existing AD-7/8 purpose-limited authority plus private manager convention, bounded agent permissions, unchanged application writers and affected NFR-3 enforcement; observable denial cases remain in 4.28 and R32 | Landed |
 | FR-11/deputy authority remains restricted; management grants do not derive from staging membership | Cluster management current-role reconciliation and scoped deputy/native access; existing AD-6 production-admission owner unchanged | Landed |
 | Retirement before native hop; initial Rancher qualification before staging/G1; public closure remains independently urgent | New sequence paragraph and accepted-risk waiver removal | Landed after RB-R1 correction |
 | Initial 4.28 management restore differs from integrated Epic 8 protection/RPO/RTO proof | New management recovery paragraph names initial access/isolated restore, later cadence/retention, fencing/revocation and measured RPO/RTO gates | Landed |

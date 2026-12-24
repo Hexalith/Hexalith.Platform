@@ -73,6 +73,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## References
 
+- [Approved Rancher work order and execution boundaries](../../rancher-migration-approval.md)
+
 - parent — [initiative-platform.md](../../initiative-platform.md)
 - v6 breakdown — [epics.md](../../archive-v6/epics.md)
 - retained evidence — [4-11](../../../implementation-artifacts/evidence/4-11)

@@ -7,7 +7,7 @@
 - Decisions: `.memlog.md` lines 243–253.
 - Findings being closed: `reviews/validate-2026-09-28/validation-report.md` and `findings.json`.
 - Inputs: `prds/prd-platform-2026-09-27/prd.md` and `addendum.md`, `sprint-change-proposal-2026-09-27.md`.
-- Spec companion: `_bmad-output/initiative-platform/spec-platform/*.md`.
+- Spec companion: `_bmad-output/initiative-platform/initiative-platform.md`.
 - Nothing except this file was modified. Line numbers refer to the current spine unless another file is named.
 
 ## (a) VAL item landing against memlog decisions
@@ -83,7 +83,7 @@ No quiet drop and no weakening were found. Each check:
 | 22 | sequencing.md:105 | Stale | Shared runtime and profile evidence adds Dapr activation qualification (one policy-only and one HTTPEndpoint-only update). |
 | 23 | sequencing.md:108 | Stale | Staging evidence policy adds the staging-reset maximum duration. |
 | 24 | sequencing.md:132 | Stale | Admission predicate row adds the staging-only lifecycle clause. |
-| 25 | sequencing.md:136 | Stale | Recovery hook contract row adds recovery mode and the per-environment recovery-hook principal. Must precede is now "First staging deployment…; the first AD-12 drill proves it". The Blocks column should add CAP-6 (staging reset). |
+| 25 | sequencing.md:136 | Stale | Recovery hook contract row adds recovery mode and the per-environment recovery-hook principal. Must precede is now "First staging deployment…; the first AD-12 drill proves it". The Blocks column should add R28 (staging reset). |
 | 26 | sequencing.md:163 | Stale | A staging reset is an in-place **data restore** (quiesce, recovery mode), not a generic in-place recovery. |
 | 27 | sequencing.md:210 | Stale | "re-synced to the final spine … 2026-09-28" predates update run 3. |
 | 28 | sequencing.md:215 | Stale | The gate link will move to the update-2026-09-28-r3 gate once finalized. |

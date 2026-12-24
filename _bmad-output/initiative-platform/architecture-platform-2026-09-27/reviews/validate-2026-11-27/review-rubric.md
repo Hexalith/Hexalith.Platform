@@ -28,7 +28,7 @@ Reviewed the Platform spine's November 27 working-tree revision, Git blob `5a5d4
 
 **Action.** Bind the no-mutation refusal to a distinct outcome or validated phase/refusal reason recognized by lock-release, stop and health readers. Require its terminal record and release of the lock with the working pointer and stop unchanged. Retain the independent failed-health-check stop rule. Qualify a refusal over a healthy baseline and a subsequent eligible retry using a new epoch.
 
-[Spine L343 and L356](../../architecture-platform-2026-09-27.md#L343) · [Spine release-admission rule L380](../../architecture-platform-2026-09-27.md#L380) · [Platform acceptance criteria L158 and L166](../../../spec-platform/acceptance-criteria.md#L158) · [Policy v1 L164–187](../../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#L164) · [Builds attempt outcomes L31–59](../../../../../references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/AttemptRecord.cs#L31) · [Platform attempt revision L29–53](../../../../../src/Hexalith.Platform.AttemptStore/AttemptStore.Attempts.cs#L29)
+[Spine L343 and L356](../../architecture-platform-2026-09-27.md#L343) · [Spine release-admission rule L380](../../architecture-platform-2026-09-27.md#L380) · [Platform acceptance criteria L158 and L166](../../../acceptance-criteria.md#L158) · [Policy v1 L164–187](../../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#L164) · [Builds attempt outcomes L31–59](../../../../../references/Hexalith.Builds/src/libraries/Hexalith.Builds.Tooling/ReleaseRecords/AttemptRecord.cs#L31) · [Platform attempt revision L29–53](../../../../../src/Hexalith.Platform.AttemptStore/AttemptStore.Attempts.cs#L29)
 
 ## Medium findings
 
@@ -46,7 +46,7 @@ Reviewed the Platform spine's November 27 working-tree revision, Git blob `5a5d4
 
 **Action.** In Story 9.6 reference the policy's exact required cases and outcomes, and in Story 9.8 make those records an explicit G3 input. Include the exact current-attempt currency proof in the SM-C1 history audit. Check approved-mode dispositions against the bound approval and retained result.
 
-[Spine Owned work L572](../../architecture-platform-2026-09-27.md#L572) · [Policy downstream requirements L280–283](../../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#L280) · [9.6 L4893–4895 and 9.8 L4935–4950](../../../archive-v6/epics.md#L4893) · [PRD SM-C1 L404](../../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#L404) · [Platform spec success measures L27](../../../spec-platform/success-measures.md#L27)
+[Spine Owned work L572](../../architecture-platform-2026-09-27.md#L572) · [Policy downstream requirements L280–283](../../../../../docs/contracts/shared-infrastructure-currency-policy-v1.md#L280) · [9.6 L4893–4895 and 9.8 L4935–4950](../../../archive-v6/epics.md#L4893) · [PRD SM-C1 L404](../../../prd-platform-2026-09-27/prd-platform-2026-09-27.md#L404) · [Platform spec success measures L27](../../../success-measures.md#L27)
 
 ## Prior findings checked
 

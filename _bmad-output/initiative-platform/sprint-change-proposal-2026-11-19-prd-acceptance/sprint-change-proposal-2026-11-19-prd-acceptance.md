@@ -45,7 +45,7 @@ Apply the seven edits together as a documentation change. Platform can review th
 
 **Stop rehearsal.** Each trigger sets the durable stop. An authenticated Administrator clearance record may clear the observed stop after the FR-8 reviews. A verified successful Administrator-approved empty/degraded attempt may also clear only the stop observed for that approval. Approval alone leaves the stop in place. A later stop prevails. Failure removes the candidate workloads, retains data and sets a new stop. The monitor and deputy can never clear it, and the deputy cannot approve a release.
 
-**Check.** Give the two healthy-baseline rehearsals identical passing inputs apart from the approval path. Expect refusal for the exception and acceptance for the ordinary pre-G3 attempt. A missing common gate blocks either path. Mirror the pair and both clearance routes in Story 9.5, the epic SM-5 summary and the spec measure. [PRD FR-6, FR-8, SM-5 and SM-C1](../prd-platform-2026-09-27/prd-platform-2026-09-27.md) · [Story 9.5](../archive-v6/epics.md#story-95-rehearse-the-promotion-stop-and-approval-rules-sm-5-part-2) · [Spec measures](../spec-platform/success-measures.md)
+**Check.** Give the two healthy-baseline rehearsals identical passing inputs apart from the approval path. Expect refusal for the exception and acceptance for the ordinary pre-G3 attempt. A missing common gate blocks either path. Mirror the pair and both clearance routes in Story 9.5, the epic SM-5 summary and the spec measure. [PRD FR-6, FR-8, SM-5 and SM-C1](../prd-platform-2026-09-27/prd-platform-2026-09-27.md) · [Story 9.5](../archive-v6/epics.md#story-95-rehearse-the-promotion-stop-and-approval-rules-sm-5-part-2) · [Spec measures](../success-measures.md)
 
 ### H3 · Bind CI acceptance to the decision in candidate policy v1
 
@@ -82,7 +82,7 @@ Link the applicable policy in each affected PRD row and in the corresponding dow
 
 **Replacement.** “Platform completed spec reconciliation on October 1. Folders, Projects and McpCli documentation owners retain their respective upstream override records. Story authors use the reconciled spec. Implementation and release qualification remain with their named owners at the applicable gates.” Move the completed item out of the list of prerequisites and link the dated reconciliation.
 
-**Check.** A recovery or deployment story can be finalized without requesting the October 1 spec work again. The upstream documentation items do not gate module enrollment. [Spec source-document alignment](../spec-platform/sequencing.md#source-document-alignment)
+**Check.** A recovery or deployment story can be finalized without requesting the October 1 spec work again. The upstream documentation items do not gate module enrollment. [Spec source-document alignment](../sequencing.md#source-document-alignment)
 
 ### L1 · Identify the November amendment and the actual edit date
 

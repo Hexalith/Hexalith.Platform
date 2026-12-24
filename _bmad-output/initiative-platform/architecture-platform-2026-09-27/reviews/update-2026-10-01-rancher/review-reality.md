@@ -7,8 +7,8 @@
 Reviewed only the 2026-10-01 management migration against:
 
 - `ARCHITECTURE-SPINE.md`, especially Cluster management, Release tiers, Stack, Structural Seed, G1 infrastructure currency and Accepted risks.
-- `_bmad-output/initiative-platform/spec-platform/spec-platform.md` and all six declared companions: architecture spine, acceptance criteria, success measures, sequencing, glossary and brownfield observations.
-- `_bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md`.
+- `_bmad-output/initiative-platform/initiative-platform.md` and all six declared companions: architecture spine, acceptance criteria, success measures, sequencing, glossary and brownfield observations.
+- `_bmad-output/initiative-platform/rancher-migration-approval.md`.
 - Approved `sprint-change-proposal-2026-10-01.md`, Stories 4.26/4.28, the operations handoff and retained 2026-10-01 maintenance-continuation evidence.
 
 Repository reads and primary-source browsing only. No cluster command, deployment, credential export or live-state mutation was performed. Existing unrelated technology decisions were outside this lens. Candidates are qualification inputs, not deployment pins; the approved topology and requirements were treated as settled authority.
@@ -61,8 +61,8 @@ The approved owner-controlled Helm procedure has no selected tool version yet. R
 | Platform SPEC Constraints / migration SPEC Intent and authority | Dedicated private single-node K3s manager; generic import of existing kubeadm; shared infrastructure outside Aspire/application package; native lifecycle/recovery authority; stable AD-1..AD-15. |
 | Migration SPEC Work order / Platform sequencing Around the gates | Exact 4.26 → 4.27 → 4.1 → 4.28 → staging order, urgent public closure, no procurement dependency for native work, superseded post-EOL staging waiver. |
 | Migration execution boundaries | Current recovery/preservation and per-hop gates, independently available native access, qualified roles/MFA, no automatic staging-to-admin mapping, no Fleet release writer, no unattended workload upgrade. Exact UID allowlists and approval digests remain operation-specific acceptance work. |
-| Platform acceptance CAP-9 / migration backup boundary | Management state, separate encryption/configuration, native management-cluster recovery, application-versus-downstream backup scope, initial isolated manager proof and later integrated RPO/RTO accounting. |
-| Platform acceptance CAP-10/NFR-3 and glossary | Private management UI/API/proxy boundaries, bounded trusted system/agent privileges, retained application restrictions, independent native access, deputy does not receive admission powers. The final amendment specifies independently retained Administrator-approved management grant/revocation records and fail-closed current lineage before reconnection. Actual issuance/revocation/negative tests remain acceptance requirements. |
+| Platform acceptance R31 / migration backup boundary | Management state, separate encryption/configuration, native management-cluster recovery, application-versus-downstream backup scope, initial isolated manager proof and later integrated RPO/RTO accounting. |
+| Platform acceptance R32/NFR-3 and glossary | Private management UI/API/proxy boundaries, bounded trusted system/agent privileges, retained application restrictions, independent native access, deputy does not receive admission powers. The final amendment specifies independently retained Administrator-approved management grant/revocation records and fail-closed current lineage before reconnection. Actual issuance/revocation/negative tests remain acceptance requirements. |
 | Success measures and sequencing | Existing one-hour RPO, four-hour RTO and G1/G2/G3 meanings remain unchanged. Management extends the tested inventory; no new HA or failover promise. |
 | Brownfield observations and maintenance continuation | Historical KubeSphere/cluster exposure observations remain labelled observations. The recorded fixture license-write failure is isolated; it is not treated as a production-write result. Existing signed backups remain valuable but expire under their own validity policy. No completed migration, supported hop or installed Rancher is claimed. |
 

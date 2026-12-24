@@ -231,4 +231,4 @@ Ordered by likely PRD impact.
 
 ### 3.5 Related pending alignment noted by the architecture itself
 
-Memlog L241 ends update run 2 with: "Source-alignment offers pending: PRD addendum (tool identity, notification recipients, deputy follow-up), _bmad-output/initiative-platform/spec-platform/spec-platform.md, McpCli spine/PRD …". "Tool identity" is the addendum.md:34 supersession in 1.3(c). "Notification recipients" and "deputy follow-up" fall under the excluded deputy and ops-repo topics.
+Memlog L241 ends update run 2 with: "Source-alignment offers pending: PRD addendum (tool identity, notification recipients, deputy follow-up), _bmad-output/initiative-platform/initiative-platform.md, McpCli spine/PRD …". "Tool identity" is the addendum.md:34 supersession in 1.3(c). "Notification recipients" and "deputy follow-up" fall under the excluded deputy and ops-repo topics.

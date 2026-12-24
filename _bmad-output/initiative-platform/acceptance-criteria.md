@@ -1,16 +1,16 @@
 # Acceptance Criteria
 
-Testable consequences for each capability, taken from PRD FR-N (CAP-N = FR-N) and NFR-1..NFR-3. PRD thresholds are kept verbatim. Where the spine makes a rule stricter, this file cites the spine clause instead of restating it. Record every demonstration as [success-measures.md](success-measures.md) requires.
+Testable consequences for each capability, taken from PRD FR-N (R23–R34 correspond to FR-1–FR-12 in order) and NFR-1..NFR-3. PRD thresholds are kept verbatim. Where the spine makes a rule stricter, this file cites the spine clause instead of restating it. Record every demonstration as [success-measures.md](success-measures.md) requires.
 
-Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md` (RRA = its Release and Recovery Acceptance table).
+Spine: `architecture-platform-2026-09-27/architecture-platform-2026-09-27.md` (RRA = its Release and Recovery Acceptance table).
 
-## CAP-1 — Complete local environment
+## R23 — Complete local environment
 
 - EventStore, Tenants, Parties, Folders, Projects, McpCli and Memories, plus their required supporting components, are available together for testing and debugging.
-- Readiness follows the module-owned checks and bounded startup policy in CAP-4. The complete environment uses the largest declared startup override, reported as an override (spine Local tool and readiness).
+- Readiness follows the module-owned checks and bounded startup policy in R26. The complete environment uses the largest declared startup override, reported as an override (spine Local tool and readiness).
 - McpCli availability is shown by its local client connecting and executing declared agent-eligible operations. No hosted McpCli service is required.
 
-## CAP-2 — Debug the active module checkout
+## R24 — Debug the active module checkout
 
 - **Domain modules** (Tenants, Parties, Folders, Projects): source changes and breakpoints affect the running module from its own workspace checkout, with Platform as a direct submodule.
 - **EventStore, Memories and McpCli:** they must be directly declared in Platform. Source changes and breakpoints affect the running code from their checkouts in the Platform workspace, built in Debug. A technical module's own workspace supports own-repository tests only (AD-4).
@@ -20,7 +20,7 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - The Platform tool is `hexalith-module`, pinned in `.config/dotnet-tools.json`; it alone selects the mode (AD-4 Mode selection).
 - **Platform identity:** the workspace's `references/Hexalith.Platform` submodule commit, or HEAD in the Platform repository. It pins the Builds catalog commit and a tool-version range. Package mode refuses a mismatch; source mode warns (AD-4 Platform identity).
 
-## CAP-3 — Developer-defined minimum environment
+## R25 — Developer-defined minimum environment
 
 - The module developer controls the module's server list: one list for development and integration testing in the MVP.
 - A domain module's minimum environment is EventStore, Tenants and Memories plus whatever else its developer declares.
@@ -28,16 +28,16 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
   - Platform runs the active Parties checkout with EventStore, Tenants and Memories, as the Parties declaration specifies. Unrelated domain modules are not required.
   - The Parties repository directly references EventStore, Tenants, Memories and Platform under `references/`. This is the requested arrangement; the Parties checkout does not implement it yet.
 - EventStore, Memories and McpCli use module-owner-declared minimum compositions from the Platform workspace. Their technical roles need no invented domain dependencies and no separate module-workspace workflow.
-- Dependencies follow the active-root direct-reference policy in CAP-2.
+- Dependencies follow the active-root direct-reference policy in R24.
 - Platform runs the declared servers as real services.
 - Missing, duplicate or incompatible declarations fail validation (spine Module declaration).
 
-## CAP-4 — Real-service integration tests, locally and in CI
+## R26 — Real-service integration tests, locally and in CI
 
 **Composition and readiness**
 
 - Parties integration tests run against real EventStore, Tenants and Memories, plus any other dependencies the Parties declaration selects.
-- Local runs use Aspire with the module declaration and the active checkout. CI runs follow the Release/NuGet rule in CAP-2, in package mode (AD-4, AD-5).
+- Local runs use Aspire with the module declaration and the active checkout. CI runs follow the Release/NuGet rule in R24, in package mode (AD-4, AD-5).
 - For candidate acceptance, every consumed artifact of the candidate module comes from the candidate's own Release build of its declared committed revision, including Contracts, server and extension packages, services and tools. Candidate artifacts replace that module's catalog artifacts in the one mapping used by the composed host, run-scoped McpCli and tests; other modules remain catalog-pinned (AD-4 Candidate mapping).
 - CI evidence binds the candidate and revision, expected artifact content identities and the identities actually loaded, including packages inside the composed host and run-scoped McpCli. A missing identity, another build or revision, an uncommitted input or a silently substituted cache is refused. A baseline-only run is labelled and never satisfies candidate acceptance (AD-5 Evidence).
 - The runner (`hexalith-module`) owns the integration environment lifecycle. Tests consume its environment descriptor and never start their own AppHost. A technical module's own-repository tests may use its own fixture, but never count as Platform integration evidence (AD-10 Owner).
@@ -71,13 +71,13 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - Cleanup can be retried safely, removes resources rather than only metadata, and reports remaining owned resources. An incomplete cleanup is never recorded as complete.
 - Test results and diagnostics stay available after cleanup; a live environment is never the only record of a failure.
 
-## CAP-5 — Isolated tests without Platform
+## R27 — Isolated tests without Platform
 
 - Isolated tests run without starting Platform or the configured domain-module servers.
 - CI runs isolated tests first and real-service integration tests afterwards. Passing isolated tests alone never satisfies a module's integration acceptance.
 - Platform environments run their configured real services regardless of any test doubles used inside isolated tests.
 
-## CAP-6 — Critical-flow E2E staging gate
+## R28 — Critical-flow E2E staging gate
 
 **Declarations**
 
@@ -95,19 +95,19 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - A failed, skipped or incomplete required test, or one with no completed passing result, blocks promotion; an absent result is not a pass.
 - Isolated tests, integration tests or health checks alone never satisfy this gate.
 - Passing results identify the served release, the production working baseline they were computed against, the check suite, runtime profile and configuration. The same retained application artifacts are promoted. Stale, mismatched or wrong-release evidence is refused. Evidence has a declared maximum age, and rerun evidence never hides an earlier failed or incomplete attempt (RRA Staging gate).
-- Cut a staging point before candidate writes and run the complete exact-release E2E suite on every path. The approved empty or degraded exception proves exact-candidate fresh installation. A compatible working baseline takes the AD-15 rollback rehearsal with HotReload off. An approved retained-data attempt without valid compatibility must rehearse the named data restore with the retained inputs, procedure, authority, checks, maximum duration and post-cut treatment. It prepares no automatic rollback set. Both approved retained-data branches also require the complete production recovery point cut and verified under the production lock before workload mutation (CAP-7/CAP-8).
+- Cut a staging point before candidate writes and run the complete exact-release E2E suite on every path. The approved empty or degraded exception proves exact-candidate fresh installation. A compatible working baseline takes the AD-15 rollback rehearsal with HotReload off. An approved retained-data attempt without valid compatibility must rehearse the named data restore with the retained inputs, procedure, authority, checks, maximum duration and post-cut treatment. It prepares no automatic rollback set. Both approved retained-data branches also require the complete production recovery point cut and verified under the production lock before workload mutation (R29/R30).
 - For the AD-15 rehearsal, use the command witness in NFR-1 below. Story 5.8 retains the original candidate-new requirement for v1 and selects the witness from the exact catalog comparison only after adopting v2.
 - Unreadable or unproven candidate writes, including writes with no production baseline, require a verified staging reset before a same-candidate rerun or a later candidate starts. Restore the earliest point since the last verified reset taken before any of that candidate’s writes. Keep the point and its artifacts while the candidate can require reset or a recovery, reset or named recovery references them, even after evidence expiry. A later point containing candidate writes is ineligible. A failed reset keeps the attempt blocked. Proven baseline-readable writes require no reset.
 
 **Release modes**
 
-- Both modes require complete staging E2E and an independent qualifying image scan for this pending decision. Evaluate the latest issued full-inventory scan, digest bindings, each image’s exclusive 24-hour deadline and the current exact exception state at production admission. A missing result, an incomplete newer scan or an unexcepted High, Critical or unresolved Unknown finding refuses either mode. [adopted vulnerability policy](../../../docs/contracts/image-and-dependency-vulnerability-policy-v1.md)
+- Both modes require complete staging E2E and an independent qualifying image scan for this pending decision. Evaluate the latest issued full-inventory scan, digest bindings, each image’s exclusive 24-hour deadline and the current exact exception state at production admission. A missing result, an incomplete newer scan or an unexcepted High, Critical or unresolved Unknown finding refuses either mode. [adopted vulnerability policy](../../docs/contracts/image-and-dependency-vulnerability-policy-v1.md)
 - Automatic promotion additionally requires G3, passing compatibility evidence against the current production working baseline (NFR-1), and a passing shared-infrastructure currency check. Modules supply change classifications; Platform supplies the combined staging rehearsal. Missing, failing, stale or wrong-baseline compatibility evidence blocks the automatic path.
-- An authenticated Administrator approval permits a pre-G3 release, an attempt into empty or degraded production, or a separately planned incompatible release. It never substitutes for the staging gate, artifact provenance, environment isolation or production verification. For either approved retained-data branch, verify a complete usable FR-9 point cut under the current production lock. Bind it to the production instance, attempt and lock epoch and refuse a missing, pre-lock, incomplete, unusable or mismatched point before rollout. The attempt also needs valid baseline compatibility evidence or the qualified named restore in CAP-8.
+- An authenticated Administrator approval permits a pre-G3 release, an attempt into empty or degraded production, or a separately planned incompatible release. It never substitutes for the staging gate, artifact provenance, environment isolation or production verification. For either approved retained-data branch, verify a complete usable FR-9 point cut under the current production lock. Bind it to the production instance, attempt and lock epoch and refuse a missing, pre-lock, incomplete, unusable or mismatched point before rollout. The attempt also needs valid baseline compatibility evidence or the qualified named restore in R30.
 - A single controlled attempt owns changes in each environment: application, configuration, routing, security and recovery changes. Shared-infrastructure changes coordinate both environments. Concurrent work never replaces the release being tested or invalidates its evidence (RRA Attempt ownership).
-- Under [staging evidence policy v2](../../../docs/contracts/staging-evidence-policy-v2.md), after consumer adoption, the authorized production writer must pass every production check before conditionally reserving the pending decision for the exact release, attempt and epoch before any rollout effect. A conflicting staging start or reset uses the same durable ordering point. If staging wins, production refuses before mutation. If admission wins, staging waits. Verified success completes the decision with the working-pointer transition. A terminal non-working outcome releases the reservation and leaves the decision pending under the existing stop and recovery rules. Uncertainty retains the reservation until fenced takeover or terminal reconciliation. Queued staging work reevaluates the decision, baseline and recovery state. Replays are idempotent and stale epochs fail. An explicit Administrator reservation remains distinct.
+- Under [staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md), after consumer adoption, the authorized production writer must pass every production check before conditionally reserving the pending decision for the exact release, attempt and epoch before any rollout effect. A conflicting staging start or reset uses the same durable ordering point. If staging wins, production refuses before mutation. If admission wins, staging waits. Verified success completes the decision with the working-pointer transition. A terminal non-working outcome releases the reservation and leaves the decision pending under the existing stop and recovery rules. Uncertainty retains the reservation until fenced takeover or terminal reconciliation. Queued staging work reevaluates the decision, baseline and recovery state. Replays are idempotent and stale epochs fail. An explicit Administrator reservation remains distinct.
 
-## CAP-7 — Production deployment verification
+## R29 — Production deployment verification
 
 **Smoke suites**
 
@@ -122,7 +122,7 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 
 - Platform validates the readiness and smoke declarations of every included module. A missing or invalid declaration, or an empty required check set, blocks the update; finding no checks is not a pass.
 - Platform identifies the working baseline, verifies it is healthy now, and checks required module release qualifications and current environment and security configuration. Recovery combines the previous application with compatible current environment values.
-- A missing precondition refuses rollout and notifies. The signed pre-admission refusal releases the current lock when the attempt acquired no production admission reservation and no rollout effect occurred. It preserves the working pointer and ingress. Currency-only refusal preserves the stop and its revision (spine Production preconditions 1–9). A failed pre-update health check also sets the promotion stop and makes production degraded. First deployment and empty or degraded production use the approved CAP-8 path.
+- A missing precondition refuses rollout and notifies. The signed pre-admission refusal releases the current lock when the attempt acquired no production admission reservation and no rollout effect occurred. It preserves the working pointer and ingress. Currency-only refusal preserves the stop and its revision (spine Production preconditions 1–9). A failed pre-update health check also sets the promotion stop and makes production degraded. First deployment and empty or degraded production use the approved R30 path.
 
 **Failure triggers**
 
@@ -140,17 +140,17 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - Interruptions never reset elapsed deadlines or add recovery attempts. An observation gap invalidates verification. Uncertainty about release identity, ownership or records stops changes pending intervention. A bounded continuation of the same attempt may use only its remaining recovery allowance (RRA Timing and interruption).
 - These values are initial policy defaults to validate with staging evidence. They govern deployment acceptance and are not availability guarantees.
 
-## CAP-8 — Verified recovery to the previous working release (NFR-1)
+## R30 — Verified recovery to the previous working release (NFR-1)
 
 **Recovery attempt**
 
 - For a failed compatible deployment over a working baseline, excluding an approved empty or degraded attempt, Platform makes one automatic recovery attempt to the recorded previous working application with compatible current environment configuration. It restores application components and routing changed by the attempt, including partially updated workloads, while keeping current data and security authority.
 - If neither workloads nor routing changed, Platform keeps the existing release and reports the failed attempt. Reversing a first module enrollment removes application workloads, never durable data objects.
-- Recovery has **10 minutes to restore readiness**, followed by the same **five-minute verification window** and thresholds as CAP-7.
+- Recovery has **10 minutes to restore readiness**, followed by the same **five-minute verification window** and thresholds as R29.
   - It uses the restored release's recorded production-safe smoke suite, not checks for features that exist only in the failed release.
   - A completed rollback command alone does not prove recovery.
 - Recovery is the AD-3 recovery render of the prepared AD-15 rollback set; Helm and controller-driven rollback are forbidden (AD-3). It touches only the application-package tier (spine Release tiers). Preparing and ready-validating this rollback set applies only when automatic recovery is eligible.
-- A failed automatic recovery may enter baseline re-deploy. An approved retained-data attempt without valid compatibility evidence uses its named in-place data restore. Replacement-capacity recovery remains CAP-9. These paths do not borrow each other's entry condition or claim an automatic rollback that was not prepared (RRA Automatic recovery, In-place recovery, Recovery sequence).
+- A failed automatic recovery may enter baseline re-deploy. An approved retained-data attempt without valid compatibility evidence uses its named in-place data restore. Replacement-capacity recovery remains R31. These paths do not borrow each other's entry condition or claim an automatic rollback that was not prepared (RRA Automatic recovery, In-place recovery, Recovery sequence).
 
 **Promotion stop and authority**
 
@@ -176,12 +176,12 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 
 - Rollback preserves business data, event history, credential rotations, revocations and current security authority. It restores only the previous application and compatible current environment configuration, never shared infrastructure.
 - Releases on the automatic path keep data schemas, newly written events and required routing and security state compatible with the previous working version. Module change classifications plus the staging candidate-to-baseline rehearsal prove the baseline reads candidate-written state and events, including a newly introduced idempotent command where applicable.
-- Under [staging evidence policy v2](../../../docs/contracts/staging-evidence-policy-v2.md), compare the exact baseline and candidate command catalogs and their contract identities. Exercise a newly introduced idempotent command if one exists. If the comparison proves none was added, exercise a suite-named existing idempotent command on the affected write path. Retain both catalog identities, comparison, command and successful baseline readback of candidate-written state and events. An unknown delta, missing suitable command or failed readback refuses automatic compatibility. Builds and Platform must explicitly adopt the exact committed Platform revision and the v2 policy bytes together with the pinned v1 base and qualify both changed cases and existing refusals before using it. Each result keeps its policy identity. V1 evidence retains its original meaning.
+- Under [staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md), compare the exact baseline and candidate command catalogs and their contract identities. Exercise a newly introduced idempotent command if one exists. If the comparison proves none was added, exercise a suite-named existing idempotent command on the affected write path. Retain both catalog identities, comparison, command and successful baseline readback of candidate-written state and events. An unknown delta, missing suitable command or failed readback refuses automatic compatibility. Builds and Platform must explicitly adopt the exact committed Platform revision and the v2 policy bytes together with the pinned v1 base and qualify both changed cases and existing refusals before using it. Each result keeps its policy identity. V1 evidence retains its original meaning.
 - Keys, secrets and routing entries needed by the recovery combination are not retired before the candidate becomes working (AD-15 Expand-only).
-- Missing or invalid compatibility evidence blocks automatic promotion. An incompatible change needs the Administrator-approved release and a separately planned recovery (CAP-6).
-- Disaster recovery (CAP-9) has its own data-loss targets; they never allow application rollback to rewind data.
+- Missing or invalid compatibility evidence blocks automatic promotion. An incompatible change needs the Administrator-approved release and a separately planned recovery (R28).
+- Disaster recovery (R31) has its own data-loss targets; they never allow application rollback to rewind data.
 
-## CAP-9 — Production backup and disaster recovery (NFR-2)
+## R31 — Production backup and disaster recovery (NFR-2)
 
 - Include Rancher management state/configuration, separately retained decryption configuration/keys and management-cluster recovery inputs in the shared recovery inventory, with owners, recovery classes and fence/reissue procedures. Management backup never substitutes for downstream workload-data or external-etcd recovery. Prove independent native maintenance/recovery when Rancher is unavailable and an initial isolated manager restore in 4.28; integrated Epic 8 drills measure every necessary management step within existing RPO/RTO accounting. Before reconnecting, fence stale managers/agents, reconcile restored roles to independently retained Administrator-approved management grant/revocation records with complete lineage, fail closed on missing/conflicting/gapped authority, and prove revoked token/proxy credentials fail. Recovery neither grants admission nor expands deputy authority.
 
@@ -228,7 +228,7 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - These are targets, not guarantees. If the evidence does not support one, add the missing capability or revisit the target with the recovery owner before opening production. There is no uptime percentage and no continuous response commitment. Whole-site loss is covered only when exercised replacement capacity is at an independent location.
 - **Mechanism guidance:** use database-native backup and incremental or log-archive mechanisms suited to the actual storage engines. Improve those native capabilities before building a custom backup engine or custom replication for a tighter RPO. A raw volume or snapshot copy never counts toward a recovery point (AD-12 Model).
 
-## CAP-10 — Isolated staging and production (NFR-3)
+## R32 — Isolated staging and production (NFR-3)
 
 - Rancher UI/API, its management cluster, Kubernetes proxy and issued credentials are private administrative boundaries. Authorized Administrator access works, public/unauthorized access fails, and staging users, workload identities and executors cannot obtain global/cluster-owner authority or production proxy/credential access. Required agent privileges/system-namespace exceptions are inventoried and bounded; application restrictions and existing deployment writers remain intact. Re-run affected tests after manager/agent or access changes (4.27/4.28; 7.6).
 
@@ -247,7 +247,7 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
   - Verification rejects staging-only users, application credentials, automation credentials and pods attempting production operations, data or secret access, routing claims or identity administration, including direct requests and restored copies. It also proves permitted access for an explicitly authorized production user and denial after revocation. The spine's full negative matrix is AD-8 Negative tests.
   - Repeat the relevant checks after access changes, shared-infrastructure changes and restoration.
 
-## CAP-11 — Explicit production-user access
+## R33 — Explicit production-user access
 
 - A staging-only user cannot reach production data or operations through any supported interface, including direct API, CLI and MCP access.
 - Declaring someone a production user grants only their assigned production permissions, not unrestricted access.
@@ -259,7 +259,7 @@ Spine: `../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md`
 - Authenticating with the shared Keycloak alone never grants production access.
 - Synthetic actors are admitted only through the synthetic-admission group, limited to the synthetic tenant; the gateway never treats a synthetic flag as admission. The G1 SM-4 temporary grant is the only synthetic entry to the human production-admission group ([sequencing.md](sequencing.md#g1--production-deployed-ingress-closed); spine Synthetic identities).
 
-## CAP-12 — Module operations through McpCli
+## R34 — Module operations through McpCli
 
 - McpCli executes only operations their module declares agent-eligible. UI-only and confirmation-required operations are refused through McpCli, even for a user permitted to perform them elsewhere; they remain available only through the module UI (AD-14).
 - The available operations come from the enabled modules' definitions. Platform keeps no business implementations of its own.

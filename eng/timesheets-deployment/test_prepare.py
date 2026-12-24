@@ -93,6 +93,10 @@ class PrepareTests(unittest.TestCase):
         self.assertTrue(all(p["status"] == "missing" for p in first["prerequisites"]))
         self.assertEqual(set(first["hostingBacklog"]), set(prepare.BACKLOG))
         self.assertIn(str(prepare.STATUS), first["platform"]["inputsSha256"])
+        for name in ("initiative-platform.md", "acceptance-criteria.md", "brownfield.md",
+                     "glossary.md", "sequencing.md", "success-measures.md"):
+            path = str(prepare.INITIATIVE / name)
+            self.assertEqual(first["platform"]["inputsSha256"][path], prepare.sha256((PROJECT / path).read_bytes()))
         hash_value = first.pop("preparationSha256")
         self.assertEqual(hash_value, prepare.sha256(prepare.canonical(first)))
 

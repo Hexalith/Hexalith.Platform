@@ -52,7 +52,7 @@ SM-5 calls for “refusal of approval when production is neither empty nor degra
 
 **Suggested change.** Test the two cases on the same healthy baseline. Refuse a request invoking the empty/degraded exception. Accept an otherwise eligible pre-G3 or incompatible release under its own approval rules. List both authorized ways to clear a stop, including the verified attempt that can clear only the stop the Administrator observed.
 
-[PRD, lines 50, 181, 230, 235–241, 384–385 and 394](../prd-platform-2026-09-27.md) · [Acceptance criteria, line 104](../../spec-platform/acceptance-criteria.md)
+[PRD, lines 50, 181, 230, 235–241, 384–385 and 394](../prd-platform-2026-09-27.md) · [Acceptance criteria, line 104](../../acceptance-criteria.md)
 
 #### The CI handoff reopens the choice of commit that qualifies a merge
 
@@ -94,7 +94,7 @@ The PRD tells spec owners to synchronize recovery and deployment wording before 
 
 **Suggested change.** Replace the spec-owner prerequisite with a link to the completed reconciliation. Identify the remaining upstream documentation work and preserve the separate implementation and qualification gates.
 
-[PRD, line 422](../prd-platform-2026-09-27.md) · [Specification sequencing, lines 221–227](../../spec-platform/sequencing.md)
+[PRD, line 422](../prd-platform-2026-09-27.md) · [Specification sequencing, lines 221–227](../../sequencing.md)
 
 ### Low (1)
 

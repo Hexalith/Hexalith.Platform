@@ -1,15 +1,26 @@
 ---
 type: migration
 title: "Method 6 to 7 — preserve three Platform specifications"
-status: draft
+status: done
 created: 2026-12-24
 ---
 
 # Preserve three Platform specifications
 
-**Decision requested** — Approve the mapping below and a coordinated change to the Timesheets reader before moving the specifications. Running the stock migration on this checkout would risk losing the approved Rancher instructions. No fold has run.
+The user approved migration on 2026-12-24. The three specifications now live in the [Platform initiative](../initiative-platform/initiative-platform.md) and its companions. The Timesheets reader uses the initiative and five supporting files. All 35 offline preparation tests passed in the rehearsal and in the working tree.
 
-## Dependency to resolve first
+## Verification record
+
+- Local checkpoint `cd7e0b60` preserves the setup and approved plans. The Git-ignored backup below preserves the source tree. No workspace move, external publication or deployment occurred.
+- The Method migration ran on a disposable copy. The stock parser needed the capability introduction moved out of the list and the Rancher approval preserved as a companion. Git moves and verified file copies applied the result to the checkout.
+- Compared every original intent and success condition with its target. The seven custody pairs match R16–R22. The twelve Platform pairs match R23–R34. Checked constraints, exclusions, rationale, success measures, open questions, the six Rancher sections and all three log bodies. The old folders are gone. Capability numbers remain as provenance in requirement labels and logs.
+- Compared ticket reader output against the backup. All 175 initiative records and the empty backlog match, and every epic and ticket coverage reference resolves. Epic 13 uses its own E13-REQ identifiers. The active initiative remains `initiative-platform`.
+- All new local Markdown links and changed anchors resolve. The initiative's sources and companions exist. Updated the three external documentation links, Timesheets input hashes and Git text attributes together. Historical citations, archived files, retained plan hashes, other standalone specifications and unrelated implementation evidence remain in place.
+- These checks cover migration and preparation only. Runtime qualification and deployment approval remain separate.
+
+## Approved plan
+
+### Timesheets dependency before migration
 
 `eng/timesheets-deployment/prepare.py:59` lists `_bmad-output/initiative-platform/spec-platform/spec-platform.md` as a required input. Lines 235 and 277 collect and read it. Line 366 checks the inputs again. Removing it breaks plan generation. Coordinate a separate change to read the initiative and the supporting contract files, retain input hashing, update `.gitattributes:248` for the new contract paths, and run `eng/timesheets-deployment/test_prepare.py` against the proposed layout. Require that verification before enabling the move. Keep historical plan hashes intact.
 
@@ -52,9 +63,9 @@ Historical references to the older specs directory remain unchanged. These inclu
 - `ext-secrets-1-erasure-authority-decision-2026-10-20.md` line 17.
 - `ext-secrets-1-erasure-authority-2026-10-20/` — OWNER-APPROVAL.md line 18, VALIDATION.md line 15 and SHA256SUMS lines 12–15.
 
-## Acceptance after approval
+## Acceptance checks
 
 - [x] Inventory, output backup comparison, baseline ticket read and parser inspection.
-- [ ] Verify all 19 capability mappings, constraints, original acceptance criteria, Rancher approval and all three histories against the backup. Check every companion and source link.
-- [ ] Recheck ticket coverage, all statuses, both ticket counts and active initiative. Check for remaining pre-release folders and unmapped capability references outside archives, history and source labels.
-- [ ] Verify the Timesheets reader, attributes, live links and changed files. Record results here. Keep this plan in draft while any reader or preservation check remains open.
+- [x] Verify all 19 capability mappings, constraints, original acceptance criteria, Rancher approval and all three histories against the backup. Check every companion and source link.
+- [x] Recheck ticket coverage, all statuses, both ticket counts and active initiative. Check for remaining pre-release folders and unmapped capability references outside archives, history and source labels.
+- [x] Verify the Timesheets reader, attributes, live links and changed files. Record results here. Keep this plan in draft while any reader or preservation check remains open.

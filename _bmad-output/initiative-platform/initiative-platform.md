@@ -2,14 +2,33 @@
 type: "initiative"
 title: "Hexalith Platform"
 status: "in-progress"
-sources: ["_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-companions: ["_bmad-output/initiative-platform/architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md", "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md", "_bmad-output/initiative-platform/spec-platform/spec-platform.md", "_bmad-output/initiative-platform/brief-platform-2026-09-27/brief-platform-2026-09-27.md"]
+sources:
+  - prd-platform-2026-09-27/prd-platform-2026-09-27.md
+  - prd-platform-2026-09-27/addendum.md
+companions:
+  - architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md
+  - architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
+  - brief-platform-2026-09-27/brief-platform-2026-09-27.md
+  - implementation-plan.md
+  - custody-binding-contract.md
+  - ../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md
+  - rancher-migration-approval.md
+  - architecture-platform-2026-09-27/decision-record-story-6-1-rehearsal-fault-injection.md
+  - acceptance-criteria.md
+  - success-measures.md
+  - sequencing.md
+  - glossary.md
+  - brownfield.md
 risk: "high"
 ---
 
 # Hexalith Platform
 
 ## Description
+
+> **Canonical contract.** This initiative and the files in `companions:` are the complete, preservation-validated contract for what to build, test, and validate. Source documents listed in frontmatter are for traceability — consult them only if you need narrative rationale or prose color this contract intentionally omits.
+
+The [Rancher work order](rancher-migration-approval.md) governs Epic 4. Each operational step requires its own qualification and approvals.
 
 Hexalith Platform gives the team one common solution for deploying the environments needed for development, testing, staging, and production across Hexalith. Platform owns shared hosting, while modules retain their domain behavior.
 
@@ -18,6 +37,8 @@ Hexalith Platform gives the team one common solution for deploying the environme
 Developers can run declared module environments and the complete supported system locally. Platform can carry exact, qualified releases through isolated staging and the production gates while owner modules retain their domain behavior.
 
 ## Requirements
+
+Requirements R16–R22 govern interaction custody. R23–R34 give the success conditions for R1–R12 and PRD FR-1 through FR-12 in order. See [acceptance criteria](acceptance-criteria.md).
 
 - R1 (FR-1): Start the complete local environment. A developer can start the MVP module set and its required supporting components through Platform.
 - R2 (FR-2): Debug the active module checkout. A developer can run and debug a domain module (Tenants, Parties, Folders, Projects) from that module's workspace using Platform and only the components specified by the module configuration. EventStore, Memories, and McpCli must be directly declared in Platform and run and debugged from source in the Platform workspace; this is an enrollment requirement, not a claim that every declaration already exists.
@@ -35,6 +56,27 @@ Developers can run declared module environments and the complete supported syste
 - R14 (NFR-2): Bound production data loss and disaster recovery time. For major production server or storage failure requiring backup restoration:
 - R15 (NFR-3): Enforce isolation on shared infrastructure. Sharing infrastructure must not give staging users, workloads, pods or automation access to production data, credentials or administrative authority. Deployment, smoke-test, backup, recovery and identity-management identities have only their declared environment and purpose permissions; CI receives no hosted-environment credentials. Access enforcement holds at direct service, data, routing and administration boundaries. Restored production copies remain restricted production data even in a recovery environment.
 
+- R16 (custody CAP-1): Authorized callers use the one original protected interaction root. Success: Complete tenant/interaction/alias/purpose/version/lifecycle/store identity and existing AES-GCM/AAD/KEK semantics survive wrap, unwrap, rotation and exact retry; no erased or uncertain root is reissued.
+- R17 (custody CAP-2): Hold and destruction authorities enforce their original precedence. Success: Earlier effective/unknown pins block destruction; later post-dispatch holds never receive a conflicting successful physical pin; guard dispatch, protection reservation/block/activation and custody arm keep their distinct owners.
+- R18 (custody CAP-3): One manifest erases every selected target while preserving survivors. Success: Exact sorted 1–1,000 targets lose decryptability at one irreversible shared cut after complete preparation; held/non-target controls recover and no partial/early terminal vector appears.
+- R19 (custody CAP-4): Callers recover the original outcome after loss or restart. Success: Exact original request/reservation returns byte-identical ordered receipts/signatures and authenticated coverage; duplicates create no new destructive identity, lookup starts no effect and outage never becomes NotStarted.
+- R20 (custody CAP-5): Restore and rotation cannot revive content or stale authority. Success: Independently enrolled current authority fences restored app/config/key/receipt/actor state and alias/version reissue; missing authority fails closed, including unsupported first-release authority replacement.
+- R21 (custody CAP-6): Owners can account for every content, key and transport copy. Success: Inventory and verified closure cover backups, separately encrypted exports, late producers and Dapr SDK/sidecar/component/UDS/gRPC/TLS buffers; incomplete holder/copy evidence prevents irreversible receipts.
+- R22 (custody CAP-7): Custody remains infrastructure-independent and accurately qualified. Success: Application paths use existing Dapr/provider-neutral contracts only; configurable component/provider changes require no application code change; transport retries/loss/restarts/limits fail closed and actual physical proofs precede production binding.
+
+- R23 (Platform CAP-1, FR-1, R1): **Complete local environment.** A developer starts the complete MVP environment locally through Platform to test and debug. It contains EventStore, Tenants, Parties, Folders, Projects, McpCli and Memories plus their supporting components. Success: All seven modules report module-owned readiness together within the effective startup deadline. The local McpCli client connects and executes enabled modules' agent-eligible operations through CLI and MCP, with no hosted McpCli service (SM-1). AD-1, AD-9, AD-13.
+- R24 (Platform CAP-2, FR-2, R2): **Debug the active module checkout.** A developer runs and debugs a domain module from its own workspace, which includes Platform as a direct submodule, executing the checkout being edited. EventStore, Memories and McpCli are debugged from source in the Platform workspace. Success: Breakpoints and source changes affect the running code in each domain-module workspace (Tenants, Parties, Folders, Projects), and for EventStore, Memories and McpCli in the Platform workspace. Only the active root's direct `references/` declarations are initialized. Local runs use project references and Debug; CI uses NuGet and Release (SM-2). AD-4.
+- R25 (Platform CAP-3, FR-3, R3): **Developer-defined minimum environment.** A module developer declares the servers the module needs for development and integration testing, and Platform composes exactly that minimum environment as real services. Success: The Parties workspace runs the active Parties checkout with EventStore, Tenants and Memories as its declaration specifies, and no unrelated domain module (SM-2). AD-1, AD-4.
+- R26 (Platform CAP-4, FR-4, R4): **Real-service integration test environments.** A developer or CI workflow provisions the declared environment and runs integration tests against real services. Tests wait for readiness, data is isolated, and retention and cleanup are limited to what the run owns. Success: Local Aspire and CI runs pass module-defined checks. CI evidence identifies the candidate revision, expected artifact identities and the artifacts actually loaded. Controlled success, failure, startup-timeout, cancellation, collision, attachment, hold-expiry and withdrawal scenarios show the agreed ownership, retention and cleanup, with leftovers reported, diagnostics preserved and no other environment touched (SM-3). AD-4, AD-5, AD-10.
+- R27 (Platform CAP-5, FR-5, R5): **Isolated tests without Platform.** A module developer runs isolated tests from the module's test project without starting Platform, using lightweight doubles where needed. Success: Isolated tests pass with no Platform or domain server running. CI runs them before integration tests, and an isolated pass never satisfies integration acceptance (SM-3). AD-5.
+- R28 (Platform CAP-6, FR-6, R6): **Critical-flow staging gate.** Platform promotes a release to production, in either release mode, only after staging E2E tests pass for every enrolled module's critical flows, run against that exact release. Success: Every promoted release has complete passing staging evidence for that exact release and retained artifacts. Missing, skipped, failed, incomplete, stale or wrong-release results block promotion. Automatic promotion additionally needs G3, compatibility evidence against production's working baseline and a passing shared-infrastructure currency check (SM-5; SM-C1 = 0). AD-2, AD-7, AD-13, AD-15.
+- R29 (Platform CAP-7, FR-7, R7): **Production deployment verification.** Platform verifies that a production deployment reaches readiness and passes module-owned production-safe smoke checks before declaring it working, and detects failure. Success: Rehearsals fire each failure trigger: rollout not ready within 10 minutes, 60 continuous seconds of unavailability, two consecutive smoke failures, and a missing result. Only a clean verification window yields a working release (SM-5). AD-2, AD-3, AD-7.
+- R30 (Platform CAP-8, FR-8, R8): **Verified recovery to the previous working release.** Platform recovers an eligible failed compatible deployment once to the recorded working application without rewinding data, and controls approved empty, degraded or incompatible attempts through their recorded recovery paths. Success: A rehearsed automatic rollback restores readiness within 10 minutes and passes the five-minute verification using the restored release's smoke checks, with data intact. Rehearsals also prove retained-data compatibility or named data restore, per-cause promotion stops, admission reconciliation, first-install and failed or unverified paths, and no second automatic attempt. Administrator and the recovery deputy receive GitHub reports; only Administrator approves attempts and clears stops (SM-5; SM-C3 = 0). AD-2, AD-3, AD-15.
+- R31 (Platform CAP-9, FR-9, R9): **Production backup and disaster recovery.** The recovery owner or the recovery deputy restores production onto prepared capacity from recovery points kept outside the primary failure domain, and verifies it before reopening. Success: An isolated drill proves RPO at most one hour and, for outages beginning within declared response coverage, RTO at most four hours from outage to verified service, including fencing, integrity, smoke, access, admission-revocation and erasure-safe tenant-key checks. Backup cadence, retention, monitoring and GitHub alerts to Administrator and the deputy are verified; post-cut grants are listed for Administrator rather than restored as authority (SM-6). AD-7, AD-12.
+- R32 (Platform CAP-10, FR-10, R10): **Isolated staging and production.** Platform hosts the MVP modules in staging (`hexalith.com`) and production (`tache.ai`) on the designated installation, with separate application data and credentials. Success: Both environments expose the MVP interfaces. Negative tests from staging users, workloads, credentials, automation and pods reach no production data, secrets, ports, hostnames or administration (SM-4; SM-C2 = 0). AD-6, AD-8.
+- R33 (Platform CAP-11, FR-11, R11): **Explicit production-user access.** Production access requires explicit admission, which only Administrator grants or revokes through an authenticated, auditable action. Staging authorization and recovery authority never confer it. Success: Staging-only users are denied production data and operations through the API, CLI and MCP. An authorized production user receives exactly their production permissions; admission revocation survives restoration, and reconciliation fails closed on record-chain or two-way membership mismatch (SM-4; SM-C2 = 0). AD-6, AD-14.
+- R34 (Platform CAP-12, FR-12, R12): **Module operations through McpCli.** A user discovers and invokes enabled modules' agent-eligible commands and queries through the McpCli CLI or MCP, in a selected local, staging or production environment and under that environment's permissions. Success: Operations execute only in the selected environment, through its gateway. Ineligible (UI-only or confirmation-required), disabled-module, mismatched-contract and unauthorized operations are refused, and an empty executable catalog cannot satisfy acceptance (SM-1, SM-4). AD-11, AD-13, AD-14.
+
 ## Constraints
 
 - C1 (NFR-1): Preserve durable application data across rollback. Use the compatible release and exact evidence for the selected recovery route.
@@ -42,6 +84,59 @@ Developers can run declared module environments and the complete supported syste
 - C3 (NFR-3): Preserve application, data and credential isolation across environments on shared infrastructure.
 - C4 (Platform repository boundary): Compose owner modules. Do not reproduce their domain behavior or domain-owned deployment mechanisms.
 - C5 (Gate scope): Local builds and isolated tests do not establish candidate or runtime acceptance. Keep exact-release and owner prerequisites explicit.
+
+**Interaction custody**
+
+- Adopt custody AD-16–AD-25 and the corrected decision as required companions. All application infrastructure access uses Dapr. No native cloud/database SDK, provider endpoint/resource type/credential or new AD-9 exception enters Platform, custody application services, EventStore or Agents.
+- Provider-specific implementation/configuration is isolated inside a qualifying Dapr infrastructure component. A generic binding, secret delete, state/crypto saga or transport success supplies no physical guarantee; the complete custody component/provider is currently absent.
+- Shared physical cut with recoverable exact-original publication is the approved criterion. No native cross-service ACID claim, all-copy waiver or optimistic terminal result is permitted.
+- Preserve existing six operations, statuses, AES-GCM/AAD/opaque original identities, anchored transitions, v21/v23 ordering, non-expiring revocable capability and independent approval issuer. Preserve timing `300/30/600/86400/604800`, date `2026-10-08`, host `192.168.1.30` and **Open** export disposition.
+- Retain the 1,000-registration/10,000-request actor limits; reserve completion capacity and fail closed before exhaustion. No implicit archive/shard/eviction or premature original/public-verifier expiry.
+- First-release authority replacement/incarnation rollover is unsupported. Current authority, copy closure, actual provider/transport/key-buffer evidence and all other Story 5.4 inputs remain mandatory.
+- Native experiments require separate exact resource/cost/cleanup authorization. This spec adoption executes no code, deployment, destructive qualification, owner Live command or register amendment and establishes no Available state.
+
+**Platform contract**
+
+- **Cluster management.** Adopt the spine’s Cluster management convention: Rancher community on a dedicated private single-node K3s VM imports the existing kubeadm cluster. Manager/agents are shared infrastructure outside Aspire and the retained application chart; private administration, independent native access, qualified authority and management recovery are required. Preserve single-node/shared-host limitations. Retire KubeSphere before the supported hop, then qualify Rancher before staging (approved 2026-10-01 correction; AD-1/3/6/7/8/12).
+
+- **Spine precedence.** The spine governs mechanism. Where it refines a PRD rule, the spine applies. AD changes go through bmad-architecture, never through this spec. The finalized PRD, addendum and architecture update 4 plus the approved 2026-10-01 Rancher correction are synchronized ([sequencing.md](sequencing.md#source-document-alignment)).
+- **Ownership.** Platform owns shared hosting, composition, promotion and recovery. Modules own domain behavior, server lists, readiness semantics, public operations, critical flows, smoke suites and authoritative-state inventories. Platform implements no domain behavior and no second orchestration framework (AD-1).
+- **Roles.** Only Administrator approves releases, clears promotion stops and grants or revokes production admission. The named recovery deputy receives every notification, holds independent recovery and key access, and may declare a stop, execute documented recovery, verify restoration and restore only the recorded pre-incident ingress state. The deputy cannot approve a release, clear a stop or administer admission; before G2, reopening keeps user ingress closed. Recovery never grants admission or roles (spine Roles, AD-6).
+- **Single composition model.** One Platform-owned Aspire model, launched by the Platform tool, composes every environment. No AppHost runs in production. The retained application Helm package is the only staging and production deployment definition (AD-1, AD-2).
+- **Platform tool and runner.** Builds' `hexalith-module` is the Platform tool (AD-4) and the runner (AD-10). Platform owns the declaration semantics and lifecycle rules; Builds implements them. Published versions through 4.27.4 and `hexalith.module-manifest.v1` are not Platform-accepted; the Platform declaration ships as the next manifest major (spine Module declaration).
+- **Active-root dependencies.** Only the active root repository's direct `references/` declarations are initialized. No recursive or remote submodule updates; nested submodules stay uninitialized, and any initialized by accident are deinitialized. No ancestor, sibling or package fallback. Local builds use project references and Debug; CI/CD uses NuGet packages and Release (AD-4, AD-5).
+- **Platform identity.** Every workspace other than Platform that runs the tool, McpCli included, declares `references/Hexalith.Platform`; its submodule commit is the Platform identity, and in the Platform repository the identity is HEAD. Package mode builds the composition from that submodule at a Platform release tag and refuses identity, Builds-catalog or tool-range mismatches; source mode warns. EventStore, Memories and McpCli produce Platform evidence only from the Platform workspace (AD-4).
+- **Candidate CI identity.** Candidate evidence binds the declared committed revision and expected content identities to every candidate Release artifact the composition actually loads, including Contracts, server and extension packages, services, tools, packages inside the composed host and run-scoped McpCli. Missing identities, caches or substitutions from another build or revision, uncommitted inputs and labelled baseline-only runs cannot pass candidate acceptance. The shared Platform/Builds candidate-selection, gated-decision and evidence-reuse policy precedes acceptance (AD-4, AD-5).
+- **Real services only.** Platform environments run only the configured real services. Test doubles exist only in module-owned isolated tests.
+- **Readiness.** Each module defines readiness for its services. A running process is not readiness, and a required service without usable readiness evidence is a configuration error. The default test startup deadline is 10 minutes; only a justified finite override, shown in diagnostics, may change it.
+- **Run-owned test environments (AD-10).**
+  - Each suite or compatible batch gets a fresh run-owned environment, or fails naming the conflicting run. Explicit attach requires compatible composition, mode, artifact identities, readiness and isolation; hosted attachment fails, and post-owner-finish attachment is refused unless the local environment was retained after failure.
+  - The owner outcome records immediately. Accepted attachments hold cleanup only until all end or their finite recorded hold expires. Hold expiry, owner cancellation or explicit stop withdraws affected attached runs; withdrawal is neither pass nor failure and is never integration evidence.
+  - Local success cleans after attachment holds. A test or startup failure by the owner or any attached run retains the environment; later cancellation cannot erase that retention. Explicit developer cleanup remains available.
+  - CI attachment stays within one job. Job completion or cancellation withdraws attached runs first, then always cleans all owned resources, including after partial provisioning.
+  - Cleanup never touches another run or a hosted environment, reports leftovers, and results and diagnostics survive it.
+- **Hosting.** The designated Kubernetes installation is `192.168.1.30`, with staging on `hexalith.com` and production on `tache.ai`. Supporting infrastructure may be shared only if application data, credentials and namespaces stay per environment (AD-8).
+- **Identity.** The existing shared Keycloak hosts separate staging and production realms. Production admission is membership in the human production-admission group, granted only by Administrator: never by default, by promotion, or by copying staging membership. Synthetic actors use a separate synthetic-admission group limited to the synthetic tenant (AD-6, AD-14; spine Synthetic identities).
+- **Same release digests.** Promotion ships the same retained package and image digests that passed staging. Evidence is bound to the exact release, and absent evidence is never a pass (AD-2).
+- **Release modes.** *Automatic* needs G3, complete compatibility evidence and the shared-infrastructure currency check. *Administrator-approved* serves pre-G3 releases, SM-5 fault rehearsals before G2, empty or degraded production, and releases without demonstrated safe rollback. Empty means no working baseline. Degraded means the last deployment, infrastructure-change or recovery outcome was non-working or an incident, over-bound probe failure or failed health check shows production is not working. Reduced-recovery state is distinct. The approved empty or degraded path requires exact-candidate fresh-install proof. With retained application data, an approved attempt also needs valid compatibility evidence against its recorded baseline or a separately qualified named data restore with acceptance checks and maximum duration. Both approved retained-data branches require a complete, usable FR-9 recovery point cut under the production lock and verified before workload mutation. Compatible repair with that point is the retained-data path at G1. Common gates, lock, provenance, verification and records apply in both modes (RRA Release modes, Empty or degraded production, Production preconditions).
+- **Production verification defaults.** Rollout must reach readiness within 10 minutes of deployment start, followed by a five-minute verification window. The deployment fails on 60 continuous seconds of unavailability, two consecutive smoke failures with the second 30 seconds after the first, or a missing result. One failed probe or one restart does not fail it. These defaults must be validated in staging; they are not availability guarantees.
+- **Recovery paths.** An eligible compatible failure gets exactly one automatic application rollback: 10 minutes to readiness, then the same five-minute verification; it never cycles through older releases. A baseline re-deploy handles a failed automatic recovery. A named retained-data recovery uses the in-place data-restore form of the Recovery sequence. Replacement-capacity disaster recovery runs that sequence on the recovery executor. Each path becomes the working baseline only after its required verification (RRA Automatic recovery, In-place recovery, Recovery sequence; AD-7).
+- **Recovery timing and fencing.** Resume and takeover preserve the attempt's original absolute and phase deadlines and remaining recovery allowance. A new epoch does not authorize mutation until every affected prior-epoch credential is revoked and its authority is fenced or drained; recovery-scope tasks commit only while their invoking epoch is current. Interrupted recovery re-enters through its own recovery-kind path (RRA Attempt ownership, Timing and interruption; Recovery sequence).
+- **Promotion stop.** Stops are per environment and each new cause advances a monotonic revision. Production causes include every non-working deployment, infrastructure change or recovery outcome and every recovery entry, failed pre-update health or over-bound probe failure, a recorded incident, a two-way admission/record mismatch, and an Administrator or deputy declaration. Monitoring sets and notifies but never clears. Administrator clearance uses compare-and-set against the observed revision, names every cause resolved or accepted, reviews lost-window handling against signed recovery history and confirms admission matches; a later cause wins. An unaccepted continuing cause re-records after clear, while an accepted cause waits until it resolves and recurs (RRA Promotion stop).
+- **Release tiers and records.** Every deployed object belongs to exactly one tier (application package, environment layer, shared infrastructure, outside every release) with one version authority. Application rollback touches only the application package. Records are accepted only when signed by their named writer, never by store access (AD-3; spine Release tiers; Binding classes and records).
+- **NFR-1 rollback data safety.** Application rollback never rewinds business data, event history, credential rotations, revocations or key generations. Automatic releases must keep schemas and event formats compatible with the previous version. Approved incompatible releases with retained data require full candidate E2E and a separately rehearsed named restore. After adoption of [staging evidence policy v2](../../docs/contracts/staging-evidence-policy-v2.md), NFR-1 selects its command using the exact catalog comparison in the [acceptance criteria](acceptance-criteria.md).
+- **NFR-2 recovery bounds.** RPO at most one hour, continuously. RTO at most four hours for outages beginning within declared response coverage, from outage to verified service, including detection, operator response and capacity. Coverage (time zone, primary and deputy responsibility, maximum acknowledgement time) is published before the first qualifying drill; deputy hours count only after the G2 deputy proof, and the outage clock never pauses. Backups run every 30 minutes, keeping frequent recovery points for seven days and daily points for 30 days, encrypted and outside the primary failure domain with independent access and decryption keys. Monitoring checks at least every 15 minutes and alerts when the newest usable point is over one hour old. Every point and restore covers each referenced non-erased tenant-key generation; current tombstone authority plus known lineage may prove an intentionally erased generation absent, which must never be restored. Unknown lineage or any unexplained missing generation fails closed. These are targets that have not yet been demonstrated (AD-12; RRA Recovery point and freshness, Detection and response).
+- **NFR-3 isolation.** Isolation holds at service, data, routing and administration boundaries, including direct requests that bypass UIs and restored copies. It is verified by negative tests from staging users, workloads, credentials, automation identities and pods, plus a positive production-user test and denial after revocation (AD-8, AD-14).
+- **Dapr boundary.** Dapr is the runtime infrastructure boundary. Only the named AD-9 exceptions (Memories FalkorDB graph, Memories Redis search/vector, the Memories SET NX preflight row) use provider SDKs. A new exception needs Administrator acceptance recorded in the spine (AD-9).
+- **Executor isolation.** Staging, test or PR code never runs where production credentials are or were held. Deployments run on isolated per-environment executors from the private operations repository, whose only writers are the named writers; module-supplied code on an executor runs in a sandbox without job credentials (AD-7).
+- **Notifications.** Use only GitHub issues in the private notification repository. Assign Administrator and mention the recovery deputy. Only a proven planned injection and its verified successful recovery use the labelled issue view with both recipients’ acknowledgements and no incident mention under [Story 6.1](architecture-platform-2026-09-27/decision-record-story-6-1-rehearsal-fault-injection.md). Every deployment-failure, recovery, backup and monitor notification reaches both. Reporting keeps working while the primary environment is down (spine Diagnostics and notification).
+- **MCP and CLI surfaces.** McpCli stdio is the only MVP MCP surface, and McpCli executes only agent-eligible operations. Legacy module and technical-module MCP hosts, plug-ins and CLIs, including EventStore Admin.Cli and .Admin.Mcp, are frozen: never enrolled, deployed, routed, mapped in an enrolled host or issued a realm client in any Platform composition, and retired only with the AD-11 evidence. Any new MCP/CLI surface or transport, including McpCli HTTP, needs a Platform AD under AD-14 (AD-11, AD-14).
+- **G1.** Production is first deployed with ingress closed, admitting only executor and probe sources, with an empty human production-admission group, on a supported Kubernetes minor, with GitHub delivery working. Before G2, Administrator may temporarily grant one designated synthetic identity, limited to the synthetic tenant, solely for SM-4 positive evidence; its record expires no later than G2 and its revocation is followed by a denial check. This does not open G2 ([sequencing.md](sequencing.md)).
+- **G2.** Production users are admitted and ingress opens only after the AD-12 drill passes, including Memories tombstone and key continuity; SM-4 isolation and access checks pass; and recovery access, capacity, deputy alert delivery and response coverage are verified. Admitting the first user is an access-configuration change: SM-4 is re-verified on the live realm with that user before anyone else is admitted. The PRD's "before production use" means G2: SM-4 and SM-6 are its entry evidence.
+- **G3.** Automatic promotion is enabled after the SM-5 rehearsals pass and all shared-infrastructure currency triggers are qualified. Before G3, every production release uses the Administrator-approved mode and runs its own policy v1 currency check at admission, starting with the first release. A change to verification, recovery or rollback-set policy suspends automatic promotion until the affected rehearsals repeat.
+- **First shared versions and Owned work gates.** Module adoption epics wait for the First shared versions artifacts they consume, and remaining work lands at its spine Owned work gate. Shared candidate/attachment policy precedes CI evidence; monitor and admission bounds precede G1; reduced-recovery operating policy precedes G2; shared-infrastructure currency policy precedes G3. Each artifact or policy exists and is qualified before the consumer or gate it controls ([sequencing.md](sequencing.md)).
+- **Source precedence.** The Platform MVP recovery envelope governs the stricter infrastructure clauses of Folders and Projects without blocking their enrollment. Module behavior, authorization, data-safety and release gates are never waived.
+- **Evidence.** Deferring work assigns it; it never turns absent evidence into a pass. These are target requirements. A document marked final does not establish an implemented capability, a passed runtime check or a production qualification.
 
 ## Done when
 
@@ -64,7 +159,14 @@ These measures operationalize the five brief outcomes and the disaster recovery 
   - GitHub delivery and the deputy's recovery access.
 - **SM-6 — Recoverable production data:** an isolated drill proves complete recovery sets, continuous RPO at most one hour and RTO at most four hours under declared coverage. It includes worst-case response, capacity, security, erasure, data and smoke-test checks, and denial of an admission revoked just before the failure. The drill record lists every lost-window category and any grants to re-apply, and shows the reduced-recovery state with the promotion stop still set. Verify backup cadence/retention, independent availability/freshness monitoring, monitor-silence detection and GitHub delivery to Administrator and deputy. Record full outage duration and coverage status; monitor recovery-point age between exercises. Validates FR-9 and NFR-2 before G2, monthly, and after material backup, storage or recovery-mechanism changes.
 
+**Interaction custody**
 
+An independently observed end-to-end Dapr custody implementation preserves exact originals, holds and survivors while old backups/configuration/keys/receipts cannot revive selected content. Every required native and Dapr transport/copy proof passes before production binding; dependency availability remains governed by the separately accepted complete owner cohort.
+
+**Platform acceptance**
+
+- A developer debugs Parties from its own workspace against real EventStore, Tenants and Memories. A release that passed staging E2E for that exact release reaches `tache.ai` through G1, G2 and G3. A rehearsed failure rolls back once with data intact, and a drill restores production within a one-hour RPO and, for an outage within declared response coverage, a four-hour RTO.
+- Each SM-1..SM-6 demonstration is recorded with release, environment, result and diagnostics, and SM-C1..SM-C4 stay at zero ([success-measures.md](success-measures.md)).
 
 ## Boundaries
 
@@ -74,20 +176,59 @@ These measures operationalize the five brief outcomes and the disaster recovery 
 - Automatic reversal of business data or event history during application rollback, or indefinite automatic switching between application releases.
 - A standby production installation or automatic infrastructure failover as an MVP recovery requirement; the selected disaster recovery approach is independent backups and a tested restore procedure.
 
+**Interaction custody**
+
+- Mandating AWS or another infrastructure provider; adding native application dependencies or changing accepted Product hold/export policy.
+- Qualifying export/actor-history lifecycle, replacing owner authority, expanding actor limits or bypassing the accepted OQ-5.4-1 cohort.
+
+**Platform contract**
+
+- A generic Platform mocking subsystem, fake-service catalogue, or per-service real/fake switches. If a concrete test later needs a substitute service, that case is assessed on its own.
+- Standalone module workspaces for EventStore, Memories or McpCli; their source debugging stays in the Platform workspace.
+- Rollback triggered by traffic metrics (error rate, latency) in the MVP.
+- Automatically reversing business data or event history on rollback, switching releases indefinitely, or automatically handling failures found after the verification window; those are operational incidents.
+- An emergency release path that skips the staging gate, including after DR.
+- A standby production installation, automatic infrastructure failover, HA or warm standby, multiple regions, broker changes, scaling work or in-transit TLS for every data service without a measured requirement.
+- A numeric uptime percentage, latency or throughput targets, 24/7 response, or a cost target.
+- MCP and CLI surfaces beyond McpCli stdio and its CLI head: hosted HTTP MCP, McpCli HTTP, Memories.Mcp, Parties.Mcp, FrontComposer MCP, EventStore Admin tools; step-up or confirmation flows through McpCli; system-initiated cross-module operations without a user actor. Each needs an AD first.
+- Platform maintaining a central list of critical flows or smoke suites, or its own business implementations of module operations.
+- Including servers outside the MVP set (e.g. Agents, ChatBot, Conversations, Timesheets, Works) in MVP acceptance. They stay in longer-term scope and will enroll through the same declaration schema.
+- The Projects G-1 durable task engine; the HA, RPO-0 or 15-minute RTO infrastructure guarantees in Folders and Projects documents; a custom orchestration DSL, environment service or per-dependency retry policy.
+
 ## References
 
 - prd — [prd-platform-2026-09-27.md](prd-platform-2026-09-27/prd-platform-2026-09-27.md)
 - brief — [brief-platform-2026-09-27.md](brief-platform-2026-09-27/brief-platform-2026-09-27.md)
 - architecture — [architecture-ext-protection-1-custody-2026-10-18.md](architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md)
 - architecture — [architecture-platform-2026-09-27.md](architecture-platform-2026-09-27/architecture-platform-2026-09-27.md)
-- spec — [spec-platform.md](spec-platform/spec-platform.md)
 - v6 breakdown — [epics.md](archive-v6/epics.md)
 - v6 status — [sprint-status.yaml](archive-v6/sprint-status.yaml)
 - ledger — [deferred-work.md](deferred-work.md)
 - retained shared evidence — [sm-2](../implementation-artifacts/evidence/sm-2)
 - retained shared evidence — [workspace](../implementation-artifacts/evidence/workspace)
+- companion — [acceptance-criteria.md](acceptance-criteria.md)
+- companion — [brownfield.md](brownfield.md)
+- companion — [glossary.md](glossary.md)
+- companion — [sequencing.md](sequencing.md)
+- companion — [success-measures.md](success-measures.md)
+- companion — [custody-binding-contract.md](custody-binding-contract.md)
+- companion — [implementation-plan.md](implementation-plan.md)
+- companion — [rancher-migration-approval.md](rancher-migration-approval.md)
+- companion — [decision-record-story-6-1-rehearsal-fault-injection.md](architecture-platform-2026-09-27/decision-record-story-6-1-rehearsal-fault-injection.md)
+- companion — [ext-secrets-1-erasure-authority-decision-2026-10-20.md](../../docs/implementation/ext-secrets-1-erasure-authority-decision-2026-10-20.md)
+- companion — [addendum.md](prd-platform-2026-09-27/addendum.md)
 
 ## Notes
+
+**Platform rationale**
+
+**Vision to realize, driven by a pain.** Each Hexalith module wires its own hosting today: domain AppHosts, per-module Dapr plumbing, file-existence source switches. The only root composition is an opt-in Works preview, and no hosted Kubernetes or domain configuration exists. As a result, developers cannot reliably run the whole system, or one module with only its dependencies. CI has no shared real-service environment, and there is no gated, recoverable path to production. Hexalith Platform gives the internal team one solution for development, testing, staging and production. Platform owns shared hosting, composition, promotion and recovery; modules keep their domain behavior. It serves developers, team members using hosted environments (including through McpCli), automated CI workflows, Administrator (the production authority and recovery owner) and a named recovery deputy, who receives every notification and can restore, verify and reopen service when Administrator is unavailable. The designated Kubernetes installation and a shared Keycloak server already exist. The MVP proves the model on seven modules before the rest enroll through the same schema.
+
+Mechanism authority is the adopted [architecture spine](architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) (final, updated 2026-11-27). This spec cites its decisions as AD-1..AD-15 and its sections by name, and re-decides none of them.
+
+**Interaction custody rationale**
+
+Agents Story 5.4 lacks a qualified owner of interaction-root destruction and independently surviving lifecycle authority. Ordinary OpenBao/Raft restore demonstrated revival. Implement the approved erasure/recovery design through Dapr while preserving existing custody contracts and preventing any application dependency on a particular infrastructure provider.
 
 - Decision: The approved v7 migration keeps plan provenance and the nine active board statuses.
 - Migration note: The archived sprint board and breakdown are the historical sources, not running status.
@@ -112,3 +253,5 @@ These measures operationalize the five brief outcomes and the disaster recovery 
 - Action item: F6: Resolve the existing local-versus-deployed parties GET /ready grant decision and align declaration scope, deploy ACL and tests before hosted qualification. · Epic 1 · Owner Tenants maintainer · open.
 
 - Decision: 2026-12-19. [Epic 13](tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md) owns Works 6.1 Step 5b under R4 and R12. Pin completed deliverables from Epics 2 and 3 because their broader qualification work remains open. Preserve their gates and the Works plan.
+- Open question: **Q1 — Feasibility evidence:** Can the selected semantic Dapr component and an actual physical provider satisfy the complete erasure/current-authority contract, including sidecar/transport key-copy closure? F0/F1 must prove a viable construction or stop; a native bypass is forbidden.
+- Open question: **Q2 — Installation inputs:** Actual component/provider artifacts, independent placement/enrollment/public trust/scopes, copy/restore/original references and numerical operating/retention/admission limits must be produced and verified. No architecture approval or proposed string supplies them.

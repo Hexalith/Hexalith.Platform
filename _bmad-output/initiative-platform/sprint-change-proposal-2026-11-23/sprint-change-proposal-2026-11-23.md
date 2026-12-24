@@ -26,7 +26,7 @@ The gap is hosted qualification. The retained Story 4.5 Helm probe pins 1.18.7, 
 | PRD, architecture, spec and UX | FR-4, FR-6, FR-8 and FR-10 already define the integration, staging, recovery and isolation outcomes. MVP scope is preserved. The Platform architecture and sequencing spec need a current Dapr selection reference and an explicit hosted evidence dependency. The change has no user-facing screen, flow or accessibility impact. |
 | Historical and specialized profiles | Works 1.18.7 behavior, the Memories 1.18.1 retention profile, custody qualification, the old Helm probe and all sealed broker packets retain their recorded identities. A newer claim for any of these lanes needs its own owner-scoped evidence. |
 
-[Platform PRD](../prd-platform-2026-09-27/prd-platform-2026-09-27.md) · [Epic breakdown](../archive-v6/epics.md) · [Sprint status](../archive-v6/sprint-status.yaml) · [Platform spec](../spec-platform/spec-platform.md) · [Custody architecture](../architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md) · [Memories retention profile](../../../src/Hexalith.Platform.Composition/PlatformRetentionProfile.cs)
+[Platform PRD](../prd-platform-2026-09-27/prd-platform-2026-09-27.md) · [Epic breakdown](../archive-v6/epics.md) · [Sprint status](../archive-v6/sprint-status.yaml) · [Platform spec](../initiative-platform.md) · [Custody architecture](../architecture-ext-protection-1-custody-2026-10-18/architecture-ext-protection-1-custody-2026-10-18.md) · [Memories retention profile](../../../src/Hexalith.Platform.Composition/PlatformRetentionProfile.cs)
 
 ## 3. Recommended approach
 
@@ -44,7 +44,7 @@ A rollback of completed sprint work would discard the released tuple and leave h
 
 ### Architecture and spec
 
-**Before.** The architecture Stack lists Dapr 1.18 in the historical September seed. The spec sequencing table requires shared runtime and broker evidence before the first staging deployment without identifying which inventory owns current Dapr selection. [Architecture Stack](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#stack) · [Spec sequencing](../spec-platform/sequencing.md#owned-work-by-gate)
+**Before.** The architecture Stack lists Dapr 1.18 in the historical September seed. The spec sequencing table requires shared runtime and broker evidence before the first staging deployment without identifying which inventory owns current Dapr selection. [Architecture Stack](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#stack) · [Spec sequencing](../sequencing.md#owned-work-by-gate)
 
 **Proposed.** Add this text to Stack above the historical table.
 
@@ -88,7 +88,7 @@ In Story 4.17, add a successor-candidate intake criterion. EventStore 3.21 owns 
 
 ### Workflow execution log
 
-On 23 November 2026 the owner selected **Continue and approve**. The Developer applied the approved wording in the architecture stack, Platform sequencing spec and Epic 2, 4 and 5 acceptance criteria. The staging sequencing entry refers to the Story 4.22 reference release so staging qualification workloads can run before it. The source-release and Helm qualification runbooks now identify the catalog as the current authority. The sprint record links the approved dependencies with the existing story IDs and statuses. [Architecture stack](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#stack) · [Sequencing](../spec-platform/sequencing.md#owned-work-by-gate) · [Epics](../archive-v6/epics.md) · [Source releases](../../../docs/source-releases.md) · [Helm qualification](../../../eng/helm-qualification/README.md) · [Sprint tracking](../archive-v6/sprint-status.yaml)
+On 23 November 2026 the owner selected **Continue and approve**. The Developer applied the approved wording in the architecture stack, Platform sequencing spec and Epic 2, 4 and 5 acceptance criteria. The staging sequencing entry refers to the Story 4.22 reference release so staging qualification workloads can run before it. The source-release and Helm qualification runbooks now identify the catalog as the current authority. The sprint record links the approved dependencies with the existing story IDs and statuses. [Architecture stack](../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#stack) · [Sequencing](../sequencing.md#owned-work-by-gate) · [Epics](../archive-v6/epics.md) · [Source releases](../../../docs/source-releases.md) · [Helm qualification](../../../eng/helm-qualification/README.md) · [Sprint tracking](../archive-v6/sprint-status.yaml)
 
 Checklist 1.2–1.3, 2.1–2.5, 3.1–3.4, 4.1–4.4, 5.1–5.5 and 6.1–6.5 are complete. Item 1.1 is N/A because the stakeholder request triggered the change. Release metadata, catalog resolution and the Works executable identity were verified during planning. The delivery owners have the approved acceptance criteria and tracking links. Current Works parity, hosted qualification and release acceptance remain delivery work. An exact admitted broker successor, including verified remediation, is required before seeking authorization for a hosted broker attempt.
 

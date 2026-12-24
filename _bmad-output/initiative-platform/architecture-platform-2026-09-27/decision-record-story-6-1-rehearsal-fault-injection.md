@@ -11,8 +11,8 @@ sources:
   - ../prd-platform-2026-09-27/prd-platform-2026-09-27.md
   - ../prd-platform-2026-09-27/addendum.md
   - ../archive-v6/epics.md
-  - ../spec-platform/spec-platform.md
-  - ../spec-platform/success-measures.md
+  - ../initiative-platform.md
+  - ../success-measures.md
   - ../tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
 ---
 

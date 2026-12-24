@@ -166,7 +166,7 @@ The Administrator corrected the maintenance end with “end time is tomorrow 2pm
 
 ## Approved course correction — 2026-10-01
 
-Administrator approved the [complete Rancher proposal](../../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md) with “I approve.” The [migration spec](../../../spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md) supersedes retaining/licensing KubeSphere as the upgrade path: 4.26 qualifies retirement, 4.27 retires it, this story performs the supported native hop, then 4.28 qualifies private Rancher. Historical observations and signed preparation records above remain unchanged.
+Administrator approved the [complete Rancher proposal](../../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md) with “I approve.” The [migration spec](../../../rancher-migration-approval.md) supersedes retaining/licensing KubeSphere as the upgrade path: 4.26 qualifies retirement, 4.27 retires it, this story performs the supported native hop, then 4.28 qualifies private Rancher. Historical observations and signed preparation records above remain unchanged.
 
 **Given** Story 4.27's signed retirement and workload-preservation result
 **When** the upgrade mutation gate is evaluated

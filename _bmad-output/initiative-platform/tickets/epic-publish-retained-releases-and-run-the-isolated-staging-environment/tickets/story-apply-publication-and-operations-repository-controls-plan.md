@@ -47,7 +47,7 @@ context:
 - `eng/repository-controls/` -- new controls; reuse `eng/` standard-library/unittest convention.
 - `_bmad-output/implementation-artifacts/evidence/epic-4/4-4/20261007T101349Z/discovery.json` -- sanitized GET baseline: two owners, no teams/outside collaborators, seven all-repository Apps; PAT queries unavailable.
 - GitHub `Hexalith/Hexalith.Builds` ruleset `19196298` -- change bypass only; retain Codacy, SonarCloud and commitlint checks and all other settings. Its submodule stays untouched.
-- `_bmad-output/initiative-platform/spec-platform/brownfield.md` and `.memlog.md` -- approved two-writer boundary; cluster decisions do not override it.
+- `_bmad-output/initiative-platform/brownfield.md` and `.memlog.md` -- approved two-writer boundary; cluster decisions do not override it.
 
 ## Tasks & Acceptance
 

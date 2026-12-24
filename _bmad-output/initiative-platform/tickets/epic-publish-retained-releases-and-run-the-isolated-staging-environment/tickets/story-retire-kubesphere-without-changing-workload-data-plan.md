@@ -14,7 +14,7 @@ baseline_commit: '3b09b03317d6486ec02d84942616ecb2b73595cd'
 route: dispatch
 context:
   - '{project-root}/_bmad-output/initiative-platform/archive-v6/epic-4-context.md'
-  - '{project-root}/_bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md'
+  - '{project-root}/_bmad-output/initiative-platform/rancher-migration-approval.md'
 depends_on:
   - 4-26-qualify-rancher-and-the-management-migration
   - 4-0-prove-off-node-backups-and-isolated-restores
@@ -39,7 +39,7 @@ Acceptance criteria:
 
 ## Implementation handoff
 
-Administrator approved the [course correction](../../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md). This scoped input is backlog, not an executed qualification. Use the [migration spec](../../../spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md) and [operations handoff](../../../../../eng/cluster-management/README.md). Retain exact identities, sanitized attempt records and encrypted private inventories; require acceptance evidence and applicable exact procedure approvals before mutation or completion. No live inspection, deletion or installation is recorded by this file.
+Administrator approved the [course correction](../../../sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md). This scoped input is backlog, not an executed qualification. Use the [migration spec](../../../rancher-migration-approval.md) and [operations handoff](../../../../../eng/cluster-management/README.md). Retain exact identities, sanitized attempt records and encrypted private inventories; require acceptance evidence and applicable exact procedure approvals before mutation or completion. No live inspection, deletion or installation is recorded by this file.
 
 ## Administrator decisions from Story 4.26 — 2026-10-03
 

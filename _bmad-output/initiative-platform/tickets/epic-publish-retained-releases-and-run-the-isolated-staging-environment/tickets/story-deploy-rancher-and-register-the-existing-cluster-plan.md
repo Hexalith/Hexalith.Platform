@@ -14,7 +14,7 @@ lenses_ran: [quick]
 review_loop_iteration: 0
 context:
   - eng/cluster-management/RANCHER.md
-  - _bmad-output/initiative-platform/spec-kubesphere-to-rancher/spec-kubesphere-to-rancher.md
+  - _bmad-output/initiative-platform/rancher-migration-approval.md
 ---
 
 # Story 4.28 Administrator approval packet

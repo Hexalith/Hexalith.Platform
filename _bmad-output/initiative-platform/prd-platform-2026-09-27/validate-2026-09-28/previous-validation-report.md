@@ -422,21 +422,21 @@ Classification: PRD-internal residue; spine is right on the step-up and discover
 
 Fix: In the PRD, add "agent-eligible" to the McpCli section intro and the glossary entry. In FR-12, say whether discovery lists operations that are not eligible (marked non-executable) or hides them, and add step-up to the list of refused categories. Mirror the glossary change in the spec's `glossary.md`.
 
-**[Consistency CON-2]** — The agent-eligibility rule has no measure, no owner and no non-empty guard, so FR-12 acceptance can pass vacuously (§ PRD FR-12 TC 1, SM-1, SM-4, counter-metrics, Downstream table row 1  ↔  spec SPEC.md CAP-12 success, success-measures.md SM-1/SM-4; spine Owned work "Connected McpCli")
+**[Consistency CON-2]** — The agent-eligibility rule has no measure, no owner and no non-empty guard, so FR-12 acceptance can pass vacuously (§ PRD FR-12 TC 1, SM-1, SM-4, counter-metrics, Downstream table row 1  ↔  spec SPEC.md R34 success, success-measures.md SM-1/SM-4; spine Owned work "Connected McpCli")
 
 Check: alignment-edit / spec
 
-Evidence: FR-12 adds a fail-closed rule ("An operation not declared eligible for agent use … is refused through McpCli"), but SM-1 only measures the positive case ("execute enabled modules' agent-eligible commands and queries") and SM-4 only covers environment isolation. No counter-metric covers a UI-only or confirmation-required operation that McpCli executed. Spec CAP-12 success claims "UI-only or confirmation-required operations are refused (SM-1, SM-4)", yet neither SM measures refusal. With a fail-closed default and nothing requiring any operation to be eligible, "enabled modules' agent-eligible commands" could be an empty set. FR-6, by contrast, requires "a non-empty critical-flow declaration". The spine's "prove … all required agent-eligible operations before FR-12 acceptance" never defines "required". Downstream row 1 assigns "public operations" to module developers but not their agent-eligibility declaration.
+Evidence: FR-12 adds a fail-closed rule ("An operation not declared eligible for agent use … is refused through McpCli"), but SM-1 only measures the positive case ("execute enabled modules' agent-eligible commands and queries") and SM-4 only covers environment isolation. No counter-metric covers a UI-only or confirmation-required operation that McpCli executed. Spec R34 success claims "UI-only or confirmation-required operations are refused (SM-1, SM-4)", yet neither SM measures refusal. With a fail-closed default and nothing requiring any operation to be eligible, "enabled modules' agent-eligible commands" could be an empty set. FR-6, by contrast, requires "a non-empty critical-flow declaration". The spine's "prove … all required agent-eligible operations before FR-12 acceptance" never defines "required". Downstream row 1 assigns "public operations" to module developers but not their agent-eligibility declaration.
 
 Classification: Gap in both PRD and spec. The spine's AD-14 per-public-client negative test is the correct evidence.
 
-Fix: In the PRD, extend SM-1 or SM-4 with "and refusal of non-eligible, confirmation-required and step-up operations through McpCli (AD-14 negative test)". Consider a counter-metric: "zero non-eligible operations executed through McpCli". Say which operations each MVP module must declare eligible (or that each module declares at least one), and add "agent-use eligibility" to Downstream row 1. Update the spec's SM-1/SM-4 to match, or stop CAP-12 citing SMs that don't measure refusal.
+Fix: In the PRD, extend SM-1 or SM-4 with "and refusal of non-eligible, confirmation-required and step-up operations through McpCli (AD-14 negative test)". Consider a counter-metric: "zero non-eligible operations executed through McpCli". Say which operations each MVP module must declare eligible (or that each module declares at least one), and add "agent-use eligibility" to Downstream row 1. Update the spec's SM-1/SM-4 to match, or stop R34 citing SMs that don't measure refusal.
 
-**[Consistency CON-3]** — FR-2 says McpCli is already "declared directly" in the Platform workspace; the addendum still names a sibling path as canonical (PRD FR-2 body  ↔  PRD addendum § Existing implementation context, § McpCli context; spine Owned work "Source/package adoption", AD-4; spec acceptance-criteria CAP-2)
+**[Consistency CON-3]** — FR-2 says McpCli is already "declared directly" in the Platform workspace; the addendum still names a sibling path as canonical (PRD FR-2 body  ↔  PRD addendum § Existing implementation context, § McpCli context; spine Owned work "Source/package adoption", AD-4; spec acceptance-criteria R24)
 
 Check: alignment-edit
 
-Evidence: FR-2: "EventStore, Memories, and McpCli are run and debugged from source in the Platform workspace, where they are declared directly." Addendum: "The inspected Platform repository declared sixteen references: …" (McpCli is not among them). The McpCli context says "The source identifies the sibling `../mcpcli` repository as McpCli's canonical location; it was absent from Platform's inspected root submodule declarations." Spine AD-4 allows "no ancestor, sibling, recursive, nested-Platform or package fallback" and lists "canonical McpCli enrollment" as owned work. Spec CAP-2 AC correctly says "McpCli needs canonical McpCli enrollment in Platform's references first."
+Evidence: FR-2: "EventStore, Memories, and McpCli are run and debugged from source in the Platform workspace, where they are declared directly." Addendum: "The inspected Platform repository declared sixteen references: …" (McpCli is not among them). The McpCli context says "The source identifies the sibling `../mcpcli` repository as McpCli's canonical location; it was absent from Platform's inspected root submodule declarations." Spine AD-4 allows "no ancestor, sibling, recursive, nested-Platform or package fallback" and lists "canonical McpCli enrollment" as owned work. Spec R24 AC correctly says "McpCli needs canonical McpCli enrollment in Platform's references first."
 
 Classification: The spec is right. The PRD states a target state as if it were current.
 
@@ -487,7 +487,7 @@ Classification: (b) The PRD should be updated to match an accepted decision.
 
 Fix: In the PRD, add a sentence to FR-6 or NFR-1: until automatic promotion is enabled (SM-5), and for incompatible releases, production releases need an explicit Administrator approval. The staging gate, verification and one-attempt recovery still apply. Append a memlog entry recording all of A4 (approved mode and GitHub issues as the notification mechanism) and the A2 mapping ("before production use" = G2, "before enabling automatic production promotion" = G3).
 
-**[Consistency CON-8]** — A 4-hour RTO that includes operator response conflicts with having no round-the-clock response; the spine reads it two ways (PRD NFR-2 table and closing paragraph, FR-9 TC 7; addendum § Selected approach  ↔  spine RRA "Detection and response", "Disaster recovery evidence"; spec CAP-9 AC)
+**[Consistency CON-8]** — A 4-hour RTO that includes operator response conflicts with having no round-the-clock response; the spine reads it two ways (PRD NFR-2 table and closing paragraph, FR-9 TC 7; addendum § Selected approach  ↔  spine RRA "Detection and response", "Disaster recovery evidence"; spec R31 AC)
 
 Check: spine
 
@@ -636,7 +636,7 @@ Classification: The spec's sequencing.md and the PRD are right; brownfield.md is
 
 Fix: In the spec, limit brownfield.md's "adding these direct declarations" to the four domain modules, and keep the six-module list as an observation only.
 
-**[Consistency CON-15]** — McpCli is required to "become ready" even though the spine treats it as a tool on the user's host (§ PRD FR-1 TC, SM-1 ("all seven MVP modules … become ready")  ↔  spine Design Paradigm ("Tool: McpCli"), flowchart ("McpCli on user or agent host"), AD-11; spec CAP-1 ("All seven modules report module-owned readiness"))
+**[Consistency CON-15]** — McpCli is required to "become ready" even though the spine treats it as a tool on the user's host (§ PRD FR-1 TC, SM-1 ("all seven MVP modules … become ready")  ↔  spine Design Paradigm ("Tool: McpCli"), flowchart ("McpCli on user or agent host"), AD-11; spec R23 ("All seven modules report module-owned readiness"))
 
 Check: alignment-edit / spine / spec
 
@@ -644,7 +644,7 @@ Evidence: Readiness is defined for services ("Each module defines readiness for 
 
 Classification: (a) The spine refines this and the PRD/spec never adjusted. Needs a definition.
 
-Fix: In the PRD and spec, define what "ready" means for McpCli in SM-1 and CAP-1. For example: built through the AD-4 mapping, and its connected-mode metadata/digest check against the local gateway succeeds.
+Fix: In the PRD and spec, define what "ready" means for McpCli in SM-1 and R23. For example: built through the AD-4 mapping, and its connected-mode metadata/digest check against the local gateway succeeds.
 
 ## Mechanical notes
 
