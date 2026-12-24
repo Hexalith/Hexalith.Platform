@@ -286,7 +286,8 @@ public sealed class WorksRegistryAccessTests : IDisposable
         {
             Should.Throw<InvalidOperationException>(access.Dispose).Message.ShouldBe(CleanupFailure);
             File.Exists(alias).ShouldBeTrue();
-            File.Exists(Marker).ShouldBe(change is "symlink" or "copied");
+            // Cleanup refuses to unlink either name when the file has multiple hard links.
+            File.Exists(Marker).ShouldBe(change is "symlink" or "hardlink" or "copied");
         }
     }
 
