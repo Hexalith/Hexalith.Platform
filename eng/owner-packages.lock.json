@@ -3,68 +3,68 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.5.2",
-      "contentHash": "1QlL8cH+6FrPFQwPf4Wfi6cuOQUP2cHZHZDpufRJuCyBnUE7VqfkbaflHilzwYd6IqPcWweqzgf2aRheEdjRLQ=="
+      "version": "2.5.3",
+      "contentHash": "GRv/oAelNU2NXUuvjskarRu/pqOf7V4NYpJ9MwMr9kBoMx9YQKaWE5nWupgdfOtk8/RHXbCie8MP2A51a9GC4Q=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.5.2",
-      "contentHash": "MpZYNz+ZFzuZI8qs9deAESKxxJNQ91BToZDYNl8mmNMuTSLgia9aa3KTmJLRw0dW3xqlTNU2Me519pKTz+lIQg=="
+      "version": "2.5.3",
+      "contentHash": "a+UUgcSZgelA/3JLhYLT4R3L9XoP1u2akwIyHOA/TYhNdkwht3Uf1fAMlRIiqli0HAmn2U7QPdzLEPjFF2wwbQ=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
-      "version": "7.4.0",
-      "contentHash": "JhhgGJ2L+pVmml9NscMPfVmh1CTdn+IksrlabdX0UBI91tjgQ/o4Zqq5pBgfDsDapA9R/zX+L+ui9PP4Ko4/1g=="
+      "version": "7.5.1",
+      "contentHash": "fQuHc9b8ws8zr4oaER3FzSEuCYJxvH8yHyjedYhg61Q1Se6zbNjk+VjQ3Y22GxtMuc2HafFTGsGQPfm61oMZ9w=="
     },
     {
       "id": "Hexalith.EventStore.Aspire",
-      "version": "7.4.0",
-      "contentHash": "xzJR9PiY/XYMYvAjM1Ly+1zoff1L1ea6S1yBZ9Q7RE6UOfexEw+4UF5J2XeOktLF6ifQLZVwY/+jhsseTuMXxA=="
+      "version": "7.5.1",
+      "contentHash": "Tnl+W6llpMIXycQiJAChy7yWHA+O7iOxxfVkha4H4/4wutSFywUGCtJwsz6hoT87YpXmIEwFpWZLwIhPmUV+Ow=="
     },
     {
       "id": "Hexalith.EventStore.Client",
-      "version": "7.4.0",
-      "contentHash": "+Vw/vEl6f+SjjdDQtetfZauJTt0YKacqtYE1hVEwS0g8c943vbHGTkXTaw/YoI/gIGA8tyZvFG87FOpW5Y3PPA=="
+      "version": "7.5.1",
+      "contentHash": "lwO2QPmS77U8lqU8bmXJkGLwATBIxDpDVGS7mNmkjKMJdb7O0z6X+t7FrFD86qB4U/5yklODJWn3/BwU82ri4g=="
     },
     {
       "id": "Hexalith.EventStore.Contracts",
-      "version": "7.4.0",
-      "contentHash": "rxHo75JOoB2ZMxEcrUJtFA0RQAqp/fdiEDWccV9oUzCXHMTuypagXeQO4EiAuAAhd92ZHiGuSs6ykdOiVGhNow=="
+      "version": "7.5.1",
+      "contentHash": "U/4lhmE1WgMuF7QucqetHWlhkPlssmKB4TWZsPRlED27H77glC0dfkwJpZEsyMOEyZ6rBPvUQQF17xB5ZGs/2Q=="
     },
     {
       "id": "Hexalith.EventStore.DomainService",
-      "version": "7.4.0",
-      "contentHash": "q499hhHE4NPRVGWCyKypgOHwYIjJtbYFHcOb5P8EfustY2qoH0GSWpvcJwbMlN+j4zZvYCdgmtf2nfi+0TCYng=="
+      "version": "7.5.1",
+      "contentHash": "RgLfIroISelpTro0496twSkeVhszLCIRgTsjHxsjZZC2v6/JsCC7/fIUKPqertVTQ2INaJktxdQNg2h2//6r5A=="
     },
     {
       "id": "Hexalith.EventStore.Gateway",
-      "version": "7.4.0",
-      "contentHash": "fMHbha+CakFmOmvYd3cA/3T8QHJjQRBRyaQpsRbte/KrljT2ysEykq69cphj3DqDf5UQS2p5kMHF5sd8+hWYmA=="
+      "version": "7.5.1",
+      "contentHash": "+7D0JDvyNefohyfRoHeJ0idVP6TafZntPq0HYhYWOw2B9ZQ/XicjsDKJ0BZqb5PWgFgfSUAI+0p1FIMEQ+JPPg=="
     },
     {
       "id": "Hexalith.EventStore.Server",
-      "version": "7.4.0",
-      "contentHash": "O2feY4VhfwoAAS4QZVt+CwLOregpxZShe2xX8aazzsmjz0USizrAx5/qVGfUzYHPQJZ9pjJ5u8roIg9qEbq55A=="
+      "version": "7.5.1",
+      "contentHash": "/oVhbg0YUYd6Hcx2PkRaXBseWA79clUAcbpMCb2BECqe5vfFJW6wMN1eSurjAuQKU6w+ygS7yphoWw3vi7yIJg=="
     },
     {
       "id": "Hexalith.EventStore.ServiceDefaults",
-      "version": "7.4.0",
-      "contentHash": "GpRKZYs4yHcflYEcbRsKmWCdzzaq1I+1WdNrFrlZuI1kKGQQDw8QMbRmM9dlmPIR+faOPjvw52SoVsN1IoWd9w=="
+      "version": "7.5.1",
+      "contentHash": "PZjlF0N+3O7MXx1XcB3hoR0nZk9UMBW2zp8PR2UIjwIHCErxRDxAOIfQPFOAstL0MCDUDm8Ssd3Ri+vVEyTTEQ=="
     },
     {
       "id": "Hexalith.Folders.Contracts",
-      "version": "2.7.1",
-      "contentHash": "Z6sSXldGiwI7pXhuCbhNa+tbUM+shwWU8hxui1O0UJ2fSdvRGJUlboBoHniBDanu0I7ah8Z9Hs7JmbwgX9zXIA=="
+      "version": "2.7.3",
+      "contentHash": "OsFnqUJxcmLAyTrTWgp5+BLqSex4qqo8355SW7O3qVhk3qx9+AKaU6l3CL3XSlHVl3wN7B9+b5r4WWAlMaKJPg=="
     },
     {
       "id": "Hexalith.Folders.EventStoreExtensions",
-      "version": "2.7.1",
-      "contentHash": "CnxYoF4HRkS69x26ry25cTyZptTIw1Kp+bP5K1/p8u2BuNqgY5jfkLJ+vPMEkRM+DsPS4Tg6pld5kmTJEbYhJw=="
+      "version": "2.7.3",
+      "contentHash": "EAtuqvrnCbDHPizq8Ve13woUKkTtoLa5lz5cEpp7ixeMojHLjkjT4ZdNXGSA+uR6RICPTNx63oQjZ+Rwh/hp5Q=="
     },
     {
       "id": "Hexalith.McpCli.Abstractions",
-      "version": "6.0.1",
-      "contentHash": "DFNrXSkFct9E4Un7p+trHRQyMGKsDbodP7JWcSHK+tM+BlQpe7uLnwOWNUdoJGATHlFVQKe53Z2I0AK2tzL3uw=="
+      "version": "6.0.2",
+      "contentHash": "k0mfs9GWx/cN4Ra5sXT7D+LB/B7+5VFITTjC/lppOIw+9bGty6Dn+90u02aj0Rd7W+per++nWv56tsfxtfrJ2g=="
     },
     {
       "id": "Hexalith.Memories.Client.Rest",
@@ -108,18 +108,18 @@
     },
     {
       "id": "Hexalith.Tenants.Client",
-      "version": "8.1.3",
-      "contentHash": "MGhMizDjwxMfX/PcNd3EWXnYUQ4noSEobRtI5oT9A8JjTwpybPG0ZuhJyDoBe4zX+/LEJ4YPmY0Xj2FjHQX4uQ=="
+      "version": "8.2.4",
+      "contentHash": "9n4fd7OfJxVK4u2/4npXB4ByJ150T/geuYNp+o4SDN0lHNdJw43OzGzHmrjSxTO0MG3OIC5HyBgdSQcBU3P+rA=="
     },
     {
       "id": "Hexalith.Tenants.Contracts",
-      "version": "8.1.3",
-      "contentHash": "8ll7yz4veb1+LwKJsdxHzqYhXrxjX0oG20E7vuztDTInG1JhXqklZ9GinIQ0C4jSacN+4h/DN7+vDV2YVZ1Ugg=="
+      "version": "8.2.4",
+      "contentHash": "TG7s4rVrGZm8vgzv/5gCHvs2norQD09gTrSnsRZIPZGTKxQxRliRkT1tABqXfhszLcZzoX184SU1fqJkcvyLzQ=="
     },
     {
       "id": "Hexalith.Tenants.Server",
-      "version": "8.1.3",
-      "contentHash": "8oQe4hs76SR4EiZkiWh8/52wuXsMxqZs7GXlu5jvja2JQAdwmE4FmJ7eulP7Yfr4lwILwdqB4QqsXbZ0D0qA/g=="
+      "version": "8.2.4",
+      "contentHash": "8mkWMBbv4RtrlEaN36uhHcVEFtL6NkiPK2FHCoxUXpYFcgL/EQH+auk0OGYIqfabmtstsvzLFqNkyh0l7omkBA=="
     }
   ]
 }
