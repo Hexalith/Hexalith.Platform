@@ -23,15 +23,15 @@ risk: high
 
 The Administrator supplies a current read-only assessment of the shared Keycloak target and private management path. Identity uses it for the realm handoff, exporter comparison and a separate readiness decision for Tenants Backlog 8.
 
-### Request for the Administrator
+### Records review
 
-**First choice — existing records only.** Please return a dated, authenticated, sanitized inventory for `hexalith-staging` on shared Keycloak. Include the server, providers, private access, realm ownership, issuer, callbacks and event settings below. If an existing control already excludes the exact local publisher name from every Keycloak path to Zot, cite the enforced rule and its change owner for review.
+**25 December 2026 · [Unconfirmed](../staging-sequence.md#story-434-keycloak-inventory).** The displayed list had no match for `hexalith-staging`. Disabled-realm coverage, the private HTTPS admin path, TLS trust and phishing-resistant MFA remain unverified.
 
-For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), attach any existing owner attestations for the isolated endpoint, clients, provider applications and separation. For each missing item name the responsible owner. A hold on Zot does not prevent delivery of the Keycloak inventory.
+Use the [private Administrator request](#request-for-the-administrator) for a current authenticated record or a separate decision on two read-only checks. The previous window expired. Hold on any gap in [visibility or ownership](../staging-sequence.md#how-to-classify-the-private-reply).
 
-**If records are insufficient**, please return a separate read-only decision naming the reader, existing private HTTPS path with phishing-resistant MFA, exact server, permitted inventory fields, UTC start and end, and private evidence destination. No request until approved. This scope excludes provider consoles, registry access, sign-in tests, new access and writes.
+Use existing owner records for the server, providers, public route closure, issuer, tenant, callbacks and event settings below. These remain outside the proposed reads.
 
-**Reply privately** with reviewer, UTC time, scope and validity, server reference, realm disposition and ID if owned, evidence references and blockers by owner. Exclude account lists, credentials, token contents, session identifiers and raw logs.
+For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), seek separate attestations of exact publisher-name exclusion, isolated Zot, clients and provider applications. Keep the publisher disabled. Return the Keycloak findings even if Zot stays on hold.
 
 ## Requirements
 
@@ -76,3 +76,22 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 - High risk because a stale origin could direct staging management to the wrong realm.
 - Additional check — have another reviewer compare the private TLS origin with the issuer origin and explain any difference.
+
+## Request for the Administrator
+
+**Prepared for private delivery only. No inspection is authorized.**
+
+> **Platform Administrator · Story 4.34 · Tenants Backlog #8**
+>
+> Please return an existing, current authenticated record for `hexalith-staging` alone on the shared Platform Keycloak installation. Include the exact-name result, proof of visibility across enabled and disabled realms, and the access evidence below.
+>
+> If that record is unavailable, please reply privately **HOLD** or **APPROVE 4.34 READ ONLY** for one inspection by you as the named human reader. Record your authenticated decision before any request. Include your name, the exact server and existing private HTTPS admin origin by reference, the two checks below, UTC start and end, and an owner-only evidence destination outside Git. The 24 December window expired. No delegation or automatic renewal.
+>
+> Cite current evidence tying that origin to the server, a valid certificate matching the hostname and chaining to the approved trust anchor, and phishing-resistant MFA for your administrative session. Confirm your effective permissions and the view cover all realms including disabled ones. If any evidence or approval field is missing, return **HOLD** without making a request.
+>
+> 1. In the existing authorized administrative view, compare the exact name against the complete unfiltered inventory, including every page and disabled realm. Keep unrelated entries inside the view.
+> 2. Confirm the result with one authenticated lookup of `hexalith-staging` on the same origin. Limit inspection to the exact match, enabled state and immutable ID if present. Compare privately with the original Platform receipt, owner and protected baseline using existing records only.
+>
+> Stop on expiry, denial, redirect, drift, incomplete visibility, ambiguity or disagreement. No retries, new sign-in, credential issuance, privilege changes, tunnels, public probes, cluster, registry or provider access, tests, writes, provisioning or deployment. Keep the Tenants publisher disabled.
+>
+> Return a redacted, authenticated receipt with reader and reviewer, UTC observation time and validity, target and control references, visibility, read ledger, disposition (**absent**, **verified owned**, **conflicting** or **unconfirmed**), ownership comparison if applicable, drift, gaps by owner and confirmation of zero changes. Keep IDs and private origins in protected records. Omit other realm names, user data, credentials, tokens, sessions, screenshots, raw responses and logs.

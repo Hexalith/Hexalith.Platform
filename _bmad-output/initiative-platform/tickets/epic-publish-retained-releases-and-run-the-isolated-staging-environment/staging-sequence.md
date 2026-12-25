@@ -2,7 +2,7 @@
 
 ## Next story
 
-For staging identity, use the [4.34 Administrator request](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). Return the Keycloak inventory and a separate [Tenants Backlog 8 decision](#tenants-backlog-8-zot-identity). The [Administrator decisions](#administrator-decisions) separate inspection, creation, registration and qualification. The foundation remains held.
+**[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains blocked.** The next decision is the [private Administrator request](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) for the exact realm name. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled. The [Administrator decisions](#administrator-decisions) separate inspection, creation, registration and qualification. The foundation remains held.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
@@ -37,11 +37,11 @@ The lock store exists. Its receipt does not supply an executor. A realm-contract
 
 ### Tenants Backlog 8 Zot identity
 
-**24 December 2026 · HOLD.** Platform owns provisioning of `hexalith-staging`. The current Tenants decisions cover staging planning (1B) and a registry read-only review (2B). They supersede the earlier 16:58 UTC test permission. Keep the local publisher `hexalith-tenants-api-backfill` disabled. Do not sign in as the publisher.
+**25 December 2026 · HOLD.** Platform owns provisioning of `hexalith-staging`. The [inventory review](#story-434-keycloak-inventory) leaves the name unconfirmed. The Tenants decisions cover staging planning (1B) and a registry read-only review (2B). They supersede the earlier 16:58 UTC test permission. Keep the local publisher `hexalith-tenants-api-backfill` disabled and withhold the build request. Do not sign in as the publisher. Both [owner verdicts](#independent-owner-decisions) remain unverified. Even two exclusive verdicts require separate activation approval.
 
 | Private record, UTC and SHA-256 prefix | What it establishes |
 | --- | --- |
-| Discovery 16:55–16:57 `0e55a920ba1e` and Platform handoff `478f7afcc093` | The shared service and both replicas reported realm absent (404), with three successful control responses. No ingress route covered the realm. Reconfirm privately before any decision to create. The [4.19 disposable result](tickets/story-generate-the-staging-realm-and-register-staging-clients-result.md) supplies no hosted target. |
+| Discovery 16:55–16:57 `0e55a920ba1e` and Platform handoff `478f7afcc093` | [Discovery left ownership open](#story-434-keycloak-inventory). The handoff assigns Platform responsibility. The [4.19 disposable result](tickets/story-generate-the-staging-realm-and-register-staging-clients-result.md) supplies no hosted target. |
 | Keycloak review 16:09 `019b4e281bcb`, broker review 16:31 `48d8cfd07932` and isolated Zot 16:43 `6de67abb67eb` | No matching user was found. The browser check alone missed a fresh broker login. The revised 14-case rehearsal used Keycloak 26.7.4, one simulated issuer and prelinked accounts. Real providers, first linking, email rules, OTP and rollback remain unproven. |
 | Tenants staging plan `02ea369fa4a9`, registry review 18:58 `019d3e237484` and identity review 19:04 `3f18f840dc37` | Both owners' verdicts remain unverified. First seek existing evidence of durable exclusion. If sufficient, return it for owner review before requesting any new infrastructure. |
 
@@ -110,7 +110,7 @@ Record approval or hold for each action separately. Keep exact private details w
 
 | When | Administrator decision required |
 | --- | --- |
-| **Now · 4.34** | Provide a current authenticated inventory or authorize only the named reader, existing private path with phishing-resistant MFA, target, allowed reads, time window and evidence destination. No credential issuance or write. |
+| **Now · 4.34** | Return existing authenticated evidence or decide the [two read-only checks](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) privately. Hold if access or disabled-realm visibility is uncertain. |
 | **After readback · 4.35** | Confirm the server, exact realm name, issuer and ownership. Decide whether an empty closed reservation is independently permissible under the existing holds and lock rules, or defer it to the release-bound attempt. Approve the exact human bootstrap, manager enrollment, credential custody and expiry, isolation mechanism, recovery point, change scope, fences, window, audit and containment procedure. Return any conflict with the [architecture](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) for owner resolution. |
 | **If the target lacks a prerequisite** | Hold that change or commission a separate shared-infrastructure procedure with a named owner, reviewed artifacts, recovery, both locks and verification. Realm approval does not authorize installing a provider, changing routes or restarting Keycloak. |
 | **Before publication and enrollment · 4.37–4.38** | With Tenants decide authorized positive administrator coverage and safe synthetic read scope. Approve the issuer and private HTTPS origins, exact callback and owner, synthetic tenant, registration and workload identities, narrow effective roles, custody, delivery, expiry, rotation and revocation. Authorize the exact release, definitions, manager operation set, lock-bound window, permitted verification and response to partial results. Withhold wider access. |
@@ -118,6 +118,38 @@ Record approval or hold for each action separately. Keep exact private details w
 | **Once exact scope exists · 4.30** | Sign the [monitor appointment](administrator-review-s430-measurement-preflight.md#independent-monitor-appointment) for a distinct person and read-only principal independent of operator, exporter, publisher and cleanup. Review all twelve bindings and independent rehash. Leave row 13 empty. |
 | **Before measurement · 4.40** | Sign or refuse a separate authorization for the frozen digest, principals, actions, resources, faults and validity window. Scope independent primary-loss read/decrypt separately. No shared source or live outage. |
 | **After measurement · 4.9 and 4.19** | With Platform ratify or return a [finite maximum](../../../specs/spec-identity-event-capture-lag-measurement/measurement-evidence.md#ratification-remains-a-separate-decision) with units, endpoints, evidence, loss exposure, headroom, covered load and faults, monitor, owner, notifications to Administrator and deputy, and review triggers. Record the policy in `docs/contracts/identity-event-capture-lag-v1.md` only after ratification. The accepted loss window covers non-admission removals only. Signed revocations retain their own authority. Separately authorize the exact hosted export, synthetic verification grants, qualification window and revocation. Review the results before any activation decision. |
+
+## Story 4.34 Keycloak inventory
+
+**25 December 2026 · `hexalith-staging` is unconfirmed on the shared server.** The name was absent from the visible list. No current authenticated record establishes complete visibility including disabled realms, an authoritative exact-name result, a matching ownership receipt or a conflicting owner. This review used existing records only. No live requests, access changes or deployment.
+
+| 24 December evidence, UTC · private SHA-256 prefix | What it establishes |
+| --- | --- |
+| 16:02–16:09 · authenticated review `019b4e281bcb` | The review covered a different realm and its Zot client. The username search cannot establish staging realm availability or permanent publisher-name exclusion. |
+| 16:55–16:57 · discovery `0e55a920ba1e` | The service and both replicas returned 404 for staging and 200 for the control. Unauthenticated discovery cannot rule out a disabled realm. |
+| 22:22–22:23 · unsigned Kubernetes inventory `ad9f8a5d9a5a` | Thirteen scoped reads showed two ready Keycloak replicas and two ready database instances. Neither reviewed public route named staging. TLS validation covered the Kubernetes API. The Keycloak admin binding used HTTP loopback. No Keycloak request occurred in this inventory. |
+| 22:29 and 22:32 · Administrator reports in updated scope `465dece80090` | A reported public console 404 and an open local console show neither effective public closure on every route nor private HTTPS administration. |
+| 22:35:55 · Manage realms observation `286e72dffb3c` | The previously loaded table had an empty search, two readable rows, range 1–2, both paging directions disabled and zero exact matches. The observation establishes neither when the page loaded nor whether the reader could see every realm, including disabled ones, on the intended installation. |
+| 22:43 · creation check `a9d8bf86cd77` and review `db29c0ad0297` | The creation request stopped before a write. The in-memory check made zero server requests. It supplies no reservation or ownership receipt. |
+
+**Record integrity.** Against Tenants Backlog 8 at `efa63e19`, 13 of 14 private files matched in full. The pinned read scope `fa0bd6c0a1ac` matches exactly the first 5,247 bytes of the updated copy. The subsequent notes include the matching console digest. The earlier pin covers none of those additions. The 24 December 22:19:35–22:49:35 UTC window expired without renewal.
+
+**Historical coverage.** The [October inventory](../../../implementation-artifacts/evidence/epic-4/4-2/20261006t102707z-change-proposals/summary.md#L10) counted enabled non-master realms. The [December recovery check](../../../implementation-artifacts/evidence/epic-4/4-2/20261201t113720z-g3d2-keycloak-recovery/keycloak-recovery-summary.json#L37) confirmed required realms in isolation. Neither establishes current disabled-realm coverage.
+
+**Access remains unverified.** The [Rancher login](../../../implementation-artifacts/evidence/epic-4/4-28/s428-rancher-admin-20261207t175214z/result.json#L22) documents private CA and hostname verification for Rancher and a browser second factor. The [Keycloak records](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#what-the-records-establish) lack equivalent private HTTPS trust evidence and proof of [phishing-resistant MFA](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#L140) for Keycloak administration. The Administrator and network owner must attest the private path and current public admin and master closure. A second reviewer must link the private origin and proposed issuer to the same installation.
+
+### How to classify the private reply
+
+Apply the [Administrator request](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) to the same installation and observation window. Keep raw records private.
+
+| Disposition | Evidence and consequence |
+| --- | --- |
+| **Absent** | The complete authenticated inventory including disabled realms has no exact match and an authoritative authenticated lookup confirms the name is missing. Refer for a separate [4.35 closed creation decision](tickets/story-create-a-closed-staging-realm-on-shared-keycloak.md). Recheck before any approved write. |
+| **Verified owned** | The exact match, immutable ID, original Platform receipt, owner and protected closed baseline agree. Skip creation and enrollment. Verify the existing handoff read-only under its own scope. |
+| **Conflicting** | Evidence establishes a foreign or disputed claim, or a mismatch with the original ID or protected baseline. Stop and refer to the Administrator and Identity owner. Never adopt or overwrite it. |
+| **Unconfirmed** | Missing, stale, filtered, denied, ambiguous or inconsistent evidence, including a match without ownership proof. Hold without widening access. |
+
+The name check alone cannot close 4.34. Keycloak and database owners must confirm current versions and replica evidence. Reconcile the observed image mapped to 26.7.4 with the intended 26.6.4 profile. Identity and export owners still owe [loaded providers, exchange policy and event evidence](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#compatibility-decision). Keep 4.35 creation and [4.39 exporter integration](tickets/story-bind-the-exporter-and-independent-sink-for-measurement.md) blocked. The separate [Zot hold](#tenants-backlog-8-zot-identity) does not prevent returning the inventory.
 
 ## Story 4.14 archive qualification
 
