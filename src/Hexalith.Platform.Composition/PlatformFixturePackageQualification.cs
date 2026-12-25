@@ -171,6 +171,7 @@ internal sealed class PlatformFixturePackageQualification
             "WorksRegistry.props",
             "WorksRegistryActorServices.cs",
             "WorksRegistryUiGateway.cs",
+            "WorksRegistryWriter.targets",
         ];
         if (!host.Exists || host.LinkTarget is not null || sources.LinkTarget is not null
             || host.EnumerateFiles().Any(file => !files.Contains(file.Name, StringComparer.Ordinal))
@@ -188,7 +189,7 @@ internal sealed class PlatformFixturePackageQualification
             PlatformPartiesRunProof.RequireCommittedFile(options.PlatformRoot, path);
             bodies.Add(Hash(path));
         }
-        if (bodies[0] != "1883dbd7af9c9ff0dfe0a863d185b93e4493131108d76d62a77cb943487df39b") throw Refusal();
+        if (bodies[0] != "a82fd5c4f0a636dd7f48070a99efecc63d73e5972c3950259817532c2bb11a4f") throw Refusal();
         return bodies;
     }
 

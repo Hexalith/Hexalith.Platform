@@ -32,6 +32,7 @@ public sealed class PlatformFixturePackageQualificationTests
             "WorksRegistry.props",
             "WorksRegistryActorServices.cs",
             "WorksRegistryUiGateway.cs",
+            "WorksRegistryWriter.targets",
         ];
         PlatformFixturePackageQualification.HostSources(workspace.Options).ShouldBe(
             expectedHostFiles.Select(name => Digest(Path.Combine(workspace.Host, name))).ToArray());
