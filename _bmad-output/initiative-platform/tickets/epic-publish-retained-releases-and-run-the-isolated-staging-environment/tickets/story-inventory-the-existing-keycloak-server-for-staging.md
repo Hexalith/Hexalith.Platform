@@ -25,11 +25,9 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**25 December 2026 · [Unconfirmed](../staging-sequence.md#story-434-keycloak-inventory).** The displayed list had no match for `hexalith-staging`. Disabled-realm coverage, the private HTTPS admin path, TLS trust and phishing-resistant MFA remain unverified.
+**25 December 2026 · [Absent by Administrator attestation](../staging-sequence.md#story-434-keycloak-inventory). Story 4.34 remains blocked.** The Administrator confirmed visibility of all realms, including disabled ones, and attested that `hexalith-staging` was absent. Retain that decision with the 24 December console observation. The authenticated exact-name receipt and evidence for the administration path are still missing.
 
-Use the [private Administrator request](#request-for-the-administrator) for a current authenticated record or a separate decision on two read-only checks. The previous window expired. Hold on any gap in [visibility or ownership](../staging-sequence.md#how-to-classify-the-private-reply).
-
-Use existing owner records for the server, providers, public route closure, issuer, tenant, callbacks and event settings below. These remain outside the proposed reads.
+Use the [four-item checklist](#request-for-the-administrator) for one private reply. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. Neither an attestation nor a lookup authorizes shared creation.
 
 For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), seek separate attestations of exact publisher-name exclusion, isolated Zot, clients and provider applications. Keep the publisher disabled. Return the Keycloak findings even if Zot stays on hold.
 
@@ -56,7 +54,8 @@ For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), 
 | Case | Input | Expected result | Check |
 | --- | --- | --- | --- |
 | R34 | Approved current inventory | Timestamp, source, versions, drift and issuer ownership documented | Compare owner readback with the 4.2 private access record and source fixture pins |
-| R3 | No approval or insufficient visibility | No out-of-scope requests, target stays unconfirmed | Review request log and authorization |
+| R3 | Missing authority or access evidence | HOLD with zero new requests | Check the decision, private route, trust, MFA and read ledger |
+| R15 | Attested absence with no authenticated lookup | Retain the attestation and keep the lookup open | Require [matching evidence](../staging-sequence.md#how-to-classify-the-private-reply) before recording verified absence |
 | R15 | Existing realm or missing provider | Named hold or separately scoped handoff, zero changes | Compare realm ID, provider list and before/after change records |
 | R15 | Complete Keycloak inventory but only disposable Zot evidence | Inventory delivered, Zot held | Compare each proposed binding with its owner record and list unresolved items without further access |
 | R15 | Complete authenticated readiness record | Ready to request test approval only | Check every item against the owner attestations and verify no sign-in, grant or change followed |
@@ -68,6 +67,7 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 - Parent — [Epic 4 requirements](../epic-publish-retained-releases-and-run-the-isolated-staging-environment.md#requirements)
 - Decisions — [Staging realm sequence](../staging-sequence.md#story-419-staging-realm)
 - Target inputs — [staging-realm.md](../../../../../docs/contracts/staging-realm.md#inputs-and-ownership)
+- Exact-name read only — [Human Administrator, step 1](../../../../../docs/contracts/staging-realm-bootstrap.md#human-administrator-only)
 - Architecture, AD-6 and Release tiers — [architecture-platform-2026-09-27.md](../../../../../_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md)
 - Historical access evidence — [story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md](story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md)
 - Source version reconciliation — [README.md](../../../../../infrastructure/identity-event-source/README.md)
@@ -79,19 +79,23 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 ## Request for the Administrator
 
-**Prepared for private delivery only. No inspection is authorized.**
+**Use existing protected records only.** Cite dated references for the same shared installation and observation period. One record can cover several boxes. Reuse the 25 December visibility and absence attestation. Do not repeat the realm list.
 
-> **Platform Administrator · Story 4.34 · Tenants Backlog #8**
->
-> Please return an existing, current authenticated record for `hexalith-staging` alone on the shared Platform Keycloak installation. Include the exact-name result, proof of visibility across enabled and disabled realms, and the access evidence below.
->
-> If that record is unavailable, please reply privately **HOLD** or **APPROVE 4.34 READ ONLY** for one inspection by you as the named human reader. Record your authenticated decision before any request. Include your name, the exact server and existing private HTTPS admin origin by reference, the two checks below, UTC start and end, and an owner-only evidence destination outside Git. The 24 December window expired. No delegation or automatic renewal.
->
-> Cite current evidence tying that origin to the server, a valid certificate matching the hostname and chaining to the approved trust anchor, and phishing-resistant MFA for your administrative session. Confirm your effective permissions and the view cover all realms including disabled ones. If any evidence or approval field is missing, return **HOLD** without making a request.
->
-> 1. In the existing authorized administrative view, compare the exact name against the complete unfiltered inventory, including every page and disabled realm. Keep unrelated entries inside the view.
-> 2. Confirm the result with one authenticated lookup of `hexalith-staging` on the same origin. Limit inspection to the exact match, enabled state and immutable ID if present. Compare privately with the original Platform receipt, owner and protected baseline using existing records only.
->
-> Stop on expiry, denial, redirect, drift, incomplete visibility, ambiguity or disagreement. No retries, new sign-in, credential issuance, privilege changes, tunnels, public probes, cluster, registry or provider access, tests, writes, provisioning or deployment. Keep the Tenants publisher disabled.
->
-> Return a redacted, authenticated receipt with reader and reviewer, UTC observation time and validity, target and control references, visibility, read ledger, disposition (**absent**, **verified owned**, **conflicting** or **unconfirmed**), ownership comparison if applicable, drift, gaps by owner and confirmation of zero changes. Keep IDs and private origins in protected records. Omit other realm names, user data, credentials, tokens, sessions, screenshots, raw responses and logs.
+- [ ] **Private HTTPS.** Match the saved admin origin (scheme, host and port) to the network owner’s private route and shared Keycloak target. Cite both references. HTTP loopback and the proposed public issuer cannot establish this path.
+- [ ] **TLS trust.** In the saved validation record, match the admin hostname to the certificate’s subject alternative names. Check that the certificate was valid at observation time and the chain verified to the approved trust anchor. Cite the result and anchor. Reject warnings or bypasses.
+- [ ] **Phishing-resistant MFA.** Match the existing sign-in audit to the named human’s Keycloak admin session and observation time. Cite the successful method and its policy classification, for example a verified WebAuthn security key. Enrollment, OTP alone or a Rancher login is insufficient.
+- [ ] **Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.
+
+If all four checks pass, [return the existing evidence](#private-reply) without a new request. If any access proof is missing or invalid, return **HOLD** even when the lookup exists.
+
+### Only if the lookup record is missing
+
+The 24 December window expired. **No live read is approved.** Require the first three proofs and an existing authorized session. If the records cannot tie full visibility and the unchanged inventory to this target and window, return **HOLD**. Any new access check, sign-in or inventory refresh needs its own decision.
+
+If the lookup is the only gap in these four checks, record **HOLD** or an authenticated **APPROVE 4.34 READ ONLY** privately before any request. Bind the named human Administrator, exact target and private origin, access references, single GET above, permitted fields, decision time, UTC start and end, and owner-only evidence destination outside Git. No delegation or renewal.
+
+Only within that new approval, use the already authenticated interactive Admin REST client on the verified private origin with redirects and retries off. Send the GET once and stop. Record only the outcome and, on a match, compare the exact name, enabled state and immutable ID privately against existing records. Stop on expiry, denial, redirect, drift, mismatch or ambiguity. No token copying, new access, tunnels, public probes, cluster, registry, provider or master inspection, tests or writes.
+
+### Private reply
+
+For either path, return one authenticated, redacted receipt. Include decision reference, reader and reviewer, target, observation UTC and validity, drift, read ledger (zero new reads for existing records), disposition, any ownership comparison and zero-change confirmation. For each box cite the evidence or name the gap and owner. Keep private origins, IDs, other realms, user data, credentials, tokens, session details, screenshots, raw responses and logs out of the reply and Git. Stop here. Story 4.35 shared creation stays on hold.

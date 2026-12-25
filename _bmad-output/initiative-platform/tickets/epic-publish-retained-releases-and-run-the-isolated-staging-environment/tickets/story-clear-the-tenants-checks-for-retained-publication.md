@@ -59,3 +59,4 @@ Verify: The publication reviewer can run Builds coverage over the real registry,
 
 - High risk because publishing a release without usable tenant checks would leave a required access path untested.
 - Additional check — compare the published suite digests with the accepted package inventory before accepting any release-bound realm input.
+- Hold publication for the [4.36 owner evidence and flow review](story-obtain-the-eventstore-staging-admission-predicate-result.md#437-publication-checks). Builds refused coverage with HXS006. Positive administrator coverage and a safe fixed-tenant read also remain open. The [local 4.36 flow](../local-owner-evidence-s436.md) is a separate proposal. Keep all three mappings empty pending review.
