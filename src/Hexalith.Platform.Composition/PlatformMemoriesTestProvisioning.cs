@@ -42,13 +42,10 @@ internal static class PlatformMemoriesTestProvisioning
             channelRoutes = Array.Empty<object>(),
         });
         string secrets = Path.Combine(directory, "memories-operator.json");
-        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
-        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        using (var stream = new FileStream(secrets, options))
-            JsonSerializer.Serialize(stream, new Dictionary<string, string> { ["operator-identity-artifact"] = artifact });
+        WritePrivateFile(secrets, JsonSerializer.Serialize(new Dictionary<string, string> { ["operator-identity-artifact"] = artifact }));
 
         string path = Path.Combine(directory, "memories-operator.yaml");
-        File.WriteAllText(path, $$"""
+        WritePrivateFile(path, $$"""
             apiVersion: dapr.io/v1alpha1
             kind: Component
             metadata:
@@ -63,5 +60,24 @@ internal static class PlatformMemoriesTestProvisioning
               - {{JsonSerializer.Serialize(appId)}}
             """);
         return path;
+    }
+
+    // Preflight and startup can render the same plan. Publish complete, private files on each pass.
+    private static void WritePrivateFile(string path, string content)
+    {
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        try
+        {
+            using (var stream = new FileStream(temporary, options))
+            using (var writer = new StreamWriter(stream))
+                writer.Write(content);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
     }
 }

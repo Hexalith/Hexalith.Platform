@@ -34,12 +34,16 @@ public sealed class PlatformNativeTestPreparationTests
         Should.Throw<OperationCanceledException>(() => PlatformMemoriesTestProvisioning.WriteComponent(plan, workspace.Root, "memories", now.AddMinutes(3)));
 
         string path = PlatformMemoriesTestProvisioning.WriteComponent(plan, workspace.Root, "memories", now);
+        DateTimeOffset startup = now.AddSeconds(1);
+        PlatformMemoriesTestProvisioning.WriteComponent(plan, workspace.Root, "memories", startup).ShouldBe(path);
+        Directory.GetFiles(workspace.Root, "memories-operator.*.tmp").ShouldBeEmpty();
         File.ReadAllText(path).TrimEnd().ShouldEndWith("scopes:\n  - \"memories\"");
         string secrets = Path.Combine(workspace.Root, "memories-operator.json");
         if (!OperatingSystem.IsWindows()) File.GetUnixFileMode(secrets).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         using var store = JsonDocument.Parse(File.ReadAllBytes(secrets));
         using var artifact = JsonDocument.Parse(store.RootElement.GetProperty("operator-identity-artifact").GetString()!);
         JsonElement root = artifact.RootElement;
+        root.GetProperty("publishedAtUtc").GetDateTimeOffset().ShouldBe(startup);
         root.GetProperty("expiresAtUtc").GetDateTimeOffset().ShouldBe(now.AddMinutes(2));
         root.GetProperty("workloads").GetArrayLength().ShouldBe(0);
         root.GetProperty("channelRoutes").GetArrayLength().ShouldBe(0);
