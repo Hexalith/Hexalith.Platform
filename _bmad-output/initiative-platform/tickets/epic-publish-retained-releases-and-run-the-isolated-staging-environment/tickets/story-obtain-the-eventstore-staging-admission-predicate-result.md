@@ -11,11 +11,11 @@ blocked_reason: "No qualified EventStore staging admission release or Tenants-ap
 
 # Story 4.36 · Staging admission review
 
-**Blocked on owner delivery, 25 December 2026.** No gateway revision, package, qualification receipt or Tenants flow mapping is accepted for [4.36](story-obtain-the-eventstore-staging-admission-predicate.md). Keep [4.37 publication checks](#437-publication-checks) and [4.38 hosted-enrollment handoff](#438-hosted-enrollment) on hold. Platform can render the staging setting. The records contain no joint trace showing that a non-administrator synthetic actor can create, use and clean up its own run tenant.
+**Blocked on release qualification and owner approval, 25 December 2026.** No gateway revision, package, qualification receipt or Tenants flow mapping is accepted for [4.36](story-obtain-the-eventstore-staging-admission-predicate.md). Keep [4.37 publication checks](#437-publication-checks) and [4.38 hosted-enrollment handoff](#438-hosted-enrollment) on hold. Platform can render the staging setting. The [local owner implementation and test record](../local-owner-evidence-s436.md) covers a proposed direct service flow. The selected releases still lack a joint qualification trace.
 
 [EventStore request](../evidence-requests-s436-eventstore-and-tenants.draft.md#to-eventstore) · [Tenants request](../evidence-requests-s436-eventstore-and-tenants.draft.md#to-tenants) · [Joint trace and denial cases](../evidence-requests-s436-eventstore-and-tenants.draft.md#common-evidence-for-both-replies)
 
-Both drafts remain unsent. This review used local Git objects, cached NuGet archives and retained records only. No external queries, owner changes, grants, live tests or infrastructure operations.
+Both drafts remain unsent. The original release review below predates the local owner edits. It used local Git objects, cached NuGet archives and retained records only. No external queries, owner changes, grants, live tests or infrastructure operations.
 
 ## Release identities examined
 
@@ -74,7 +74,7 @@ Require five validated, non-empty suites with exact check IDs, surfaces, cadence
 
 ## Verification & AC Proof
 
-Locations below refer to the linked sources above. These checks cover local inventory and publication refusal. Owner and hosted behavior remain **NOT VERIFIED**.
+Locations below refer to the linked sources above. These checks cover local inventory and publication refusal. Released owner and hosted behavior remain **NOT VERIFIED**. See the [separate local results](../local-owner-evidence-s436.md) for the uncommitted changes.
 
 | ID | Implementation (file:line) | Executed Test / Command | Observed Result |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ Locations below refer to the linked sources above. These checks cover local inve
 | R16 — Denials | `TenantState.cs:24`, `registry.json:76` | Compare retained results with joint cases | No matching refusal and state readback for other actor, other tenant, missing grant or proof, flag/marker alone, marker change, undeclared flow, disabled clause or replay after removal. NOT VERIFIED. |
 | R3 — Production | `PlatformStagingRealm.cs:62` | Review 4.19 and 4.35 receipts | Production validator rejection and production-profile gateway denial NOT VERIFIED. |
 | R33 — Intake | `module-intake.json:248`, `:558` | Compare 7.5.1 with 7.6.0 and tag commits | Distinct digests and commits. No qualification transferred. No intake. |
-| C1 | `tenants.json:538` | Review task and changed paths | Owner code, policy, task and package pins unchanged. |
+| C1 | `tenants.json:538` | Review task and changed paths | No change to owner code during the original inventory. The later owner edits leave Platform pins and the operator task unchanged. |
 | C2 | [4.11 receipt](../../../../implementation-artifacts/evidence/4-11/verification-final.json#L40) | Builds `check-suite coverage` | Reproduced exit 6, `HXS006`. No publication or hosted credit. |
 | C3 | `PlatformStagingRealm.cs:95` | Review disposable scope and grants | No live access or elevation. Hosted isolation NOT VERIFIED. |
 
@@ -97,4 +97,4 @@ Locations below refer to the linked sources above. These checks cover local inve
 
 ## Review
 
-Independent medium two-pass review covered all four documents, both owners’ source and package identities, existing receipts, registry coverage and the downstream gates. No findings or rejected items. The missing owner and hosted evidence remains open.
+The original independent medium two-pass review covered all four documents, both owners’ source and package identities, existing receipts, registry coverage and the downstream gates. No findings or rejected items. The missing owner and hosted evidence remains open.

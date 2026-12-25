@@ -6,6 +6,12 @@ separates the 4.35 handoff, 4.38 signed application and 4.19 qualification.
 The [enabled import and registrar](staging-realm.md#initial-generation-and-registration)
 are for a different starting state. Never run either against a reservation.
 
+For the separately authorized human rehearsal, use the
+[disposable 4.35 lab and operator guide](../../eng/staging-realm-rehearsal/README.md)
+and [blank witness record](../../eng/staging-realm-rehearsal/fiche.md).
+The lab uses its own loopback issuer. Its request bodies, credentials and
+receipts apply only to that exercise.
+
 ## Before the first write
 
 1. Reconcile 4.34 for the exact installation, both replicas and database.
