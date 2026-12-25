@@ -1,0 +1,32 @@
+bind @LISTENER@ -group lan
+bind-tcp @LISTENER@ -group lan
+server @UPSTREAM@ -group lan
+acl-enable yes
+@CLIENTS@
+cache-size 1024
+cache-persist no
+resolv-hostname no
+local-ptr-enable no
+expand-ptr-from-address no
+mdns-lookup no
+audit-enable no
+log-num 0
+log-console yes
+log-level error
+
+# Disable speed tests also in the default group.
+speed-check-mode none
+# Keep the built-in server name in the unused default rule group.
+group-begin lan
+speed-check-mode none
+response-mode fastest-response
+dualstack-ip-selection no
+serve-expired no
+prefetch-domain no
+rr-ttl-min 0
+force-qtype-SOA -
+# Forward private reverse lookups and the built-in PTR probe as well.
+nameserver /arpa/lan
+nameserver /smartdns/lan
+@RECORDS@
+group-end
