@@ -4,6 +4,7 @@ import functools
 import hashlib
 import os
 import subprocess
+import sys
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -202,6 +203,26 @@ class UnifiedCatalogFaultTests(unittest.TestCase):
         self.assertEqual(len(observed), 1)
         self.assertEqual(observed[0]["Identity"], "Unqualified.Consumer")
         self.assertEqual(observed[0]["Sdk"], "5.6.0")
+
+    def test_evaluate_views_keeps_binary_diagnostics_separate_from_catalog_json(self):
+        run = subprocess.run
+        raw = unified_catalog_body()
+        output = b'{"TargetResults":{"ObserveAll":{"Items":[{"Identity":"Probe"}]}}}'
+
+        def probe(_command, **kwargs):
+            script = f"import sys; sys.stdout.buffer.write({output!r}); sys.stderr.buffer.write(b'bad\\xac'); sys.exit({status})"
+            return run([sys.executable, "-c", script], **kwargs)
+
+        with patch("current_catalog_view.subprocess.run", side_effect=probe):
+            status = 0
+            self.assertEqual(evaluate_views(raw, consumer_names=("Probe",)), [{"Identity": "Probe"}])
+            status = 1
+            with self.assertRaisesRegex(ValueError, r"evaluation failed: .*bad\\xac"):
+                evaluate_views(raw, consumer_names=("Probe",))
+            status = 0
+            output = output.replace(b"Probe", b"bad\xac")
+            with self.assertRaises(UnicodeDecodeError):
+                evaluate_views(raw, consumer_names=("Probe",))
 
     def test_exact_consumer_inventory_does_not_implicitly_admit_new_platform_projects(self):
         names = {path.stem for directory in ("src", "tests") for path in (ROOT / directory).rglob("*.csproj")}

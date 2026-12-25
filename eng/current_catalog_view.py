@@ -101,10 +101,12 @@ def evaluate_views(raw: bytes, *, consumer_names=None) -> list[dict]:
         environment = {key: value for key, value in os.environ.items() if key in allowed}
         result = subprocess.run(["dotnet", "msbuild", str(driver_path), "-nologo", "-nodeReuse:false",
                                  "-target:ObserveAll", "-getTargetResult:ObserveAll"], cwd=root,
-                                env=environment, capture_output=True, text=True, timeout=90)
+                                env=environment, capture_output=True, timeout=90)
+        # Only stdout carries catalog JSON. Native diagnostics need not be UTF-8.
         if result.returncode:
-            raise ValueError("Independent current catalog evaluation failed: " + result.stdout + result.stderr)
-        return json.loads(result.stdout)["TargetResults"]["ObserveAll"]["Items"]
+            diagnostics = (result.stdout + result.stderr).decode("utf-8", errors="backslashreplace")
+            raise ValueError("Independent current catalog evaluation failed: " + diagnostics)
+        return json.loads(result.stdout.decode("utf-8"))["TargetResults"]["ObserveAll"]["Items"]
 
 
 def catalog_cohort(raw):
