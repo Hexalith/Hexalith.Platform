@@ -13,8 +13,16 @@ blocked_reason: "Pilote Linux et maîtrise du DNS IPv6 et du résolveur de node1
 
 L’Administrateur a approuvé la story, SmartDNS, le démarrage, la plage du LAN
 principal et le commit local sur main. Le suivi est passé par `ready-for-dev`
-puis `in-progress`. Le service est installé. **La bascule DHCP reste bloquée.**
-N’utiliser ni ce rapport ni la réussite des essais directs comme accord de bascule.
+puis `in-progress`.
+
+**Installation validée le 25 décembre 2026.** Après examen des résultats,
+l’Administrateur a confirmé la validation de l’installation de SmartDNS sur
+node1 et précisé que le test Linux reste à faire. Les contrôles directs répétés
+sur node1 et Windows ont chacun donné 92 réponses A et 184 réponses vides
+conformes. Les comparaisons avec la Freebox ont réussi.
+
+**La bascule DHCP reste bloquée.** Cette validation porte uniquement sur
+l’installation. La décision DHCP interviendra après les deux pilotes.
 
 [Installation, pilotes et retour arrière](../../eng/lan-dns/README.md) · [Story](story-serve-private-lan-dns-on-node1.md)
 
