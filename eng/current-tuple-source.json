@@ -14,9 +14,9 @@
       "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
     },
     "memories": {
-      "sourceRevision": "0957f148a2593c89dcda4398c605cc1b5b3bd2d9",
+      "sourceRevision": "9a7ce6e7331649b7e482a2bdb2138e147e344936",
       "declarationSha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
     }
   },
-  "packageProvenanceSha256": "c0575f2bc5c9aff8e4b03ff013a64053d563c5716aa4c3b7ffc611e4ab44e826"
+  "packageProvenanceSha256": "262fc9ad4c69f7aac904694d8264060045b88608fbb77424a6f80decd96eaddb"
 }
