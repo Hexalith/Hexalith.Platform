@@ -1,0 +1,91 @@
+---
+id: 2
+type: story
+title: "Restrict Keycloak HTTPS administration to the main LAN"
+okrs: []
+invariants: []
+context:
+  - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md
+  - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
+  - _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
+  - _bmad-output/backlog/story-serve-private-lan-dns-on-node1.md
+  - _bmad-output/backlog/story-serve-private-lan-dns-on-node1-result.md
+  - eng/admin-exposure/README.md
+  - eng/lan-dns/README.md
+after: []
+refined: false
+hitl: true
+risk: high
+---
+
+# Restrict Keycloak HTTPS administration to the main LAN
+
+## Description
+
+Every workstation on the main wired or Wi-Fi LAN can open the existing Keycloak sign-in page at a dedicated private HTTPS origin, with administrative rights reserved for the authorized human Administrator. Guest Wi-Fi, VPN and Internet clients cannot reach the administration or master realm endpoints.
+
+The Administrator approves the private path with the Network owner, performs the authorized sign-in and returns protected evidence to [Story 4.34, private access checks](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). This story supplies evidence for checks 1–3. The exact realm lookup stays in 4.34.
+
+**Backlog only.** No live inspection, new access, sign-in, infrastructure change or deployment is authorized.
+
+## Requirements
+
+- **REQ-01 — Authority.** IF a proposed live action lacks separate, current Administrator approval for its operator, target, scope, UTC window and private evidence destination, THEN the operator shall stop before that action.
+- **REQ-02 — Shared change.** IF any shared change prerequisite below is missing or stale, THEN the change owner shall withhold the change.
+- **REQ-03 — Target.** WHEN reviewing the proposed route before activation, the Network owner shall match the approved HTTPS scheme, host and port to the existing shared Keycloak installation.
+- **REQ-04 — Source separation.** IF the route cannot distinguish the main LAN from excluded sources, including forwarded traffic, THEN the change owner shall withhold activation.
+- **REQ-05 — Name resolution.** WHEN a main LAN workstation resolves the approved private name through its normal resolver, the resolver shall return only approved private destinations without a workstation override.
+- **REQ-06 — Reachability.** WHEN any main LAN workstation opens the private origin, Keycloak shall present its existing sign-in page over trusted HTTPS without a per-device allowlist.
+- **REQ-07 — Exclusion.** WHEN a request originates outside the main LAN, the network boundary shall deny access to the console, Admin REST API and master realm even if the caller knows the destination.
+- **REQ-08 — TLS.** WHEN a pilot connects, its normal trust store shall validate the private hostname against a certificate SAN, the validity period and the chain to the approved trust anchor without a bypass.
+- **REQ-09 — Sign-in path.** WHILE the Administrator signs in, Keycloak shall keep the console, master realm and their authentication redirects on the approved private HTTPS origin.
+- **REQ-10 — Administrator.** WHEN the authorized human completes phishing-resistant MFA under the approved policy, Keycloak shall open an administrative session on the intended installation.
+- **REQ-11 — Denial.** IF a caller lacks the Administrator's authority or the required MFA, THEN Keycloak shall deny administrative operations through both the console and API.
+- **REQ-12 — Continuity.** WHEN the private route is active, each approved public application shall complete its existing sign-in flow with its original issuer.
+- **REQ-13 — Recovery.** WHEN the ordinary sign-in path is unavailable to the isolated recovery client, the Administrator shall retain independent recovery access.
+- **REQ-14 — Failure.** IF isolation, trust, application sign-in or recovery fails verification, THEN the change owner shall invoke the approved containment procedure.
+- **REQ-15 — Evidence.** WHEN verification ends, the Administrator shall return one authenticated, redacted receipt identifying the evidence or gap for each private access check in Story 4.34.
+
+## Invariants & Boundaries
+
+- Treat the shared Keycloak route as a separate shared infrastructure change. Require a named owner, reviewed procedure and artifacts, isolated rehearsal, complete current recovery point, verified restore, both environment locks, fencing, audit, authorized window and an approved containment and rollback procedure. DNS changes follow the DNS owner's separate procedure.
+- Preserve the 46 approved LAN mappings, unrelated DNS answers, DHCP, public application routes, native administration and independent recovery. No public admin DNS publication. No wildcard, blanket zone override or silent extension of the pinned DNS inventory.
+- Keep the existing public administration and master realm closures effective throughout. Network admission grants no identity rights. No changes to application issuers, grants, providers or realm membership. No automated master authority.
+- No staging realm lookup, creation, import, enrollment, activation or Zot test. No renewal of the expired inspection permission. A separate decision is required for any change to the shared server or master realm settings.
+- Keep private origins, addresses, identifiers, raw evidence, credentials and session data outside Git. Store only redacted references in the backlog.
+
+## Verification
+
+These are acceptance checks for a separately authorized attempt. Use saved records or isolated fixtures for preparation. Missing authorization or inconclusive evidence leaves the result on hold.
+
+| Case | Input or condition | Expected observation and check |
+| --- | --- | --- |
+| REQ-01, REQ-02 | Rehearse expired authority, a missing lock and an expired recovery point independently. | No unauthorized request or write. The decision log identifies each stop before execution. |
+| REQ-03, REQ-04 | Compare the private origin, route, target and source boundaries with the Network owner's dated records. Include an ambiguous forwarded source. | A second reviewer ties the route to the same installation as the proposed issuer. Ambiguous source identity prevents activation. |
+| REQ-05, REQ-06 | Compare effective source and resolver policies with the Network owner's complete inventory of main wired and Wi-Fi networks. | Every main LAN segment is covered without per-device rules. Compare the original 46 names and unrelated answers with the DNS baseline. |
+| REQ-05, REQ-06 | One wired and one main Wi-Fi pilot use their ordinary resolver and browser without a local mapping for the admin name. Compare effective IPv4 and IPv6 paths. | Both reach the same private login page. No public fallback, alternate IPv6 destination or HTTPS service hint bypasses the route. |
+| REQ-07 | Review independently authorized results for guest Wi-Fi, VPN and external Internet sources across applicable address families, including a known destination. | No console, Admin REST or master traffic reaches Keycloak from excluded sources. Correlate denials with effective routing and firewall records. A root 404 or missing DNS answer alone cannot pass. |
+| REQ-08, REQ-09 | Compare browser certificate validation and the sign-in redirect chain on both pilots. Rehearse an untrusted chain in isolation. | SAN, time and trust anchor match. No warning, HTTP loopback or public master redirect. The untrusted chain fails. |
+| REQ-10, REQ-11 | Compare the named human's successful factor audit with a session lacking the required factor and a caller without admin rights. | Policy and success event match the same Keycloak session and observation time. Negative cases have no administrative access. Enrollment or OTP alone cannot pass. |
+| REQ-12, REQ-13 | Compare authorized application sign-in and isolated recovery evidence before and after the change. | Existing application flows and issuers match baseline. Independent recovery succeeds without disrupting other clients. Discovery metadata alone cannot pass. |
+| REQ-14, REQ-15 | Rehearse a failed isolation or continuity check, then compare the receipt with the protected evidence. | Stop further rollout. Verify approved containment and recovery. The receipt records HOLD, the gap and its owner. A successful receipt links the route, TLS and MFA records for the same target and time window. |
+
+Verify: Once separately authorized, compare the two pilots' sign-in destinations with the network record and the Administrator's MFA audit. Reconcile the independent exclusion and recovery results. Return the decision, reader, reviewer, target, observation UTC, validity, drift, read ledger and change record to Story 4.34. Distinguish the shared change from the subsequent records-only review.
+
+## References
+
+- Evidence recipient — [Story 4.34, Request for the Administrator](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator).
+- Change boundary — [Staging sequence, Administrator decisions](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#administrator-decisions).
+- Architecture — [AD-6, Environment-specific identity realms](../initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) and [Release tiers](../initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#release-tiers).
+- Operations — [Keycloak administration closure](../../eng/admin-exposure/README.md#keycloak-administration-closure) and [documented loopback baseline](../../eng/admin-exposure/README.md#live-state-after-the-2026-10-0607-execution-and-kubesphere-retirement).
+- DNS owner — [LAN DNS scope](story-serve-private-lan-dns-on-node1.md#invariants--boundaries), [pilot results](story-serve-private-lan-dns-on-node1-result.md#verification--ac-proof) and [post-cutover guidance](../../eng/lan-dns/README.md#exploitation-après-la-bascule-du-25-décembre-2026).
+
+## Notes
+
+- Decision: On 2026-12-25 the Administrator confirmed only DNS had been deployed and selected the main Ethernet and Wi-Fi LAN only. Exclude VPN, guest Wi-Fi and the Internet. The approved name is in the protected access brief v9, SHA-256 prefix `812df74b0f578ba6`.
+- Decision: On 2026-12-25 the Administrator requested this backlog story without starting work. Keep the existing realm absence attestation including disabled realms. Story 4.34 remains on hold at check 1. Story 4.35 creation remains on hold.
+- The DNS pilots received the new DHCPv4 setting. Normal resolution and removal of local overrides remain open in the DNS story. This story tests its own private name without changing the existing workstation files or lifting the IPv6 deferral.
+- Unknown: Which private listener, address, port and source controls can satisfy the approved boundary on the shared installation? The Network owner must document this before implementation. The DNS server address does not determine the HTTPS destination.
+- Unknown: Which trust anchor and renewal owner cover the private hostname? The certificate owner must confirm the trust path for the main LAN.
+- Risk: High. A routing mistake could expose shared identity administration or lock out the sole Administrator.
+- Additional check: Have an independent reviewer compare the protected before and after realm set and production authorization policy digests for unrelated changes.
