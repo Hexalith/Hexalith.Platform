@@ -13,8 +13,10 @@ import subprocess
 
 
 ARTIFACTS = Path('_bmad-output/implementation-artifacts')
-STORY = ARTIFACTS / '4-2-close-public-admin-exposure-and-anonymous-registry-reads.md'
-SOURCES = (STORY, ARTIFACTS / 'epic-4-context.md',
+INITIATIVE = Path('_bmad-output/initiative-platform')
+STORY = (INITIATIVE / 'tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment'
+         / 'tickets/story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md')
+SOURCES = (STORY, INITIATIVE / 'archive-v6/epic-4-context.md',
            ARTIFACTS / 'evidence/epic-4/initial-cluster-inventory.md',
            Path('eng/admin-exposure/prepare.py'), Path('eng/admin-exposure/test_prepare.py'),
            Path('eng/admin-exposure/README.md'))

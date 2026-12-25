@@ -1,8 +1,11 @@
 # Story 4.2 exposure closure preparation
 
-[Story 4.2](../../_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md) is the authority for this procedure. Its 2026-09-28 ingress observations are historical. No route, credential, registry policy or GC change is authorized by preparing files or passing these local checks. The 2026-10-03 console decision selects public-route closure and `kubectl port-forward`; it explicitly still requires a production go and handles DNS removal separately.
+[Story 4.2](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md) is the authority for this procedure. Its 2026-09-28 ingress observations are historical. No route, credential, registry policy or GC change is authorized by preparing files or passing these local checks. The 2026-10-03 console decision selects public-route closure and `kubectl port-forward`; it explicitly still requires a production go and handles DNS removal separately.
 
 `prepare.py` creates an owner-only immutable local attempt and checks externally supplied signed evidence without contacting the cluster, DNS, HTTP endpoints or registry. It never issues a production command. A local check verifies signatures and internal consistency of statements; the Administrator must review actual access-controlled operational evidence and independently accept the measured result. Its output always sets `mutationAuthorized`, `operationalAcceptance` and `complete` to false. Pending templates and synthetic tests cannot satisfy this story or the 4.27 gate.
+
+For the separate main-LAN HTTPS proposal, see [Private Keycloak HTTPS](keycloak-https.md).
+The offline rehearsal leaves the [documented loopback baseline](#live-state-after-the-2026-10-0607-execution-and-kubesphere-retirement) in place.
 
 ## Local preparation
 
@@ -131,7 +134,7 @@ The Administrator approved this execution in conversation under the sole-owner p
 kubectl --context "$NATIVE_CONTEXT" --kubeconfig "$NATIVE_KUBECONFIG" -n keycloak port-forward --address 127.0.0.1 svc/keycloak 38080:8080            # then open http://localhost:38080/admin
 ```
 
-Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`, because port 8080 is used locally by Aspire `dcp`. The master realm's Frontend URL is also `http://localhost:38080`, so admin-console login, the master issuer and keycloak-js iframes stay on the private path. Without it, the console tries the closed public master realm and fails with a 3rd-party check iframe timeout. The public `auth.tache.ai` routes only `/realms/tache` and `/resources`, plus the existing `reset-credentials` rate-limit Ingress. Story 4.27 retired KubeSphere on 2026-11-30. The Administrator removed the public `kube.hexalith.com` DNS record, and public resolvers returned `NXDOMAIN` on 2026-12-01. [Story 4.2 evidence](../../_bmad-output/implementation-artifacts/4-2-close-public-admin-exposure-and-anonymous-registry-reads.md#acceptance-evidence-reconciliation--2026-12-01)
+Keycloak serves its admin console at `KC_HOSTNAME_ADMIN=http://localhost:38080`, because port 8080 is used locally by Aspire `dcp`. The master realm's Frontend URL is also `http://localhost:38080`, so admin-console login, the master issuer and keycloak-js iframes stay on the private path. Without it, the console tries the closed public master realm and fails with a 3rd-party check iframe timeout. The public `auth.tache.ai` routes only `/realms/tache` and `/resources`, plus the existing `reset-credentials` rate-limit Ingress. Story 4.27 retired KubeSphere on 2026-11-30. The Administrator removed the public `kube.hexalith.com` DNS record, and public resolvers returned `NXDOMAIN` on 2026-12-01. [Story 4.2 evidence](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-close-public-admin-exposure-and-anonymous-registry-reads-plan.md#acceptance-evidence-reconciliation--2026-12-01)
 
 **Keycloak recovery** uses the master-realm `hexalith-recovery` service client. It was created with `kc.sh bootstrap-admin service` from a one-off pod labelled `keycloak-db-client: "true"` with `KC_CACHE=local`. Its secret is in `credentials/keycloak-hexalith-recovery.json` in custody. With the 38080 forward open, run:
 
@@ -154,7 +157,7 @@ The report records `publicOidcBlockScope: process-local`. The process blocks pub
 - `registry_closure.py` snapshots and compares tag reachability across GC runs. It fetches manifests and lists referrers, then uses HEAD to check blob availability. Tags cannot enumerate untagged manifests outside that graph.
 - `oci.py` supports exact-byte pushes and uncached pulls from a known tag or digest. Pulls verify SHA-256 for manifests, index children, configs, layers, artifact blobs and paginated referrers, including those reachable from an untagged digest.
 
-The 4.27 retirement gate used a fresh signed `console-closure.json` bound to that attempt. The accepted receipt binds the independent post-retirement console denial. [Story 4.27 acceptance](../../_bmad-output/implementation-artifacts/4-27-retire-kubesphere-without-changing-workload-data.md#production-kubesphere-retirement-accepted--2026-11-30)
+The 4.27 retirement gate used a fresh signed `console-closure.json` bound to that attempt. The accepted receipt binds the independent post-retirement console denial. [Story 4.27 acceptance](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-retire-kubesphere-without-changing-workload-data-plan.md#production-kubesphere-retirement-accepted--2026-11-30)
 
 `external_probe.py` counts a probe as closed only for three outcomes:
 - Traefik's own "not routed" 404.

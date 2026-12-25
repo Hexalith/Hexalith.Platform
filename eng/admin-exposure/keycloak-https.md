@@ -1,0 +1,161 @@
+# Private Keycloak HTTPS
+
+**HOLD for the shared installation.** [Backlog 2](../../_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md)
+covers the main wired and Wi-Fi LAN. These tools prepare a review packet and test a
+disposable example. They cannot authorize or activate a route. Keep the
+[existing private access and public closures](README.md#live-state-after-the-2026-10-0607-execution-and-kubesphere-retirement)
+in place. The previous inspection window expired.
+
+## Run the offline example
+
+Use a trusted Linux amd64 workstation with Python 3.11+, OpenSSL, NSS `certutil`,
+npm, `run-with-temp` and local Docker with multi-network support. Cache
+`playwright-core@1.64.1` and the images pinned in
+[the launcher](keycloak_https_lab.py) and [the existing lab](../staging-realm-rehearsal/lab.py)
+before running. The example uses Keycloak 26.7.4, PostgreSQL 15.15, Traefik 3.7.13
+and the Playwright 1.60.0 image. Reserve the two **synthetic** Docker subnets
+`10.218.76.0/24` and `10.218.77.0/24` on the test host. Stop on any overlap with
+existing networks. Use a private scratch parent outside any Git tree.
+
+```bash
+TMPDIR="$HOME" run-with-temp python3 -B -m unittest discover -s eng/admin-exposure
+TMPDIR="$HOME" run-with-temp bash -eu -c '
+  umask 077
+  npm install --prefix "$TMPDIR" --offline --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.64.1
+  python3 -B eng/admin-exposure/keycloak_https_lab.py "$TMPDIR/node_modules/playwright-core"
+'
+```
+
+The launcher accepts only the pinned example. Two internal bridges separate
+clients from the server. Only Traefik joins both. No port is published. The
+database starts empty on tmpfs. With Keycloak stopped, the fixture seeds the
+master frontend URL in that disposable database. **Never use fixture SQL on a
+shared database.** No account, admin credential or application realm is needed.
+Each pilot uses the bridge resolver and a fresh Chromium trust store containing
+the disposable CA. The host trust store stays untouched.
+
+Expect two visible login forms and four excluded clients denied before the
+backend. [The browser](keycloak-lab/pilot.cjs) checks the origin, callback,
+form and page errors without submitting credentials. [The HTTP checks](keycloak-lab/check.py)
+exercise the master issuer, untrusted chain, anonymous API refusal, host and
+path restrictions. The lab correlates denials with a backend request counter
+and verifies removal of its labelled containers and networks. If interrupted,
+confirm cleanup using the printed session label. Never prune unrelated resources.
+
+## Prepare a protected proposal
+
+Use only records the owners have released for offline review. Copy the
+[synthetic schema](keycloak-https.example.json) into a private directory outside
+Git. Replace every example value. Keep the input owner-only, use a fresh output
+path and keep records, raw observations and rendered files private. Supply no
+keys, credentials, personal data or session material.
+
+```bash
+umask 077
+python3 -B eng/admin-exposure/keycloak_https.py "$PRIVATE/records.json" "$PRIVATE/candidate.json"
+```
+
+The renderer accepts up to 64 KiB, refuses duplicate or unknown fields and
+writes one create-only packet with disposition `HOLD`. It compares supplied
+records locally. The owners must authenticate the originals and establish
+currency, completeness and absence of drift separately.
+
+- **Administrator and Network owner** independently transcribe the exact
+  HTTPS origin, backend origin and SHA-256 of the same protected installation
+  record. Use lowercase DNS names, an optional decimal port and no path.
+  Confirm the private name against the protected access brief v9. Bind the
+  service and backend certificate to the existing public issuer's installation.
+  A second reviewer must reconcile the dated records. Supply the original
+  public origin separately. Never infer the listener from the DNS server.
+- **Network owner** supplies one dedicated private IPv4 listener, the complete
+  wired and Wi-Fi CIDRs (they may coincide), guest and VPN CIDRs and all private
+  router, proxy and NAT exit addresses. Use `direct-preserved` only with evidence
+  of the original TCP peer at the listener. The [IP allow list](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/ipallowlist/)
+  uses the peer and subtracts forwarders. Reject ambiguous forwarding, alternate
+  paths or overlapping excluded sources. Require a separate default-deny network
+  boundary, original-source preservation, no public mapping or listener and
+  backend access limited to reviewed proxies and independent management.
+- **Certificate owner** supplies the exact SAN hostname, SHA-256 of the approved
+  trust anchor's DER bytes and renewal owner reference. Review the saved chains,
+  SAN, expiry, renewal and ordinary pilot trust independently. The renderer
+  checks reference shape and name agreement only.
+
+The packet contains two JSON objects usable as YAML in a **dedicated** Traefik
+file provider. The static object binds one listener. The dynamic object at
+`/private/routes.yml` requires SNI and TLS, routes only the console, Admin API,
+master and resources, and redirects the bare origin to the console. The reviewed
+mounts are `/private/chain.pem`, `/private/key.pem` and `/private/backend-ca.pem`.
+The [backend transport](https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/)
+verifies TLS to the backend name. Hold if only an HTTP backend exists. Keep the
+public controller separate. Never add an admin route to its default entry point.
+
+The Keycloak section pairs [KC_HOSTNAME_ADMIN](https://www.keycloak.org/server/hostname)
+with the master realm's `attributes.frontendUrl`. The current loopback values
+would send the browser away from the new origin. Preserve the public hostname,
+application issuers, realms, clients, roles, providers and grants. Confirm
+[proxy header handling](https://www.keycloak.org/server/reverseproxy) on **every**
+replica, including explicit trusted proxy peers for existing flows. The lab
+uses `xforwarded` with its private proxy peer only. Any server or master change
+requires its own decision. No shared settings are written here.
+
+The DNS section describes a separate exact-name proposal for the DNS owner.
+Require the private A answer, empty AAAA and HTTPS answers and no public
+fallback. Do not edit the [46-name inventory](../lan-dns/README.md), publish
+the name, change DHCP, disable IPv6 or change workstation overrides. Hold if
+ordinary resolvers, IPv6 or service hints could select another destination.
+
+## Shared change decision and stop rehearsal
+
+Before **each** live action require a current Administrator decision naming the
+operator, target, exact scope, UTC interval and protected evidence destination.
+Require separate decisions for the route, server or master settings, DNS, sign-in
+and each measurement. The change owner must hold the reviewed procedure and
+artifact digests, isolated rehearsal, complete current recovery point, verified
+restore, both environment locks, fencing, audit, authorized window and approved
+containment and rollback. Check target and configuration drift immediately
+before each action. Preserve native management and independent recovery throughout.
+
+| Isolated tabletop input | Decision to record | Responsible owner |
+| --- | --- | --- |
+| Window ends at the proposed action time | HOLD before any request | Administrator |
+| Either lock missing or stale, all other prerequisites current | HOLD before any change | Change owner |
+| Recovery point expired, both locks held | HOLD before any change | Recovery owner |
+| Forwarding obscures a source or a prerequisite cannot be demonstrated | HOLD before activation | Network or prerequisite owner |
+| Isolation, trust, application sign-in or recovery fails after activation | Stop rollout, invoke the approved containment plan and retain failed evidence | Change owner |
+
+For containment, isolate the new listener under the approved procedure, preserve
+the public closures and use the independent recovery path. Reconcile concurrent
+changes before restoring the saved private settings. Coordinate any exact-name
+reversal with DNS. Verify recovery, native administration, public sign-ins and
+unchanged realm set and production authorization policy digests with a second
+reviewer. Keep the hold until the owners accept the evidence. Never reopen the
+historical public catch-all.
+
+## Evidence for Story 4.34
+
+After separate authorization, reconcile these protected observations for the
+same installation and observation period.
+
+1. Compare complete segment coverage and ordinary browser resolution from a
+   wired and a Wi-Fi pilot. Compare both address families, the 46 original
+   names and unrelated answers. Correlate denials for guest, VPN and Internet
+   clients, including known destinations, with effective firewall and routing
+   records for console, API and master. Reconfirm public closure on all aliases.
+2. Check both pilots' saved TLS validations and every console, iframe, master
+   and authentication redirect against the exact private origin. Reject warnings,
+   exceptions, loopback and public master redirects.
+3. Match the named human's successful phishing-resistant MFA audit to the same
+   admin session and time. Enrollment and OTP alone are insufficient. Check
+   console and API denial both without the required factor and without admin rights.
+   Compare each public application's complete sign-in and issuer before and after.
+   Verify independent recovery with ordinary access unavailable to that isolated
+   client, preserving access for everyone else.
+
+Return one authenticated, redacted receipt privately to the
+[Administrator request](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator).
+Use protected references for the decision, reader, independent reviewer, target,
+observation UTC, validity, drift, change record, read ledger and each of checks
+1–3. Report each missing proof as **HOLD** with its owner and containment status.
+Separate the shared change ledger from the later records-only review with zero
+new reads and changes. Preserve the existing absence attestation. Check 4,
+realm lookup, staging creation and Zot remain outside this procedure.

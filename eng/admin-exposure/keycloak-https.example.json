@@ -1,0 +1,25 @@
+{
+  "administrator": {
+    "origin": "https://admin.lan.test:9443",
+    "installationSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicOrigin": "https://login.example.test",
+    "backend": "https://server.lan.test:8443"
+  },
+  "network": {
+    "origin": "https://admin.lan.test:9443",
+    "installationSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "backend": "https://server.lan.test:8443",
+    "listener": "10.218.76.10",
+    "sourceMode": "direct-preserved",
+    "wired": ["10.218.76.32/27"],
+    "wifi": ["10.218.76.64/27"],
+    "guest": ["10.218.76.96/27"],
+    "vpn": ["10.218.76.128/27"],
+    "forwarders": ["10.218.76.33"]
+  },
+  "certificate": {
+    "hostname": "admin.lan.test",
+    "anchorSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "renewalOwner": "fixture-pki"
+  }
+}
