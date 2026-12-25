@@ -55,3 +55,4 @@ Give the [13.18 reviewer](../review/story-13-18-reassessment.md) the advisory co
 ## Notes
 
 High risk. An obsolete set can agree internally. Also switch the accepted delivery between preparation and consumption in the fixture and require refusal before the recording sink receives bytes.
+- 13.29 offline evidence sealed at /home/administrator/.local/state/registry-13-29-replay.s7qVs2Zm/evidence.sha256 (c73c9a66...); CiCd fix/registry-13-29-offline bd22b636; baseline 70f79dd2/5e4a1974/v6.24.0 held (5-file tree aea43132, bundle fb601746), newer 2e9c56c8/v6.24.1 separately assessed without replacing baseline; all holds preserved.
