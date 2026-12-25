@@ -599,6 +599,52 @@
             "changeClass": "additive",
             "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
           }
+        },
+        {
+          "version": "8.2.6",
+          "commit": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+          "packages": [
+            {
+              "id": "Hexalith.Tenants.Aspire",
+              "sha256": "f3478848b362fc714fba2b5092d21175d42a321554c62a75844426382fb9e498"
+            },
+            {
+              "id": "Hexalith.Tenants.Client",
+              "sha256": "8c562a040df48e6890b40955480a82b723247ebe83345fee12c994f6e2df409d"
+            },
+            {
+              "id": "Hexalith.Tenants.Contracts",
+              "sha256": "4f7b0697adddd5e11d64a4d7144981e0b6dcf57686f88698f12ff8b48521efbe"
+            },
+            {
+              "id": "Hexalith.Tenants.Server",
+              "sha256": "0485b5a912a569094ff6b47e34f82da2bd7865b4e3cb5463e74572fe81437105"
+            },
+            {
+              "id": "Hexalith.Tenants.Testing",
+              "sha256": "c6227108a897330610ffc4796500d232374a3ba66519f91977ed948a6c08f15b"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/tenants",
+              "digest": "sha256:892231f05c24da6faeee8e69d5e12fb4165dd0a8c76cc7d2c35f41c64463e7f3"
+            },
+            {
+              "name": "registry.hexalith.com/tenants-api",
+              "digest": "sha256:27948c52c23679b36494e646ab27d3644def64bb9b6bb4a9a2038f7f74afdce2"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Tenants/releases/tag/v8.2.6",
+            "https://github.com/Hexalith/Hexalith.Tenants/actions/runs/51698825846",
+            "https://github.com/Hexalith/Hexalith.Tenants/releases/download/v8.2.6/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+          }
         }
       ]
     },
@@ -831,6 +877,84 @@
             "https://github.com/Hexalith/Hexalith.Memories/releases/tag/v4.2.0",
             "https://github.com/Hexalith/Hexalith.Memories/actions/runs/47803494570",
             "https://github.com/Hexalith/Hexalith.Memories/releases/download/v4.2.0/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
+          }
+        },
+        {
+          "version": "4.3.0",
+          "commit": "9a7ce6e7331649b7e482a2bdb2138e147e344936",
+          "packages": [
+            {
+              "id": "Hexalith.Memories.Aspire",
+              "sha256": "8ba51d812ee583f8f744be36974e6857a759eb99709bdd77130782b37f633ced"
+            },
+            {
+              "id": "Hexalith.Memories.Cli",
+              "sha256": "78a7be5523e91443f26d76657f50165b25f8951f0f7f57b2d979201f36616d6a"
+            },
+            {
+              "id": "Hexalith.Memories.Client.Rest",
+              "sha256": "6f591ff778c0fad83c1a4d646d676e14e4a3f399df17bb7426ffd4cd3a7efb64"
+            },
+            {
+              "id": "Hexalith.Memories.Contracts",
+              "sha256": "acfc70fe5cfe4b40e5b38df14de240b78ed4cef8ec4a93fb3752d479f9314d74"
+            },
+            {
+              "id": "Hexalith.Memories.EventStore",
+              "sha256": "fee2df06cd12e3c28d2fbb3ab1661d886a9a0b7374692543c50c10e3f33410fa"
+            },
+            {
+              "id": "Hexalith.Memories.EventStoreExtensions",
+              "sha256": "ee4829af042f2e883fb4674fc709cd785827d048831d89b330847768d7748ece"
+            },
+            {
+              "id": "Hexalith.Memories.Mcp",
+              "sha256": "a82cc3ec4b8be04d5fdcf39bede5f935873e901e27fd5427cafeae492f3c91cd"
+            },
+            {
+              "id": "Hexalith.Memories.Redis",
+              "sha256": "39549a025c91a12101814cddc8e4f7515bec928ce9e82b071526fc7a6900e194"
+            },
+            {
+              "id": "Hexalith.Memories.ServiceDefaults",
+              "sha256": "95e8becf33a8c009321e5ace206f220a22742dadd816e6d6084d8e9ae3ed5a45"
+            },
+            {
+              "id": "Hexalith.Memories.Telemetry",
+              "sha256": "45ff5621ef61154507bb01fad1f4098fda26a8048aee9f04abdfefd85a74af03"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/memories",
+              "digest": "sha256:6ef88112fa4f738b4cff17611a77e3eb6ae751469f95116ac796e03c3a2083ef"
+            },
+            {
+              "name": "registry.hexalith.com/memories-access-telemetry",
+              "digest": "sha256:7c851eedcf510d49d4c560549364d95587706c417728a1959bdead380b6c60d1"
+            },
+            {
+              "name": "registry.hexalith.com/memories-access-telemetry-clock",
+              "digest": "sha256:08c4cbd5abd232d48c5cb0140ef2848cb3a2cb7e98878b6514b0b54dff4d1142"
+            },
+            {
+              "name": "registry.hexalith.com/memories-domain-service",
+              "digest": "sha256:11ec16fa9459c7ff6ef80e61cf416f043239629b897055934f49cf11e857bc63"
+            },
+            {
+              "name": "registry.hexalith.com/memories-mcp",
+              "digest": "sha256:f018cf0d6c5a70841073c8e7e2956b583633bafa32180b5b8fcda279d2bd6ebc"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Memories/releases/tag/v4.3.0",
+            "https://github.com/Hexalith/Hexalith.Memories/actions/runs/51736447224",
+            "https://github.com/Hexalith/Hexalith.Memories/releases/download/v4.3.0/hexalith-package-publication.v1.json"
           ],
           "classification": {
             "changeClass": "additive",
@@ -1352,6 +1476,64 @@
             "changeClass": "additive",
             "declarationSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
           }
+        },
+        {
+          "version": "2.7.4",
+          "commit": "4d26098b1ecfef3debfc5fdcb54ce3c2f04abed8",
+          "packages": [
+            {
+              "id": "Hexalith.Folders",
+              "sha256": "26b5625907ebd9681a5f5db428a9b797678a461a94d5b946ef91fdef3a4e2941"
+            },
+            {
+              "id": "Hexalith.Folders.Aspire",
+              "sha256": "a986989ed4cf584e4d7cef1a1179813a820db03534d24b75d8b84206497c51a3"
+            },
+            {
+              "id": "Hexalith.Folders.Cli",
+              "sha256": "dbf83071d61f1666124187523ff01d7935bc3e992347d65803fb0b47262e7ffb"
+            },
+            {
+              "id": "Hexalith.Folders.Client",
+              "sha256": "216cccdfc369152152ca1efac69e3968f89329b403477d0b709d2ae64c4fed06"
+            },
+            {
+              "id": "Hexalith.Folders.Contracts",
+              "sha256": "1f1e726d9fe62d0ad7ffc0a93720ec4b3c664d646a301908107ebc7004fa63f8"
+            },
+            {
+              "id": "Hexalith.Folders.EventStoreExtensions",
+              "sha256": "e5261b66f63e361225fc4909a5c3a0796ef7c16bf4297004c627fa5eb876259b"
+            },
+            {
+              "id": "Hexalith.Folders.Testing",
+              "sha256": "627043c129069d0bf42a70701a24bbc918e371b7626ffddf5b1751005ceafb04"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/hexalith-folders-server",
+              "digest": "sha256:079e7047f64f470e80dfd266708cdcdad05dce8409023ecc106b435197cb52e6"
+            },
+            {
+              "name": "registry.hexalith.com/hexalith-folders-ui",
+              "digest": "sha256:c650d6a9b227dd9362adccced9d12c0ac8c4f648f82bf1406d25486a9f9e0702"
+            },
+            {
+              "name": "registry.hexalith.com/hexalith-folders-workers",
+              "digest": "sha256:5773ad90cf30e3a7b3b4db1673170b922cda91f6fef19dc238af45fbe6789ea5"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Folders/releases/tag/v2.7.4",
+            "https://github.com/Hexalith/Hexalith.Folders/actions/runs/51628055153",
+            "https://github.com/Hexalith/Hexalith.Folders/releases/download/v2.7.4/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
+          }
         }
       ]
     },
@@ -1680,6 +1862,52 @@
             "changeClass": "additive",
             "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
           }
+        },
+        {
+          "version": "2.6.0",
+          "commit": "3d97340ea65cdd326f5926f369e37fd81108a224",
+          "packages": [
+            {
+              "id": "Hexalith.Conversations",
+              "sha256": "9ee3ea8a4bc3fd9f3354bc02669f74a1ff544546d8d239f3746a43a57bc15619"
+            },
+            {
+              "id": "Hexalith.Conversations.Client",
+              "sha256": "827b3ca7d086ce3c4c701c006aaf9d412c53ef9c4bd140c15ac1784d35799be0"
+            },
+            {
+              "id": "Hexalith.Conversations.Contracts",
+              "sha256": "e9de67bac73337297cfe33cad5ae06653742c61c202c66ba9f305b7b84765ddc"
+            },
+            {
+              "id": "Hexalith.Conversations.EventStoreExtensions",
+              "sha256": "27f5cbb4b2641beaa1239ae046aba287e3c7de4fabfbb2da3aa820d65289e12e"
+            },
+            {
+              "id": "Hexalith.Conversations.Testing",
+              "sha256": "a4fa83d232e931554cf4af7d6580cecf15a41e3c78acc7bd90e1b43b1ab6c11e"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/conversations",
+              "digest": "sha256:1f51fb06b829887b91794eb136a4a585722e873c565db58dd95665cd0e6268f2"
+            },
+            {
+              "name": "registry.hexalith.com/conversations-api",
+              "digest": "sha256:322a258c1fb76528d52b7b1d909d16c266cd3ce7b5491775cbd60733a4e3fed3"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Conversations/releases/tag/v2.6.0",
+            "https://github.com/Hexalith/Hexalith.Conversations/actions/runs/51691299956",
+            "https://github.com/Hexalith/Hexalith.Conversations/releases/download/v2.6.0/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
+          }
         }
       ]
     }
@@ -1715,6 +1943,11 @@
       {
         "module": "conversations",
         "version": "2.5.3",
+        "changeClass": "additive"
+      },
+      {
+        "module": "conversations",
+        "version": "2.6.0",
         "changeClass": "additive"
       },
       {
@@ -1768,6 +2001,11 @@
         "changeClass": "additive"
       },
       {
+        "module": "folders",
+        "version": "2.7.4",
+        "changeClass": "additive"
+      },
+      {
         "module": "memories",
         "version": "4.1.0",
         "changeClass": "additive"
@@ -1780,6 +2018,11 @@
       {
         "module": "memories",
         "version": "4.2.0",
+        "changeClass": "additive"
+      },
+      {
+        "module": "memories",
+        "version": "4.3.0",
         "changeClass": "additive"
       },
       {
@@ -1825,6 +2068,11 @@
       {
         "module": "tenants",
         "version": "8.2.4",
+        "changeClass": "additive"
+      },
+      {
+        "module": "tenants",
+        "version": "8.2.6",
         "changeClass": "additive"
       }
     ],
