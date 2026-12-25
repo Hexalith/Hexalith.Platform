@@ -1,7 +1,7 @@
 ---
 title: "Closed staging realm bootstrap and release handoff"
 ticket: 35
-status: built
+status: in-progress
 interactive: false
 review: high
 baseline_revision: "97d8f6adec6d789b3dc56a8bdc3404d0854538fa"
