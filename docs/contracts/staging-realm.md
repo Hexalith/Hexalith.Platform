@@ -1,5 +1,11 @@
 # Staging realm preparation
 
+For a shared reservation use the [closed bootstrap, verification and rollback
+procedure](staging-realm-bootstrap.md). The human creates a disabled empty
+realm. The staging-only manager can then apply the first release one approved
+operation at a time with all applications disabled. The enabled fresh import
+below cannot take over that handoff.
+
 [PlatformStagingRealm](../../src/Hexalith.Platform.Composition/PlatformStagingRealm.cs)
 prepares an initial Keycloak 26.6.4 realm and a create-only registration
 request. The caller supplies an independently verified Builds release, the
@@ -77,6 +83,8 @@ run-with-temp bash -eu -c '
   n=Hexalith.Platform.Composition.Tests
   dotnet build "tests/$n/$n.csproj" -c Release --artifacts-path "$TMPDIR/out"
   dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -class "$n.PlatformStagingRealmTests"
+  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -class "$n.StagingRealmManagementTests"
+  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -method "$n.PlatformLocalRealmLiveTests.LiveClosedStagingHandoffAsync"
   dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -method "$n.PlatformLocalRealmLiveTests.LiveStagingRegistrationUsesOnlyTheDisposableRealmAsync"
 '
 ```

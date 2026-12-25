@@ -311,10 +311,7 @@ internal static class PlatformLocalRealm
             }
         }
 
-        var basicScope = PlatformOwnerServices.Scope("basic", PlatformOwnerServices.Mapper("subject", "oidc-sub-mapper",
-            new JsonObject { ["access.token.claim"] = "true" }));
-        basicScope["attributes"]!["include.in.token.scope"] = "false";
-        JsonArray scopes = new(basicScope);
+        JsonArray scopes = new(BasicScope());
         JsonObject roleDefinitions = new();
         JsonObject roleScopes = new();
         foreach ((string audience, SortedSet<string> roles) in audienceRoles)
@@ -588,7 +585,15 @@ internal static class PlatformLocalRealm
         });
     }
 
-    private static JsonObject AudienceMapper(string audience, bool clientAudience) =>
+    internal static JsonObject BasicScope()
+    {
+        var scope = PlatformOwnerServices.Scope("basic", PlatformOwnerServices.Mapper("subject", "oidc-sub-mapper",
+            new JsonObject { ["access.token.claim"] = "true" }));
+        scope["attributes"]!["include.in.token.scope"] = "false";
+        return scope;
+    }
+
+    internal static JsonObject AudienceMapper(string audience, bool clientAudience) =>
         PlatformOwnerServices.Mapper("audience-" + audience, "oidc-audience-mapper", new()
         {
             [clientAudience ? "included.client.audience" : "included.custom.audience"] = audience,
