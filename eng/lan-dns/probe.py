@@ -4,8 +4,10 @@
 # ///
 """Direct DNS checks for Windows and Linux. Do not log inventory or client names."""
 import argparse
+import json
 import os
 import socket
+import subprocess
 from pathlib import Path
 
 import dns.flags
@@ -14,7 +16,7 @@ import dns.query
 import dns.rcode
 import dns.resolver
 
-from lan_dns import BOX, HOST, inventory
+from lan_dns import BOX, HOST, inventory, windows_nameservers
 
 TYPES = ("A", "AAAA", "HTTPS")
 
@@ -66,15 +68,43 @@ def excluded(lookup):
     print("UDP+TCP excluded source refused or silent")
 
 
+def system_resolver():
+    if os.name != "nt":
+        return dns.resolver.Resolver()
+    # dnspython's registry reader also sees disconnected Windows interfaces.
+    command = r"""
+    $ErrorActionPreference = 'Stop'
+    $defaults = @(Get-NetRoute | Where-Object DestinationPrefix -in '0.0.0.0/0','::/0')
+    $dns = Get-DnsClientServerAddress
+    $adapters = @(Get-NetAdapter -IncludeHidden | Where-Object Status -eq Up | ForEach-Object {
+        $i = $_.ifIndex
+        [pscustomobject]@{
+            virtual = $_.Virtual
+            defaultRoute = $defaults.InterfaceIndex -contains $i
+            servers = @(($dns | Where-Object InterfaceIndex -eq $i).ServerAddresses |
+                Where-Object { $_ } | ForEach-Object { ($_ -split '%')[0] })
+        }
+    })
+    ConvertTo-Json -InputObject $adapters -Compress
+    """
+    result = subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive",
+                                      "-Command", command], timeout=30)
+    resolver = dns.resolver.Resolver(configure=False)
+    resolver.nameservers = windows_nameservers(json.loads(result))
+    return resolver
+
+
 def normal_lookup(names):
     hosts = (Path(os.environ["SystemRoot"]) / "System32/drivers/etc/hosts"
              if os.name == "nt" else Path("/etc/hosts"))
     for row in hosts.read_text(encoding="utf-8-sig", errors="replace").splitlines():
         aliases = row.partition("#")[0].lower().split()[1:]
         require(not any(a.rstrip(".") in names for a in aliases), "local hosts override")
-    resolver = dns.resolver.Resolver()
+    resolver = system_resolver()
+    require(resolver.nameservers == [HOST] or
+            (os.name != "nt" and resolver.nameservers == ["127.0.0.53"]),
+            "unexpected resolver, check IPv6 and manual DNS")
     print("System DNS endpoints:", *resolver.nameservers)
-    require(resolver.nameservers in ([HOST], ["127.0.0.53"]), "unexpected resolver, check IPv6 and manual DNS")
     if resolver.nameservers == ["127.0.0.53"]:
         print("Local stub. Confirm uplink with resolvectl and packet observation.")
     for name in names:

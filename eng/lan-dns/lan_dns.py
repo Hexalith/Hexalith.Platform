@@ -58,3 +58,14 @@ def check_free(address=HOST, port=53):
         udp.bind((address, port))
         tcp.bind((address, port))
         tcp.listen(1)
+
+
+def windows_nameservers(adapters):
+    placeholders = {f"fec0:0:0:ffff::{n}" for n in (1, 2, 3)}
+    servers = set()
+    for adapter in adapters:
+        addresses = set(adapter["servers"])
+        if adapter["virtual"] and not adapter["defaultRoute"] and addresses == placeholders:
+            continue
+        servers.update(addresses)
+    return sorted(servers)

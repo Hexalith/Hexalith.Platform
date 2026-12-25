@@ -207,6 +207,11 @@ ce conflit. Préserver les réglages manuels, les règles de résolution et IPv6
    Cette passe ne consulte pas explicitement la Freebox. Le résolveur système
    vérifie les adresses. Windows vérifie aussi le type 65 via
    [DnsQuery_W](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsquery_w).
+   La sonde Windows lit les DNS des cartes actives via PowerShell. Le registre
+   peut encore contenir des adresses de cartes déconnectées. La sonde écarte
+   uniquement le trio `fec0:0:0:ffff::1` à `::3` quand il constitue toute la liste
+   d’une carte virtuelle sans route par défaut. Toute autre adresse supplémentaire
+   suspend la vérification. Vérifier aussi les annonces et les paquets sur le LAN.
    Sous Linux avec systemd-resolved, contrôler aussi le chemin natif pour HTTPS
    avec `while read -r ip name; do resolvectl query --type=65 "$name."; done < "$INV"`.
    Exiger dans la capture une réponse NOERROR vide pour chaque nom. Un message
@@ -236,3 +241,36 @@ Comparer aux relevés privés. Vérifier de nouveau le pod, CoreDNS, NodeLocal,
 l’API native et l’accès de gestion. En cas d’écart, garder les preuves et
 diagnostiquer avant de restaurer un réglage. Ne jamais réinjecter aveuglément
 une sauvegarde de règles Kubernetes ou écraser un changement concurrent.
+
+## Exploitation après la bascule du 25 décembre 2026
+
+L’Administrateur a décidé de maintenir la bascule DHCPv4 et de différer le
+traitement IPv6. Conserver les fichiers `hosts` et les règles NRPT jusqu’à
+la qualification du chemin normal, poste par poste. Un bail IPv4 conforme
+ne prouve pas quel résolveur répond à une application.
+
+- Sur node1, le profil Netplan du pont garde son adresse par DHCP et fixe
+  le résolveur de l’hôte à la Freebox. Vérifier `resolvectl dns br0` et
+  `resolvectl domain br0` après chaque renouvellement. Le complément
+  `/etc/netplan/99-z-lan-dns.yaml` et la sauvegarde du profil initial sont
+  distincts de l’unité SmartDNS. Ne pas supprimer le complément tant que
+  le DHCP distribue SmartDNS.
+- Sur Windows, contrôler séparément les paramètres actifs et persistants
+  avec `netsh interface ipv6 show interface $index store=active` puis
+  `store=persistent`. Vérifier les DNS IPv6 effectifs même si le réglage
+  [rabaseddnsconfig](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-interface)
+  paraît correct. Ne pas relancer la carte. Sur Linux, distinguer les DNS
+  du bail de ceux que le résolveur utilise sur chaque lien.
+- En cas de retour arrière, dans Freebox OS, rétablir uniquement les DNS
+  DHCPv4 de la sauvegarde privée. Le seul DNS initial était la Freebox.
+  Comparer les réglages et réservations. Restaurer les DNS manuels modifiés
+  de la carte Windows depuis sa sauvegarde, renouveler les baux et vérifier
+  la résolution sur les deux postes. L’accès temporaire a été révoqué.
+- Pour revenir aussi au profil automatique de node1, vérifier d’abord que
+  son bail annonce de nouveau la Freebox. Comparer le complément déployé à
+  sa copie sous `/var/backups/lan-dns-br0-20261225/`. Si le profil et les
+  autres sources Netplan sont inchangés, retirer uniquement ce complément,
+  régénérer le profil avec `netplan generate` et le recharger dans
+  NetworkManager. Réappliquer uniquement les valeurs DNS initiales au pont
+  actif, sans déconnecter le lien. Vérifier le résolveur, le domaine de
+  recherche et le pod avant tout retrait de SmartDNS après drainage des baux.

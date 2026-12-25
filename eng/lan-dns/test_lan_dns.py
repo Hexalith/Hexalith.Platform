@@ -147,5 +147,18 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(len(list(self.backups.iterdir())), 1)
 
 
+class PilotTests(unittest.TestCase):
+    def test_windows_only_ignores_virtual_placeholders_without_a_default_route(self):
+        lan = dict(servers=[lan_dns.HOST], virtual=False, defaultRoute=True)
+        legacy = dict(servers=[f"fec0:0:0:ffff::{n}" for n in (1, 2, 3)],
+                      virtual=True, defaultRoute=False)
+        self.assertEqual(lan_dns.windows_nameservers([lan, legacy, legacy]), [lan_dns.HOST])
+        self.assertEqual(lan_dns.windows_nameservers([legacy]), [])
+        for change in (dict(virtual=False), dict(defaultRoute=True), dict(servers=["192.0.2.1"]),
+                       dict(servers=["2001:db8::1"]), dict(servers=legacy["servers"] + ["2001:db8::1"])):
+            with self.subTest(change=change):
+                self.assertNotEqual(lan_dns.windows_nameservers([lan, legacy | change]), [lan_dns.HOST])
+
+
 if __name__ == "__main__":
     unittest.main()
